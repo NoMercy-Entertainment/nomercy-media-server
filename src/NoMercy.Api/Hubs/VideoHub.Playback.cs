@@ -664,7 +664,23 @@ public partial class VideoHub
                 deviceId
             );
 
-        if (targetTv is not null && targetIp is not null)
+        // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
+        bool receiverAlreadyPlays =
+            targetTv is not null
+            && ReceiverAlreadyPlaysItem(
+                _videoPlayerStateManager.GetState(user.Id),
+                deviceId,
+                _busRegistry.IsAppConnected(targetTv)
+            );
+
+        if (receiverAlreadyPlays)
+            _logger.LogInformation(
+                "Cast launch skipped: {DeviceId} already plays the item user={User}",
+                deviceId,
+                UserLogText.Of(user)
+            );
+
+        if (targetTv is not null && targetIp is not null && !receiverAlreadyPlays)
         {
             Ulid targetUlid = targetTv.Id;
             string serverIdString = Info.DeviceId.ToString();
@@ -762,6 +778,15 @@ public partial class VideoHub
 
         return HubCommandResult.Success();
     }
+
+    internal static bool ReceiverAlreadyPlaysItem(
+        VideoPlayerState? state,
+        string deviceId,
+        bool receiverConnected
+    ) =>
+        receiverConnected
+        && state?.CurrentItem is not null
+        && string.Equals(state.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase);
 
     private void LogVideoCastLaunch(string deviceId, string user, CastLaunchOutcome outcome)
     {

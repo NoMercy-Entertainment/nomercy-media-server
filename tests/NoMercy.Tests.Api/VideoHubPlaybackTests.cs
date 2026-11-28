@@ -780,7 +780,10 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
 
     private const string TvIp = "192.168.1.50";
 
-    private (DeviceBusRegistry Registry, Device Tv) RegistryWithSleepingTv(Guid userId)
+    private (DeviceBusRegistry Registry, Device Tv) RegistryWithSleepingTv(
+        Guid userId,
+        ConnectedClients? connectedClients = null
+    )
     {
         Device tv = new()
         {
@@ -797,7 +800,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         DeviceBusRegistry registry = new(
             repository.Object,
             Mock.Of<IHubContext<DeviceHub>>(),
-            Mock.Of<ICastMdnsRegistry>()
+            Mock.Of<ICastMdnsRegistry>(),
+            connectedClients
         );
         return (registry, tv);
     }
@@ -865,6 +869,101 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         Task<HubCommandResult> call = hub.ChangeDeviceCommand(tv.DeviceId);
         await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(5)));
         return (logger, messenger, call);
+    }
+
+    private async Task<Mock<IChromeCastService>> CastToTvAgainAsync(
+        bool receiverConnected,
+        bool stateOnThisTv
+    )
+    {
+        Guid userId = TestAuthHandler.DefaultUserId;
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        (DeviceBusRegistry registry, Device tv) = RegistryWithSleepingTv(userId, connectedClients);
+        string connectionId = Guid.NewGuid().ToString();
+        if (receiverConnected)
+            connectedClients.Clients[connectionId] = new Client
+            {
+                Id = Ulid.NewUlid(),
+                Sub = userId,
+                DeviceId = tv.DeviceId,
+                Ip = TvIp,
+                Endpoint = "/videoHub",
+                Type = "tv",
+                Socket = Mock.Of<ISingleClientProxy>(),
+            };
+        VideoPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<VideoPlayerStateManager>();
+        stateManager.UpdateState(
+            userId,
+            new VideoPlayerState
+            {
+                PlayState = true,
+                DeviceId = stateOnThisTv ? tv.DeviceId : $"desktop-{Guid.NewGuid()}",
+                CurrentItem = new NoMercy.Api.DTOs.Media.VideoPlaylistResponseDto { Id = 1 },
+                CurrentList = new Uri("/tv/60808/watch", UriKind.Relative),
+            }
+        );
+        Mock<IChromeCastService> chromeCast = new();
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TvIp)).ReturnsAsync("Test Room TV");
+        CapturingLogger<VideoHub> logger = new();
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(
+                Guid.NewGuid().ToString(),
+                userId,
+                out _,
+                castPanelWakeLauncher: LauncherWith(chromeCast),
+                busRegistry: registry,
+                logger: logger
+            );
+            (await hub.ChangeDeviceCommand(tv.DeviceId)).Ok.Should().BeTrue();
+            (
+                await logger.WaitForAsync(LogLevel.Information, "Video cast launch to")
+                || await logger.WaitForAsync(LogLevel.Information, "already plays the item")
+            )
+                .Should()
+                .BeTrue("the hub reports either the launch or the skip");
+            return chromeCast;
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(connectionId, out _);
+            stateManager.RemoveState(userId);
+        }
+    }
+
+    [Fact]
+    public async Task ChangeDeviceCommand_ReceiverAlreadyPlaysTheItem_DoesNotRelaunchIt()
+    {
+        Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
+            receiverConnected: true,
+            stateOnThisTv: true
+        );
+
+        chromeCast.Verify(c => c.SelectChromecast(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ChangeDeviceCommand_ItemPlaysOnAnotherDevice_LaunchesTheReceiver()
+    {
+        Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
+            receiverConnected: true,
+            stateOnThisTv: false
+        );
+
+        chromeCast.Verify(c => c.SelectChromecast("Test Room TV"), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChangeDeviceCommand_ReceiverNotConnected_LaunchesTheReceiver()
+    {
+        Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
+            receiverConnected: false,
+            stateOnThisTv: true
+        );
+
+        chromeCast.Verify(c => c.SelectChromecast("Test Room TV"), Times.Once);
     }
 
     [Fact]
