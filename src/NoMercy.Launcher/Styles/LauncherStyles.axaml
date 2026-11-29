@@ -338,6 +338,41 @@
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Nm-Text-Primary-Brush}" />
   </Style>
 
+  <!-- The tray menu, which Avalonia draws itself on Windows: the same surface, ring and row pills. -->
+  <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Xl-Corner}" />
+    <Setter Property="Padding" Value="{DynamicResource Nm-Space-1-Thickness}" />
+    <Setter Property="MinWidth" Value="240" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter MenuItem">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-8}" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+  </Style>
+  <!-- The status line is a fact, not a switched-off action: helper text. -->
+  <Style Selector="MenuFlyoutPresenter MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter Separator">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Separator-Brush}" />
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="8,4" />
+  </Style>
+  <!-- The tick sits on the right, so the icons line up at the left edge. -->
+  <!-- The class test is always true; it lifts the setter above the value the theme's template sets. -->
+  <Style Selector="MenuFlyoutPresenter MenuItem:not(.never) /template/ :is(Control)#PART_ToggleIconPresenter">
+    <Setter Property="Grid.Column" Value="3" />
+    <Setter Property="Margin" Value="24,0,0,0" />
+  </Style>
+
   <Style Selector="ToggleSwitch.launcher">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
