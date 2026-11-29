@@ -25,9 +25,11 @@ sign() { # <key name>
     --output "${release}/manifest.json.sig" "${release}/manifest.json"
 }
 
+keys=("${work}/shipped.asc")
+
 expect() { # <label> <exit status> [version]
   status=0
-  bash "${here}/verify-signature.sh" "${release}" "${3:-1.2.3}" "${work}/shipped.asc" \
+  bash "${here}/verify-signature.sh" "${release}" "${3:-1.2.3}" "${keys[@]}" \
     > "${release}.log" 2>&1 || status=$?
   if [ "${status}" = "$2" ]; then
     echo "ok: $1"
@@ -54,6 +56,15 @@ expect "manifest changed after signing: fails" 1
 
 new_release; sign shipped
 expect "manifest names another version: fails" 1 1.2.4
+
+cp "${work}/shipped.asc" "${work}/shipped-copy.asc"
+keys=("${work}/shipped.asc" "${work}/shipped-copy.asc")
+new_release; sign shipped
+expect "both shipped keys accept: passes" 0
+
+keys=("${work}/shipped.asc" "${work}/other.asc")
+new_release; sign shipped
+expect "the second shipped key rejects: fails" 1
 
 [ "${failures}" -eq 0 ] || exit 1
 echo "all passed"

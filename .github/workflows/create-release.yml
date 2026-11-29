@@ -204,13 +204,13 @@ jobs:
           # Two keys ship. The installer and package builds embed the committed
           # file; build-executables.yml embeds the variable when it is set.
           # Every key that ships must accept the signature.
-          VERIFY=./.github/actions/generate-release-manifest/verify-signature.sh
-          bash "$VERIFY" ./output "$RELEASE_VERSION" \
-            src/NoMercy.Setup/Resources/nomercy-public-key.asc
+          KEYS=(src/NoMercy.Setup/Resources/nomercy-public-key.asc)
           if [ -n "$GPG_PUBLIC_KEY" ]; then
             printf '%s\n' "$GPG_PUBLIC_KEY" > "$RUNNER_TEMP/executables-public-key.asc"
-            bash "$VERIFY" ./output "$RELEASE_VERSION" "$RUNNER_TEMP/executables-public-key.asc"
+            KEYS+=("$RUNNER_TEMP/executables-public-key.asc")
           fi
+          bash ./.github/actions/generate-release-manifest/verify-signature.sh \
+            ./output "$RELEASE_VERSION" "${KEYS[@]}"
 
       - name: Write release notes
         run: |
