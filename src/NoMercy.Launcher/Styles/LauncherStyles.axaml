@@ -344,9 +344,14 @@
   </Style>
   <Style Selector="ToggleSwitch.launcher /template/ Border#OuterBorder, ToggleSwitch.launcher:pointerover /template/ Border#OuterBorder, ToggleSwitch.launcher:pressed /template/ Border#OuterBorder">
     <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Gray-10-Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
-  <Style Selector="ToggleSwitch.launcher:checked /template/ Border#SwitchKnobBounds, ToggleSwitch.launcher:checked:pointerover /template/ Border#SwitchKnobBounds, ToggleSwitch.launcher:checked:pressed /template/ Border#SwitchKnobBounds">
+  <!-- A dark knob on the teal track; white on it is too faint. -->
+  <Style Selector="ToggleSwitch.launcher:checked /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pointerover /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pressed /template/ Ellipse#SwitchKnobOn">
+    <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+  </Style>
+  <Style Selector="ToggleSwitch.launcher:checked /template/ Border#SwitchKnobBounds,ToggleSwitch.launcher:checked:pointerover /template/ Border#SwitchKnobBounds, ToggleSwitch.launcher:checked:pressed /template/ Border#SwitchKnobBounds">
     <Setter Property="Background" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
   </Style>
