@@ -85,9 +85,17 @@ public sealed class FakeManagementPipeServer : IDisposable
 
         try
         {
-            return IsWindows
-                ? await RunOnceOverNamedPipeAsync(respond, timeoutCts.Token)
-                : await RunOnceOverUnixSocketAsync(respond, timeoutCts.Token);
+            // A canceled client can connect and leave without a request. That is not
+            // the request this call serves, so wait for the next one.
+            while (true)
+            {
+                string? request = IsWindows
+                    ? await RunOnceOverNamedPipeAsync(respond, timeoutCts.Token)
+                    : await RunOnceOverUnixSocketAsync(respond, timeoutCts.Token);
+
+                if (request is not null)
+                    return request;
+            }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -97,7 +105,7 @@ public sealed class FakeManagementPipeServer : IDisposable
         }
     }
 
-    private async Task<string> RunOnceOverNamedPipeAsync(
+    private async Task<string?> RunOnceOverNamedPipeAsync(
         Func<string, Stream, Task> respond,
         CancellationToken ct
     )
@@ -110,15 +118,26 @@ public sealed class FakeManagementPipeServer : IDisposable
             PipeOptions.Asynchronous
         );
 
-        await server.WaitForConnectionAsync(ct);
+        try
+        {
+            await server.WaitForConnectionAsync(ct);
+        }
+        catch (IOException exception) when (ClientHasGone(exception))
+        {
+            return null;
+        }
 
         string request = await ReadRequestAsync(server, ct);
+
+        if (request.Length == 0)
+            return null;
+
         await RespondAsync(output => respond(request, output), server);
 
         return request;
     }
 
-    private async Task<string> RunOnceOverUnixSocketAsync(
+    private async Task<string?> RunOnceOverUnixSocketAsync(
         Func<string, Stream, Task> respond,
         CancellationToken ct
     )
@@ -134,6 +153,10 @@ public sealed class FakeManagementPipeServer : IDisposable
         await using NetworkStream stream = new(connection, false);
 
         string request = await ReadRequestAsync(stream, ct);
+
+        if (request.Length == 0)
+            return null;
+
         await RespondAsync(output => respond(request, output), stream);
 
         return request;
@@ -151,7 +174,7 @@ public sealed class FakeManagementPipeServer : IDisposable
     /// </para>
     ///
     /// <para>
-    /// Only those are swallowed, and only when the socket names the reason. A
+    /// Only those are swallowed, and only when the socket or Windows names the reason. A
     /// bare IOException is not one of them: nearly every IO fault is one, so
     /// treating it as the peer leaving would make this fixture hide the faults
     /// it exists to expose.
@@ -171,6 +194,12 @@ public sealed class FakeManagementPipeServer : IDisposable
                     or SocketError.ConnectionReset
                     or SocketError.ConnectionAborted
                     or SocketError.OperationAborted,
+            // A named pipe has no inner socket error, only the Windows code:
+            // broken pipe (109), pipe closing (232), no process on the other end (233).
+            IOException io => io.HResult
+                is unchecked((int)0x8007006D)
+                    or unchecked((int)0x800700E8)
+                    or unchecked((int)0x800700E9),
             _ => false,
         };
 
