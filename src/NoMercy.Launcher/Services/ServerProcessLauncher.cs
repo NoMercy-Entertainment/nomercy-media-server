@@ -250,6 +250,8 @@ public class ServerProcessLauncher
         return await WaitForServerExitAsync(ForceKillTimeout);
     }
 
+    internal bool IsOwnServerAlive() => IsServerProcessRunning || _serverProcessExists();
+
     private static bool ServerProcessExists()
     {
         Process[] processes = Process.GetProcessesByName("NoMercyMediaServer");

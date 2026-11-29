@@ -31,8 +31,72 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         status
             .Should()
             .Be(
-                "Update failed: the new server did not start. The previous version was restored and started."
+                "Update failed: the new server did not start. The previous version was restored and started. "
+                    + "The new version may have changed the database. No database was restored. "
+                    + $"Backups made before a database migration are in {Path.Combine(AppFiles.DataPath, "backups")}."
             );
+    }
+
+    [Fact]
+    public async Task ApplyUpdateAsync_NewServerAliveButSilent_WaitsAndKeepsTheBackup()
+    {
+        Directory.CreateDirectory(AppFiles.BinariesPath);
+        File.Delete(BackupPath);
+        await File.WriteAllTextAsync(AppFiles.ServerExePath, "old");
+        await File.WriteAllTextAsync(AppFiles.ServerTempExePath, "new");
+
+        bool answering = false;
+        bool alive = false;
+        int starts = 0;
+        await using ScriptedManagementServer server = new(request =>
+            request == "GET /manage/status" && alive && !Volatile.Read(ref answering)
+                ? (503, "")
+                : (200, request == "POST /manage/update" ? """{"status":"ok"}""" : "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        await connection.ConnectAsync();
+        ServerProcessLauncher launcher = new(
+            () => Task.FromResult(false),
+            _ =>
+            {
+                starts++;
+                alive = true;
+                return Task.FromResult(true);
+            },
+            () => alive
+        )
+        {
+            ServerStopTimeout = TimeSpan.FromSeconds(2),
+        };
+        ServerControlViewModel viewModel = new(connection, launcher)
+        {
+            UpdateStartTimeout = TimeSpan.FromSeconds(1),
+        };
+
+        Task update = viewModel.ApplyUpdateAsync();
+        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+        while (
+            !update.IsCompleted
+            && !viewModel.ActionStatus.Contains("still starting")
+            && DateTime.UtcNow < deadline
+        )
+            await Task.Delay(100);
+
+        viewModel
+            .ActionStatus.Should()
+            .Be(
+                "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers."
+            );
+        update.IsCompleted.Should().BeFalse();
+        File.Exists(BackupPath).Should().BeTrue();
+        (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("new");
+
+        Volatile.Write(ref answering, true);
+        await update.WaitAsync(TimeSpan.FromSeconds(15));
+
+        viewModel.ActionStatus.Should().Be("Update complete");
+        File.Exists(BackupPath).Should().BeFalse();
+        starts.Should().Be(1);
     }
 
     [Fact]

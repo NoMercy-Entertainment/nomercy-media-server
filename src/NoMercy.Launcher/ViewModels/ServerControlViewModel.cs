@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Newtonsoft.Json;
@@ -24,7 +25,15 @@ public class ServerControlViewModel : INotifyPropertyChanged
 {
     private const string ServerDidNotStopStatus = "The server did not stop. Nothing was changed.";
 
-    // Two minutes, the same as `nomercy update`: a first start may migrate the database.
+    private const string UpdatedServerStillStartingStatus =
+        "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers.";
+
+    private const string ServerStillStartingStatus =
+        "The server is still starting. This can take a long time.";
+
+    private static readonly TimeSpan ReadyProbeTimeout = TimeSpan.FromSeconds(2);
+
+    // After this long a silent but living server is reported as still starting.
     internal TimeSpan UpdateStartTimeout { get; init; } = TimeSpan.FromMinutes(2);
 
     internal InstallerUpdater InstallerUpdater
@@ -472,7 +481,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             LauncherLog.Error("The installer did not start, starting the previous server", ex);
             _serverConnection.IsConnected = false;
             string failure = $"Update failed: the installer could not be started: {ex.Message}";
-            ActionStatus = await StartAndWaitAsync(UpdateStartTimeout)
+            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
                 ? $"{failure} The previous version was started."
                 : $"{failure} The previous version did not start.";
             LauncherLog.Error(ActionStatus);
@@ -517,7 +526,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             LauncherLog.Error("Binary replacement failed, starting the previous server", ex);
-            ActionStatus = await StartAndWaitAsync(UpdateStartTimeout)
+            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
                 ? $"Update failed: {ex.Message} The previous version was started."
                 : $"Update failed: {ex.Message} The previous version did not start.";
             return;
@@ -526,7 +535,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         LauncherLog.Info("Binary replacement complete");
         ActionStatus = "Starting updated server...";
 
-        if (await StartAndWaitAsync(UpdateStartTimeout))
+        if (await StartAndWaitAsync(UpdatedServerStillStartingStatus))
         {
             _processLauncher.DiscardUpdateBackup();
             LauncherLog.Info("Update complete");
@@ -542,28 +551,48 @@ public class ServerControlViewModel : INotifyPropertyChanged
         await RefreshStatusAsync();
     }
 
+    // Only reached once the new process has exited. Databases are left as they are.
     private async Task<string> RollBackUpdateAsync()
     {
-        await _processLauncher.ForceKillServerAsync();
-        if (!await _processLauncher.WaitForServerExitAsync(_processLauncher.ForceKillTimeout))
-            return "Update failed: the new server did not start and could not be stopped. The previous version was not restored.";
+        string databaseWarning =
+            " The new version may have changed the database. No database was restored. "
+            + $"Backups made before a database migration are in {Path.Combine(AppFiles.DataPath, "backups")}.";
 
         if (!_processLauncher.RestorePreviousBinary())
-            return "Update failed: the new server did not start, and there is no previous version to restore.";
+            return "Update failed: the new server did not start, and there is no previous version to restore."
+                + databaseWarning;
 
-        return await StartAndWaitAsync(UpdateStartTimeout)
+        string outcome = await StartAndWaitAsync(ServerStillStartingStatus)
             ? "Update failed: the new server did not start. The previous version was restored and started."
             : "Update failed: the new server did not start. The previous version was restored, but it did not start.";
+
+        return outcome + databaseWarning;
     }
 
-    private async Task<bool> StartAndWaitAsync(TimeSpan timeout)
+    // False only when no server of ours is left; a living, silent one is waited for.
+    private async Task<bool> StartAndWaitAsync(string stillStartingStatus)
     {
         string extraArgs = LauncherSettings.Load().StartupArguments;
         LauncherLog.Info($"Starting server with args: {extraArgs}");
-        if (!await _processLauncher.StartServerAsync(extraArgs))
+        bool launched = await _processLauncher.StartServerAsync(extraArgs);
+        if (!launched && !_processLauncher.IsOwnServerAlive())
             return false;
 
-        return await WaitForServerReadyAsync(timeout);
+        Stopwatch waited = Stopwatch.StartNew();
+        int timesGone = 0;
+        while (timesGone < 2)
+        {
+            if (await WaitForServerReadyAsync(ReadyProbeTimeout))
+                return true;
+
+            // Twice in a row: after a restart exit the next process takes a moment.
+            timesGone = _processLauncher.IsOwnServerAlive() ? 0 : timesGone + 1;
+
+            if (timesGone == 0 && waited.Elapsed >= UpdateStartTimeout)
+                ActionStatus = stillStartingStatus;
+        }
+
+        return false;
     }
 
     private static string? ExtractMessage(string? json)
