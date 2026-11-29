@@ -11,6 +11,7 @@
 
 using Newtonsoft.Json;
 using NoMercy.Encoder.Subtitles;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Storage;
 

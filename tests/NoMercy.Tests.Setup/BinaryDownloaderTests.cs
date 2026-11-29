@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Events;
 using NoMercy.Events.Media;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
@@ -811,7 +812,7 @@ public class BinaryDownloaderTests : IDisposable
         (string publicKey, PgpSecretKey secretKey) = GeneratePgpKeyPair();
         return (
             (json, signature) =>
-                BinaryVerification.VerifyManifestSignature(json, signature, publicKey),
+                ReleaseSignature.VerifyManifestSignature(json, signature, publicKey),
             SignDetachedArmored(manifestJson, secretKey)
         );
     }
@@ -1004,7 +1005,7 @@ public class BinaryDownloaderTests : IDisposable
         (string armoredPublicKey, PgpSecretKey secretKey) = GeneratePgpKeyPair();
         string armoredSignature = SignDetachedArmored(SignedManifestJson, secretKey);
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             SignedManifestJson,
             armoredSignature,
             armoredPublicKey
@@ -1021,7 +1022,7 @@ public class BinaryDownloaderTests : IDisposable
 
         string tampered = SignedManifestJson.Replace("1.0.0", "6.6.6");
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             tampered,
             armoredSignature,
             armoredPublicKey
@@ -1037,7 +1038,7 @@ public class BinaryDownloaderTests : IDisposable
         (string unrelatedPublicKey, PgpSecretKey _) = GeneratePgpKeyPair();
         string armoredSignature = SignDetachedArmored(SignedManifestJson, signingKey);
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             SignedManifestJson,
             armoredSignature,
             unrelatedPublicKey

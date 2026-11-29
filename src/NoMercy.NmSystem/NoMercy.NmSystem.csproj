@@ -10,9 +10,11 @@
   <ItemGroup>
     <InternalsVisibleTo Include="NoMercy.Tests.NmSystem" />
     <InternalsVisibleTo Include="NoMercy.Tests.Setup" />
+    <InternalsVisibleTo Include="NoMercy.Tests.Launcher" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="DeviceId" />
     <PackageReference Include="DeviceId.Linux" />
     <PackageReference Include="DeviceId.Mac" />
@@ -46,6 +48,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\I18N.xml" />
+    <!-- Stays under NoMercy.Setup: build-executables.yml writes the org key to that path. -->
+    <EmbeddedResource Include="..\NoMercy.Setup\Resources\nomercy-public-key.asc" Condition="Exists('..\NoMercy.Setup\Resources\nomercy-public-key.asc')" Link="Resources\nomercy-public-key.asc" LogicalName="NoMercy.NmSystem.Resources.nomercy-public-key.asc" />
   </ItemGroup>
 
   <ItemGroup>

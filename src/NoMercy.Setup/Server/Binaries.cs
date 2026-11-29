@@ -25,6 +25,7 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.FileSystem;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
+using NoMercy.NmSystem.Security;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Dto;
 using NoMercy.Storage;
@@ -117,7 +118,7 @@ public class Binaries
 
     // Replaceable so tests can sign a manifest with their own key.
     internal Func<string, string, bool> VerifyManifestSignature { get; set; } =
-        BinaryVerification.VerifyManifestSignature;
+        ReleaseSignature.VerifyManifestSignature;
 
     // Replaceable so tests need no real executable.
     internal Func<string, Task<string?>> ReadInstalledVersion { get; set; } =
