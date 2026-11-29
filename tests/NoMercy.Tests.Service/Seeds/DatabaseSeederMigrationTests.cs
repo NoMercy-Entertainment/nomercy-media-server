@@ -83,6 +83,42 @@ public sealed class DatabaseSeederMigrationTests
         Assert.Contains("already exists", exception.Message);
     }
 
+    [Fact]
+    public async Task Migrate_LockLeftByAKilledFirstStart_StillApplies()
+    {
+        string databasePath = Path.Combine(
+            AppContext.BaseDirectory,
+            $"seeder-lock-{Guid.NewGuid():N}.db"
+        );
+        try
+        {
+            DbContextOptionsBuilder<MediaContext> builder = new();
+            builder.UseSqlite($"Data Source={databasePath};Pooling=False");
+            await using MediaContext killed = new(builder.Options);
+            IHistoryRepository history = killed.GetService<IHistoryRepository>();
+            history.Create();
+            history.AcquireDatabaseLock();
+
+            await using MediaContext next = new(builder.Options);
+            MethodInfo method = typeof(DatabaseSeeder).GetMethod(
+                "Migrate",
+                BindingFlags.NonPublic | BindingFlags.Static
+            )!;
+            Task run = Task.Run(() => (Task)method.Invoke(null, [next, null])!);
+            Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+
+            Assert.Same(run, finished);
+            await run;
+            Assert.Empty(next.Database.GetPendingMigrations());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(databasePath))
+                File.Delete(databasePath);
+        }
+    }
+
     private static async Task RunMigrateAfterUnstampingAsync(
         string migrationId,
         Func<MediaContext, Task> beforeMigrate,

@@ -547,6 +547,8 @@ public static class DatabaseSeeder
                 );
             }
 
+            ClearStaleMigrationLock(context, contextName);
+
             try
             {
                 context.Database.Migrate();
@@ -582,6 +584,24 @@ public static class DatabaseSeeder
         context.Database.ExecuteSqlRaw("PRAGMA encoding = 'UTF-8'");
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A start killed mid-migration leaves EF's lock row, and every later Migrate() waits on it.
+    /// </summary>
+    private static void ClearStaleMigrationLock(DbContext context, string contextName)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup(
+                $"{contextName}: Could not clear a stale migration lock (non-fatal): {ex.Message}",
+                LogEventLevel.Warning
+            );
+        }
     }
 
     /// <summary>
