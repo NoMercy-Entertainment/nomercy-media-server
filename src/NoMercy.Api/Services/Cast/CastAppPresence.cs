@@ -23,8 +23,10 @@ public static class CastAppPresence
     /// <summary>How long after its last device-bus presence a TV still counts as having the app.</summary>
     public static readonly TimeSpan AppSeenWindow = TimeSpan.FromHours(48);
 
-    public static bool HasApp(Device device, DateTime nowUtc) =>
-        device.Fingerprint is not null
+    /// <param name="onDeviceBus">The app is on the device bus right now; the web receiver never joins it.</param>
+    public static bool HasApp(Device device, DateTime nowUtc, bool onDeviceBus = false) =>
+        onDeviceBus
+        || device.Fingerprint is not null
         && device.WsConnectedAt is { } seenAt
         && nowUtc - seenAt <= AppSeenWindow;
 }

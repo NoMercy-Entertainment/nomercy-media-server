@@ -42,4 +42,14 @@ public class CastAppPresenceTests
     [Fact]
     public void HasApp_NoFingerprint_IsFalse() =>
         CastAppPresence.HasApp(Tv(null, Now.AddMinutes(-1)), Now).Should().BeFalse();
+
+    // Only the app joins the device bus (the web receiver never does), so a TV on the bus has the app
+    // whatever its stored row says.
+    [Fact]
+    public void HasApp_OnTheDeviceBusNow_IsTrueEvenWithAStaleRow() =>
+        CastAppPresence.HasApp(Tv(null, null), Now, onDeviceBus: true).Should().BeTrue();
+
+    [Fact]
+    public void HasApp_StaleRowAndNotOnTheBus_IsFalse() =>
+        CastAppPresence.HasApp(Tv(null, null), Now, onDeviceBus: false).Should().BeFalse();
 }

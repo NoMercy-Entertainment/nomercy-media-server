@@ -92,7 +92,11 @@ public class ServerCastWaker(
             useAndroidReceiver: useAndroidReceiver
                 && CastAddress.Resolve(tv.LanIp, tv.Ip) is not null,
             isAppOnlineNow: busRegistry is null ? null : () => busRegistry.IsAppConnected(tv),
-            targetHasApp: CastAppPresence.HasApp(tv, DateTime.UtcNow),
+            targetHasApp: CastAppPresence.HasApp(
+                tv,
+                DateTime.UtcNow,
+                onDeviceBus: busRegistry?.IsOnline(tv.Id) ?? false
+            ),
             resolveLaunchData: () =>
                 tokens.MintAsync(
                     callerBearer: callerBearer,
