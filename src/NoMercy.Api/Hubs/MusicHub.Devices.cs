@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Api.Services.Music;
+using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Cast;
@@ -523,6 +524,8 @@ public partial class MusicHub
             await _musicPlaybackService.UpdatePlaybackState(user, playerState);
         }
 
+        await ApplyVideoVolumeAsync(user.Id, target.DeviceId, clamped);
+
         // Persist off the critical path — the broadcast already reached clients.
         // An in-line await on ExecuteUpdateAsync added 500+ms of wire latency
         // per volume event on SQLite under load.
@@ -541,6 +544,44 @@ public partial class MusicHub
                 );
             }
         });
+    }
+
+    // The video receiver reads its volume from videoHub "SetVolume", not from music state.
+    private async Task ApplyVideoVolumeAsync(Guid userId, string deviceId, int volume)
+    {
+        VideoPlayerState? videoState = _videoPlayerStateManager?.GetState(userId);
+        if (
+            videoState?.CurrentItem is null
+            || !string.Equals(videoState.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase)
+        )
+            return;
+
+        videoState.VolumePercentage = volume;
+        videoState.Muted = false;
+
+        object payload = new { volume };
+        await Task.WhenAll(
+            OwnedClients(userId, deviceId)
+                .Where(client =>
+                    client.Endpoint.Equals("/videoHub", StringComparison.OrdinalIgnoreCase)
+                )
+                .Select(async client =>
+                {
+                    try
+                    {
+                        await client.Socket.SendAsync("SetVolume", payload);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogInformation(
+                            "SetVolume to video device {DeviceId} failed: {Message}",
+                            deviceId,
+                            ex.Message
+                        );
+                    }
+                })
+                .ToList()
+        );
     }
 
     private Device? ResolveVolumeTarget(Guid userId, string? deviceId)

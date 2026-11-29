@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Services.Music;
+using NoMercy.Api.Services.Video;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Data.Activity;
@@ -42,6 +43,7 @@ public partial class MusicHub : ConnectionHub
     private readonly CastSessionTokenService _castTokenService;
     private readonly MusicActiveDeviceRegistry _activeDeviceRegistry;
     private readonly INetworkDiscovery? _networkDiscovery;
+    private readonly VideoPlayerStateManager? _videoPlayerStateManager;
 
     private readonly IChromeCastService _chromeCast;
     private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
@@ -65,7 +67,8 @@ public partial class MusicHub : ConnectionHub
         CastPanelWakeLauncher castPanelWakeLauncher,
         MusicActiveDeviceRegistry activeDeviceRegistry,
         IDeviceStateRepository deviceStateRepository,
-        INetworkDiscovery? networkDiscovery = null
+        INetworkDiscovery? networkDiscovery = null,
+        VideoPlayerStateManager? videoPlayerStateManager = null
     )
         : base(httpContextAccessor, contextFactory, connectedClients, activityLogger)
     {
@@ -83,6 +86,7 @@ public partial class MusicHub : ConnectionHub
         _castPanelWakeLauncher = castPanelWakeLauncher;
         _activeDeviceRegistry = activeDeviceRegistry;
         _networkDiscovery = networkDiscovery;
+        _videoPlayerStateManager = videoPlayerStateManager;
     }
 
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> CommandLocks = new();
