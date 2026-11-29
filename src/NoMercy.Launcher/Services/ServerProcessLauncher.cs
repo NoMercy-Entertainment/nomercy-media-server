@@ -320,12 +320,14 @@ public class ServerProcessLauncher
         }
 
         // Backup current binary before replacing
+        bool backedUp = false;
         if (File.Exists(currentPath))
         {
             LauncherLog.Info($"Backing up current binary to {backupPath}");
             if (File.Exists(backupPath))
                 File.Delete(backupPath);
             File.Move(currentPath, backupPath);
+            backedUp = true;
         }
 
         try
@@ -333,36 +335,42 @@ public class ServerProcessLauncher
             File.Move(tempPath, currentPath);
             await FilePermissions.SetExecutionPermissions(currentPath);
             LauncherLog.Info("Binary replacement successful");
-
-            // Clean up backup on success
-            if (File.Exists(backupPath))
-                File.Delete(backupPath);
         }
         catch (Exception ex)
         {
             LauncherLog.Error("Binary replacement failed, attempting rollback", ex);
 
-            // Rollback: restore backup if move failed
-            if (File.Exists(backupPath) && !File.Exists(currentPath))
-            {
-                File.Move(backupPath, currentPath);
-                LauncherLog.Info("Rollback successful");
-            }
+            if (backedUp)
+                RestorePreviousBinary();
 
             throw;
         }
     }
 
-    public async Task ApplyUpdateIfStagedAsync()
+    // Call only once the new server answers; until then the backup is the way back.
+    internal void DiscardUpdateBackup()
     {
-        string tempPath = AppFiles.ServerTempExePath;
+        try
+        {
+            File.Delete(AppFiles.ServerExePath + ".bak");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LauncherLog.Error("Could not delete the update backup", ex);
+        }
+    }
 
-        LauncherLog.Info(
-            $"Checking for staged update at {tempPath}: exists={File.Exists(tempPath)}"
-        );
+    internal bool RestorePreviousBinary()
+    {
+        string currentPath = AppFiles.ServerExePath;
+        string backupPath = currentPath + ".bak";
 
-        if (File.Exists(tempPath))
-            await ApplyUpdateAsync();
+        if (!File.Exists(backupPath))
+            return false;
+
+        File.Move(backupPath, currentPath, overwrite: true);
+        LauncherLog.Info("Rollback successful");
+        return true;
     }
 
     /// <summary>

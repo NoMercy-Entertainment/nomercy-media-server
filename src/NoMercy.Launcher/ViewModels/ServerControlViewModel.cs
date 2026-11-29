@@ -24,6 +24,9 @@ public class ServerControlViewModel : INotifyPropertyChanged
 {
     private const string ServerDidNotStopStatus = "The server did not stop. Nothing was changed.";
 
+    // Two minutes, the same as `nomercy update`: a first start may migrate the database.
+    internal TimeSpan UpdateStartTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
     private readonly ServerConnection _serverConnection;
     private readonly ServerProcessLauncher _processLauncher;
     private CancellationTokenSource? _pollCts;
@@ -488,27 +491,60 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
         ActionStatus = "Applying update...";
         LauncherLog.Info("Applying staged update binary");
-        await _processLauncher.ApplyUpdateIfStagedAsync();
-        LauncherLog.Info("Binary replacement complete");
-
-        ActionStatus = "Starting updated server...";
-        string updateExtraArgs = LauncherSettings.Load().StartupArguments;
-        LauncherLog.Info($"Starting server with args: {updateExtraArgs}");
-        bool started = await _processLauncher.StartServerAsync(updateExtraArgs);
-        if (!started)
+        try
         {
-            LauncherLog.Error("Failed to start server process after update");
-            ActionStatus = "Failed to start server";
+            await _processLauncher.ApplyUpdateAsync();
+        }
+        catch (Exception ex)
+        {
+            LauncherLog.Error("Binary replacement failed, starting the previous server", ex);
+            ActionStatus = await StartAndWaitAsync(UpdateStartTimeout)
+                ? $"Update failed: {ex.Message} The previous version was started."
+                : $"Update failed: {ex.Message} The previous version did not start.";
             return;
         }
 
-        ActionStatus = "Waiting for server to come back up...";
-        LauncherLog.Info("Waiting for server to become ready (30s timeout)");
-        await WaitForServerReadyAsync(TimeSpan.FromSeconds(30));
+        LauncherLog.Info("Binary replacement complete");
+        ActionStatus = "Starting updated server...";
 
-        LauncherLog.Info("Update complete");
-        ActionStatus = "Update complete";
+        if (await StartAndWaitAsync(UpdateStartTimeout))
+        {
+            _processLauncher.DiscardUpdateBackup();
+            LauncherLog.Info("Update complete");
+            ActionStatus = "Update complete";
+        }
+        else
+        {
+            LauncherLog.Error("The updated server did not start, rolling back");
+            ActionStatus = await RollBackUpdateAsync();
+            LauncherLog.Error(ActionStatus);
+        }
+
         await RefreshStatusAsync();
+    }
+
+    private async Task<string> RollBackUpdateAsync()
+    {
+        await _processLauncher.ForceKillServerAsync();
+        if (!await _processLauncher.WaitForServerExitAsync(_processLauncher.ForceKillTimeout))
+            return "Update failed: the new server did not start and could not be stopped. The previous version was not restored.";
+
+        if (!_processLauncher.RestorePreviousBinary())
+            return "Update failed: the new server did not start, and there is no previous version to restore.";
+
+        return await StartAndWaitAsync(UpdateStartTimeout)
+            ? "Update failed: the new server did not start. The previous version was restored and started."
+            : "Update failed: the new server did not start. The previous version was restored, but it did not start.";
+    }
+
+    private async Task<bool> StartAndWaitAsync(TimeSpan timeout)
+    {
+        string extraArgs = LauncherSettings.Load().StartupArguments;
+        LauncherLog.Info($"Starting server with args: {extraArgs}");
+        if (!await _processLauncher.StartServerAsync(extraArgs))
+            return false;
+
+        return await WaitForServerReadyAsync(timeout);
     }
 
     private static string? ExtractMessage(string? json)
@@ -604,7 +640,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _pollCts = null;
     }
 
-    private async Task WaitForServerReadyAsync(TimeSpan timeout)
+    private async Task<bool> WaitForServerReadyAsync(TimeSpan timeout)
     {
         using CancellationTokenSource cts = new(timeout);
 
@@ -614,11 +650,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             {
                 await _serverConnection.ConnectAsync(cts.Token);
                 if (_serverConnection.IsConnected)
-                    return;
+                    return true;
             }
             catch (OperationCanceledException)
             {
-                return;
+                return false;
             }
             catch
             {
@@ -631,9 +667,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             }
             catch (OperationCanceledException)
             {
-                return;
+                return false;
             }
         }
+
+        return false;
     }
 
     internal static string FormatStatusDisplay(string status)
