@@ -10,14 +10,18 @@
 // -----------------------------------------------------------------------------
 
 using System.Net;
+using System.Runtime.Versioning;
 using Asp.Versioning.ApiExplorer;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes;
 using NoMercy.Networking.Certificate;
+using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Service.Configuration;
+using Serilog.Events;
 
 namespace NoMercy.Service.Hosting;
 
@@ -224,6 +228,11 @@ public static class WebHostFactory
         builder.WebHost.UseQuic();
         builder.WebHost.UseSockets();
 
+        // The default lets only this exact token in, so an elevated or service server
+        // shuts out the desktop user; the ACL names who may connect instead.
+        if (OperatingSystem.IsWindows())
+            builder.WebHost.UseNamedPipes(ConfigureManagementPipe);
+
         // Set content root to executable directory when running as a service
         if (options.RunAsService)
             builder.WebHost.UseContentRoot(AppContext.BaseDirectory);
@@ -240,5 +249,16 @@ public static class WebHostFactory
         ApplicationConfiguration.ConfigureApp(app, provider, servingPlaintext: forceHttp);
 
         return app;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ConfigureManagementPipe(NamedPipeTransportOptions pipeOptions)
+    {
+        ManagementPipeSecurity.ConfigureTransport(
+            pipeOptions,
+            new RegistryManagementUserSidSource(),
+            new WindowsSidKindLookup(),
+            message => Logger.App(message, LogEventLevel.Warning)
+        );
     }
 }
