@@ -2,180 +2,49 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NoMercy.Launcher.ViewModels"
         x:Class="NoMercy.Launcher.Views.StartupArgumentsView"
-        x:DataType="vm:StartupArgumentsViewModel">
+        x:DataType="vm:StartupArgumentsViewModel"
+        Classes="form">
 
-    <DockPanel Margin="16">
-        <!-- Title -->
-        <TextBlock DockPanel.Dock="Top"
-                   Text="Startup Arguments"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   Foreground="#e0e0e0"
-                   Margin="0,0,0,16" />
-
-        <!-- Save status -->
-        <TextBlock DockPanel.Dock="Bottom"
-                   Text="{Binding SaveStatus}"
-                   Foreground="#999999"
-                   FontSize="12"
-                   Margin="0,8,0,0"
-                   HorizontalAlignment="Center" />
-
-        <!-- Save button -->
-        <Button DockPanel.Dock="Bottom"
-                x:Name="SaveButton"
-                Content="Save"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center"
-                Click="OnSaveClick"
-                Background="#8f00fc"
-                Foreground="White"
-                Padding="12,8"
-                Margin="0,8,0,0" />
-
-        <ScrollViewer>
-            <StackPanel Spacing="16">
-
-                <!-- Description -->
-                <Border Background="#16161e"
-                        BorderBrush="#2a2a3a"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Extra command-line arguments passed to the media server on startup."
-                                   Foreground="#e0e0e0"
-                                   FontSize="13"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="Enter arguments exactly as you would on the command line. Changes take effect on the next server start."
-                                   Foreground="#999999"
-                                   FontSize="12"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Arguments text box -->
-                <Border Background="#16161e"
-                        BorderBrush="#2a2a3a"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Arguments"
-                                   Foreground="#e0e0e0"
-                                   FontSize="14"
-                                   FontWeight="SemiBold" />
-
-                        <TextBox Text="{Binding StartupArguments}"
-                                 PlaceholderText="e.g. --dev --loglevel Debug --seed"
-                                 FontFamily="Consolas, Courier New, monospace"
-                                 MinHeight="80"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Available flags reference -->
-                <Border Background="#16161e"
-                        BorderBrush="#2a2a3a"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Available Flags"
-                                   Foreground="#e0e0e0"
-                                   FontSize="14"
-                                   FontWeight="SemiBold" />
-
-                        <Grid ColumnDefinitions="180,*"
-                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                              Margin="0,4,0,0">
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="--dev, -d"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                       Text="Development mode"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="1" Grid.Column="0"
-                                       Text="--loglevel, -l"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="1" Grid.Column="1"
-                                       Text="Log level (Verbose, Debug, Information, Warning, Error, Fatal)"
-                                       Foreground="#999999" FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="2" Grid.Column="0"
-                                       Text="--seed"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                       Text="Seed database with sample data"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="3" Grid.Column="0"
-                                       Text="--internal-port, -i"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="3" Grid.Column="1"
-                                       Text="Internal server port"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="4" Grid.Column="0"
-                                       Text="--external-port, -x"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="4" Grid.Column="1"
-                                       Text="External server port"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="5" Grid.Column="0"
-                                       Text="--internal-ip"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="5" Grid.Column="1"
-                                       Text="Internal IP address override"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="6" Grid.Column="0"
-                                       Text="--external-ip"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="6" Grid.Column="1"
-                                       Text="External IP address override"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                            <TextBlock Grid.Row="7" Grid.Column="0"
-                                       Text="--pipe-name"
-                                       Foreground="#CBAFFF" FontSize="12"
-                                       FontFamily="Consolas, Courier New, monospace"
-                                       Margin="0,0,0,4" />
-                            <TextBlock Grid.Row="7" Grid.Column="1"
-                                       Text="Named pipe / Unix socket name for IPC"
-                                       Foreground="#999999" FontSize="12"
-                                       Margin="0,0,0,4" />
-
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
+    <ScrollViewer x:Name="FormRows" Margin="0,4,0,0">
+        <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-4}">
+            <StackPanel Classes="field">
+                <TextBlock Classes="field-label" Text="Arguments" />
+                <TextBox Classes="multiline"
+                         Text="{Binding StartupArguments}"
+                         PlaceholderText="e.g. --dev --loglevel Debug --seed"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         AutomationProperties.Name="Arguments" />
+                <TextBlock Classes="helper inset"
+                           Text="Extra command-line arguments passed to the media server on startup." />
+                <TextBlock Classes="helper inset"
+                           Text="Enter arguments exactly as you would on the command line. Changes take effect on the next server start." />
             </StackPanel>
-        </ScrollViewer>
-    </DockPanel>
+
+            <StackPanel Classes="field">
+                <TextBlock Classes="field-label" Text="Available Flags" />
+                <Grid Classes="flags inset" ColumnDefinitions="144,*"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Classes="flag" Text="--dev, -d" />
+                    <TextBlock Grid.Column="1" Classes="helper" Text="Development mode" />
+                    <TextBlock Grid.Row="1" Classes="flag" Text="--loglevel, -l" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="helper"
+                               Text="Log level (Verbose, Debug, Information, Warning, Error, Fatal)" />
+                    <TextBlock Grid.Row="2" Classes="flag" Text="--seed" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="helper" Text="Seed database with sample data" />
+                    <TextBlock Grid.Row="3" Classes="flag" Text="--internal-port, -i" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="helper" Text="Internal server port" />
+                    <TextBlock Grid.Row="4" Classes="flag" Text="--external-port, -x" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="helper" Text="External server port" />
+                    <TextBlock Grid.Row="5" Classes="flag" Text="--internal-ip" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Classes="helper" Text="Internal IP address override" />
+                    <TextBlock Grid.Row="6" Classes="flag" Text="--external-ip" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Classes="helper" Text="External IP address override" />
+                    <TextBlock Grid.Row="7" Classes="flag" Text="--pipe-name" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Classes="helper"
+                               Text="Named pipe / Unix socket name for IPC" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -25,6 +25,13 @@
                         <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
                                                  DataContext="{Binding ServerControlViewModel}"
                                                  IsVisible="{Binding #ServerRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
+                                              Status="{Binding SettingsViewModel.ActionStatus}"
+                                              CanSave="{Binding SettingsViewModel.IsServerRunning}"
+                                              IsVisible="{Binding #SettingsRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="StartupSave" Grid.Column="1"
+                                              Status="{Binding StartupArgumentsViewModel.SaveStatus}"
+                                              IsVisible="{Binding #StartupRailItem.IsSelected}" />
                     </Grid>
                 </Border>
 
@@ -47,13 +54,13 @@
                                         <TextBlock Text="Server" />
                                     </StackPanel>
                                 </ListBoxItem>
-                                <ListBoxItem Tag="Settings" AutomationProperties.Name="Settings">
+                                <ListBoxItem x:Name="SettingsRailItem" Tag="Settings" AutomationProperties.Name="Settings">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
                                         <icons:MoooomIcon Kind="settings" />
                                         <TextBlock Text="Settings" />
                                     </StackPanel>
                                 </ListBoxItem>
-                                <ListBoxItem Tag="Startup" AutomationProperties.Name="Startup">
+                                <ListBoxItem x:Name="StartupRailItem" Tag="Startup" AutomationProperties.Name="Startup">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
                                         <icons:MoooomIcon Kind="terminalBox" />
                                         <TextBlock Text="Startup" />

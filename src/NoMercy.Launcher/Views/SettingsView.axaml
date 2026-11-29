@@ -2,183 +2,82 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NoMercy.Launcher.ViewModels"
         x:Class="NoMercy.Launcher.Views.SettingsView"
-        x:DataType="vm:SettingsViewModel">
+        x:DataType="vm:SettingsViewModel"
+        Classes="form">
 
-    <DockPanel Margin="16">
-        <!-- Title -->
-        <TextBlock DockPanel.Dock="Top"
-                   Text="Settings"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   Foreground="#e0e0e0"
-                   Margin="0,0,0,16" />
-
-        <!-- Save status -->
-        <TextBlock DockPanel.Dock="Bottom"
-                   Text="{Binding ActionStatus}"
-                   Foreground="#999999"
-                   FontSize="12"
-                   Margin="0,8,0,0"
-                   TextWrapping="Wrap"
-                   TextAlignment="Center"
-                   HorizontalAlignment="Center" />
-
-        <!-- Save button -->
-        <Button DockPanel.Dock="Bottom"
-                x:Name="SaveConfigButton"
-                Content="Save Configuration"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center"
-                IsEnabled="{Binding IsServerRunning}"
-                Click="OnSaveConfigClick"
-                Background="#8f00fc"
-                Foreground="White"
-                Padding="12,8" />
-
-        <ScrollViewer IsVisible="{Binding ConfigLoaded}">
-            <StackPanel Spacing="16" Margin="0,0,0,8">
-
-                <!-- Server Settings -->
-                <Border Background="#16161e"
-                        BorderBrush="#2a2a3a"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Server Settings"
-                                   Foreground="#e0e0e0"
-                                   FontSize="14"
-                                   FontWeight="SemiBold" />
-
-                        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto">
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Server Name"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <TextBox Grid.Row="0" Grid.Column="1"
-                                     Text="{Binding ConfigServerName}"
-                                     IsEnabled="{Binding IsServerRunning}"
-                                     Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="1" Grid.Column="0"
-                                       Text="Internal Port"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <TextBlock Grid.Row="1" Grid.Column="1"
-                                       Text="{Binding InternalPort}"
-                                       Foreground="#e0e0e0" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="2" Grid.Column="0"
-                                       Text="External Port"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                       Text="{Binding ExternalPort}"
-                                       Foreground="#e0e0e0" FontSize="13"
-                                       VerticalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Worker Settings -->
-                <Border Background="#16161e"
-                        BorderBrush="#2a2a3a"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Worker Settings"
-                                   Foreground="#e0e0e0"
-                                   FontSize="14"
-                                   FontWeight="SemiBold" />
-
-                        <Grid ColumnDefinitions="140,*"
-                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Library Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                                           Value="{Binding LibraryWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="1" Grid.Column="0"
-                                       Text="Import Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                           Value="{Binding ImportWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="2" Grid.Column="0"
-                                       Text="Extras Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                                           Value="{Binding ExtrasWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="3" Grid.Column="0"
-                                       Text="Encoder Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                                           Value="{Binding EncoderWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="4" Grid.Column="0"
-                                       Text="Cron Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                                           Value="{Binding CronWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="5" Grid.Column="0"
-                                       Text="Image Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                                           Value="{Binding ImageWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="6" Grid.Column="0"
-                                       Text="File Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,0,6" />
-                            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                                           Value="{Binding FileWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0,0,0,6" />
-
-                            <TextBlock Grid.Row="7" Grid.Column="0"
-                                       Text="Music Workers"
-                                       Foreground="#999999" FontSize="13"
-                                       VerticalAlignment="Center" />
-                            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                                           Value="{Binding MusicWorkers}"
-                                           Minimum="1" Maximum="32"
-                                           IsEnabled="{Binding IsServerRunning}"
-                                           Margin="0" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
+    <ScrollViewer x:Name="FormRows" Margin="0,4,0,0" IsVisible="{Binding ConfigLoaded}">
+        <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-3}">
+            <StackPanel Classes="field">
+                <TextBlock Classes="field-label" Text="Server Name" />
+                <TextBox Text="{Binding ConfigServerName}"
+                         IsEnabled="{Binding IsServerRunning}"
+                         AutomationProperties.Name="Server Name" />
             </StackPanel>
-        </ScrollViewer>
-    </DockPanel>
+
+            <!-- The ports cannot be changed here, so they are plain text and not fields. -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
+                <StackPanel Classes="field">
+                    <TextBlock Classes="field-label" Text="Internal Port" />
+                    <TextBlock Classes="fact-value inset" Text="{Binding InternalPort}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="External Port" />
+                    <TextBlock Classes="fact-value inset" Text="{Binding ExternalPort}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource Nm-Space-3}"
+                  RowSpacing="{DynamicResource Nm-Space-3}">
+                <StackPanel Classes="field">
+                    <TextBlock Classes="field-label" Text="Library Workers" />
+                    <NumericUpDown Value="{Binding LibraryWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Library Workers" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="Import Workers" />
+                    <NumericUpDown Value="{Binding ImportWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Import Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="Extras Workers" />
+                    <NumericUpDown Value="{Binding ExtrasWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Extras Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="Encoder Workers" />
+                    <NumericUpDown Value="{Binding EncoderWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Encoder Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Classes="field">
+                    <TextBlock Classes="field-label" Text="Cron Workers" />
+                    <NumericUpDown Value="{Binding CronWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Cron Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="Image Workers" />
+                    <NumericUpDown Value="{Binding ImageWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Image Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="3" Classes="field">
+                    <TextBlock Classes="field-label" Text="File Workers" />
+                    <NumericUpDown Value="{Binding FileWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="File Workers" />
+                </StackPanel>
+                <StackPanel Grid.Row="3" Grid.Column="1" Classes="field">
+                    <TextBlock Classes="field-label" Text="Music Workers" />
+                    <NumericUpDown Value="{Binding MusicWorkers}" Minimum="1" Maximum="32"
+                                   IsEnabled="{Binding IsServerRunning}"
+                                   AutomationProperties.Name="Music Workers" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

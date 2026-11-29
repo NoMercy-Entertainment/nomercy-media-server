@@ -52,6 +52,13 @@ public partial class MainWindow : Window
         foreach (Control grip in Grips.Children)
             grip.PointerPressed += OnGripPressed;
 
+        SettingsSave.Save = () =>
+            (DataContext as MainViewModel)?.SettingsViewModel.SaveConfigAsync()
+            ?? Task.CompletedTask;
+        StartupSave.Save = () =>
+            (DataContext as MainViewModel)?.StartupArgumentsViewModel.SaveAsync()
+            ?? Task.CompletedTask;
+
         Opened += (_, _) => ApplySurfaceMode(ActualTransparencyLevel);
     }
 

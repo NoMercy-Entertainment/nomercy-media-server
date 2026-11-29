@@ -185,6 +185,112 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
+  <!-- Form pages: a label above each field; label and helper start where the text inside the pill starts. -->
+  <Style Selector=":is(UserControl).form StackPanel.field">
+    <Setter Property="Spacing" Value="{DynamicResource Nm-Space-1}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBlock.field-label">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+    <Setter Property="Margin" Value="12,0,0,0" />
+  </Style>
+  <Style Selector=":is(UserControl).form :is(Control).inset">
+    <Setter Property="Margin" Value="12,0,12,0" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBlock.flag">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+    <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+  </Style>
+  <Style Selector=":is(UserControl).form Grid.flags > TextBlock">
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="LineHeight" Value="{DynamicResource Nm-Space-4}" />
+  </Style>
+  <!-- The monospace baseline sits higher; 1 down lines each flag up with its description. -->
+  <Style Selector=":is(UserControl).form Grid.flags > TextBlock.flag">
+    <Setter Property="Margin" Value="0,1,0,3" />
+  </Style>
+
+  <!-- Fields are pills: the hover tint as fill, no border, the accent ring only on focus. -->
+  <Style Selector=":is(UserControl).form TextBox, :is(UserControl).form NumericUpDown">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Nm-Text-Muted-Brush}" />
+  </Style>
+  <!-- A tall field keeps a large corner: a full pill would cut its text. -->
+  <Style Selector=":is(UserControl).form TextBox.multiline">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-20}" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-2Xl-Corner}" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <!-- A number field is one pill; the text box and the two steppers inside it paint nothing of their own. -->
+  <Style Selector=":is(UserControl).form NumericUpDown">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown:focus-within /template/ ButtonSpinner">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown /template/ TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown /template/ TextBox">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+  </Style>
+  <!-- A stepper at its limit dims its arrow; a gray block would break the pill's round end. -->
+  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
   <Style Selector="ToggleSwitch.launcher">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
