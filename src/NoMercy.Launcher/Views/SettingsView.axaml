@@ -8,20 +8,20 @@
     <ScrollViewer x:Name="FormRows" Margin="0,4,0,0" IsVisible="{Binding ConfigLoaded}">
         <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-3}">
             <StackPanel Classes="field">
-                <TextBlock Classes="field-label" Text="Server Name" />
+                <TextBlock Classes="field-label" Text="Server name" />
                 <TextBox Text="{Binding ConfigServerName}"
                          IsEnabled="{Binding IsServerRunning}"
-                         AutomationProperties.Name="Server Name" />
+                         AutomationProperties.Name="Server name" />
             </StackPanel>
 
             <!-- The ports cannot be changed here, so they are plain text and not fields. -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
                 <StackPanel Classes="field">
-                    <TextBlock Classes="field-label" Text="Internal Port" />
+                    <TextBlock Classes="field-label" Text="Internal port" />
                     <TextBlock Classes="fact-value inset" Text="{Binding InternalPort}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="External Port" />
+                    <TextBlock Classes="field-label" Text="External port" />
                     <TextBlock Classes="fact-value inset" Text="{Binding ExternalPort}" />
                 </StackPanel>
             </Grid>
@@ -30,52 +30,52 @@
                   ColumnSpacing="{DynamicResource Nm-Space-3}"
                   RowSpacing="{DynamicResource Nm-Space-3}">
                 <StackPanel Classes="field">
-                    <TextBlock Classes="field-label" Text="Library Workers" />
+                    <TextBlock Classes="field-label" Text="Library workers" />
                     <NumericUpDown Value="{Binding LibraryWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Library Workers" />
+                                   AutomationProperties.Name="Library workers" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Import Workers" />
+                    <TextBlock Classes="field-label" Text="Import workers" />
                     <NumericUpDown Value="{Binding ImportWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Import Workers" />
+                                   AutomationProperties.Name="Import workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Extras Workers" />
+                    <TextBlock Classes="field-label" Text="Extras workers" />
                     <NumericUpDown Value="{Binding ExtrasWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Extras Workers" />
+                                   AutomationProperties.Name="Extras workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Encoder Workers" />
+                    <TextBlock Classes="field-label" Text="Encoder workers" />
                     <NumericUpDown Value="{Binding EncoderWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Encoder Workers" />
+                                   AutomationProperties.Name="Encoder workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="2" Classes="field">
-                    <TextBlock Classes="field-label" Text="Cron Workers" />
+                    <TextBlock Classes="field-label" Text="Cron workers" />
                     <NumericUpDown Value="{Binding CronWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Cron Workers" />
+                                   AutomationProperties.Name="Cron workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Image Workers" />
+                    <TextBlock Classes="field-label" Text="Image workers" />
                     <NumericUpDown Value="{Binding ImageWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Image Workers" />
+                                   AutomationProperties.Name="Image workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="3" Classes="field">
-                    <TextBlock Classes="field-label" Text="File Workers" />
+                    <TextBlock Classes="field-label" Text="File workers" />
                     <NumericUpDown Value="{Binding FileWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="File Workers" />
+                                   AutomationProperties.Name="File workers" />
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Music Workers" />
+                    <TextBlock Classes="field-label" Text="Music workers" />
                     <NumericUpDown Value="{Binding MusicWorkers}" Minimum="1" Maximum="32"
                                    IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Music Workers" />
+                                   AutomationProperties.Name="Music workers" />
                 </StackPanel>
             </Grid>
         </StackPanel>

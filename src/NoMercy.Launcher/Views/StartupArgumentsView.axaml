@@ -22,7 +22,7 @@
             </StackPanel>
 
             <StackPanel Classes="field">
-                <TextBlock Classes="field-label" Text="Available Flags" />
+                <TextBlock Classes="field-label" Text="Available flags" />
                 <Grid Classes="flags inset" ColumnDefinitions="144,*"
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="flag" Text="--dev, -d" />

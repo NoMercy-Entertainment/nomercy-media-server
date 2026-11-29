@@ -49,19 +49,19 @@
                 </Grid>
 
                 <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36">
-                    <TextBlock Classes="fact-value" Text="Start on boot" />
+                    <TextBlock Classes="fact-value" Text="Start automatically" />
                     <!-- IsCheckedChanged, not Click: dragging the knob switches without a click. -->
                     <ToggleSwitch x:Name="AutoStartSwitch"
                                   Grid.Column="1"
                                   Classes="launcher"
                                   OnContent=""
                                   OffContent=""
-                                  AutomationProperties.Name="Start on boot"
+                                  AutomationProperties.Name="Start automatically"
                                   IsChecked="{Binding AutoStartEnabled, Mode=OneWay}"
                                   IsCheckedChanged="OnAutoStartToggle" />
                 </Grid>
                 <TextBlock x:Name="AutoStartHelper" Classes="helper"
-                           Text="Starts NoMercy MediaServer when you sign in to this computer." />
+                           Text="Starts NoMercy MediaServer when you sign in to this computer. On Linux without a desktop, it starts when the computer starts." />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

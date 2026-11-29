@@ -251,8 +251,9 @@
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- A number field is one pill; the text box and the two steppers inside it paint nothing of their own. -->
+  <!-- A number field is one pill with no spinner arrows; typing and the arrow keys still change it. -->
   <Style Selector=":is(UserControl).form NumericUpDown">
+    <Setter Property="ShowButtonSpinner" Value="False" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
@@ -277,20 +278,6 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
-  </Style>
-  <!-- A stepper at its limit dims its arrow; a gray block would break the pill's round end. -->
-  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton:disabled">
-    <Setter Property="Opacity" Value="0.4" />
-  </Style>
-  <Style Selector=":is(UserControl).form ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-
   <Style Selector="ToggleSwitch.launcher">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
