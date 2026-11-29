@@ -434,7 +434,18 @@ public class SetupEndpoints
                 responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
-            await _authManager.StoreTokensAsync(tokens);
+            NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
+            if (outcome != NewSignInOutcome.Stored)
+            {
+                _state.SetError(outcome.RefusalMessage());
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await WriteJsonResponse(
+                    context.Response,
+                    new { status = "error", message = outcome.RefusalMessage() }
+                );
+                return;
+            }
+
             _state.TransitionTo(SetupPhase.Authenticating);
             _state.TransitionTo(SetupPhase.Authenticated);
 
@@ -544,7 +555,7 @@ public class SetupEndpoints
             return;
         }
 
-        _state.TransitionTo(SetupPhase.Authenticating);
+        bool enteredAuthenticating = _state.TransitionTo(SetupPhase.Authenticating);
 
         // Must byte-for-byte match the redirect_uri the browser sent to Keycloak.
         // A hardcoded localhost fails with invalid_grant when the user reaches setup
@@ -591,16 +602,29 @@ public class SetupEndpoints
                 responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
-            await _authManager.StoreTokensAsync(tokens);
-            _state.TransitionTo(SetupPhase.Authenticating);
-            _state.TransitionTo(SetupPhase.Authenticated);
+            NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
+            if (outcome != NewSignInOutcome.Stored)
+            {
+                if (enteredAuthenticating)
+                    _state.TransitionTo(SetupPhase.Unauthenticated);
+                _state.SetError(outcome.RefusalMessage());
 
-            _terminalUi?.ShowProgress(SetupPhase.Authenticated, "Signed in via browser");
-            Logger.Setup("OAuth token exchange completed successfully");
+                responseTitle = "Sign In Refused";
+                responseMessage = outcome.RefusalMessage();
+                responseIsError = true;
+            }
+            else
+            {
+                _state.TransitionTo(SetupPhase.Authenticating);
+                _state.TransitionTo(SetupPhase.Authenticated);
 
-            responseTitle = "Authentication Successful";
-            responseMessage = "Tokens saved. Completing server registration...";
-            responseIsError = false;
+                _terminalUi?.ShowProgress(SetupPhase.Authenticated, "Signed in via browser");
+                Logger.Setup("OAuth token exchange completed successfully");
+
+                responseTitle = "Authentication Successful";
+                responseMessage = "Tokens saved. Completing server registration...";
+                responseIsError = false;
+            }
         }
         catch (Exception ex)
         {
@@ -1031,7 +1055,13 @@ public class SetupEndpoints
                             "Failed to deserialize token response"
                         );
 
-                    await _authManager.StoreTokensAsync(data);
+                    NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(data);
+                    if (outcome != NewSignInOutcome.Stored)
+                    {
+                        _state.SetError(outcome.RefusalMessage());
+                        return;
+                    }
+
                     _state.TransitionTo(SetupPhase.Authenticating);
                     _state.TransitionTo(SetupPhase.Authenticated);
 

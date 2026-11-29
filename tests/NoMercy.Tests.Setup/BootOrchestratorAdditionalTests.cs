@@ -70,7 +70,12 @@ public sealed class BootOrchestratorAdditionalTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), new AuthTokenStore());
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            FakeServerOwners.None()
+        );
         _setupState = new();
 
         // CertificateService.LoadFromDb/HasValidCertificate open their OWN on-disk

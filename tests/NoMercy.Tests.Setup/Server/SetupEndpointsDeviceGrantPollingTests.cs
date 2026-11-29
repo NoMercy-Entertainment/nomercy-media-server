@@ -102,7 +102,12 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), new AuthTokenStore());
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            FakeServerOwners.None()
+        );
         _setupState = new();
 
         using AppDbContext onDisk = new();

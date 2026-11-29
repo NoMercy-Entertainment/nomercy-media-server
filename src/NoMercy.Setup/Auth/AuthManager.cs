@@ -49,14 +49,17 @@ public class AuthManager
     private static readonly TimeSpan TransientRefreshRetryDelay = TimeSpan.FromSeconds(15);
 
     private readonly IAuthTokenStore _authTokenStore;
+    private readonly IUserProvisioningService _owners;
 
     public AuthManager(
         AppDbContext appContext,
         IStorageDriver driver,
-        IAuthTokenStore authTokenStore
+        IAuthTokenStore authTokenStore,
+        IUserProvisioningService owners
     )
     {
         _authTokenStore = authTokenStore;
+        _owners = owners;
         _appContext = appContext;
         _driver = driver;
     }
@@ -137,7 +140,60 @@ public class AuthManager
         return false;
     }
 
-    public async Task StoreTokensAsync(
+    // The only way to store a new sign-in: once the server has an owner, the token's
+    // subject must be that owner. Refresh keeps using StoreTokensAsync.
+    public async Task<NewSignInOutcome> StoreNewSignInAsync(AuthResponse tokens)
+    {
+        List<Guid>? ownerIds;
+        try
+        {
+            ownerIds = await _owners.GetOwnerIds();
+        }
+        catch (Exception ex)
+        {
+            Logger.Auth(
+                $"Owner lookup failed, new sign-in refused: {ex.Unwrap()}",
+                LogEventLevel.Error
+            );
+            return NewSignInOutcome.OwnerCheckFailed;
+        }
+
+        if (ownerIds is null)
+            return NewSignInOutcome.OwnerCheckFailed;
+
+        if (
+            ownerIds.Count > 0
+            && !(ReadSubject(tokens.AccessToken) is Guid subject && ownerIds.Contains(subject))
+        )
+        {
+            Logger.Auth(
+                "New sign-in refused: the account is not this server's owner",
+                LogEventLevel.Warning
+            );
+            return NewSignInOutcome.NotTheOwner;
+        }
+
+        await StoreTokensAsync(tokens);
+        return NewSignInOutcome.Stored;
+    }
+
+    private static Guid? ReadSubject(string? accessToken)
+    {
+        if (string.IsNullOrEmpty(accessToken))
+            return null;
+
+        try
+        {
+            string? subject = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Subject;
+            return Guid.TryParse(subject, out Guid id) ? id : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal async Task StoreTokensAsync(
         string accessToken,
         string? refreshToken,
         DateTime expiresAt,
@@ -162,7 +218,7 @@ public class AuthManager
         Logger.Auth("Tokens stored to DB");
     }
 
-    public async Task StoreTokensAsync(AuthResponse tokens)
+    internal async Task StoreTokensAsync(AuthResponse tokens)
     {
         string? accessToken = tokens.AccessToken;
         if (string.IsNullOrEmpty(accessToken))

@@ -551,7 +551,13 @@ public class BootOrchestrator
                     AuthResponse? tokens = JsonConvert.DeserializeObject<AuthResponse>(json);
                     if (tokens?.AccessToken != null)
                     {
-                        await _authManager.StoreTokensAsync(tokens);
+                        NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
+                        if (outcome != NewSignInOutcome.Stored)
+                        {
+                            _setupState.SetError(outcome.RefusalMessage());
+                            return DeviceCodeOutcome.Ended;
+                        }
+
                         _setupState.TransitionTo(SetupPhase.Authenticating);
                         _setupState.TransitionTo(SetupPhase.Authenticated);
                         Logger.Setup("Device code authentication successful");

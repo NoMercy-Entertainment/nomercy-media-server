@@ -16,4 +16,6 @@ namespace NoMercy.Setup.Auth;
 public interface IUserProvisioningService
 {
     Task ProvisionOwner(User user);
+
+    Task<List<Guid>> GetOwnerIds();
 }

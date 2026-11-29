@@ -739,7 +739,8 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
         AuthManager testAuthManager = new(
             testAppContext,
             new LocalStorageDriver(),
-            new AuthTokenStore()
+            new AuthTokenStore(),
+            Mock.Of<NoMercy.Setup.Auth.IUserProvisioningService>()
         );
         services.AddSingleton(testAuthManager);
         IServerRegistrationService registrationService = Mock.Of<IServerRegistrationService>();

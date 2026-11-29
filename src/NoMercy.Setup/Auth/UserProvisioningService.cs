@@ -10,9 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
-using NoMercy.Authorization;
 
 namespace NoMercy.Setup.Auth;
 
@@ -49,5 +49,15 @@ public class UserProvisioningService : IUserProvisioningService
             .RunAsync();
 
         UserCache.Current.AddUser(user);
+    }
+
+    public async Task<List<Guid>> GetOwnerIds()
+    {
+        await using MediaContext mediaContext = await _mediaContextFactory.CreateDbContextAsync();
+        return await mediaContext
+            .Users.AsNoTracking()
+            .Where(user => user.Owner)
+            .Select(user => user.Id)
+            .ToListAsync();
     }
 }
