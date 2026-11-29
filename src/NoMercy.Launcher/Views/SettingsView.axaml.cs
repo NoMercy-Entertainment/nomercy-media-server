@@ -10,6 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using NoMercy.Launcher.Services;
+using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
 
@@ -18,5 +21,18 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+    }
+
+    private async void OnRetryClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (DataContext is SettingsViewModel viewModel)
+                await viewModel.LoadConfigAsync();
+        }
+        catch (Exception ex)
+        {
+            LauncherLog.Error($"SettingsView retry failed: {ex.Message}", ex);
+        }
     }
 }

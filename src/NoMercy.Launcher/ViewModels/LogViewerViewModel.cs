@@ -110,12 +110,48 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+            OnEmptyStateChanged();
         }
-    } = "Ready";
+    } = string.Empty;
+
+    internal bool ReadFailed { get; set; }
+
+    private const string NoMatchText = "No entries match the filters.";
+
+    /// <summary>What the empty list says. Empty while it shows rows.</summary>
+    public string EmptyText
+    {
+        get
+        {
+            if (FilteredEntries.Count > 0)
+                return string.Empty;
+            if (ReadFailed)
+                return "Could not read the logs.";
+            if (LogEntries.Count > 0)
+                return NoMatchText;
+            if (!_serverConnection.IsConnected)
+                return "Waiting for the server.";
+
+            bool filtering = _selectedLevel != "All" || !string.IsNullOrWhiteSpace(_searchText);
+            return filtering ? NoMatchText : "No log entries yet.";
+        }
+    }
+
+    public bool IsEmpty => EmptyText.Length > 0;
+
+    public bool CanClearFromEmpty => EmptyText == NoMatchText;
+
+    private void OnEmptyStateChanged()
+    {
+        OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(CanClearFromEmpty));
+    }
 
     public LogViewerViewModel(ServerConnection serverConnection)
     {
         _serverConnection = serverConnection;
+        FilteredEntries.CollectionChanged += (_, _) => OnEmptyStateChanged();
     }
 
     public async Task RefreshLogsAsync(CancellationToken cancellationToken = default)
@@ -141,6 +177,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                 return;
             }
 
+            ReadFailed = false;
             LogEntries.Clear();
 
             foreach (LogEntryResponse entry in logs)
@@ -176,6 +213,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             // LOCAL-ONLY: Launcher is a separate GUI process; NoMercy.Service DI is not available here.
             IStorageDriver driver = new LocalStorageDriver();
             IStorage storage = new LocalStorage(driver, new([], driver));
+            ReadFailed = false;
             if (!driver.DirectoryExists(logPath))
             {
                 StatusText = "No log directory found";
@@ -210,6 +248,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         }
         catch
         {
+            ReadFailed = true;
             StatusText = "Error reading logs from disk";
         }
     }

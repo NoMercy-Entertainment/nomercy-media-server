@@ -5,6 +5,18 @@
         x:DataType="vm:SettingsViewModel"
         Classes="form">
 
+    <DockPanel>
+    <!-- Why the page is empty or its fields are disabled. -->
+    <StackPanel x:Name="LoadState" DockPanel.Dock="Top" Margin="36,4,36,12"
+                Spacing="{DynamicResource Nm-Space-2}"
+                IsVisible="{Binding HasLoadStateText}">
+        <TextBlock x:Name="LoadStateTextBlock" Classes="helper" Text="{Binding LoadStateText}"
+                   AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="RetryButton" Classes="pill primary" Content="Retry"
+                HorizontalAlignment="Left" Click="OnRetryClick"
+                IsVisible="{Binding CanRetry}" />
+    </StackPanel>
+
     <ScrollViewer x:Name="FormRows" Margin="0,4,0,0" IsVisible="{Binding ConfigLoaded}">
         <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-3}">
             <StackPanel Classes="field">
@@ -80,4 +92,5 @@
             </Grid>
         </StackPanel>
     </ScrollViewer>
+    </DockPanel>
 </UserControl>

@@ -112,7 +112,8 @@
             <TextBlock Grid.Column="4" Classes="helper" Text="Thread" TextWrapping="NoWrap" />
         </Grid>
 
-        <!-- Log entries -->
+        <!-- Log entries, with a line in their place when there are none. -->
+        <Panel>
         <ListBox x:Name="LogList"
                  ItemsSource="{Binding FilteredEntries}"
                  SelectionMode="Multiple"
@@ -152,5 +153,15 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
+
+        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Spacing="{DynamicResource Nm-Space-2}" IsVisible="{Binding IsEmpty}">
+            <TextBlock x:Name="EmptyStateText" Classes="helper" TextAlignment="Center"
+                       Text="{Binding EmptyText}" AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="EmptyClearButton" Classes="pill primary" Content="Clear filters"
+                    HorizontalAlignment="Center" Click="OnClearFiltersClick"
+                    IsVisible="{Binding CanClearFromEmpty}" />
+        </StackPanel>
+        </Panel>
     </DockPanel>
 </UserControl>

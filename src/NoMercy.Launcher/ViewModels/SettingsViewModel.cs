@@ -28,6 +28,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+            OnLoadStateChanged();
         }
     }
 
@@ -38,7 +39,59 @@ public class SettingsViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+            OnLoadStateChanged();
         }
+    }
+
+    public bool IsLoading
+    {
+        get;
+        set
+        {
+            field = value;
+            OnLoadStateChanged();
+        }
+    }
+
+    private bool LoadFailed
+    {
+        get;
+        set
+        {
+            field = value;
+            OnLoadStateChanged();
+        }
+    }
+
+    /// <summary>Why the page shows no fields, or why they are disabled. Empty when neither.</summary>
+    public string LoadStateText
+    {
+        get
+        {
+            if (ConfigLoaded)
+                return IsServerRunning
+                    ? string.Empty
+                    : "The server is not running, so these settings cannot be changed. Start the server to edit them.";
+
+            if (IsLoading)
+                return "Loading settings...";
+
+            if (!IsServerRunning)
+                return "The server is not running. Start it to see its settings.";
+
+            return LoadFailed ? "Could not load settings." : "Loading settings...";
+        }
+    }
+
+    public bool HasLoadStateText => LoadStateText.Length > 0;
+
+    public bool CanRetry => !ConfigLoaded && !IsLoading && IsServerRunning && LoadFailed;
+
+    private void OnLoadStateChanged()
+    {
+        OnPropertyChanged(nameof(LoadStateText));
+        OnPropertyChanged(nameof(HasLoadStateText));
+        OnPropertyChanged(nameof(CanRetry));
     }
 
     public string ConfigServerName
@@ -168,13 +221,25 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     public async Task LoadConfigAsync(CancellationToken cancellationToken = default)
     {
-        if (!_serverConnection.IsConnected)
-            await _serverConnection.ConnectAsync(cancellationToken);
+        LoadFailed = false;
+        IsLoading = true;
+        ServerConfigResponse? config;
 
-        ServerConfigResponse? config = await _serverConnection.GetAsync<ServerConfigResponse>(
-            "/manage/config",
-            cancellationToken
-        );
+        try
+        {
+            if (!_serverConnection.IsConnected)
+                await _serverConnection.ConnectAsync(cancellationToken);
+
+            config = await _serverConnection.GetAsync<ServerConfigResponse>(
+                "/manage/config",
+                cancellationToken
+            );
+            LoadFailed = config is null;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
 
         if (config is null)
             return;
