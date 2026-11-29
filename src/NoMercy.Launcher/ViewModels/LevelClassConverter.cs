@@ -14,20 +14,11 @@ using Avalonia.Media;
 
 namespace NoMercy.Launcher.ViewModels;
 
-public static class LevelColorConverter
+/// <summary>Sets a row's level style class; the colors are in the log view's styles.</summary>
+public static class LevelIsConverter
 {
-    public static FuncValueConverter<string, IBrush> Instance { get; } =
-        new(level =>
-            level?.ToLowerInvariant() switch
-            {
-                "fatal" => new(Color.Parse("#DC2626")),
-                "error" => new(Color.Parse("#EF4444")),
-                "warning" => new(Color.Parse("#EAB308")),
-                "debug" => new(Color.Parse("#6B7280")),
-                "verbose" => new(Color.Parse("#4B5563")),
-                _ => new SolidColorBrush(Color.Parse("#D1D5DB")),
-            }
-        );
+    public static FuncValueConverter<string, string, bool> Instance { get; } =
+        new((level, name) => string.Equals(level, name, StringComparison.OrdinalIgnoreCase));
 }
 
 public static class LevelWeightConverter

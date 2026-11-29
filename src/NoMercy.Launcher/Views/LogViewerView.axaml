@@ -28,6 +28,25 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- Level colors. Information and unknown levels keep the base color. -->
+        <Style Selector="TextBlock.level">
+            <Setter Property="Foreground" Value="#D1D5DB" />
+        </Style>
+        <Style Selector="TextBlock.level.verbose">
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+        </Style>
+        <Style Selector="TextBlock.level.debug">
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Blue-11-Brush}" />
+        </Style>
+        <Style Selector="TextBlock.level.warning">
+            <Setter Property="Foreground" Value="#EAB308" />
+        </Style>
+        <Style Selector="TextBlock.level.error">
+            <Setter Property="Foreground" Value="#EF4444" />
+        </Style>
+        <Style Selector="TextBlock.level.fatal">
+            <Setter Property="Foreground" Value="#DC2626" />
+        </Style>
         <!-- Column places are styles, so a narrow page can move the message to its own line. -->
         <Style Selector="TextBlock.message">
             <Setter Property="Grid.Column" Value="3" />
@@ -110,9 +129,13 @@
                                    Text="{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}"
                                    Foreground="{DynamicResource Nm-Text-Secondary-Brush}" />
                         <TextBlock Grid.Column="1"
-                                   Classes="log-cell"
+                                   Classes="log-cell level"
+                                   Classes.verbose="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=verbose}"
+                                   Classes.debug="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=debug}"
+                                   Classes.warning="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=warning}"
+                                   Classes.error="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=error}"
+                                   Classes.fatal="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=fatal}"
                                    Text="{Binding Level}"
-                                   Foreground="{Binding Level, Converter={x:Static vm:LevelColorConverter.Instance}}"
                                    FontWeight="{Binding Level, Converter={x:Static vm:LevelWeightConverter.Instance}}" />
                         <TextBlock Grid.Column="2"
                                    Classes="log-cell"
@@ -124,7 +147,7 @@
                         <TextBlock Grid.Column="4"
                                    Classes="log-cell"
                                    Text="{Binding ThreadId}"
-                                   Foreground="{DynamicResource Nm-Text-Muted-Brush}" />
+                                   Foreground="{DynamicResource Nm-Text-Secondary-Brush}" />
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
