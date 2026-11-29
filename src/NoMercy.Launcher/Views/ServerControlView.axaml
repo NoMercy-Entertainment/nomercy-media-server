@@ -4,17 +4,10 @@
         x:Class="NoMercy.Launcher.Views.ServerControlView"
         x:DataType="vm:ServerControlViewModel">
 
-    <DockPanel Margin="36,4,36,12">
-        <!-- Action status: docked first, so a long message keeps its room and the rows above scroll. -->
-        <TextBlock x:Name="ActionStatusText"
-                   DockPanel.Dock="Bottom"
-                   Classes="helper"
-                   Text="{Binding ActionStatus}"
-                   AutomationProperties.LiveSetting="Polite"
-                   Margin="0,8,0,0" />
-
+    <DockPanel Margin="36,0,24,12">
         <ScrollViewer x:Name="Rows">
-            <StackPanel>
+            <!-- The right margin keeps the scrollbar clear of the pill and the switch. -->
+            <StackPanel Margin="0,0,12,0">
                 <Grid ColumnDefinitions="112,*"
                       RowDefinitions="24,24,24,24,24">
                     <TextBlock Classes="fact-label" Text="Status" />
@@ -60,8 +53,13 @@
                                   IsChecked="{Binding AutoStartEnabled, Mode=OneWay}"
                                   IsCheckedChanged="OnAutoStartToggle" />
                 </Grid>
-                <TextBlock x:Name="AutoStartHelper" Classes="helper"
-                           Text="Starts NoMercy MediaServer when you sign in to this computer. On Linux without a desktop, it starts when the computer starts." />
+                <TextBlock x:Name="AutoStartHelper" Classes="helper" />
+                <TextBlock x:Name="ActionStatusText"
+                           Classes="fact-value"
+                           TextWrapping="Wrap"
+                           Text="{Binding ActionStatus}"
+                           AutomationProperties.LiveSetting="Polite"
+                           Margin="0,16,0,0" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

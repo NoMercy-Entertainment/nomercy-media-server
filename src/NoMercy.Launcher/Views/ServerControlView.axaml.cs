@@ -21,10 +21,15 @@ public partial class ServerControlView : UserControl
     public ServerControlView()
     {
         InitializeComponent();
+        AutoStartHelper.Text = AutoStartHelperText(OperatingSystem.IsLinux());
         DataContextChanged += OnDataContextChanged;
     }
 
     private ServerControlViewModel? ViewModel => DataContext as ServerControlViewModel;
+
+    internal static string AutoStartHelperText(bool linux) =>
+        "Starts NoMercy MediaServer when you sign in to this computer."
+        + (linux ? " Without a desktop, it starts when the computer starts." : string.Empty);
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
