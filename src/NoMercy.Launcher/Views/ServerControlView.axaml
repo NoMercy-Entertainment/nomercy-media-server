@@ -15,7 +15,8 @@
                                 Spacing="{DynamicResource Nm-Space-2}">
                         <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center"
                                  Fill="{Binding StatusColor}" />
-                        <TextBlock Classes="fact-value" Text="{Binding ServerStatus}" />
+                        <TextBlock Classes="fact-value" Text="{Binding ServerStatus}"
+                                   AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
 
                     <TextBlock Grid.Row="1" Classes="fact-label" Text="Server" />

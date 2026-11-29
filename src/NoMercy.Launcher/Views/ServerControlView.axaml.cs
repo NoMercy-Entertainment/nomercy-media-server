@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NoMercy.Launcher.Services;
@@ -21,7 +22,9 @@ public partial class ServerControlView : UserControl
     public ServerControlView()
     {
         InitializeComponent();
-        AutoStartHelper.Text = AutoStartHelperText(OperatingSystem.IsLinux());
+        string helper = AutoStartHelperText(OperatingSystem.IsLinux());
+        AutoStartHelper.Text = helper;
+        AutomationProperties.SetHelpText(AutoStartSwitch, helper);
         DataContextChanged += OnDataContextChanged;
     }
 
