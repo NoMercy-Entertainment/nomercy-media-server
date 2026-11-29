@@ -64,12 +64,12 @@
                         <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Classes="page-title"
                                    Margin="24,12,60,16"
                                    Text="{Binding #Rail.((ListBoxItem)SelectedItem).Tag}" />
-                        <Carousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
+                        <views:PageCarousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
                             <views:ServerControlView DataContext="{Binding ServerControlViewModel}" />
                             <views:SettingsView DataContext="{Binding SettingsViewModel}" />
                             <views:StartupArgumentsView DataContext="{Binding StartupArgumentsViewModel}" />
                             <views:LogViewerView DataContext="{Binding LogViewerViewModel}" />
-                        </Carousel>
+                        </views:PageCarousel>
                     </DockPanel>
                 </Grid>
 

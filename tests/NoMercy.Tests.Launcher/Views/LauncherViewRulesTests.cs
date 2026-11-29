@@ -96,9 +96,8 @@ public sealed class LauncherViewRulesTests
     [Fact]
     public void SessionsDialog_WaitIsCancelAndNothingElseIsDefault()
     {
-        Named("ActiveSessionDialog.axaml", "WaitButton")
-            .Attribute("IsCancel")
-            ?.Value.Should()
+        ((string?)Named("ActiveSessionDialog.axaml", "WaitButton").Attribute("IsCancel"))
+            .Should()
             .Be("True");
         Named("ActiveSessionDialog.axaml", "InterruptButton")
             .Attribute("IsDefault")
