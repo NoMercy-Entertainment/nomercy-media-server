@@ -94,15 +94,6 @@ public sealed class LauncherViewRulesTests
     }
 
     [Fact]
-    public void LogsStatus_IsAPoliteLiveRegion()
-    {
-        Named("MainWindow.axaml", "LogsStatusText")
-            .Attribute("AutomationProperties.LiveSetting")!
-            .Value.Should()
-            .Be("Polite");
-    }
-
-    [Fact]
     public void SessionsDialog_WaitIsCancelAndNothingElseIsDefault()
     {
         Named("ActiveSessionDialog.axaml", "WaitButton")

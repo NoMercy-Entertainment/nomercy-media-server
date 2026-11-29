@@ -120,6 +120,40 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
 
     internal bool ReadFailed { get; set; }
 
+    /// <summary>What a screen reader announces: only the stream's state, never the entry count.</summary>
+    public string StreamAnnouncement
+    {
+        get;
+        private set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    internal void ReportStreaming() => ReportStream("streaming", "Streaming logs.");
+
+    internal void ReportReconnecting() =>
+        ReportStream("reconnecting...", "Reconnecting to the log stream.");
+
+    internal void ReportWaiting() => ReportStream("waiting for server", "Waiting for the server.");
+
+    internal void ReportReadError()
+    {
+        ReadFailed = true;
+        StatusText = "Error reading logs from disk";
+        StreamAnnouncement = "Could not read the logs.";
+    }
+
+    private void ReportStream(string state, string announcement)
+    {
+        StatusText = $"{FilteredEntries.Count} entries ({state})";
+        StreamAnnouncement = announcement;
+    }
+
     private const string NoMatchText = "No entries match the filters.";
 
     /// <summary>What the empty list says. Empty while it shows rows.</summary>
@@ -252,8 +286,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         }
         catch
         {
-            ReadFailed = true;
-            StatusText = "Error reading logs from disk";
+            ReportReadError();
         }
     }
 
@@ -272,9 +305,9 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         await RefreshLogsAsync(token);
 
         if (!_serverConnection.IsConnected)
-            StatusText = $"{FilteredEntries.Count} entries (waiting for server)";
+            ReportWaiting();
         else
-            StatusText = $"{FilteredEntries.Count} entries (streaming)";
+            ReportStreaming();
 
         // Open SSE stream for real-time updates.
         // StreamLogsAsync handles reconnection with backoff internally,
@@ -308,7 +341,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                             if (MatchesFilter(entry))
                             {
                                 FilteredEntries.Add(entry);
-                                StatusText = $"{FilteredEntries.Count} entries (streaming)";
+                                ReportStreaming();
                             }
 
                             // Trim old entries to keep memory bounded
@@ -319,18 +352,8 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                         });
                     },
                     token,
-                    onConnected: () =>
-                    {
-                        Dispatcher.UIThread.Post(() =>
-                            StatusText = $"{FilteredEntries.Count} entries (streaming)"
-                        );
-                    },
-                    onDisconnected: () =>
-                    {
-                        Dispatcher.UIThread.Post(() =>
-                            StatusText = $"{FilteredEntries.Count} entries (reconnecting...)"
-                        );
-                    }
+                    onConnected: () => Dispatcher.UIThread.Post(ReportStreaming),
+                    onDisconnected: () => Dispatcher.UIThread.Post(ReportReconnecting)
                 );
             },
             token

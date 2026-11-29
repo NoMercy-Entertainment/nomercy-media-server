@@ -92,7 +92,11 @@
                               IsVisible="{Binding #LogsRailItem.IsSelected}">
                             <TextBlock x:Name="LogsStatusText" Classes="helper"
                                        TextAlignment="Right" VerticalAlignment="Center"
-                                       Text="{Binding LogViewerViewModel.StatusText}"
+                                       Text="{Binding LogViewerViewModel.StatusText}" />
+                            <!-- Not drawn, but kept in the automation tree: it speaks state changes only. -->
+                            <TextBlock x:Name="LogsAnnouncementText" Width="1" Height="1" Opacity="0"
+                                       HorizontalAlignment="Left" IsHitTestVisible="False"
+                                       Text="{Binding LogViewerViewModel.StreamAnnouncement}"
                                        AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
                                     Content="Refresh" Click="OnRefreshLogsClick" />
