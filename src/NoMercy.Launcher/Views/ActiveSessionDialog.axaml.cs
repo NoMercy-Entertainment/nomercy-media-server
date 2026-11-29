@@ -60,6 +60,12 @@ public partial class ActiveSessionDialog : Window
 
     private void Configure(ActivityInfo activity)
     {
+        ActivitySummary.Text = Describe(activity);
+    }
+
+    /// <summary>Everything the dialog says about the activity.</summary>
+    internal static string Describe(ActivityInfo activity)
+    {
         List<string> parts = [];
 
         if (activity.ActiveStreams > 0)
@@ -72,13 +78,7 @@ public partial class ActiveSessionDialog : Window
                 $"{activity.ActiveEncodes} active encode{(activity.ActiveEncodes == 1 ? "" : "s")} — these will resume where they left off"
             );
 
-        ActivitySummary.Text = string.Join("\n", parts);
-
-        ResumeNote.Text =
-            activity.ActiveEncodes > 0
-                ? "Active encodes will resume where they left off."
-                : string.Empty;
-        ResumeNote.IsVisible = activity.ActiveEncodes > 0;
+        return string.Join("\n", parts);
     }
 
     private void OnWaitClick(object? sender, RoutedEventArgs e)

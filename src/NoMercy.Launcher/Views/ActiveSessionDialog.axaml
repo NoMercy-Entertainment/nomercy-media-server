@@ -24,7 +24,7 @@
                         <Button x:Name="WaitButton" Classes="pill"
                                 Content="Wait — I'll update later" Click="OnWaitClick" />
                         <Button x:Name="InterruptButton" Classes="pill primary"
-                                Content="Interrupt &amp; Update Now" Click="OnInterruptClick" />
+                                Content="Interrupt &amp; update now" Click="OnInterruptClick" />
                     </StackPanel>
                 </Border>
 
@@ -34,7 +34,6 @@
                     </Border>
                     <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />
                     <TextBlock Classes="fact-label" Text="What would you like to do?" />
-                    <TextBlock x:Name="ResumeNote" Classes="helper" />
                 </StackPanel>
             </DockPanel>
         </Border>
