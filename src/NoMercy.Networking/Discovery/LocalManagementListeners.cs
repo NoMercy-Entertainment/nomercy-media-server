@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Net;
+using System.Net.Sockets;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -24,6 +26,29 @@ public static class LocalManagementListeners
         this KestrelServerOptions kestrel,
         string socketPath
     ) => kestrel.ListenUnixSocket(socketPath, Configure);
+
+    // The mode is set between bind and listen, so nothing can connect before it holds.
+    public static IWebHostBuilder UseOwnerOnlyManagementSocket(
+        this IWebHostBuilder webHost,
+        string socketPath
+    ) =>
+        webHost.UseSockets(options =>
+        {
+            Func<EndPoint, Socket> bind = options.CreateBoundListenSocket;
+            options.CreateBoundListenSocket = endpoint =>
+            {
+                Socket socket = bind(endpoint);
+                if (!OperatingSystem.IsWindows() && IsSocketAt(endpoint, socketPath))
+                    File.SetUnixFileMode(
+                        socketPath,
+                        UnixFileMode.UserRead | UnixFileMode.UserWrite
+                    );
+                return socket;
+            };
+        });
+
+    private static bool IsSocketAt(EndPoint endpoint, string socketPath) =>
+        endpoint is UnixDomainSocketEndPoint unix && unix.ToString() == socketPath;
 
     private static void Configure(ListenOptions listenOptions)
     {

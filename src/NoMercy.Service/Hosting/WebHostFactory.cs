@@ -214,7 +214,7 @@ public static class WebHostFactory
         });
 
         builder.WebHost.UseQuic();
-        builder.WebHost.UseSockets();
+        builder.WebHost.UseOwnerOnlyManagementSocket(Config.ManagementSocketPath);
 
         // The default lets only this exact token in, so an elevated or service server
         // shuts out the desktop user; the ACL names who may connect instead.
