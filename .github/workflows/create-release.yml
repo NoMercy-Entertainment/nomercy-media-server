@@ -43,6 +43,12 @@ jobs:
     timeout-minutes: 7200
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
 
+    # Free-text inputs reach the scripts as variables, never pasted into them.
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_TAG: ${{ inputs.tag || format('v{0}', inputs.version) }}
+      RELEASE_NAME: ${{ inputs.release-name || format('NoMercy MediaServer v{0}', inputs.version) }}
+
     steps:
       - name: Disable autocrlf before checkout
         run: git config --global core.autocrlf false
@@ -152,8 +158,6 @@ jobs:
       # every other asset. Test-only and development dependencies are left out:
       # the SBOM describes what ships.
       - name: Generate CycloneDX SBOM
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           dotnet tool install CycloneDX --version 6.3.2 --tool-path "$RUNNER_TEMP/cyclonedx"
           SBOM="NoMercyMediaServer-${RELEASE_VERSION}-sbom.cdx.json"
@@ -168,7 +172,7 @@ jobs:
       - name: Generate SHA-256 checksums and release-info.json
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
-          VERSION="${{ inputs.version }}"
+          VERSION="$RELEASE_VERSION"
           TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
           # Write release-info.json — the launcher can optionally fetch this to verify
@@ -191,10 +195,25 @@ jobs:
           version: ${{ inputs.version }}
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
 
+      # Before the master push and the upload: an installed launcher or server
+      # refuses a release without this signature.
+      - name: Require a signature the shipped apps accept
+        env:
+          GPG_PUBLIC_KEY: ${{ vars.GPG_PUBLIC_KEY }}
+        run: |
+          # The same choice build-executables.yml makes when it embeds the key.
+          KEY=src/NoMercy.Setup/Resources/nomercy-public-key.asc
+          if [ -n "$GPG_PUBLIC_KEY" ]; then
+            KEY="$RUNNER_TEMP/shipped-public-key.asc"
+            printf '%s\n' "$GPG_PUBLIC_KEY" > "$KEY"
+          fi
+          bash ./.github/actions/generate-release-manifest/verify-signature.sh \
+            ./output "$RELEASE_VERSION" "$KEY"
+
       - name: Write release notes
         run: |
-          VERSION="${{ inputs.version }}"
-          TAG="${{ inputs.tag || format('v{0}', inputs.version) }}"
+          VERSION="$RELEASE_VERSION"
+          TAG="$RELEASE_TAG"
           SHORT_SHA="${GITHUB_SHA::7}"
           REPO="https://github.com/NoMercy-Entertainment/nomercy-media-server"
           DL="${REPO}/releases/download/${TAG}"
@@ -254,8 +273,8 @@ jobs:
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
 
-          NEW_VERSION="${{ inputs.version }}"
-          TAG="${{ inputs.tag || format('v{0}', inputs.version) }}"
+          NEW_VERSION="$RELEASE_VERSION"
+          TAG="$RELEASE_TAG"
 
           # Use PAT explicitly for push - avoids 403 when GITHUB_TOKEN
           # identity is rejected by the org for pushing to master.
@@ -348,8 +367,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${{ inputs.tag || format('v{0}', inputs.version) }}"
-          NAME="${{ inputs.release-name || format('NoMercy MediaServer v{0}', inputs.version) }}"
+          TAG="$RELEASE_TAG"
+          NAME="$RELEASE_NAME"
 
           # Build gh release create flags
           FLAGS=(--title "$NAME" --notes-file /tmp/release-notes.md)
@@ -428,7 +447,7 @@ jobs:
               -H "Authorization: Bearer ${PAT}" \
               -H "Accept: application/vnd.github.v3+json" \
               "https://api.github.com/repos/NoMercy-Entertainment/nomercy-packages/dispatches" \
-              -d '{"event_type":"release_published","client_payload":{"version":"${{ inputs.version }}"}}'; then
+              -d "{\"event_type\":\"release_published\",\"client_payload\":{\"version\":\"${RELEASE_VERSION}\"}}"; then
               echo "Triggered nomercy-packages update"
               SUCCESS=true
               break
