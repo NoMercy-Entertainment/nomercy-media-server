@@ -298,7 +298,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
         LauncherLog.Info("Waiting for server process to exit");
         if (!await processLauncher.WaitOrForceServerExitAsync())
             throw new InvalidOperationException(
-                "The server did not stop, so the installer was not started."
+                $"The installer was not started. {await processLauncher.DescribeUnstoppedServerAsync()}"
             );
     }
 

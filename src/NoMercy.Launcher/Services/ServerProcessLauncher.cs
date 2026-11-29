@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using NoMercy.NmSystem.FileSystem;
@@ -247,19 +248,86 @@ public class ServerProcessLauncher
 
         LauncherLog.Error("Server did not stop in time — force killing");
         await ForceKillServerAsync();
-        return await WaitForServerExitAsync(ForceKillTimeout);
+        if (await WaitForServerExitAsync(ForceKillTimeout))
+            return true;
+
+        // One last look: a stop that landed late must still be followed by a start.
+        return !await _serverAnswers() && !IsOwnServerAlive();
     }
 
     internal bool IsOwnServerAlive() => IsServerProcessRunning || _serverProcessExists();
 
-    private static bool ServerProcessExists()
+    // A path that cannot be read counts as ours, so nothing is swapped under a live server.
+    internal static bool IsOwnServerExecutable(
+        string? executablePath,
+        IReadOnlyList<string> ownFolders
+    )
     {
-        Process[] processes = Process.GetProcessesByName("NoMercyMediaServer");
-        foreach (Process process in processes)
-            process.Dispose();
+        if (string.IsNullOrEmpty(executablePath))
+            return true;
 
-        return processes.Length > 0;
+        string fullPath = Path.GetFullPath(executablePath);
+        return ownFolders.Any(folder =>
+            fullPath.StartsWith(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder))
+                    + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase
+            )
+        );
     }
+
+    private List<string> OwnServerFolders()
+    {
+        string? devProjectDir = FindServerProjectDirectory();
+        string?[] folders =
+        [
+            Path.GetDirectoryName(
+                Environment.ProcessPath ?? Assembly.GetExecutingAssembly().Location
+            ),
+            Environment.GetEnvironmentVariable("NOMERCY_INSTALL_DIR"),
+            AppFiles.BinariesPath,
+            Path.IsPathRooted(_serverStartInfo?.FileName)
+                ? Path.GetDirectoryName(_serverStartInfo.FileName)
+                : null,
+            devProjectDir is null ? null : Path.Combine(devProjectDir, "bin"),
+        ];
+
+        return folders.OfType<string>().Where(folder => folder.Length > 0).ToList();
+    }
+
+    private bool ServerProcessExists()
+    {
+        List<string> ownFolders = OwnServerFolders();
+        bool exists = false;
+        foreach (Process process in Process.GetProcessesByName("NoMercyMediaServer"))
+        {
+            using (process)
+                exists |= IsOwnServerExecutable(TryGetExecutablePath(process), ownFolders);
+        }
+
+        return exists;
+    }
+
+    private static string? TryGetExecutablePath(Process process)
+    {
+        try
+        {
+            return process.MainModule?.FileName;
+        }
+        catch (Exception ex)
+            when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    // What is true about a server that did not stop after it accepted the stop request.
+    internal async Task<string> DescribeUnstoppedServerAsync() =>
+        await _serverAnswers()
+            ? "The server did not stop and still answers. Nothing was updated or restarted. "
+                + "It was asked to stop, so it may stop later. If it does, press Start Server."
+            : "The server stopped answering, but its process is still running. It was not started again. "
+                + "If the process ends, press Start Server.";
 
     private void OnServerProcessExited(object? sender)
     {

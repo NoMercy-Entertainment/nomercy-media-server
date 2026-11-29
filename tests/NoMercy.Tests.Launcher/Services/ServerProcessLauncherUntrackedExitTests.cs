@@ -64,8 +64,65 @@ public sealed class ServerProcessLauncherUntrackedExitTests
 
         await viewModel.RestartServerAsync();
 
-        viewModel.ActionStatus.Should().Be("The server did not stop. Nothing was changed.");
+        viewModel
+            .ActionStatus.Should()
+            .Be(
+                "The server did not stop and still answers. Nothing was updated or restarted. "
+                    + "It was asked to stop, so it may stop later. If it does, press Start Server."
+            );
         starts.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task RestartServerAsync_SilentButProcessRemains_SaysSo()
+    {
+        await using ScriptedManagementServer server = new(_ => (200, "{}"));
+        using ServerConnection connection = new(server.PipeName);
+        await connection.ConnectAsync();
+        ServerProcessLauncher launcher = new(() => Task.FromResult(false), null, () => true)
+        {
+            ServerStopTimeout = TimeSpan.FromMilliseconds(200),
+            ForceKillTimeout = TimeSpan.FromMilliseconds(200),
+        };
+        ServerControlViewModel viewModel = new(connection, launcher);
+
+        await viewModel.RestartServerAsync();
+
+        viewModel
+            .ActionStatus.Should()
+            .Be(
+                "The server stopped answering, but its process is still running. It was not started again. "
+                    + "If the process ends, press Start Server."
+            );
+    }
+
+    [Fact]
+    public async Task RestartServerAsync_ServerStoppedAfterTheWaitRanOut_StartsItAgain()
+    {
+        await using ScriptedManagementServer server = new(_ => (200, "{}"));
+        using ServerConnection connection = new(server.PipeName);
+        await connection.ConnectAsync();
+        int starts = 0;
+        ServerProcessLauncher launcher = new(
+            () => Task.FromResult(false),
+            _ =>
+            {
+                starts++;
+                return Task.FromResult(true);
+            },
+            () => false
+        )
+        {
+            // No time to see the stop during the waits, as with a stop that lands late.
+            ServerStopTimeout = TimeSpan.Zero,
+            ForceKillTimeout = TimeSpan.Zero,
+        };
+        ServerControlViewModel viewModel = new(connection, launcher);
+
+        await viewModel.RestartServerAsync();
+
+        starts.Should().Be(1);
+        viewModel.ActionStatus.Should().Be("Server restarted");
     }
 
     [Fact]
@@ -79,7 +136,29 @@ public sealed class ServerProcessLauncherUntrackedExitTests
         await shutdown
             .Should()
             .ThrowAsync<InvalidOperationException>()
-            .WithMessage("The server did not stop, so the installer was not started.");
+            .WithMessage(
+                "The installer was not started. The server did not stop and still answers.*"
+            );
+    }
+
+    [Theory]
+    [InlineData("install/NoMercyMediaServer", true)]
+    [InlineData("binaries/NoMercyMediaServer", true)]
+    [InlineData("binaries/NoMercyMediaServer.bak", true)]
+    [InlineData("other/NoMercyMediaServer", false)]
+    [InlineData("binaries-other/NoMercyMediaServer", false)]
+    [InlineData(null, true)]
+    public void IsOwnServerExecutable_MatchesOnlyItsOwnFolders(string? relative, bool expected)
+    {
+        string root = Path.Combine(AppContext.BaseDirectory, "made-up-root");
+        string? path = relative is null ? null : Path.Combine(root, relative);
+
+        bool own = ServerProcessLauncher.IsOwnServerExecutable(
+            path,
+            [Path.Combine(root, "install"), Path.Combine(root, "binaries")]
+        );
+
+        own.Should().Be(expected);
     }
 
     private static ServerProcessLauncher NeverStops(Action onStart) =>

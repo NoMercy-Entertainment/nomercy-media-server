@@ -23,8 +23,6 @@ namespace NoMercy.Launcher.ViewModels;
 
 public class ServerControlViewModel : INotifyPropertyChanged
 {
-    private const string ServerDidNotStopStatus = "The server did not stop. Nothing was changed.";
-
     private const string UpdatedServerStillStartingStatus =
         "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers.";
 
@@ -296,7 +294,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             ActionStatus = "Waiting for server to exit...";
             if (!await _processLauncher.WaitOrForceServerExitAsync())
             {
-                ActionStatus = ServerDidNotStopStatus;
+                ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
                 return;
             }
 
@@ -510,7 +508,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         if (!await _processLauncher.WaitOrForceServerExitAsync())
         {
             LauncherLog.Error("Server did not stop; the update was not applied");
-            ActionStatus = ServerDidNotStopStatus;
+            ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
             return;
         }
 
