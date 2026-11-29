@@ -105,6 +105,38 @@ public class LiveTranscodeHlsMasterDecisionTests
         harness.Analyzer.Verify(AnalyzeCall, Times.Once);
     }
 
+    private const string HevcMixedAudioMaster =
+        "#EXTM3U\n"
+        + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio_dts\",LANGUAGE=\"eng\",DEFAULT=YES,CHANNELS=\"6\",URI=\"audio_eng_dts/audio_eng_dts.m3u8\",NAME=\"English\"\n"
+        + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio_ac3\",LANGUAGE=\"eng\",DEFAULT=YES,CHANNELS=\"6\",URI=\"audio_eng_ac3/audio_eng_ac3.m3u8\",NAME=\"English\"\n"
+        + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio_aac\",LANGUAGE=\"eng\",DEFAULT=YES,CHANNELS=\"2\",URI=\"audio_eng_aac/audio_eng_aac.m3u8\",NAME=\"English\"\n"
+        + "#EXT-X-STREAM-INF:BANDWIDTH=16341123,AVERAGE-BANDWIDTH=13352676,RESOLUTION=1920x1080,FRAME-RATE=23.976,CODECS=\"hvc1.2.4.L120.B0,dtsc\",VIDEO-RANGE=SDR,AUDIO=\"audio_dts\",CLOSED-CAPTIONS=NONE\n"
+        + "video_1920x1080_SDR/video_1920x1080_SDR.m3u8\n"
+        + "#EXT-X-STREAM-INF:BANDWIDTH=11590659,AVERAGE-BANDWIDTH=10089147,RESOLUTION=1920x1080,FRAME-RATE=23.976,CODECS=\"hvc1.2.4.L120.B0,ac-3\",VIDEO-RANGE=SDR,AUDIO=\"audio_ac3\",CLOSED-CAPTIONS=NONE\n"
+        + "video_1920x1080_SDR/video_1920x1080_SDR.m3u8\n"
+        + "#EXT-X-STREAM-INF:BANDWIDTH=11146273,AVERAGE-BANDWIDTH=9644147,RESOLUTION=1920x1080,FRAME-RATE=23.976,CODECS=\"hvc1.2.4.L120.B0,mp4a.40.2\",VIDEO-RANGE=SDR,AUDIO=\"audio_aac\",CLOSED-CAPTIONS=NONE\n"
+        + "video_1920x1080_SDR/video_1920x1080_SDR.m3u8\n";
+
+    [Fact]
+    public async Task HevcMaster_WithDtsAndAc3Variants_PhoneWithAacOnly_DirectPlaysWithoutProbing()
+    {
+        Harness harness = new(HevcMixedAudioMaster);
+
+        LiveResult result = await harness.StartAsync(HevcMain10AacPhone());
+
+        AssertDirect(result);
+        harness.Analyzer.Verify(AnalyzeCall, Times.Never);
+    }
+
+    private static ClientCapabilitiesDto HevcMain10AacPhone() =>
+        new(
+            [new VideoCodecCapabilityDto(VideoCodecType.H265, [], 10, 4096, 2160, 60, [], 0)],
+            [new AudioCodecCapabilityDto(AudioCodecType.Aac, 2, false, true)],
+            ["hls"],
+            false,
+            0
+        );
+
     private static void AssertDirect(LiveResult result)
     {
         result.Kind.Should().Be(LiveResultKind.Ok);

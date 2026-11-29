@@ -391,7 +391,8 @@ public class LiveTranscodeService(
         if (variants is null)
             return false;
 
-        return variants.All(variant =>
+        // Players drop variants they cannot decode, so one playable variant is enough.
+        return variants.Any(variant =>
             Decide(variant, clientCaps, videoFileId).Action == PlaybackAction.DirectPlay
         );
     }

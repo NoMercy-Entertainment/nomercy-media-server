@@ -328,6 +328,7 @@ public static class HlsMasterMediaInfoReader
             "ec-3" => "eac3",
             "opus" => "opus",
             "flac" => "flac",
+            "dtsc" or "dtsh" or "dtse" or "dtsl" => "dts",
             "mp3" or "mp4a.6b" or "mp4a.69" => "mp3",
             _ when lower.StartsWith("mp4a.40.", StringComparison.Ordinal) => "aac",
             _ => null,
