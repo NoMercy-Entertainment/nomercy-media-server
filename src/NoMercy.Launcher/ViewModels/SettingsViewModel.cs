@@ -281,11 +281,11 @@ public class SettingsViewModel : INotifyPropertyChanged
                 cancellationToken
             );
 
-            ActionStatus = success ? "Configuration saved" : "Failed to save configuration";
+            ActionStatus = success ? "Saved" : StartupArgumentsViewModel.SaveFailedStatus;
         }
         catch
         {
-            ActionStatus = "Failed to save configuration";
+            ActionStatus = StartupArgumentsViewModel.SaveFailedStatus;
         }
     }
 

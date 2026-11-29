@@ -13,6 +13,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NoMercy.Launcher.Services;
+using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
 
@@ -48,8 +49,28 @@ public partial class SaveFooterView : UserControl
         InitializeComponent();
     }
 
+    private bool _saveThrew;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == StatusProperty)
+            ShowStatus();
+    }
+
+    private void ShowStatus()
+    {
+        string? text = _saveThrew ? StartupArgumentsViewModel.SaveFailedStatus : Status;
+        SaveStatusText.Text = text;
+        SaveStatusText.Classes.Set("failed", text == StartupArgumentsViewModel.SaveFailedStatus);
+    }
+
     private async void OnSaveClick(object? sender, RoutedEventArgs e)
     {
+        _saveThrew = false;
+        ShowStatus();
+
         try
         {
             if (Save is not null)
@@ -58,6 +79,8 @@ public partial class SaveFooterView : UserControl
         catch (Exception ex)
         {
             LauncherLog.Error($"{Name} save failed: {ex.Message}", ex);
+            _saveThrew = true;
+            ShowStatus();
         }
     }
 }

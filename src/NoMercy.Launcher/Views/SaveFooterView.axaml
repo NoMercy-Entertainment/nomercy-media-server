@@ -5,9 +5,15 @@
              x:Class="NoMercy.Launcher.Views.SaveFooterView"
              x:DataType="views:SaveFooterView"
              x:Name="Root">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.helper.failed">
+      <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />
+    </Style>
+  </UserControl.Styles>
+
   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Nm-Space-3}">
     <TextBlock x:Name="SaveStatusText" Classes="helper" TextAlignment="Right" VerticalAlignment="Center"
-               Text="{Binding #Root.Status}" AutomationProperties.LiveSetting="Polite" />
+               AutomationProperties.LiveSetting="Polite" />
     <Button x:Name="SaveButton" Grid.Column="1" Classes="pill primary" Content="Save"
             IsVisible="{Binding #Root.CanSave}" Click="OnSaveClick" />
   </Grid>

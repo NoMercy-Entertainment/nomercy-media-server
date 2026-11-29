@@ -143,7 +143,7 @@ public sealed class SettingsViewModelTests
         string request = await saveRequest;
         request.Should().StartWith("PUT /manage/config");
         request.Should().Contain("\"server_name\":\"renamed\"");
-        viewModel.ActionStatus.Should().Be("Configuration saved");
+        viewModel.ActionStatus.Should().Be("Saved");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class SettingsViewModelTests
         await viewModel.SaveConfigAsync();
 
         await saveRequest;
-        viewModel.ActionStatus.Should().Be("Failed to save configuration");
+        viewModel.ActionStatus.Should().Be("Could not save. Try again.");
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class SettingsViewModelTests
 
         await viewModel.SaveConfigAsync();
 
-        viewModel.ActionStatus.Should().Be("Failed to save configuration");
+        viewModel.ActionStatus.Should().Be("Could not save. Try again.");
     }
 
     [Fact]
