@@ -5,7 +5,23 @@
         x:DataType="vm:StartupArgumentsViewModel"
         Classes="form">
 
-    <ScrollViewer x:Name="FormRows">
+    <UserControl.Styles>
+        <!-- The scroll template draws no border, so the focus ring is an adorner just inside it. -->
+        <Style Selector="ScrollViewer#FormRows">
+            <Setter Property="FocusAdorner">
+                <FocusAdornerTemplate>
+                    <Border BorderBrush="{DynamicResource Nm-Accent-Brush}"
+                            BorderThickness="{DynamicResource Nm-Space-0-5-Thickness}"
+                            CornerRadius="{DynamicResource Nm-Radius-Lg-Corner}" />
+                </FocusAdornerTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Focusable: the flag list has no control of its own, so the keys must reach the page. -->
+    <ScrollViewer x:Name="FormRows"
+                  Focusable="True"
+                  AutomationProperties.Name="Startup arguments and flags">
         <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-6}">
             <StackPanel Classes="field">
                 <TextBlock Classes="field-label" Text="Arguments" />
