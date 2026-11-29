@@ -195,6 +195,10 @@ jobs:
           version: ${{ inputs.version }}
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
 
+      # A gate whose own tests fail cannot be trusted to refuse anything.
+      - name: Test the signature gate
+        run: bash ./.github/actions/generate-release-manifest/verify-signature.test.sh
+
       # Before the master push and the upload: an installed launcher or server
       # refuses a release without this signature.
       - name: Require a signature the shipped apps accept

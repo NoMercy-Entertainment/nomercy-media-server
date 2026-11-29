@@ -34,6 +34,10 @@ runs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends rpm createrepo-c
 
+    - name: Test which rpm reaches the release
+      shell: bash
+      run: bash "${{ github.action_path }}/collect-rpm.test.sh"
+
     - name: Build RPM packages
       shell: bash
       run: |
