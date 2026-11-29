@@ -201,14 +201,16 @@ jobs:
         env:
           GPG_PUBLIC_KEY: ${{ vars.GPG_PUBLIC_KEY }}
         run: |
-          # The same choice build-executables.yml makes when it embeds the key.
-          KEY=src/NoMercy.Setup/Resources/nomercy-public-key.asc
+          # Two keys ship. The installer and package builds embed the committed
+          # file; build-executables.yml embeds the variable when it is set.
+          # Every key that ships must accept the signature.
+          VERIFY=./.github/actions/generate-release-manifest/verify-signature.sh
+          bash "$VERIFY" ./output "$RELEASE_VERSION" \
+            src/NoMercy.Setup/Resources/nomercy-public-key.asc
           if [ -n "$GPG_PUBLIC_KEY" ]; then
-            KEY="$RUNNER_TEMP/shipped-public-key.asc"
-            printf '%s\n' "$GPG_PUBLIC_KEY" > "$KEY"
+            printf '%s\n' "$GPG_PUBLIC_KEY" > "$RUNNER_TEMP/executables-public-key.asc"
+            bash "$VERIFY" ./output "$RELEASE_VERSION" "$RUNNER_TEMP/executables-public-key.asc"
           fi
-          bash ./.github/actions/generate-release-manifest/verify-signature.sh \
-            ./output "$RELEASE_VERSION" "$KEY"
 
       - name: Write release notes
         run: |

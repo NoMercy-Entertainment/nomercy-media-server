@@ -49,7 +49,7 @@ required=(
   nomercy-macos-x64
   nomercy-macos-arm64
   "NoMercyMediaServer-${version}-windows-x64-setup.exe"
-  # The launcher refuses to install an update without this file.
+  # Installed launchers that predate the signed-manifest check verify the installer with this file.
   "NoMercyMediaServer-${version}-windows-x64-setup.exe.sha256"
   "NoMercyMediaServer-${version}-macos-x64-setup.pkg"
   "nomercy_${version}_amd64.deb"
