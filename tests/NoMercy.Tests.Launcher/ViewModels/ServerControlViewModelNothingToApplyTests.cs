@@ -22,7 +22,6 @@ public sealed class ServerControlViewModelNothingToApplyTests
 {
     [Theory]
     [InlineData("Server is already up to date.")]
-    [InlineData("Binary on disk is already 9.9.9, restart needed.")]
     [InlineData("This server runs in a container. Pull the new image to update it.")]
     public async Task ApplyUpdateAsync_NothingStaged_LeavesServerRunningAndShowsTheAnswer(
         string message
@@ -35,6 +34,35 @@ public sealed class ServerControlViewModelNothingToApplyTests
         requests.Should().NotContain("POST /manage/stop");
         starts.Should().Be(0);
         status.Should().Be(message);
+    }
+
+    [Theory]
+    [InlineData("Binary on disk is already 9.9.9, restart needed.")]
+    [InlineData("Binary on disk is already the latest version, restart needed to apply.")]
+    public async Task ApplyUpdateAsync_RestartNeeded_RestartsAndReportsTheRunningVersion(
+        string message
+    )
+    {
+        string answer = JsonConvert.SerializeObject(new { status = "ok", message });
+
+        (string status, string[] requests, int starts) = await RunUpdateAsync(answer);
+
+        requests.Should().Contain("POST /manage/stop");
+        starts.Should().Be(1);
+        status.Should().Be("Server restarted. It now runs version 9.9.9.");
+    }
+
+    [Fact]
+    public async Task ApplyUpdateAsync_RestartNeededButServerCannotStart_SaysSo()
+    {
+        string answer = JsonConvert.SerializeObject(
+            new { status = "ok", message = "Binary on disk is already 9.9.9, restart needed." }
+        );
+
+        (string status, _, int starts) = await RunUpdateAsync(answer, serverStarts: false);
+
+        starts.Should().Be(1);
+        status.Should().Be("The server was stopped, but it did not start again.");
     }
 
     [Fact]
@@ -59,13 +87,22 @@ public sealed class ServerControlViewModelNothingToApplyTests
     }
 
     private static async Task<(string Status, string[] Requests, int Starts)> RunUpdateAsync(
-        string updateAnswer
+        string updateAnswer,
+        bool serverStarts = true
     )
     {
         Directory.CreateDirectory(AppFiles.BinariesPath);
         File.Delete(AppFiles.ServerTempExePath);
         await using ScriptedManagementServer server = new(request =>
-            (200, request == "POST /manage/update" ? updateAnswer : "{}")
+            (
+                200,
+                request switch
+                {
+                    "POST /manage/update" => updateAnswer,
+                    "GET /manage/status" => """{"status":"running","version":"9.9.9"}""",
+                    _ => "{}",
+                }
+            )
         );
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
@@ -75,7 +112,7 @@ public sealed class ServerControlViewModelNothingToApplyTests
             _ =>
             {
                 starts++;
-                return Task.FromResult(true);
+                return Task.FromResult(serverStarts);
             },
             () => false
         );

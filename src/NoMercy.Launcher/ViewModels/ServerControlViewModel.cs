@@ -378,7 +378,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 && await _installerUpdater.IsInstallerDeploymentAsync();
 
-            if (!useInstaller && !File.Exists(AppFiles.ServerTempExePath))
+            bool nothingStaged = !useInstaller && !File.Exists(AppFiles.ServerTempExePath);
+            bool restartOnly = nothingStaged && IsRestartNeededAnswer(result);
+
+            if (nothingStaged && !restartOnly)
             {
                 ActionStatus = NothingToApplyStatus(result);
                 LauncherLog.Info($"Nothing to apply, server left running: {ActionStatus}");
@@ -413,7 +416,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 LauncherLog.Info("User chose to interrupt — proceeding with update");
             }
 
-            if (useInstaller)
+            if (restartOnly)
+            {
+                await RestartForNewerBinaryAsync();
+            }
+            else if (useInstaller)
             {
                 await ApplyInstallerUpdateAsync(result!.LatestVersion ?? LatestVersion);
             }
@@ -448,6 +455,46 @@ public class ServerControlViewModel : INotifyPropertyChanged
         result is { Path: null or "", Message.Length: > 0 }
             ? result.Message
             : "No staged update file was found. The server was not stopped or updated.";
+
+    // The same words `nomercy update` reads; the answer has no field for this.
+    private static bool IsRestartNeededAnswer(UpdateCheckResult? result) =>
+        result is { Path: null or "" }
+        && result.Message.Contains("restart needed", StringComparison.OrdinalIgnoreCase);
+
+    // The newer binary is already on disk, so a restart is the whole update.
+    private async Task RestartForNewerBinaryAsync()
+    {
+        ActionStatus = "Stopping server...";
+        if (!await _serverConnection.PostAsync("/manage/stop"))
+        {
+            ActionStatus = "Failed to send stop command";
+            return;
+        }
+
+        ActionStatus = "Waiting for server to exit...";
+        if (!await _processLauncher.WaitOrForceServerExitAsync())
+        {
+            ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
+            LauncherLog.Error(ActionStatus);
+            return;
+        }
+
+        _serverConnection.IsConnected = false;
+        ActionStatus = "Starting server...";
+        if (!await StartAndWaitAsync(ServerStillStartingStatus))
+        {
+            ActionStatus = "The server was stopped, but it did not start again.";
+            LauncherLog.Error(ActionStatus);
+            return;
+        }
+
+        await RefreshStatusAsync();
+        ActionStatus =
+            Version == "--"
+                ? "Server restarted."
+                : $"Server restarted. It now runs version {Version}.";
+        LauncherLog.Info(ActionStatus);
+    }
 
     // Installer path (Windows installer deployment only)
     internal async Task ApplyInstallerUpdateAsync(string version)
