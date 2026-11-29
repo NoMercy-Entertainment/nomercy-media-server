@@ -87,9 +87,10 @@ public sealed class UpdateCommandFileSwapTests : IDisposable
             UpdateCommand.Create(
                 pipeOption,
                 new CliClientFactory(),
-                startServer: _ => true,
+                startServer: _ => () => false,
                 awaitVersion: (_, _) => Task.FromResult<string?>("9.9.9"),
-                awaitExit: (_, _) => Task.FromResult(true)
+                awaitExit: (_, _) => Task.FromResult(true),
+                serverProcessExists: () => false
             )
         );
 
@@ -124,9 +125,10 @@ public sealed class UpdateCommandFileSwapTests : IDisposable
             UpdateCommand.Create(
                 pipeOption,
                 new CliClientFactory(),
-                startServer: _ => true,
+                startServer: _ => () => false,
                 awaitVersion: (_, _) => Task.FromResult<string?>("9.9.9"),
-                awaitExit: (_, _) => Task.FromResult(true)
+                awaitExit: (_, _) => Task.FromResult(true),
+                serverProcessExists: () => false
             )
         );
 

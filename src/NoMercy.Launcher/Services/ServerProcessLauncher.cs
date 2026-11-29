@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using NoMercy.NmSystem.FileSystem;
@@ -29,6 +28,9 @@ public class ServerProcessLauncher
     internal TimeSpan ServerStopTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     internal TimeSpan ForceKillTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    // Replaced by tests, to fail a swap after the backup is made.
+    internal Action<string, string> MoveStagedBinary { get; init; } = File.Move;
 
     private Process? _serverProcess;
     private Process? _appProcess;
@@ -257,68 +259,16 @@ public class ServerProcessLauncher
 
     internal bool IsOwnServerAlive() => IsServerProcessRunning || _serverProcessExists();
 
-    // A path that cannot be read counts as ours, so nothing is swapped under a live server.
-    internal static bool IsOwnServerExecutable(
-        string? executablePath,
-        IReadOnlyList<string> ownFolders
-    )
-    {
-        if (string.IsNullOrEmpty(executablePath))
-            return true;
-
-        string fullPath = Path.GetFullPath(executablePath);
-        return ownFolders.Any(folder =>
-            fullPath.StartsWith(
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder))
-                    + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
-    }
-
-    private List<string> OwnServerFolders()
+    private bool ServerProcessExists()
     {
         string? devProjectDir = FindServerProjectDirectory();
-        string?[] folders =
-        [
-            Path.GetDirectoryName(
-                Environment.ProcessPath ?? Assembly.GetExecutingAssembly().Location
-            ),
-            Environment.GetEnvironmentVariable("NOMERCY_INSTALL_DIR"),
-            AppFiles.BinariesPath,
+        return OwnServerProcess.Exists([
+            .. OwnServerProcess.InstallFolders(),
             Path.IsPathRooted(_serverStartInfo?.FileName)
                 ? Path.GetDirectoryName(_serverStartInfo.FileName)
                 : null,
             devProjectDir is null ? null : Path.Combine(devProjectDir, "bin"),
-        ];
-
-        return folders.OfType<string>().Where(folder => folder.Length > 0).ToList();
-    }
-
-    private bool ServerProcessExists()
-    {
-        List<string> ownFolders = OwnServerFolders();
-        bool exists = false;
-        foreach (Process process in Process.GetProcessesByName("NoMercyMediaServer"))
-        {
-            using (process)
-                exists |= IsOwnServerExecutable(TryGetExecutablePath(process), ownFolders);
-        }
-
-        return exists;
-    }
-
-    private static string? TryGetExecutablePath(Process process)
-    {
-        try
-        {
-            return process.MainModule?.FileName;
-        }
-        catch (Exception ex)
-            when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
-        {
-            return null;
-        }
+        ]);
     }
 
     // What is true about a server that did not stop after it accepted the stop request.
@@ -402,7 +352,7 @@ public class ServerProcessLauncher
 
         try
         {
-            File.Move(tempPath, currentPath);
+            MoveStagedBinary(tempPath, currentPath);
             await FilePermissions.SetExecutionPermissions(currentPath);
             LauncherLog.Info("Binary replacement successful");
         }

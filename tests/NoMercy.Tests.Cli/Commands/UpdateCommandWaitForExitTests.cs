@@ -44,13 +44,55 @@ public sealed class UpdateCommandWaitForExitTests
     private static Task<bool> WaitForExitAsync(
         ICliClient client,
         TimeSpan timeout,
-        CancellationToken ct
-    ) =>
-        PrivateReflection.InvokeStaticAsync<bool>(
+        CancellationToken ct,
+        Func<bool>? serverProcessExists = null
+    )
+    {
+        Func<bool> probe = serverProcessExists ?? (() => false);
+        return PrivateReflection.InvokeStaticAsync<bool>(
             typeof(UpdateCommand),
             "WaitForServerExitAsync",
-            [client, timeout, ct]
+            [client, probe, timeout, ct]
         );
+    }
+
+    private static Mock<ICliClient> ClosedEndpoint()
+    {
+        Mock<ICliClient> client = new();
+        client
+            .Setup(c => c.GetRawAsync(ApiRoutes.Status, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("connection refused"));
+        return client;
+    }
+
+    [Fact]
+    public async Task WaitForExit_EndpointClosedButProcessAlive_ReturnsFalse()
+    {
+        bool result = await WaitForExitAsync(
+            ClosedEndpoint().Object,
+            TimeSpan.FromMilliseconds(700),
+            CancellationToken.None,
+            () => true
+        );
+
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WaitForExit_ProcessEndsWithinTheWait_ReturnsTrue()
+    {
+        int looks = 0;
+
+        bool result = await WaitForExitAsync(
+            ClosedEndpoint().Object,
+            TimeSpan.FromSeconds(30),
+            CancellationToken.None,
+            () => ++looks < 3
+        );
+
+        result.Should().BeTrue();
+        looks.Should().Be(3);
+    }
 
     [Fact]
     public async Task HasStoppedResponding_ClientAnswers_ReturnsFalse()

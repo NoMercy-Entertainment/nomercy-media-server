@@ -66,6 +66,19 @@ public sealed class ServerControlViewModelNothingToApplyTests
     }
 
     [Fact]
+    public async Task ApplyUpdateAsync_RestartNeededButServerNeverStops_StartsNothing()
+    {
+        string answer = JsonConvert.SerializeObject(
+            new { status = "ok", message = "Binary on disk is already 9.9.9, restart needed." }
+        );
+
+        (string status, _, int starts) = await RunUpdateAsync(answer, serverNeverStops: true);
+
+        starts.Should().Be(0);
+        status.Should().StartWith("The server did not stop and still answers.");
+    }
+
+    [Fact]
     public async Task ApplyUpdateAsync_ServerStagedWhereTheLauncherCannotSeeIt_DoesNotStopIt()
     {
         string answer = JsonConvert.SerializeObject(
@@ -88,7 +101,8 @@ public sealed class ServerControlViewModelNothingToApplyTests
 
     private static async Task<(string Status, string[] Requests, int Starts)> RunUpdateAsync(
         string updateAnswer,
-        bool serverStarts = true
+        bool serverStarts = true,
+        bool serverNeverStops = false
     )
     {
         Directory.CreateDirectory(AppFiles.BinariesPath);
@@ -108,14 +122,18 @@ public sealed class ServerControlViewModelNothingToApplyTests
         await connection.ConnectAsync();
         int starts = 0;
         ServerProcessLauncher launcher = new(
-            () => Task.FromResult(false),
+            () => Task.FromResult(serverNeverStops),
             _ =>
             {
                 starts++;
                 return Task.FromResult(serverStarts);
             },
             () => false
-        );
+        )
+        {
+            ServerStopTimeout = TimeSpan.FromMilliseconds(200),
+            ForceKillTimeout = TimeSpan.FromMilliseconds(200),
+        };
         ServerControlViewModel viewModel = new(connection, launcher);
 
         await viewModel.ApplyUpdateAsync();

@@ -214,6 +214,10 @@ public sealed class FakeManagementPipeServer : IDisposable
         {
             // The client cancelled and closed its end. Nothing left to say.
         }
+        catch (IOException) when (stream is PipeStream { IsConnected: false })
+        {
+            // A Windows pipe reports the same as "broken", with no socket error inside.
+        }
     }
 
     private Socket EnsureListener()

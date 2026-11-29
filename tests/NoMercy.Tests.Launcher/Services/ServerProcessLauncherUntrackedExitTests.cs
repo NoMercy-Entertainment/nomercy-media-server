@@ -126,6 +126,33 @@ public sealed class ServerProcessLauncherUntrackedExitTests
     }
 
     [Fact]
+    public async Task RestartServerAsync_StartedServerExitsWithoutAnswering_SaysItDidNotStart()
+    {
+        bool started = false;
+        await using ScriptedManagementServer server = new(_ => (started ? 503 : 200, "{}"));
+        using ServerConnection connection = new(server.PipeName);
+        await connection.ConnectAsync();
+        ServerProcessLauncher launcher = new(
+            () => Task.FromResult(false),
+            _ =>
+            {
+                started = true;
+                return Task.FromResult(true);
+            },
+            () => false
+        )
+        {
+            ServerStopTimeout = TimeSpan.Zero,
+            ForceKillTimeout = TimeSpan.Zero,
+        };
+        ServerControlViewModel viewModel = new(connection, launcher);
+
+        await viewModel.RestartServerAsync();
+
+        viewModel.ActionStatus.Should().Be("The server was stopped, but it did not start again.");
+    }
+
+    [Fact]
     public async Task ShutdownAllAsync_ServerNeverStops_Throws()
     {
         using ServerConnection connection = new($"nomercy-test-{Guid.NewGuid():N}");
@@ -139,26 +166,6 @@ public sealed class ServerProcessLauncherUntrackedExitTests
             .WithMessage(
                 "The installer was not started. The server did not stop and still answers.*"
             );
-    }
-
-    [Theory]
-    [InlineData("install/NoMercyMediaServer", true)]
-    [InlineData("binaries/NoMercyMediaServer", true)]
-    [InlineData("binaries/NoMercyMediaServer.bak", true)]
-    [InlineData("other/NoMercyMediaServer", false)]
-    [InlineData("binaries-other/NoMercyMediaServer", false)]
-    [InlineData(null, true)]
-    public void IsOwnServerExecutable_MatchesOnlyItsOwnFolders(string? relative, bool expected)
-    {
-        string root = Path.Combine(AppContext.BaseDirectory, "made-up-root");
-        string? path = relative is null ? null : Path.Combine(root, relative);
-
-        bool own = ServerProcessLauncher.IsOwnServerExecutable(
-            path,
-            [Path.Combine(root, "install"), Path.Combine(root, "binaries")]
-        );
-
-        own.Should().Be(expected);
     }
 
     private static ServerProcessLauncher NeverStops(Action onStart) =>

@@ -15,27 +15,30 @@ using Newtonsoft.Json;
 using NoMercy.Cli.Models;
 using NoMercy.NmSystem.FileSystem;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Cli.Commands;
 
 internal static class UpdateCommand
 {
     /// <summary>
-    /// <paramref name="startServer"/> and <paramref name="awaitVersion"/> are the two steps
-    /// that reach outside the process — launching the updated binary and waiting for it to
-    /// answer. They are injectable so the swap and rollback logic can be tested without
-    /// spawning a real server or waiting out a two-minute poll.
+    /// The parameters after <paramref name="clientFactory"/> reach outside the process and are
+    /// injectable for tests. <paramref name="startServer"/> returns a "has exited" probe for the
+    /// process it started, or null when it started none.
     /// </summary>
     public static Command Create(
         Option<string?> pipeOption,
         ICliClientFactory clientFactory,
-        Func<string, bool>? startServer = null,
+        Func<string, Func<bool>?>? startServer = null,
         Func<ICliClient, CancellationToken, Task<string?>>? awaitVersion = null,
         Func<ICliClient, CancellationToken, Task<bool>>? awaitExit = null,
-        Action<string, string>? moveStagedBinary = null
+        Action<string, string>? moveStagedBinary = null,
+        Func<bool>? serverProcessExists = null,
+        TimeSpan? stopTimeout = null
     )
     {
         startServer ??= StartServer;
+        serverProcessExists ??= () => OwnServerProcess.Exists(OwnServerProcess.InstallFolders());
         moveStagedBinary ??= File.Move;
         awaitVersion ??= (client, ct) =>
             WaitForServerVersionAsync(client, TimeSpan.FromMinutes(2), ct);
@@ -43,7 +46,13 @@ internal static class UpdateCommand
         // Detecting "the server has exited" depends on the management transport failing to
         // connect, which a named pipe and a Unix socket signal differently. Injectable so the
         // swap and rollback logic can be tested without depending on that difference.
-        awaitExit ??= (client, ct) => WaitForServerExitAsync(client, TimeSpan.FromSeconds(60), ct);
+        awaitExit ??= (client, ct) =>
+            WaitForServerExitAsync(
+                client,
+                serverProcessExists,
+                stopTimeout ?? TimeSpan.FromSeconds(60),
+                ct
+            );
 
         Command command = new("update") { Description = "Download and stage a server update" };
 
@@ -110,6 +119,17 @@ internal static class UpdateCommand
                     return (int)ExitCode.ServerError;
                 }
 
+                string backupPath = currentPath + ".previous";
+
+                // A leftover backup is replaced only when the running server proves the current
+                // binary; asked now, because a stopped server cannot answer.
+                bool keepEarlierBackup =
+                    File.Exists(backupPath)
+                    && (
+                        !File.Exists(currentPath)
+                        || await TryReadRunningVersionAsync(client, ct) is null
+                    );
+
                 // Step 2: Stop the server
                 Console.WriteLine("Stopping server...");
                 bool stopped = await client.PostAsync(ApiRoutes.Stop, null, ct);
@@ -128,8 +148,9 @@ internal static class UpdateCommand
                     // the file is locked and the move throws, on Linux it succeeds while the old
                     // binary keeps running, so which version comes back is down to timing.
                     await Console.Error.WriteLineAsync(
-                        "The server did not stop within 60s: its management endpoint did not "
-                            + "become unreachable. Nothing was changed. Check shutdown logs, "
+                        "The server did not stop within 60s: its management endpoint still "
+                            + "answers or its process is still running. Nothing was changed. "
+                            + "Check shutdown logs, "
                             + "then force-stop the server using the tool for your deployment:\n"
                             + "  Windows service: taskkill /F /IM NoMercyMediaServer.exe\n"
                             + "  systemd: systemctl kill -s SIGKILL <unit>\n"
@@ -141,18 +162,33 @@ internal static class UpdateCommand
                 }
 
                 // Step 4: Apply the swap, keeping the old binary until the new one is proven
-                string backupPath = currentPath + ".previous";
+                // What a rollback may use. A backup only counts once it holds the previous binary.
+                PreviousBinary previous = File.Exists(currentPath)
+                    ? PreviousBinary.NotReplaced
+                    : PreviousBinary.None;
+
+                Task<int> RollBackAsync() =>
+                    RollBackUpdateAsync(
+                        previous,
+                        backupPath,
+                        currentPath,
+                        startServer,
+                        serverProcessExists
+                    );
 
                 try
                 {
-                    if (File.Exists(backupPath))
-                        File.Delete(backupPath);
-
-                    // Move, never delete: until the replacement is in place and starts, the
-                    // version that was working is the only thing standing between the user and
-                    // a server that no longer exists.
-                    if (File.Exists(currentPath))
-                        File.Move(currentPath, backupPath);
+                    if (keepEarlierBackup)
+                    {
+                        Console.WriteLine($"Keeping the earlier backup: {backupPath}");
+                        File.Delete(currentPath);
+                        previous = PreviousBinary.InBackup;
+                    }
+                    else if (File.Exists(currentPath))
+                    {
+                        File.Move(currentPath, backupPath, overwrite: true);
+                        previous = PreviousBinary.InBackup;
+                    }
 
                     moveStagedBinary(tempPath, currentPath);
                     await FilePermissions.SetExecutionPermissions(currentPath);
@@ -160,37 +196,18 @@ internal static class UpdateCommand
                 catch (Exception ex)
                 {
                     await Console.Error.WriteLineAsync($"Could not apply the update: {ex.Message}");
-                    RestoreBackup(backupPath, currentPath);
-                    if (!startServer(currentPath))
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 Console.WriteLine("Update applied. Starting server...");
 
-                if (!startServer(currentPath))
+                Func<bool>? updatedServerHasExited = startServer(currentPath);
+                if (updatedServerHasExited is null)
                 {
                     await Console.Error.WriteLineAsync(
                         "The updated server would not start — rolling back to the previous version."
                     );
-                    RestoreBackup(backupPath, currentPath);
-                    if (!startServer(currentPath))
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 // "It said it worked" is not the same as "it is running the new version", and
@@ -199,20 +216,27 @@ internal static class UpdateCommand
 
                 if (runningVersion is null)
                 {
+                    // A long database upgrade outlasts the wait. Restoring now would put two
+                    // servers on the same data, so a living one is left alone.
+                    if (!updatedServerHasExited() || serverProcessExists())
+                    {
+                        await Console.Error.WriteLineAsync(
+                            "The updated server did not answer in time, but a server process is "
+                                + "still running, so it is still starting. It was left running and "
+                                + "nothing was restored."
+                                + (
+                                    File.Exists(backupPath)
+                                        ? $" The previous version is kept at {backupPath}."
+                                        : string.Empty
+                                )
+                        );
+                        return (int)ExitCode.Timeout;
+                    }
+
                     await Console.Error.WriteLineAsync(
                         "The updated server did not come back — rolling back."
                     );
-                    RestoreBackup(backupPath, currentPath);
-                    if (!startServer(currentPath))
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 File.Delete(backupPath);
@@ -224,8 +248,64 @@ internal static class UpdateCommand
         return command;
     }
 
+    private enum PreviousBinary
+    {
+        None,
+        NotReplaced,
+        InBackup,
+    }
+
+    private static async Task<int> RollBackUpdateAsync(
+        PreviousBinary previous,
+        string backupPath,
+        string currentPath,
+        Func<string, Func<bool>?> startServer,
+        Func<bool> serverProcessExists
+    )
+    {
+        if (serverProcessExists())
+        {
+            string previousPath = previous == PreviousBinary.InBackup ? backupPath : currentPath;
+            await Console.Error.WriteLineAsync(
+                "A server process is still running, so nothing was restored or started. "
+                    + $"The previous version is at {previousPath}."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (previous == PreviousBinary.None)
+        {
+            await Console.Error.WriteLineAsync(
+                "There is no previous version to restore. The server is down."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (previous == PreviousBinary.InBackup && !RestoreBackup(backupPath, currentPath))
+        {
+            await Console.Error.WriteLineAsync("Nothing was started. The server is down.");
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (startServer(currentPath) is null)
+        {
+            await Console.Error.WriteLineAsync(
+                "Could not restart the previous server after rollback. The server is down."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        Console.WriteLine(
+            previous == PreviousBinary.InBackup
+                ? "Previous version restored and started."
+                : "The previous version was not replaced and was started."
+        );
+        return (int)ExitCode.ServerError;
+    }
+
     private static async Task<bool> WaitForServerExitAsync(
         ICliClient client,
+        Func<bool> serverProcessExists,
         TimeSpan timeout,
         CancellationToken ct
     )
@@ -235,7 +315,8 @@ internal static class UpdateCommand
 
         while (true)
         {
-            if (await HasServerStoppedRespondingAsync(client, cts.Token))
+            // The endpoint closes before the process ends, so both must be gone.
+            if (await HasServerStoppedRespondingAsync(client, cts.Token) && !serverProcessExists())
             {
                 return true;
             }
@@ -283,28 +364,24 @@ internal static class UpdateCommand
     /// Puts the previous binary back after a failed swap or a failed start. Without it a
     /// half-applied update leaves no server binary at all and no way back.
     /// </summary>
-    private static void RestoreBackup(string backupPath, string currentPath)
+    private static bool RestoreBackup(string backupPath, string currentPath)
     {
         try
         {
-            if (!File.Exists(backupPath))
-                return;
-
-            if (File.Exists(currentPath))
-                File.Delete(currentPath);
-
-            File.Move(backupPath, currentPath);
+            File.Move(backupPath, currentPath, overwrite: true);
             Console.WriteLine("Previous version restored.");
+            return true;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(
                 $"Could not restore the previous version from {backupPath}: {ex.Message}"
             );
+            return false;
         }
     }
 
-    private static bool StartServer(string executablePath)
+    private static Func<bool>? StartServer(string executablePath)
     {
         try
         {
@@ -315,12 +392,13 @@ internal static class UpdateCommand
                 WorkingDirectory = Path.GetDirectoryName(executablePath) ?? string.Empty,
             };
 
-            return Process.Start(startInfo) is not null;
+            Process? process = Process.Start(startInfo);
+            return process is null ? null : () => process.HasExited;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Could not start the server: {ex.Message}");
-            return false;
+            return null;
         }
     }
 
@@ -339,24 +417,10 @@ internal static class UpdateCommand
 
         while (!cts.IsCancellationRequested)
         {
-            try
-            {
-                StatusResponse? status = await client.GetAsync<StatusResponse>(
-                    ApiRoutes.Status,
-                    cts.Token
-                );
+            if (await TryReadRunningVersionAsync(client, cts.Token) is { } version)
+                return version;
 
-                if (!string.IsNullOrEmpty(status?.Version))
-                    return status.Version;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch
-            {
-                // Still starting.
-            }
+            ct.ThrowIfCancellationRequested();
 
             try
             {
@@ -370,6 +434,23 @@ internal static class UpdateCommand
         }
 
         return null;
+    }
+
+    private static async Task<string?> TryReadRunningVersionAsync(
+        ICliClient client,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            StatusResponse? status = await client.GetAsync<StatusResponse>(ApiRoutes.Status, ct);
+            return string.IsNullOrEmpty(status?.Version) ? null : status.Version;
+        }
+        catch
+        {
+            // No answer: not running yet, or still starting.
+            return null;
+        }
     }
 
     private class UpdateResponse

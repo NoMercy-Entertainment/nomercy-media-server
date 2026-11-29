@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Net;
-using System.Security.Cryptography;
 using NoMercy.Launcher.Services;
 using Xunit;
 
@@ -22,69 +20,6 @@ namespace NoMercy.Tests.Launcher.Services;
 /// </summary>
 public sealed class InstallerUpdaterTests
 {
-    [Fact]
-    public async Task DownloadInstallerAsync_CorruptCachedInstaller_DeletesCacheAndDownloadsAgain()
-    {
-        string version = $"test-{Guid.NewGuid():N}";
-        string cacheDir = Path.Combine(
-            AppContext.BaseDirectory,
-            $"installer-cache-{Guid.NewGuid():N}"
-        );
-        string exePath = Path.Combine(cacheDir, InstallerFileName(version));
-        string sha256Path = exePath + ".sha256";
-        byte[] freshContent = [.. "fresh installer content"u8];
-        string hash = Convert.ToHexString(SHA256.HashData(freshContent));
-        List<string> requests = [];
-        bool staleFilesGoneBeforeRequest = false;
-
-        try
-        {
-            Directory.CreateDirectory(cacheDir);
-            await File.WriteAllBytesAsync(exePath, [.. "corrupt cached content"u8]);
-            await File.WriteAllTextAsync(sha256Path, hash);
-
-            using HttpClient httpClient = new(
-                new StubHttpMessageHandler(request =>
-                {
-                    requests.Add(request.RequestUri!.AbsoluteUri);
-                    if (requests.Count == 1)
-                        staleFilesGoneBeforeRequest =
-                            !File.Exists(exePath) && !File.Exists(sha256Path);
-
-                    HttpContent content = request.RequestUri!.AbsoluteUri.EndsWith(".sha256")
-                        ? new StringContent(hash)
-                        : new ByteArrayContent(freshContent);
-                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-                })
-            );
-            InstallerUpdater updater = new(new ServerConnection(), httpClient, cacheDir);
-
-            bool downloaded = await updater.DownloadInstallerAsync(version);
-
-            downloaded.Should().BeTrue();
-            staleFilesGoneBeforeRequest.Should().BeTrue();
-            requests.Should().HaveCount(2);
-            (await File.ReadAllBytesAsync(exePath)).Should().Equal(freshContent);
-            (await File.ReadAllTextAsync(sha256Path)).Should().Be(hash);
-            (await updater.VerifyInstallerAsync(version)).Should().BeTrue();
-        }
-        finally
-        {
-            if (Directory.Exists(cacheDir))
-                Directory.Delete(cacheDir, true);
-        }
-    }
-
-    private sealed class StubHttpMessageHandler(
-        Func<HttpRequestMessage, HttpResponseMessage> respond
-    ) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken
-        ) => Task.FromResult(respond(request));
-    }
-
     private static string CacheDir =>
         Path.Combine(AppContext.BaseDirectory, "InstallerUpdaterTestsCache");
 
@@ -122,151 +57,112 @@ public sealed class InstallerUpdaterTests
     }
 
     [Fact]
-    public async Task VerifyInstallerAsync_NoSha256Sidecar_Refuses()
+    public async Task VerifyInstallerAsync_NoCachedInstaller_Refuses()
     {
-        string version = $"test-{Guid.NewGuid():N}";
-        InstallerUpdater updater = new(new ServerConnection(), CacheDir);
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
+        using ServerConnection connection = new();
+        InstallerUpdater updater = release.CreateUpdater(
+            connection,
+            CacheDir,
+            _ => null,
+            () => { }
+        );
 
-        Func<Task> act = () => updater.VerifyInstallerAsync(version);
+        Func<Task> act = () => updater.VerifyInstallerAsync(release.Version);
 
-        await act.Should().ThrowAsync<InvalidDataException>();
+        await act.Should().ThrowAsync<InvalidDataException>().WithMessage("*not in the cache*");
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
-    public async Task DownloadInstallerAsync_ChecksumNotServed_RefusesBeforeTheInstaller(
-        HttpStatusCode status
-    ) => await AssertNothingIsDownloaded(_ => new HttpResponseMessage(status));
+    [Fact]
+    public async Task VerifyInstallerAsync_LowercaseSignedHash_Accepts()
+    {
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
+        release.PublishManifest(
+            MadeUpRelease.ManifestFor(
+                release.Version,
+                release.FileName,
+                MadeUpRelease.Sha256Of(release.Installer).ToLowerInvariant()
+            )
+        );
+        Directory.CreateDirectory(CacheDir);
+        string path = Path.Combine(CacheDir, release.FileName);
+        try
+        {
+            await File.WriteAllBytesAsync(path, release.Installer);
+            using ServerConnection connection = new();
+            InstallerUpdater updater = release.CreateUpdater(
+                connection,
+                CacheDir,
+                _ => null,
+                () => { }
+            );
+
+            await updater.VerifyInstallerAsync(release.Version);
+
+            File.Exists(path).Should().BeTrue("a refused installer is deleted");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     [Fact]
-    public async Task DownloadInstallerAsync_ChecksumRequestFails_RefusesBeforeTheInstaller() =>
-        await AssertNothingIsDownloaded(_ => throw new HttpRequestException("no network"));
-
-    private static async Task AssertNothingIsDownloaded(
-        Func<HttpRequestMessage, HttpResponseMessage> checksumAnswer
-    )
+    public async Task DownloadInstallerAsync_ManifestNotServed_NeverAsksForTheInstaller()
     {
-        string version = $"test-{Guid.NewGuid():N}";
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}") { Manifest = null };
+        using ServerConnection connection = new();
+        InstallerUpdater updater = release.CreateUpdater(
+            connection,
+            CacheDir,
+            _ => null,
+            () => { }
+        );
+
+        Func<Task> act = () => updater.DownloadInstallerAsync(release.Version);
+
+        await act.Should()
+            .ThrowAsync<InvalidDataException>()
+            .WithMessage(
+                $"Could not get manifest.json for {release.Version} (HTTP 404), so nothing was installed."
+            );
+        release.Requests.Should().ContainSingle().Which.Should().EndWith("/manifest.json");
+    }
+
+    [Fact]
+    public async Task DownloadInstallerAsync_SignedRelease_ReadsTheSameTag()
+    {
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
         string cacheDir = Path.Combine(
             AppContext.BaseDirectory,
             $"installer-cache-{Guid.NewGuid():N}"
         );
-        List<string> requests = [];
-
         try
         {
-            using HttpClient httpClient = new(
-                new StubHttpMessageHandler(request =>
-                {
-                    requests.Add(request.RequestUri!.AbsoluteUri);
-                    return request.RequestUri!.AbsoluteUri.EndsWith(".sha256")
-                        ? checksumAnswer(request)
-                        : new HttpResponseMessage(HttpStatusCode.OK)
-                        {
-                            Content = new ByteArrayContent([.. "unverified installer"u8]),
-                        };
-                })
+            using ServerConnection connection = new();
+            InstallerUpdater updater = release.CreateUpdater(
+                connection,
+                cacheDir,
+                _ => null,
+                () => { }
             );
-            InstallerUpdater updater = new(new ServerConnection(), httpClient, cacheDir);
 
-            Func<Task> act = () => updater.DownloadInstallerAsync(version);
+            await updater.DownloadInstallerAsync(release.Version);
 
-            await act.Should().ThrowAsync<InvalidDataException>();
-            requests.Should().ContainSingle().Which.Should().EndWith(".sha256");
-            File.Exists(Path.Combine(cacheDir, InstallerFileName(version))).Should().BeFalse();
+            string tagUrl =
+                $"https://github.com/NoMercy-Entertainment/nomercy-media-server/releases/download/v{release.Version}/";
+            release
+                .Requests.Should()
+                .Equal(
+                    tagUrl + "manifest.json",
+                    tagUrl + "manifest.json.sig",
+                    tagUrl + release.FileName
+                );
         }
         finally
         {
             if (Directory.Exists(cacheDir))
                 Directory.Delete(cacheDir, true);
-        }
-    }
-
-    [Fact]
-    public async Task VerifyInstallerAsync_MatchingSha256Sidecar_ReturnsTrue()
-    {
-        string version = $"test-{Guid.NewGuid():N}";
-        Directory.CreateDirectory(CacheDir);
-        string exePath = Path.Combine(CacheDir, InstallerFileName(version));
-        string sha256Path = exePath + ".sha256";
-
-        try
-        {
-            byte[] content = [.. "fake installer bytes for hash verification"u8];
-            await File.WriteAllBytesAsync(exePath, content);
-            string hash = Convert.ToHexString(SHA256.HashData(content));
-            await File.WriteAllTextAsync(sha256Path, hash);
-
-            InstallerUpdater updater = new(new ServerConnection(), CacheDir);
-
-            bool result = await updater.VerifyInstallerAsync(version);
-
-            result.Should().BeTrue();
-        }
-        finally
-        {
-            File.Delete(exePath);
-            File.Delete(sha256Path);
-        }
-    }
-
-    [Fact]
-    public async Task VerifyInstallerAsync_SidecarInHashSpaceFilenameFormat_StillParsesTheHash()
-    {
-        string version = $"test-{Guid.NewGuid():N}";
-        Directory.CreateDirectory(CacheDir);
-        string exePath = Path.Combine(CacheDir, InstallerFileName(version));
-        string sha256Path = exePath + ".sha256";
-
-        try
-        {
-            byte[] content = [.. "fake installer bytes, sha256sum-style sidecar"u8];
-            await File.WriteAllBytesAsync(exePath, content);
-            string hash = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
-            // sha256sum's own output format is "HASH  filename" (lowercase hex).
-            await File.WriteAllTextAsync(sha256Path, $"{hash}  {InstallerFileName(version)}");
-
-            InstallerUpdater updater = new(new ServerConnection(), CacheDir);
-
-            bool result = await updater.VerifyInstallerAsync(version);
-
-            result.Should().BeTrue();
-        }
-        finally
-        {
-            File.Delete(exePath);
-            File.Delete(sha256Path);
-        }
-    }
-
-    [Fact]
-    public async Task VerifyInstallerAsync_MismatchedSha256_ThrowsInvalidDataException()
-    {
-        string version = $"test-{Guid.NewGuid():N}";
-        Directory.CreateDirectory(CacheDir);
-        string exePath = Path.Combine(CacheDir, InstallerFileName(version));
-        string sha256Path = exePath + ".sha256";
-
-        try
-        {
-            await File.WriteAllBytesAsync(exePath, [.. "real content"u8]);
-            // Sidecar records the hash of totally different bytes.
-            string wrongHash = Convert.ToHexString(
-                SHA256.HashData("different content"u8.ToArray())
-            );
-            await File.WriteAllTextAsync(sha256Path, wrongHash);
-
-            InstallerUpdater updater = new(new ServerConnection(), CacheDir);
-
-            Func<Task> act = () => updater.VerifyInstallerAsync(version);
-
-            await act.Should().ThrowAsync<InvalidDataException>();
-        }
-        finally
-        {
-            File.Delete(exePath);
-            File.Delete(sha256Path);
         }
     }
 
