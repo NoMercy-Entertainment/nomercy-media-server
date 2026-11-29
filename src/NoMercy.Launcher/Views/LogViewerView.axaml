@@ -161,12 +161,9 @@
         </ListBox>
 
         <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Spacing="{DynamicResource Nm-Space-2}" IsVisible="{Binding IsEmpty}">
+                    IsVisible="{Binding IsEmpty}">
             <TextBlock x:Name="EmptyStateText" Classes="helper" TextAlignment="Center"
                        Text="{Binding EmptyText}" AutomationProperties.LiveSetting="Polite" />
-            <Button x:Name="EmptyClearButton" Classes="pill primary" Content="Clear filters"
-                    HorizontalAlignment="Center" Click="OnClearFiltersClick"
-                    IsVisible="{Binding CanClearFromEmpty}" />
         </StackPanel>
         </Panel>
     </DockPanel>

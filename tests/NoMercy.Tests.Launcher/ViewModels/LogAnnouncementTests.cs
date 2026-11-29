@@ -59,14 +59,41 @@ public sealed class LogAnnouncementTests
     }
 
     [Fact]
-    public void ReportReadError_Announces()
+    public void ReportReadError_EmptyList_SaysItOnlyInTheList()
     {
         LogViewerViewModel viewModel = Make();
 
         viewModel.ReportReadError();
 
-        viewModel.StatusText.Should().Be("Error reading logs from disk");
+        viewModel.EmptyText.Should().Be("Could not read the logs.");
+        viewModel.StatusText.Should().BeEmpty();
         viewModel.StreamAnnouncement.Should().Be("Could not read the logs.");
+    }
+
+    [Fact]
+    public void ReportReadError_RowsStillShown_SaysItInTheFooter()
+    {
+        LogViewerViewModel viewModel = Make();
+        viewModel.FilteredEntries.Add(new() { Message = "alpha", Level = "Error" });
+
+        viewModel.ReportReadError();
+
+        viewModel.StatusText.Should().Be("Could not read the logs.");
+    }
+
+    [Fact]
+    public void EmptyState_HasNoSecondClearFiltersButton()
+    {
+        XDocument
+            .Load(RepoPaths.At("src", "NoMercy.Launcher", "Views", "LogViewerView.axaml"))
+            .Descendants()
+            .Single(e =>
+                e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == "EmptyState")
+            )
+            .Descendants()
+            .Where(e => e.Name.LocalName == "Button")
+            .Should()
+            .BeEmpty();
     }
 
     [Theory]

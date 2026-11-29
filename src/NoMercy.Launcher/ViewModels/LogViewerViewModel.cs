@@ -144,8 +144,9 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
     internal void ReportReadError()
     {
         ReadFailed = true;
-        StatusText = "Error reading logs from disk";
-        StreamAnnouncement = "Could not read the logs.";
+        // An empty list says it itself; with old rows still shown, only the footer can.
+        StatusText = FilteredEntries.Count > 0 ? ReadErrorText : string.Empty;
+        StreamAnnouncement = ReadErrorText;
     }
 
     private void ReportStream(string state, string announcement)
@@ -155,6 +156,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
     }
 
     private const string NoMatchText = "No entries match the filters.";
+    private const string ReadErrorText = "Could not read the logs.";
 
     /// <summary>What the empty list says. Empty while it shows rows.</summary>
     public string EmptyText
@@ -164,7 +166,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             if (FilteredEntries.Count > 0)
                 return string.Empty;
             if (ReadFailed)
-                return "Could not read the logs.";
+                return ReadErrorText;
             if (LogEntries.Count > 0)
                 return NoMatchText;
             if (!_serverConnection.IsConnected)
@@ -177,13 +179,10 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
 
     public bool IsEmpty => EmptyText.Length > 0;
 
-    public bool CanClearFromEmpty => EmptyText == NoMatchText;
-
     private void OnEmptyStateChanged()
     {
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(CanClearFromEmpty));
     }
 
     public LogViewerViewModel(ServerConnection serverConnection)

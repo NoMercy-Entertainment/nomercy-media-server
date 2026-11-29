@@ -99,7 +99,6 @@ public sealed class EmptyStateTests
         LogViewerViewModel viewModel = new(Unreachable());
 
         viewModel.EmptyText.Should().Be("Waiting for the server.");
-        viewModel.CanClearFromEmpty.Should().BeFalse();
     }
 
     [Fact]
@@ -113,7 +112,7 @@ public sealed class EmptyStateTests
     }
 
     [Fact]
-    public void LogEmptyText_FilterHidesEveryEntry_OffersClearFilters()
+    public void LogEmptyText_FilterHidesEveryEntry_SaysNothingMatches()
     {
         LogViewerViewModel viewModel = new(Unreachable());
         viewModel.LogEntries.Add(new() { Message = "alpha", Level = "Error" });
@@ -123,7 +122,6 @@ public sealed class EmptyStateTests
         viewModel.SearchText = "zzz";
 
         viewModel.EmptyText.Should().Be("No entries match the filters.");
-        viewModel.CanClearFromEmpty.Should().BeTrue();
         changed.Should().Contain(nameof(LogViewerViewModel.EmptyText));
     }
 
