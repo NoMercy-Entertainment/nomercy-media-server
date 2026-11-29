@@ -10,18 +10,6 @@
             <Setter Property="Background" Value="#0a0a0f" />
         </Style>
 
-        <!-- Tab styling -->
-        <Style Selector="TabItem">
-            <Setter Property="Foreground" Value="#999999" />
-            <Setter Property="FontSize" Value="13" />
-        </Style>
-        <Style Selector="TabItem:selected">
-            <Setter Property="Foreground" Value="#CBAFFF" />
-        </Style>
-        <Style Selector="TabItem:pointerover">
-            <Setter Property="Foreground" Value="#e0e0e0" />
-        </Style>
-
         <!-- Button defaults -->
         <Style Selector="Button">
             <Setter Property="CornerRadius" Value="8" />
@@ -50,10 +38,16 @@
             <Setter Property="Foreground" Value="#e0e0e0" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
+
+        <!-- Last, so the frame's styles win over the ones above. -->
+        <StyleInclude Source="avares://NoMercyLauncher/Styles/LauncherStyles.axaml" />
     </Application.Styles>
 
     <Application.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://NoMercyLauncher/Theme/NmTheme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
                     <Color x:Key="SystemAccentColor">#8f00fc</Color>

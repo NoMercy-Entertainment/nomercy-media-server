@@ -22,8 +22,10 @@
                 CornerRadius="12"
                 Padding="8"
                 Margin="0,0,0,8">
-            <StackPanel Orientation="Horizontal"
-                        Spacing="8">
+            <!-- Wraps, because the rail leaves the page less width than the window has. -->
+            <WrapPanel Orientation="Horizontal"
+                       ItemSpacing="8"
+                       LineSpacing="8">
                 <TextBox x:Name="SearchBox"
                          PlaceholderText="Search logs..."
                          Width="250"
@@ -49,7 +51,7 @@
 
                 <Button Content="Clear Filters"
                         Click="OnClearFiltersClick" />
-            </StackPanel>
+            </WrapPanel>
         </Border>
 
         <!-- Column headers -->

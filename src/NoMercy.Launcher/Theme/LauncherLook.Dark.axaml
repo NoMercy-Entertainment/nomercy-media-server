@@ -1,0 +1,10 @@
+<!-- The launcher's look on top of the NM tokens: the surface, its ring, one soft shadow and the tints. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Launcher-Surface-Brush" Color="#161616" />
+  <SolidColorBrush x:Key="Launcher-Ring-Brush" Color="#40FFFFFF" />
+  <SolidColorBrush x:Key="Launcher-Hover-Brush" Color="#1FFFFFFF" />
+  <SolidColorBrush x:Key="Launcher-Pressed-Brush" Color="#33FFFFFF" />
+  <SolidColorBrush x:Key="Launcher-Separator-Brush" Color="#2EFFFFFF" />
+  <!-- Fits inside the surface margin (Nm-Space-4, 16): offset 4 + blur 12 stays within it. -->
+  <BoxShadows x:Key="Launcher-Shadow">0 4 12 0 #66000000</BoxShadows>
+</ResourceDictionary>

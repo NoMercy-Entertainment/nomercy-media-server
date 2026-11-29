@@ -320,6 +320,7 @@ public class TrayIconManager
             };
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
+            _mainWindow.QuitRequested += OnQuit;
             _mainWindow.Show();
         });
     }

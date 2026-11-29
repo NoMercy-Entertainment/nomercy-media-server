@@ -58,36 +58,22 @@ public partial class ServerControlView : UserControl
         }
     }
 
-    private void OnOpenAppClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(nameof(OnOpenAppClick), () => ViewModel?.LaunchAppAsync() ?? Task.CompletedTask);
-
-    private void OnStartClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(nameof(OnStartClick), () => ViewModel?.StartServerAsync() ?? Task.CompletedTask);
-
-    private void OnStopClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(nameof(OnStopClick), () => ViewModel?.StopServerAsync() ?? Task.CompletedTask);
-
-    private void OnRestartClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(
-            nameof(OnRestartClick),
-            () => ViewModel?.RestartServerAsync() ?? Task.CompletedTask
-        );
-
-    private void OnRefreshClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(
-            nameof(OnRefreshClick),
-            () => ViewModel?.RefreshStatusAsync() ?? Task.CompletedTask
-        );
-
     private void OnApplyUpdate(object? sender, RoutedEventArgs e) =>
         SafeRun(nameof(OnApplyUpdate), () => ViewModel?.ApplyUpdateAsync() ?? Task.CompletedTask);
 
-    private void OnAutoStartToggle(object? sender, RoutedEventArgs e) =>
-        SafeRun(
-            nameof(OnAutoStartToggle),
-            () =>
-                ViewModel is not null && sender is CheckBox checkBox
-                    ? ViewModel.ToggleAutoStartAsync(checkBox.IsChecked == true)
-                    : Task.CompletedTask
-        );
+    private void OnAutoStartToggle(object? sender, RoutedEventArgs e)
+    {
+        // The poll sets the switch to the view model's value; only a user change differs.
+        if (
+            ViewModel is not { } viewModel
+            || sender is not ToggleSwitch toggle
+            || toggle.IsChecked == viewModel.AutoStartEnabled
+        )
+            return;
+
+        bool enabled = toggle.IsChecked == true;
+        // Kept in step with the switch, so a poll that reports the old value moves it back.
+        viewModel.AutoStartEnabled = enabled;
+        SafeRun(nameof(OnAutoStartToggle), () => viewModel.ToggleAutoStartAsync(enabled));
+    }
 }

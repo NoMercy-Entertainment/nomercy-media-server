@@ -1,0 +1,11 @@
+<!-- The theme: the NM tokens (copied unchanged) plus the launcher's look. The launcher is dark only. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://NoMercyLauncher/Theme/NmTokens.Dark.axaml" />
+        <ResourceInclude Source="avares://NoMercyLauncher/Theme/LauncherLook.Dark.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

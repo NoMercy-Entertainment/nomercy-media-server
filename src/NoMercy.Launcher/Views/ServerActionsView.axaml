@@ -1,0 +1,18 @@
+<!-- The Server page's footer actions. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NoMercy.Launcher.ViewModels"
+             x:Class="NoMercy.Launcher.Views.ServerActionsView"
+             x:DataType="vm:ServerControlViewModel">
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Nm-Space-1}">
+    <Button x:Name="RefreshButton" Classes="pill" Content="Refresh" Click="OnRefreshClick" />
+    <Button x:Name="RestartButton" Classes="pill" Content="Restart"
+            IsEnabled="{Binding IsServerRunning}" Click="OnRestartClick" />
+    <Button x:Name="StopButton" Classes="pill" Content="Stop server"
+            IsEnabled="{Binding IsServerRunning}" Click="OnStopClick" />
+    <Button x:Name="StartButton" Classes="pill" Content="Start server"
+            IsEnabled="{Binding IsServerStopped}" Click="OnStartClick" />
+    <Button x:Name="OpenAppButton" Classes="pill primary" Content="Open app"
+            IsEnabled="{Binding IsServerRunning}" Click="OnOpenAppClick" />
+  </StackPanel>
+</UserControl>
