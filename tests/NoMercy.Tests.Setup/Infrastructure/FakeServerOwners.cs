@@ -31,4 +31,6 @@ public sealed class FakeServerOwners : IUserProvisioningService
     public Task ProvisionOwner(User user) => Task.CompletedTask;
 
     public Task<List<Guid>> GetOwnerIds() => Task.FromResult(_owners());
+
+    public Task MakeSoleOwner(Guid userId, string? name, string? email) => Task.CompletedTask;
 }

@@ -50,16 +50,19 @@ public class AuthManager
 
     private readonly IAuthTokenStore _authTokenStore;
     private readonly IUserProvisioningService _owners;
+    private readonly OwnerResetAllowance? _ownerReset;
 
     public AuthManager(
         AppDbContext appContext,
         IStorageDriver driver,
         IAuthTokenStore authTokenStore,
-        IUserProvisioningService owners
+        IUserProvisioningService owners,
+        OwnerResetAllowance? ownerReset = null
     )
     {
         _authTokenStore = authTokenStore;
         _owners = owners;
+        _ownerReset = ownerReset;
         _appContext = appContext;
         _driver = driver;
     }
@@ -160,6 +163,34 @@ public class AuthManager
 
         if (ownerIds is null)
             return NewSignInOutcome.OwnerCheckFailed;
+
+        if (
+            ownerIds.Count > 0
+            && ReadSubject(tokens.AccessToken) is Guid newOwner
+            && _ownerReset?.TryConsume() == true
+        )
+        {
+            JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(tokens.AccessToken);
+            try
+            {
+                await _owners.MakeSoleOwner(
+                    newOwner,
+                    jwt.Claims.FirstOrDefault(claim => claim.Type == "name")?.Value,
+                    jwt.Claims.FirstOrDefault(claim => claim.Type == "email")?.Value
+                );
+            }
+            catch (Exception ex)
+            {
+                Logger.Auth(
+                    $"Owner reset failed, new sign-in refused: {ex.Unwrap()}",
+                    LogEventLevel.Error
+                );
+                return NewSignInOutcome.OwnerCheckFailed;
+            }
+            Logger.Auth("Owner reset used: the signed-in account is now this server's only owner");
+            await StoreTokensAsync(tokens);
+            return NewSignInOutcome.Stored;
+        }
 
         if (
             ownerIds.Count > 0

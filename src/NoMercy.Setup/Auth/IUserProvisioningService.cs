@@ -18,4 +18,6 @@ public interface IUserProvisioningService
     Task ProvisionOwner(User user);
 
     Task<List<Guid>> GetOwnerIds();
+
+    Task MakeSoleOwner(Guid userId, string? name, string? email);
 }

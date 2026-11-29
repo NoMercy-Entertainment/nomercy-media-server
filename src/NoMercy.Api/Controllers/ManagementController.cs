@@ -30,6 +30,7 @@ using NoMercy.NmSystem.Status;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Queue.MediaServer.Repositories;
+using NoMercy.Setup.Auth;
 using NoMercy.Setup.Server;
 using NoMercy.Storage;
 using NoMercyQueue;
@@ -61,9 +62,28 @@ public class ManagementController(
     IConnectivityManager connectivityManager,
     IConnectivityStatus connectivityStatus,
     RuntimeServerSettings runtimeSettings,
-    IServerRestarter serverRestarter
+    IServerRestarter serverRestarter,
+    OwnerResetAllowance ownerReset
 ) : BaseController
 {
+    [HttpPost("owner/reset")]
+    public IActionResult ResetOwner()
+    {
+        DateTimeOffset expiresAt = ownerReset.Open();
+        logger.LogWarning(
+            "Owner reset opened from the management pipe until {ExpiresAt}",
+            expiresAt
+        );
+        return Ok(
+            new
+            {
+                status = "ok",
+                message = "The next new sign-in makes that account the only owner",
+                expires_at = expiresAt.UtcDateTime,
+            }
+        );
+    }
+
     [HttpGet("status")]
     [ProducesResponseType(typeof(ManagementStatusDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetStatus()

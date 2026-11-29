@@ -135,9 +135,11 @@ public static partial class ServiceConfiguration
                 authDbContext,
                 storageDriver,
                 sp.GetRequiredService<IAuthTokenStore>(),
-                sp.GetRequiredService<IUserProvisioningService>()
+                sp.GetRequiredService<IUserProvisioningService>(),
+                sp.GetRequiredService<OwnerResetAllowance>()
             );
         });
+        services.AddSingleton<OwnerResetAllowance>(_ => new());
         services.AddSingleton<SetupEndpoints>();
         services.AddSingleton<BootOrchestrator>();
         services.AddSingleton<CastSessionTokenService>();
