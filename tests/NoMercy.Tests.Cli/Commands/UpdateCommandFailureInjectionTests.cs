@@ -50,7 +50,10 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
     {
         foreach (string path in new[] { _tempExePath, _currentExePath, _backupPath })
             if (File.Exists(path))
+            {
+                File.SetAttributes(path, FileAttributes.Normal);
                 File.Delete(path);
+            }
     }
 
     private const string DownloadOk = """{"status":"ok","message":"Downloaded"}""";
@@ -388,6 +391,57 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
 
         exitCode.Should().Be((int)ExitCode.ServerError);
         File.ReadAllText(_currentExePath).Should().Be("GOOD");
+    }
+
+    [Fact]
+    public async Task BackupCannotBeReplaced_KeepsTheProvenBinaryAndStartsIt()
+    {
+        // Only Windows refuses to move a file over a read-only one.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_backupPath, "OLDER");
+        File.SetAttributes(_backupPath, FileAttributes.ReadOnly);
+        File.WriteAllText(_currentExePath, "PROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => false;
+            },
+            versionBeforeStop: "2.0.0"
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("PROVEN");
+        startedBinaries.Should().Equal("PROVEN");
+        console.Out.Should().Contain("was not replaced and was started");
+    }
+
+    [Fact]
+    public async Task NoPreviousBinary_SaysSoAndDoesNotStartTheNewOneAgain()
+    {
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => true;
+            }
+        );
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        startedBinaries.Should().Equal("NEW");
+        console.Error.Should().Contain("There is no previous version to restore");
+        console.Out.Should().NotContain("Previous version restored");
     }
 
     // A slow update that still succeeds leaves its backup; the databases belong to the newer one.

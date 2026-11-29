@@ -162,15 +162,33 @@ internal static class UpdateCommand
                 }
 
                 // Step 4: Apply the swap, keeping the old binary until the new one is proven
+                // What a rollback may use. A backup only counts once it holds the previous binary.
+                PreviousBinary previous = File.Exists(currentPath)
+                    ? PreviousBinary.NotReplaced
+                    : PreviousBinary.None;
+
+                Task<int> RollBackAsync() =>
+                    RollBackUpdateAsync(
+                        previous,
+                        backupPath,
+                        currentPath,
+                        startServer,
+                        serverProcessExists
+                    );
+
                 try
                 {
                     if (keepEarlierBackup)
                     {
                         Console.WriteLine($"Keeping the earlier backup: {backupPath}");
+                        previous = PreviousBinary.InBackup;
                         File.Delete(currentPath);
                     }
                     else if (File.Exists(currentPath))
+                    {
                         File.Move(currentPath, backupPath, overwrite: true);
+                        previous = PreviousBinary.InBackup;
+                    }
 
                     moveStagedBinary(tempPath, currentPath);
                     await FilePermissions.SetExecutionPermissions(currentPath);
@@ -178,20 +196,7 @@ internal static class UpdateCommand
                 catch (Exception ex)
                 {
                     await Console.Error.WriteLineAsync($"Could not apply the update: {ex.Message}");
-                    if (serverProcessExists())
-                        return await ReportBlockedRollbackAsync(backupPath, currentPath);
-
-                    RestoreBackup(backupPath, currentPath);
-                    if (startServer(currentPath) is null)
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 Console.WriteLine("Update applied. Starting server...");
@@ -202,20 +207,7 @@ internal static class UpdateCommand
                     await Console.Error.WriteLineAsync(
                         "The updated server would not start — rolling back to the previous version."
                     );
-                    if (serverProcessExists())
-                        return await ReportBlockedRollbackAsync(backupPath, currentPath);
-
-                    RestoreBackup(backupPath, currentPath);
-                    if (startServer(currentPath) is null)
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 // "It said it worked" is not the same as "it is running the new version", and
@@ -244,17 +236,7 @@ internal static class UpdateCommand
                     await Console.Error.WriteLineAsync(
                         "The updated server did not come back — rolling back."
                     );
-                    RestoreBackup(backupPath, currentPath);
-                    if (startServer(currentPath) is null)
-                    {
-                        await Console.Error.WriteLineAsync(
-                            "Could not restart the previous server after rollback. The server is down."
-                        );
-                        return (int)ExitCode.RollbackFailed;
-                    }
-
-                    Console.WriteLine("Previous version restored and started.");
-                    return (int)ExitCode.ServerError;
+                    return await RollBackAsync();
                 }
 
                 File.Delete(backupPath);
@@ -266,14 +248,59 @@ internal static class UpdateCommand
         return command;
     }
 
-    private static async Task<int> ReportBlockedRollbackAsync(string backupPath, string currentPath)
+    private enum PreviousBinary
     {
-        string previousPath = File.Exists(backupPath) ? backupPath : currentPath;
-        await Console.Error.WriteLineAsync(
-            "A server process is still running, so nothing was restored or started. "
-                + $"The previous version is at {previousPath}."
+        None,
+        NotReplaced,
+        InBackup,
+    }
+
+    private static async Task<int> RollBackUpdateAsync(
+        PreviousBinary previous,
+        string backupPath,
+        string currentPath,
+        Func<string, Func<bool>?> startServer,
+        Func<bool> serverProcessExists
+    )
+    {
+        if (serverProcessExists())
+        {
+            string previousPath = previous == PreviousBinary.InBackup ? backupPath : currentPath;
+            await Console.Error.WriteLineAsync(
+                "A server process is still running, so nothing was restored or started. "
+                    + $"The previous version is at {previousPath}."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (previous == PreviousBinary.None)
+        {
+            await Console.Error.WriteLineAsync(
+                "There is no previous version to restore. The server is down."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (previous == PreviousBinary.InBackup && !RestoreBackup(backupPath, currentPath))
+        {
+            await Console.Error.WriteLineAsync("Nothing was started. The server is down.");
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        if (startServer(currentPath) is null)
+        {
+            await Console.Error.WriteLineAsync(
+                "Could not restart the previous server after rollback. The server is down."
+            );
+            return (int)ExitCode.RollbackFailed;
+        }
+
+        Console.WriteLine(
+            previous == PreviousBinary.InBackup
+                ? "Previous version restored and started."
+                : "The previous version was not replaced and was started."
         );
-        return (int)ExitCode.RollbackFailed;
+        return (int)ExitCode.ServerError;
     }
 
     private static async Task<bool> WaitForServerExitAsync(
@@ -337,24 +364,20 @@ internal static class UpdateCommand
     /// Puts the previous binary back after a failed swap or a failed start. Without it a
     /// half-applied update leaves no server binary at all and no way back.
     /// </summary>
-    private static void RestoreBackup(string backupPath, string currentPath)
+    private static bool RestoreBackup(string backupPath, string currentPath)
     {
         try
         {
-            if (!File.Exists(backupPath))
-                return;
-
-            if (File.Exists(currentPath))
-                File.Delete(currentPath);
-
-            File.Move(backupPath, currentPath);
+            File.Move(backupPath, currentPath, overwrite: true);
             Console.WriteLine("Previous version restored.");
+            return true;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(
                 $"Could not restore the previous version from {backupPath}: {ex.Message}"
             );
+            return false;
         }
     }
 

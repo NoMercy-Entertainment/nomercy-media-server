@@ -29,6 +29,9 @@ public class ServerProcessLauncher
 
     internal TimeSpan ForceKillTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
+    // Replaced by tests, to fail a swap after the backup is made.
+    internal Action<string, string> MoveStagedBinary { get; init; } = File.Move;
+
     private Process? _serverProcess;
     private Process? _appProcess;
     private ProcessStartInfo? _serverStartInfo;
@@ -349,7 +352,7 @@ public class ServerProcessLauncher
 
         try
         {
-            File.Move(tempPath, currentPath);
+            MoveStagedBinary(tempPath, currentPath);
             await FilePermissions.SetExecutionPermissions(currentPath);
             LauncherLog.Info("Binary replacement successful");
         }

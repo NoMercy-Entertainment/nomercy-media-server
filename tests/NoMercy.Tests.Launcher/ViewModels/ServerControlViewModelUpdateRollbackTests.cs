@@ -138,10 +138,11 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         (string status, List<string> started) = await RunUpdateAsync(
             newServerAnswers: true,
             oldServerStarts: oldServerStarts,
-            stagedFileVanishes: true
+            swapFails: true
         );
 
         (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("old");
+        File.Exists(BackupPath).Should().BeFalse("the backup was moved back");
         started.Should().Equal("old");
         status.Should().StartWith("Update failed: ").And.EndWith(outcome);
     }
@@ -176,7 +177,7 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         bool oldServerStarts = true,
         bool hasPreviousBinary = true,
         bool serverNeverStops = false,
-        bool stagedFileVanishes = false
+        bool swapFails = false
     )
     {
         Directory.CreateDirectory(AppFiles.BinariesPath);
@@ -198,13 +199,7 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         await connection.ConnectAsync();
         // Only injected probes: no real server process is looked up, started or ended.
         ServerProcessLauncher launcher = new(
-            () =>
-            {
-                // Gone while the server stops, so the swap itself fails.
-                if (stagedFileVanishes && started.Count == 0)
-                    File.Delete(AppFiles.ServerTempExePath);
-                return Task.FromResult(serverNeverStops);
-            },
+            () => Task.FromResult(serverNeverStops),
             async _ =>
             {
                 running = await File.ReadAllTextAsync(AppFiles.ServerExePath);
@@ -216,6 +211,9 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         {
             ServerStopTimeout = TimeSpan.FromMilliseconds(200),
             ForceKillTimeout = TimeSpan.FromMilliseconds(200),
+            MoveStagedBinary = swapFails
+                ? (_, _) => throw new IOException("swap failed")
+                : File.Move,
         };
         ServerControlViewModel viewModel = new(connection, launcher)
         {
