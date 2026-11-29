@@ -139,6 +139,30 @@ public class InstallerUpdater(ServerConnection serverConnection)
         return true;
     }
 
+    // Others may read and run the file, but on Windows none can change, replace or delete it
+    // while the returned stream is open.
+    private async Task<FileStream> HoldVerifiedInstallerAsync(string version, CancellationToken ct)
+    {
+        await VerifyInstallerAsync(version, ct);
+
+        string path = Path.Combine(_cacheDir, InstallerFileName(version));
+        FileStream held = File.OpenRead(path);
+        try
+        {
+            // Again under the hold: the file could have changed before it was opened.
+            string expected = await ReadSignedHashAsync(version, ct);
+            if (!await HasHashAsync(path, expected, ct))
+                throw Refusal($"The {version} installer does not match the signed release");
+        }
+        catch
+        {
+            await held.DisposeAsync();
+            throw;
+        }
+
+        return held;
+    }
+
     private async Task DownloadFileAsync(
         string installerUrl,
         string destPath,
@@ -426,7 +450,8 @@ public class InstallerUpdater(ServerConnection serverConnection)
         if (!downloaded)
             return false;
 
-        await VerifyInstallerAsync(version, ct);
+        // Held until the installer has started, so the checked file is the one that runs.
+        await using FileStream installer = await HoldVerifiedInstallerAsync(version, ct);
 
         await ShutdownAllAsync(connection, processLauncher, ct);
 

@@ -72,6 +72,70 @@ public sealed class InstallerUpdaterRefusalTests
     }
 
     [Fact]
+    public async Task DoUpdateAsync_FromTheCheckToTheStart_TheInstallerCannotBeSwapped()
+    {
+        // Only Windows enforces a share mode, and only Windows runs the installer.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
+        string cacheDir = NewCacheDir();
+        string path = Path.Combine(cacheDir, release.FileName);
+        try
+        {
+            List<Exception?> writes = [];
+            List<Exception?> deletes = [];
+            void TryToSwap()
+            {
+                writes.Add(
+                    Record.Exception(() =>
+                        new FileStream(
+                            path,
+                            FileMode.Open,
+                            FileAccess.Write,
+                            FileShare.ReadWrite | FileShare.Delete
+                        ).Dispose()
+                    )
+                );
+                deletes.Add(Record.Exception(() => File.Delete(path)));
+            }
+
+            await using ScriptedManagementServer server = new(_ => (200, "{}"));
+            using ServerConnection connection = new(server.PipeName);
+            await connection.ConnectAsync();
+            InstallerUpdater updater = release.CreateUpdater(
+                connection,
+                cacheDir,
+                _ =>
+                {
+                    TryToSwap();
+                    return null;
+                },
+                () => { }
+            );
+            ServerProcessLauncher launcher = new(
+                () =>
+                {
+                    TryToSwap();
+                    return Task.FromResult(false);
+                },
+                _ => Task.FromResult(false),
+                () => false
+            );
+
+            await updater.DoUpdateAsync(release.Version, false, connection, launcher);
+
+            writes.Should().HaveCountGreaterThan(1).And.AllBeOfType<IOException>();
+            deletes.Should().NotContainNulls();
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+                Directory.Delete(cacheDir, true);
+        }
+    }
+
+    [Fact]
     public async Task DoUpdateAsync_CachedFileNoLongerMatches_DownloadsTheSignedOne()
     {
         MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
