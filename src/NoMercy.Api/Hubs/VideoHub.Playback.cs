@@ -690,7 +690,11 @@ public partial class VideoHub
             );
             CastIntent intent = ResolveVideoIntent(user.Id);
             string? callerBearer = CallerBearer.From(Context);
-            bool targetHasApp = CastAppPresence.HasApp(targetTv, DateTime.UtcNow);
+            bool targetHasApp = CastAppPresence.HasApp(
+                targetTv,
+                DateTime.UtcNow,
+                onDeviceBus: _busRegistry.IsOnline(targetTv.Id)
+            );
 
             // A handoff always wakes the panel, so the target is treated as cold.
             // Not awaited: a Cast launch takes seconds and must not hold up the handoff.
