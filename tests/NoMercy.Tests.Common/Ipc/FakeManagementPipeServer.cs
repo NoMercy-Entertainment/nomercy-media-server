@@ -69,8 +69,12 @@ public sealed class FakeManagementPipeServer : IDisposable
     /// string, then hands the raw stream to <paramref name="respond"/> so
     /// the caller can write back whatever raw HTTP bytes the scenario needs.
     /// </summary>
-    public async Task<string> RunOnceAsync(
-        Func<Stream, Task> respond,
+    public Task<string> RunOnceAsync(Func<Stream, Task> respond, CancellationToken ct = default) =>
+        RunRequestAsync((_, stream) => respond(stream), ct);
+
+    /// <summary>Like <see cref="RunOnceAsync"/>, with the request text in hand to pick the answer.</summary>
+    public async Task<string> RunRequestAsync(
+        Func<string, Stream, Task> respond,
         CancellationToken ct = default
     )
     {
@@ -94,7 +98,7 @@ public sealed class FakeManagementPipeServer : IDisposable
     }
 
     private async Task<string> RunOnceOverNamedPipeAsync(
-        Func<Stream, Task> respond,
+        Func<string, Stream, Task> respond,
         CancellationToken ct
     )
     {
@@ -109,13 +113,13 @@ public sealed class FakeManagementPipeServer : IDisposable
         await server.WaitForConnectionAsync(ct);
 
         string request = await ReadRequestAsync(server, ct);
-        await RespondAsync(respond, server);
+        await RespondAsync(output => respond(request, output), server);
 
         return request;
     }
 
     private async Task<string> RunOnceOverUnixSocketAsync(
-        Func<Stream, Task> respond,
+        Func<string, Stream, Task> respond,
         CancellationToken ct
     )
     {
@@ -130,7 +134,7 @@ public sealed class FakeManagementPipeServer : IDisposable
         await using NetworkStream stream = new(connection, false);
 
         string request = await ReadRequestAsync(stream, ct);
-        await RespondAsync(respond, stream);
+        await RespondAsync(output => respond(request, output), stream);
 
         return request;
     }

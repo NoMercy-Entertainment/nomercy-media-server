@@ -21,6 +21,8 @@ namespace NoMercy.Launcher.ViewModels;
 
 public class ServerControlViewModel : INotifyPropertyChanged
 {
+    private const string ServerDidNotStopStatus = "The server did not stop. Nothing was changed.";
+
     private readonly ServerConnection _serverConnection;
     private readonly ServerProcessLauncher _processLauncher;
     private CancellationTokenSource? _pollCts;
@@ -274,12 +276,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
             }
 
             ActionStatus = "Waiting for server to exit...";
-            bool exited = await _processLauncher.WaitForServerExitAsync(TimeSpan.FromSeconds(30));
-            if (!exited)
+            if (!await _processLauncher.WaitOrForceServerExitAsync())
             {
-                ActionStatus = "Server did not stop gracefully — force killing...";
-                await _processLauncher.ForceKillServerAsync();
-                await Task.Delay(1000);
+                ActionStatus = ServerDidNotStopStatus;
+                return;
             }
 
             _serverConnection.IsConnected = false;
@@ -460,14 +460,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
 
         ActionStatus = "Waiting for server to exit...";
-        LauncherLog.Info("Waiting for server process to exit (30s timeout)");
-        bool exited = await _processLauncher.WaitForServerExitAsync(TimeSpan.FromSeconds(30));
-        if (!exited)
+        LauncherLog.Info("Waiting for server process to exit");
+        if (!await _processLauncher.WaitOrForceServerExitAsync())
         {
-            LauncherLog.Error("Server did not exit within 30 seconds — force killing");
-            ActionStatus = "Server did not stop gracefully — force killing...";
-            await _processLauncher.ForceKillServerAsync();
-            await Task.Delay(1000);
+            LauncherLog.Error("Server did not stop; the update was not applied");
+            ActionStatus = ServerDidNotStopStatus;
+            return;
         }
 
         LauncherLog.Info("Server process exited");

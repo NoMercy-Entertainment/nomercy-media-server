@@ -290,13 +290,11 @@ public class InstallerUpdater(ServerConnection serverConnection)
             LauncherLog.Info($"Server stop via IPC skipped: {ex.Message}");
         }
 
-        LauncherLog.Info("Waiting for server process to exit (30s timeout)");
-        bool exited = await processLauncher.WaitForServerExitAsync(TimeSpan.FromSeconds(30));
-
-        if (!exited)
-        {
-            LauncherLog.Info("Server did not exit gracefully within 30s — continuing anyway");
-        }
+        LauncherLog.Info("Waiting for server process to exit");
+        if (!await processLauncher.WaitOrForceServerExitAsync())
+            throw new InvalidOperationException(
+                "The server did not stop, so the installer was not started."
+            );
     }
 
     /// <summary>

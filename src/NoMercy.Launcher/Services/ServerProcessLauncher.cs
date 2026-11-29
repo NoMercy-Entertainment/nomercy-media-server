@@ -23,6 +23,11 @@ public class ServerProcessLauncher
 
     private readonly Func<Task<bool>> _serverAnswers;
     private readonly Func<ProcessStartInfo, Task<bool>> _spawnServer;
+    private readonly Func<bool> _serverProcessExists;
+
+    internal TimeSpan ServerStopTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    internal TimeSpan ForceKillTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
     private Process? _serverProcess;
     private Process? _appProcess;
@@ -39,11 +44,13 @@ public class ServerProcessLauncher
 
     internal ServerProcessLauncher(
         Func<Task<bool>>? serverAnswers,
-        Func<ProcessStartInfo, Task<bool>>? spawnServer
+        Func<ProcessStartInfo, Task<bool>>? spawnServer,
+        Func<bool>? serverProcessExists = null
     )
     {
         _serverAnswers = serverAnswers ?? ServerAnswersAsync;
         _spawnServer = spawnServer ?? StartServerProcessAsync;
+        _serverProcessExists = serverProcessExists ?? ServerProcessExists;
     }
 
     public async Task<bool> StartServerAsync(string? extraArguments = null)
@@ -213,10 +220,10 @@ public class ServerProcessLauncher
             }
         }
 
-        // Server wasn't started by the Tray — poll until it's gone
+        // Not started by the Launcher. The endpoint closes before the process ends, so check both.
         while (!cts.Token.IsCancellationRequested)
         {
-            if (!IsServerProcessRunning)
+            if (!await _serverAnswers() && !_serverProcessExists())
                 return true;
 
             try
@@ -225,11 +232,31 @@ public class ServerProcessLauncher
             }
             catch (OperationCanceledException)
             {
-                return !IsServerProcessRunning;
+                return false;
             }
         }
 
-        return !IsServerProcessRunning;
+        return false;
+    }
+
+    // Force kills a tracked server that ignores the wait; false means a server still runs.
+    internal async Task<bool> WaitOrForceServerExitAsync()
+    {
+        if (await WaitForServerExitAsync(ServerStopTimeout))
+            return true;
+
+        LauncherLog.Error("Server did not stop in time — force killing");
+        await ForceKillServerAsync();
+        return await WaitForServerExitAsync(ForceKillTimeout);
+    }
+
+    private static bool ServerProcessExists()
+    {
+        Process[] processes = Process.GetProcessesByName("NoMercyMediaServer");
+        foreach (Process process in processes)
+            process.Dispose();
+
+        return processes.Length > 0;
     }
 
     private void OnServerProcessExited(object? sender)
