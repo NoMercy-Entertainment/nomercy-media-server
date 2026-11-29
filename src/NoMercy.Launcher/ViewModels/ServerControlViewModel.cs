@@ -34,6 +34,8 @@ public class ServerControlViewModel : INotifyPropertyChanged
     private const string ServerStillStartingStatus =
         "The server is still starting. This can take a long time." + QuitLauncherHint;
 
+    private const string AutoStartFailedStatus = "Could not change this setting. Try again.";
+
     private static readonly TimeSpan ReadyProbeTimeout = TimeSpan.FromSeconds(2);
 
     // After this long a silent but living server is reported as still starting.
@@ -328,7 +330,17 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     public async Task ToggleAutoStartAsync(bool enabled)
     {
-        await _serverConnection.PostAsync("/manage/autostart", new { enabled });
+        if (await _serverConnection.PostAsync("/manage/autostart", new { enabled }))
+        {
+            if (ActionStatus == AutoStartFailedStatus)
+                ActionStatus = string.Empty;
+        }
+        else
+        {
+            ActionStatus = AutoStartFailedStatus;
+            // Back to the old value; the refresh overrides it when the server answers.
+            AutoStartEnabled = !enabled;
+        }
 
         await RefreshStatusAsync();
     }
