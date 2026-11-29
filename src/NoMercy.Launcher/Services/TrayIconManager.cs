@@ -55,7 +55,14 @@ public class TrayIconManager
         _lifetime = lifetime;
         _showOnStartup = showOnStartup || LoadShowOnStartup();
         _isDev = isDev;
+        ShowPage = OpenMainWindow;
     }
+
+    /// <summary>Opens the main window on a page. Tests replace it, so no window opens.</summary>
+    internal Action<LauncherPage> ShowPage { get; init; }
+
+    internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
+        state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
 
     public void Initialize()
     {
@@ -187,7 +194,7 @@ public class TrayIconManager
         if (_showOnStartup && !_startupWindowOpened)
         {
             _startupWindowOpened = true;
-            OpenMainWindow(state == ServerState.Starting ? 1 : 0);
+            ShowPage(PageToOpenOnStartup(state));
         }
 
         // Auto-launch the App when setup is in progress so the user sees the setup UI
@@ -303,8 +310,10 @@ public class TrayIconManager
         return $"{span.Minutes}m {span.Seconds}s";
     }
 
-    private void OpenMainWindow(int selectedTab)
+    private void OpenMainWindow(LauncherPage page)
     {
+        int selectedTab = (int)page;
+
         Dispatcher.UIThread.Post(() =>
         {
             if (_mainWindow is { IsVisible: true })
@@ -327,7 +336,7 @@ public class TrayIconManager
 
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
-        OpenMainWindow(0);
+        ShowPage(LauncherPage.Server);
     }
 
     private async Task<bool> TryLaunchAppForSetup()
@@ -376,14 +385,14 @@ public class TrayIconManager
         return $"{baseUrl.TrimEnd('/')}/dashboard/system";
     }
 
-    private void OnViewLogs(object? sender, EventArgs e)
+    internal void OnViewLogs(object? sender, EventArgs e)
     {
-        OpenMainWindow(1);
+        ShowPage(LauncherPage.Logs);
     }
 
     private void OnServerControl(object? sender, EventArgs e)
     {
-        OpenMainWindow(0);
+        ShowPage(LauncherPage.Server);
     }
 
     private async void OnStartServer(object? sender, EventArgs e)
