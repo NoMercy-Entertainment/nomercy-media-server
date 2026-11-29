@@ -108,7 +108,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
     }
 
     /// <summary>Puts the installer the signed release manifest names in the cache.</summary>
-    public async Task<bool> DownloadInstallerAsync(
+    public async Task DownloadInstallerAsync(
         string version,
         IProgress<double>? progress = null,
         CancellationToken ct = default
@@ -127,7 +127,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
             if (await HasHashAsync(destPath, expected, ct))
             {
                 LauncherLog.Info("Cached installer matches the signed release, skipping download");
-                return true;
+                return;
             }
 
             LauncherLog.Info("Cached installer does not match the signed release, downloading");
@@ -136,31 +136,6 @@ public class InstallerUpdater(ServerConnection serverConnection)
 
         await DownloadFileAsync(ReleaseUrl(version, fileName), destPath, progress, ct);
         await RequireHashAsync(version, destPath, expected, ct);
-        return true;
-    }
-
-    // Others may read and run the file, but on Windows none can change, replace or delete it
-    // while the returned stream is open.
-    private async Task<FileStream> HoldVerifiedInstallerAsync(string version, CancellationToken ct)
-    {
-        await VerifyInstallerAsync(version, ct);
-
-        string path = Path.Combine(_cacheDir, InstallerFileName(version));
-        FileStream held = File.OpenRead(path);
-        try
-        {
-            // Again under the hold: the file could have changed before it was opened.
-            string expected = await ReadSignedHashAsync(version, ct);
-            if (!await HasHashAsync(path, expected, ct))
-                throw Refusal($"The {version} installer does not match the signed release");
-        }
-        catch
-        {
-            await held.DisposeAsync();
-            throw;
-        }
-
-        return held;
     }
 
     private async Task DownloadFileAsync(
@@ -210,17 +185,19 @@ public class InstallerUpdater(ServerConnection serverConnection)
     }
 
     /// <summary>Checks the cached installer against the signed release manifest.</summary>
-    public async Task<bool> VerifyInstallerAsync(string version, CancellationToken ct = default)
+    public async Task VerifyInstallerAsync(string version, CancellationToken ct = default)
     {
-        string destPath = Path.Combine(_cacheDir, InstallerFileName(version));
+        string destPath = InstallerPath(version);
         string expected = await ReadSignedHashAsync(version, ct);
 
         if (!File.Exists(destPath))
             throw Refusal($"The {version} installer is not in the cache");
 
         await RequireHashAsync(version, destPath, expected, ct);
-        return true;
     }
+
+    private string InstallerPath(string version) =>
+        Path.Combine(_cacheDir, InstallerFileName(version));
 
     private static string InstallerFileName(string version) =>
         $"NoMercyMediaServer-{version}-windows-x64-setup.exe";
@@ -434,7 +411,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
     /// <summary>
     /// Full update orchestration for installer deployments.
     /// </summary>
-    public async Task<bool> DoUpdateAsync(
+    public async Task DoUpdateAsync(
         string version,
         bool launcherAutoStart,
         ServerConnection connection,
@@ -446,12 +423,13 @@ public class InstallerUpdater(ServerConnection serverConnection)
         // Background cache prune (fire-and-forget)
         _ = Task.Run(() => CleanCacheAsync(string.Empty, version, ct), ct);
 
-        bool downloaded = await DownloadInstallerAsync(version, progress, ct);
-        if (!downloaded)
-            return false;
+        await DownloadInstallerAsync(version, progress, ct);
+        await VerifyInstallerAsync(version, ct);
 
-        // Held until the installer has started, so the checked file is the one that runs.
-        await using FileStream installer = await HoldVerifiedInstallerAsync(version, ct);
+        // Held until the installer has started: others may read and run it, but on Windows
+        // none can change, replace or delete it. Checked again, as it could change before this.
+        await using FileStream installer = File.OpenRead(InstallerPath(version));
+        await VerifyHeldInstallerAsync(version, ct);
 
         await ShutdownAllAsync(connection, processLauncher, ct);
 
@@ -463,7 +441,13 @@ public class InstallerUpdater(ServerConnection serverConnection)
         {
             throw new InstallerNotStartedException(ex);
         }
+    }
 
-        return true;
+    // A held file cannot be deleted, so a mismatch here only refuses.
+    private async Task VerifyHeldInstallerAsync(string version, CancellationToken ct)
+    {
+        string expected = await ReadSignedHashAsync(version, ct);
+        if (!await HasHashAsync(InstallerPath(version), expected, ct))
+            throw Refusal($"The {version} installer does not match the signed release");
     }
 }

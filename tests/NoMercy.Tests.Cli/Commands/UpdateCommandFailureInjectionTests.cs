@@ -68,12 +68,22 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         Func<string, Func<bool>?>? startServer = null,
         Action<string, string>? moveStagedBinary = null,
         bool serverProcessExists = false,
-        bool useRealStopWait = false
+        bool useRealStopWait = false,
+        string? versionBeforeStop = null
     )
     {
+        // The command asks for the running version only when an earlier backup is still there.
+        string statusBody = versionBeforeStop is null
+            ? "{}"
+            : $$"""{"version":"{{versionBeforeStop}}"}""";
+        Func<Stream, Task>[] statusResponder = File.Exists(AppFiles.ServerExePath + ".previous")
+            ? [stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", statusBody)]
+            : [];
+
         FakeManagementPipeServer server = new();
         Task<List<string>> requestsTask = server.RunSequenceAsync([
             stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", downloadBody),
+            .. statusResponder,
             stream =>
                 stopAcknowledged
                     ? FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", "true")
@@ -378,5 +388,24 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
 
         exitCode.Should().Be((int)ExitCode.ServerError);
         File.ReadAllText(_currentExePath).Should().Be("GOOD");
+    }
+
+    // A slow update that still succeeds leaves its backup; the databases belong to the newer one.
+    [Fact]
+    public async Task LeftoverBackup_IsReplacedWhenTheRunningServerProvesTheCurrentBinary()
+    {
+        File.WriteAllText(_backupPath, "OLDER");
+        File.WriteAllText(_currentExePath, "PROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: _ => () => true,
+            versionBeforeStop: "2.0.0"
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("PROVEN");
     }
 }

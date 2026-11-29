@@ -53,6 +53,9 @@ internal sealed class MadeUpRelease : HttpMessageHandler
 
     public List<string> Requests { get; } = [];
 
+    // Called with the number of each manifest request, before it is answered.
+    public Action<int>? OnManifestRequest { get; set; }
+
     public static string Sha256Of(byte[] content) => Convert.ToHexString(SHA256.HashData(content));
 
     public static string ManifestFor(string version, string assetName, string sha256) =>
@@ -97,6 +100,9 @@ internal sealed class MadeUpRelease : HttpMessageHandler
         string name = url[(url.LastIndexOf('/') + 1)..];
         if (name == UnreachableFile)
             throw new HttpRequestException("no network");
+
+        if (name == "manifest.json")
+            OnManifestRequest?.Invoke(Requests.Count(seen => seen.EndsWith("/manifest.json")));
 
         byte[]? body = name switch
         {

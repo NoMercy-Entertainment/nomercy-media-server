@@ -112,13 +112,78 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         status.Should().Be("Update complete");
     }
 
+    [Fact]
+    public async Task ApplyUpdateAsync_ServerNeverStops_ChangesNoFileAndStartsNothing()
+    {
+        (string status, List<string> started) = await RunUpdateAsync(
+            newServerAnswers: true,
+            serverNeverStops: true
+        );
+
+        (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("old");
+        (await File.ReadAllTextAsync(AppFiles.ServerTempExePath)).Should().Be("new");
+        File.Exists(BackupPath).Should().BeFalse();
+        started.Should().BeEmpty();
+        status.Should().StartWith("The server did not stop and still answers.");
+    }
+
+    [Theory]
+    [InlineData(true, "The previous version was started.")]
+    [InlineData(false, "The previous version did not start.")]
+    public async Task ApplyUpdateAsync_SwapFails_StartsThePreviousServer(
+        bool oldServerStarts,
+        string outcome
+    )
+    {
+        (string status, List<string> started) = await RunUpdateAsync(
+            newServerAnswers: true,
+            oldServerStarts: oldServerStarts,
+            stagedFileVanishes: true
+        );
+
+        (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("old");
+        started.Should().Equal("old");
+        status.Should().StartWith("Update failed: ").And.EndWith(outcome);
+    }
+
+    [Fact]
+    public async Task ApplyUpdateAsync_NothingToRestore_SaysSoAndStartsNothingElse()
+    {
+        (string status, List<string> started) = await RunUpdateAsync(
+            newServerAnswers: false,
+            hasPreviousBinary: false
+        );
+
+        started.Should().Equal("new");
+        status.Should().Contain("there is no previous version to restore.");
+    }
+
+    [Fact]
+    public async Task ApplyUpdateAsync_RestoredServerDoesNotStart_SaysSo()
+    {
+        (string status, List<string> started) = await RunUpdateAsync(
+            newServerAnswers: false,
+            oldServerStarts: false
+        );
+
+        (await File.ReadAllTextAsync(AppFiles.ServerExePath)).Should().Be("old");
+        started.Should().Equal("new", "old");
+        status.Should().Contain("The previous version was restored, but it did not start.");
+    }
+
     private static async Task<(string Status, List<string> Started)> RunUpdateAsync(
-        bool newServerAnswers
+        bool newServerAnswers,
+        bool oldServerStarts = true,
+        bool hasPreviousBinary = true,
+        bool serverNeverStops = false,
+        bool stagedFileVanishes = false
     )
     {
         Directory.CreateDirectory(AppFiles.BinariesPath);
         File.Delete(BackupPath);
-        await File.WriteAllTextAsync(AppFiles.ServerExePath, "old");
+        File.Delete(AppFiles.ServerExePath);
+        if (hasPreviousBinary)
+            await File.WriteAllTextAsync(AppFiles.ServerExePath, "old");
         await File.WriteAllTextAsync(AppFiles.ServerTempExePath, "new");
 
         // The fake "starts" whatever the server file holds, and answers as that version.
@@ -131,16 +196,27 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         );
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
+        // Only injected probes: no real server process is looked up, started or ended.
         ServerProcessLauncher launcher = new(
-            () => Task.FromResult(false),
+            () =>
+            {
+                // Gone while the server stops, so the swap itself fails.
+                if (stagedFileVanishes && started.Count == 0)
+                    File.Delete(AppFiles.ServerTempExePath);
+                return Task.FromResult(serverNeverStops);
+            },
             async _ =>
             {
                 running = await File.ReadAllTextAsync(AppFiles.ServerExePath);
                 started.Add(running);
-                return true;
+                return running != "old" || oldServerStarts;
             },
             () => false
-        );
+        )
+        {
+            ServerStopTimeout = TimeSpan.FromMilliseconds(200),
+            ForceKillTimeout = TimeSpan.FromMilliseconds(200),
+        };
         ServerControlViewModel viewModel = new(connection, launcher)
         {
             UpdateStartTimeout = TimeSpan.FromSeconds(5),

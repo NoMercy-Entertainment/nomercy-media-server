@@ -74,7 +74,7 @@ public sealed class InstallerUpdaterTests
     }
 
     [Fact]
-    public async Task VerifyInstallerAsync_LowercaseSignedHash_ReturnsTrue()
+    public async Task VerifyInstallerAsync_LowercaseSignedHash_Accepts()
     {
         MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
         release.PublishManifest(
@@ -97,9 +97,9 @@ public sealed class InstallerUpdaterTests
                 () => { }
             );
 
-            bool result = await updater.VerifyInstallerAsync(release.Version);
+            await updater.VerifyInstallerAsync(release.Version);
 
-            result.Should().BeTrue();
+            File.Exists(path).Should().BeTrue("a refused installer is deleted");
         }
         finally
         {

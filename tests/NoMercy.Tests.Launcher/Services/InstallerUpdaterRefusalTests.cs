@@ -72,6 +72,30 @@ public sealed class InstallerUpdaterRefusalTests
     }
 
     [Fact]
+    public async Task DoUpdateAsync_CheckUnderTheHoldFails_StartsNothingAndStopsNothing()
+    {
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
+        // Download, check, then the check under the hold: only the last sees another hash.
+        release.OnManifestRequest = number =>
+        {
+            if (number == 3)
+                release.PublishManifest(
+                    MadeUpRelease.ManifestFor(
+                        release.Version,
+                        release.FileName,
+                        MadeUpRelease.Sha256Of([.. "signed bytes"u8])
+                    )
+                );
+        };
+
+        UpdateRun run = await RunUpdateAsync(release, null);
+
+        run.Thrown.Should().BeOfType<InvalidDataException>();
+        run.InstallerStarts.Should().Be(0);
+        run.ServerRequests.Should().NotContain(line => line.StartsWith("POST"));
+    }
+
+    [Fact]
     public async Task DoUpdateAsync_FromTheCheckToTheStart_TheInstallerCannotBeSwapped()
     {
         // Only Windows enforces a share mode, and only Windows runs the installer.

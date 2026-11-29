@@ -119,6 +119,17 @@ internal static class UpdateCommand
                     return (int)ExitCode.ServerError;
                 }
 
+                string backupPath = currentPath + ".previous";
+
+                // A leftover backup is replaced only when the running server proves the current
+                // binary; asked now, because a stopped server cannot answer.
+                bool keepEarlierBackup =
+                    File.Exists(backupPath)
+                    && (
+                        !File.Exists(currentPath)
+                        || await TryReadRunningVersionAsync(client, ct) is null
+                    );
+
                 // Step 2: Stop the server
                 Console.WriteLine("Stopping server...");
                 bool stopped = await client.PostAsync(ApiRoutes.Stop, null, ct);
@@ -151,19 +162,15 @@ internal static class UpdateCommand
                 }
 
                 // Step 4: Apply the swap, keeping the old binary until the new one is proven
-                string backupPath = currentPath + ".previous";
-
                 try
                 {
-                    // A backup that is still here belongs to an update that was never confirmed.
-                    // It is the last proven version, so the unproven binary is the one to drop.
-                    if (File.Exists(backupPath))
+                    if (keepEarlierBackup)
                     {
                         Console.WriteLine($"Keeping the earlier backup: {backupPath}");
                         File.Delete(currentPath);
                     }
                     else if (File.Exists(currentPath))
-                        File.Move(currentPath, backupPath);
+                        File.Move(currentPath, backupPath, overwrite: true);
 
                     moveStagedBinary(tempPath, currentPath);
                     await FilePermissions.SetExecutionPermissions(currentPath);
@@ -387,24 +394,10 @@ internal static class UpdateCommand
 
         while (!cts.IsCancellationRequested)
         {
-            try
-            {
-                StatusResponse? status = await client.GetAsync<StatusResponse>(
-                    ApiRoutes.Status,
-                    cts.Token
-                );
+            if (await TryReadRunningVersionAsync(client, cts.Token) is { } version)
+                return version;
 
-                if (!string.IsNullOrEmpty(status?.Version))
-                    return status.Version;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch
-            {
-                // Still starting.
-            }
+            ct.ThrowIfCancellationRequested();
 
             try
             {
@@ -418,6 +411,23 @@ internal static class UpdateCommand
         }
 
         return null;
+    }
+
+    private static async Task<string?> TryReadRunningVersionAsync(
+        ICliClient client,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            StatusResponse? status = await client.GetAsync<StatusResponse>(ApiRoutes.Status, ct);
+            return string.IsNullOrEmpty(status?.Version) ? null : status.Version;
+        }
+        catch
+        {
+            // No answer: not running yet, or still starting.
+            return null;
+        }
     }
 
     private class UpdateResponse
