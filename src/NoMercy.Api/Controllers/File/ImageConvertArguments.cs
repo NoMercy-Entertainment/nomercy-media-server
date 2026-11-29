@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using NoMercy.NmSystem.Images;
 
 namespace NoMercy.Api.Controllers.File;
 
@@ -28,4 +29,14 @@ public class ImageConvertArguments
     [FromQuery(Name = "aspect_ratio")]
     [JsonProperty("aspect_ratio")]
     public double? AspectRatio { get; set; }
+
+    /// <summary>These arguments brought inside <see cref="ImageRenditionLimits"/>.</summary>
+    public ImageConvertArguments Bounded() =>
+        new()
+        {
+            Width = ImageRenditionLimits.ClampWidth(Width),
+            Type = ImageRenditionLimits.NormalizeType(Type),
+            Quality = ImageRenditionLimits.ClampQuality(Quality),
+            AspectRatio = ImageRenditionLimits.ClampAspectRatio(AspectRatio),
+        };
 }
