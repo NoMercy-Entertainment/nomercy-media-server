@@ -16,6 +16,7 @@ using Newtonsoft.Json;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Launcher.ViewModels;
 
@@ -362,6 +363,14 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 && await _installerUpdater.IsInstallerDeploymentAsync();
 
+            if (!useInstaller && !File.Exists(AppFiles.ServerTempExePath))
+            {
+                ActionStatus = NothingToApplyStatus(result);
+                LauncherLog.Info($"Nothing to apply, server left running: {ActionStatus}");
+                await RefreshStatusAsync();
+                return;
+            }
+
             // Check for active streams/encodes before proceeding with either path
             ActivityInfo? activity = null;
             try
@@ -418,6 +427,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
             IsActionInProgress = false;
         }
     }
+
+    // A staged path means the server did download, to a place this Launcher cannot swap from.
+    private static string NothingToApplyStatus(UpdateCheckResult? result) =>
+        result is { Path: null or "", Message.Length: > 0 }
+            ? result.Message
+            : "No staged update file was found. The server was not stopped or updated.";
 
     // Installer path (Windows installer deployment only)
     private async Task ApplyInstallerUpdateAsync(string version)
