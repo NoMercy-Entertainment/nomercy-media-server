@@ -52,7 +52,8 @@ public sealed class TrayMenuTests
 
         menu.Show(ServerState.Disconnected, "", null, null);
 
-        Shown(menu).Should().StartWith("Not connected");
+        // The same word the window and the tray tooltip use.
+        Shown(menu).Should().StartWith("Disconnected");
         Shown(menu).Should().Contain("Start server").And.NotContain("Stop server");
     }
 

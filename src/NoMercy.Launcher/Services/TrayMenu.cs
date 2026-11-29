@@ -19,7 +19,7 @@ public sealed class TrayMenu
 {
     public NativeMenu Menu { get; } = new();
 
-    public NativeMenuItem Status { get; } = new("Not connected") { IsEnabled = false };
+    public NativeMenuItem Status { get; } = new("Disconnected") { IsEnabled = false };
     public NativeMenuItem OpenLauncher { get; } = new("Open launcher");
     public NativeMenuItem Logs { get; } = new("Logs");
     public NativeMenuItem OpenApp { get; } = new("Open app");
@@ -85,7 +85,7 @@ public sealed class TrayMenu
         {
             ServerState.Running => "Running",
             ServerState.Starting => "Starting",
-            _ => "Not connected",
+            _ => "Disconnected",
         };
 
         string?[] parts = [label, phase, version, uptime is null ? null : $"up {uptime}"];
