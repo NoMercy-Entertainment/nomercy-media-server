@@ -10,31 +10,35 @@
 // -----------------------------------------------------------------------------
 
 using System.Net;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using NoMercy.Networking.Http;
+using Microsoft.Net.Http.Headers;
 
 namespace NoMercy.Api.Filters;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public class LocalhostOnlyAttribute : Attribute, IAuthorizationFilter
 {
+    private static readonly string[] ForwardingHeaders =
+    [
+        "X-Forwarded-For",
+        "X-Real-IP",
+        "CF-Connecting-IP",
+        "Forwarded",
+        "Via",
+    ];
+
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         IPAddress? remoteIp = context.HttpContext.Connection.RemoteIpAddress;
 
-        // Null remote IP happens with named pipes, IPC, and in-process test hosts.
-        // The primary security boundary is Kestrel binding to 127.0.0.1 only.
+        // No remote IP: named pipe, Unix socket or in-process host. TCP listeners are
+        // not all loopback-only, so every TCP request is checked here.
         if (remoteIp is null)
             return;
 
-        // A local relay (Cloudflare Tunnel's cloudflared, nginx, a container port
-        // mapping) connects from loopback on behalf of whoever is on the internet,
-        // so a loopback peer carrying a forwarding header is not a local caller —
-        // without this, the tunnel hands the management API to the whole internet.
-        bool isLocalhost = IPAddress.IsLoopback(remoteIp) && !context.HttpContext.IsProxied();
-
-        if (!isLocalhost)
+        if (!IPAddress.IsLoopback(remoteIp) || !IsDirectLocalRequest(context.HttpContext.Request))
         {
             context.Result = new JsonResult(
                 new
@@ -48,4 +52,14 @@ public class LocalhostOnlyAttribute : Attribute, IAuthorizationFilter
             };
         }
     }
+
+    // Any forwarding header counts, whichever proxies are trusted: a direct caller sends none.
+    private static bool IsDirectLocalRequest(HttpRequest request) =>
+        !request.Headers.ContainsKey(HeaderNames.Origin)
+        && !ForwardingHeaders.Any(request.Headers.ContainsKey)
+        && IsLoopbackHost(request.Host.Host);
+
+    private static bool IsLoopbackHost(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || (IPAddress.TryParse(host, out IPAddress? address) && IPAddress.IsLoopback(address));
 }
