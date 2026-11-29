@@ -76,9 +76,19 @@ public sealed class LevelClassConverterTests
     [Fact]
     public void LogColorConverter_ValidHex_ParsesToMatchingBrush()
     {
-        IBrush brush = Convert(LogColorConverter.Instance, "#22C55E");
+        IBrush brush = Convert(LogColorConverter.Instance, "#FBBF24");
 
-        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#22C55E"));
+        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#FBBF24"));
+    }
+
+    [Theory]
+    [InlineData("#585b70")]
+    [InlineData("#6c7086")]
+    public void LogColorConverter_TooDarkOnATintedRow_ReturnsDefaultBrush(string colorHex)
+    {
+        IBrush brush = Convert(LogColorConverter.Instance, colorHex);
+
+        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#D1D5DB"));
     }
 
     [Theory]
