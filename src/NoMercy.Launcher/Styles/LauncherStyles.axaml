@@ -304,6 +304,36 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
   </Style>
 
+  <!-- The open list is a small surface: 12 corner, 4 inset, 8 corner rows with the hover tint. -->
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Xl-Corner}" />
+    <Setter Property="Padding" Value="{DynamicResource Nm-Space-1-Thickness}" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+  </Style>
+  <Style Selector="ComboBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <!-- The scroll thumb takes the launcher's tint instead of Fluent's own greys. -->
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb /template/ Border">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="SelectionBrush" Value="{DynamicResource Nm-Accent-5-Brush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+
   <Style Selector="ToggleSwitch.launcher">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />

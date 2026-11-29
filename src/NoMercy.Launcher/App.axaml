@@ -50,13 +50,13 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
-                    <Color x:Key="SystemAccentColor">#8f00fc</Color>
-                    <Color x:Key="SystemAccentColorDark1">#705BAD</Color>
-                    <Color x:Key="SystemAccentColorDark2">#5a3d8f</Color>
-                    <Color x:Key="SystemAccentColorDark3">#3d2066</Color>
-                    <Color x:Key="SystemAccentColorLight1">#a040ff</Color>
-                    <Color x:Key="SystemAccentColorLight2">#b870ff</Color>
-                    <Color x:Key="SystemAccentColorLight3">#CBAFFF</Color>
+                    <StaticResource x:Key="SystemAccentColor" ResourceKey="Nm-Accent" />
+                    <StaticResource x:Key="SystemAccentColorDark1" ResourceKey="Nm-Accent-9" />
+                    <StaticResource x:Key="SystemAccentColorDark2" ResourceKey="Nm-Accent-8" />
+                    <StaticResource x:Key="SystemAccentColorDark3" ResourceKey="Nm-Accent-7" />
+                    <StaticResource x:Key="SystemAccentColorLight1" ResourceKey="Nm-Accent-10" />
+                    <StaticResource x:Key="SystemAccentColorLight2" ResourceKey="Nm-Accent-12" />
+                    <StaticResource x:Key="SystemAccentColorLight3" ResourceKey="Nm-Accent-12" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
