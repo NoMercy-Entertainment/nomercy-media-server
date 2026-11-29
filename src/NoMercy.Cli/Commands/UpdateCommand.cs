@@ -181,8 +181,8 @@ internal static class UpdateCommand
                     if (keepEarlierBackup)
                     {
                         Console.WriteLine($"Keeping the earlier backup: {backupPath}");
-                        previous = PreviousBinary.InBackup;
                         File.Delete(currentPath);
+                        previous = PreviousBinary.InBackup;
                     }
                     else if (File.Exists(currentPath))
                     {

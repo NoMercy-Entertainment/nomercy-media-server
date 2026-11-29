@@ -423,6 +423,70 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
     }
 
     [Fact]
+    public async Task CurrentBinaryCannotBeDropped_StartsItAgain()
+    {
+        // Only Windows refuses to delete a read-only file.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_backupPath, "GOOD");
+        File.WriteAllText(_currentExePath, "UNPROVEN");
+        File.SetAttributes(_currentExePath, FileAttributes.ReadOnly);
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => false;
+            }
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        startedBinaries.Should().Equal("UNPROVEN");
+        File.ReadAllText(_backupPath).Should().Be("GOOD");
+    }
+
+    [Fact]
+    public async Task RestoreFails_StartsNothingAndKeepsTheBackup()
+    {
+        // Only Windows refuses to move a file another handle holds unshared.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+        FileStream? heldBackup = null;
+
+        using ConsoleCapture console = new();
+        int exitCode;
+        try
+        {
+            exitCode = await RunAsync(
+                versionAfterStart: null,
+                startServer: path =>
+                {
+                    startedBinaries.Add(File.ReadAllText(path));
+                    heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
+                    return () => true;
+                }
+            );
+        }
+        finally
+        {
+            heldBackup?.Dispose();
+        }
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        startedBinaries.Should().Equal("NEW");
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        console.Error.Should().Contain("Nothing was started. The server is down.");
+    }
+
+    [Fact]
     public async Task NoPreviousBinary_SaysSoAndDoesNotStartTheNewOneAgain()
     {
         File.WriteAllText(_tempExePath, "NEW");
