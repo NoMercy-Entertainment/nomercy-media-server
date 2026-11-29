@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using NoMercy.Launcher.Models;
 
@@ -33,7 +35,8 @@ public partial class ActiveSessionDialog : Window
         Opened += (_, _) =>
         {
             ApplySurfaceMode(ActualTransparencyLevel);
-            WaitButton.Focus();
+            // As a Tab move, so the focus ring shows.
+            WaitButton.Focus(NavigationMethod.Tab);
         };
     }
 
@@ -64,7 +67,10 @@ public partial class ActiveSessionDialog : Window
 
     private void Configure(ActivityInfo activity)
     {
-        ActivitySummary.Text = Describe(activity);
+        string summary = Describe(activity);
+        ActivitySummary.Text = summary;
+        AutomationProperties.SetHelpText(this, summary);
+        AutomationProperties.SetHelpText(WaitButton, summary);
     }
 
     /// <summary>Everything the dialog says about the activity.</summary>
