@@ -188,7 +188,7 @@ public class CastProxyController(
         if (!string.IsNullOrEmpty(authorization))
             forward.Headers.TryAddWithoutValidation("Authorization", authorization);
 
-        // Marks the forward as relayed, so LocalhostOnly refuses it if it ever lands here.
+        // Marks the forward as relayed and names the original caller to the receiver.
         forward.Headers.TryAddWithoutValidation(
             "X-Forwarded-For",
             context.ClientIp()?.ToString() ?? "unknown"

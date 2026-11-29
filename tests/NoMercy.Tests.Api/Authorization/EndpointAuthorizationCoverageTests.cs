@@ -58,7 +58,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         // CastTokenController.cs: [AllowAnonymous] on the action.
         "GET /api/v{version:apiVersion}/cast/keys",
         // Local management plane for the launcher/CLI. ManagementController.cs:
-        // [AllowAnonymous] + [LocalhostOnly] on the class, so only loopback reaches it.
+        // [AllowAnonymous] + [LocalManagementOnly] on the class: pipe or socket only.
         "GET /manage/activity",
         "GET /manage/app/status",
         "GET /manage/autostart",

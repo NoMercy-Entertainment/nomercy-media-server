@@ -40,7 +40,7 @@ namespace NoMercy.Api.Controllers;
 [ApiController]
 [Route("manage")]
 [AllowAnonymous]
-[LocalhostOnly]
+[LocalManagementOnly]
 [Tags("Management")]
 public class ManagementController(
     ILogger<ManagementController> logger,

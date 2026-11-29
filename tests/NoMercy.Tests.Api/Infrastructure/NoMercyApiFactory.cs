@@ -103,6 +103,7 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
         builder.ConfigureTestServices(services =>
         {
             RemoveHostedServices(services);
+            services.AddSingleton<IStartupFilter, InProcessManagementTransport>();
 
             if (UseRealAuthentication)
                 ConfigureRealAuthentication(services);

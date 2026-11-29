@@ -192,16 +192,10 @@ public static class WebHostFactory
             );
 
             // IPC transport — named pipe (Windows) or Unix socket (Linux/macOS).
-            // Neither transport supports QUIC, so Http3 is unreachable here too.
+            // The /manage routes answer only on these two listeners.
             if (Software.IsWindows)
             {
-                kestrelOptions.ListenNamedPipe(
-                    Config.ManagementPipeName,
-                    listenOptions =>
-                    {
-                        listenOptions.Protocols = HttpProtocols.Http1;
-                    }
-                );
+                kestrelOptions.ListenManagementPipe(Config.ManagementPipeName);
 
                 Logger.App($"IPC listening on named pipe: {Config.ManagementPipeName}");
             }
@@ -213,13 +207,7 @@ public static class WebHostFactory
                 if (File.Exists(socketPath))
                     File.Delete(socketPath);
 
-                kestrelOptions.ListenUnixSocket(
-                    socketPath,
-                    listenOptions =>
-                    {
-                        listenOptions.Protocols = HttpProtocols.Http1;
-                    }
-                );
+                kestrelOptions.ListenManagementSocket(socketPath);
 
                 Logger.App($"IPC listening on Unix socket: {socketPath}");
             }

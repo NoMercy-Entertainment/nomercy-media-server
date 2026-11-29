@@ -1,0 +1,40 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Connections;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+
+namespace NoMercy.Networking.Discovery;
+
+public static class LocalManagementListeners
+{
+    public static void ListenManagementPipe(this KestrelServerOptions kestrel, string pipeName) =>
+        kestrel.ListenNamedPipe(pipeName, Configure);
+
+    public static void ListenManagementSocket(
+        this KestrelServerOptions kestrel,
+        string socketPath
+    ) => kestrel.ListenUnixSocket(socketPath, Configure);
+
+    private static void Configure(ListenOptions listenOptions)
+    {
+        // Neither transport supports QUIC.
+        listenOptions.Protocols = HttpProtocols.Http1;
+        listenOptions.Use(next =>
+            connection =>
+            {
+                connection.Features.Set(LocalManagementTransportFeature.Instance);
+                return next(connection);
+            }
+        );
+    }
+}
