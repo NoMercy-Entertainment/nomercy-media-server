@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
+using NoMercy.Api.Middleware;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
@@ -48,7 +49,9 @@ public class LiveTranscodeService(
     ILiveIngestKeyStore ingestKeyStore,
     ILogger<LiveTranscodeService> logger,
     ILiveSessionTransport? transport = null,
-    ILiveSessionActivity? activity = null
+    ILiveSessionActivity? activity = null,
+    IServedFolderRegistry? servedFolders = null,
+    IStorageFactory? storageFactory = null
 ) : ILiveTranscodeService
 {
     // How long a segment request blocks waiting for the encoder to produce the
@@ -365,14 +368,14 @@ public class LiveTranscodeService(
         if (!file.Filename.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        string? masterPath = storage.CombinePath(file.HostFolder, file.Filename);
+        (IStorage masterStorage, string masterPath) = ResolveMasterStorage(file);
         if (string.IsNullOrEmpty(masterPath))
             return false;
 
         string? masterText;
         try
         {
-            masterText = await storage.ReadAllTextAsync(masterPath, ct);
+            masterText = await masterStorage.ReadAllTextAsync(masterPath, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -395,6 +398,24 @@ public class LiveTranscodeService(
         return variants.Any(variant =>
             Decide(variant, clientCaps, videoFileId).Action == PlaybackAction.DirectPlay
         );
+    }
+
+    // A library file's HostFolder is a driver-scope key, not a path the plain local
+    // storage can open; read through the folder's own driver, as the static serve does.
+    private (IStorage Storage, string Path) ResolveMasterStorage(VideoFile file)
+    {
+        if (
+            servedFolders is not null
+            && storageFactory is not null
+            && Ulid.TryParse(file.Share, out Ulid folderId)
+            && servedFolders.TryGet(folderId, out FolderRef folderRef)
+        )
+            return (
+                storageFactory.For(folderId, folderRef.DriverId, folderRef.SubPath),
+                $"{file.Folder}{file.Filename}".TrimStart('/')
+            );
+
+        return (storage, storage.CombinePath(file.HostFolder, file.Filename));
     }
 
     private PlaybackDecision Decide(

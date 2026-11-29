@@ -13,6 +13,7 @@ using System.Linq.Expressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
+using NoMercy.Api.Middleware;
 using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
@@ -128,6 +129,17 @@ public class LiveTranscodeHlsMasterDecisionTests
         harness.Analyzer.Verify(AnalyzeCall, Times.Never);
     }
 
+    [Fact]
+    public async Task LibraryMaster_WithDriverScopedHostFolder_IsReadThroughTheFolderStorage()
+    {
+        Harness harness = new(HevcMixedAudioMaster, folderScoped: true);
+
+        LiveResult result = await harness.StartAsync(HevcMain10AacPhone());
+
+        AssertDirect(result);
+        harness.Analyzer.Verify(AnalyzeCall, Times.Never);
+    }
+
     private static ClientCapabilitiesDto HevcMain10AacPhone() =>
         new(
             [new VideoCodecCapabilityDto(VideoCodecType.H265, [], 10, 4096, 2160, 60, [], 0)],
@@ -193,17 +205,53 @@ public class LiveTranscodeHlsMasterDecisionTests
 
         public Mock<IMediaAnalyzer> Analyzer { get; } = new();
 
-        public Harness(string? masterText)
+        public Harness(string? masterText, bool folderScoped = false)
         {
             Mock<IStorage> storage = new();
-            storage.Setup(s => s.CombinePath(_file.HostFolder, _file.Filename)).Returns(MasterPath);
-            storage
-                .Setup(s => s.ReadAllTextAsync(MasterPath, It.IsAny<CancellationToken>()))
-                .Returns(
-                    masterText is null
-                        ? Task.FromException<string>(new IOException("unreadable"))
-                        : Task.FromResult(masterText)
-                );
+            Mock<IServedFolderRegistry>? served = null;
+            Mock<IStorageFactory>? factory = null;
+            if (folderScoped)
+            {
+                Ulid folderId = Ulid.NewUlid();
+                Ulid driverId = Ulid.NewUlid();
+                _file.Share = folderId.ToString();
+                _file.Folder = "/show/episode";
+                _file.HostFolder = "Libraries/TV.Shows/show/episode";
+                _file.Filename = "/master.m3u8";
+                storage
+                    .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
+                    .Returns("Libraries/TV.Shows/show/episode/master.m3u8");
+                storage
+                    .Setup(s => s.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                    .ThrowsAsync(new FileNotFoundException("not under the working folder"));
+
+                Mock<IStorage> folderStorage = new();
+                folderStorage
+                    .Setup(s =>
+                        s.ReadAllTextAsync("show/episode/master.m3u8", It.IsAny<CancellationToken>())
+                    )
+                    .ReturnsAsync(masterText!);
+                served = new();
+                FolderRef folderRef = new(driverId, "Libraries/TV.Shows");
+                served.Setup(r => r.TryGet(folderId, out folderRef)).Returns(true);
+                factory = new();
+                factory
+                    .Setup(f => f.For(folderId, driverId, "Libraries/TV.Shows"))
+                    .Returns(folderStorage.Object);
+            }
+            else
+            {
+                storage
+                    .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
+                    .Returns(MasterPath);
+                storage
+                    .Setup(s => s.ReadAllTextAsync(MasterPath, It.IsAny<CancellationToken>()))
+                    .Returns(
+                        masterText is null
+                            ? Task.FromException<string>(new IOException("unreadable"))
+                            : Task.FromResult(masterText)
+                    );
+            }
 
             Analyzer
                 .Setup(AnalyzeCall)
@@ -248,7 +296,9 @@ public class LiveTranscodeHlsMasterDecisionTests
                 Mock.Of<IDeviceCapabilityRegistry>(),
                 variants.Object,
                 Mock.Of<ILiveIngestKeyStore>(),
-                NullLogger<LiveTranscodeService>.Instance
+                NullLogger<LiveTranscodeService>.Instance,
+                servedFolders: served?.Object,
+                storageFactory: factory?.Object
             );
         }
 
