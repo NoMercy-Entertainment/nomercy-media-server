@@ -1,64 +1,47 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="using:NoMercy.Launcher.Icons"
         x:Class="NoMercy.Launcher.Views.ActiveSessionDialog"
+        Classes="launcher"
         Title="Update — Active Sessions"
-        Width="460" Height="260"
-        MinWidth="380" MinHeight="220"
-        Background="#0a0a0f"
+        Width="460"
+        SizeToContent="Height"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False">
 
-    <DockPanel Margin="24">
+    <!-- The same frameless surface as the main window. -->
+    <Panel>
+        <Border Classes="surface">
+            <DockPanel>
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
+                        BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                Spacing="{DynamicResource Nm-Space-1}">
+                        <!-- Default: Wait -->
+                        <Button x:Name="WaitButton" Classes="pill"
+                                Content="Wait — I'll update later" Click="OnWaitClick" />
+                        <Button x:Name="InterruptButton" Classes="pill primary"
+                                Content="Interrupt &amp; Update Now" Click="OnInterruptClick" />
+                    </StackPanel>
+                </Border>
 
-        <!-- Buttons (bottom) -->
-        <StackPanel DockPanel.Dock="Bottom"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="12"
-                    Margin="0,20,0,0">
-
-            <!-- Default: Wait -->
-            <Button x:Name="WaitButton"
-                    Content="Wait — I'll update later"
-                    MinWidth="160"
-                    Background="#2a2a3a"
-                    Foreground="#e0e0e0"
-                    Click="OnWaitClick" />
-
-            <!-- Interrupt -->
-            <Button x:Name="InterruptButton"
-                    MinWidth="160"
-                    Background="#8f00fc"
-                    Foreground="White"
-                    Click="OnInterruptClick">
-                <StackPanel Spacing="2" HorizontalAlignment="Center">
-                    <TextBlock Text="Interrupt &amp; Update Now"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
-                    <TextBlock x:Name="ResumeNote"
-                               FontSize="11"
-                               Foreground="#CBAFFF"
-                               HorizontalAlignment="Center" />
+                <StackPanel Margin="24,12,24,16" Spacing="{DynamicResource Nm-Space-3}">
+                    <Border x:Name="TitleRow" Background="Transparent" Margin="0,0,36,0">
+                        <TextBlock Classes="page-title" Text="Server is busy" />
+                    </Border>
+                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />
+                    <TextBlock Classes="fact-label" Text="What would you like to do?" />
+                    <TextBlock x:Name="ResumeNote" Classes="helper" />
                 </StackPanel>
-            </Button>
-        </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <!-- Content -->
-        <StackPanel Spacing="12">
-            <TextBlock Text="Server is busy"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       Foreground="#e0e0e0" />
-
-            <TextBlock x:Name="ActivitySummary"
-                       Foreground="#CBAFFF"
-                       FontSize="13"
-                       TextWrapping="Wrap" />
-
-            <TextBlock Text="What would you like to do?"
-                       Foreground="#999999"
-                       FontSize="13" />
-        </StackPanel>
-    </DockPanel>
+        <Button x:Name="CloseButton" Classes="close" Click="OnWaitClick"
+                ToolTip.Tip="Close" AutomationProperties.Name="Close">
+            <icons:MoooomIcon Kind="cross" />
+        </Button>
+    </Panel>
 </Window>

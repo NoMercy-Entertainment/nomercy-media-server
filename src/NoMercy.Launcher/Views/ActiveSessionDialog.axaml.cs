@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NoMercy.Launcher.Models;
@@ -22,6 +23,31 @@ public partial class ActiveSessionDialog : Window
     public ActiveSessionDialog()
     {
         InitializeComponent();
+
+        // No OS frame: the title drags the window.
+        TitleRow.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                BeginMoveDrag(e);
+        };
+        Opened += (_, _) => ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == ActualTransparencyLevelProperty)
+            ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    // Without transparency the margin and shadow would show as a black rim.
+    internal void ApplySurfaceMode(WindowTransparencyLevel level)
+    {
+        Classes.Set(
+            "opaque",
+            level != WindowTransparencyLevel.Transparent || OperatingSystem.IsMacOS()
+        );
     }
 
     public static async Task<bool> ShowAsync(Window owner, ActivityInfo activity)
@@ -52,6 +78,7 @@ public partial class ActiveSessionDialog : Window
             activity.ActiveEncodes > 0
                 ? "Active encodes will resume where they left off."
                 : string.Empty;
+        ResumeNote.IsVisible = activity.ActiveEncodes > 0;
     }
 
     private void OnWaitClick(object? sender, RoutedEventArgs e)
