@@ -143,6 +143,25 @@ public class TesseractModelDownloaderTests
     }
 
     [Fact]
+    public async Task DownloadVerifiedAsync_ListedManifestUnreachable_Throws()
+    {
+        GithubReleaseResponse release = BuildRelease(
+            assetUrl: "https://example.com/eng.traineddata",
+            manifestUrl: "https://example.com/manifest.json",
+            manifestSigUrl: null
+        );
+        CountingFakeHandler handler = new();
+        handler.Register(TesseractApiUrl, JsonBytes(release));
+        TesseractModelDownloader downloader = BuildDownloader(handler);
+
+        Func<Task> act = () => downloader.DownloadVerifiedAsync("eng", CancellationToken.None);
+
+        await act.Should()
+            .ThrowAsync<InvalidOperationException>()
+            .WithMessage("*No signed release manifest is available*");
+    }
+
+    [Fact]
     public async Task DownloadVerifiedAsync_ManifestPresentNoSignatureAsset_Throws()
     {
         // A manifest exists but no manifest.json.sig was ever published for this release.
