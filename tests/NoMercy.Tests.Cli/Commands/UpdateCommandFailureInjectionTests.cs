@@ -65,8 +65,10 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         bool stopAcknowledged = true,
         bool serverStarts = true,
         string? versionAfterStart = "9.9.9",
-        Func<string, bool>? startServer = null,
-        Action<string, string>? moveStagedBinary = null
+        Func<string, Func<bool>?>? startServer = null,
+        Action<string, string>? moveStagedBinary = null,
+        bool serverProcessExists = false,
+        bool useRealStopWait = false
     )
     {
         FakeManagementPipeServer server = new();
@@ -90,11 +92,13 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         root.Subcommands.Add(
             UpdateCommand.Create(
                 pipeOption,
-                new CliClientFactory(),
-                startServer: startServer ?? (_ => serverStarts),
+                useRealStopWait ? new ClosedEndpointClientFactory() : new CliClientFactory(),
+                startServer: startServer ?? (_ => serverStarts ? () => true : null),
                 awaitVersion: (_, _) => Task.FromResult(versionAfterStart),
-                awaitExit: (_, _) => Task.FromResult(true),
-                moveStagedBinary: moveStagedBinary
+                awaitExit: useRealStopWait ? null : (_, _) => Task.FromResult(true),
+                moveStagedBinary: moveStagedBinary,
+                serverProcessExists: () => serverProcessExists,
+                stopTimeout: TimeSpan.FromSeconds(2)
             )
         );
 
@@ -232,7 +236,7 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
             startServer: path =>
             {
                 startedBinaries.Add(File.ReadAllText(path));
-                return true;
+                return () => false;
             },
             moveStagedBinary: (_, _) => throw new IOException("swap failed")
         );
@@ -260,7 +264,7 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
             {
                 string binary = File.ReadAllText(path);
                 startedBinaries.Add(binary);
-                return binary == "NEW" && updatedBinaryStarted;
+                return binary == "NEW" && updatedBinaryStarted ? () => true : null;
             }
         );
 
@@ -268,5 +272,111 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         File.ReadAllText(_currentExePath).Should().Be("OLD");
         startedBinaries.Should().Equal("NEW", "OLD");
         console.Error.Should().Contain("Could not restart the previous server");
+    }
+
+    [Fact]
+    public async Task ServerProcessOutlivesItsEndpoint_NothingIsChanged()
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => false;
+            },
+            serverProcessExists: true,
+            useRealStopWait: true
+        );
+
+        exitCode.Should().Be((int)ExitCode.Timeout);
+        File.ReadAllText(_currentExePath).Should().Be("OLD");
+        File.ReadAllText(_tempExePath).Should().Be("NEW");
+        startedBinaries.Should().BeEmpty();
+        console.Error.Should().Contain("did not stop").And.Contain("Nothing was changed");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task NoVersionWhileAServerStillRuns_LeavesItRunningAndKeepsTheBackup(
+        bool startedProcessExited,
+        bool otherServerProcessExists
+    )
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => startedProcessExited;
+            },
+            serverProcessExists: otherServerProcessExists
+        );
+
+        exitCode.Should().Be((int)ExitCode.Timeout);
+        File.ReadAllText(_currentExePath).Should().Be("NEW");
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        startedBinaries.Should().Equal("NEW");
+        console.Error.Should().Contain("still starting").And.Contain(_backupPath);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RollbackWhileAServerProcessRuns_NeitherRestoresNorStarts(bool swapFails)
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return null;
+            },
+            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null,
+            serverProcessExists: true
+        );
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        File.Exists(_currentExePath).Should().Be(!swapFails);
+        startedBinaries.Should().HaveCount(swapFails ? 0 : 1);
+        console
+            .Error.Should()
+            .Contain("A server process is still running")
+            .And.Contain(_backupPath);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BackupFromAnUnconfirmedUpdate_IsKeptAsTheWayBack(bool swapFails)
+    {
+        File.WriteAllText(_backupPath, "GOOD");
+        File.WriteAllText(_currentExePath, "UNPROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: _ => () => true,
+            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("GOOD");
     }
 }

@@ -53,7 +53,9 @@ public sealed class UpdateCommandStopTests
             UpdateCommand.Create(
                 pipeOption,
                 new CliClientFactory(),
-                awaitExit: (_, _) => Task.FromResult(false)
+                startServer: _ => null,
+                awaitExit: (_, _) => Task.FromResult(false),
+                serverProcessExists: () => false
             )
         );
 
@@ -107,9 +109,10 @@ public sealed class UpdateCommandStopTests
             UpdateCommand.Create(
                 pipeOption,
                 new CliClientFactory(),
-                startServer: _ => true,
+                startServer: _ => () => false,
                 awaitVersion: (_, _) => Task.FromResult<string?>("9.9.9"),
-                awaitExit: (_, _) => Task.FromResult(true)
+                awaitExit: (_, _) => Task.FromResult(true),
+                serverProcessExists: () => false
             )
         );
 
