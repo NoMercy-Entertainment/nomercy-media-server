@@ -122,6 +122,7 @@
         <!-- Log entries, with a line in their place when there are none. -->
         <Panel>
         <ListBox x:Name="LogList"
+                 AutomationProperties.Name="Log entries"
                  ItemsSource="{Binding FilteredEntries}"
                  SelectionMode="Multiple"
                  Background="Transparent"

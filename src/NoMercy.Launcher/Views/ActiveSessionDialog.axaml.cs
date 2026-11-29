@@ -30,7 +30,11 @@ public partial class ActiveSessionDialog : Window
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
                 BeginMoveDrag(e);
         };
-        Opened += (_, _) => ApplySurfaceMode(ActualTransparencyLevel);
+        Opened += (_, _) =>
+        {
+            ApplySurfaceMode(ActualTransparencyLevel);
+            WaitButton.Focus();
+        };
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

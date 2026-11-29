@@ -7,4 +7,6 @@
   <SolidColorBrush x:Key="Launcher-Separator-Brush" Color="#2EFFFFFF" />
   <!-- Fits inside the surface margin (Nm-Space-4, 16): offset 4 + blur 12 stays within it. -->
   <BoxShadows x:Key="Launcher-Shadow">0 4 12 0 #66000000</BoxShadows>
+  <!-- A 2 accent ring outside a 2 gap in the surface color (Nm-Accent and Launcher-Surface). -->
+  <BoxShadows x:Key="Launcher-Focus-Ring">0 0 0 4 #0BD8B6, 0 0 0 2 #161616</BoxShadows>
 </ResourceDictionary>

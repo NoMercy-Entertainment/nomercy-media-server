@@ -73,6 +73,18 @@ public partial class MainWindow : Window
             ApplySurfaceMode(ActualTransparencyLevel);
     }
 
+    // Escape is the close cross. An open dropdown handles it first, so it never gets here.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e is { Key: Key.Escape, Handled: false })
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
     // Without transparency (some Linux window managers) the margin and shadow would show as a
     // black rim, so the surface then fills the window. The same when maximized.
     internal void ApplySurfaceMode(WindowTransparencyLevel level)

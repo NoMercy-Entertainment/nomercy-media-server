@@ -354,4 +354,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
   </Style>
+  <!-- An on switch is already accent, so its focus ring sits outside a gap. -->
+  <Style Selector="ToggleSwitch.launcher:checked:focus-visible /template/ Border#SwitchKnobBounds">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Focus-Ring}" />
+  </Style>
 </Styles>

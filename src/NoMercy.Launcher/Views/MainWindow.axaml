@@ -18,7 +18,9 @@
     <Panel>
         <Border x:Name="Surface" Classes="surface">
             <DockPanel>
+                <!-- Docked first to take the bottom; Tab still visits it after the rail and the page. -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
+                        KeyboardNavigation.TabIndex="1"
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
                         <Button x:Name="QuitButton" Classes="pill" Content="Quit" Click="OnQuitClick" />
@@ -37,14 +39,15 @@
                               IsVisible="{Binding #LogsRailItem.IsSelected}">
                             <TextBlock x:Name="LogsStatusText" Classes="helper"
                                        TextAlignment="Right" VerticalAlignment="Center"
-                                       Text="{Binding LogViewerViewModel.StatusText}" />
+                                       Text="{Binding LogViewerViewModel.StatusText}"
+                                       AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
                                     Content="Refresh" Click="OnRefreshLogsClick" />
                         </Grid>
                     </Grid>
                 </Border>
 
-                <Grid ColumnDefinitions="224,*">
+                <Grid ColumnDefinitions="224,*" KeyboardNavigation.TabIndex="0">
                     <Border BorderBrush="{DynamicResource Launcher-Separator-Brush}" BorderThickness="0,0,1,0">
                         <StackPanel Margin="{DynamicResource Nm-Space-3-Thickness}"
                                     Spacing="{DynamicResource Nm-Space-3}">

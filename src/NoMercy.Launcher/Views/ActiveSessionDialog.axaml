@@ -20,8 +20,8 @@
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                                 Spacing="{DynamicResource Nm-Space-1}">
-                        <!-- Default: Wait -->
-                        <Button x:Name="WaitButton" Classes="pill"
+                        <!-- Wait has the focus and is Escape. Interrupt is never the default. -->
+                        <Button x:Name="WaitButton" Classes="pill" IsCancel="True"
                                 Content="Wait — I'll update later" Click="OnWaitClick" />
                         <Button x:Name="InterruptButton" Classes="pill primary"
                                 Content="Interrupt &amp; update now" Click="OnInterruptClick" />
