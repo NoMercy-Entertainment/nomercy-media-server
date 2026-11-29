@@ -44,8 +44,10 @@
                 <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36">
                     <TextBlock Classes="fact-value" Text="Start automatically" />
                     <!-- IsCheckedChanged, not Click: dragging the knob switches without a click. -->
+                    <!-- The template keeps 12 right of the track for its empty caption. -->
                     <ToggleSwitch x:Name="AutoStartSwitch"
                                   Grid.Column="1"
+                                  Margin="0,0,-12,0"
                                   Classes="launcher"
                                   OnContent=""
                                   OffContent=""

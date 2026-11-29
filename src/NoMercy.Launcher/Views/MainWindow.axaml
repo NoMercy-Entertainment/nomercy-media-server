@@ -17,37 +17,9 @@
     <!-- No OS frame: one surface; the margin holds its shadow, the brand row drags, the grips resize. -->
     <Panel>
         <Border x:Name="Surface" Classes="surface">
-            <DockPanel>
-                <!-- Docked first to take the bottom; Tab still visits it after the rail and the page. -->
-                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
-                        KeyboardNavigation.TabIndex="1"
-                        BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
-                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
-                        <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
-                                                 DataContext="{Binding ServerControlViewModel}"
-                                                 IsVisible="{Binding #ServerRailItem.IsSelected}" />
-                        <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
-                                              Status="{Binding SettingsViewModel.ActionStatus}"
-                                              CanSave="{Binding SettingsViewModel.IsServerRunning}"
-                                              IsVisible="{Binding #SettingsRailItem.IsSelected}" />
-                        <views:SaveFooterView x:Name="StartupSave" Grid.Column="1"
-                                              Status="{Binding StartupArgumentsViewModel.SaveStatus}"
-                                              IsVisible="{Binding #StartupRailItem.IsSelected}" />
-                        <Grid x:Name="LogsFooter" Grid.Column="1" ColumnDefinitions="*,Auto"
-                              ColumnSpacing="{DynamicResource Nm-Space-3}"
-                              IsVisible="{Binding #LogsRailItem.IsSelected}">
-                            <TextBlock x:Name="LogsStatusText" Classes="helper"
-                                       TextAlignment="Right" VerticalAlignment="Center"
-                                       Text="{Binding LogViewerViewModel.StatusText}"
-                                       AutomationProperties.LiveSetting="Polite" />
-                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
-                                    Content="Refresh" Click="OnRefreshLogsClick" />
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <Grid ColumnDefinitions="224,*" KeyboardNavigation.TabIndex="0">
+            <!-- Declared in reading order, so Tab goes rail, page, footer. -->
+            <Grid RowDefinitions="*,Auto">
+                <Grid ColumnDefinitions="224,*">
                     <Border BorderBrush="{DynamicResource Launcher-Separator-Brush}" BorderThickness="0,0,1,0">
                         <StackPanel Margin="{DynamicResource Nm-Space-3-Thickness}"
                                     Spacing="{DynamicResource Nm-Space-3}">
@@ -100,7 +72,34 @@
                         </Carousel>
                     </DockPanel>
                 </Grid>
-            </DockPanel>
+
+                <Border Grid.Row="1" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
+                        BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
+                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
+                        <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
+                                                 DataContext="{Binding ServerControlViewModel}"
+                                                 IsVisible="{Binding #ServerRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
+                                              Status="{Binding SettingsViewModel.ActionStatus}"
+                                              CanSave="{Binding SettingsViewModel.CanSave}"
+                                              IsVisible="{Binding #SettingsRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="StartupSave" Grid.Column="1"
+                                              Status="{Binding StartupArgumentsViewModel.SaveStatus}"
+                                              IsVisible="{Binding #StartupRailItem.IsSelected}" />
+                        <Grid x:Name="LogsFooter" Grid.Column="1" ColumnDefinitions="*,Auto"
+                              ColumnSpacing="{DynamicResource Nm-Space-3}"
+                              IsVisible="{Binding #LogsRailItem.IsSelected}">
+                            <TextBlock x:Name="LogsStatusText" Classes="helper"
+                                       TextAlignment="Right" VerticalAlignment="Center"
+                                       Text="{Binding LogViewerViewModel.StatusText}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
+                                    Content="Refresh" Click="OnRefreshLogsClick" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
         </Border>
 
         <Button x:Name="CloseButton" Classes="close" Click="OnCloseClick"

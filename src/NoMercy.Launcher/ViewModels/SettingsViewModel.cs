@@ -87,8 +87,12 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     public bool CanRetry => !ConfigLoaded && !IsLoading && IsServerRunning && LoadFailed;
 
+    /// <summary>Saving before the load would send empty values over the server's settings.</summary>
+    public bool CanSave => ConfigLoaded && IsServerRunning;
+
     private void OnLoadStateChanged()
     {
+        OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(LoadStateText));
         OnPropertyChanged(nameof(HasLoadStateText));
         OnPropertyChanged(nameof(CanRetry));

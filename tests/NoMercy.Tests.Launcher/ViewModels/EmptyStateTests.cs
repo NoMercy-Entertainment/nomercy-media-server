@@ -78,6 +78,21 @@ public sealed class EmptyStateTests
         viewModel.LoadStateText.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void SettingsCanSave_OnlyWhenLoadedAndRunning(bool loaded, bool running, bool expected)
+    {
+        SettingsViewModel viewModel = new(Unreachable())
+        {
+            ConfigLoaded = loaded,
+            IsServerRunning = running,
+        };
+
+        viewModel.CanSave.Should().Be(expected);
+    }
+
     [Fact]
     public void LogEmptyText_NoServer_SaysWaiting()
     {

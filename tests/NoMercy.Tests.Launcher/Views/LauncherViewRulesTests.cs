@@ -20,10 +20,7 @@ namespace NoMercy.Tests.Launcher.Views;
 public sealed class LauncherViewRulesTests
 {
     [Theory]
-    [InlineData(
-        false,
-        "Starts NoMercy MediaServer when you sign in to this computer."
-    )]
+    [InlineData(false, "Starts NoMercy MediaServer when you sign in to this computer.")]
     [InlineData(
         true,
         "Starts NoMercy MediaServer when you sign in to this computer. Without a desktop, it starts when the computer starts."
@@ -66,7 +63,10 @@ public sealed class LauncherViewRulesTests
         Styles()
             .Descendants()
             .Should()
-            .Contain(e => e.Attribute("Property") != null && e.Attribute("Property")!.Value == "SelectionBrush");
+            .Contain(e =>
+                e.Attribute("Property") != null
+                && e.Attribute("Property")!.Value == "SelectionBrush"
+            );
     }
 
     [Theory]
@@ -131,9 +131,7 @@ public sealed class LauncherViewRulesTests
             .Single(e => e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == name));
 
     private static XDocument Styles() =>
-        XDocument.Load(
-            RepoPaths.At("src", "NoMercy.Launcher", "Styles", "LauncherStyles.axaml")
-        );
+        XDocument.Load(RepoPaths.At("src", "NoMercy.Launcher", "Styles", "LauncherStyles.axaml"));
 
     private static IEnumerable<string> Selectors() =>
         Styles().Descendants().Select(e => e.Attribute("Selector")?.Value).OfType<string>();
