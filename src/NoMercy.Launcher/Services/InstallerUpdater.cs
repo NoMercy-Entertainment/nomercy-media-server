@@ -144,32 +144,8 @@ public class InstallerUpdater(ServerConnection serverConnection)
         string installerUrl = $"{baseUrl}/{fileName}";
         string sha256Url = $"{baseUrl}/{fileName}.sha256";
 
-        // Download SHA-256 sidecar first (best-effort)
-        try
-        {
-            using HttpResponseMessage sha256Response = await _httpClient.GetAsync(
-                sha256Url,
-                HttpCompletionOption.ResponseHeadersRead,
-                ct
-            );
-
-            if (sha256Response.IsSuccessStatusCode)
-            {
-                string sha256Content = await sha256Response.Content.ReadAsStringAsync(ct);
-                await File.WriteAllTextAsync(sha256Path, sha256Content, ct);
-                LauncherLog.Info("Downloaded SHA-256 sidecar");
-            }
-            else
-            {
-                LauncherLog.Info(
-                    $"SHA-256 sidecar not found for {version} — will continue without verification"
-                );
-            }
-        }
-        catch (Exception ex)
-        {
-            LauncherLog.Info($"Could not fetch SHA-256 sidecar: {ex.Message}");
-        }
+        // The checksum comes first: without it nothing may be installed.
+        await DownloadChecksumAsync(version, sha256Url, sha256Path, ct);
 
         // Download installer
         LauncherLog.Info($"Downloading installer from {installerUrl}");
@@ -212,10 +188,37 @@ public class InstallerUpdater(ServerConnection serverConnection)
         return true;
     }
 
+    private async Task DownloadChecksumAsync(
+        string version,
+        string url,
+        string path,
+        CancellationToken ct
+    )
+    {
+        string refusal = $"No checksum for {version}, so the installer was not downloaded";
+        try
+        {
+            using HttpResponseMessage response = await _httpClient.GetAsync(
+                url,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct
+            );
+
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidDataException($"{refusal} (HTTP {(int)response.StatusCode}).");
+
+            await File.WriteAllTextAsync(path, await response.Content.ReadAsStringAsync(ct), ct);
+            LauncherLog.Info("Downloaded SHA-256 sidecar");
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new InvalidDataException($"{refusal}: {ex.Message}", ex);
+        }
+    }
+
     /// <summary>
     /// Verifies the cached installer against its .sha256 sidecar.
-    /// Returns true when the file matches or when no sidecar exists (legacy release).
-    /// Throws <see cref="InvalidDataException"/> on mismatch.
+    /// Throws <see cref="InvalidDataException"/> when the sidecar is missing or does not match.
     /// </summary>
     public async Task<bool> VerifyInstallerAsync(string version, CancellationToken ct = default)
     {
@@ -225,8 +228,10 @@ public class InstallerUpdater(ServerConnection serverConnection)
 
         if (!File.Exists(sha256Path))
         {
-            LauncherLog.Info($"No SHA-256 sidecar for {version} — skipping verification");
-            return true;
+            LauncherLog.Error($"No SHA-256 sidecar for {version}");
+            throw new InvalidDataException(
+                $"No checksum for {version}, so the installer cannot be verified."
+            );
         }
 
         string expectedLine = (await File.ReadAllTextAsync(sha256Path, ct)).Trim();

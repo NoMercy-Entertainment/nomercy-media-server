@@ -122,14 +122,65 @@ public sealed class InstallerUpdaterTests
     }
 
     [Fact]
-    public async Task VerifyInstallerAsync_NoSha256Sidecar_ReturnsTrueAsLegacyRelease()
+    public async Task VerifyInstallerAsync_NoSha256Sidecar_Refuses()
     {
         string version = $"test-{Guid.NewGuid():N}";
         InstallerUpdater updater = new(new ServerConnection(), CacheDir);
 
-        bool result = await updater.VerifyInstallerAsync(version);
+        Func<Task> act = () => updater.VerifyInstallerAsync(version);
 
-        result.Should().BeTrue();
+        await act.Should().ThrowAsync<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task DownloadInstallerAsync_ChecksumNotServed_RefusesBeforeTheInstaller(
+        HttpStatusCode status
+    ) => await AssertNothingIsDownloaded(_ => new HttpResponseMessage(status));
+
+    [Fact]
+    public async Task DownloadInstallerAsync_ChecksumRequestFails_RefusesBeforeTheInstaller() =>
+        await AssertNothingIsDownloaded(_ => throw new HttpRequestException("no network"));
+
+    private static async Task AssertNothingIsDownloaded(
+        Func<HttpRequestMessage, HttpResponseMessage> checksumAnswer
+    )
+    {
+        string version = $"test-{Guid.NewGuid():N}";
+        string cacheDir = Path.Combine(
+            AppContext.BaseDirectory,
+            $"installer-cache-{Guid.NewGuid():N}"
+        );
+        List<string> requests = [];
+
+        try
+        {
+            using HttpClient httpClient = new(
+                new StubHttpMessageHandler(request =>
+                {
+                    requests.Add(request.RequestUri!.AbsoluteUri);
+                    return request.RequestUri!.AbsoluteUri.EndsWith(".sha256")
+                        ? checksumAnswer(request)
+                        : new HttpResponseMessage(HttpStatusCode.OK)
+                        {
+                            Content = new ByteArrayContent([.. "unverified installer"u8]),
+                        };
+                })
+            );
+            InstallerUpdater updater = new(new ServerConnection(), httpClient, cacheDir);
+
+            Func<Task> act = () => updater.DownloadInstallerAsync(version);
+
+            await act.Should().ThrowAsync<InvalidDataException>();
+            requests.Should().ContainSingle().Which.Should().EndWith(".sha256");
+            File.Exists(Path.Combine(cacheDir, InstallerFileName(version))).Should().BeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+                Directory.Delete(cacheDir, true);
+        }
     }
 
     [Fact]
