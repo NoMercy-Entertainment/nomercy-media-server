@@ -306,16 +306,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
             _serverConnection.IsConnected = false;
 
             ActionStatus = "Starting server...";
-            string extraArgs = LauncherSettings.Load().StartupArguments;
-            bool started = await _processLauncher.StartServerAsync(extraArgs);
-            if (!started)
+            if (!await StartAndWaitAsync(ServerStillStartingStatus))
             {
-                ActionStatus = "Failed to start server";
+                ActionStatus = "The server was stopped, but it did not start again.";
+                LauncherLog.Error(ActionStatus);
                 return;
             }
-
-            ActionStatus = "Waiting for server to come back up...";
-            await WaitForServerReadyAsync(TimeSpan.FromSeconds(30));
 
             ActionStatus = "Server restarted";
             await RefreshStatusAsync();
