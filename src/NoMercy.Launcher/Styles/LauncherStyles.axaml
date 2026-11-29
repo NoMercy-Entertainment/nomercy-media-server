@@ -227,7 +227,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
-    <Setter Property="PlaceholderForeground" Value="{DynamicResource Nm-Text-Muted-Brush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Nm-Gray-11-Brush}" />
   </Style>
   <!-- A tall field keeps a large corner: a full pill would cut its text. -->
   <Style Selector=":is(UserControl).form TextBox.multiline">
@@ -326,7 +326,7 @@
     <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
     <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
   </Style>
-  <!-- The scroll thumb takes the launcher's tint instead of Fluent's own greys. -->
+  <!-- The scroll thumb takes the launcher's tint instead of Fluent's own grays. -->
   <Style Selector="ScrollBar /template/ Thumb">
     <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
   </Style>

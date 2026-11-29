@@ -42,10 +42,17 @@
             <Setter Property="Foreground" Value="#EAB308" />
         </Style>
         <Style Selector="TextBlock.level.error">
-            <Setter Property="Foreground" Value="#EF4444" />
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />
         </Style>
         <Style Selector="TextBlock.level.fatal">
-            <Setter Property="Foreground" Value="#DC2626" />
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />
+        </Style>
+        <!-- Time and thread are quiet at rest. A tinted row needs a lighter gray; this comes last so it wins. -->
+        <Style Selector="TextBlock.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+        </Style>
+        <Style Selector="ListBox#LogList > ListBoxItem:pointerover TextBlock.quiet, ListBox#LogList > ListBoxItem:selected TextBlock.quiet, ListBox#LogList > ListBoxItem:pointerover TextBlock.level.verbose, ListBox#LogList > ListBoxItem:selected TextBlock.level.verbose">
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Gray-11-Brush}" />
         </Style>
         <!-- Column places are styles, so a narrow page can move the message to its own line. -->
         <Style Selector="TextBlock.message">
@@ -126,9 +133,8 @@
                     <Grid ColumnDefinitions="100,88,88,*,48"
                           RowDefinitions="Auto,Auto"
                           Margin="12,1">
-                        <TextBlock Classes="log-cell"
-                                   Text="{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}"
-                                   Foreground="{DynamicResource Nm-Text-Secondary-Brush}" />
+                        <TextBlock Classes="log-cell quiet"
+                                   Text="{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}" />
                         <TextBlock Grid.Column="1"
                                    Classes="log-cell level"
                                    Classes.verbose="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=verbose}"
@@ -146,9 +152,8 @@
                                    Text="{Binding Message}"
                                    Foreground="{DynamicResource Nm-Text-Primary-Brush}" />
                         <TextBlock Grid.Column="4"
-                                   Classes="log-cell"
-                                   Text="{Binding ThreadId}"
-                                   Foreground="{DynamicResource Nm-Text-Secondary-Brush}" />
+                                   Classes="log-cell quiet"
+                                   Text="{Binding ThreadId}" />
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>

@@ -19,39 +19,113 @@ namespace NoMercy.Tests.Launcher.Views;
 /// <summary>Log text must stay readable on the surface it sits on (WCAG AA, 4.5 to 1).</summary>
 public sealed class LogViewerContrastTests
 {
+    private const string RowStateSelector =
+        "ListBox#LogList > ListBoxItem:pointerover TextBlock.quiet, ListBox#LogList > ListBoxItem:selected TextBlock.quiet, "
+        + "ListBox#LogList > ListBoxItem:pointerover TextBlock.level.verbose, ListBox#LogList > ListBoxItem:selected TextBlock.level.verbose";
+
     [Theory]
     [InlineData("verbose")]
     [InlineData("debug")]
+    [InlineData("warning")]
+    [InlineData("error")]
+    [InlineData("fatal")]
     public void LevelText_ContrastsWithTheSurface(string level)
     {
         Contrast(LevelColor(level), Surface()).Should().BeGreaterThanOrEqualTo(4.5);
     }
 
-    [Fact]
-    public void ThreadText_ContrastsWithTheSurface()
+    [Theory]
+    [InlineData("debug")]
+    [InlineData("warning")]
+    [InlineData("error")]
+    [InlineData("fatal")]
+    public void LevelText_ContrastsOnTintedRows(string level)
     {
-        string foreground = View()
-            .Descendants()
-            .Single(element => element.Attribute("Text")?.Value == "{Binding ThreadId}")
-            .Attribute("Foreground")!
-            .Value;
+        foreach (Color row in TintedRows())
+            Contrast(LevelColor(level), row).Should().BeGreaterThanOrEqualTo(4.5);
+    }
 
-        Contrast(Resolve(foreground), Surface()).Should().BeGreaterThanOrEqualTo(4.5);
+    [Fact]
+    public void InformationText_ContrastsOnEveryRow()
+    {
+        foreach (Color row in TintedRows().Append(Surface()))
+            Contrast(StyleColor("TextBlock.level"), row).Should().BeGreaterThanOrEqualTo(4.5);
     }
 
     [Theory]
-    [InlineData("fatal", "#DC2626")]
-    [InlineData("error", "#EF4444")]
-    [InlineData("warning", "#EAB308")]
-    public void SevereLevels_KeepTheirColor(string level, string expected)
+    [InlineData("{Binding ThreadId}")]
+    [InlineData("{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}")]
+    public void QuietText_IsGrayAtRestAndReadable(string text)
     {
-        LevelColor(level).Should().Be(Color.Parse(expected));
+        View()
+            .Descendants()
+            .Single(element => element.Attribute("Text")?.Value == text)
+            .Attribute("Classes")!
+            .Value.Should()
+            .Contain("quiet");
+        Color resting = StyleColor("TextBlock.quiet");
+
+        resting.Should().Be(Resolve("{DynamicResource Nm-Text-Secondary-Brush}"));
+        Contrast(resting, Surface()).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Fact]
+    public void QuietAndVerboseText_ContrastsOnTintedRows()
+    {
+        Color color = StyleColor(RowStateSelector);
+
+        color.Should().Be(Resolve("{DynamicResource Nm-Gray-11-Brush}"));
+        foreach (Color row in TintedRows())
+            Contrast(color, row).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Fact]
+    public void PlaceholderText_ContrastsWithTheFieldAlsoHovered()
+    {
+        Color placeholder = Resolve(
+            Load("Styles", "LauncherStyles.axaml")
+                .Descendants()
+                .Single(e => e.Attribute("Property")?.Value == "PlaceholderForeground")
+                .Attribute("Value")!
+                .Value
+        );
+
+        foreach (Color field in TintedRows())
+            Contrast(placeholder, field).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Theory]
+    [InlineData("fatal")]
+    [InlineData("error")]
+    public void SevereLevels_UseTheReadableRed(string level)
+    {
+        LevelColor(level).Should().Be(Resolve("{DynamicResource Nm-Red-11-Brush}"));
+    }
+
+    [Fact]
+    public void Warning_KeepsItsColor()
+    {
+        LevelColor("warning").Should().Be(Color.Parse("#EAB308"));
+    }
+
+    // The hover and selected tint, and the stronger selected plus hover tint, over the surface.
+    private static IEnumerable<Color> TintedRows() =>
+        new[] { "Launcher-Hover-Brush", "Launcher-Pressed-Brush" }.Select(key =>
+            Over(Resolve($"{{DynamicResource {key}}}"), Surface())
+        );
+
+    private static Color Over(Color tint, Color under)
+    {
+        byte Mix(byte top, byte bottom) =>
+            (byte)Math.Round(bottom + (top - bottom) * (tint.A / 255.0));
+
+        return Color.FromRgb(Mix(tint.R, under.R), Mix(tint.G, under.G), Mix(tint.B, under.B));
     }
 
     [Fact]
     public void EveryLevel_HasItsOwnColor()
     {
-        string[] levels = ["verbose", "debug", "warning", "error", "fatal"];
+        string[] levels = ["verbose", "debug", "warning", "error"];
 
         levels
             .Select(LevelColor)
