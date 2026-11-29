@@ -743,10 +743,9 @@ public class SetupEndpoints
                 deviceCodeResponse.FromJson<DeviceAuthResponse>()
                 ?? throw new InvalidOperationException("Failed to get device code");
 
-            context.Response.StatusCode = StatusCodes.Status200OK;
-            await WriteJsonResponse(
-                context.Response,
-                new
+            bool codeOnPage = LocalSetupHost.IsLocal(context.Request.Host);
+            object pageData = codeOnPage
+                ? new
                 {
                     user_code = deviceData.UserCode,
                     verification_uri = deviceData.VerificationUri,
@@ -754,7 +753,16 @@ public class SetupEndpoints
                     expires_in = deviceData.ExpiresIn,
                     interval = deviceData.Interval,
                 }
-            );
+                : new
+                {
+                    code_in_server_log = true,
+                    verification_uri = deviceData.VerificationUri,
+                    expires_in = deviceData.ExpiresIn,
+                    interval = deviceData.Interval,
+                };
+
+            context.Response.StatusCode = StatusCodes.Status200OK;
+            await WriteJsonResponse(context.Response, pageData);
 
             if (SetupTerminalUi.IsInteractiveTerminal)
             {
@@ -765,6 +773,17 @@ public class SetupEndpoints
                     deviceData.UserCode,
                     SetupAddress.Current()
                 );
+            }
+
+            // After the terminal UI, which clears the screen. Warning level keeps
+            // the lines visible when the log level is raised.
+            if (!codeOnPage)
+            {
+                Logger.Setup(
+                    $"Sign in to set up this server: open {deviceData.VerificationUriComplete}",
+                    LogEventLevel.Warning
+                );
+                Logger.Setup($"Device code: {deviceData.UserCode}", LogEventLevel.Warning);
             }
 
             _ = Task.Run(async () =>

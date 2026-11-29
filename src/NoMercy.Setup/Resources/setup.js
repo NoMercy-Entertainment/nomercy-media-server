@@ -146,6 +146,14 @@
         el("qr-loading").style.display = "none";
         el("qr-error").classList.add("qr-hidden");
 
+        if (data.code_in_server_log) {
+            el("qr-ready").classList.add("qr-hidden");
+            el("code-on-server").classList.remove("qr-hidden");
+            return;
+        }
+
+        el("code-on-server").classList.add("qr-hidden");
+
         drawQrCode(el("qr-container"), data.verification_uri_complete);
         buildDeviceLink(
             el("device-link"),
@@ -159,6 +167,7 @@
     function showQrFailed() {
         el("qr-loading").style.display = "none";
         el("qr-ready").classList.add("qr-hidden");
+        el("code-on-server").classList.add("qr-hidden");
         el("qr-error").classList.remove("qr-hidden");
     }
 
