@@ -436,13 +436,11 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         List<string> startedBinaries = [];
 
         using ConsoleCapture console = new();
-        int exitCode = await RunAsync(
-            startServer: path =>
-            {
-                startedBinaries.Add(File.ReadAllText(path));
-                return () => false;
-            }
-        );
+        int exitCode = await RunAsync(startServer: path =>
+        {
+            startedBinaries.Add(File.ReadAllText(path));
+            return () => false;
+        });
 
         exitCode.Should().Be((int)ExitCode.ServerError);
         startedBinaries.Should().Equal("UNPROVEN");
