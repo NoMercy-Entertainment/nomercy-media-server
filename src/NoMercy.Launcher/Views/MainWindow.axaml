@@ -87,7 +87,7 @@
 
                     <DockPanel Grid.Column="1">
                         <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Classes="page-title"
-                                   Margin="24,12,60,8"
+                                   Margin="24,12,60,16"
                                    Text="{Binding #Rail.((ListBoxItem)SelectedItem).Tag}" />
                         <Carousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
                             <views:ServerControlView DataContext="{Binding ServerControlViewModel}" />

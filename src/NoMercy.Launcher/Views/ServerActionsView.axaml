@@ -4,7 +4,7 @@
              xmlns:vm="using:NoMercy.Launcher.ViewModels"
              x:Class="NoMercy.Launcher.Views.ServerActionsView"
              x:DataType="vm:ServerControlViewModel">
-  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Nm-Space-1}">
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Nm-Space-2}">
     <Button x:Name="RefreshButton" Classes="pill" Content="Refresh" Click="OnRefreshClick" />
     <Button x:Name="RestartButton" Classes="pill" Content="Restart"
             IsVisible="{Binding IsServerRunning}" Click="OnRestartClick" />

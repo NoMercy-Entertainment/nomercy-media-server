@@ -62,7 +62,7 @@
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="24,4,24,8">
+    <DockPanel Margin="24,0,24,8">
         <!-- Filters: labeled pills straight on the surface. -->
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,136,104"
               ColumnSpacing="{DynamicResource Nm-Space-3}">
@@ -105,11 +105,11 @@
         <Grid DockPanel.Dock="Top"
               Margin="12,0,12,4"
               ColumnDefinitions="100,88,88,*,48">
-            <TextBlock Classes="helper" Text="Time" />
-            <TextBlock Grid.Column="1" Classes="helper" Text="Level" />
-            <TextBlock Grid.Column="2" Classes="helper" Text="Type" />
-            <TextBlock x:Name="MessageHeader" Grid.Column="3" Classes="helper" Text="Message" />
-            <TextBlock Grid.Column="4" Classes="helper" Text="Thread" TextWrapping="NoWrap" />
+            <TextBlock Classes="helper column" Text="Time" />
+            <TextBlock Grid.Column="1" Classes="helper column" Text="Level" />
+            <TextBlock Grid.Column="2" Classes="helper column" Text="Type" />
+            <TextBlock x:Name="MessageHeader" Grid.Column="3" Classes="helper column" Text="Message" />
+            <TextBlock Grid.Column="4" Classes="helper column" Text="Thread" TextWrapping="NoWrap" />
         </Grid>
 
         <!-- Log entries, with a line in their place when there are none. -->

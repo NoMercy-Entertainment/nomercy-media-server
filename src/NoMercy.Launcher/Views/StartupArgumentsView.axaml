@@ -5,8 +5,8 @@
         x:DataType="vm:StartupArgumentsViewModel"
         Classes="form">
 
-    <ScrollViewer x:Name="FormRows" Margin="0,4,0,0">
-        <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-4}">
+    <ScrollViewer x:Name="FormRows">
+        <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-6}">
             <StackPanel Classes="field">
                 <TextBlock Classes="field-label" Text="Arguments" />
                 <TextBox Classes="multiline"

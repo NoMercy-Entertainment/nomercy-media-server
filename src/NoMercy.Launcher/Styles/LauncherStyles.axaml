@@ -124,7 +124,7 @@
 
   <!-- Pills: quiet text; the primary one carries the hover tint. Not named "accent": that class is Fluent's. -->
   <Style Selector="Button.pill">
-    <Setter Property="MinWidth" Value="{DynamicResource Nm-Space-16}" />
+    <Setter Property="MinWidth" Value="{DynamicResource Nm-Space-24}" />
     <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
@@ -181,8 +181,12 @@
   </Style>
   <Style Selector="TextBlock.helper">
     <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
-    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <!-- Table headers and the flag list stay small. -->
+  <Style Selector="TextBlock.helper.column, Grid.flags > TextBlock.helper">
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
   </Style>
 
   <!-- Form pages: a label above each field; label and helper start where the text inside the pill starts. -->
