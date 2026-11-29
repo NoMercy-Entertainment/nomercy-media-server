@@ -4,7 +4,7 @@
         x:Class="NoMercy.Launcher.Views.ServerControlView"
         x:DataType="vm:ServerControlViewModel">
 
-    <DockPanel Margin="24,4,24,12">
+    <DockPanel Margin="36,4,36,12">
         <!-- Action status: docked first, so a long message keeps its room and the rows above scroll. -->
         <TextBlock x:Name="ActionStatusText"
                    DockPanel.Dock="Bottom"
@@ -39,7 +39,7 @@
                 </Grid>
 
                 <!-- Update offer -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0" MinHeight="36"
+                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36"
                       ColumnSpacing="{DynamicResource Nm-Space-3}"
                       IsVisible="{Binding UpdateAvailable}">
                     <TextBlock Classes="fact-value" TextWrapping="Wrap"
@@ -60,6 +60,8 @@
                                   IsChecked="{Binding AutoStartEnabled, Mode=OneWay}"
                                   IsCheckedChanged="OnAutoStartToggle" />
                 </Grid>
+                <TextBlock x:Name="AutoStartHelper" Classes="helper"
+                           Text="Starts NoMercy MediaServer when you sign in to this computer." />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

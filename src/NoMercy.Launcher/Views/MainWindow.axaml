@@ -28,14 +28,14 @@
                     </Grid>
                 </Border>
 
-                <Grid ColumnDefinitions="200,*">
+                <Grid ColumnDefinitions="224,*">
                     <Border BorderBrush="{DynamicResource Launcher-Separator-Brush}" BorderThickness="0,0,1,0">
                         <StackPanel Margin="{DynamicResource Nm-Space-3-Thickness}"
                                     Spacing="{DynamicResource Nm-Space-3}">
                             <Border x:Name="BrandRow" Background="Transparent" Padding="12,0">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
                                     <local:NoMercyMark Width="20" Height="20" VerticalAlignment="Center" />
-                                    <TextBlock Classes="brand-name" Text="NoMercy" />
+                                    <TextBlock Classes="brand-name" Text="NoMercy MediaServer" />
                                 </StackPanel>
                             </Border>
                             <ListBox x:Name="Rail" Classes="rail" SelectionMode="AlwaysSelected"
