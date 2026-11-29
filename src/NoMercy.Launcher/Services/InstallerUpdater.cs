@@ -26,6 +26,11 @@ public class InstallerUpdater(ServerConnection serverConnection)
     private readonly HttpClient _httpClient = HttpClient;
     private readonly string _cacheDir = CacheDir;
 
+    // Replaced by tests, which must never run a real installer or end the test host.
+    internal Func<ProcessStartInfo, Process?> StartInstaller { get; init; } = Process.Start;
+
+    internal Action ExitLauncher { get; init; } = () => Environment.Exit(0);
+
     // %LocalAppData%\NoMercy\UpdateCache\
     private static string CacheDir =>
         Path.Combine(
@@ -322,10 +327,10 @@ public class InstallerUpdater(ServerConnection serverConnection)
 
         LauncherLog.Info($"Launching installer: {installerPath} {startInfo.Arguments}");
 
-        Process.Start(startInfo);
+        StartInstaller(startInfo);
 
         // Exit the launcher — the installer handles the rest via CLOSEAPPLICATIONS
-        Environment.Exit(0);
+        ExitLauncher();
 
         return Task.CompletedTask;
     }
@@ -398,7 +403,14 @@ public class InstallerUpdater(ServerConnection serverConnection)
 
         await ShutdownAllAsync(connection, processLauncher, ct);
 
-        await LaunchInstallerAsync(version, launcherAutoStart);
+        try
+        {
+            await LaunchInstallerAsync(version, launcherAutoStart);
+        }
+        catch (Exception ex)
+        {
+            throw new InstallerNotStartedException(ex);
+        }
 
         return true;
     }

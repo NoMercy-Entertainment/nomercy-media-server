@@ -27,6 +27,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
     // Two minutes, the same as `nomercy update`: a first start may migrate the database.
     internal TimeSpan UpdateStartTimeout { get; init; } = TimeSpan.FromMinutes(2);
 
+    internal InstallerUpdater InstallerUpdater
+    {
+        init => _installerUpdater = value;
+    }
+
     private readonly ServerConnection _serverConnection;
     private readonly ServerProcessLauncher _processLauncher;
     private CancellationTokenSource? _pollCts;
@@ -438,7 +443,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             : "No staged update file was found. The server was not stopped or updated.";
 
     // Installer path (Windows installer deployment only)
-    private async Task ApplyInstallerUpdateAsync(string version)
+    internal async Task ApplyInstallerUpdateAsync(string version)
     {
         LauncherLog.Info($"Using installer update path for version {version}");
 
@@ -452,13 +457,27 @@ public class ServerControlViewModel : INotifyPropertyChanged
         TraySettings settings = LauncherSettings.Load();
         bool autoStart = settings.AutoStart;
 
-        await _installerUpdater.DoUpdateAsync(
-            version,
-            autoStart,
-            _serverConnection,
-            _processLauncher,
-            progress
-        );
+        try
+        {
+            await _installerUpdater.DoUpdateAsync(
+                version,
+                autoStart,
+                _serverConnection,
+                _processLauncher,
+                progress
+            );
+        }
+        catch (InstallerNotStartedException ex)
+        {
+            LauncherLog.Error("The installer did not start, starting the previous server", ex);
+            _serverConnection.IsConnected = false;
+            string failure = $"Update failed: the installer could not be started: {ex.Message}";
+            ActionStatus = await StartAndWaitAsync(UpdateStartTimeout)
+                ? $"{failure} The previous version was started."
+                : $"{failure} The previous version did not start.";
+            LauncherLog.Error(ActionStatus);
+            await RefreshStatusAsync();
+        }
 
         // DoUpdateAsync calls Environment.Exit(0) after spawning the installer,
         // so execution never reaches here in normal flow.
