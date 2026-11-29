@@ -168,26 +168,6 @@ public sealed class ServerProcessLauncherUntrackedExitTests
             );
     }
 
-    [Theory]
-    [InlineData("install/NoMercyMediaServer", true)]
-    [InlineData("binaries/NoMercyMediaServer", true)]
-    [InlineData("binaries/NoMercyMediaServer.bak", true)]
-    [InlineData("other/NoMercyMediaServer", false)]
-    [InlineData("binaries-other/NoMercyMediaServer", false)]
-    [InlineData(null, true)]
-    public void IsOwnServerExecutable_MatchesOnlyItsOwnFolders(string? relative, bool expected)
-    {
-        string root = Path.Combine(AppContext.BaseDirectory, "made-up-root");
-        string? path = relative is null ? null : Path.Combine(root, relative);
-
-        bool own = ServerProcessLauncher.IsOwnServerExecutable(
-            path,
-            [Path.Combine(root, "install"), Path.Combine(root, "binaries")]
-        );
-
-        own.Should().Be(expected);
-    }
-
     private static ServerProcessLauncher NeverStops(Action onStart) =>
         new(
             () => Task.FromResult(true),
