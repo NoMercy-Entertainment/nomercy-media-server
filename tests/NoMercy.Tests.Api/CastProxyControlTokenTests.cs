@@ -11,20 +11,23 @@
 
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Moq;
 using NoMercy.Api.Controllers.V1;
+using NoMercyQueue.Core.Interfaces;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
 
 /// <summary>
 /// The proxy sends a TV that advertises "tv-control-token" a freshly minted control
-/// token. Every other TV keeps getting the caller's user bearer, as before.
+/// token or nothing. A TV that never advertised it keeps getting the user bearer.
 /// </summary>
 [Trait("Category", "Unit")]
 public class CastProxyControlTokenTests
 {
     private const string Host = "203.0.113.20";
     private const int Port = 7626;
+    private const string Fingerprint = "placeholder-fingerprint";
 
     private sealed class StubHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
@@ -59,6 +62,21 @@ public class CastProxyControlTokenTests
         return context;
     }
 
+    private static Task<CastProxyController.TvCredential> Resolve(
+        HttpClient client,
+        Func<string?> mint,
+        Mock<IConfigurationStore>? store = null,
+        string? fingerprint = Fingerprint
+    ) =>
+        CastProxyController.ResolveCredentialAsync(
+            client,
+            Host,
+            Port,
+            fingerprint,
+            (store ?? new Mock<IConfigurationStore>()).Object,
+            mint
+        );
+
     [Fact]
     public async Task CapableTv_GetsAControlToken_NotTheUserBearer()
     {
@@ -68,18 +86,17 @@ public class CastProxyControlTokenTests
         );
         using HttpClient client = new(handler);
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
             () => "minted-control-token"
         );
         using HttpRequestMessage forward = CastProxyController.BuildForward(
             UserContext(),
             $"http://{Host}:{Port}/v1/launch",
-            control
+            credential.ControlToken
         );
 
+        Assert.False(credential.Refused);
         Assert.Equal(new Uri($"http://{Host}:{Port}/v1/info"), Assert.Single(handler.Requests));
         Assert.Equal("Bearer minted-control-token", forward.Headers.Authorization!.ToString());
         Assert.DoesNotContain("user-keycloak-token", forward.Headers.Authorization!.ToString());
@@ -93,27 +110,31 @@ public class CastProxyControlTokenTests
     public async Task TvWithoutTheCapability_StillGetsTheUserBearer_AndNothingIsMinted(string info)
     {
         using HttpClient client = new(new StubHandler(HttpStatusCode.OK, info));
+        Mock<IConfigurationStore> store = new();
         int minted = 0;
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
             () =>
             {
                 minted++;
                 return "minted-control-token";
-            }
+            },
+            store
         );
         using HttpRequestMessage forward = CastProxyController.BuildForward(
             UserContext(),
             $"http://{Host}:{Port}/v1/launch",
-            control
+            credential.ControlToken
         );
 
-        Assert.Null(control);
+        Assert.False(credential.Refused);
         Assert.Equal(0, minted);
         Assert.Equal("Bearer user-keycloak-token", forward.Headers.Authorization!.ToString());
+        store.Verify(
+            s => s.SetValueAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>()),
+            Times.Never
+        );
     }
 
     [Fact]
@@ -123,14 +144,12 @@ public class CastProxyControlTokenTests
             new StubHandler(HttpStatusCode.NotFound, """{"auth":["tv-control-token"]}""")
         );
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
             () => "minted-control-token"
         );
 
-        Assert.Null(control);
+        Assert.Equal(new CastProxyController.TvCredential(false, null), credential);
     }
 
     [Fact]
@@ -138,57 +157,55 @@ public class CastProxyControlTokenTests
     {
         using HttpClient client = new(new ThrowingHandler());
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
             () => "minted-control-token"
         );
 
-        Assert.Null(control);
+        Assert.Equal(new CastProxyController.TvCredential(false, null), credential);
     }
 
-    [Fact]
-    public async Task CapableTv_WithNoTokenToMint_FallsBackToTheUserBearer()
+    [Theory]
+    [InlineData(Fingerprint)]
+    [InlineData(null)]
+    public async Task CapableTv_WithNoTokenToMint_IsRefused(string? fingerprint)
     {
         using HttpClient client = new(
             new StubHandler(HttpStatusCode.OK, """{"auth":["tv-control-token"]}""")
         );
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
-            () => null
-        );
-        using HttpRequestMessage forward = CastProxyController.BuildForward(
-            UserContext(),
-            $"http://{Host}:{Port}/v1/launch",
-            control
+            () => null,
+            fingerprint: fingerprint
         );
 
-        Assert.Equal("Bearer user-keycloak-token", forward.Headers.Authorization!.ToString());
+        Assert.True(credential.Refused);
     }
 
     [Fact]
-    public async Task CapableTv_WhenTheMintThrows_FallsBackToTheUserBearer()
+    public async Task CapableTv_WhenTheMintThrows_IsRefusedAndStillRemembered()
     {
         using HttpClient client = new(
             new StubHandler(HttpStatusCode.OK, """{"auth":["tv-control-token"]}""")
         );
+        Mock<IConfigurationStore> store = new();
 
-        string? control = await CastProxyController.ResolveControlTokenAsync(
+        CastProxyController.TvCredential credential = await Resolve(
             client,
-            Host,
-            Port,
-            () => throw new System.Security.Cryptography.CryptographicException("planted")
-        );
-        using HttpRequestMessage forward = CastProxyController.BuildForward(
-            UserContext(),
-            $"http://{Host}:{Port}/v1/launch",
-            control
+            () => throw new System.Security.Cryptography.CryptographicException("planted"),
+            store
         );
 
-        Assert.Equal("Bearer user-keycloak-token", forward.Headers.Authorization!.ToString());
+        Assert.True(credential.Refused);
+        store.Verify(
+            s =>
+                s.SetValueAsync(
+                    "cast_control_capable_tv:PLACEHOLDER-FINGERPRINT",
+                    It.IsAny<string>(),
+                    It.IsAny<Guid?>()
+                ),
+            Times.Once
+        );
     }
 }
