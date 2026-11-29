@@ -19,6 +19,8 @@
                    Foreground="#999999"
                    FontSize="12"
                    Margin="0,8,0,0"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
                    HorizontalAlignment="Center" />
 
         <!-- Control buttons (bottom) -->
@@ -80,130 +82,132 @@
             </WrapPanel>
         </Border>
 
-        <!-- Fill area: status + toggles -->
-        <StackPanel Spacing="16">
-            <!-- Status indicator -->
-            <Border Background="#16161e"
-                    BorderBrush="#2a2a3a"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="16">
-                <Grid ColumnDefinitions="Auto,Auto,*"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                    <!-- Status row -->
-                    <TextBlock Grid.Row="0" Grid.Column="0"
-                               Text="Status:"
-                               Foreground="#999999"
-                               FontSize="13"
-                               Margin="0,0,12,6"
-                               VerticalAlignment="Center" />
-                    <Ellipse Grid.Row="0" Grid.Column="1"
-                             Width="10" Height="10"
-                             Margin="0,0,8,6"
-                             VerticalAlignment="Center">
-                        <Ellipse.Fill>
-                            <SolidColorBrush Color="{Binding StatusColor}" />
-                        </Ellipse.Fill>
-                    </Ellipse>
-                    <TextBlock Grid.Row="0" Grid.Column="2"
-                               Text="{Binding ServerStatus}"
-                               Foreground="#e0e0e0"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,6"
-                               VerticalAlignment="Center" />
+        <!-- Fill area: status + toggles; scrolls when the window is too low -->
+        <ScrollViewer>
+            <StackPanel Spacing="16">
+                <!-- Status indicator -->
+                <Border Background="#16161e"
+                        BorderBrush="#2a2a3a"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16">
+                    <Grid ColumnDefinitions="Auto,Auto,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                        <!-- Status row -->
+                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                   Text="Status:"
+                                   Foreground="#999999"
+                                   FontSize="13"
+                                   Margin="0,0,12,6"
+                                   VerticalAlignment="Center" />
+                        <Ellipse Grid.Row="0" Grid.Column="1"
+                                 Width="10" Height="10"
+                                 Margin="0,0,8,6"
+                                 VerticalAlignment="Center">
+                            <Ellipse.Fill>
+                                <SolidColorBrush Color="{Binding StatusColor}" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <TextBlock Grid.Row="0" Grid.Column="2"
+                                   Text="{Binding ServerStatus}"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,6"
+                                   VerticalAlignment="Center" />
 
-                    <!-- Server Name -->
-                    <TextBlock Grid.Row="1" Grid.Column="0"
-                               Text="Server:"
-                               Foreground="#999999"
-                               FontSize="13"
-                               Margin="0,0,12,6" />
-                    <TextBlock Grid.Row="1" Grid.Column="2"
-                               Text="{Binding ServerName}"
-                               Foreground="#e0e0e0"
-                               FontSize="13"
-                               Margin="0,0,0,6" />
+                        <!-- Server Name -->
+                        <TextBlock Grid.Row="1" Grid.Column="0"
+                                   Text="Server:"
+                                   Foreground="#999999"
+                                   FontSize="13"
+                                   Margin="0,0,12,6" />
+                        <TextBlock Grid.Row="1" Grid.Column="2"
+                                   Text="{Binding ServerName}"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13"
+                                   Margin="0,0,0,6" />
 
-                    <!-- Version -->
-                    <TextBlock Grid.Row="2" Grid.Column="0"
-                               Text="Version:"
-                               Foreground="#999999"
-                               FontSize="13"
-                               Margin="0,0,12,6" />
-                    <TextBlock Grid.Row="2" Grid.Column="2"
-                               Text="{Binding Version}"
-                               Foreground="#e0e0e0"
-                               FontSize="13"
-                               Margin="0,0,0,6" />
+                        <!-- Version -->
+                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                   Text="Version:"
+                                   Foreground="#999999"
+                                   FontSize="13"
+                                   Margin="0,0,12,6" />
+                        <TextBlock Grid.Row="2" Grid.Column="2"
+                                   Text="{Binding Version}"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13"
+                                   Margin="0,0,0,6" />
 
-                    <!-- Platform -->
-                    <TextBlock Grid.Row="3" Grid.Column="0"
-                               Text="Platform:"
-                               Foreground="#999999"
-                               FontSize="13"
-                               Margin="0,0,12,6" />
-                    <TextBlock Grid.Row="3" Grid.Column="2"
-                               Text="{Binding Platform}"
-                               Foreground="#e0e0e0"
-                               FontSize="13"
-                               Margin="0,0,0,6" />
+                        <!-- Platform -->
+                        <TextBlock Grid.Row="3" Grid.Column="0"
+                                   Text="Platform:"
+                                   Foreground="#999999"
+                                   FontSize="13"
+                                   Margin="0,0,12,6" />
+                        <TextBlock Grid.Row="3" Grid.Column="2"
+                                   Text="{Binding Platform}"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13"
+                                   Margin="0,0,0,6" />
 
-                    <!-- Uptime -->
-                    <TextBlock Grid.Row="4" Grid.Column="0"
-                               Text="Uptime:"
-                               Foreground="#999999"
-                               FontSize="13"
-                               Margin="0,0,12,0" />
-                    <TextBlock Grid.Row="4" Grid.Column="2"
-                               Text="{Binding Uptime}"
-                               Foreground="#e0e0e0"
-                               FontSize="13" />
-                </Grid>
-            </Border>
+                        <!-- Uptime -->
+                        <TextBlock Grid.Row="4" Grid.Column="0"
+                                   Text="Uptime:"
+                                   Foreground="#999999"
+                                   FontSize="13"
+                                   Margin="0,0,12,0" />
+                        <TextBlock Grid.Row="4" Grid.Column="2"
+                                   Text="{Binding Uptime}"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13" />
+                    </Grid>
+                </Border>
 
-            <!-- Update banner -->
-            <Border IsVisible="{Binding UpdateAvailable}"
-                    Background="#1a1530"
-                    BorderBrush="#3a2a5a"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="16">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding LatestVersion, StringFormat='Update available: v{0}'}"
-                               Foreground="#CBAFFF"
-                               FontSize="13"
-                               VerticalAlignment="Center" />
-                    <Button Grid.Column="1"
-                            Content="Restart to update"
-                            Click="OnApplyUpdate"
-                            Background="#8f00fc"
-                            Foreground="White"
-                            Padding="12,6" />
-                </Grid>
-            </Border>
+                <!-- Update banner -->
+                <Border IsVisible="{Binding UpdateAvailable}"
+                        Background="#1a1530"
+                        BorderBrush="#3a2a5a"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding LatestVersion, StringFormat='Update available: v{0}'}"
+                                   Foreground="#CBAFFF"
+                                   FontSize="13"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="Restart to update"
+                                Click="OnApplyUpdate"
+                                Background="#8f00fc"
+                                Foreground="White"
+                                Padding="12,6" />
+                    </Grid>
+                </Border>
 
-            <!-- Auto-start toggle -->
-            <Border Background="#16161e"
-                    BorderBrush="#2a2a3a"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="16">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0"
-                               Text="Start on boot"
-                               Foreground="#e0e0e0"
-                               FontSize="13"
-                               VerticalAlignment="Center" />
-                    <CheckBox x:Name="AutoStartCheckBox"
-                              Grid.Column="1"
-                              IsChecked="{Binding AutoStartEnabled}"
-                              Click="OnAutoStartToggle"
-                              VerticalAlignment="Center" />
-                </Grid>
-            </Border>
-        </StackPanel>
+                <!-- Auto-start toggle -->
+                <Border Background="#16161e"
+                        BorderBrush="#2a2a3a"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="Start on boot"
+                                   Foreground="#e0e0e0"
+                                   FontSize="13"
+                                   VerticalAlignment="Center" />
+                        <CheckBox x:Name="AutoStartCheckBox"
+                                  Grid.Column="1"
+                                  IsChecked="{Binding AutoStartEnabled}"
+                                  Click="OnAutoStartToggle"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
 
     </DockPanel>
 </UserControl>

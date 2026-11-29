@@ -23,11 +23,16 @@ namespace NoMercy.Launcher.ViewModels;
 
 public class ServerControlViewModel : INotifyPropertyChanged
 {
+    private const string QuitLauncherHint =
+        " To close only the launcher, choose Quit in its tray menu.";
+
     private const string UpdatedServerStillStartingStatus =
-        "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers.";
+        "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers. "
+        + "Do not end the server process: the launcher would then restore the previous version, which may not be able to read the changed database."
+        + QuitLauncherHint;
 
     private const string ServerStillStartingStatus =
-        "The server is still starting. This can take a long time.";
+        "The server is still starting. This can take a long time." + QuitLauncherHint;
 
     private static readonly TimeSpan ReadyProbeTimeout = TimeSpan.FromSeconds(2);
 

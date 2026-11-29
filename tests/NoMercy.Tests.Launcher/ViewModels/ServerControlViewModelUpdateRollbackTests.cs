@@ -85,7 +85,9 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         viewModel
             .ActionStatus.Should()
             .Be(
-                "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers."
+                "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers. "
+                    + "Do not end the server process: the launcher would then restore the previous version, which may not be able to read the changed database. "
+                    + "To close only the launcher, choose Quit in its tray menu."
             );
         update.IsCompleted.Should().BeFalse();
         File.Exists(BackupPath).Should().BeTrue();

@@ -19,6 +19,8 @@
                    Foreground="#999999"
                    FontSize="12"
                    Margin="0,8,0,0"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
                    HorizontalAlignment="Center" />
 
         <!-- Save button -->
