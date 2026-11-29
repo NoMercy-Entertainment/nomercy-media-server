@@ -23,7 +23,7 @@
                         KeyboardNavigation.TabIndex="1"
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
-                        <Button x:Name="QuitButton" Classes="pill" Content="Quit" Click="OnQuitClick" />
+                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
                         <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
                                                  DataContext="{Binding ServerControlViewModel}"
                                                  IsVisible="{Binding #ServerRailItem.IsSelected}" />

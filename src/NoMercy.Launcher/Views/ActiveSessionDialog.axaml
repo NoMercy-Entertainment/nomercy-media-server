@@ -3,7 +3,7 @@
         xmlns:icons="using:NoMercy.Launcher.Icons"
         x:Class="NoMercy.Launcher.Views.ActiveSessionDialog"
         Classes="launcher"
-        Title="Update — Active Sessions"
+        Title="Update: active sessions"
         Width="460"
         SizeToContent="Height"
         WindowDecorations="None"
@@ -22,9 +22,9 @@
                                 Spacing="{DynamicResource Nm-Space-1}">
                         <!-- Wait has the focus and is Escape. Interrupt is never the default. -->
                         <Button x:Name="WaitButton" Classes="pill" IsCancel="True"
-                                Content="Wait — I'll update later" Click="OnWaitClick" />
+                                Content="Update later" Click="OnWaitClick" />
                         <Button x:Name="InterruptButton" Classes="pill primary"
-                                Content="Interrupt &amp; update now" Click="OnInterruptClick" />
+                                Content="Update now" Click="OnInterruptClick" />
                     </StackPanel>
                 </Border>
 
@@ -32,9 +32,7 @@
                     <Border x:Name="TitleRow" Background="Transparent" Margin="0,0,36,0">
                         <TextBlock Classes="page-title" Text="Server is busy" />
                     </Border>
-                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />
-                    <TextBlock Classes="fact-label" Text="What would you like to do?" />
-                </StackPanel>
+                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />                </StackPanel>
             </DockPanel>
         </Border>
 

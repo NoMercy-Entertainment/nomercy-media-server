@@ -335,8 +335,8 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     /// <summary>
     /// Called by the View to show the "active sessions" dialog.
-    /// Return true → user chose "Interrupt and update now".
-    /// Return false → user chose "Wait — I'll update later".
+    /// Return true → user chose "Update now".
+    /// Return false → user chose "Update later".
     /// </summary>
     public Func<ActivityInfo, Task<bool>>? ShowActiveSessionDialog { get; set; }
 
@@ -414,7 +414,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 if (!proceed)
                 {
                     LauncherLog.Info("User chose to wait — aborting update due to active sessions");
-                    ActionStatus = "Update deferred — active sessions in progress";
+                    ActionStatus = "Update deferred. Active sessions are in progress.";
                     return;
                 }
 

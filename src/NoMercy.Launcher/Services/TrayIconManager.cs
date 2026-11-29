@@ -273,7 +273,7 @@ public class TrayIconManager
 
         string tooltipText = string.IsNullOrEmpty(phaseDetail)
             ? $"NoMercy MediaServer - {stateLabel}"
-            : $"NoMercy MediaServer - {stateLabel} — {phaseDetail}";
+            : $"NoMercy MediaServer - {stateLabel} - {phaseDetail}";
 
         _trayIcon.ToolTipText = tooltipText;
 
@@ -281,7 +281,7 @@ public class TrayIconManager
         {
             _statusItem.Header = string.IsNullOrEmpty(phaseDetail)
                 ? $"Server: {stateLabel}"
-                : $"Server: {stateLabel} — {phaseDetail}";
+                : $"Server: {stateLabel}, {phaseDetail}";
         }
 
         if (_versionItem is not null)

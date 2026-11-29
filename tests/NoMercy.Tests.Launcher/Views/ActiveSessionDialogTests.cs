@@ -19,17 +19,23 @@ namespace NoMercy.Tests.Launcher.Views;
 
 public sealed class ActiveSessionDialogTests
 {
-    [Fact]
-    public void Describe_ActiveEncodes_SaysOnceThatTheyResume()
+    [Theory]
+    [InlineData(1, 0, "1 active stream. Updating now stops playback.")]
+    [InlineData(2, 0, "2 active streams. Updating now stops playback.")]
+    [InlineData(0, 1, "1 active encode.")]
+    [InlineData(0, 3, "3 active encodes.")]
+    [InlineData(1, 1, "1 active stream. Updating now stops playback.\n1 active encode.")]
+    public void Describe_SaysWhatIsActive(int streams, int encodes, string expected)
     {
-        string text = ActiveSessionDialog.Describe(new() { ActiveStreams = 2, ActiveEncodes = 1 });
-
-        text.Split("resume").Should().HaveCount(2);
+        ActiveSessionDialog
+            .Describe(new() { ActiveStreams = streams, ActiveEncodes = encodes })
+            .Should()
+            .Be(expected);
     }
 
     [Theory]
-    [InlineData("WaitButton", "Wait — I'll update later")]
-    [InlineData("InterruptButton", "Interrupt & update now")]
+    [InlineData("WaitButton", "Update later")]
+    [InlineData("InterruptButton", "Update now")]
     public void Buttons_HaveSentenceCaseCaptions(string name, string caption)
     {
         XDocument view = XDocument.Load(
