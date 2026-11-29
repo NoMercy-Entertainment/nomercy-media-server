@@ -72,6 +72,8 @@ jobs:
           pattern: '*-installer'
 
       - name: Combine artifacts
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           mkdir -p ./output
 
@@ -85,7 +87,7 @@ jobs:
 
           # Copy Linux packages to release
           find ./artifacts -path "*/deb-packages/*" -name "*.deb" -exec cp {} ./output/ \;
-          find ./artifacts -path "*/rpm-packages/*" -name "*.rpm" -exec cp {} ./output/ \;
+          bash ./.github/actions/build-rpm-packages/select-version-rpms.sh "$RELEASE_VERSION" ./artifacts/rpm-packages ./output
           find ./artifacts -path "*/arch-packages/*" -name "*.pkg.tar.zst" -exec cp {} ./output/ \;
 
           # Copy Windows installer to release

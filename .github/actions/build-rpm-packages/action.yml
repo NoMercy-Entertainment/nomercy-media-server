@@ -42,6 +42,8 @@ runs:
         INSTALL_DIR="/opt/nomercy"
 
         # Setup RPM build environment
+        # The runner keeps ~/rpmbuild between runs: start from an empty tree.
+        rm -rf ~/rpmbuild
         mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
         # Copy payload as a tarball for RPM source
@@ -77,8 +79,8 @@ runs:
         rpmbuild -bb ~/rpmbuild/SPECS/nomercy.spec
 
         # Copy to packages directory
-        mkdir -p packages/rpm/pool/x86_64
-        find ~/rpmbuild/RPMS -name "*.rpm" -exec cp {} packages/rpm/pool/x86_64/ \;
+        rm -rf packages/rpm
+        bash "${{ github.action_path }}/select-version-rpms.sh" "${VERSION}" ~/rpmbuild/RPMS packages/rpm/pool/x86_64
         echo "Successfully created nomercy RPM package"
 
         # Generate repo metadata
