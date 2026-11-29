@@ -278,6 +278,32 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+  <!-- A choice field is the same pill as a text field. -->
+  <Style Selector=":is(UserControl).form ComboBox">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12,0,0,0" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#HighlightBackground">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox:focus-visible /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+  </Style>
+
   <Style Selector="ToggleSwitch.launcher">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />

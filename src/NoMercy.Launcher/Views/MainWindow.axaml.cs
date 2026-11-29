@@ -105,6 +105,12 @@ public partial class MainWindow : Window
     private void OnQuitClick(object? sender, RoutedEventArgs e) =>
         QuitRequested?.Invoke(this, EventArgs.Empty);
 
+    private async void OnRefreshLogsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            await viewModel.LogViewerViewModel.RefreshLogsAsync();
+    }
+
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
         if (_viewModel is null)

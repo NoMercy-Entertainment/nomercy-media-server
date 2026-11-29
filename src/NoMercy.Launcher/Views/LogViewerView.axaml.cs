@@ -47,10 +47,14 @@ public partial class LogViewerView : UserControl
         });
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
+    /// <summary>Below this page width the message gets its own line under the other columns.</summary>
+    private const double NarrowBelowWidth = 640;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
-        if (ViewModel is not null)
-            await ViewModel.RefreshLogsAsync();
+        base.OnSizeChanged(e);
+
+        Classes.Set("narrow", e.NewSize.Width < NarrowBelowWidth);
     }
 
     private void OnClearFiltersClick(object? sender, RoutedEventArgs e)

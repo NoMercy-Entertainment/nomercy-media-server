@@ -32,6 +32,15 @@
                         <views:SaveFooterView x:Name="StartupSave" Grid.Column="1"
                                               Status="{Binding StartupArgumentsViewModel.SaveStatus}"
                                               IsVisible="{Binding #StartupRailItem.IsSelected}" />
+                        <Grid x:Name="LogsFooter" Grid.Column="1" ColumnDefinitions="*,Auto"
+                              ColumnSpacing="{DynamicResource Nm-Space-3}"
+                              IsVisible="{Binding #LogsRailItem.IsSelected}">
+                            <TextBlock x:Name="LogsStatusText" Classes="helper"
+                                       TextAlignment="Right" VerticalAlignment="Center"
+                                       Text="{Binding LogViewerViewModel.StatusText}" />
+                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
+                                    Content="Refresh" Click="OnRefreshLogsClick" />
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -66,7 +75,7 @@
                                         <TextBlock Text="Startup" />
                                     </StackPanel>
                                 </ListBoxItem>
-                                <ListBoxItem Tag="Logs" AutomationProperties.Name="Logs">
+                                <ListBoxItem x:Name="LogsRailItem" Tag="Logs" AutomationProperties.Name="Logs">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
                                         <icons:MoooomIcon Kind="fileLines" />
                                         <TextBlock Text="Logs" />
