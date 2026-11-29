@@ -135,7 +135,8 @@ public sealed class ServerBootstrapper
                 backupOptions,
                 TimeProvider.System,
                 new SetupLogger<PreMigrationBackup>()
-            )
+            ),
+            holdsInstanceLock: lockAttempt.Lock is not null
         );
 
         // Phase 1 (UserSettings, CreateAppFolders, ApiInfo) — fast, no network
