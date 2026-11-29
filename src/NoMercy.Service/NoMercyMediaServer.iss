@@ -41,14 +41,6 @@ Name: "app"; Description: "NoMercy App (desktop media interface)"; Types: full
 Name: "service"; Description: "NoMercy Launcher (system tray control)"; Types: full
 Name: "cli"; Description: "NoMercy CLI (command-line tool)"; Types: full
 
-[Dirs]
-; Writable directory for external dependencies (FFmpeg, cloudflared, yt-dlp, etc.)
-; The server downloads these at runtime and needs write access
-Name: "{app}\binaries"; Permissions: users-modify
-Name: "{app}\binaries\ffmpeg"; Permissions: users-modify
-Name: "{app}\binaries\tesseract"; Permissions: users-modify
-Name: "{app}\binaries\tesseract\tessdata"; Permissions: users-modify
-
 [Files]
 ; Shared runtime and dependencies (always installed with server).
 ; This must recurse: the payload's subdirectories carry runtimes\ (the libnfs
@@ -77,6 +69,8 @@ Name: "installservice"; Description: "Install as Windows Service (auto-start on 
 Name: "addtopath"; Description: "Add CLI to system PATH"; GroupDescription: "CLI:"; Components: cli
 
 [Run]
+; Older installers let every user change this folder; /L acts on a link, not its target.
+Filename: "{sys}\icacls.exe"; Parameters: """{app}\binaries"" /reset /T /C /L"; Flags: runhidden
 Filename: "sc.exe"; Parameters: "create NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"" start= auto DisplayName= ""NoMercy MediaServer"""; Flags: runhidden; Tasks: installservice
 ; An upgrade keeps the old service, so create fails; config moves it to --service.
 Filename: "sc.exe"; Parameters: "config NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"""; Flags: runhidden; Tasks: installservice
