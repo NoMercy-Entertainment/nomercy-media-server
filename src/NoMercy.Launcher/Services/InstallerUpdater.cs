@@ -12,13 +12,15 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
+using Newtonsoft.Json;
 using NoMercy.Launcher.Models;
+using NoMercy.NmSystem.Security;
 
 namespace NoMercy.Launcher.Services;
 
 /// <summary>
 /// Handles installer-based auto-update on Windows.
-/// Mirrors Docker Desktop's pattern: stable cache dir, SHA-256 verify, prune stale installers.
+/// Mirrors Docker Desktop's pattern: stable cache dir, signed-release verify, prune stale installers.
 /// </summary>
 public class InstallerUpdater(ServerConnection serverConnection)
 {
@@ -30,6 +32,10 @@ public class InstallerUpdater(ServerConnection serverConnection)
     internal Func<ProcessStartInfo, Process?> StartInstaller { get; init; } = Process.Start;
 
     internal Action ExitLauncher { get; init; } = () => Environment.Exit(0);
+
+    // Replaced by tests, which sign made-up releases with their own key.
+    internal Func<string, string, bool> VerifyManifestSignature { get; init; } =
+        ReleaseSignature.VerifyManifestSignature;
 
     // %LocalAppData%\NoMercy\UpdateCache\
     private static string CacheDir =>
@@ -101,11 +107,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
         return await serverConnection.GetAsync<ActivityInfo>("/manage/activity", ct);
     }
 
-    /// <summary>
-    /// Downloads the installer to the stable cache dir.
-    /// Skips download if the file already exists and its SHA-256 matches the sibling .sha256 asset.
-    /// Returns true when the installer is ready to launch.
-    /// </summary>
+    /// <summary>Puts the installer the signed release manifest names in the cache.</summary>
     public async Task<bool> DownloadInstallerAsync(
         string version,
         IProgress<double>? progress = null,
@@ -114,45 +116,36 @@ public class InstallerUpdater(ServerConnection serverConnection)
     {
         Directory.CreateDirectory(_cacheDir);
 
-        string fileName = $"NoMercyMediaServer-{version}-windows-x64-setup.exe";
+        string fileName = InstallerFileName(version);
         string destPath = Path.Combine(_cacheDir, fileName);
-        string sha256Path = destPath + ".sha256";
 
-        // Check for valid cached copy first
-        if (File.Exists(destPath) && File.Exists(sha256Path))
+        // The signed hash comes first: without it nothing is downloaded or installed.
+        string expected = await ReadSignedHashAsync(version, ct);
+
+        if (File.Exists(destPath))
         {
-            LauncherLog.Info($"Installer already cached at {destPath}, verifying SHA-256...");
-            bool cacheValid;
-            try
+            if (await HasHashAsync(destPath, expected, ct))
             {
-                cacheValid = await VerifyInstallerAsync(version, ct);
-            }
-            catch (InvalidDataException)
-            {
-                cacheValid = false;
-            }
-
-            if (cacheValid)
-            {
-                LauncherLog.Info("Cached installer SHA-256 matches — skipping download");
+                LauncherLog.Info("Cached installer matches the signed release, skipping download");
                 return true;
             }
 
-            LauncherLog.Info("SHA-256 mismatch on cached installer — re-downloading");
+            LauncherLog.Info("Cached installer does not match the signed release, downloading");
             File.Delete(destPath);
-            File.Delete(sha256Path);
         }
 
-        string tag = $"v{version}";
-        string baseUrl =
-            $"https://github.com/NoMercy-Entertainment/nomercy-media-server/releases/download/{tag}";
-        string installerUrl = $"{baseUrl}/{fileName}";
-        string sha256Url = $"{baseUrl}/{fileName}.sha256";
+        await DownloadFileAsync(ReleaseUrl(version, fileName), destPath, progress, ct);
+        await RequireHashAsync(version, destPath, expected, ct);
+        return true;
+    }
 
-        // The checksum comes first: without it nothing may be installed.
-        await DownloadChecksumAsync(version, sha256Url, sha256Path, ct);
-
-        // Download installer
+    private async Task DownloadFileAsync(
+        string installerUrl,
+        string destPath,
+        IProgress<double>? progress,
+        CancellationToken ct
+    )
+    {
         LauncherLog.Info($"Downloading installer from {installerUrl}");
 
         using HttpResponseMessage response = await _httpClient.GetAsync(
@@ -190,76 +183,118 @@ public class InstallerUpdater(ServerConnection serverConnection)
         }
 
         LauncherLog.Info($"Installer downloaded to {destPath} ({bytesRead} bytes)");
+    }
+
+    /// <summary>Checks the cached installer against the signed release manifest.</summary>
+    public async Task<bool> VerifyInstallerAsync(string version, CancellationToken ct = default)
+    {
+        string destPath = Path.Combine(_cacheDir, InstallerFileName(version));
+        string expected = await ReadSignedHashAsync(version, ct);
+
+        if (!File.Exists(destPath))
+            throw Refusal($"The {version} installer is not in the cache");
+
+        await RequireHashAsync(version, destPath, expected, ct);
         return true;
     }
 
-    private async Task DownloadChecksumAsync(
+    private static string InstallerFileName(string version) =>
+        $"NoMercyMediaServer-{version}-windows-x64-setup.exe";
+
+    private static string ReleaseUrl(string version, string fileName) =>
+        $"https://github.com/NoMercy-Entertainment/nomercy-media-server/releases/download/v{version}/{fileName}";
+
+    private async Task<string> ReadSignedHashAsync(string version, CancellationToken ct)
+    {
+        string manifestJson = await FetchReleaseTextAsync(version, "manifest.json", ct);
+        string signature = await FetchReleaseTextAsync(version, "manifest.json.sig", ct);
+
+        if (!VerifyManifestSignature(manifestJson, signature))
+            throw Refusal($"The signature for {version} is not valid");
+
+        ReleaseManifest? manifest;
+        try
+        {
+            manifest = JsonConvert.DeserializeObject<ReleaseManifest>(manifestJson);
+        }
+        catch (JsonException ex)
+        {
+            throw Refusal($"The release list for {version} cannot be read", ex);
+        }
+
+        if (!string.Equals(manifest?.Version, version, StringComparison.Ordinal))
+            throw Refusal($"The signed release list is not for {version}");
+
+        string fileName = InstallerFileName(version);
+        string? hash = manifest!.Assets?.FirstOrDefault(asset => asset?.Name == fileName)?.Sha256;
+
+        if (string.IsNullOrWhiteSpace(hash))
+            throw Refusal($"The signed release list has no checksum for the {version} installer");
+
+        return hash;
+    }
+
+    private async Task<string> FetchReleaseTextAsync(
         string version,
-        string url,
-        string path,
+        string fileName,
         CancellationToken ct
     )
     {
-        string refusal = $"No checksum for {version}, so the installer was not downloaded";
+        string problem = $"Could not get {fileName} for {version}";
         try
         {
             using HttpResponseMessage response = await _httpClient.GetAsync(
-                url,
-                HttpCompletionOption.ResponseHeadersRead,
+                ReleaseUrl(version, fileName),
                 ct
             );
 
             if (!response.IsSuccessStatusCode)
-                throw new InvalidDataException($"{refusal} (HTTP {(int)response.StatusCode}).");
+                throw Refusal($"{problem} (HTTP {(int)response.StatusCode})");
 
-            await File.WriteAllTextAsync(path, await response.Content.ReadAsStringAsync(ct), ct);
-            LauncherLog.Info("Downloaded SHA-256 sidecar");
+            return await response.Content.ReadAsStringAsync(ct);
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidDataException($"{refusal}: {ex.Message}", ex);
+            throw Refusal(problem, ex);
+        }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw Refusal(problem, ex);
         }
     }
 
-    /// <summary>
-    /// Verifies the cached installer against its .sha256 sidecar.
-    /// Throws <see cref="InvalidDataException"/> when the sidecar is missing or does not match.
-    /// </summary>
-    public async Task<bool> VerifyInstallerAsync(string version, CancellationToken ct = default)
+    private static async Task<bool> HasHashAsync(string path, string expected, CancellationToken ct)
     {
-        string fileName = $"NoMercyMediaServer-{version}-windows-x64-setup.exe";
-        string destPath = Path.Combine(_cacheDir, fileName);
-        string sha256Path = destPath + ".sha256";
-
-        if (!File.Exists(sha256Path))
-        {
-            LauncherLog.Error($"No SHA-256 sidecar for {version}");
-            throw new InvalidDataException(
-                $"No checksum for {version}, so the installer cannot be verified."
-            );
-        }
-
-        string expectedLine = (await File.ReadAllTextAsync(sha256Path, ct)).Trim();
-
-        // Accept both bare-hash and "HASH  filename" formats
-        string expected = expectedLine.Split(' ', 2)[0].ToUpperInvariant();
-
-        using SHA256 sha256 = SHA256.Create();
-        await using FileStream fs = File.OpenRead(destPath);
-        byte[] hash = await sha256.ComputeHashAsync(fs, ct);
-        string actual = Convert.ToHexString(hash).ToUpperInvariant();
-
-        if (!string.Equals(expected, actual, StringComparison.Ordinal))
-        {
-            LauncherLog.Error($"SHA-256 mismatch for {version}: expected {expected}, got {actual}");
-            throw new InvalidDataException(
-                $"Installer SHA-256 mismatch — file may be corrupted. Expected {expected[..8]}..., got {actual[..8]}..."
-            );
-        }
-
-        LauncherLog.Info($"SHA-256 verified for {version}");
-        return true;
+        await using FileStream stream = File.OpenRead(path);
+        string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
+        return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static async Task RequireHashAsync(
+        string version,
+        string path,
+        string expected,
+        CancellationToken ct
+    )
+    {
+        if (await HasHashAsync(path, expected, ct))
+            return;
+
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LauncherLog.Error("Could not delete the refused installer", ex);
+        }
+
+        throw Refusal($"The {version} installer does not match the signed release");
+    }
+
+    // The words after "Update aborted:" on the Launcher screen.
+    private static InvalidDataException Refusal(string reason, Exception? cause = null) =>
+        new($"{reason}, so nothing was installed.", cause);
 
     /// <summary>
     /// Graceful orderly shutdown: stop App via IPC, stop Server via IPC.
@@ -310,8 +345,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
     /// </summary>
     public Task LaunchInstallerAsync(string version, bool launcherAutoStart)
     {
-        string fileName = $"NoMercyMediaServer-{version}-windows-x64-setup.exe";
-        string installerPath = Path.Combine(_cacheDir, fileName);
+        string installerPath = Path.Combine(_cacheDir, InstallerFileName(version));
 
         if (!File.Exists(installerPath))
             throw new FileNotFoundException("Installer not found in cache", installerPath);
@@ -348,17 +382,10 @@ public class InstallerUpdater(ServerConnection serverConnection)
         if (!Directory.Exists(_cacheDir))
             return Task.CompletedTask;
 
-        HashSet<string> keep =
-        [
-            $"NoMercyMediaServer-{currentVersion}-windows-x64-setup.exe",
-            $"NoMercyMediaServer-{currentVersion}-windows-x64-setup.exe.sha256",
-        ];
+        HashSet<string> keep = [InstallerFileName(currentVersion)];
 
         if (pendingVersion is not null)
-        {
-            keep.Add($"NoMercyMediaServer-{pendingVersion}-windows-x64-setup.exe");
-            keep.Add($"NoMercyMediaServer-{pendingVersion}-windows-x64-setup.exe.sha256");
-        }
+            keep.Add(InstallerFileName(pendingVersion));
 
         foreach (string file in Directory.EnumerateFiles(_cacheDir, "NoMercyMediaServer-*-setup*"))
         {

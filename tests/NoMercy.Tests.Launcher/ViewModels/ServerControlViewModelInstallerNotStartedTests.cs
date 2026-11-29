@@ -11,8 +11,6 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Net;
-using System.Security.Cryptography;
 using NoMercy.Launcher.Services;
 using NoMercy.Launcher.ViewModels;
 using NoMercy.Tests.Launcher.Services;
@@ -71,25 +69,44 @@ public sealed class ServerControlViewModelInstallerNotStartedTests
         starts.Should().Be(0);
     }
 
+    [Fact]
+    public async Task ApplyInstallerUpdateAsync_BadSignature_ThrowsTheRefusalAndStartsNothing()
+    {
+        MadeUpRelease release = new($"test-{Guid.NewGuid():N}") { Signature = "not a signature" };
+
+        (_, int starts, int exits, Exception? thrown) = await RunAsync(
+            _ => throw new InvalidOperationException("the installer must not start"),
+            serverStarts: true,
+            release
+        );
+
+        starts.Should().Be(0);
+        exits.Should().Be(0);
+        // The caller shows this as "Update aborted: <message>".
+        thrown
+            .Should()
+            .BeOfType<InvalidDataException>()
+            .Which.Message.Should()
+            .Be($"The signature for {release.Version} is not valid, so nothing was installed.");
+    }
+
     private static async Task<(string Status, int Starts, int Exits, Exception? Thrown)> RunAsync(
         Func<ProcessStartInfo, Process?> startInstaller,
-        bool serverStarts
+        bool serverStarts,
+        MadeUpRelease? release = null
     )
     {
-        string version = $"test-{Guid.NewGuid():N}";
+        release ??= new($"test-{Guid.NewGuid():N}");
         string cacheDir = Path.Combine(
             AppContext.BaseDirectory,
             $"installer-cache-{Guid.NewGuid():N}"
         );
-        byte[] installer = [.. "made-up installer bytes"u8];
-        string hash = Convert.ToHexString(SHA256.HashData(installer));
 
         try
         {
             await using ScriptedManagementServer server = new(_ => (200, "{}"));
             using ServerConnection connection = new(server.PipeName);
             await connection.ConnectAsync();
-            using HttpClient httpClient = new(new InstallerDownloads(installer, hash));
             int starts = 0;
             int exits = 0;
             ServerProcessLauncher launcher = new(
@@ -104,15 +121,16 @@ public sealed class ServerControlViewModelInstallerNotStartedTests
             ServerControlViewModel viewModel = new(connection, launcher)
             {
                 UpdateStartTimeout = TimeSpan.FromSeconds(5),
-                InstallerUpdater = new(connection, httpClient, cacheDir)
-                {
-                    StartInstaller = startInstaller,
-                    ExitLauncher = () => exits++,
-                },
+                InstallerUpdater = release.CreateUpdater(
+                    connection,
+                    cacheDir,
+                    startInstaller,
+                    () => exits++
+                ),
             };
 
             Exception? thrown = await Record.ExceptionAsync(() =>
-                viewModel.ApplyInstallerUpdateAsync(version)
+                viewModel.ApplyInstallerUpdateAsync(release.Version)
             );
 
             return (viewModel.ActionStatus, starts, exits, thrown);
@@ -122,21 +140,5 @@ public sealed class ServerControlViewModelInstallerNotStartedTests
             if (Directory.Exists(cacheDir))
                 Directory.Delete(cacheDir, true);
         }
-    }
-
-    private sealed class InstallerDownloads(byte[] installer, string hash) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken
-        ) =>
-            Task.FromResult(
-                new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = request.RequestUri!.AbsoluteUri.EndsWith(".sha256")
-                        ? new StringContent(hash)
-                        : new ByteArrayContent(installer),
-                }
-            );
     }
 }
