@@ -6,15 +6,14 @@
              x:Class="NoMercy.Launcher.Views.BootDialogView"
              x:DataType="vm:ServerControlViewModel">
 
-    <!-- Over the whole window, so the page under it never moves. Opens at boot, closes once the API is up. -->
+    <!-- Over the surface only, so the scrim follows its rounded edge. Opens at boot, closes once the API is up. -->
     <Grid x:Name="BootDialog" IsVisible="{Binding SignIn.ShowDialog}">
-        <Border Background="#99000000" />
-        <!-- Fixed width, height and top: nothing moves between sign-in, running, failed and expired.
+        <Border x:Name="BootDialogScrim" Background="{DynamicResource Launcher-Scrim-Brush}" />
+        <!-- Fixed size, centered: nothing moves between sign-in, running, failed and expired.
              It fits the window minimum (720 x 480) with all 12 stages and the whole sign-in column. -->
-        <!-- The 72 side margins keep the card clear of the window's close button at the minimum width. -->
-        <!-- The 72 side margins keep the card clear of the window's close button at the minimum width. -->
+        <!-- The 90 side margins keep the card clear of the maximize and close buttons at the minimum width. -->
         <Border x:Name="BootDialogCard" MaxWidth="640" Height="412" Padding="{DynamicResource Nm-Space-4-Thickness}"
-                HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="72,24,72,0"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="90,0"
                 Background="{DynamicResource Launcher-Surface-Brush}"
                 BorderBrush="{DynamicResource Launcher-Ring-Brush}" BorderThickness="1"
                 CornerRadius="{DynamicResource Nm-Radius-3Xl-Corner}"

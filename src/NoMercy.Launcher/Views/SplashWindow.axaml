@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:NoMercy.Launcher"
+        x:Class="NoMercy.Launcher.Views.SplashWindow"
+        Classes="launcher"
+        Title="NoMercy MediaServer"
+        Width="440" Height="280"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterScreen">
+
+    <!-- The launcher's own card, so the splash and the window that follows look like one app. -->
+    <Border x:Name="Surface" Classes="surface">
+        <Grid>
+            <Border Classes="surface-noise" />
+            <StackPanel Width="240" VerticalAlignment="Center" Spacing="{DynamicResource Nm-Space-5}">
+                <local:NoMercyMark Width="56" Height="56" HorizontalAlignment="Center" />
+                <TextBlock x:Name="SplashTitle" Classes="fact-value" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Text="Starting NoMercy MediaServer"
+                           AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar x:Name="SplashProgress" Classes="splash-progress" IsIndeterminate="True"
+                             AutomationProperties.Name="Starting NoMercy MediaServer" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -598,9 +598,14 @@ public sealed class LauncherLookRenderTests
         ];
 
     [Theory]
-    [InlineData(720, 480)]
-    [InlineData(1024, 720)]
-    public void BootDialog_TwoColumns_FitTheWindow_WithAll12StagesAndTheFullSignInColumn(int width, int height)
+    [InlineData(720, 480, false)]
+    [InlineData(1024, 720, false)]
+    [InlineData(1920, 1080, true)]
+    public void BootDialog_TwoColumns_FitTheWindow_WithAll12StagesAndTheFullSignInColumn(
+        int width,
+        int height,
+        bool maximized
+    )
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
             new NoMercy.Launcher.Services.ServerConnection(
@@ -637,22 +642,32 @@ public sealed class LauncherLookRenderTests
         {
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = width, Height = height };
             window.Show();
+            if (maximized)
+                window.ToggleMaximized();
             List<string> found = [];
             foreach ((string name, NoMercy.Launcher.Models.BootStatus status) in cases)
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                Capture(window, $"boot-{name}-{width}x{height}");
+                Capture(window, $"boot-{name}-{width}x{height}{(maximized ? "-maximized" : "")}");
                 List<Visual> dialog = [.. InDialog(window)];
                 Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
-                Rect windowBox = new(0, 0, width, height);
+                Rect windowBox = new(0, 0, window.Bounds.Width, window.Bounds.Height);
                 Rect card = Box(dialog.OfType<Border>().First(c => c.Name == "BootDialogCard"));
                 if (!windowBox.Contains(card))
                     found.Add($"{name}: card {card} outside window {windowBox}");
 
-                Button closeButton = window.FindControl<Button>("CloseButton")!;
-                if (Box(closeButton).Intersects(card))
-                    found.Add($"{name}: close button {Box(closeButton)} overlaps the card {card}");
+                Rect surface = Box(window.FindControl<Border>("Surface")!).Deflate(1);
+                if (Math.Abs((card.Y - surface.Y) - (surface.Bottom - card.Bottom)) > 1)
+                    found.Add($"{name}: card not centered vertically: {card.Y - surface.Y} above, {surface.Bottom - card.Bottom} below");
+                if (Math.Abs((card.X - surface.X) - (surface.Right - card.Right)) > 1)
+                    found.Add($"{name}: card not centered horizontally: {card.X - surface.X} left, {surface.Right - card.Right} right");
+
+                foreach (string button in new[] { "CloseButton", "MaximizeButton" })
+                    if (window.FindControl<Button>(button) is not { } control)
+                        found.Add($"{name}: no {button}");
+                    else if (Box(control).Intersects(card))
+                        found.Add($"{name}: {button} {Box(control)} overlaps the card {card}");
 
                 foreach (Control c in dialog.OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBlock or Button or Image))
                     if (!card.Contains(Box(c)))
@@ -697,6 +712,133 @@ public sealed class LauncherLookRenderTests
         });
 
         problems.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(720, 480)]
+    [InlineData(1024, 720)]
+    public void BootDialog_ScrimStaysInsideTheRoundedSurface(int width, int height)
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+
+        List<string> problems = OnUiThread(() =>
+        {
+            // The headless frame is opaque black, so a white backdrop stands in for the desktop behind the margin.
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
+            {
+                Width = width,
+                Height = height,
+                Background = Brushes.White,
+            };
+            window.Show();
+            Bitmap without =Capture(window, $"scrim-off-{width}x{height}");
+            viewModel.ServerControlViewModel.SignIn.ApplyStatus(
+                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(6) }
+            );
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Bitmap with = Capture(window, $"scrim-on-{width}x{height}");
+
+            // The margin, and the corner points outside the 24 arc, hold the shadow and nothing else.
+            (int X, int Y)[] outside =
+            [
+                (4, 4),
+                (width / 2, 4),
+                (4, height / 2),
+                (width - 5, height / 2),
+                (width / 2, height - 5),
+                (19, 19),
+                (width - 20, 19),
+                (19, height - 20),
+                (width - 20, height - 20),
+            ];
+            List<string> found = [];
+            foreach ((int x, int y) in outside)
+            {
+                Color a = Pixel(without, x, y);
+                Color b = Pixel(with, x, y);
+                if (Math.Abs(a.A - b.A) > 2 || Math.Abs(a.R - b.R) > 2 || Math.Abs(a.G - b.G) > 2 || Math.Abs(a.B - b.B) > 2)
+                    found.Add($"({x},{y}) is {a} without the dialog and {b} with it");
+            }
+
+            return found;
+        });
+
+        problems.Should().BeEmpty("the dark scrim must not paint outside the rounded window");
+    }
+
+    [Fact]
+    public void ToggleMaximized_SwitchesBetweenNormalAndMaximized_AndDropsTheRoundedFrame()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+
+        (WindowState First, bool FirstOpaque, Thickness FirstMargin, string FirstTip, WindowState Second, bool SecondOpaque, string SecondTip) shown =
+            OnUiThread(() =>
+            {
+                NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
+                window.Show();
+                Border surface = window.FindControl<Border>("Surface")!;
+                Button maximize = window.FindControl<Button>("MaximizeButton")!;
+                window.ToggleMaximized();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                WindowState first = window.WindowState;
+                bool firstOpaque = window.Classes.Contains("opaque");
+                Thickness firstMargin = surface.Margin;
+                string firstTip = Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? "";
+                window.ToggleMaximized();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                return (
+                    first,
+                    firstOpaque,
+                    firstMargin,
+                    firstTip,
+                    window.WindowState,
+                    window.Classes.Contains("opaque"),
+                    Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? ""
+                );
+            });
+
+        shown.First.Should().Be(WindowState.Maximized);
+        shown.FirstOpaque.Should().BeTrue("maximized drops the rounded corners");
+        shown.FirstMargin.Should().Be(new Thickness(0), "maximized drops the outer margin");
+        shown.FirstTip.Should().Be("Restore");
+        shown.Second.Should().Be(WindowState.Normal);
+        shown.SecondOpaque.Should().BeFalse();
+        shown.SecondTip.Should().Be("Maximize");
+    }
+
+    [Fact]
+    public void SplashWindow_ShowsTheLogoTheTitleAndAQuietProgressBar()
+    {
+        (string? Title, bool Progress, bool Indeterminate, Rect Surface, Rect Content) shown = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.SplashWindow window = new();
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Capture(window, "splash");
+            Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
+            ProgressBar bar = window.FindControl<ProgressBar>("SplashProgress")!;
+            TextBlock title = window.FindControl<TextBlock>("SplashTitle")!;
+            Control mark = window.GetVisualDescendants().OfType<NoMercy.Launcher.NoMercyMark>().First();
+            Rect content = Box(title).Union(Box(bar)).Union(Box(mark));
+            return (title.Text, bar.IsVisible, bar.IsIndeterminate, Box(window.FindControl<Border>("Surface")!).Deflate(1), content);
+        });
+
+        shown.Title.Should().Be("Starting NoMercy MediaServer");
+        shown.Progress.Should().BeTrue();
+        shown.Indeterminate.Should().BeTrue();
+        shown.Surface.Contains(shown.Content).Should().BeTrue("nothing is cut off");
+        Math.Abs((shown.Content.Y - shown.Surface.Y) - (shown.Surface.Bottom - shown.Content.Bottom))
+            .Should().BeLessThanOrEqualTo(1, "the splash content is centered");
     }
 
     [Fact]

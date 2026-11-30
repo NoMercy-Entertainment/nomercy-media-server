@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
             WindowDecorations = WindowDecorations.BorderOnly;
 
         BrandRow.PointerPressed += OnBrandRowPressed;
+        PageTitle.PointerPressed += OnBrandRowPressed;
 
         foreach (Control grip in Grips.Children)
             grip.PointerPressed += OnGripPressed;
@@ -89,17 +91,34 @@ public partial class MainWindow : Window
     // black rim, so the surface then fills the window. The same when maximized.
     internal void ApplySurfaceMode(WindowTransparencyLevel level)
     {
-        Classes.Set(
-            "opaque",
-            level != WindowTransparencyLevel.Transparent
-                || WindowState == WindowState.Maximized
-                || OperatingSystem.IsMacOS()
-        );
+        Classes.Set("opaque", NeedsOpaqueSurface(level, WindowState));
+
+        bool maximized = WindowState == WindowState.Maximized;
+        string label = maximized ? "Restore" : "Maximize";
+        MaximizeIcon.Kind = maximized ? "arrowCollapse" : "arrowExpand";
+        ToolTip.SetTip(MaximizeButton, label);
+        AutomationProperties.SetName(MaximizeButton, label);
     }
+
+    internal static bool NeedsOpaqueSurface(WindowTransparencyLevel level, WindowState state) =>
+        level != WindowTransparencyLevel.Transparent
+        || state == WindowState.Maximized
+        || OperatingSystem.IsMacOS();
+
+    internal void ToggleMaximized() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximized();
 
     private void OnBrandRowPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        PointerPointProperties properties = e.GetCurrentPoint(this).Properties;
+        if (!properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount == 2)
+            ToggleMaximized();
+        else
             BeginMoveDrag(e);
     }
 

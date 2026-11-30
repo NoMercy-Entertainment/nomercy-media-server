@@ -1,4 +1,4 @@
 {
   "_about": "The Moooom icons the launcher uses, by their Moooom name. Run tools/nm-icons/emit-avalonia-icons.mjs after a change.",
-  "icons": ["server", "settings", "terminalBox", "fileLines", "cross", "play", "stop", "monitor", "dashboard", "check"]
+  "icons": ["server", "settings", "terminalBox", "fileLines", "cross", "play", "stop", "monitor", "dashboard", "check", "arrowExpand", "arrowCollapse"]
 }

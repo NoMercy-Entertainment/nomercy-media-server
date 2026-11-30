@@ -28,4 +28,8 @@ public class TraySettings
     /// </summary>
     [JsonProperty("auto_start")]
     public bool AutoStart { get; set; }
+
+    /// <summary>Set once the server reports setup Complete. Without it a start shows the splash.</summary>
+    [JsonProperty("setup_complete")]
+    public bool SetupComplete { get; set; }
 }
