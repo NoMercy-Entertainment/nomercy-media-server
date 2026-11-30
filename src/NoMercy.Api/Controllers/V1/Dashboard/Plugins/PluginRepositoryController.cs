@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
@@ -53,7 +54,8 @@ public class PluginRepositoryController(
     IHttpClientFactory httpClientFactory,
     PluginDependencyResolver dependencies,
     IPluginRepositoryOrigin origin,
-    IPluginRepositoryInstaller installer
+    IPluginRepositoryInstaller installer,
+    IAuthTokenStore? authTokenStore = null
 ) : BaseController
 {
     private const string NotAPluginFile = "The download was not a plugin file";
@@ -226,7 +228,12 @@ public class PluginRepositoryController(
 
         // AUD-1249: a repository package is a .zip, so it meets the signature,
         // the verifier and the owner's approval. Local install-from-path stays.
-        if (!IsZipPackage(target.DownloadUrl))
+        // A marketplace entry whose link is the signed-in download route is the
+        // exception: that route answers JSON, and the zip is behind its "url".
+        bool viaDownloadRoute =
+            fromOfficialMarketplace && IsMarketplaceDownloadRoute(target.DownloadUrl);
+
+        if (!viaDownloadRoute && !IsZipPackage(target.DownloadUrl))
             return UnprocessableEntityResponse(
                 "The catalog links this plugin to a file that is not a .zip package, so it cannot be installed from a repository."
             );
@@ -253,8 +260,27 @@ public class PluginRepositoryController(
         {
             storageDriver.CreateDirectory(stagingDirectory);
 
-            Uri requested = new(target.DownloadUrl);
             HttpClient client = httpClientFactory.CreateClient();
+
+            Uri requested;
+            if (viaDownloadRoute)
+            {
+                (Uri? artifact, IActionResult? refusal) = await ResolveArtifactAsync(
+                    client,
+                    new(target.DownloadUrl),
+                    entry.Id,
+                    target.Version,
+                    ct
+                );
+                if (artifact is null)
+                    return refusal!;
+                requested = artifact;
+            }
+            else
+            {
+                requested = new(target.DownloadUrl);
+            }
+
             using HttpResponseMessage response = await client.GetAsync(
                 requested,
                 HttpCompletionOption.ResponseHeadersRead,
@@ -378,6 +404,62 @@ public class PluginRepositoryController(
     private static bool IsZipPackage(string downloadUrl) =>
         Uri.TryCreate(downloadUrl, UriKind.Absolute, out Uri? uri)
         && uri.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsMarketplaceDownloadRoute(string downloadUrl) =>
+        Uri.TryCreate(downloadUrl, UriKind.Absolute, out Uri? uri)
+        && uri.AbsolutePath.EndsWith("/server/plugins/download", StringComparison.OrdinalIgnoreCase);
+
+    // The owner token goes to the route only, never to the artifact host.
+    private async Task<(Uri? Artifact, IActionResult? Refusal)> ResolveArtifactAsync(
+        HttpClient client,
+        Uri route,
+        Ulid pluginId,
+        string version,
+        CancellationToken ct
+    )
+    {
+        string? token = authTokenStore?.AccessToken;
+        if (string.IsNullOrEmpty(token))
+            return (null, ServiceUnavailableResponse("Re-authentication in progress"));
+
+        UriBuilder builder = new(route)
+        {
+            Query =
+                $"id={Info.DeviceId}&plugin={pluginId}&version={Uri.EscapeDataString(version)}",
+        };
+
+        using HttpRequestMessage request = new(HttpMethod.Get, builder.Uri);
+        request.Headers.Authorization = new("Bearer", token);
+
+        using HttpResponseMessage response = await client.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode)
+            return (
+                null,
+                UnprocessableEntityResponse(
+                    $"The marketplace did not release this plugin for download ({(int)response.StatusCode})."
+                )
+            );
+
+        string? link = null;
+        try
+        {
+            using System.Text.Json.JsonDocument json = await System.Text.Json.JsonDocument.ParseAsync(
+                await response.Content.ReadAsStreamAsync(ct),
+                cancellationToken: ct
+            );
+            if (json.RootElement.TryGetProperty("url", out System.Text.Json.JsonElement url))
+                link = url.GetString();
+        }
+        catch (System.Text.Json.JsonException) { }
+
+        if (
+            !Uri.TryCreate(link, UriKind.Absolute, out Uri? artifact)
+            || (artifact.Scheme != Uri.UriSchemeHttp && artifact.Scheme != Uri.UriSchemeHttps)
+        )
+            return (null, UnprocessableEntityResponse(NotAPluginFile));
+
+        return (artifact, null);
+    }
 
     // Same host as the catalog link, not a web page, and a zip by its first bytes.
     private static bool IsPluginPackage(
