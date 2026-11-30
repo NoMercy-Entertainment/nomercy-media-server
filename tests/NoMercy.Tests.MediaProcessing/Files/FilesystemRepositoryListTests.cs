@@ -112,4 +112,21 @@ public class FilesystemRepositoryListTests
         parent.Should().NotBeNull();
         entries.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Home_OnWindows_StartsAtTheDriveList_NotTheServiceProfile()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        Mock<IStorageDriver> driver = new(MockBehavior.Loose);
+        driver.Setup(d => d.DirectoryExists(It.IsAny<string>())).Returns(true);
+
+        FilesystemRepository repository = new(driver.Object);
+
+        (string path, string? parent, List<DirectoryTree> _) = repository.Home(withEmpty: false);
+
+        path.Should().Be("roots");
+        parent.Should().BeNull();
+    }
 }
