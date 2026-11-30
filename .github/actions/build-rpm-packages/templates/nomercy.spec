@@ -101,6 +101,18 @@ if [ "$1" -eq 1 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && co
     loginctl enable-linger "$SUDO_USER" >/dev/null 2>&1 || true
 fi
 
+# Older builds of the in-app auto-start toggle wrote nomercy-mediaserver.service.
+# The one unit name is nomercymediaserver.service: stop and remove the other.
+if command -v loginctl >/dev/null 2>&1; then
+    for user in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+        systemctl --user --machine="${user}@" disable --now nomercy-mediaserver.service >/dev/null 2>&1 || true
+        home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6)"
+        if [ -n "$home" ]; then
+            rm -f "$home/.config/systemd/user/nomercy-mediaserver.service"
+        fi
+    done
+fi
+
 %preun
 if [ "$1" -eq 0 ] ; then
     systemctl --user stop nomercymediaserver.service >/dev/null 2>&1 || true
