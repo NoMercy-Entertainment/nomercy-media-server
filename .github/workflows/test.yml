@@ -15,9 +15,8 @@ env:
   DOTNET_USE_POLLING_FILE_WATCHER: 'true'
 
 jobs:
-  # Fast tests that run on every push/PR
-  # One job per test group, so the solution compiles three times, not once per shard:
-  # nine shards compiling at once on the one beast host made every shard slower (run 46379734488).
+  # Build once, then test. Three jobs each compiled the solution on the one beast
+  # host, and side by side every step ran about 6x slower than on a desktop (run 46405631335).
   test:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
     # No concurrency group on the self-hosted test jobs. The runner label is
@@ -39,39 +38,85 @@ jobs:
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
 
+      # The uncategorized and Integration encoder tests shell out to ffmpeg/ffprobe.
+      - name: Fetch nomercy-ffmpeg fork (real-encode tests)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dest="$HOME/.local/share/NoMercy_dev/binaries/ffmpeg"
+          mkdir -p "$dest"
+
+          # A degraded GitHub API yields an empty tag rather than an error, and
+          # `gh release download ""` then fails with a bare "release not found".
+          # Retry, and never carry an empty tag forward.
+          tag=""
+          for attempt in 1 2 3 4 5; do
+            if tag="$(gh release list --repo NoMercy-Entertainment/nomercy-ffmpeg --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')" && [ -n "$tag" ]; then
+              break
+            fi
+            tag=""
+            echo "Attempt $attempt: could not resolve the latest nomercy-ffmpeg tag; retrying in $((attempt * 10))s"
+            sleep $((attempt * 10))
+          done
+
+          if [ -z "$tag" ]; then
+            echo "::error::Could not resolve the latest nomercy-ffmpeg release tag after 5 attempts (GitHub API degraded?)."
+            exit 1
+          fi
+
+          # Start from an empty staging dir: two matches on the tar glob below fail.
+          rm -rf "$RUNNER_TEMP/nmff"
+          mkdir -p "$RUNNER_TEMP/nmff"
+
+          downloaded=""
+          for attempt in 1 2 3 4 5; do
+            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$RUNNER_TEMP/nmff" --clobber; then
+              downloaded=1
+              break
+            fi
+            echo "Attempt $attempt: downloading nomercy-ffmpeg $tag failed; retrying in $((attempt * 10))s"
+            sleep $((attempt * 10))
+          done
+
+          if [ -z "$downloaded" ]; then
+            echo "::error::Could not download nomercy-ffmpeg $tag after 5 attempts."
+            exit 1
+          fi
+
+          tar -xzf "$RUNNER_TEMP"/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
+          chmod +x "$dest/ffmpeg" "$dest/ffprobe"
+          echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
+          echo "Fetched nomercy-ffmpeg $tag -> $dest"
+
+      - name: Build the solution once
+        run: dotnet build NoMercy.Server.sln --configuration Debug --no-restore --verbosity minimal
+
       - name: Regenerate and check API contract snapshots
         env:
           NOMERCY_UPDATE_OPENAPI: '1'
           NOMERCY_UPDATE_SIGNALR_CONTRACTS: '1'
         run: |
-          dotnet test tests/NoMercy.Tests.Api/NoMercy.Tests.Api.csproj --no-restore --verbosity minimal --filter "FullyQualifiedName~OpenApiSnapshotTests|FullyQualifiedName~HubContractSnapshotTests"
+          dotnet test tests/NoMercy.Tests.Api/NoMercy.Tests.Api.csproj --no-build --verbosity minimal --filter "FullyQualifiedName~OpenApiSnapshotTests|FullyQualifiedName~HubContractSnapshotTests"
           git diff --exit-code -- openapi.json signalr-contracts.json
 
-      - name: Run fast tests (Unit + ErrorHandling + Characterization)
+      # One run over the one build: every group, each test assembly in its own process.
+      # PRs skip Integration (it runs post-merge on dev); Performance and live TMDB run
+      # below, so a slow TMDB day never holds a release hostage.
+      - name: Run all tests
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
+          FILTER: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'Category!=Performance&FullyQualifiedName!~NoMercy.Tests.Providers.TMDB' || 'Category!=Performance&Category!=Integration' }}
         run: >
           mkdir -p testresults && chmod 700 testresults &&
           dotnet test NoMercy.Server.sln
           --configuration Debug
-          --no-restore
+          --no-build
           --verbosity minimal
           --logger trx
           --results-directory ./testresults
-          --blame-hang-timeout 5m
+          --blame-hang-timeout 10m
           --blame-hang-dump-type mini
-          --filter "(Category=Unit|Category=ErrorHandling|Category=Characterization)&Category!=Integration"
-
-      # Without a results folder in the workspace the blame hang dump goes to
-      # a temp folder the runner lacks, and is lost (#669).
-      - name: Upload test results and hang dumps
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-${{ github.job }}
-          path: ./testresults
-          retention-days: 7
-          if-no-files-found: ignore
+          --filter "$FILTER"
 
       # The plugin template is not in the solution: it references the SDK as
       # NuGet packages, the way a plugin author does, and the root
@@ -125,209 +170,8 @@ jobs:
           dotnet build "$scaffold/tests/Plugin.Tests" --configuration Release
           dotnet test "$scaffold/tests/Plugin.Tests" --no-build --configuration Release --verbosity minimal
 
-  # Full-suite coverage job — runs on EVERY invocation of this reusable workflow
-  # (every push/PR to dev, plus master and manual dispatch). It is the only job
-  # that runs uncategorized tests: whole projects like Authorization and Storage,
-  # and the plugin suite, carry no Category trait and are excluded from the fast
-  # `test` filter. It previously gated on refs/heads/master, so on the real
-  # release path (push/PR to dev) it never ran and uncategorized regressions
-  # sailed straight through. It must block the release path.
-  coverage:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
-    # No concurrency group: see the test job (#611).
-    # Self-hosted jobs may use the full five-day GitHub allowance.
-    timeout-minutes: 7200
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          fetch-tags: false
-
-      - name: Setup .NET Environment
-        uses: ./.github/actions/setup-dotnet
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
-
-      # The coverage job runs the full suite, including the uncategorized and
-      # Integration encoder tests that shell out to ffmpeg/ffprobe. Without the
-      # binary they fail with "No such file or directory" — same fetch the
-      # integration_tests job uses.
-      - name: Fetch nomercy-ffmpeg fork (real-encode tests)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          dest="$HOME/.local/share/NoMercy_dev/binaries/ffmpeg"
-          mkdir -p "$dest"
-
-          # A degraded GitHub API yields an empty tag rather than an error, and
-          # `gh release download ""` then fails with a bare "release not found"
-          # that reads like the release was deleted. Retry, and never carry an
-          # empty tag forward.
-          tag=""
-          for attempt in 1 2 3 4 5; do
-            if tag="$(gh release list --repo NoMercy-Entertainment/nomercy-ffmpeg --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')" && [ -n "$tag" ]; then
-              break
-            fi
-            tag=""
-            echo "Attempt $attempt: could not resolve the latest nomercy-ffmpeg tag; retrying in $((attempt * 10))s"
-            sleep $((attempt * 10))
-          done
-
-          if [ -z "$tag" ]; then
-            echo "::error::Could not resolve the latest nomercy-ffmpeg release tag after 5 attempts (GitHub API degraded?)."
-            exit 1
-          fi
-
-          # Start from an empty staging dir. Two matches on the glob below turns
-          # `tar -xzf a.tar.gz b.tar.gz` into "extract member b.tar.gz from
-          # archive a.tar.gz", which fails.
-          rm -rf "$RUNNER_TEMP/nmff"
-          mkdir -p "$RUNNER_TEMP/nmff"
-
-          downloaded=""
-          for attempt in 1 2 3 4 5; do
-            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$RUNNER_TEMP/nmff" --clobber; then
-              downloaded=1
-              break
-            fi
-            echo "Attempt $attempt: downloading nomercy-ffmpeg $tag failed; retrying in $((attempt * 10))s"
-            sleep $((attempt * 10))
-          done
-
-          if [ -z "$downloaded" ]; then
-            echo "::error::Could not download nomercy-ffmpeg $tag after 5 attempts."
-            exit 1
-          fi
-
-          tar -xzf "$RUNNER_TEMP"/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
-          chmod +x "$dest/ffmpeg" "$dest/ffprobe"
-          echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
-          echo "Fetched nomercy-ffmpeg $tag -> $dest"
-
-      # Only the uncategorized tests: everything with a Category trait already ran
-      # in `test` (Unit/ErrorHandling/Characterization) or `integration_tests`
-      # (Integration), and re-running all ~4600 of them plus the real encodes is
-      # what made this job take 70-90 minutes and gate every release behind itself.
-      # A missing trait satisfies every `!=` clause, so this selects exactly the
-      # gap the job exists to close. Performance is excluded too: those tests
-      # time live TMDB calls against a wall-clock budget and have their own job,
-      # and a slow TMDB day failed this gate twice in a row on 2026-09-15.
-      - name: Run uncategorized tests
-        env:
-          VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
-        run: >
-          mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
-          --configuration Release
-          --verbosity minimal
-          --results-directory ./testresults
-          --blame-hang-timeout 10m
-          --blame-hang-dump-type mini
-          --filter "Category!=Unit&Category!=ErrorHandling&Category!=Characterization&Category!=Integration&Category!=Performance"
-
-      - name: Upload test results and hang dumps
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-${{ github.job }}
-          path: ./testresults
-          retention-days: 7
-          if-no-files-found: ignore
-
-  # Integration tests - run on the dev release path (direct pushes to dev), master,
-  # releases, or manually. PRs (github.ref = refs/pull/N/merge) don't match the
-  # branch refs, so these expensive ffmpeg-backed tests run post-merge on dev, not
-  # on every PR — but they no longer skip the release path entirely.
-  integration_tests:
-    timeout-minutes: 7200
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
-    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          fetch-tags: false
-
-      - name: Setup .NET Environment
-        uses: ./.github/actions/setup-dotnet
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
-
-      - name: Fetch nomercy-ffmpeg fork (real-encode integration tests)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          dest="$HOME/.local/share/NoMercy_dev/binaries/ffmpeg"
-          mkdir -p "$dest"
-
-          # A degraded GitHub API yields an empty tag rather than an error, and
-          # `gh release download ""` then fails with a bare "release not found"
-          # that reads like the release was deleted. Retry, and never carry an
-          # empty tag forward.
-          tag=""
-          for attempt in 1 2 3 4 5; do
-            if tag="$(gh release list --repo NoMercy-Entertainment/nomercy-ffmpeg --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')" && [ -n "$tag" ]; then
-              break
-            fi
-            tag=""
-            echo "Attempt $attempt: could not resolve the latest nomercy-ffmpeg tag; retrying in $((attempt * 10))s"
-            sleep $((attempt * 10))
-          done
-
-          if [ -z "$tag" ]; then
-            echo "::error::Could not resolve the latest nomercy-ffmpeg release tag after 5 attempts (GitHub API degraded?)."
-            exit 1
-          fi
-
-          # Start from an empty staging dir. Two matches on the glob below turns
-          # `tar -xzf a.tar.gz b.tar.gz` into "extract member b.tar.gz from
-          # archive a.tar.gz", which fails.
-          rm -rf "$RUNNER_TEMP/nmff"
-          mkdir -p "$RUNNER_TEMP/nmff"
-
-          downloaded=""
-          for attempt in 1 2 3 4 5; do
-            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$RUNNER_TEMP/nmff" --clobber; then
-              downloaded=1
-              break
-            fi
-            echo "Attempt $attempt: downloading nomercy-ffmpeg $tag failed; retrying in $((attempt * 10))s"
-            sleep $((attempt * 10))
-          done
-
-          if [ -z "$downloaded" ]; then
-            echo "::error::Could not download nomercy-ffmpeg $tag after 5 attempts."
-            exit 1
-          fi
-
-          tar -xzf "$RUNNER_TEMP"/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
-          chmod +x "$dest/ffmpeg" "$dest/ffprobe"
-          echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
-          echo "Fetched nomercy-ffmpeg $tag -> $dest"
-
-      # TMDB's own availability is excluded from the gate. These call the live API, so a bad
-      # minute at TMDB used to fail this job, which fails `test`, which blocks
-      # version_management, create_release and promote_docker_images — no user on any platform
-      # gets an update because a third party returned null. They still run, immediately below,
-      # where a failure is visible without holding a release hostage.
-      - name: Run integration tests
-        env:
-          VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
-        run: >
-          mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
-          --configuration Debug
-          --no-restore
-          --verbosity minimal
-          --logger trx
-          --results-directory ./testresults
-          --blame-hang-timeout 10m
-          --blame-hang-dump-type mini
-          --filter "Category=Integration&FullyQualifiedName!~NoMercy.Tests.Providers.TMDB"
-
       - name: Run live TMDB API tests (reported, never blocking)
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
@@ -335,7 +179,7 @@ jobs:
           mkdir -p testresults && chmod 700 testresults &&
           dotnet test tests/NoMercy.Tests.Providers/NoMercy.Tests.Providers.csproj
           --configuration Debug
-          --no-restore
+          --no-build
           --verbosity minimal
           --logger trx
           --results-directory ./testresults
@@ -352,6 +196,7 @@ jobs:
       # died writing its own _diag log, surfacing as a failure with no failing
       # step and no test output. The two configurations are never needed at once.
       - name: Drop the Debug output before building Release
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         run: |
           echo "before:"
           df -h / | tail -1
@@ -360,6 +205,7 @@ jobs:
           df -h / | tail -1
 
       - name: Run performance tests
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
