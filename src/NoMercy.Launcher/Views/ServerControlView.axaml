@@ -8,6 +8,32 @@
         <ScrollViewer x:Name="Rows">
             <!-- The right margin keeps the scrollbar clear of the pill and the switch. -->
             <StackPanel Margin="0,0,12,0">
+                <!-- Sign-in: the panel keeps its height in every state so polling never moves the rows below. -->
+                <Grid x:Name="SignInPanel" DataContext="{Binding SignIn}" x:DataType="vm:SignInViewModel"
+                      IsVisible="{Binding IsVisible}" MinHeight="104" Margin="0,0,0,16"
+                      RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource Nm-Space-2}">
+                    <TextBlock Classes="fact-value" TextWrapping="Wrap" Text="{Binding Message}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel Grid.Row="1" Spacing="{DynamicResource Nm-Space-1}"
+                                IsVisible="{Binding ShowCode}">
+                        <TextBlock x:Name="SignInCode" Text="{Binding UserCode}"
+                                   FontFamily="Consolas,Menlo,monospace"
+                                   FontSize="{DynamicResource Nm-Font-Size-Xl}"
+                                   Foreground="{DynamicResource Nm-Text-Primary-Brush}"
+                                   AutomationProperties.Name="Sign-in code" />
+                        <TextBlock Classes="helper" Text="{Binding Link}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal"
+                                Spacing="{DynamicResource Nm-Space-3}">
+                        <Button x:Name="SignInStartButton" Classes="pill primary" MinHeight="32"
+                                Content="Sign in" IsVisible="{Binding ShowStartButton}"
+                                Click="OnStartSignIn" />
+                        <Button x:Name="SignInOpenButton" Classes="pill" MinHeight="32"
+                                Content="Open in browser" IsVisible="{Binding ShowCode}"
+                                Click="OnOpenSignInBrowser" />
+                    </StackPanel>
+                </Grid>
+
                 <Grid ColumnDefinitions="112,*"
                       RowDefinitions="24,24,24,24,24">
                     <TextBlock Classes="fact-label" Text="Status" />

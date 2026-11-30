@@ -200,7 +200,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _serverConnection = serverConnection;
         _processLauncher = processLauncher;
         _installerUpdater = new(serverConnection);
+        SignIn = SignInViewModel.Create();
     }
+
+    public SignInViewModel SignIn { get; }
 
     /// <summary>The Refresh button: asks the server for a new release first; an older server may lack the route.</summary>
     public async Task CheckForUpdatesAndRefreshAsync(CancellationToken cancellationToken = default)
@@ -737,6 +740,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
     public void StartPolling()
     {
         StopPolling();
+        SignIn.StartPolling();
 
         _pollCts = new();
         CancellationToken token = _pollCts.Token;
@@ -756,6 +760,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     public void StopPolling()
     {
+        SignIn.StopPolling();
         _pollCts?.Cancel();
         _pollCts?.Dispose();
         _pollCts = null;
