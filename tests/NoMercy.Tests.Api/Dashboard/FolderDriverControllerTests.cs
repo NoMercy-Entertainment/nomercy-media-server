@@ -13,6 +13,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
+using NoMercy.Api.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
@@ -41,7 +43,7 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
     // =========================================================================
 
     [Fact]
-    public async Task GetDriverTypes_ReturnsAllFiveEntries()
+    public async Task GetDriverTypes_ReturnsAllSixEntries()
     {
         HttpResponseMessage response = await _authed.GetAsync("/api/v1/dashboard/folders/drivers");
         string body = await response.Content.ReadAsStringAsync();
@@ -55,7 +57,7 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
         JsonElement root = json.RootElement;
 
         Assert.Equal(JsonValueKind.Array, root.ValueKind);
-        Assert.Equal(5, root.GetArrayLength());
+        Assert.Equal(6, root.GetArrayLength());
     }
 
     [Fact]
@@ -72,14 +74,48 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
                 e => e.GetProperty("available").GetBoolean()
             );
 
-        // All five built-in driver types are now flagged as available;
-        // the old smb entry was replaced by nfs.
+        // All six user-creatable driver types are flagged as available.
         Assert.True(availability["local"], "local should be available");
         Assert.True(availability["nfs"], "nfs should be available");
         Assert.True(availability["s3"], "s3 should be available");
         Assert.True(availability["r2"], "r2 should be available");
         Assert.True(availability["webdav"], "webdav should be available");
-        Assert.False(availability.ContainsKey("smb"), "smb is no longer a recognised driver type");
+        Assert.True(availability["smb"], "smb should be available");
+    }
+
+    [Fact]
+    public void EveryBuildableDriverType_IsUserCreatableWithMetadata()
+    {
+        Microsoft.Extensions.Logging.ILogger logger =
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        NoMercy.Storage.Factory.IStorageDriverBuilder[] builders =
+        [
+            new NoMercy.Storage.Factory.LocalDriverBuilder(null!),
+            new NoMercy.Storage.Factory.NfsDriverBuilder(logger),
+            new NoMercy.Storage.Factory.S3DriverBuilder(logger),
+            new NoMercy.Storage.Factory.WebDavDriverBuilder(logger),
+            new NoMercy.Storage.Factory.SmbDriverBuilder(logger),
+        ];
+
+        string[] buildable = builders.SelectMany(b => b.SupportedTypes).Distinct().ToArray();
+
+        Assert.Equal(6, buildable.Length);
+        foreach (string type in buildable)
+        {
+            Assert.Contains(type, DriverTypeMetadata.AllUserCreatable);
+            Assert.Contains(DriverTypeMetadata.All, m => m.Type == type && m.ConfigSchema.Count > 0);
+        }
+    }
+
+    [Fact]
+    public void ValidateConfig_Smb_RequiresHostAndShare()
+    {
+        Assert.Contains("smb", DriverTypeMetadata.AllUserCreatable);
+        Assert.NotNull(DriverTypeMetadata.ValidateConfig("smb", null));
+        Assert.NotNull(DriverTypeMetadata.ValidateConfig("smb", JObject.Parse("""{"host":"nas"}""")));
+        Assert.Null(
+            DriverTypeMetadata.ValidateConfig("smb", JObject.Parse("""{"host":"nas","share":"media"}"""))
+        );
     }
 
     [Fact]

@@ -112,7 +112,7 @@ public class DriversControllerTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public async Task GetTypes_ReturnsAllFiveDriverTypeEntries_WhenAuthenticated()
+    public async Task GetTypes_ReturnsAllSixDriverTypeEntries_WhenAuthenticated()
     {
         HttpResponseMessage response = await _authed.GetAsync($"{BaseUrl}/types");
         string body = await response.Content.ReadAsStringAsync();
@@ -121,14 +121,14 @@ public class DriversControllerTests : IClassFixture<NoMercyApiFactory>
 
         using JsonDocument doc = JsonDocument.Parse(body);
         doc.RootElement.ValueKind.Should().Be(JsonValueKind.Array);
-        doc.RootElement.GetArrayLength().Should().Be(5);
+        doc.RootElement.GetArrayLength().Should().Be(6);
 
         string[] types =
         [
             .. doc.RootElement.EnumerateArray().Select(e => e.GetProperty("type").GetString()!),
         ];
 
-        types.Should().BeEquivalentTo(["local", "nfs", "s3", "r2", "webdav"]);
+        types.Should().BeEquivalentTo(["local", "nfs", "smb", "s3", "r2", "webdav"]);
     }
 
     [Fact]
