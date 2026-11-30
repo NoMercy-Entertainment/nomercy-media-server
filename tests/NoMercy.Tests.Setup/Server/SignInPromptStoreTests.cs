@@ -78,6 +78,66 @@ public class SignInPromptStoreTests
         store.Current.VerificationUriComplete.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-30)]
+    public void Publish_ALifetimeBelowTheMinimum_IsRaisedToTheMinimum(int expiresIn)
+    {
+        SignInPromptStore store = Create();
+
+        PublishCode(store, "ABCD-1234", expiresIn);
+
+        store.Current.State.Should().Be(SignInPromptState.Open);
+        store
+            .Current.ExpiresAt.Should()
+            .Be(_clock.GetUtcNow().AddSeconds(SignInPromptStore.MinimumLifetimeSeconds));
+    }
+
+    [Fact]
+    public void Reset_AfterSignedIn_ReturnsToNoneAndRaisesChanged()
+    {
+        SignInPromptStore store = Create();
+        store.MarkSignedIn();
+        List<SignInPromptSnapshot> seen = [];
+        store.Changed += seen.Add;
+
+        store.Reset();
+
+        store.Current.State.Should().Be(SignInPromptState.None);
+        seen.Should().ContainSingle().Which.State.Should().Be(SignInPromptState.None);
+    }
+
+    [Fact]
+    public void Reset_AnOpenPrompt_KeepsTheCodeShown()
+    {
+        SignInPromptStore store = Create();
+        PublishCode(store, "ABCD-1234");
+
+        store.Reset();
+
+        store.Current.State.Should().Be(SignInPromptState.Open);
+        store.Current.UserCode.Should().Be("ABCD-1234");
+    }
+
+    [Fact]
+    public async Task EnsureOpenAsync_AfterReset_StartsANewFlow()
+    {
+        SignInPromptStore store = Create();
+        store.MarkSignedIn();
+        int starts = 0;
+        store.Starter = _ =>
+        {
+            starts++;
+            PublishCode(store, "ABCD-1234");
+            return Task.CompletedTask;
+        };
+
+        store.Reset();
+        await store.EnsureOpenAsync(CancellationToken.None);
+
+        starts.Should().Be(1);
+    }
+
     [Fact]
     public async Task EnsureOpenAsync_NoPromptOpen_RunsTheStarterOnce()
     {

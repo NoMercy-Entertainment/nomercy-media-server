@@ -51,6 +51,9 @@ public sealed class BootLogRing
 {
     public const int DefaultCapacity = 5000;
 
+    /// <summary>Lines a subscriber that stops reading may hold before the oldest are dropped.</summary>
+    public const int LiveCapacity = 1000;
+
     public static BootLogRing Shared { get; } = new();
 
     private readonly object _lock = new();
@@ -87,8 +90,12 @@ public sealed class BootLogRing
 
     public BootLogSubscription Subscribe()
     {
-        Channel<BootLogLine> live = Channel.CreateUnbounded<BootLogLine>(
-            new() { SingleReader = true }
+        Channel<BootLogLine> live = Channel.CreateBounded<BootLogLine>(
+            new BoundedChannelOptions(LiveCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+            }
         );
 
         lock (_lock)

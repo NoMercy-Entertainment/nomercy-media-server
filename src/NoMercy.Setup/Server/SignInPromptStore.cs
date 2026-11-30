@@ -36,6 +36,9 @@ public sealed record SignInPromptSnapshot(
 /// </summary>
 public sealed class SignInPromptStore
 {
+    /// <summary>The shortest time a published code stays open, whatever the server reports.</summary>
+    public const int MinimumLifetimeSeconds = 60;
+
     public static SignInPromptStore Shared { get; } = new();
 
     private static readonly SignInPromptSnapshot Empty = new(
@@ -82,11 +85,24 @@ public sealed class SignInPromptStore
                 userCode,
                 verificationUri,
                 verificationUriComplete,
-                _clock.GetUtcNow().AddSeconds(expiresInSeconds)
+                _clock.GetUtcNow().AddSeconds(Math.Max(expiresInSeconds, MinimumLifetimeSeconds))
             )
         );
 
     public void MarkSignedIn() => Replace(new(SignInPromptState.SignedIn, null, null, null, null));
+
+    /// <summary>The server lost its sign-in: forget a finished prompt so the next request starts a flow.</summary>
+    public void Reset()
+    {
+        lock (_lock)
+        {
+            if (_stored.State != SignInPromptState.SignedIn)
+                return;
+            _stored = Empty;
+        }
+
+        Changed?.Invoke(Empty);
+    }
 
     public async Task<SignInPromptSnapshot> EnsureOpenAsync(CancellationToken cancellationToken)
     {

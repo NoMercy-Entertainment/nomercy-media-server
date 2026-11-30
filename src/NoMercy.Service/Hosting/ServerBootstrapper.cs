@@ -70,12 +70,14 @@ public sealed class ServerBootstrapper
 
         options.ApplySettings();
 
-        // Kept open for the whole process, so it also covers every host rebuild.
-        _ = await BootChannel.StartProcessChannelAsync();
-
         // A restart relaunched this process: the old server still holds the ports.
         boot.Begin(BootStep.WaitingForPreviousServer);
         bool previousServerStopped = ServerRestartPlan.WaitForPreviousServer();
+
+        // Opened once the old process is gone, since it holds the same pipe name. Kept
+        // open for the whole process, so it also covers every host rebuild. Earlier steps
+        // and log lines reach it through BootProgress and the ring.
+        _ = await BootChannel.StartProcessChannelAsync();
         if (!previousServerStopped)
         {
             Logger.App(

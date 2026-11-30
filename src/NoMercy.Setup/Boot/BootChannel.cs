@@ -34,6 +34,9 @@ namespace NoMercy.Setup.Boot;
 /// </summary>
 public sealed class BootChannel : IAsyncDisposable
 {
+    /// <summary>Frames a viewer that stops reading may hold before the oldest are dropped.</summary>
+    internal const int FrameCapacity = 500;
+
     public static BootChannel? Current { get; private set; }
 
     private readonly WebApplication _app;
@@ -147,10 +150,21 @@ public sealed class BootChannel : IAsyncDisposable
         await _app.DisposeAsync();
     }
 
+    internal static Channel<string> CreateFrameQueue() =>
+        Channel.CreateBounded<string>(
+            new BoundedChannelOptions(FrameCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+            }
+        );
+
     private static WebApplication Build(string endpoint)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
+        // Configuration must not add a TCP endpoint: only the pipe or socket below listens.
+        builder.Configuration.Sources.Clear();
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
             if (OperatingSystem.IsWindows())
@@ -264,7 +278,7 @@ public sealed class BootChannel : IAsyncDisposable
         context.Response.Headers.CacheControl = "no-cache";
         await context.Response.StartAsync(ct);
 
-        Channel<string> frames = Channel.CreateUnbounded<string>(new() { SingleReader = true });
+        Channel<string> frames = CreateFrameQueue();
         void OnStep(BootStepSnapshot step) =>
             frames.Writer.TryWrite(Frame("step", null, StepBody(step)));
         void OnPrompt(SignInPromptSnapshot prompt) =>

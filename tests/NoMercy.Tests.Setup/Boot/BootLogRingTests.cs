@@ -47,6 +47,20 @@ public class BootLogRingTests
     }
 
     [Fact]
+    public void Append_ForASubscriberThatNeverReads_KeepsOnlyTheNewestLiveLines()
+    {
+        BootLogRing ring = new(10);
+        using BootLogSubscription subscription = ring.Subscribe();
+
+        for (int i = 1; i <= BootLogRing.LiveCapacity + 50; i++)
+            ring.Append(Line($"line {i}"));
+
+        List<BootLogLine> queued = Drain(subscription);
+        queued.Should().HaveCount(BootLogRing.LiveCapacity);
+        queued[^1].Seq.Should().Be(BootLogRing.LiveCapacity + 50);
+    }
+
+    [Fact]
     public void Append_PastTheCapacity_KeepsOnlyTheNewestLines()
     {
         BootLogRing ring = new(3);
@@ -76,10 +90,11 @@ public class BootLogRingTests
     [Fact]
     public async Task Subscribe_WhileLinesAreAppended_NeverLosesOrRepeatsALine()
     {
+        const int total = BootLogRing.LiveCapacity - 100;
         BootLogRing ring = new(100_000);
         Task writer = Task.Run(() =>
         {
-            for (int i = 0; i < 5000; i++)
+            for (int i = 0; i < total; i++)
                 ring.Append(Line($"line {i}"));
         });
 
@@ -91,7 +106,7 @@ public class BootLogRingTests
             seen.AddRange(Drain(subscription).Select(l => l.Seq));
         }
 
-        seen.Should().Equal(Enumerable.Range(1, 5000).Select(i => (long)i));
+        seen.Should().Equal(Enumerable.Range(1, total).Select(i => (long)i));
     }
 
     [Fact]

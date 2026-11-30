@@ -12,6 +12,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using Newtonsoft.Json.Linq;
 using NoMercy.Networking.Discovery;
 using NoMercy.NmSystem.Dto;
@@ -240,6 +241,64 @@ public class BootChannelTests : IAsyncLifetime
             if (channel is not null)
                 await channel.DisposeAsync();
         }
+    }
+
+    [Fact]
+    public async Task Start_WithAKestrelEndpointInTheEnvironment_StillBindsNoTcpPort()
+    {
+        const string variable = "Kestrel__Endpoints__Http__Url";
+        string? original = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, "http://127.0.0.1:0");
+        string endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? $"nm-test-boot-{Guid.NewGuid():N}"
+            : Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock");
+        HashSet<string> before = TcpListeners();
+
+        BootChannel? channel = await BootChannel.StartAsync(endpoint, _progress, _prompts, _ring);
+        try
+        {
+            channel.Should().NotBeNull();
+            TcpListeners().Except(before).Should().BeEmpty();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, original);
+            if (channel is not null)
+                await channel.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Start_AfterTheHolderOfTheEndpointIsDisposed_Succeeds()
+    {
+        await _channel!.DisposeAsync();
+        _channel = null;
+
+        BootChannel? second = await BootChannel.StartAsync(_endpoint, _progress, _prompts, _ring);
+        try
+        {
+            second.Should().NotBeNull();
+        }
+        finally
+        {
+            if (second is not null)
+                await second.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public void FrameQueue_AReaderThatNeverReads_KeepsOnlyTheNewestFrames()
+    {
+        Channel<string> frames = BootChannel.CreateFrameQueue();
+
+        for (int i = 0; i < BootChannel.FrameCapacity + 50; i++)
+            frames.Writer.TryWrite($"frame {i}");
+
+        List<string> queued = [];
+        while (frames.Reader.TryRead(out string? frame))
+            queued.Add(frame);
+        queued.Should().HaveCount(BootChannel.FrameCapacity);
+        queued[^1].Should().Be($"frame {BootChannel.FrameCapacity + 49}");
     }
 
     private static HashSet<string> TcpListeners() =>
