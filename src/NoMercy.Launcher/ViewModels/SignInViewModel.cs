@@ -38,6 +38,9 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 
     public bool IsSignedIn => _prompt.State == "signed_in";
 
+    /// <summary>The stage list says the rest once signed in, so no bare "Signed in" line.</summary>
+    public bool ShowMessage => !IsSignedIn;
+
     public bool HasFailure => Steps.Any(s => s.IsFailed);
 
     /// <summary>One action at a time: Retry replaces Sign in while a stage has failed.</summary>
@@ -194,6 +197,7 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         nameof(ShowSignInButton),
         nameof(ShowDialog),
         nameof(IsSignedIn),
+        nameof(ShowMessage),
         nameof(HasFailure),
         nameof(QrUrl),
         nameof(QrCode),

@@ -456,15 +456,24 @@ public sealed class LauncherLookRenderTests
             List<string> lines = [];
             foreach ((string state, string? code) in states)
             {
-                viewModel.ServerControlViewModel.SignIn.Apply(
+                viewModel.ServerControlViewModel.SignIn.ApplyStatus(
                     new()
                     {
-                        State = state,
-                        UserCode = code,
-                        VerificationUri = code is null ? null : "https://auth.example.test/device",
-                        VerificationUriComplete = code is null
-                            ? null
-                            : "https://auth.example.test/device?user_code=" + code,
+                        SignIn = new()
+                        {
+                            State = state,
+                            UserCode = code,
+                            VerificationUri = code is null ? null : "https://auth.example.test/device",
+                            VerificationUriComplete = code is null
+                                ? null
+                                : "https://auth.example.test/device?user_code=" + code,
+                        },
+                        Steps =
+                        [
+                            new() { Label = "Preparing the database", State = "running" },
+                            new() { Label = "Updating the database", State = "waiting" },
+                            new() { Label = "Starting the API", State = "waiting" },
+                        ],
                     }
                 );
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -480,7 +489,7 @@ public sealed class LauncherLookRenderTests
                     ? "solid"
                     : "not-solid";
                 lines.Add(
-                    $"{state};{texts};{string.Join("|", buttons.Select(b => b.Content))};{buttons.Count(b => b.Classes.Contains("primary"))};{qr};{solid}"
+                    $"{state};{texts};{string.Join("|", buttons.Select(b => b.Content))};{buttons.Count(b => b.Classes.Contains("primary"))};{qr};{solid};{card.Bounds.Y};{card.Bounds.Width}"
                 );
             }
 
@@ -490,6 +499,10 @@ public sealed class LauncherLookRenderTests
         string[][] rows = summary.Select(l => l.Split(';')).ToArray();
         rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
         rows.Select(r => r[2]).Should().OnlyContain(b => b == "Sign in with NoMercy");
+        rows.Should().OnlyContain(r => r[1].StartsWith("Starting NoMercy MediaServer|"), "the title comes first");
+        rows.Should().OnlyContain(r => r[1].Contains("Preparing the database|Running"), "the stages always show");
+        rows.Select(r => r[6]).Distinct().Should().HaveCount(1, "the card keeps one top");
+        rows.Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one width");
         rows[0][1].Should().Contain("Sign in to start using this server.");
         rows[0][4].Should().Be("False");
         rows[1][1]
@@ -671,6 +684,9 @@ public sealed class LauncherLookRenderTests
                 viewModel.ServerControlViewModel.ServerStatus = apiUp ? "Connected" : "Disconnected";
                 viewModel.ServerControlViewModel.ServerName = apiUp ? "Living room" : "--";
                 viewModel.ServerControlViewModel.StatusColor = apiUp ? "#22C55E" : "#EF4444";
+                viewModel.ServerControlViewModel.Version = apiUp ? "0.1.560" : "--";
+                viewModel.ServerControlViewModel.Platform = apiUp ? "Windows (X64)" : "--";
+                viewModel.ServerControlViewModel.Uptime = apiUp ? "2h 14m" : "--";
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Capture(window, name);
                 IEnumerable<Visual> dialog = InDialog(window);
@@ -711,7 +727,10 @@ public sealed class LauncherLookRenderTests
                         .Select(b => b.Content)
                 );
                 positions.Add(PagePositions(window));
-                lines.Add($"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons}");
+                double top = dialogShown
+                    ? dialog.OfType<Border>().First(c => c.Name == "BootDialogCard").Bounds.Y
+                    : 0;
+                lines.Add($"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons};{top}");
             }
 
             return lines;
@@ -719,6 +738,9 @@ public sealed class LauncherLookRenderTests
 
         string[][] rows = shown.Select(l => l.Split(';')).ToArray();
         rows[0][1].Should().Be("True");
+        rows.Take(2).Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one top");
+        rows.Take(2).Should().OnlyContain(r => r[2].StartsWith("Starting NoMercy MediaServer|"), "title first");
+        rows[1][2].Should().NotContain("Signed in", "no bare Signed in line");
         rows[0][2].Should().Contain("Updating the database|Running|").And.Contain("Starting the API|Waiting");
         rows[0][3].Should().BeEmpty("a running stage needs no action");
         rows[1][2].Should().Contain("Updating the database|Failed|Database is locked");
@@ -726,6 +748,7 @@ public sealed class LauncherLookRenderTests
         rows[1][4].Should().Be("1");
         rows[3][1].Should().Be("False", "the dialog closes when the API is up and the user is signed in");
         rows[3][5].Should().Contain("|Connected|").And.NotContain("Disconnected");
+        rows[3][5].Should().Contain("0.1.560").And.Contain("2h 14m").And.NotContain("|--|");
         rows[3][6].Should().Contain("Open app").And.NotContain("Start server");
         positions
             .Take(3)

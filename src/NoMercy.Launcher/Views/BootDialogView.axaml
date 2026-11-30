@@ -1,14 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NoMercy.Launcher.ViewModels"
+             xmlns:local="using:NoMercy.Launcher"
              x:Class="NoMercy.Launcher.Views.BootDialogView"
              x:DataType="vm:ServerControlViewModel">
 
     <!-- Over the whole window, so the page under it never moves. Opens at boot, closes once the API is up. -->
     <Grid x:Name="BootDialog" IsVisible="{Binding SignIn.ShowDialog}">
         <Border Background="#99000000" />
+        <!-- Fixed width and a fixed top: the title and the stage list stay put in every state. -->
         <Border x:Name="BootDialogCard" Width="420" Padding="{DynamicResource Nm-Space-4-Thickness}"
-                HorizontalAlignment="Center" VerticalAlignment="Center"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,64,0,0"
                 Background="{DynamicResource Launcher-Surface-Brush}"
                 BorderBrush="{DynamicResource Launcher-Ring-Brush}" BorderThickness="1"
                 CornerRadius="{DynamicResource Nm-Radius-3Xl-Corner}"
@@ -25,10 +27,48 @@
                     <Style Selector="TextBlock.step-state.failed, TextBlock.step-error">
                         <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />
                     </Style>
+                    <Style Selector="Ellipse.step-dot">
+                        <Setter Property="Fill" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                    </Style>
+                    <Style Selector="Ellipse.step-dot.running">
+                        <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Brush}" />
+                    </Style>
+                    <Style Selector="Ellipse.step-dot.failed">
+                        <Setter Property="Fill" Value="{DynamicResource Nm-Red-11-Brush}" />
+                    </Style>
                 </StackPanel.Styles>
 
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                    <local:NoMercyMark Width="20" Height="20" VerticalAlignment="Center" />
+                    <TextBlock x:Name="BootDialogTitle" Classes="fact-value" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Text="Starting NoMercy MediaServer" />
+                </StackPanel>
+
+                <ItemsControl x:Name="BootSteps" ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BootStepItem">
+                            <Grid RowDefinitions="24,Auto" ColumnDefinitions="Auto,*,Auto"
+                                  ColumnSpacing="{DynamicResource Nm-Space-3}">
+                                <Ellipse Classes="step-dot" Classes.running="{Binding IsRunning}"
+                                         Classes.failed="{Binding IsFailed}" Width="8" Height="8"
+                                         VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Classes="fact-value" VerticalAlignment="Center"
+                                           Text="{Binding Label}" />
+                                <TextBlock Grid.Column="2" Classes="fact-value step-state"
+                                           VerticalAlignment="Center"
+                                           Classes.running="{Binding IsRunning}"
+                                           Classes.failed="{Binding IsFailed}"
+                                           Text="{Binding StateText}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                           Classes="helper step-error" TextWrapping="Wrap"
+                                           Text="{Binding Error}" IsVisible="{Binding IsFailed}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <TextBlock Classes="fact-value" TextWrapping="Wrap" Text="{Binding Message}"
-                           AutomationProperties.LiveSetting="Polite" />
+                           IsVisible="{Binding ShowMessage}" AutomationProperties.LiveSetting="Polite" />
 
                 <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
                         Content="Sign in with NoMercy" IsVisible="{Binding ShowSignInButton}"
@@ -43,43 +83,25 @@
                                 Background="{DynamicResource Launcher-Separator-Brush}" />
                     </Grid>
 
-                    <!-- Light tile so phone cameras read the code; 16 padding + 8 radius = the card's 24. -->
-                    <Border x:Name="SignInQrTile" Background="White"
-                            CornerRadius="{DynamicResource Nm-Radius-Lg-Corner}" ClipToBounds="True">
-                        <Image x:Name="SignInQr" Source="{Binding QrCode}" Width="176" Height="176"
-                               Margin="0,8" RenderOptions.BitmapInterpolationMode="None"
+                    <!-- Square light tile so phone cameras read the code; radius 8 + padding 16 = the card's 24. -->
+                    <Border x:Name="SignInQrTile" Background="White" HorizontalAlignment="Center"
+                            Padding="6" CornerRadius="{DynamicResource Nm-Radius-Lg-Corner}">
+                        <Image x:Name="SignInQr" Source="{Binding QrCode}" Width="148" Height="148"
+                               RenderOptions.BitmapInterpolationMode="None"
                                AutomationProperties.Name="Sign-in QR code" />
                     </Border>
 
-                    <StackPanel Spacing="{DynamicResource Nm-Space-1}">
-                        <TextBlock Classes="helper" Text="Scan the code, or go to" />
-                        <TextBlock Classes="fact-value" Text="{Binding Link}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="SignInCode" Text="{Binding UserCode}"
+                    <StackPanel Spacing="{DynamicResource Nm-Space-1}" HorizontalAlignment="Center">
+                        <TextBlock Classes="helper" HorizontalAlignment="Center" Text="Scan the code, or go to" />
+                        <TextBlock Classes="fact-value" HorizontalAlignment="Center"
+                                   Text="{Binding Link}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="SignInCode" Text="{Binding UserCode}" HorizontalAlignment="Center"
                                    FontFamily="Consolas,Menlo,monospace"
                                    FontSize="{DynamicResource Nm-Font-Size-Xl}"
                                    Foreground="{DynamicResource Nm-Text-Primary-Brush}"
                                    AutomationProperties.Name="Sign-in code" />
                     </StackPanel>
                 </StackPanel>
-
-                <ItemsControl x:Name="BootSteps" ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:BootStepItem">
-                            <StackPanel>
-                                <Grid ColumnDefinitions="*,Auto" Height="24"
-                                      ColumnSpacing="{DynamicResource Nm-Space-3}">
-                                    <TextBlock Classes="fact-value" Text="{Binding Label}" />
-                                    <TextBlock Grid.Column="1" Classes="fact-value step-state"
-                                               Classes.running="{Binding IsRunning}"
-                                               Classes.failed="{Binding IsFailed}"
-                                               Text="{Binding StateText}" />
-                                </Grid>
-                                <TextBlock Classes="helper step-error" Text="{Binding Error}"
-                                           IsVisible="{Binding IsFailed}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                             Spacing="{DynamicResource Nm-Space-2}" IsVisible="{Binding HasFailure}">
