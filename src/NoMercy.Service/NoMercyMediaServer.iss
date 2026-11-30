@@ -75,11 +75,13 @@ Filename: "sc.exe"; Parameters: "create NoMercyMediaServer binPath= ""\""{app}\N
 ; An upgrade keeps the old service, so create fails; config moves it to --service.
 Filename: "sc.exe"; Parameters: "config NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"""; Flags: runhidden; Tasks: installservice
 Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Flags: runhidden; Tasks: installservice
-; Finish-page boxes, checked by default, shown on a fresh install or when the server was running.
-; With a service the box starts the service; without one it starts the Launcher, which starts the server.
-; Silent installs never show them: /LaunchAfterInstall=1 starts the Launcher from [Code].
-Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Description: "Start NoMercy MediaServer"; Flags: runhidden postinstall skipifsilent; Check: ShouldOfferServiceStart
+; Finish-page boxes, checked by default. The Launcher box is always offered: it starts the server
+; when no service exists and only opens the tray when one does. The service box shows on a fresh
+; install or when the server was running. Silent installs never show them: /LaunchAfterInstall=1
+; starts the Launcher from [Code].
+Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Description: "Start the NoMercy MediaServer service"; Flags: runhidden postinstall skipifsilent; Check: ShouldOfferServiceStart
 Filename: "{app}\NoMercyLauncher.exe"; Description: "Start NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherStart
+Filename: "{app}\NoMercyLauncher.exe"; Description: "Open NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherOpen
 
 [UninstallRun]
 Filename: "sc.exe"; Parameters: "stop NoMercyMediaServer"; Flags: runhidden; Tasks: installservice
@@ -159,7 +161,12 @@ end;
 
 function ShouldOfferLauncherStart: Boolean;
 begin
-  Result := ShouldOfferStart and not ServiceExists;
+  Result := not LaunchAfterInstallParam and not ServiceExists;
+end;
+
+function ShouldOfferLauncherOpen: Boolean;
+begin
+  Result := not LaunchAfterInstallParam and ServiceExists;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

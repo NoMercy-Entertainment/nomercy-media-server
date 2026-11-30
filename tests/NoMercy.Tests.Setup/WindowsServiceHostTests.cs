@@ -117,21 +117,45 @@ public class WindowsServiceHostTests
             )
             .ToArray();
 
-        Assert.Equal(2, entries.Length);
-        Assert.Single(entries, l => l.Contains("Check: ShouldOfferServiceStart"));
-        Assert.Single(entries, l => l.Contains("Check: ShouldOfferLauncherStart"));
+        Assert.Equal(3, entries.Length);
         Assert.All(
             entries,
             l =>
             {
-                Assert.Contains("Description: \"Start NoMercy MediaServer\"", l);
                 Assert.Contains("skipifsilent", l);
                 Assert.DoesNotContain("unchecked", l);
             }
         );
+
+        string service = entries.Single(l => l.Contains("Check: ShouldOfferServiceStart"));
+        Assert.Contains("start NoMercyMediaServer", service);
+        Assert.Contains("Description: \"Start the NoMercy MediaServer service\"", service);
+
+        string start = entries.Single(l => l.Contains("Check: ShouldOfferLauncherStart"));
+        Assert.Contains("NoMercyLauncher.exe", start);
+        Assert.Contains("Description: \"Start NoMercy MediaServer\"", start);
+
+        string open = entries.Single(l => l.Contains("Check: ShouldOfferLauncherOpen"));
+        Assert.Contains("NoMercyLauncher.exe", open);
+        Assert.Contains("Description: \"Open NoMercy MediaServer\"", open);
+    }
+
+    [Fact]
+    public void InstallerFinishPage_LauncherIsOfferedWheneverNotLaunchedByTheUpdate()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+
         Assert.Contains(
-            "start NoMercyMediaServer",
-            entries.Single(l => l.Contains("Check: ShouldOfferServiceStart"))
+            "function ShouldOfferLauncherStart: Boolean;\nbegin\n  Result := not LaunchAfterInstallParam and not ServiceExists;",
+            iss.Replace("\r\n", "\n"),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            "function ShouldOfferLauncherOpen: Boolean;\nbegin\n  Result := not LaunchAfterInstallParam and ServiceExists;",
+            iss.Replace("\r\n", "\n"),
+            StringComparison.Ordinal
         );
     }
 
