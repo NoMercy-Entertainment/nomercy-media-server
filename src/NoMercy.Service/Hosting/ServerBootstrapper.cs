@@ -37,6 +37,10 @@ public sealed class ServerBootstrapper
 
     public async Task RunAsync(StartupOptions options)
     {
+        // Before the first log line, so the boot channel's backfill covers the whole process.
+        BootLogRing.Shared.Attach();
+        BootProgress boot = BootProgress.Shared;
+
         switch (options.RunAsService)
         {
             case true:
@@ -66,12 +70,21 @@ public sealed class ServerBootstrapper
 
         options.ApplySettings();
 
+        // Kept open for the whole process, so it also covers every host rebuild.
+        _ = await BootChannel.StartProcessChannelAsync();
+
         // A restart relaunched this process: the old server still holds the ports.
+        boot.Begin(BootStep.WaitingForPreviousServer);
         bool previousServerStopped = ServerRestartPlan.WaitForPreviousServer();
         if (!previousServerStopped)
+        {
             Logger.App(
                 $"The previous server did not exit within {ServerRestartPlan.WaitCap.TotalSeconds:0} seconds"
             );
+            boot.Complete(BootStep.WaitingForPreviousServer, "It had not exited in time");
+        }
+        else
+            boot.Complete(BootStep.WaitingForPreviousServer);
 
         Version version = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
         Software.Version = version;
@@ -113,10 +126,24 @@ public sealed class ServerBootstrapper
                 LogEventLevel.Warning
             );
 
-        await ApplyPendingRestoreAsync(
-            CreateRestoreApplier(preBootBackend, sqliteFiles, backupOptions),
-            holdBackReason
-        );
+        boot.Begin(BootStep.RestoringBackup);
+        try
+        {
+            if (
+                !await ApplyPendingRestoreAsync(
+                    CreateRestoreApplier(preBootBackend, sqliteFiles, backupOptions),
+                    holdBackReason
+                )
+            )
+                boot.Skip(BootStep.RestoringBackup, "No restore was waiting");
+            else
+                boot.Complete(BootStep.RestoringBackup);
+        }
+        catch (Exception ex)
+        {
+            boot.Fail(BootStep.RestoringBackup, ex.Message);
+            throw;
+        }
 
         // Folders, then schema, then Phase 1 — in that order. Phase 1's
         // UserSettings task reads the Configuration table, so on a fresh install
@@ -127,6 +154,7 @@ public sealed class ServerBootstrapper
 
         // Create a database schema before anything else can query it.
         // This does NOT require auth — only migrations + EnsureCreated.
+        boot.Begin(BootStep.UpdatingDatabase);
         await DatabaseSeeder.InitSchema(
             preBootStorage,
             new PreMigrationBackup(
@@ -137,13 +165,16 @@ public sealed class ServerBootstrapper
                 new SetupLogger<PreMigrationBackup>()
             )
         );
+        boot.Complete(BootStep.UpdatingDatabase);
 
         // Phase 1 (UserSettings, CreateAppFolders, ApiInfo) — fast, no network
+        boot.Begin(BootStep.PreparingData);
         await Start.InitEssential();
 
         // Seed offline data (config, languages, encoder profiles, etc.)
         // immediately so the UI has data before auth completes.
         await DatabaseSeeder.SeedOfflineData(preBootStorage, preBootBackend);
+        boot.Complete(BootStep.PreparingData);
 
         // Use certificate presence for the initial forceHttp decision — this is a
         // filesystem check that doesn't require DI. BootOrchestrator (resolved below)
@@ -171,6 +202,7 @@ public sealed class ServerBootstrapper
             app.Services.GetRequiredService<IShutdownCoordinator>();
         IPortManager portManager = app.Services.GetRequiredService<IPortManager>();
 
+        boot.Begin(BootStep.LoadingMetadata);
         IApiKeyLoader apiKeyLoader = app.Services.GetRequiredService<IApiKeyLoader>();
         await apiKeyLoader.LoadKeys(shutdownCoordinator.Token);
 
@@ -206,6 +238,7 @@ public sealed class ServerBootstrapper
             app.Services.GetRequiredService<IStorageFactory>(),
             app.Services.GetRequiredService<ILogger<Encoder.Bundle.BundleSlugRenamer>>()
         );
+        boot.Complete(BootStep.LoadingMetadata);
 
         // BootOrchestrator owns Phase 2 (auth) and Phase 3 (registration).
         // It returns true when interactive auth is required (setup mode).
@@ -301,10 +334,12 @@ public sealed class ServerBootstrapper
 
         // Scan and load plugins from the plugins directory. Missing directory is safe —
         // returns empty list and logs INFO. One plugin's failure never blocks others.
+        boot.Begin(BootStep.LoadingPlugins);
         IPluginLoader pluginLoader = app.Services.GetRequiredService<IPluginLoader>();
         IReadOnlyList<PluginLoadResult> loadedPlugins = await pluginLoader.LoadPlugins(
             shutdownCoordinator.Token
         );
+        boot.Complete(BootStep.LoadingPlugins);
 
         HostLifecycleHooks.Register(app, stopWatch);
 
@@ -337,6 +372,9 @@ public sealed class ServerBootstrapper
         });
 
         IServerRunner serverRunner = app.Services.GetRequiredService<IServerRunner>();
+
+        // Ready is reported by the host itself once it listens (HostLifecycleHooks).
+        boot.Begin(BootStep.StartingWebServer);
 
         bool shouldRetry;
         if (needsSetupMode)
@@ -449,7 +487,7 @@ public sealed class ServerBootstrapper
     /// Applies a pending restore, all or nothing. A restore that cannot finish and
     /// cannot be undone stops the start: the server never runs on half a backup.
     /// </summary>
-    internal static async Task ApplyPendingRestoreAsync(
+    internal static async Task<bool> ApplyPendingRestoreAsync(
         IRestoreApplier applier,
         string? holdBackReason
     )
@@ -459,7 +497,7 @@ public sealed class ServerBootstrapper
             CancellationToken.None
         );
         if (result is null)
-            return;
+            return false;
 
         if (result.Status == RestoreStatus.RollbackIncomplete)
             throw new StartupAbortException($"A restore could not be undone. {result.Message}");
@@ -470,6 +508,7 @@ public sealed class ServerBootstrapper
                 ? LogEventLevel.Information
                 : LogEventLevel.Warning
         );
+        return true;
     }
 
     internal static async Task RestorePortRetryStateAsync(IServiceProvider services)
