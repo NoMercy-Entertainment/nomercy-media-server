@@ -137,7 +137,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
                     .Clients.Values.Any(c =>
                         c.DeviceId == actor.DeviceId && c.Endpoint == "/" + HubName(kind)
                     ),
-            TimeSpan.FromSeconds(5)
+            StepSettleLimit
         ))
             .Should()
             .BeTrue("the hub registers the client right after the handshake");
