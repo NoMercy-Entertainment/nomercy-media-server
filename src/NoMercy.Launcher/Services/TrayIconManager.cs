@@ -59,6 +59,16 @@ public class TrayIconManager
     internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
         state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
 
+    /// <summary>Tells whether the Windows service is installed. Tests replace it.</summary>
+    internal Func<bool> ServiceInstalled { get; init; } = WindowsServiceProbe.IsInstalled;
+
+    // An installed service starts the server itself; a second process would fight it for the ports.
+    internal static bool ShouldAutoStartServer(
+        bool alreadyAttempted,
+        bool isDev,
+        bool serviceInstalled
+    ) => !alreadyAttempted && !isDev && !serviceInstalled;
+
     public void Initialize()
     {
         _menu = new(_showOnStartup);
@@ -117,7 +127,7 @@ public class TrayIconManager
 
             if (!wasConnected)
             {
-                if (!_autoStartAttempted && !_isDev)
+                if (ShouldAutoStartServer(_autoStartAttempted, _isDev, ServiceInstalled()))
                 {
                     _autoStartAttempted = true;
                     string extraArgs = LauncherSettings.Load().StartupArguments;

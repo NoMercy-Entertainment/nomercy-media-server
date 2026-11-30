@@ -104,6 +104,52 @@ public class WindowsServiceHostTests
         Assert.Contains("runhidden", lines[config], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void InstallerFinishPage_OffersToStartTheServerPreChecked()
+    {
+        string[] lines = File.ReadAllLines(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string[] entries = lines
+            .Where(l =>
+                l.StartsWith("Filename:", StringComparison.Ordinal)
+                && l.Contains("postinstall", StringComparison.Ordinal)
+            )
+            .ToArray();
+
+        Assert.Equal(2, entries.Length);
+        Assert.Single(entries, l => l.Contains("Check: ShouldOfferServiceStart"));
+        Assert.Single(entries, l => l.Contains("Check: ShouldOfferLauncherStart"));
+        Assert.All(
+            entries,
+            l =>
+            {
+                Assert.Contains("Description: \"Start NoMercy MediaServer\"", l);
+                Assert.Contains("skipifsilent", l);
+                Assert.DoesNotContain("unchecked", l);
+            }
+        );
+        Assert.Contains(
+            "start NoMercyMediaServer",
+            entries.Single(l => l.Contains("Check: ShouldOfferServiceStart"))
+        );
+    }
+
+    [Fact]
+    public void InstallerSetup_RecordsWhetherTheServerWasRunningBeforeItReplacesFiles()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        int setup = iss.IndexOf("function InitializeSetup", StringComparison.Ordinal);
+
+        Assert.True(setup >= 0, "InitializeSetup must record the running server");
+        Assert.True(
+            iss.IndexOf("ServerWasRunning :=", setup, StringComparison.Ordinal) > setup,
+            "InitializeSetup must set ServerWasRunning"
+        );
+    }
+
     private static string RepoRoot()
     {
         string? dir = AppContext.BaseDirectory;

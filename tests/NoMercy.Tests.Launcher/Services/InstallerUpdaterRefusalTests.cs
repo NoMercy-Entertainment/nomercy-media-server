@@ -147,7 +147,7 @@ public sealed class InstallerUpdaterRefusalTests
                 () => false
             );
 
-            await updater.DoUpdateAsync(release.Version, false, connection, launcher);
+            await updater.DoUpdateAsync(release.Version, connection, launcher);
 
             writes.Should().HaveCountGreaterThan(1).And.AllBeOfType<IOException>();
             deletes.Should().NotContainNulls();
@@ -313,7 +313,7 @@ public sealed class InstallerUpdaterRefusalTests
             );
 
             Exception? thrown = await Record.ExceptionAsync(() =>
-                updater.DoUpdateAsync(release.Version, false, connection, launcher)
+                updater.DoUpdateAsync(release.Version, connection, launcher)
             );
 
             return new(thrown, starts, exits, [.. server.Requests], File.Exists(installerPath));

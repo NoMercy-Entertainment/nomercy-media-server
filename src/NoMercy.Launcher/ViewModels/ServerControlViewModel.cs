@@ -521,14 +521,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
             ActionStatus = $"Downloading installer... {pct:P0}";
         });
 
-        TraySettings settings = LauncherSettings.Load();
-        bool autoStart = settings.AutoStart;
-
         try
         {
             await _installerUpdater.DoUpdateAsync(
                 version,
-                autoStart,
                 _serverConnection,
                 _processLauncher,
                 progress

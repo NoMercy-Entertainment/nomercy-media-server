@@ -341,23 +341,22 @@ public class InstallerUpdater(ServerConnection serverConnection)
     /// <summary>
     /// Spawns the installer in silent mode with the appropriate flags.
     /// Passes /UpdateCacheCleanup=1 so the ISS [Code] section can delete the installer file post-install.
-    /// Passes /LaunchAfterInstall=1 or 0 based on the user's auto-start preference.
+    /// Always passes /LaunchAfterInstall=1: the Launcher was open and the server was running,
+    /// so the update brings both back, whatever the Windows auto-start setting says.
     /// Then exits the launcher so the installer can apply CLOSEAPPLICATIONS cleanly.
     /// </summary>
-    public Task LaunchInstallerAsync(string version, bool launcherAutoStart)
+    public Task LaunchInstallerAsync(string version)
     {
         string installerPath = Path.Combine(_cacheDir, InstallerFileName(version));
 
         if (!File.Exists(installerPath))
             throw new FileNotFoundException("Installer not found in cache", installerPath);
 
-        string launchAfter = launcherAutoStart ? "1" : "0";
-
         ProcessStartInfo startInfo = new(installerPath)
         {
             UseShellExecute = true, // needed for UAC elevation
             Arguments =
-                $"/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /UpdateCacheCleanup=1 /LaunchAfterInstall={launchAfter}",
+                "/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /UpdateCacheCleanup=1 /LaunchAfterInstall=1",
         };
 
         LauncherLog.Info($"Launching installer: {installerPath} {startInfo.Arguments}");
@@ -413,7 +412,6 @@ public class InstallerUpdater(ServerConnection serverConnection)
     /// </summary>
     public async Task DoUpdateAsync(
         string version,
-        bool launcherAutoStart,
         ServerConnection connection,
         ServerProcessLauncher processLauncher,
         IProgress<double>? progress = null,
@@ -435,7 +433,7 @@ public class InstallerUpdater(ServerConnection serverConnection)
 
         try
         {
-            await LaunchInstallerAsync(version, launcherAutoStart);
+            await LaunchInstallerAsync(version);
         }
         catch (Exception ex)
         {
