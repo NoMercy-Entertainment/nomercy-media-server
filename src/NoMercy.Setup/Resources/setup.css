@@ -13,16 +13,25 @@
 :root {
     color-scheme: dark;
 
-    --nm-accent:         #0bd8b6;
+    /* NoMercy violet, as on the Keycloak sign-in page and the launcher (Radix violet). */
+    --nm-violet-1:       #14121f;
+    --nm-violet-2:       #1b1525;
+    --nm-violet-4:       #33255b;
+    --nm-violet-5:       #3c2e69;
+    --nm-violet-9:       #6e56cf;
+    --nm-violet-11:      #baa7ff;
+    --nm-violet-12:      #e2ddfe;
+
+    --nm-accent:         var(--nm-violet-11);
     --nm-text-primary:   #ededed;
-    --nm-text-secondary: #888888;
-    --nm-text-muted:     #7a7a7a;
+    --nm-text-secondary: #9ba1a6;
     --nm-red-9:          #e5484d;
     --nm-red-11:         #ff9592;
 
-    --page-bg:        #0a0a0a;
-    --surface:        #161616;
-    --surface-ring:   #ffffff40;
+    --page-bg:        #0c0a13;
+    --surface:        var(--nm-violet-1);
+    --surface-wash:   linear-gradient(180deg, var(--nm-violet-5) 0%, var(--nm-violet-4) 12%, var(--nm-violet-2) 35%, var(--nm-violet-1) 65%);
+    --surface-ring:   #baa7ff33;
     --hover:          #ffffff1f;
     --pressed:        #ffffff33;
     --separator:      #ffffff2e;
@@ -65,7 +74,7 @@ a { color: inherit; }
 .surface {
     width: 100%;
     max-width: 420px;
-    background: var(--surface);
+    background: var(--surface-wash), var(--surface);
     border: 1px solid var(--surface-ring);
     border-radius: var(--radius-surface);
     box-shadow: var(--surface-shadow);
@@ -83,8 +92,8 @@ a { color: inherit; }
 }
 
 .brand svg { width: 20px; height: 20px; flex: 0 0 20px; }
-.brand .mark-back { fill: var(--nm-text-muted); opacity: 0.45; }
-.brand .mark-front { fill: var(--nm-text-muted); }
+.brand .mark-back { fill: var(--nm-violet-9); }
+.brand .mark-front { fill: var(--nm-violet-12); }
 
 .step { display: none; }
 .step.active { display: block; }
@@ -125,8 +134,12 @@ a { color: inherit; }
 .btn:active { background: var(--pressed); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.btn-primary { background: var(--hover); color: var(--nm-text-primary); }
-.btn-primary:hover, .btn-primary:active { background: var(--pressed); }
+.btn-primary { background: var(--nm-violet-9); color: #ffffff; }
+.btn-primary:hover,
+.btn-primary:active {
+    background: linear-gradient(#ffffff1f, #ffffff1f), var(--nm-violet-9);
+    color: #ffffff;
+}
 
 /* ── Sign in ────────────────────────────────────────── */
 
