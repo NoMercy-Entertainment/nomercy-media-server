@@ -193,7 +193,8 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
             chromeCast ?? Mock.Of<IChromeCastService>(),
             castPanelWakeLauncher,
             activeDeviceRegistry,
-            new DeviceStateRepository(contextFactory)
+            new DeviceStateRepository(contextFactory),
+            videoPlayerStateManager: _factory.Services.GetRequiredService<NoMercy.Api.Services.Video.VideoPlayerStateManager>()
         );
 
         ClaimsPrincipal principal = new(
@@ -1127,6 +1128,144 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
         finally
         {
             Cleanup(userId, user, activeConnectionId, passiveConnectionId);
+        }
+    }
+
+    [Fact]
+    public async Task SetDeviceVolumeCommand_VideoOnlyReceiver_SendsSetVolumeToItsVideoHubOnly()
+    {
+        Guid userId = Guid.NewGuid();
+        User user = SeedTestUser(userId);
+        string receiverMusicConnection = Guid.NewGuid().ToString();
+        string receiverVideoConnection = Guid.NewGuid().ToString();
+        string otherVideoConnection = Guid.NewGuid().ToString();
+        string receiverDeviceId = $"tv-{Guid.NewGuid()}";
+        string otherDeviceId = $"phone-{Guid.NewGuid()}";
+
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        (Client receiverMusic, _) = MakeClientWithProxy(userId, receiverDeviceId, "tv");
+        (Client receiverVideo, Mock<ISingleClientProxy> receiverVideoProxy) = MakeClientWithProxy(
+            userId,
+            receiverDeviceId,
+            "tv"
+        );
+        receiverVideo.Endpoint = "/videoHub";
+        (Client otherVideo, Mock<ISingleClientProxy> otherVideoProxy) = MakeClientWithProxy(
+            userId,
+            otherDeviceId,
+            "web"
+        );
+        otherVideo.Endpoint = "/videoHub";
+        connectedClients.Clients[receiverMusicConnection] = receiverMusic;
+        connectedClients.Clients[receiverVideoConnection] = receiverVideo;
+        connectedClients.Clients[otherVideoConnection] = otherVideo;
+
+        NoMercy.Api.Services.Video.VideoPlayerStateManager videoStates =
+            _factory.Services.GetRequiredService<NoMercy.Api.Services.Video.VideoPlayerStateManager>();
+        NoMercy.Api.Services.Video.VideoPlayerState videoState = new()
+        {
+            DeviceId = receiverDeviceId,
+            PlayState = true,
+            Muted = true,
+            VolumePercentage = 50,
+            CurrentItem = new NoMercy.Api.DTOs.Media.VideoPlaylistResponseDto { Id = 1 },
+        };
+        videoStates.UpdateState(userId, videoState);
+
+        try
+        {
+            MusicHub hub = CreateHub(receiverMusicConnection, userId);
+
+            await hub.SetDeviceVolumeCommand(receiverDeviceId, 40);
+
+            receiverVideoProxy.Verify(
+                p =>
+                    p.SendCoreAsync(
+                        "SetVolume",
+                        It.Is<object?[]>(args =>
+                            args.Length == 1
+                            && JObject.FromObject(args[0]!).Value<int>("volume") == 40
+                        ),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Once
+            );
+            otherVideoProxy.Verify(
+                p =>
+                    p.SendCoreAsync(
+                        "SetVolume",
+                        It.IsAny<object?[]>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+            videoState.VolumePercentage.Should().Be(40);
+            videoState.Muted.Should().BeFalse();
+        }
+        finally
+        {
+            videoStates.RemoveState(userId);
+            Cleanup(
+                userId,
+                user,
+                receiverMusicConnection,
+                receiverVideoConnection,
+                otherVideoConnection
+            );
+        }
+    }
+
+    [Fact]
+    public async Task SetDeviceVolumeCommand_VideoPlaysOnAnotherDevice_SendsNoSetVolume()
+    {
+        Guid userId = Guid.NewGuid();
+        User user = SeedTestUser(userId);
+        string connectionId = Guid.NewGuid().ToString();
+        string videoConnectionId = Guid.NewGuid().ToString();
+        string deviceId = $"phone-{Guid.NewGuid()}";
+
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        (Client client, _) = MakeClientWithProxy(userId, deviceId, "web");
+        (Client videoClient, Mock<ISingleClientProxy> videoProxy) = MakeClientWithProxy(
+            userId,
+            deviceId,
+            "web"
+        );
+        videoClient.Endpoint = "/videoHub";
+        connectedClients.Clients[connectionId] = client;
+        connectedClients.Clients[videoConnectionId] = videoClient;
+
+        NoMercy.Api.Services.Video.VideoPlayerStateManager videoStates =
+            _factory.Services.GetRequiredService<NoMercy.Api.Services.Video.VideoPlayerStateManager>();
+        videoStates.UpdateState(
+            userId,
+            new NoMercy.Api.Services.Video.VideoPlayerState
+            {
+                DeviceId = $"tv-{Guid.NewGuid()}",
+                CurrentItem = new NoMercy.Api.DTOs.Media.VideoPlaylistResponseDto { Id = 1 },
+            }
+        );
+
+        try
+        {
+            MusicHub hub = CreateHub(connectionId, userId);
+
+            await hub.SetDeviceVolumeCommand(deviceId, 40);
+
+            videoProxy.Verify(
+                p =>
+                    p.SendCoreAsync(
+                        "SetVolume",
+                        It.IsAny<object?[]>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+        }
+        finally
+        {
+            videoStates.RemoveState(userId);
+            Cleanup(userId, user, connectionId, videoConnectionId);
         }
     }
 

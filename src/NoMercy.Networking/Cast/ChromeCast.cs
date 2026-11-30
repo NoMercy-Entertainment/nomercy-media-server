@@ -894,7 +894,11 @@ public class ChromeCastService : IChromeCastService
     // A stopped session must not count as running: the status snapshot predates the STOP.
     internal static bool LaunchAlreadyRunning(ChromecastStatus? status, bool stoppedOldSession) =>
         !stoppedOldSession
-        && string.Equals(status?.Application?.AppId, NoMercyAppId, StringComparison.OrdinalIgnoreCase);
+        && string.Equals(
+            status?.Application?.AppId,
+            NoMercyAppId,
+            StringComparison.OrdinalIgnoreCase
+        );
 
     // A running NoMercy web receiver swallows a new LAUNCH (CAF ready fires once per page), so end it first.
     private async Task<bool> StopStaleNoMercySessionAsync(ChromecastClient client, string target)
@@ -1073,6 +1077,31 @@ public class ChromeCastService : IChromeCastService
     /// Stops media on the named receiver, or the last selected one if
     /// <paramref name="name"/> is null.
     /// </summary>
+    // A fresh GET_STATUS read, not the cached snapshot: a receiver that was closed leaves a stale one.
+    public async Task<bool> IsNoMercyReceiverRunningAsync(string name)
+    {
+        ChromecastClient? client = await GetOrCreateClientAsync(name);
+        if (client is null)
+            return false;
+
+        try
+        {
+            ChromecastStatus? status = await client
+                .ReceiverChannel.GetChromecastStatusAsync()
+                .WaitAsync(TimeSpan.FromSeconds(3));
+            return FindNoMercySessionId(status) is not null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogInformation(
+                "Reading the receiver state of {Target} failed: {Message}",
+                name,
+                ex.Message
+            );
+            return false;
+        }
+    }
+
     public async Task Stop(string? name = null)
     {
         string? target = name ?? _lastSelectedName;

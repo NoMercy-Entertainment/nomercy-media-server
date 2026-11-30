@@ -665,13 +665,18 @@ public partial class VideoHub
             );
 
         // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
-        bool receiverAlreadyPlays =
+        // A hub client can linger after its receiver closed, so the TV itself is asked.
+        VideoPlayerState? currentState = _videoPlayerStateManager.GetState(user.Id);
+        bool receiverRunning =
             targetTv is not null
-            && ReceiverAlreadyPlaysItem(
-                _videoPlayerStateManager.GetState(user.Id),
-                deviceId,
-                _busRegistry.IsAppConnected(targetTv)
-            );
+            && targetIp is not null
+            && ReceiverAlreadyPlaysItem(currentState, deviceId, receiverRunning: true)
+            && await _castPanelWakeLauncher.IsReceiverRunningAsync(targetIp);
+        bool receiverAlreadyPlays = ReceiverAlreadyPlaysItem(
+            currentState,
+            deviceId,
+            receiverRunning
+        );
 
         if (receiverAlreadyPlays)
             _logger.LogInformation(
@@ -786,9 +791,9 @@ public partial class VideoHub
     internal static bool ReceiverAlreadyPlaysItem(
         VideoPlayerState? state,
         string deviceId,
-        bool receiverConnected
+        bool receiverRunning
     ) =>
-        receiverConnected
+        receiverRunning
         && state?.CurrentItem is not null
         && string.Equals(state.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase);
 

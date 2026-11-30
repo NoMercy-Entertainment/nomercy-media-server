@@ -83,6 +83,7 @@ runs:
         rpmbuild --define "_topdir ${RPM_TOP}" -bb "${RPM_TOP}/SPECS/nomercy.spec"
 
         # Copy to packages directory
+        rm -rf packages/rpm
         bash "${{ github.action_path }}/collect-rpm.sh" "${RPM_TOP}" packages/rpm/pool/x86_64 "${VERSION}"
         echo "Successfully created nomercy RPM package"
 
