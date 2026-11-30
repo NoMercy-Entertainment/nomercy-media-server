@@ -226,44 +226,51 @@ public static class DatabaseSeeder
     {
         MediaContext mediaDbContext = new();
 
-        Func<Task>[] seeds =
+        // Awaited: imports read these before the first import job. Genres feed
+        // GenreMovie/GenreTv, Certifications feed the content-rating links, and
+        // the genre translations read the languages table.
+        Func<Task>[] awaitedSeeds =
         [
             () => LanguagesSeed.Init(mediaDbContext),
-            () => CountriesSeed.Init(mediaDbContext),
             () => GenresSeed.Init(mediaDbContext),
-            () => AnimeThemesSeed.Init(mediaDbContext),
             () => CertificationsSeed.Init(mediaDbContext),
         ];
 
-        foreach (Func<Task> seed in seeds)
-        {
-            try
-            {
-                await seed();
-            }
-            catch (Exception ex)
-            {
-                Logger.Setup($"Seed failed: {ex.Message}", LogEventLevel.Warning);
-            }
-        }
+        // Background: nothing in signing in, browsing or importing needs them (the
+        // music scan that needs genres is queue work that starts later). Each gets
+        // its own context because a DbContext is not thread safe.
+        Func<Task>[] backgroundSeeds =
+        [
+            () => CountriesSeed.Init(new MediaContext()),
+            () => AnimeThemesSeed.Init(new MediaContext()),
+            () => MusicGenresSeed.Init(new MediaContext()),
+        ];
 
-        // Music genres come from MusicBrainz, which serves one request per second and
-        // pages 2181 genres. Awaited here it put 77 seconds between a brand-new server
-        // starting and its owner being able to log in, measured on a from-zero boot.
-        // Nothing in signing in, browsing or playing needs them; the music scan that does
-        // is queue work that starts later, and MusicGenresSeed checks the table before it
-        // touches the network, so a server that already has them pays nothing either way.
-        _ = Task.Run(async () =>
+        await RunSeeds(awaitedSeeds, backgroundSeeds);
+    }
+
+    internal static async Task RunSeeds(
+        IReadOnlyList<Func<Task>> awaitedSeeds,
+        IReadOnlyList<Func<Task>> backgroundSeeds
+    )
+    {
+        foreach (Func<Task> seed in awaitedSeeds)
+            await RunSeed(seed);
+
+        foreach (Func<Task> seed in backgroundSeeds)
+            _ = Task.Run(() => RunSeed(seed));
+    }
+
+    private static async Task RunSeed(Func<Task> seed)
+    {
+        try
         {
-            try
-            {
-                await MusicGenresSeed.Init(new MediaContext());
-            }
-            catch (Exception ex)
-            {
-                Logger.Setup($"Music genres seed failed: {ex.Message}", LogEventLevel.Warning);
-            }
-        });
+            await seed();
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup($"Seed failed: {ex.Message}", LogEventLevel.Warning);
+        }
     }
 
     public static async Task LoadDiskOverlaysAsync(MediaContext context)

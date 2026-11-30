@@ -193,8 +193,8 @@ public sealed class ServerBootstrapper
         IStorage diStorage = app.Services.GetRequiredService<IStorage>();
         IStorageDriver dIStorageDriver = app.Services.GetRequiredService<IStorageDriver>();
 
-        // API keys are available without auth, so seed TMDB/MusicBrainz data
-        // (genres, languages, etc.) now — before any import jobs can run.
+        // API keys are available without auth, so seed the data imports need
+        // (genres, languages, certifications) now; network-only extras run in the background.
         // Must run AFTER CreateWebApplication so HttpClientProvider is bound
         // to the real IHttpClientFactory (otherwise seed HTTP calls fall back
         // to a bare HttpClient with no registered headers, and MusicBrainz
