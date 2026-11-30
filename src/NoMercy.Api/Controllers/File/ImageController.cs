@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using ImageMagick;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MimeMapping;
@@ -60,12 +60,41 @@ public class ImageController(
         return ImageService.MimeType(imageService.Parse(request.Type ?? "png"));
     }
 
-    // The cache file name keeps the short extension ImageSharp used ("jpg"),
-    // so cache files written before the Magick.NET move are still found.
+    // JPEG cache files use the short extension.
     private string RequestedExtension(ImageConvertArguments request)
     {
         MagickFormat format = imageService.Parse(request.Type ?? "png");
         return format == MagickFormat.Jpeg ? "jpg" : format.ToString().ToLowerInvariant();
+    }
+
+    // Built from what changes the output only. The source size stands in for its content,
+    // because its modified time moves every time it is served.
+    private string CachedRenditionPath(
+        string type,
+        string path,
+        ImageConvertArguments bounded,
+        long sourceSize
+    )
+    {
+        string extension = RequestedExtension(bounded);
+        int? quality = ImageService.EffectiveQuality(
+            imageService.Parse(extension),
+            bounded.Quality
+        );
+        // Escaped because the file name hash reads ASCII only.
+        string source =
+            Uri.EscapeDataString(ImageRequestPath.SanitizeSegment(type))
+            + "/"
+            + Uri.EscapeDataString(ImageRequestPath.SanitizeSegment(path));
+        string key = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{source}|{bounded.Width}|{bounded.AspectRatio}|{extension}|{quality}|{sourceSize}"
+        );
+
+        return Path.Join(
+            AppFiles.TempImagesPath,
+            CacheController.GenerateFileName(key) + "." + extension
+        );
     }
 
     // Public on purpose: clients load artwork through img tags and CSS
@@ -113,39 +142,36 @@ public class ImageController(
             long originalFileSize = storage.Size(filePath);
             string originalMimeType = MimeUtility.GetMimeMapping(filePath);
 
+            ImageConvertArguments bounded = request.Bounded();
+
             bool emptyArguments =
-                request.Width is null && request.Type is null && request.Quality is null or 100;
+                bounded.Width is null && bounded.Type is null && bounded.Quality is null or 100;
 
             if (
                 emptyArguments
                 || path.Contains(".svg")
                 || (
-                    originalFileSize < request.Width
-                    && originalMimeType == RequestedMimeType(request)
+                    originalFileSize < bounded.Width
+                    && originalMimeType == RequestedMimeType(bounded)
                 )
             )
                 return PhysicalFile(filePath, originalMimeType);
 
-            string encodedUrl = Request.GetEncodedUrl();
-
-            string hashedUrl =
-                CacheController.GenerateFileName(encodedUrl) + "." + RequestedExtension(request);
-
-            string cachedImagePath = Path.Join(AppFiles.TempImagesPath, hashedUrl);
+            string cachedImagePath = CachedRenditionPath(type, path, bounded, originalFileSize);
             if (storage.Exists(cachedImagePath))
             {
                 storage.TryTouch(cachedImagePath);
-                return PhysicalFile(cachedImagePath, RequestedMimeType(request));
+                return PhysicalFile(cachedImagePath, RequestedMimeType(bounded));
             }
 
             try
             {
                 (byte[] magickImage, string mimeType) = imageService.ResizeMagickNet(
                     filePath,
-                    request.Width,
-                    request.AspectRatio,
-                    request.Type,
-                    request.Quality
+                    bounded.Width,
+                    bounded.AspectRatio,
+                    bounded.Type,
+                    bounded.Quality
                 );
                 await storage.WriteAsync(cachedImagePath, magickImage, CancellationToken.None);
 
@@ -179,12 +205,20 @@ public class ImageController(
     {
         try
         {
-            string encodedUrl = Request.GetEncodedUrl();
+            string filePath = Path.Join(
+                AppFiles.ImagesPath,
+                ImageRequestPath.SanitizeSegment(type),
+                ImageRequestPath.SanitizeSegment(path)
+            );
+            if (!storage.Exists(filePath))
+                return NotFoundResponse("Cache not found");
 
-            string hashedUrl =
-                CacheController.GenerateFileName(encodedUrl) + "." + RequestedExtension(request);
-
-            string cachedImagePath = Path.Join(AppFiles.TempImagesPath, hashedUrl);
+            string cachedImagePath = CachedRenditionPath(
+                type,
+                path,
+                request.Bounded(),
+                storage.Size(filePath)
+            );
             if (storage.Exists(cachedImagePath))
             {
                 storage.Delete(cachedImagePath);

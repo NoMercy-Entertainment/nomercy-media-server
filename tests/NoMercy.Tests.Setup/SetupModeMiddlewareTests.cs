@@ -46,7 +46,12 @@ public class SetupModeMiddlewareTests
         dbContext.Database.OpenConnection();
         dbContext.Database.EnsureCreated();
 
-        AuthManager authManager = new(dbContext, new LocalStorageDriver(), new AuthTokenStore());
+        AuthManager authManager = new(
+            dbContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            FakeServerOwners.None()
+        );
         return new(
             state,
             authManager,

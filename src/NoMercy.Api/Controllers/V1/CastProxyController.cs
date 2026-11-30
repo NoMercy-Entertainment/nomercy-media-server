@@ -25,6 +25,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Information;
+using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.Api.Controllers.V1;
 
@@ -36,8 +37,8 @@ namespace NoMercy.Api.Controllers.V1;
 /// forwards the request LAN-side to the TV and relays the reply back. This lets
 /// the web reuse the exact <c>/v1</c> control surface the Android/KMP app uses
 /// natively — <c>launch</c>, <c>session</c> polling, <c>session/transport/*</c>.
-/// A TV that lists "tv-control-token" in its /v1/info gets a short control token;
-/// every other TV gets the caller's own bearer, as the phone presents it.
+/// A TV that lists "tv-control-token" in its /v1/info gets a short control token,
+/// from then on only that; a TV that never listed it gets the caller's own bearer.
 /// </summary>
 [ApiController]
 [ApiVersion(1.0)]
@@ -48,6 +49,7 @@ public class CastProxyController(
     IDeviceRepository deviceRepository,
     IHttpClientFactory httpClientFactory,
     CastControlTokenService controlTokens,
+    IConfigurationStore configurationStore,
     ILogger<CastProxyController> logger
 ) : BaseController
 {
@@ -110,14 +112,51 @@ public class CastProxyController(
         ];
 
     private const string ControlTokenCapability = "tv-control-token";
+    private const string CapableTvKeyPrefix = "cast_control_capable_tv:";
 
-    // A TV lists what it accepts in the public /v1/info "auth" array. Any failure to
-    // ask or to mint means the TV gets the user bearer, exactly as before.
-    internal static async Task<string?> ResolveControlTokenAsync(
+    // Refused: nothing is sent. Otherwise a null ControlToken means the caller's own bearer.
+    internal readonly record struct TvCredential(bool Refused, string? ControlToken);
+
+    // Only a TV that has never listed the capability gets the user bearer. The answer is
+    // kept per fingerprint in the app database, so it outlives restarts and device rows.
+    internal static async Task<TvCredential> ResolveCredentialAsync(
         HttpClient client,
         string host,
         int port,
+        string? fingerprint,
+        IConfigurationStore store,
         Func<string?> mint
+    )
+    {
+        string? key = string.IsNullOrWhiteSpace(fingerprint)
+            ? null
+            : CapableTvKeyPrefix + fingerprint.ToUpperInvariant();
+        bool known = key is not null && store.HasKey(key);
+
+        if (!await AnnouncesControlTokenAsync(client, host, port))
+            return new(known, null);
+
+        if (key is not null && !known)
+            await store.SetValueAsync(key, bool.TrueString);
+
+        string? token;
+        try
+        {
+            token = mint();
+        }
+        catch (Exception)
+        {
+            token = null;
+        }
+
+        return new(string.IsNullOrEmpty(token), token);
+    }
+
+    // A TV lists what it accepts in the public /v1/info "auth" array.
+    private static async Task<bool> AnnouncesControlTokenAsync(
+        HttpClient client,
+        string host,
+        int port
     )
     {
         string targetHost = host.Contains(':') ? $"[{host}]" : host;
@@ -129,13 +168,12 @@ public class CastProxyController(
                 timeout.Token
             );
             if (!response.IsSuccessStatusCode)
-                return null;
+                return false;
 
             using JsonDocument info = JsonDocument.Parse(
                 await response.Content.ReadAsStringAsync(timeout.Token)
             );
-            bool capable =
-                info.RootElement.ValueKind == JsonValueKind.Object
+            return info.RootElement.ValueKind == JsonValueKind.Object
                 && info.RootElement.TryGetProperty("auth", out JsonElement auth)
                 && auth.ValueKind == JsonValueKind.Array
                 && auth.EnumerateArray()
@@ -143,24 +181,28 @@ public class CastProxyController(
                         a.ValueKind == JsonValueKind.String
                         && a.GetString() == ControlTokenCapability
                     );
-            if (!capable)
-                return null;
         }
         catch (Exception ex)
             when (ex is HttpRequestException or JsonException or OperationCanceledException)
         {
-            return null;
+            return false;
         }
+    }
 
-        // Any mint failure, thrown or null, keeps today's user-bearer forward.
-        try
-        {
-            return mint();
-        }
-        catch (Exception)
-        {
-            return null;
-        }
+    // The TV's API lives under v1/. Anything that could resolve elsewhere, or that
+    // carries an encoded delimiter, is not forwarded.
+    internal static bool IsForwardablePath(string? path) =>
+        path is not null
+        && path.StartsWith("v1/", StringComparison.Ordinal)
+        && path.IndexOfAny(['?', '#', '%', '\\']) < 0
+        && !path.Split('/').Any(segment => segment is "." or "..");
+
+    // A decoded delimiter can put query text inside the path, so the log stops there.
+    private static string LoggablePath(string? path)
+    {
+        string value = path ?? string.Empty;
+        int cut = value.IndexOfAny(['?', '#', '%']);
+        return cut < 0 ? value : value[..cut];
     }
 
     internal static HttpRequestMessage BuildForward(
@@ -188,7 +230,7 @@ public class CastProxyController(
         if (!string.IsNullOrEmpty(authorization))
             forward.Headers.TryAddWithoutValidation("Authorization", authorization);
 
-        // Marks the forward as relayed, so LocalhostOnly refuses it if it ever lands here.
+        // Marks the forward as relayed and names the original caller to the receiver.
         forward.Headers.TryAddWithoutValidation(
             "X-Forwarded-For",
             context.ClientIp()?.ToString() ?? "unknown"
@@ -209,11 +251,14 @@ public class CastProxyController(
         Guid userId = User.UserId();
         logger.LogInformation(
             "[CastProxy] {Method} device={DeviceId} path=/{Path} user={User}",
-            [Request.Method, deviceId, path, userId]
+            [Request.Method, deviceId, LoggablePath(path), userId]
         );
 
         if (userId == Guid.Empty)
             return UnauthenticatedResponse("No authenticated user on the cast proxy request");
+
+        if (!IsForwardablePath(path))
+            return NotFoundResponse("The cast proxy only reaches the TV's v1 API");
 
         Device? tv = await deviceRepository.GetOwnedDeviceAsync(deviceId, userId, "tv");
 
@@ -248,16 +293,19 @@ public class CastProxyController(
 
         string query = Request.QueryString.HasValue ? Request.QueryString.Value! : string.Empty;
         string targetHost = host.Contains(':') ? $"[{host}]" : host;
-        string targetUrl = $"http://{targetHost}:{port}/{path}{query}";
-        logger.LogInformation("[CastProxy] forwarding to {TargetUrl}", targetUrl);
+        string targetPath = $"http://{targetHost}:{port}/{path}";
+        string targetUrl = targetPath + query;
+        logger.LogInformation("[CastProxy] forwarding to {TargetUrl}", targetPath);
 
         HttpClient client = httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(10);
 
-        string? controlToken = await ResolveControlTokenAsync(
+        TvCredential credential = await ResolveCredentialAsync(
             client,
             host,
             port,
+            tv.Fingerprint,
+            configurationStore,
             () =>
                 string.IsNullOrWhiteSpace(tv.Fingerprint)
                     ? null
@@ -265,7 +313,18 @@ public class CastProxyController(
                         .Mint(Info.DeviceId.ToString(), userId, tv.DeviceId, tv.Fingerprint)
                         .Token
         );
-        using HttpRequestMessage forward = BuildForward(HttpContext, targetUrl, controlToken);
+        if (credential.Refused)
+            return ServiceUnavailableResponse(
+                $"TV '{tv.Name}' needs a control token and none could be used. "
+                    + "Open NoMercy on the TV, check that it is signed in to this server, "
+                    + "and try again."
+            );
+
+        using HttpRequestMessage forward = BuildForward(
+            HttpContext,
+            targetUrl,
+            credential.ControlToken
+        );
 
         try
         {

@@ -131,8 +131,15 @@ public static partial class ServiceConfiguration
             AppDbContext authDbContext =
                 authScope.ServiceProvider.GetRequiredService<AppDbContext>();
             IStorageDriver storageDriver = sp.GetRequiredService<IStorageDriver>();
-            return new(authDbContext, storageDriver, sp.GetRequiredService<IAuthTokenStore>());
+            return new(
+                authDbContext,
+                storageDriver,
+                sp.GetRequiredService<IAuthTokenStore>(),
+                sp.GetRequiredService<IUserProvisioningService>(),
+                sp.GetRequiredService<OwnerResetAllowance>()
+            );
         });
+        services.AddSingleton<OwnerResetAllowance>(_ => new());
         services.AddSingleton<SetupEndpoints>();
         services.AddSingleton<BootOrchestrator>();
         services.AddSingleton<CastSessionTokenService>();

@@ -31,4 +31,5 @@ internal static class ApiRoutes
     internal const string AutoStart = ManageBase + "/autostart";
     internal const string Logs = ManageBase + "/logs";
     internal const string LogsStream = ManageBase + "/logs/stream";
+    internal const string OwnerReset = ManageBase + "/owner/reset";
 }

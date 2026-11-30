@@ -34,7 +34,7 @@
         img.src = "/setup/qr?data=" + encodeURIComponent(url);
         img.width = 180;
         img.height = 180;
-        img.alt = "QR Code";
+        img.alt = "QR code that opens the sign-in page";
         while (container.firstChild) container.removeChild(container.firstChild);
         container.appendChild(img);
     }
@@ -45,7 +45,15 @@
         anchor.href = verificationUriComplete;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
-        anchor.textContent = verificationUri;
+        // Break a long link only after a slash, never inside a word.
+        var parts = verificationUri.replace(/^https?:\/\//, "").split("/");
+        for (var i = 0; i < parts.length; i++) {
+            if (i > 0) {
+                anchor.appendChild(document.createTextNode("/"));
+                anchor.appendChild(document.createElement("wbr"));
+            }
+            anchor.appendChild(document.createTextNode(parts[i]));
+        }
         linkEl.appendChild(anchor);
     }
 
@@ -146,6 +154,14 @@
         el("qr-loading").style.display = "none";
         el("qr-error").classList.add("qr-hidden");
 
+        if (data.code_in_server_log) {
+            el("qr-ready").classList.add("qr-hidden");
+            el("code-on-server").classList.remove("qr-hidden");
+            return;
+        }
+
+        el("code-on-server").classList.add("qr-hidden");
+
         drawQrCode(el("qr-container"), data.verification_uri_complete);
         buildDeviceLink(
             el("device-link"),
@@ -159,6 +175,7 @@
     function showQrFailed() {
         el("qr-loading").style.display = "none";
         el("qr-ready").classList.add("qr-hidden");
+        el("code-on-server").classList.add("qr-hidden");
         el("qr-error").classList.remove("qr-hidden");
     }
 
@@ -305,6 +322,7 @@
 
             if (data.server_url) {
                 el("server-url-display").textContent = data.server_url;
+                el("server-address").classList.remove("qr-hidden");
             }
 
             el("server-url").href = appUrl;
@@ -316,19 +334,18 @@
             }, 5000);
 
         } else if (data.error) {
+            stopTimer();
+            el("progress-timer").classList.add("qr-hidden");
             el("progress-error").textContent = data.error;
             el("progress-error").classList.add("visible");
             if (data.phase !== "Unauthenticated") {
                 el("btn-retry").classList.remove("btn-retry-hidden");
             }
-            var spinner = el("step-progress").querySelector(".spinner");
-            if (spinner) spinner.style.display = "none";
 
         } else {
             el("progress-error").classList.remove("visible");
             el("btn-retry").classList.add("btn-retry-hidden");
-            var spinner = el("step-progress").querySelector(".spinner");
-            if (spinner) spinner.style.display = "inline-block";
+            el("progress-timer").classList.remove("qr-hidden");
         }
     }
 
@@ -350,16 +367,27 @@
         "Complete":            ["done",    "done",    "done",    "done"]
     };
 
-    function updateChecklist(phase) {
+    // Failed: keep what was reached and mark the first row not done. A page opened
+    // after the failure has no running row, and would otherwise show no failed step.
+    function markFirstOpenStepFailed(rows) {
+        for (var f = 0; f < rows.length; f++) {
+            var state = rows[f].getAttribute("data-state");
+            if (state === "failed") return;
+            if (state !== "done") {
+                rows[f].setAttribute("data-state", "failed");
+                return;
+            }
+        }
+    }
+
+    function updateChecklist(phase, signedIn) {
         var rows = document.querySelectorAll("#checklist .check-row");
         var states = checklistByPhase[phase];
         if (states === null) {
-            // Failed: keep what was reached, mark the row that was running as failed.
-            for (var f = 0; f < rows.length; f++) {
-                if (rows[f].getAttribute("data-state") === "running") {
-                    rows[f].setAttribute("data-state", "failed");
-                }
+            if (signedIn && rows[0].getAttribute("data-state") === "waiting") {
+                rows[0].setAttribute("data-state", "done");
             }
+            markFirstOpenStepFailed(rows);
             return;
         }
         if (!states) return;
@@ -371,7 +399,7 @@
     function updateProgress(data) {
         el("progress-label").textContent = data.label || data.phase || "Processing...";
         el("progress-detail").textContent = data.detail || "Please wait";
-        updateChecklist(data.phase);
+        updateChecklist(data.phase, data.is_authenticated === true);
     }
 
     /* ── Init ────────────────────────────────────────────── */
@@ -455,15 +483,14 @@
             })
             .catch(function() {
                 el("login-checking").classList.add("qr-hidden");
-                showError("Failed to load setup configuration");
+                document.querySelector(".qr-section").classList.add("qr-hidden");
+                showError("The server did not answer. Reload this page to try again.");
             });
 
         // Retry button
         el("btn-retry").addEventListener("click", function() {
             el("btn-retry").classList.add("btn-retry-hidden");
             el("progress-error").classList.remove("visible");
-            var spinner = el("step-progress").querySelector(".spinner");
-            if (spinner) spinner.style.display = "inline-block";
 
             fetch("/setup/config")
                 .then(function(r) { return r.json(); })

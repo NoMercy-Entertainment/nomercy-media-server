@@ -49,14 +49,20 @@ public class AuthManager
     private static readonly TimeSpan TransientRefreshRetryDelay = TimeSpan.FromSeconds(15);
 
     private readonly IAuthTokenStore _authTokenStore;
+    private readonly IUserProvisioningService _owners;
+    private readonly OwnerResetAllowance? _ownerReset;
 
     public AuthManager(
         AppDbContext appContext,
         IStorageDriver driver,
-        IAuthTokenStore authTokenStore
+        IAuthTokenStore authTokenStore,
+        IUserProvisioningService owners,
+        OwnerResetAllowance? ownerReset = null
     )
     {
         _authTokenStore = authTokenStore;
+        _owners = owners;
+        _ownerReset = ownerReset;
         _appContext = appContext;
         _driver = driver;
     }
@@ -137,7 +143,88 @@ public class AuthManager
         return false;
     }
 
-    public async Task StoreTokensAsync(
+    // The only way to store a new sign-in: once the server has an owner, the token's
+    // subject must be that owner. Refresh keeps using StoreTokensAsync.
+    public async Task<NewSignInOutcome> StoreNewSignInAsync(AuthResponse tokens)
+    {
+        List<Guid>? ownerIds;
+        try
+        {
+            ownerIds = await _owners.GetOwnerIds();
+        }
+        catch (Exception ex)
+        {
+            Logger.Auth(
+                $"Owner lookup failed, new sign-in refused: {ex.Unwrap()}",
+                LogEventLevel.Error
+            );
+            return NewSignInOutcome.OwnerCheckFailed;
+        }
+
+        if (ownerIds is null)
+            return NewSignInOutcome.OwnerCheckFailed;
+
+        if (
+            ownerIds.Count > 0
+            && ReadSubject(tokens.AccessToken) is Guid newOwner
+            && _ownerReset?.TryConsume() == true
+        )
+        {
+            JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(tokens.AccessToken);
+            try
+            {
+                await _owners.MakeSoleOwner(
+                    newOwner,
+                    jwt.Claims.FirstOrDefault(claim => claim.Type == "name")?.Value,
+                    jwt.Claims.FirstOrDefault(claim => claim.Type == "email")?.Value
+                );
+            }
+            catch (Exception ex)
+            {
+                Logger.Auth(
+                    $"Owner reset failed, new sign-in refused: {ex.Unwrap()}",
+                    LogEventLevel.Error
+                );
+                return NewSignInOutcome.OwnerCheckFailed;
+            }
+            Logger.Auth("Owner reset used: the signed-in account is now this server's only owner");
+            await StoreTokensAsync(tokens);
+            return NewSignInOutcome.Stored;
+        }
+
+        if (
+            ownerIds.Count > 0
+            && !(ReadSubject(tokens.AccessToken) is Guid subject && ownerIds.Contains(subject))
+        )
+        {
+            Logger.Auth(
+                "New sign-in refused: the account is not this server's owner",
+                LogEventLevel.Warning
+            );
+            return NewSignInOutcome.NotTheOwner;
+        }
+
+        await StoreTokensAsync(tokens);
+        return NewSignInOutcome.Stored;
+    }
+
+    private static Guid? ReadSubject(string? accessToken)
+    {
+        if (string.IsNullOrEmpty(accessToken))
+            return null;
+
+        try
+        {
+            string? subject = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Subject;
+            return Guid.TryParse(subject, out Guid id) ? id : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal async Task StoreTokensAsync(
         string accessToken,
         string? refreshToken,
         DateTime expiresAt,
@@ -162,7 +249,7 @@ public class AuthManager
         Logger.Auth("Tokens stored to DB");
     }
 
-    public async Task StoreTokensAsync(AuthResponse tokens)
+    internal async Task StoreTokensAsync(AuthResponse tokens)
     {
         string? accessToken = tokens.AccessToken;
         if (string.IsNullOrEmpty(accessToken))

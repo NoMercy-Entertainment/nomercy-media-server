@@ -64,7 +64,12 @@ public sealed class AuthManagerHttpTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), _authTokenStore);
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            _authTokenStore,
+            FakeServerOwners.None()
+        );
         _originalTokenClientId = ExternalServicesConfig.Current.TokenClientId;
     }
 
