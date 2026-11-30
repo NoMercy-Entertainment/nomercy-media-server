@@ -68,7 +68,12 @@ public sealed class FirstBootReachesAllStagesTests : IDisposable
 
         _orchestrator = new(
             _setupState,
-            new(_appContext, new LocalStorageDriver(), new AuthTokenStore()),
+            new(
+                _appContext,
+                new LocalStorageDriver(),
+                new AuthTokenStore(),
+                FakeServerOwners.None()
+            ),
             new FakeApiKeyLoader(),
             new FakeDegradedModeRecovery(),
             new FakeServerRegistrationService(),

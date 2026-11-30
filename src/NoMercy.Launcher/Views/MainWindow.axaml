@@ -2,31 +2,127 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NoMercy.Launcher.ViewModels"
         xmlns:views="using:NoMercy.Launcher.Views"
+        xmlns:icons="using:NoMercy.Launcher.Icons"
+        xmlns:local="using:NoMercy.Launcher"
         x:Class="NoMercy.Launcher.Views.MainWindow"
         x:DataType="vm:MainViewModel"
+        Classes="launcher"
         Title="NoMercy MediaServer"
         Width="1024" Height="720"
         MinWidth="720" MinHeight="480"
-        Background="#0a0a0f"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen">
 
-    <TabControl SelectedIndex="{Binding SelectedTabIndex}"
-                Background="Transparent">
-        <TabItem Header="Dashboard">
-            <views:ServerControlView
-                DataContext="{Binding ServerControlViewModel}" />
-        </TabItem>
-        <TabItem Header="Settings">
-            <views:SettingsView
-                DataContext="{Binding SettingsViewModel}" />
-        </TabItem>
-        <TabItem Header="Startup Args">
-            <views:StartupArgumentsView
-                DataContext="{Binding StartupArgumentsViewModel}" />
-        </TabItem>
-        <TabItem Header="Logs">
-            <views:LogViewerView
-                DataContext="{Binding LogViewerViewModel}" />
-        </TabItem>
-    </TabControl>
+    <!-- No OS frame: one surface; the margin holds its shadow, the brand row drags, the grips resize. -->
+    <Panel>
+        <Border x:Name="Surface" Classes="surface">
+            <!-- Declared in reading order, so Tab goes rail, page, footer. -->
+            <Grid RowDefinitions="*,Auto">
+                <!-- First child, so the grain lies on the card and under every control and line of text. -->
+                <Border Classes="surface-noise" Grid.RowSpan="2" />
+                <Grid ColumnDefinitions="224,*">
+                    <Border BorderBrush="{DynamicResource Launcher-Separator-Brush}" BorderThickness="0,0,1,0">
+                        <StackPanel Margin="{DynamicResource Nm-Space-3-Thickness}"
+                                    Spacing="{DynamicResource Nm-Space-3}">
+                            <Border x:Name="BrandRow" Background="Transparent" Padding="12,0">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                                    <local:NoMercyMark Width="20" Height="20" VerticalAlignment="Center" />
+                                    <TextBlock Classes="brand-name" Text="NoMercy MediaServer" />
+                                </StackPanel>
+                            </Border>
+                            <ListBox x:Name="Rail" Classes="rail" SelectionMode="AlwaysSelected"
+                                     SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+                                     AutomationProperties.Name="Pages">
+                                <ListBoxItem x:Name="ServerRailItem" Tag="Server" AutomationProperties.Name="Server">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                                        <icons:MoooomIcon Kind="server" />
+                                        <TextBlock Text="Server" />
+                                    </StackPanel>
+                                </ListBoxItem>
+                                <ListBoxItem x:Name="SettingsRailItem" Tag="Settings" AutomationProperties.Name="Settings">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                                        <icons:MoooomIcon Kind="settings" />
+                                        <TextBlock Text="Settings" />
+                                    </StackPanel>
+                                </ListBoxItem>
+                                <ListBoxItem x:Name="StartupRailItem" Tag="Startup" AutomationProperties.Name="Startup">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                                        <icons:MoooomIcon Kind="terminalBox" />
+                                        <TextBlock Text="Startup" />
+                                    </StackPanel>
+                                </ListBoxItem>
+                                <ListBoxItem x:Name="LogsRailItem" Tag="Logs" AutomationProperties.Name="Logs">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                                        <icons:MoooomIcon Kind="fileLines" />
+                                        <TextBlock Text="Logs" />
+                                    </StackPanel>
+                                </ListBoxItem>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+
+                    <DockPanel Grid.Column="1">
+                        <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Classes="page-title"
+                                   Margin="24,12,60,16"
+                                   Text="{Binding #Rail.((ListBoxItem)SelectedItem).Tag}" />
+                        <views:PageCarousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
+                            <views:ServerControlView DataContext="{Binding ServerControlViewModel}" />
+                            <views:SettingsView DataContext="{Binding SettingsViewModel}" />
+                            <views:StartupArgumentsView DataContext="{Binding StartupArgumentsViewModel}" />
+                            <views:LogViewerView DataContext="{Binding LogViewerViewModel}" />
+                        </views:PageCarousel>
+                    </DockPanel>
+                </Grid>
+
+                <Border Grid.Row="1" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
+                        BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
+                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
+                        <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
+                                                 DataContext="{Binding ServerControlViewModel}"
+                                                 IsVisible="{Binding #ServerRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
+                                              Status="{Binding SettingsViewModel.ActionStatus}"
+                                              CanSave="{Binding SettingsViewModel.CanSave}"
+                                              IsVisible="{Binding #SettingsRailItem.IsSelected}" />
+                        <views:SaveFooterView x:Name="StartupSave" Grid.Column="1"
+                                              Status="{Binding StartupArgumentsViewModel.SaveStatus}"
+                                              IsVisible="{Binding #StartupRailItem.IsSelected}" />
+                        <Grid x:Name="LogsFooter" Grid.Column="1" ColumnDefinitions="*,Auto"
+                              ColumnSpacing="{DynamicResource Nm-Space-3}"
+                              IsVisible="{Binding #LogsRailItem.IsSelected}">
+                            <TextBlock x:Name="LogsStatusText" Classes="helper"
+                                       TextAlignment="Right" VerticalAlignment="Center"
+                                       Text="{Binding LogViewerViewModel.StatusText}" />
+                            <!-- Not drawn, but kept in the automation tree: it speaks state changes only. -->
+                            <TextBlock x:Name="LogsAnnouncementText" Width="1" Height="1" Opacity="0"
+                                       HorizontalAlignment="Left" IsHitTestVisible="False"
+                                       Text="{Binding LogViewerViewModel.StreamAnnouncement}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
+                                    Content="Refresh" Click="OnRefreshLogsClick" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Button x:Name="CloseButton" Classes="close" Click="OnCloseClick"
+
+                ToolTip.Tip="Close" AutomationProperties.Name="Close">
+            <icons:MoooomIcon Kind="cross" />
+        </Button>
+
+        <Panel x:Name="Grips" Classes="grips">
+            <Border Classes="grip" Tag="North" Height="8" VerticalAlignment="Top" Margin="16,8,16,0" Cursor="SizeNorthSouth" />
+            <Border Classes="grip" Tag="South" Height="8" VerticalAlignment="Bottom" Margin="16,0,16,8" Cursor="SizeNorthSouth" />
+            <Border Classes="grip" Tag="West" Width="8" HorizontalAlignment="Left" Margin="8,16,0,16" Cursor="SizeWestEast" />
+            <Border Classes="grip" Tag="East" Width="8" HorizontalAlignment="Right" Margin="0,16,8,16" Cursor="SizeWestEast" />
+            <Border Classes="grip" Tag="NorthWest" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" />
+            <Border Classes="grip" Tag="NorthEast" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" />
+            <Border Classes="grip" Tag="SouthWest" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" />
+            <Border Classes="grip" Tag="SouthEast" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" />
+        </Panel>
+    </Panel>
 </Window>

@@ -10,9 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
-using NoMercy.Authorization;
 
 namespace NoMercy.Setup.Auth;
 
@@ -49,5 +50,60 @@ public class UserProvisioningService : IUserProvisioningService
             .RunAsync();
 
         UserCache.Current.AddUser(user);
+    }
+
+    public async Task<List<Guid>> GetOwnerIds()
+    {
+        await using MediaContext mediaContext = await _mediaContextFactory.CreateDbContextAsync();
+        return await mediaContext
+            .Users.AsNoTracking()
+            .Where(user => user.Owner)
+            .Select(user => user.Id)
+            .ToListAsync();
+    }
+
+    public async Task MakeSoleOwner(Guid userId, string? name, string? email)
+    {
+        await using MediaContext mediaContext = await _mediaContextFactory.CreateDbContextAsync();
+        await using IDbContextTransaction transaction =
+            await mediaContext.Database.BeginTransactionAsync();
+
+        await mediaContext
+            .Users.Where(user => user.Id != userId && (user.Owner || user.Manage))
+            .ExecuteUpdateAsync(set =>
+                set.SetProperty(user => user.Owner, false).SetProperty(user => user.Manage, false)
+            );
+
+        User? existing = await mediaContext.Users.FirstOrDefaultAsync(user => user.Id == userId);
+        if (existing is null)
+        {
+            mediaContext.Users.Add(
+                new()
+                {
+                    Id = userId,
+                    Name = string.IsNullOrWhiteSpace(name) ? userId.ToString() : name,
+                    // Email is unique; the id keeps a missing claim from colliding.
+                    Email = string.IsNullOrWhiteSpace(email) ? userId.ToString() : email,
+                    Owner = true,
+                    Allowed = true,
+                    Manage = true,
+                    AudioTranscoding = true,
+                    NoTranscoding = true,
+                    VideoTranscoding = true,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+        }
+        else
+        {
+            existing.Owner = true;
+            existing.Allowed = true;
+            existing.Manage = true;
+        }
+
+        await mediaContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        await UserCache.Current.RefreshUsersAsync(mediaContext);
     }
 }

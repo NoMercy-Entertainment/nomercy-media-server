@@ -9,7 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using NoMercy.Launcher.Models;
 
@@ -22,6 +25,36 @@ public partial class ActiveSessionDialog : Window
     public ActiveSessionDialog()
     {
         InitializeComponent();
+
+        // No OS frame: the title drags the window.
+        TitleRow.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                BeginMoveDrag(e);
+        };
+        Opened += (_, _) =>
+        {
+            ApplySurfaceMode(ActualTransparencyLevel);
+            // As a Tab move, so the focus ring shows.
+            WaitButton.Focus(NavigationMethod.Tab);
+        };
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == ActualTransparencyLevelProperty)
+            ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    // Without transparency the margin and shadow would show as a black rim.
+    internal void ApplySurfaceMode(WindowTransparencyLevel level)
+    {
+        Classes.Set(
+            "opaque",
+            level != WindowTransparencyLevel.Transparent || OperatingSystem.IsMacOS()
+        );
     }
 
     public static async Task<bool> ShowAsync(Window owner, ActivityInfo activity)
@@ -34,24 +67,29 @@ public partial class ActiveSessionDialog : Window
 
     private void Configure(ActivityInfo activity)
     {
+        string summary = Describe(activity);
+        ActivitySummary.Text = summary;
+        AutomationProperties.SetHelpText(this, summary);
+        AutomationProperties.SetHelpText(WaitButton, summary);
+    }
+
+    /// <summary>Everything the dialog says about the activity.</summary>
+    internal static string Describe(ActivityInfo activity)
+    {
         List<string> parts = [];
 
         if (activity.ActiveStreams > 0)
             parts.Add(
-                $"{activity.ActiveStreams} active stream{(activity.ActiveStreams == 1 ? "" : "s")} — interrupting will stop playback for those users"
+                $"{activity.ActiveStreams} active stream{(activity.ActiveStreams == 1 ? "" : "s")}. Updating now stops playback."
             );
 
+        // No promise about resuming: many encodes start again from the beginning.
         if (activity.ActiveEncodes > 0)
             parts.Add(
-                $"{activity.ActiveEncodes} active encode{(activity.ActiveEncodes == 1 ? "" : "s")} — these will resume where they left off"
+                $"{activity.ActiveEncodes} active encode{(activity.ActiveEncodes == 1 ? "" : "s")}."
             );
 
-        ActivitySummary.Text = string.Join("\n", parts);
-
-        ResumeNote.Text =
-            activity.ActiveEncodes > 0
-                ? "Active encodes will resume where they left off."
-                : string.Empty;
+        return string.Join("\n", parts);
     }
 
     private void OnWaitClick(object? sender, RoutedEventArgs e)

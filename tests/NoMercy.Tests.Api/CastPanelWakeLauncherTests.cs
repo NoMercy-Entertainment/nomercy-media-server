@@ -310,6 +310,92 @@ public class CastPanelWakeLauncherTests
     }
 
     [Fact]
+    public async Task LaunchIfColdAsync_HandoffRightAfterTheWebReceiverFallback_DoesNotEndTheFreshReceiver()
+    {
+        (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) =
+            MakeFastFollowUpLauncher();
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, It.IsAny<object?>(), false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+
+        LaunchCustomData playLaunch = new()
+        {
+            AccessToken = "token",
+            Intent = CastIntent.PlayVideo("tv", "240411"),
+        };
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(playLaunch),
+            isAppOnlineNow: () => false,
+            targetHasApp: true
+        );
+        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        CastLaunchOutcome handoff = await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: false,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(playLaunch),
+            targetHasApp: false
+        );
+
+        handoff.Should().Be(CastLaunchOutcome.SkippedRecent);
+        chromeCast.Verify(
+            c => c.LaunchAndroidReceiver(ReceiverName, It.IsAny<object?>(), false),
+            Times.Once
+        );
+    }
+
+    // 2026-11-30: the web app wakes the TV (idle intent) before it hands off the video. The
+    // web receiver of that wake shows only the home page, so the video launch must still go.
+    [Fact]
+    public async Task LaunchIfColdAsync_VideoHandoffRightAfterAnIdleWakeFallback_LaunchesTheVideo()
+    {
+        (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) =
+            MakeFastFollowUpLauncher();
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, It.IsAny<object?>(), false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+        LaunchCustomData wakeLaunch = new() { AccessToken = "token" };
+        LaunchCustomData playLaunch = new()
+        {
+            AccessToken = "token",
+            Intent = CastIntent.PlayVideo("tv", "240411"),
+        };
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(wakeLaunch),
+            isAppOnlineNow: () => false,
+            targetHasApp: false
+        );
+        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        CastLaunchOutcome handoff = await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: false,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(playLaunch),
+            targetHasApp: false
+        );
+
+        handoff.Should().Be(CastLaunchOutcome.Launched);
+        chromeCast.Verify(
+            c => c.LaunchAndroidReceiver(ReceiverName, playLaunch, false),
+            Times.Once
+        );
+    }
+
+    [Fact]
     public async Task LaunchIfColdAsync_HandoffRightAfterWakeOfRegisteredTv_SendsNoWebReceiverLaunch()
     {
         (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) = MakeLauncher();

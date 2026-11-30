@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Events;
 using NoMercy.Events.Media;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
@@ -744,6 +745,254 @@ public class BinaryDownloaderTests : IDisposable
     }
 
     // -------------------------------------------------------------------------
+    // A listed manifest or signature that cannot be fetched
+    // -------------------------------------------------------------------------
+
+    private const string AssetUrl = "https://example.com/asset.bin";
+    private const string ManifestUrl = "https://example.com/manifest.json";
+    private const string SignatureUrl = "https://example.com/manifest.json.sig";
+    private static readonly byte[] Payload = Encoding.UTF8.GetBytes("owned release payload");
+
+    private static string PayloadSha256 => Convert.ToHexString(SHA256.HashData(Payload));
+
+    private static string PayloadDigest => "sha256:" + PayloadSha256.ToLowerInvariant();
+
+    private static string ManifestFor(string assetName, string sha256) =>
+        JsonConvert.SerializeObject(
+            new ReleaseManifest
+            {
+                Version = "1.0.0",
+                Assets =
+                [
+                    new()
+                    {
+                        Name = assetName,
+                        Sha256 = sha256,
+                        Size = Payload.Length,
+                    },
+                ],
+            }
+        );
+
+    private static GithubReleaseResponse ListingRelease(
+        string? manifestUrl = ManifestUrl,
+        string? signatureUrl = SignatureUrl
+    ) =>
+        BuildRelease(
+            assetName: "asset.bin",
+            assetUrl: AssetUrl,
+            sha256: null,
+            includeManifest: manifestUrl is not null,
+            manifestUrl: manifestUrl,
+            manifestSigUrl: signatureUrl,
+            digest: PayloadDigest
+        );
+
+    private Task<string> Install(
+        Binaries binaries,
+        GithubReleaseResponse release,
+        bool enforceSignedManifest = true,
+        bool requireSignedManifest = false
+    ) =>
+        binaries.DownloadWithVerificationAsync(
+            "https://api.github.com/test",
+            "asset",
+            new(AssetUrl),
+            Path.Combine(_tempDir, "asset.bin"),
+            release,
+            "asset.bin",
+            enforceSignedManifest: enforceSignedManifest,
+            requireSignedManifest: requireSignedManifest
+        );
+
+    private static (Func<string, string, bool> Verify, string Signature) SignWithTestKey(
+        string manifestJson
+    )
+    {
+        (string publicKey, PgpSecretKey secretKey) = GeneratePgpKeyPair();
+        return (
+            (json, signature) =>
+                ReleaseSignature.VerifyManifestSignature(json, signature, publicKey),
+            SignDetachedArmored(manifestJson, secretKey)
+        );
+    }
+
+    [Theory]
+    [InlineData(ManifestUrl, true)]
+    [InlineData(SignatureUrl, true)]
+    [InlineData(ManifestUrl, false)]
+    [InlineData(SignatureUrl, false)]
+    public async Task Download_ListedVerificationFileFailsToFetch_ThrowsAndWritesNoFile(
+        string failingUrl,
+        bool enforceSignedManifest
+    )
+    {
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(
+            ManifestUrl,
+            Encoding.UTF8.GetBytes(ManifestFor("asset.bin", PayloadSha256))
+        );
+        handler.Register(SignatureUrl, Encoding.ASCII.GetBytes("signature"));
+        handler.RegisterError(failingUrl, HttpStatusCode.InternalServerError);
+
+        Func<Task> act = () =>
+            Install(BuildBinaries(handler), ListingRelease(), enforceSignedManifest);
+
+        await act.Should().ThrowAsync<HttpRequestException>();
+        handler.Requested(AssetUrl).Should().BeFalse();
+        File.Exists(Path.Combine(_tempDir, "asset.bin")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(ManifestUrl)]
+    [InlineData(SignatureUrl)]
+    public async Task Download_VerificationFileRecovers_SecondCallFetchesAgain(string failingUrl)
+    {
+        string manifestJson = ManifestFor("asset.bin", PayloadSha256);
+        (Func<string, string, bool> verify, string signature) = SignWithTestKey(manifestJson);
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(ManifestUrl, Encoding.UTF8.GetBytes(manifestJson));
+        handler.Register(SignatureUrl, Encoding.ASCII.GetBytes(signature));
+        handler.RegisterError(failingUrl, HttpStatusCode.InternalServerError);
+        Binaries binaries = BuildBinaries(handler);
+        binaries.VerifyManifestSignature = verify;
+        Func<Task> first = () => Install(binaries, ListingRelease());
+        await first.Should().ThrowAsync<HttpRequestException>();
+
+        handler.ClearError(failingUrl);
+        await Install(binaries, ListingRelease(), requireSignedManifest: true);
+
+        File.ReadAllBytes(Path.Combine(_tempDir, "asset.bin")).Should().Equal(Payload);
+    }
+
+    [Fact]
+    public async Task Download_NewerReleaseTag_ReadsItsOwnManifest()
+    {
+        const string newerManifestUrl = "https://example.com/v2/manifest.json";
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(
+            ManifestUrl,
+            Encoding.UTF8.GetBytes(ManifestFor("asset.bin", PayloadSha256))
+        );
+        handler.Register(
+            newerManifestUrl,
+            Encoding.UTF8.GetBytes(ManifestFor("asset.bin", new('e', 64)))
+        );
+        Binaries binaries = BuildBinaries(handler);
+        await Install(binaries, ListingRelease(signatureUrl: null), enforceSignedManifest: false);
+        GithubReleaseResponse newer = ListingRelease(newerManifestUrl, signatureUrl: null);
+        newer.TagName = "v2.0.0";
+
+        Func<Task> act = () => Install(binaries, newer, enforceSignedManifest: false);
+
+        await act.Should().ThrowAsync<InvalidDataException>().WithMessage("*SHA-256 mismatch*");
+    }
+
+    // -------------------------------------------------------------------------
+    // A release that must carry a signed manifest entry
+    // -------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(ManifestUrl, null)]
+    [InlineData(null, SignatureUrl)]
+    public async Task Download_RequiredSignedManifest_MissingFile_Refuses(
+        string? manifestUrl,
+        string? signatureUrl
+    )
+    {
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(
+            ManifestUrl,
+            Encoding.UTF8.GetBytes(ManifestFor("asset.bin", PayloadSha256))
+        );
+        handler.Register(SignatureUrl, Encoding.ASCII.GetBytes("signature"));
+
+        Func<Task> act = () =>
+            Install(
+                BuildBinaries(handler),
+                ListingRelease(manifestUrl, signatureUrl),
+                requireSignedManifest: true
+            );
+
+        await act.Should().ThrowAsync<InvalidDataException>();
+        handler.Requested(AssetUrl).Should().BeFalse();
+        File.Exists(Path.Combine(_tempDir, "asset.bin")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("other.bin", "filled")]
+    [InlineData("asset.bin", "")]
+    public async Task Download_RequiredSignedManifest_NoEntryForAsset_Refuses(
+        string entryName,
+        string entryHash
+    )
+    {
+        string manifestJson = ManifestFor(
+            entryName,
+            entryHash.Length == 0 ? string.Empty : PayloadSha256
+        );
+        (Func<string, string, bool> verify, string signature) = SignWithTestKey(manifestJson);
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(ManifestUrl, Encoding.UTF8.GetBytes(manifestJson));
+        handler.Register(SignatureUrl, Encoding.ASCII.GetBytes(signature));
+        Binaries binaries = BuildBinaries(handler);
+        binaries.VerifyManifestSignature = verify;
+
+        Func<Task> act = () => Install(binaries, ListingRelease(), requireSignedManifest: true);
+
+        await act.Should().ThrowAsync<InvalidDataException>();
+        handler.Requested(AssetUrl).Should().BeFalse();
+        File.Exists(Path.Combine(_tempDir, "asset.bin")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("null", true)]
+    public async Task Download_FailedSignature_NeverFallsBack(string? body, bool enforceOnly)
+    {
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(
+            ManifestUrl,
+            Encoding.UTF8.GetBytes(body ?? ManifestFor("asset.bin", PayloadSha256))
+        );
+        handler.Register(SignatureUrl, Encoding.ASCII.GetBytes("not a signature"));
+
+        Func<Task> act = () =>
+            Install(
+                BuildBinaries(handler),
+                ListingRelease(),
+                enforceSignedManifest: enforceOnly,
+                requireSignedManifest: !enforceOnly
+            );
+
+        await act.Should().ThrowAsync<InvalidDataException>().WithMessage("*signature*");
+        handler.Requested(AssetUrl).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Download_NoManifestAndNoSignature_InstallsOnSidecar()
+    {
+        const string sidecarUrl = AssetUrl + ".sha256";
+        FakeHttpHandler handler = new();
+        handler.Register(AssetUrl, Payload);
+        handler.Register(sidecarUrl, Encoding.ASCII.GetBytes($"{PayloadSha256} *asset.bin"));
+
+        await Install(
+            BuildBinaries(handler),
+            BuildRelease("asset.bin", AssetUrl, PayloadSha256, sidecarUrl)
+        );
+
+        File.ReadAllBytes(Path.Combine(_tempDir, "asset.bin")).Should().Equal(Payload);
+    }
+
+    // -------------------------------------------------------------------------
     // PGP manifest signature verification (hermetic: keypair generated in-test)
     // -------------------------------------------------------------------------
 
@@ -756,7 +1005,7 @@ public class BinaryDownloaderTests : IDisposable
         (string armoredPublicKey, PgpSecretKey secretKey) = GeneratePgpKeyPair();
         string armoredSignature = SignDetachedArmored(SignedManifestJson, secretKey);
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             SignedManifestJson,
             armoredSignature,
             armoredPublicKey
@@ -773,7 +1022,7 @@ public class BinaryDownloaderTests : IDisposable
 
         string tampered = SignedManifestJson.Replace("1.0.0", "6.6.6");
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             tampered,
             armoredSignature,
             armoredPublicKey
@@ -789,7 +1038,7 @@ public class BinaryDownloaderTests : IDisposable
         (string unrelatedPublicKey, PgpSecretKey _) = GeneratePgpKeyPair();
         string armoredSignature = SignDetachedArmored(SignedManifestJson, signingKey);
 
-        bool verified = BinaryVerification.VerifyManifestSignature(
+        bool verified = ReleaseSignature.VerifyManifestSignature(
             SignedManifestJson,
             armoredSignature,
             unrelatedPublicKey
@@ -953,6 +1202,17 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
 
     public void Register(string url, byte[] body) => _responses[url] = body;
 
+    private readonly HashSet<string> _failing = new(StringComparer.OrdinalIgnoreCase);
+    private HttpStatusCode _failureStatus;
+
+    public void RegisterError(string url, HttpStatusCode status)
+    {
+        _failing.Add(url);
+        _failureStatus = status;
+    }
+
+    public void ClearError(string url) => _failing.Remove(url);
+
     /// <summary>Whether any request for <paramref name="url"/> reached this handler.</summary>
     public bool Requested(string url) => _requested.Contains(url);
 
@@ -971,6 +1231,9 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
     {
         string url = request.RequestUri?.ToString() ?? string.Empty;
         _requested.Add(url);
+        if (_failing.Contains(url))
+            return Task.FromResult(new HttpResponseMessage(_failureStatus));
+
         if (_streams.TryGetValue(url, out Stream? stream))
         {
             HttpResponseMessage response = new(HttpStatusCode.OK)

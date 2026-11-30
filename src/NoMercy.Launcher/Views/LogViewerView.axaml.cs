@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections;
+using System.Globalization;
 using System.Text;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -26,9 +28,24 @@ public partial class LogViewerView : UserControl
     public LogViewerView()
     {
         InitializeComponent();
+        LogList.ContainerPrepared += OnRowPrepared;
     }
 
     private LogViewerViewModel? ViewModel => DataContext as LogViewerViewModel;
+
+    /// <summary>What a screen reader says for a log row.</summary>
+    internal static string RowName(LogEntryResponse entry) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{entry.Level}, {entry.Time:HH:mm:ss.fff}, {entry.Type}, {entry.Message}"
+        );
+
+    // Runs again when the list reuses a row container for another entry.
+    private void OnRowPrepared(object? sender, ContainerPreparedEventArgs e)
+    {
+        if (LogList.Items[e.Index] is LogEntryResponse entry)
+            AutomationProperties.SetName(e.Container, RowName(entry));
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -47,10 +64,14 @@ public partial class LogViewerView : UserControl
         });
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
+    /// <summary>Below this page width the message gets its own line under the other columns.</summary>
+    private const double NarrowBelowWidth = 640;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
-        if (ViewModel is not null)
-            await ViewModel.RefreshLogsAsync();
+        base.OnSizeChanged(e);
+
+        Classes.Set("narrow", e.NewSize.Width < NarrowBelowWidth);
     }
 
     private void OnClearFiltersClick(object? sender, RoutedEventArgs e)

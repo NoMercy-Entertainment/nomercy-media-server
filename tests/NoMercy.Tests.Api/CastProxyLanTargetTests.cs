@@ -144,10 +144,8 @@ public class CastProxyLanTargetTests
             .BeFalse();
     }
 
-    // Defense in depth: if a forward still lands on this machine, LocalhostOnly sees a
-    // relayed request and refuses it.
     [Fact]
-    public void BuildForward_CarriesTheCallerAddress_SoLoopbackOnlyRoutesRefuseIt()
+    public void BuildForward_CarriesTheCallerAddress()
     {
         DefaultHttpContext context = new();
         context.Request.Method = "POST";

@@ -14,6 +14,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
@@ -133,6 +134,25 @@ public class TesseractModelDownloaderTests
         CountingFakeHandler handler = new();
         handler.Register(TesseractApiUrl, JsonBytes(release));
 
+        TesseractModelDownloader downloader = BuildDownloader(handler);
+
+        Func<Task> act = () => downloader.DownloadVerifiedAsync("eng", CancellationToken.None);
+
+        await act.Should()
+            .ThrowAsync<InvalidOperationException>()
+            .WithMessage("*No signed release manifest is available*");
+    }
+
+    [Fact]
+    public async Task DownloadVerifiedAsync_ListedManifestUnreachable_Throws()
+    {
+        GithubReleaseResponse release = BuildRelease(
+            assetUrl: "https://example.com/eng.traineddata",
+            manifestUrl: "https://example.com/manifest.json",
+            manifestSigUrl: null
+        );
+        CountingFakeHandler handler = new();
+        handler.Register(TesseractApiUrl, JsonBytes(release));
         TesseractModelDownloader downloader = BuildDownloader(handler);
 
         Func<Task> act = () => downloader.DownloadVerifiedAsync("eng", CancellationToken.None);

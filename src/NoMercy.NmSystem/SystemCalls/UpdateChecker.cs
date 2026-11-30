@@ -36,6 +36,10 @@ public class UpdateChecker : IUpdateChecker
     private const string GithubReleasesUrl =
         "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest";
 
+    // A release asset: GitHub's hourly limit on unsigned API requests does not count it.
+    private const string LatestReleaseInfoUrl =
+        "https://github.com/NoMercy-Entertainment/nomercy-media-server/releases/latest/download/release-info.json";
+
     /// <summary>The shortest time between two checks that someone asked for.</summary>
     public static readonly TimeSpan MinimumRefreshInterval = TimeSpan.FromMinutes(10);
 
@@ -165,23 +169,24 @@ public class UpdateChecker : IUpdateChecker
         }
         catch (Exception e)
         {
-            Logger.Setup($"Update check failed: {e.Message}", LogEventLevel.Debug);
+            Logger.Setup($"Update check failed: {e.Message}", LogEventLevel.Warning);
 
             return false;
         }
     }
 
     /// <summary>
-    /// Stable reads GitHub's latest release, exactly as before channels existed.
+    /// Stable reads GitHub's latest release: its release-info.json first, then the API.
     /// Beta and nightly read the release list, because GitHub's latest release
     /// never includes a prerelease.
     /// </summary>
     private async Task<LatestReleaseInfo?> FetchChannelReleaseAsync()
     {
         if (_settings.UpdateChannel == ReleaseChannel.Stable)
-            return JsonConvert.DeserializeObject<LatestReleaseInfo>(
-                await GetJsonAsync(GithubReleasesUrl)
-            );
+            return await ReadLatestReleaseInfoAsync()
+                ?? JsonConvert.DeserializeObject<LatestReleaseInfo>(
+                    await GetJsonAsync(GithubReleasesUrl)
+                );
 
         return await GithubReleaseList.FindAsync(
             _httpClient,
@@ -194,6 +199,26 @@ public class UpdateChecker : IUpdateChecker
                     _settings.UpdateChannel
                 )
         );
+    }
+
+    /// <summary>Null when the asset gives no version, so the caller asks the API.</summary>
+    private async Task<LatestReleaseInfo?> ReadLatestReleaseInfoAsync()
+    {
+        try
+        {
+            ReleaseInfoAsset? asset = JsonConvert.DeserializeObject<ReleaseInfoAsset>(
+                await GetJsonAsync(LatestReleaseInfoUrl)
+            );
+
+            return string.IsNullOrEmpty(asset?.Version) ? null : new() { TagName = asset.Version };
+        }
+        catch (Exception e)
+            when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            Logger.Setup($"release-info.json not read: {e.Message}", LogEventLevel.Debug);
+
+            return null;
+        }
     }
 
     private async Task<string> GetJsonAsync(string url)
@@ -229,6 +254,12 @@ public class UpdateChecker : IUpdateChecker
         HttpClient client = new();
         client.DefaultRequestHeaders.Add("User-Agent", ExternalServicesConfig.Current.UserAgent);
         return client;
+    }
+
+    private class ReleaseInfoAsset
+    {
+        [JsonProperty("version")]
+        public string Version { get; set; } = string.Empty;
     }
 
     private class LatestReleaseInfo

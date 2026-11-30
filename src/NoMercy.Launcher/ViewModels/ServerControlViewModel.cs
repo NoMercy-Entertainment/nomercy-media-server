@@ -10,17 +10,42 @@
 // -----------------------------------------------------------------------------
 
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Newtonsoft.Json;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Launcher.ViewModels;
 
 public class ServerControlViewModel : INotifyPropertyChanged
 {
+    private const string QuitLauncherHint =
+        " To close only the launcher, choose Quit in its tray menu.";
+
+    private const string UpdatedServerStillStartingStatus =
+        "The updated server is still starting. This can take a long time. The previous version is kept until the new server answers. "
+        + "Do not end the server process: the launcher would then restore the previous version, which may not be able to read the changed database."
+        + QuitLauncherHint;
+
+    private const string ServerStillStartingStatus =
+        "The server is still starting. This can take a long time." + QuitLauncherHint;
+
+    private const string AutoStartFailedStatus = "Could not change this setting. Try again.";
+
+    private static readonly TimeSpan ReadyProbeTimeout = TimeSpan.FromSeconds(2);
+
+    // After this long a silent but living server is reported as still starting.
+    internal TimeSpan UpdateStartTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    internal InstallerUpdater InstallerUpdater
+    {
+        init => _installerUpdater = value;
+    }
+
     private readonly ServerConnection _serverConnection;
     private readonly ServerProcessLauncher _processLauncher;
     private CancellationTokenSource? _pollCts;
@@ -177,6 +202,25 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _installerUpdater = new(serverConnection);
     }
 
+    /// <summary>The Refresh button: asks the server for a new release first; an older server may lack the route.</summary>
+    public async Task CheckForUpdatesAndRefreshAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_serverConnection.IsConnected)
+            await _serverConnection.ConnectAsync(cancellationToken);
+
+        (bool success, string? _) = await _serverConnection.PostWithBodyAsync(
+            "/manage/update/check",
+            cancellationToken
+        );
+
+        if (!success)
+            LauncherLog.Info(
+                "POST /manage/update/check failed (older server?); reading status only"
+            );
+
+        await RefreshStatusAsync(cancellationToken);
+    }
+
     public async Task RefreshStatusAsync(CancellationToken cancellationToken = default)
     {
         if (!_serverConnection.IsConnected)
@@ -274,27 +318,21 @@ public class ServerControlViewModel : INotifyPropertyChanged
             }
 
             ActionStatus = "Waiting for server to exit...";
-            bool exited = await _processLauncher.WaitForServerExitAsync(TimeSpan.FromSeconds(30));
-            if (!exited)
+            if (!await _processLauncher.WaitOrForceServerExitAsync())
             {
-                ActionStatus = "Server did not stop gracefully — force killing...";
-                await _processLauncher.ForceKillServerAsync();
-                await Task.Delay(1000);
+                ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
+                return;
             }
 
             _serverConnection.IsConnected = false;
 
             ActionStatus = "Starting server...";
-            string extraArgs = LauncherSettings.Load().StartupArguments;
-            bool started = await _processLauncher.StartServerAsync(extraArgs);
-            if (!started)
+            if (!await StartAndWaitAsync(ServerStillStartingStatus))
             {
-                ActionStatus = "Failed to start server";
+                ActionStatus = "The server was stopped, but it did not start again.";
+                LauncherLog.Error(ActionStatus);
                 return;
             }
-
-            ActionStatus = "Waiting for server to come back up...";
-            await WaitForServerReadyAsync(TimeSpan.FromSeconds(30));
 
             ActionStatus = "Server restarted";
             await RefreshStatusAsync();
@@ -307,15 +345,25 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     public async Task ToggleAutoStartAsync(bool enabled)
     {
-        await _serverConnection.PostAsync("/manage/autostart", new { enabled });
+        if (await _serverConnection.PostAsync("/manage/autostart", new { enabled }))
+        {
+            if (ActionStatus == AutoStartFailedStatus)
+                ActionStatus = string.Empty;
+        }
+        else
+        {
+            ActionStatus = AutoStartFailedStatus;
+            // Back to the old value; the refresh overrides it when the server answers.
+            AutoStartEnabled = !enabled;
+        }
 
         await RefreshStatusAsync();
     }
 
     /// <summary>
     /// Called by the View to show the "active sessions" dialog.
-    /// Return true → user chose "Interrupt and update now".
-    /// Return false → user chose "Wait — I'll update later".
+    /// Return true → user chose "Update now".
+    /// Return false → user chose "Update later".
     /// </summary>
     public Func<ActivityInfo, Task<bool>>? ShowActiveSessionDialog { get; set; }
 
@@ -362,6 +410,17 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 && await _installerUpdater.IsInstallerDeploymentAsync();
 
+            bool nothingStaged = !useInstaller && !File.Exists(AppFiles.ServerTempExePath);
+            bool restartOnly = nothingStaged && IsRestartNeededAnswer(result);
+
+            if (nothingStaged && !restartOnly)
+            {
+                ActionStatus = NothingToApplyStatus(result);
+                LauncherLog.Info($"Nothing to apply, server left running: {ActionStatus}");
+                await RefreshStatusAsync();
+                return;
+            }
+
             // Check for active streams/encodes before proceeding with either path
             ActivityInfo? activity = null;
             try
@@ -382,14 +441,18 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 if (!proceed)
                 {
                     LauncherLog.Info("User chose to wait — aborting update due to active sessions");
-                    ActionStatus = "Update deferred — active sessions in progress";
+                    ActionStatus = "Update deferred. Active sessions are in progress.";
                     return;
                 }
 
                 LauncherLog.Info("User chose to interrupt — proceeding with update");
             }
 
-            if (useInstaller)
+            if (restartOnly)
+            {
+                await RestartForNewerBinaryAsync();
+            }
+            else if (useInstaller)
             {
                 await ApplyInstallerUpdateAsync(result!.LatestVersion ?? LatestVersion);
             }
@@ -419,8 +482,54 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
     }
 
+    // A staged path means the server did download, to a place this Launcher cannot swap from.
+    private static string NothingToApplyStatus(UpdateCheckResult? result) =>
+        result is { Path: null or "", Message.Length: > 0 }
+            ? result.Message
+            : "No staged update file was found. The server was not stopped or updated.";
+
+    // The same words `nomercy update` reads; the answer has no field for this.
+    private static bool IsRestartNeededAnswer(UpdateCheckResult? result) =>
+        result is { Path: null or "" }
+        && result.Message.Contains("restart needed", StringComparison.OrdinalIgnoreCase);
+
+    // The newer binary is already on disk, so a restart is the whole update.
+    private async Task RestartForNewerBinaryAsync()
+    {
+        ActionStatus = "Stopping server...";
+        if (!await _serverConnection.PostAsync("/manage/stop"))
+        {
+            ActionStatus = "Failed to send stop command";
+            return;
+        }
+
+        ActionStatus = "Waiting for server to exit...";
+        if (!await _processLauncher.WaitOrForceServerExitAsync())
+        {
+            ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
+            LauncherLog.Error(ActionStatus);
+            return;
+        }
+
+        _serverConnection.IsConnected = false;
+        ActionStatus = "Starting server...";
+        if (!await StartAndWaitAsync(ServerStillStartingStatus))
+        {
+            ActionStatus = "The server was stopped, but it did not start again.";
+            LauncherLog.Error(ActionStatus);
+            return;
+        }
+
+        await RefreshStatusAsync();
+        ActionStatus =
+            Version == "--"
+                ? "Server restarted."
+                : $"Server restarted. It now runs version {Version}.";
+        LauncherLog.Info(ActionStatus);
+    }
+
     // Installer path (Windows installer deployment only)
-    private async Task ApplyInstallerUpdateAsync(string version)
+    internal async Task ApplyInstallerUpdateAsync(string version)
     {
         LauncherLog.Info($"Using installer update path for version {version}");
 
@@ -431,16 +540,26 @@ public class ServerControlViewModel : INotifyPropertyChanged
             ActionStatus = $"Downloading installer... {pct:P0}";
         });
 
-        TraySettings settings = LauncherSettings.Load();
-        bool autoStart = settings.AutoStart;
-
-        await _installerUpdater.DoUpdateAsync(
-            version,
-            autoStart,
-            _serverConnection,
-            _processLauncher,
-            progress
-        );
+        try
+        {
+            await _installerUpdater.DoUpdateAsync(
+                version,
+                _serverConnection,
+                _processLauncher,
+                progress
+            );
+        }
+        catch (InstallerNotStartedException ex)
+        {
+            LauncherLog.Error("The installer did not start, starting the previous server", ex);
+            _serverConnection.IsConnected = false;
+            string failure = $"Update failed: the installer could not be started: {ex.Message}";
+            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
+                ? $"{failure} The previous version was started."
+                : $"{failure} The previous version did not start.";
+            LauncherLog.Error(ActionStatus);
+            await RefreshStatusAsync();
+        }
 
         // DoUpdateAsync calls Environment.Exit(0) after spawning the installer,
         // so execution never reaches here in normal flow.
@@ -460,14 +579,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
 
         ActionStatus = "Waiting for server to exit...";
-        LauncherLog.Info("Waiting for server process to exit (30s timeout)");
-        bool exited = await _processLauncher.WaitForServerExitAsync(TimeSpan.FromSeconds(30));
-        if (!exited)
+        LauncherLog.Info("Waiting for server process to exit");
+        if (!await _processLauncher.WaitOrForceServerExitAsync())
         {
-            LauncherLog.Error("Server did not exit within 30 seconds — force killing");
-            ActionStatus = "Server did not stop gracefully — force killing...";
-            await _processLauncher.ForceKillServerAsync();
-            await Task.Delay(1000);
+            LauncherLog.Error("Server did not stop; the update was not applied");
+            ActionStatus = await _processLauncher.DescribeUnstoppedServerAsync();
+            return;
         }
 
         LauncherLog.Info("Server process exited");
@@ -475,27 +592,80 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
         ActionStatus = "Applying update...";
         LauncherLog.Info("Applying staged update binary");
-        await _processLauncher.ApplyUpdateIfStagedAsync();
-        LauncherLog.Info("Binary replacement complete");
-
-        ActionStatus = "Starting updated server...";
-        string updateExtraArgs = LauncherSettings.Load().StartupArguments;
-        LauncherLog.Info($"Starting server with args: {updateExtraArgs}");
-        bool started = await _processLauncher.StartServerAsync(updateExtraArgs);
-        if (!started)
+        try
         {
-            LauncherLog.Error("Failed to start server process after update");
-            ActionStatus = "Failed to start server";
+            await _processLauncher.ApplyUpdateAsync();
+        }
+        catch (Exception ex)
+        {
+            LauncherLog.Error("Binary replacement failed, starting the previous server", ex);
+            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
+                ? $"Update failed: {ex.Message} The previous version was started."
+                : $"Update failed: {ex.Message} The previous version did not start.";
             return;
         }
 
-        ActionStatus = "Waiting for server to come back up...";
-        LauncherLog.Info("Waiting for server to become ready (30s timeout)");
-        await WaitForServerReadyAsync(TimeSpan.FromSeconds(30));
+        LauncherLog.Info("Binary replacement complete");
+        ActionStatus = "Starting updated server...";
 
-        LauncherLog.Info("Update complete");
-        ActionStatus = "Update complete";
+        if (await StartAndWaitAsync(UpdatedServerStillStartingStatus))
+        {
+            _processLauncher.DiscardUpdateBackup();
+            LauncherLog.Info("Update complete");
+            ActionStatus = "Update complete";
+        }
+        else
+        {
+            LauncherLog.Error("The updated server did not start, rolling back");
+            ActionStatus = await RollBackUpdateAsync();
+            LauncherLog.Error(ActionStatus);
+        }
+
         await RefreshStatusAsync();
+    }
+
+    // Only reached once the new process has exited. Databases are left as they are.
+    private async Task<string> RollBackUpdateAsync()
+    {
+        string databaseWarning =
+            " The new version may have changed the database. No database was restored. "
+            + $"Backups made before a database migration are in {Path.Combine(AppFiles.DataPath, "backups")}.";
+
+        if (!_processLauncher.RestorePreviousBinary())
+            return "Update failed: the new server did not start, and there is no previous version to restore."
+                + databaseWarning;
+
+        string outcome = await StartAndWaitAsync(ServerStillStartingStatus)
+            ? "Update failed: the new server did not start. The previous version was restored and started."
+            : "Update failed: the new server did not start. The previous version was restored, but it did not start.";
+
+        return outcome + databaseWarning;
+    }
+
+    // False only when no server of ours is left; a living, silent one is waited for.
+    private async Task<bool> StartAndWaitAsync(string stillStartingStatus)
+    {
+        string extraArgs = LauncherSettings.Load().StartupArguments;
+        LauncherLog.Info($"Starting server with args: {extraArgs}");
+        bool launched = await _processLauncher.StartServerAsync(extraArgs);
+        if (!launched && !_processLauncher.IsOwnServerAlive())
+            return false;
+
+        Stopwatch waited = Stopwatch.StartNew();
+        int timesGone = 0;
+        while (timesGone < 2)
+        {
+            if (await WaitForServerReadyAsync(ReadyProbeTimeout))
+                return true;
+
+            // Twice in a row: after a restart exit the next process takes a moment.
+            timesGone = _processLauncher.IsOwnServerAlive() ? 0 : timesGone + 1;
+
+            if (timesGone == 0 && waited.Elapsed >= UpdateStartTimeout)
+                ActionStatus = stillStartingStatus;
+        }
+
+        return false;
     }
 
     private static string? ExtractMessage(string? json)
@@ -591,7 +761,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _pollCts = null;
     }
 
-    private async Task WaitForServerReadyAsync(TimeSpan timeout)
+    private async Task<bool> WaitForServerReadyAsync(TimeSpan timeout)
     {
         using CancellationTokenSource cts = new(timeout);
 
@@ -601,11 +771,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             {
                 await _serverConnection.ConnectAsync(cts.Token);
                 if (_serverConnection.IsConnected)
-                    return;
+                    return true;
             }
             catch (OperationCanceledException)
             {
-                return;
+                return false;
             }
             catch
             {
@@ -618,9 +788,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             }
             catch (OperationCanceledException)
             {
-                return;
+                return false;
             }
         }
+
+        return false;
     }
 
     internal static string FormatStatusDisplay(string status)

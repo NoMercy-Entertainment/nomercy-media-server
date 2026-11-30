@@ -25,6 +25,7 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.FileSystem;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
+using NoMercy.NmSystem.Security;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Dto;
 using NoMercy.Storage;
@@ -115,6 +116,10 @@ public class Binaries
     // it skips the soak window above; raise the floor only for a vendor security fix.
     private static readonly Version CloudflaredMinSafeVersion = new(2026, 10, 2);
 
+    // Replaceable so tests can sign a manifest with their own key.
+    internal Func<string, string, bool> VerifyManifestSignature { get; set; } =
+        ReleaseSignature.VerifyManifestSignature;
+
     // Replaceable so tests need no real executable.
     internal Func<string, Task<string?>> ReadInstalledVersion { get; set; } =
         ReadInstalledVersionFromProcess;
@@ -166,9 +171,8 @@ public class Binaries
     }
 
     // -------------------------------------------------------------------------
-    // Per-instance manifest cache: keyed by API URL so that the same release
-    // info is not re-fetched when multiple Download* methods run for the same
-    // endpoint in a single session.
+    // Per-instance manifest cache, keyed by API URL, release tag and file URLs: a newer
+    // release behind the same API URL reads its own manifest. A failed fetch is not cached.
     // -------------------------------------------------------------------------
     private readonly Dictionary<
         string,
@@ -199,9 +203,25 @@ public class Binaries
         bool SignaturePresent
     )> GetOrFetchManifestAsync(string apiUrl, GithubReleaseResponse releaseInfo)
     {
+        Uri? manifestUrl = releaseInfo
+            .Assets.FirstOrDefault(a =>
+                a.Name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)
+            )
+            ?.BrowserDownloadUrl;
+
+        if (manifestUrl is null)
+            return (null, false, false);
+
+        Uri? sigUrl = releaseInfo
+            .Assets.FirstOrDefault(a =>
+                a.Name.Equals("manifest.json.sig", StringComparison.OrdinalIgnoreCase)
+            )
+            ?.BrowserDownloadUrl;
+
+        string cacheKey = $"{apiUrl}|{releaseInfo.TagName}|{manifestUrl}|{sigUrl}";
         if (
             _manifestCache.TryGetValue(
-                apiUrl,
+                cacheKey,
                 out (
                     ReleaseManifest? Manifest,
                     bool SignatureVerified,
@@ -211,64 +231,33 @@ public class Binaries
         )
             return cached;
 
-        Uri? manifestUrl = releaseInfo
-            .Assets.FirstOrDefault(a =>
-                a.Name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)
-            )
-            ?.BrowserDownloadUrl;
+        // A listed file that cannot be fetched or read throws: treating it as "not
+        // published" would let the download skip the signature check.
+        string manifestJson = await _httpClient.GetStringAsync(manifestUrl);
+        ReleaseManifest? manifest = JsonConvert.DeserializeObject<ReleaseManifest>(manifestJson);
 
-        if (manifestUrl is null)
+        bool signatureVerified = false;
+        if (sigUrl is not null)
         {
-            _manifestCache[apiUrl] = (null, false, false);
-            return (null, false, false);
-        }
+            string armoredSig = await _httpClient.GetStringAsync(sigUrl);
+            signatureVerified = VerifyManifestSignature(manifestJson, armoredSig);
 
-        try
-        {
-            string manifestJson = await _httpClient.GetStringAsync(manifestUrl);
-            ReleaseManifest? manifest = JsonConvert.DeserializeObject<ReleaseManifest>(
-                manifestJson
-            );
-
-            bool signatureVerified = false;
-            Uri? sigUrl = releaseInfo
-                .Assets.FirstOrDefault(a =>
-                    a.Name.Equals("manifest.json.sig", StringComparison.OrdinalIgnoreCase)
-                )
-                ?.BrowserDownloadUrl;
-            bool signaturePresent = sigUrl is not null;
-
-            if (sigUrl is not null)
-            {
-                string armoredSig = await _httpClient.GetStringAsync(sigUrl);
-                signatureVerified = BinaryVerification.VerifyManifestSignature(
-                    manifestJson,
-                    armoredSig
+            if (signatureVerified)
+                Logger.Setup("Release manifest signature verified", LogEventLevel.Verbose);
+            else
+                Logger.Setup(
+                    "Release manifest signature could not be verified",
+                    LogEventLevel.Warning
                 );
-
-                if (signatureVerified)
-                    Logger.Setup("Release manifest signature verified", LogEventLevel.Verbose);
-                else
-                    Logger.Setup(
-                        "Release manifest signature could not be verified",
-                        LogEventLevel.Warning
-                    );
-            }
-
-            (ReleaseManifest? Manifest, bool SignatureVerified, bool SignaturePresent) result = (
-                manifest,
-                signatureVerified,
-                signaturePresent
-            );
-            _manifestCache[apiUrl] = result;
-            return result;
         }
-        catch (Exception ex)
-        {
-            Logger.Setup($"Failed to fetch release manifest: {ex.Message}", LogEventLevel.Warning);
-            _manifestCache[apiUrl] = (null, false, false);
-            return (null, false, false);
-        }
+
+        (ReleaseManifest? Manifest, bool SignatureVerified, bool SignaturePresent) result = (
+            manifest,
+            signatureVerified,
+            sigUrl is not null
+        );
+        _manifestCache[cacheKey] = result;
+        return result;
     }
 
     /// <summary>
@@ -303,7 +292,8 @@ public class Binaries
         GithubReleaseResponse releaseInfo,
         string assetName,
         bool enforceSignedManifest,
-        string? expectedSha256Override = null
+        string? expectedSha256Override = null,
+        bool requireSignedManifest = false
     )
     {
         // Resolve the expected SHA-256 in trust order:
@@ -326,7 +316,7 @@ public class Binaries
         // is used.
         bool manifestTrusted = sigVerified || !enforceSignedManifest;
 
-        if (enforceSignedManifest && manifest is not null && sigPresent && !sigVerified)
+        if ((enforceSignedManifest || requireSignedManifest) && sigPresent && !sigVerified)
         {
             string reason =
                 $"Release manifest signature for {label} did not verify against the embedded NoMercy key — "
@@ -334,6 +324,30 @@ public class Binaries
             Logger.Setup(reason, LogEventLevel.Error);
             await AlertOwnersOfRefusedUpdateAsync(apiUrl, label);
             throw new InvalidDataException(reason);
+        }
+
+        // No override, sidecar or digest may stand in for a required signed entry.
+        if (requireSignedManifest)
+        {
+            string? signedSha256 = sigVerified
+                ? manifest
+                    ?.Assets.FirstOrDefault(a =>
+                        a.Name.Equals(assetName, StringComparison.OrdinalIgnoreCase)
+                    )
+                    ?.Sha256
+                : null;
+
+            if (string.IsNullOrWhiteSpace(signedSha256))
+            {
+                string reason =
+                    $"No signed manifest entry for {assetName} in the release for {label} — "
+                    + "refusing to install this update.";
+                Logger.Setup(reason, LogEventLevel.Error);
+                throw new InvalidDataException(reason);
+            }
+
+            expectedSha256 = signedSha256;
+            sha256Source = "signed manifest";
         }
 
         if (enforceSignedManifest && manifest is not null && !sigPresent)
@@ -1205,7 +1219,8 @@ public class Binaries
             AppFiles.AppExePath,
             releaseInfo,
             assetName,
-            enforceSignedManifest: true
+            enforceSignedManifest: true,
+            requireSignedManifest: true
         );
 
         await FileAttributes.SetCreatedAttribute(path, releaseInfo.PublishedAt);
@@ -1258,7 +1273,8 @@ public class Binaries
             AppFiles.LauncherExePath,
             releaseInfo,
             assetName,
-            enforceSignedManifest: true
+            enforceSignedManifest: true,
+            requireSignedManifest: true
         );
 
         await FileAttributes.SetCreatedAttribute(path, releaseInfo.PublishedAt);
@@ -1311,7 +1327,8 @@ public class Binaries
             AppFiles.CliExePath,
             releaseInfo,
             assetName,
-            enforceSignedManifest: true
+            enforceSignedManifest: true,
+            requireSignedManifest: true
         );
 
         await FileAttributes.SetCreatedAttribute(path, releaseInfo.PublishedAt);
@@ -1449,7 +1466,8 @@ public class Binaries
             AppFiles.ServerTempExePath,
             releaseInfo,
             assetName,
-            enforceSignedManifest: true
+            enforceSignedManifest: true,
+            requireSignedManifest: true
         );
 
         // Wait for the file to become available (antivirus scanning can briefly lock/quarantine it)

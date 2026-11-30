@@ -23,18 +23,16 @@ public partial class SettingsView : UserControl
         InitializeComponent();
     }
 
-    private SettingsViewModel? ViewModel => DataContext as SettingsViewModel;
-
-    private async void OnSaveConfigClick(object? sender, RoutedEventArgs e)
+    private async void OnRetryClick(object? sender, RoutedEventArgs e)
     {
         try
         {
-            if (ViewModel is not null)
-                await ViewModel.SaveConfigAsync();
+            if (DataContext is SettingsViewModel viewModel)
+                await viewModel.LoadConfigAsync();
         }
         catch (Exception ex)
         {
-            LauncherLog.Error($"SettingsView.OnSaveConfigClick failed: {ex.Message}", ex);
+            LauncherLog.Error($"SettingsView retry failed: {ex.Message}", ex);
         }
     }
 }

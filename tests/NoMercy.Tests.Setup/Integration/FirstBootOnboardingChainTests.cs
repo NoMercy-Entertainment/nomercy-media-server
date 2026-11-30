@@ -345,7 +345,12 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
 
         // ── Stage 2: real AuthManager stores the tokens, SetupState advances ─
         AuthTokenStore tokenStore = new();
-        AuthManager authManager = new(_dbContext, new LocalStorageDriver(), tokenStore);
+        AuthManager authManager = new(
+            _dbContext,
+            new LocalStorageDriver(),
+            tokenStore,
+            FakeServerOwners.None()
+        );
         await authManager.StoreTokensAsync(tokens!);
 
         Assert.Equal(tokens!.AccessToken, tokenStore.AccessToken);
@@ -477,7 +482,12 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
 
         AuthTokenStore tokenStore = new();
         tokenStore.SetAccessToken("dead-token");
-        AuthManager authManager = new(_dbContext, new LocalStorageDriver(), tokenStore);
+        AuthManager authManager = new(
+            _dbContext,
+            new LocalStorageDriver(),
+            tokenStore,
+            FakeServerOwners.None()
+        );
 
         SetupState setupState = new();
         Assert.True(setupState.TransitionTo(SetupPhase.Authenticating));

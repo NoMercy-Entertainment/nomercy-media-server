@@ -29,32 +29,25 @@ public sealed class LevelClassConverterTests
         (IBrush)converter.Convert(level, typeof(IBrush), null, CultureInfo.InvariantCulture)!;
 
     [Theory]
-    [InlineData(["fatal", "#DC2626"])]
-    [InlineData(["FATAL", "#DC2626"])]
-    [InlineData(["error", "#EF4444"])]
-    [InlineData(["warning", "#EAB308"])]
-    [InlineData(["debug", "#6B7280"])]
-    [InlineData(["verbose", "#4B5563"])]
-    public void LevelColorConverter_KnownLevel_ReturnsExpectedColor(
-        string level,
-        string expectedHex
+    [InlineData(["fatal", "fatal", true])]
+    [InlineData(["FATAL", "fatal", true])]
+    [InlineData(["debug", "verbose", false])]
+    [InlineData(["information", "debug", false])]
+    [InlineData([null, "debug", false])]
+    public void LevelIsConverter_MatchesTheLevelNameIgnoringCase(
+        string? level,
+        string name,
+        bool expected
     )
     {
-        IBrush brush = Convert(LevelColorConverter.Instance, level);
+        object? matches = LevelIsConverter.Instance.Convert(
+            level,
+            typeof(bool),
+            name,
+            CultureInfo.InvariantCulture
+        );
 
-        brush.Should().BeOfType<SolidColorBrush>();
-        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse(expectedHex));
-    }
-
-    [Theory]
-    [InlineData("information")]
-    [InlineData("unknown-level")]
-    [InlineData(null)]
-    public void LevelColorConverter_UnknownOrNullLevel_FallsBackToNeutralGray(string? level)
-    {
-        IBrush brush = Convert(LevelColorConverter.Instance, level);
-
-        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#D1D5DB"));
+        matches.Should().Be(expected);
     }
 
     [Theory]
@@ -83,9 +76,19 @@ public sealed class LevelClassConverterTests
     [Fact]
     public void LogColorConverter_ValidHex_ParsesToMatchingBrush()
     {
-        IBrush brush = Convert(LogColorConverter.Instance, "#22C55E");
+        IBrush brush = Convert(LogColorConverter.Instance, "#FBBF24");
 
-        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#22C55E"));
+        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#FBBF24"));
+    }
+
+    [Theory]
+    [InlineData("#585b70")]
+    [InlineData("#6c7086")]
+    public void LogColorConverter_TooDarkOnATintedRow_ReturnsDefaultBrush(string colorHex)
+    {
+        IBrush brush = Convert(LogColorConverter.Instance, colorHex);
+
+        ((SolidColorBrush)brush).Color.Should().Be(Color.Parse("#D1D5DB"));
     }
 
     [Theory]

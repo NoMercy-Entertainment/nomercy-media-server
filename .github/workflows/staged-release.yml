@@ -49,15 +49,16 @@ jobs:
         id: branch
         run: echo "branch=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
 
-  # Gate the whole staged release on the test suite — build/publish must never run
-  # on a red suite (this path previously built and released with no test prerequisite).
+  # The tests run beside the builds. A branch build publishes nothing (its files are
+  # workflow artifacts, the images are not pushed), so a red suite turns the run red
+  # without holding the builds back.
   test:
     uses: ./.github/workflows/test.yml
     with:
       dotnet-version: "10.0.x"
 
   build_executables:
-    needs: [prepare, test]
+    needs: prepare
     uses: ./.github/workflows/build-executables.yml
     secrets: inherit
     with:
@@ -65,7 +66,7 @@ jobs:
       ref: ${{ needs.prepare.outputs.branch }}
 
   build_packages:
-    needs: [prepare, build_executables]
+    needs: prepare
     uses: ./.github/workflows/build-packages.yml
     secrets: inherit
     with:

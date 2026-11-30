@@ -46,7 +46,12 @@ public class BootOrchestratorTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), new AuthTokenStore());
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            FakeServerOwners.None()
+        );
         _setupState = new();
         _orchestrator = new(
             _setupState,

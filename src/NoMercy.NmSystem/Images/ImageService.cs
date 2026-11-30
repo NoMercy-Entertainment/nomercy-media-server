@@ -15,7 +15,6 @@ namespace NoMercy.NmSystem.Images;
 
 public class ImageService : IImageService
 {
-    private const int DefaultAvifQuality = 75;
     private const string DefaultMimeType = "image/png";
 
     // File extensions whose Magick.NET format name is not the extension itself.
@@ -70,7 +69,7 @@ public class ImageService : IImageService
 
         using MagickImage magick = new(image);
 
-        (int targetWidth, int targetHeight) = TargetSize(
+        (int targetWidth, int targetHeight) = ImageRenditionLimits.FitOutput(
             (int)magick.Width,
             (int)magick.Height,
             width,
@@ -85,25 +84,15 @@ public class ImageService : IImageService
 
         magick.Format = format;
 
-        int? effectiveQuality =
-            quality ?? (format is MagickFormat.Avif ? DefaultAvifQuality : null);
+        int? effectiveQuality = EffectiveQuality(format, quality);
         if (effectiveQuality is not null)
-            magick.Quality = (uint)Math.Clamp(effectiveQuality.Value, 1, 100);
+            magick.Quality = (uint)effectiveQuality.Value;
 
         return (magick.ToByteArray(), MimeType(format));
     }
 
-    private static (int width, int height) TargetSize(
-        int sourceWidth,
-        int sourceHeight,
-        int? width,
-        double? aspectRatio
-    )
-    {
-        double ratio = aspectRatio ?? sourceHeight / (double)sourceWidth;
-        int targetWidth = width ?? sourceWidth;
-        int targetHeight = (int)(targetWidth * ratio);
-
-        return (targetWidth, targetHeight);
-    }
+    /// <returns>Null when the encoder's own default applies.</returns>
+    public static int? EffectiveQuality(MagickFormat format, int? quality) =>
+        ImageRenditionLimits.ClampQuality(quality)
+        ?? (format is MagickFormat.Avif ? ImageRenditionLimits.DefaultAvifQuality : null);
 }

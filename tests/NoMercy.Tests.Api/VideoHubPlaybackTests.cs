@@ -873,7 +873,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
 
     private async Task<Mock<IChromeCastService>> CastToTvAgainAsync(
         bool receiverConnected,
-        bool stateOnThisTv
+        bool stateOnThisTv,
+        bool receiverAppRuns = false
     )
     {
         Guid userId = TestAuthHandler.DefaultUserId;
@@ -905,6 +906,9 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         );
         Mock<IChromeCastService> chromeCast = new();
         chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TvIp)).ReturnsAsync("Test Room TV");
+        chromeCast
+            .Setup(c => c.IsNoMercyReceiverRunningAsync("Test Room TV"))
+            .ReturnsAsync(receiverAppRuns);
         CapturingLogger<VideoHub> logger = new();
 
         try
@@ -938,7 +942,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
     {
         Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
             receiverConnected: true,
-            stateOnThisTv: true
+            stateOnThisTv: true,
+            receiverAppRuns: true
         );
 
         chromeCast.Verify(c => c.SelectChromecast(It.IsAny<string>()), Times.Never);
@@ -950,6 +955,17 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
             receiverConnected: true,
             stateOnThisTv: false
+        );
+
+        chromeCast.Verify(c => c.SelectChromecast("Test Room TV"), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChangeDeviceCommand_HubClientLingersButNoReceiverAppRuns_LaunchesTheReceiver()
+    {
+        Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
+            receiverConnected: true,
+            stateOnThisTv: true
         );
 
         chromeCast.Verify(c => c.SelectChromecast("Test Room TV"), Times.Once);

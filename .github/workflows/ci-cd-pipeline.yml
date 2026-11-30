@@ -46,16 +46,17 @@ jobs:
     with:
       dotnet-version: "10.0.x"
 
-  # Step 2: Calculate next version (no commits or pushes)
+  # Step 2: Calculate next version (no commits or pushes). It reads tags and
+  # commits only on a hosted runner, so it starts with the tests.
   version_management:
-    needs: test
-    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[test-only]')
     uses: ./.github/workflows/version-and-release-management.yml
     secrets: inherit
 
-  # Step 3: Build Executables from dev with version override
+  # Step 3: Build Executables from dev with version override. The builds wait for the
+  # tests: both compile on the same beast host, and side by side they slowed each other.
   build_executables:
-    needs: version_management
+    needs: [version_management, test]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/build-executables.yml
     secrets: inherit
@@ -64,8 +65,10 @@ jobs:
       version: ${{ needs.version_management.outputs.version }}
 
   # Step 4: Build Linux Packages (before release so packages are included)
+  # Builds its own installer payload from source (build-linux-installer-payload and
+  # its siblings); it downloads no build_executables artifact, so it runs beside it.
   build_packages:
-    needs: [version_management, build_executables]
+    needs: [version_management, test]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/build-packages.yml
     secrets: inherit
@@ -74,8 +77,9 @@ jobs:
       commit-sha: ${{ github.sha != '' && github.sha || 'unknown' }}
 
   # Step 5: Build and push Docker images to ghcr.io (reuses linux binary from build_executables)
+  # Waits for the tests too: it pushes the -rc images to ghcr.io.
   build_docker_images:
-    needs: [version_management, build_executables]
+    needs: [version_management, build_executables, test]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/build-docker-images.yml
     permissions:
@@ -86,7 +90,8 @@ jobs:
       ref: ${{ github.sha }}
 
   # Step 6: Create the NIGHTLY release and sync dev's tree onto master.
-  # Only runs after ALL builds succeed — version bump is atomic with release.
+  # Only runs after ALL builds succeed AND every test job passed: this is the
+  # release gate, the first job that makes anything public.
   #
   # Published as a prerelease on purpose. Every updater (the server's
   # UpdateChecker, the launcher, nomercy.tv's download page, the README link)
@@ -95,7 +100,7 @@ jobs:
   # to beta and then stable. The apt/rpm repository is updated on stable
   # promotion only, for the same reason.
   create_release:
-    needs: [version_management, build_executables, build_packages, build_docker_images]
+    needs: [test, version_management, build_executables, build_packages, build_docker_images]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/create-release.yml
     secrets: inherit
@@ -118,10 +123,11 @@ jobs:
   # OIDC token for a key that lives minutes, so there is no long-lived secret
   # to leak or rotate.
   publish_plugin_packages:
-    timeout-minutes: 7200
-    needs: [version_management, create_release]
+    timeout-minutes: 30
+    needs: [test, version_management, create_release]
     if: needs.version_management.outputs.should_deploy == 'true'
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    # Pack and push only: a hosted runner starts at once.
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -188,10 +194,11 @@ jobs:
   # beta tags move only in promote-release.yml, from the immutable <version>
   # tags pushed here.
   promote_docker_images:
-    timeout-minutes: 7200
-    needs: [version_management, build_docker_images, create_release]
+    timeout-minutes: 15
+    needs: [test, version_management, build_docker_images, create_release]
     if: needs.version_management.outputs.should_deploy == 'true'
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    # Registry tag copies only: a hosted runner starts at once.
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
