@@ -643,6 +643,8 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
         631085202,
         Skip = "nomercy-media-server#700: the music item outlives every device under load"
     )]
+    // nomercy-media-server#701: a passive device's time report moved the clock with no active device.
+    [InlineData(Kind.Video, 701689361)]
     public async Task RandomOrder_FixedSeed_FollowsTheSessionModel(Kind kind, int seed)
     {
         await RunRandomSequenceAsync(kind, seed);
