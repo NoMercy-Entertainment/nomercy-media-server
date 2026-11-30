@@ -39,8 +39,7 @@ public sealed class SignInPromptStore
     /// <summary>The shortest time a published code stays open, whatever the server reports.</summary>
     public const int MinimumLifetimeSeconds = 60;
 
-    public static SignInPromptStore Shared { get; } = new();
-
+    // Empty must be set before Shared: static fields start in source order.
     private static readonly SignInPromptSnapshot Empty = new(
         SignInPromptState.None,
         null,
@@ -48,6 +47,8 @@ public sealed class SignInPromptStore
         null,
         null
     );
+
+    public static SignInPromptStore Shared { get; } = new();
 
     private readonly object _lock = new();
     private readonly TimeProvider _clock;

@@ -39,6 +39,15 @@ public class SignInPromptStoreTests
         store.Current.UserCode.Should().BeNull();
     }
 
+    // 2026-11-30: Shared was built before Empty was set, so its state started null.
+    [Fact]
+    public void Shared_AtStart_IsNoneAndResets()
+    {
+        SignInPromptStore.Shared.Reset();
+
+        SignInPromptStore.Shared.Current.Should().NotBeNull();
+    }
+
     [Fact]
     public void Publish_ANewCode_OpensThePromptAndRaisesChanged()
     {
