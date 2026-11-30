@@ -310,16 +310,30 @@ public class ConnectionHub : Hub
 
         if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
         {
-            await using MediaContext mediaContext = await _contextFactory.CreateDbContextAsync();
-            Device? device = await mediaContext.Devices.FirstOrDefaultAsync(x =>
-                x.DeviceId == client.DeviceId
-            );
-            if (device is not null)
+            Device? device = null;
+            try
             {
-                await mediaContext
-                    .Devices.Where(x => x.DeviceId == device.DeviceId)
-                    .ExecuteUpdateAsync(x => x.SetProperty(d => d.IsActive, false));
-                await mediaContext.SaveChangesAsync();
+                await using MediaContext mediaContext =
+                    await _contextFactory.CreateDbContextAsync();
+                device = await mediaContext.Devices.FirstOrDefaultAsync(x =>
+                    x.DeviceId == client.DeviceId
+                );
+                if (device is not null)
+                {
+                    await mediaContext
+                        .Devices.Where(x => x.DeviceId == device.DeviceId)
+                        .ExecuteUpdateAsync(x => x.SetProperty(d => d.IsActive, false));
+                    await mediaContext.SaveChangesAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                // A client left in the map counts as a live device in every later disconnect
+                // (nomercy-media-server#700), so a busy database must not block its removal.
+                Logger.Socket(
+                    $"{Endpoint}: could not mark device inactive on disconnect: {ex.Message}",
+                    LogEventLevel.Warning
+                );
             }
 
             ConnectedClients.Clients.Remove(Context.ConnectionId, out _);

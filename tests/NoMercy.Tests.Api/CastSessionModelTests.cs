@@ -638,11 +638,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     [InlineData(Kind.Music, 3)]
     [InlineData(Kind.Music, 4)]
     // Found by the fresh-seed run in CI 2026-11-28: the music item outlived the last disconnect.
-    [InlineData(
-        Kind.Music,
-        631085202,
-        Skip = "nomercy-media-server#700: the music item outlives every device under load"
-    )]
+    [InlineData(Kind.Music, 631085202)]
     public async Task RandomOrder_FixedSeed_FollowsTheSessionModel(Kind kind, int seed)
     {
         await RunRandomSequenceAsync(kind, seed);
