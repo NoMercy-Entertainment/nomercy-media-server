@@ -11,7 +11,9 @@ mkdir -p "$tmp/bin"
 
 printf '#!/bin/sh\nif [ "$1" = list-users ]; then echo "1000 alice"; echo "1001 bob"; else echo "loginctl $*" >> "$STUB_LOG"; fi\n' > "$tmp/bin/loginctl"
 printf '#!/bin/sh\necho "$*" >> "$STUB_LOG"\n' > "$tmp/bin/systemctl"
-chmod +x "$tmp/bin/loginctl" "$tmp/bin/systemctl"
+printf '#!/bin/sh\necho "$1:x:1000:1000::$STUB_HOME/$2:/bin/sh"\n' > "$tmp/bin/getent"
+chmod +x "$tmp/bin/loginctl" "$tmp/bin/systemctl" "$tmp/bin/getent"
+export STUB_HOME="$tmp/home"
 
 # run <script> <args...>: output in $tmp/out, systemctl calls in $tmp/calls
 run() {
@@ -47,6 +49,20 @@ check "upgrade reloads units for alice" "$tmp/calls" '--user --machine=alice@ da
 check "upgrade restarts a running server for alice" "$tmp/calls" '--user --machine=alice@ try-restart nomercymediaserver.service' present
 check "upgrade restarts a running server for bob" "$tmp/calls" '--user --machine=bob@ try-restart nomercymediaserver.service' present
 check "upgrade runs no user command as root without a target" "$tmp/calls" '--user daemon-reload' absent
+
+# The in-app auto-start toggle used to write nomercy-mediaserver.service. One name
+# is kept (nomercymediaserver.service); an install or upgrade removes the old one.
+mkdir -p "$tmp/home/alice/.config/systemd/user"
+: > "$tmp/home/alice/.config/systemd/user/nomercy-mediaserver.service"
+run postinst configure 1.0.0
+check "upgrade disables the legacy unit name for alice" "$tmp/calls" '--user --machine=alice@ disable --now nomercy-mediaserver.service' present
+if [ ! -e "$tmp/home/alice/.config/systemd/user/nomercy-mediaserver.service" ]; then
+  echo "ok   upgrade removes the legacy unit file for alice"
+else
+  echo "FAIL upgrade removes the legacy unit file for alice"
+  failures=$((failures + 1))
+fi
+check "upgrade never touches the packaged unit name" "$tmp/calls" 'disable --now nomercymediaserver.service' absent
 
 run prerm upgrade 1.0.1
 check "prerm on upgrade keeps the autostart setting" "$tmp/calls" disable absent

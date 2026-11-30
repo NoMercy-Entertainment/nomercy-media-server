@@ -150,7 +150,7 @@ public class LinuxServiceHostTests
 
         string path = AutoStartupManager.GetSystemdUnitPath();
 
-        Assert.EndsWith("systemd/user/nomercy-mediaserver.service", path);
+        Assert.EndsWith("systemd/user/nomercymediaserver.service", path);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class LinuxServiceHostTests
 
             string path = AutoStartupManager.GetSystemdUnitPath();
             Assert.StartsWith(customConfig, path);
-            Assert.EndsWith("nomercy-mediaserver.service", path);
+            Assert.EndsWith("nomercymediaserver.service", path);
         }
         finally
         {
