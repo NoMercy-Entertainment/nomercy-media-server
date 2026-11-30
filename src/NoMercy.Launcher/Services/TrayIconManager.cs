@@ -33,7 +33,6 @@ public class TrayIconManager
     private MainWindow? _mainWindow;
     private bool _autoStartAttempted;
     private bool _startupWindowOpened;
-    private bool _appAutoLaunched;
     private bool _showOnStartup;
     private readonly bool _isDev;
 
@@ -161,7 +160,23 @@ public class TrayIconManager
         }
     }
 
-    private async Task UpdateStatusAsync()
+    /// <summary>Tells whether the server's boot channel answers. Tests replace it.</summary>
+    internal Func<CancellationToken, Task<bool>> BootChannelAnswers { get; init; } = DefaultBootChannelAnswers;
+
+    private static async Task<bool> DefaultBootChannelAnswers(CancellationToken ct)
+    {
+        try
+        {
+            using ServerConnection connection = new(BootSignInClient.DefaultEndpoint());
+            return await new BootSignInClient(connection).GetStatusAsync(ct) is not null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    internal async Task UpdateStatusAsync()
     {
         ServerStatusResponse? status = await _serverConnection.GetAsync<ServerStatusResponse>(
             "/manage/status"
@@ -173,6 +188,19 @@ public class TrayIconManager
 
             if (!wasConnected)
             {
+                // The boot channel answers long before the management API: open the window then.
+                if (
+                    !_startupWindowOpened
+                    && ShouldShowSplash(_showOnStartup, SetupComplete())
+                    && await BootChannelAnswers(CancellationToken.None)
+                )
+                {
+                    _startupWindowOpened = true;
+                    ShowPage(LauncherPage.Server);
+                    SetState(ServerState.Starting, "Starting", null, null, null);
+                    return;
+                }
+
                 if (ShouldAutoStartServer(_autoStartAttempted, _isDev, ServiceInstalled()))
                 {
                     _autoStartAttempted = true;
@@ -211,16 +239,6 @@ public class TrayIconManager
         else if (!_startupWindowOpened)
         {
             HideSplash();
-        }
-
-        // Auto-launch the App when setup is in progress so the user sees the setup UI
-        if (
-            !_appAutoLaunched
-            && !string.IsNullOrEmpty(status.SetupPhase)
-            && status.SetupPhase != "Complete"
-        )
-        {
-            _appAutoLaunched = await TryLaunchAppForSetup();
         }
 
         _appUrl = status.AppUrl;
@@ -358,18 +376,6 @@ public class TrayIconManager
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
         ShowPage(LauncherPage.Server);
-    }
-
-    private async Task<bool> TryLaunchAppForSetup()
-    {
-        if (_serverConnection.IsConnected)
-        {
-            bool posted = await _serverConnection.PostAsync("/manage/app/start");
-            if (posted)
-                return true;
-        }
-
-        return await _processLauncher.LaunchAppAsync();
     }
 
     private async void OnOpenApp(object? sender, EventArgs e)
