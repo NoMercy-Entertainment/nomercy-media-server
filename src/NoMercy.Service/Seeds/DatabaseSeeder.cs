@@ -40,13 +40,17 @@ public static class DatabaseSeeder
     /// Phase 1: Create database schema (migrations + EnsureCreated).
     /// Does NOT require authentication — safe to call before auth.
     /// </summary>
-    public static async Task InitSchema(IStorage storage, IPreMigrationBackup preMigrationBackup)
+    public static async Task InitSchema(
+        IStorage storage,
+        IPreMigrationBackup preMigrationBackup,
+        bool holdsInstanceLock
+    )
     {
         Logger.Setup("Initializing database schemas...");
 
         // 1. AppDbContext first — auth tokens live here, needed before content DB
         AppDbContext appDbContext = new();
-        await Migrate(appDbContext, preMigrationBackup);
+        await Migrate(appDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(appDbContext);
 
         // Migrate Configuration data from media.db to app.db (one-time on update)
@@ -70,12 +74,12 @@ public static class DatabaseSeeder
 
         // 2. MediaContext — content and metadata
         MediaContext mediaDbContext = new();
-        await Migrate(mediaDbContext, preMigrationBackup);
+        await Migrate(mediaDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(mediaDbContext);
 
         // 3. QueueContext — background jobs
         QueueContext queueDbContext = new();
-        await Migrate(queueDbContext, preMigrationBackup);
+        await Migrate(queueDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(queueDbContext);
 
         CronWorker.SignalDatabaseReady();
@@ -454,9 +458,13 @@ public static class DatabaseSeeder
     /// same repairs as the boot migration but without a pre-migration backup.
     /// </summary>
     internal static Task MigrateCopy(DbContext context) =>
-        Migrate(context, preMigrationBackup: null);
+        Migrate(context, preMigrationBackup: null, clearStaleMigrationLock: false);
 
-    private static Task Migrate(DbContext context, IPreMigrationBackup? preMigrationBackup)
+    private static Task Migrate(
+        DbContext context,
+        IPreMigrationBackup? preMigrationBackup,
+        bool clearStaleMigrationLock
+    )
     {
         string contextName = context.GetType().Name;
 
@@ -554,6 +562,9 @@ public static class DatabaseSeeder
                 );
             }
 
+            if (clearStaleMigrationLock)
+                ClearStaleMigrationLock(context, contextName);
+
             try
             {
                 context.Database.Migrate();
@@ -589,6 +600,24 @@ public static class DatabaseSeeder
         context.Database.ExecuteSqlRaw("PRAGMA encoding = 'UTF-8'");
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A start killed mid-migration leaves EF's lock row, and every later Migrate() waits on it.
+    /// </summary>
+    private static void ClearStaleMigrationLock(DbContext context, string contextName)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup(
+                $"{contextName}: Could not clear a stale migration lock (non-fatal): {ex.Message}",
+                LogEventLevel.Warning
+            );
+        }
     }
 
     /// <summary>

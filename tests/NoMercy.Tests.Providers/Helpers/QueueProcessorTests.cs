@@ -21,6 +21,11 @@ namespace NoMercy.Tests.Providers.Helpers;
 
 public class QueueProcessorTests
 {
+    // Ignoring Retry-After waits at least the fallback, so a bound under it still proves
+    // Retry-After won, with room for a runner that stalls.
+    private const int FallbackBeyondTheBoundMs = 30_000;
+    private static readonly TimeSpan RetryAfterBound = TimeSpan.FromSeconds(20);
+
     [Fact]
     public void ProviderFamilies_ShareOneQueue()
     {
@@ -101,14 +106,14 @@ public class QueueProcessorTests
     [Fact]
     public async Task Queue_RespectsRetryAfterOn429()
     {
-        // A 10 s default backoff keeps the two outcomes far apart: honoring the 50 ms
-        // Retry-After finishes well under 5 s even on a slow CI runner; ignoring it cannot.
+        // The 30 s fallback (the backoff cap) keeps the outcomes far apart: honoring the
+        // 50 ms Retry-After stays under 20 s even when a loaded runner stalls for 13 s.
         ProviderQueue queue = new(
             new()
             {
                 Concurrent = 1,
                 Interval = 1,
-                RetryBaseDelayMs = 10_000,
+                RetryBaseDelayMs = FallbackBeyondTheBoundMs,
             }
         );
         int attempts = 0;
@@ -134,7 +139,7 @@ public class QueueProcessorTests
         result.Should().Be("ok");
         attempts.Should().Be(2);
         watch.Elapsed.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(45));
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+        watch.Elapsed.Should().BeLessThan(RetryAfterBound);
     }
 
     [Fact]
@@ -162,7 +167,7 @@ public class QueueProcessorTests
             {
                 Concurrent = 1,
                 Interval = 1,
-                RetryBaseDelayMs = 5000,
+                RetryBaseDelayMs = FallbackBeyondTheBoundMs,
             }
         );
         Stopwatch watch = Stopwatch.StartNew();
@@ -175,7 +180,7 @@ public class QueueProcessorTests
         result.Should().Be("ok");
         attempts.Should().Be(2);
         watch.Elapsed.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(45));
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(4));
+        watch.Elapsed.Should().BeLessThan(RetryAfterBound);
     }
 
     [Fact]

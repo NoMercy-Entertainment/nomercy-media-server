@@ -83,6 +83,74 @@ public sealed class DatabaseSeederMigrationTests
         Assert.Contains("already exists", exception.Message);
     }
 
+    [Fact]
+    public async Task Migrate_LockLeftByAKilledStartWhileHoldingInstanceLock_StillApplies()
+    {
+        await RunMigrateWithLeftoverLockAsync(
+            clearStaleMigrationLock: true,
+            async (run, _) =>
+            {
+                Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+                Assert.Same(run, finished);
+                await run;
+            }
+        );
+    }
+
+    [Fact]
+    public async Task Migrate_LockHeldWithoutInstanceLock_KeepsWaitingForTheOtherMigrator()
+    {
+        await RunMigrateWithLeftoverLockAsync(
+            clearStaleMigrationLock: false,
+            async (run, otherMigrator) =>
+            {
+                Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(5)));
+                Assert.NotSame(run, finished);
+                otherMigrator.Dispose();
+                await run;
+            }
+        );
+    }
+
+    private static async Task RunMigrateWithLeftoverLockAsync(
+        bool clearStaleMigrationLock,
+        Func<Task, IDisposable, Task> assertRun
+    )
+    {
+        string databasePath = Path.Combine(
+            AppContext.BaseDirectory,
+            $"seeder-lock-{Guid.NewGuid():N}.db"
+        );
+        try
+        {
+            DbContextOptionsBuilder<MediaContext> builder = new();
+            builder.UseSqlite($"Data Source={databasePath};Pooling=False");
+            await using MediaContext other = new(builder.Options);
+            string beforeLast = other.Database.GetMigrations().Reverse().Skip(1).First();
+            await other.GetService<IMigrator>().MigrateAsync(beforeLast);
+            IHistoryRepository history = other.GetService<IHistoryRepository>();
+            IDisposable otherMigrator = history.AcquireDatabaseLock();
+
+            await using MediaContext next = new(builder.Options);
+            MethodInfo method = typeof(DatabaseSeeder).GetMethod(
+                "Migrate",
+                BindingFlags.NonPublic | BindingFlags.Static
+            )!;
+            Task run = Task.Run(() =>
+                (Task)method.Invoke(null, [next, null, clearStaleMigrationLock])!
+            );
+
+            await assertRun(run, otherMigrator);
+            Assert.Empty(next.Database.GetPendingMigrations());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(databasePath))
+                File.Delete(databasePath);
+        }
+    }
+
     private static async Task RunMigrateAfterUnstampingAsync(
         string migrationId,
         Func<MediaContext, Task> beforeMigrate,
@@ -129,7 +197,7 @@ public sealed class DatabaseSeederMigrationTests
             )!;
             try
             {
-                await (Task)method.Invoke(null, [context, preMigrationBackup])!;
+                await (Task)method.Invoke(null, [context, preMigrationBackup, false])!;
             }
             catch (TargetInvocationException exception) when (exception.InnerException is not null)
             {

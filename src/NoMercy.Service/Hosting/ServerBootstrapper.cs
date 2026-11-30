@@ -165,7 +165,8 @@ public sealed class ServerBootstrapper
                 backupOptions,
                 TimeProvider.System,
                 new SetupLogger<PreMigrationBackup>()
-            )
+            ),
+            holdsInstanceLock: lockAttempt.Lock is not null
         );
         boot.Complete(BootStep.UpdatingDatabase);
 
