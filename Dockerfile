@@ -33,7 +33,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Install minimal dependencies (FFmpeg is downloaded by MediaServer)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     # Required for FFmpeg runtime
     libva2 \
     libva-drm2 \
