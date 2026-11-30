@@ -149,7 +149,8 @@ public sealed class LauncherLookRenderTests
 
         ((int)glow.B).Should().BeGreaterThan(plain.B + 20);
         ((int)glow.R).Should().BeGreaterThan(plain.R + 10);
-        plain.Should().Be(Color.Parse("#151718"));
+        // Away from the glow and below the wash, the card is its own color: Nm-Violet-1.
+        plain.Should().Be(Color.Parse("#14121F"));
     }
 
     [Fact]
@@ -246,7 +247,7 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
-    public void Card_MutedTextKeepsAaOverTheBrightestGlowPixel()
+    public void Card_MutedTextKeepsAaOverTheBrightestBackdropPixel()
     {
         Color brightest = OnUiThread(() =>
         {
@@ -263,17 +264,10 @@ public sealed class LauncherLookRenderTests
                 Height = 720,
             };
             grain.Show();
-            Capture(grain, "card-with-noise");
-            Window glow = new()
-            {
-                Classes = { "launcher" },
-                Content = new Border { Classes = { "surface" } },
-                Width = 1024,
-                Height = 720,
-            };
-            glow.Show();
-            Bitmap frame = Capture(glow, "card-glow-only");
-            return Region(frame, 700, 16, 1008, 200).MaxBy(Luminance);
+            // The backdrop as the user sees it: glow, wash and grain. Every pixel of the card
+            // counts, the grain's brightest sparkle included, because text can sit anywhere.
+            Bitmap frame = Capture(grain, "card-with-noise");
+            return Region(frame, 24, 24, 1000, 696).MaxBy(Luminance);
         });
 
         Contrast(OnUiThread(() => Resolve("Nm-Text-Secondary")), brightest)
@@ -312,6 +306,55 @@ public sealed class LauncherLookRenderTests
 
         // The selected rail item carries the accent: on every page the rail holds a violet pixel.
         railAccents.Should().OnlyContain(c => c.B > c.G + 40 && c.R > c.G);
+    }
+
+    // Violet: blue well above green and red above green, as every Nm-Violet step is.
+    private static bool IsViolet(Color c) => c.B > c.G + 40 && c.R > c.G;
+
+    [Fact]
+    public void Logo_IsTheVioletMarkOfTheSignInPage()
+    {
+        Color[] pixels = OnUiThread<Color[]>(() =>
+        {
+            Window window = new()
+            {
+                Classes = { "launcher" },
+                Content = new NoMercy.Launcher.NoMercyMark { Width = 130, Height = 130 },
+                Width = 130,
+                Height = 130,
+            };
+            window.Show();
+            return Region(Capture(window, "logo"), 0, 0, 130, 130);
+        });
+
+        // The back shape carries the accent, the front shape the lightest violet.
+        pixels.Should().Contain(c => IsViolet(c) && c.R < 140, "the back shape is Nm-Violet-9");
+        pixels.Should().Contain(c => c.R > 200 && c.B > 240, "the front shape is Nm-Violet-12");
+    }
+
+    [Fact]
+    public void TrayIcon_IsTheVioletMarkOnTheVioletTile()
+    {
+        Color[] pixels = OnUiThread<Color[]>(() =>
+        {
+            Bitmap icon = NoMercy.Launcher.Services.TrayIconFactory.Draw(
+                NoMercy.Launcher.Services.ServerState.Running
+            );
+            string? folder = Environment.GetEnvironmentVariable("NOMERCY_LAUNCHER_SHOTS");
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+                icon.Save(Path.Combine(folder, "tray-icon.png"));
+            }
+
+            return Region(icon, 0, 0, 64, 40);
+        });
+
+        pixels.Should().Contain(c => IsViolet(c) && c.R < 140, "the back shape is Nm-Violet-9");
+        pixels.Should().Contain(c => c.R > 200 && c.B > 240, "the front shape is Nm-Violet-12");
+        pixels
+            .Should()
+            .NotContain(c => c.R > 245 && c.G > 245 && c.B > 245, "no white mark is left");
     }
 
     private static Bitmap Capture(TopLevel top, string name)
