@@ -12,6 +12,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -184,6 +185,104 @@ public sealed class LauncherLookRenderTests
         label.Should().Be(Colors.White);
     }
 
+    private static double Luminance(Color color)
+    {
+        static double Linear(byte channel)
+        {
+            double value = channel / 255.0;
+            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        return (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
+    }
+
+    private static double Contrast(Color first, Color second)
+    {
+        double a = Luminance(first);
+        double b = Luminance(second);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static (double Brightest, double Mean) ButtonFill(bool hover)
+    {
+        return OnUiThread(() =>
+        {
+            Button button = new()
+            {
+                Classes = { "pill", "primary" },
+                Content = "Update now",
+                Width = 160,
+                Height = 40,
+            };
+            ((IPseudoClasses)button.Classes).Set(":pointerover", hover);
+            Window window = new()
+            {
+                Content = button,
+                Width = 200,
+                Height = 80,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, hover ? "primary-button-hover" : "primary-button-rest");
+            Color[] fills = Region(frame, 30, 24, 36, 56);
+            return (fills.Max(Luminance), fills.Average(Luminance));
+        });
+    }
+
+    [Fact]
+    public void PrimaryButton_Hover_KeepsWhiteTextAtAaOnTheBrightestPixel()
+    {
+        (double brightest, double _) = ButtonFill(hover: true);
+
+        ((1.05 / (brightest + 0.05))).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Fact]
+    public void PrimaryButton_Hover_IsLiftedAboveRest()
+    {
+        (double _, double rest) = ButtonFill(hover: false);
+        (double _, double hover) = ButtonFill(hover: true);
+
+        hover.Should().BeGreaterThan(rest);
+    }
+
+    [Fact]
+    public void Card_MutedTextKeepsAaOverTheBrightestGlowPixel()
+    {
+        Color brightest = OnUiThread(() =>
+        {
+            Window grain = new()
+            {
+                Classes = { "launcher" },
+                Content = new Panel
+                {
+                    Children =
+                    {
+                        new Border { Classes = { "surface" } },
+                        new Border { Classes = { "surface-noise" } },
+                    },
+                },
+                Width = 1024,
+                Height = 720,
+            };
+            grain.Show();
+            Capture(grain, "card-with-noise");
+            Window glow = new()
+            {
+                Classes = { "launcher" },
+                Content = new Border { Classes = { "surface" } },
+                Width = 1024,
+                Height = 720,
+            };
+            glow.Show();
+            Bitmap frame = Capture(glow, "card-glow-only");
+            return Region(frame, 700, 16, 1008, 200).MaxBy(Luminance);
+        });
+
+        Contrast(OnUiThread(() => Resolve("Nm-Text-Secondary")), brightest)
+            .Should()
+            .BeGreaterThanOrEqualTo(4.5);
+    }
+
     private static Bitmap Capture(TopLevel top, string name)
     {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -198,22 +297,34 @@ public sealed class LauncherLookRenderTests
         return frame;
     }
 
-    private static Color Pixel(Bitmap frame, int x, int y)
+    private static Color Pixel(Bitmap frame, int x, int y) => Region(frame, x, y, x + 1, y + 1)[0];
+
+    private static Color[] Region(Bitmap frame, int x0, int y0, int x1, int y1)
     {
         using MemoryStream stream = new();
         frame.Save(stream);
         stream.Position = 0;
         WriteableBitmap decoded = WriteableBitmap.Decode(stream);
         using Avalonia.Platform.ILockedFramebuffer buffer = decoded.Lock();
+        bool bgra = buffer.Format == Avalonia.Platform.PixelFormat.Bgra8888;
+        List<Color> colors = [];
         byte[] bytes = new byte[4];
-        System.Runtime.InteropServices.Marshal.Copy(
-            buffer.Address + (y * buffer.RowBytes) + (x * 4),
-            bytes,
-            0,
-            4
-        );
-        return buffer.Format == Avalonia.Platform.PixelFormat.Bgra8888
-            ? Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0])
-            : Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2]);
+        for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(
+                buffer.Address + (y * buffer.RowBytes) + (x * 4),
+                bytes,
+                0,
+                4
+            );
+            colors.Add(
+                bgra
+                    ? Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0])
+                    : Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2])
+            );
+        }
+
+        return [.. colors];
     }
 }
