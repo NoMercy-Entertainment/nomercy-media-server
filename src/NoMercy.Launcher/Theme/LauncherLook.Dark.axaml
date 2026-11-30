@@ -13,23 +13,12 @@
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
               <!-- Ends in the card color itself: a fade to "Transparent" (white at 0 alpha)
                    paints a gray band through the middle. -->
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-4}" />
-              <GradientStop Offset="0.12" Color="{DynamicResource Nm-Violet-3}" />
+              <!-- One calm linear light from the top, so the logo row stands out without a spot. -->
+              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-5}" />
+              <GradientStop Offset="0.12" Color="{DynamicResource Nm-Violet-4}" />
               <GradientStop Offset="0.35" Color="{DynamicResource Nm-Violet-2}" />
-              <GradientStop Offset="0.6" Color="{DynamicResource Nm-Violet-1}" />
+              <GradientStop Offset="0.65" Color="{DynamicResource Nm-Violet-1}" />
             </LinearGradientBrush>
-          </GeometryDrawing.Brush>
-        </GeometryDrawing>
-        <!-- A small light behind the logo, so the mark pops: Nm-Violet-7 fading out within the brand
-             row. Only the mark and the white brand name sit on it; the per-text contrast test holds
-             every line of text to AA over the light under it. -->
-        <GeometryDrawing Geometry="M0,0 L1,0 L1,1 L0,1 Z">
-          <GeometryDrawing.Brush>
-            <RadialGradientBrush Center="0.06,0.06" GradientOrigin="0.06,0.06" RadiusX="0.14" RadiusY="0.2">
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-7}" />
-              <GradientStop Offset="0.4" Color="#9933255B" />
-              <GradientStop Offset="1" Color="#0033255B" />
-            </RadialGradientBrush>
           </GeometryDrawing.Brush>
         </GeometryDrawing>
         <GeometryDrawing Geometry="M0,0 L1,0 L1,1 L0,1 Z">
