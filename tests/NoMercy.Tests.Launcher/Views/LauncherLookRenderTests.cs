@@ -692,6 +692,16 @@ public sealed class LauncherLookRenderTests
                             found.Add($"{name}: {id} not visible");
                         else if (!card.Contains(Box(part)))
                             found.Add($"{name}: {id} cut off");
+
+                    Rect group = Box(dialog.OfType<Control>().First(c => c.Name == "SignInCodeGroup"));
+                    Rect button = Box(dialog.OfType<Control>().First(c => c.Name == "SignInButton"));
+                    Rect column = Box(rightColumn);
+                    double above = group.Y - button.Bottom;
+                    double below = column.Bottom - group.Bottom;
+                    if (Math.Abs(above - below) > 1)
+                        found.Add($"{name}: QR group not centered vertically: {above} above, {below} below");
+                    if (Math.Abs((group.X - column.X) - (column.Right - group.Right)) > 1)
+                        found.Add($"{name}: QR group not centered horizontally: {group.X - column.X} left, {column.Right - group.Right} right");
                 }
 
                 List<string> kinds =

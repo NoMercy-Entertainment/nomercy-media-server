@@ -85,14 +85,18 @@
 
                 <!-- Right: the sign-in; with nothing to sign in, the current step and its error. -->
                 <Panel x:Name="BootRightColumn" Grid.Column="2">
-                    <StackPanel Spacing="{DynamicResource Nm-Space-3}" IsVisible="{Binding ShowSignInButton}">
-                        <TextBlock Classes="fact-value" FontWeight="SemiBold" Text="Sign in to finish" />
-                        <TextBlock Classes="helper" Text="{Binding Message}" IsVisible="{Binding ShowSignInMessage}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
-                                Content="Sign in with NoMercy" Click="OnSignIn" />
+                    <DockPanel IsVisible="{Binding ShowSignInButton}">
+                        <StackPanel DockPanel.Dock="Top" Spacing="{DynamicResource Nm-Space-3}">
+                            <TextBlock Classes="fact-value" FontWeight="SemiBold" Text="Sign in to finish" />
+                            <TextBlock Classes="helper" Text="{Binding Message}" IsVisible="{Binding ShowSignInMessage}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
+                                    Content="Sign in with NoMercy" Click="OnSignIn" />
+                        </StackPanel>
 
-                        <StackPanel Spacing="{DynamicResource Nm-Space-3}" IsVisible="{Binding ShowCode}">
+                        <StackPanel x:Name="SignInCodeGroup" Spacing="{DynamicResource Nm-Space-3}"
+                                    IsVisible="{Binding ShowCode}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center">
                             <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
                                 <Border Height="1" VerticalAlignment="Center"
                                         Background="{DynamicResource Launcher-Separator-Brush}" />
@@ -119,7 +123,7 @@
                                            Text="{Binding Link}" TextWrapping="NoWrap" />
                             </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
 
                     <StackPanel Spacing="{DynamicResource Nm-Space-3}" IsVisible="{Binding ShowProgress}">
                         <TextBlock Classes="fact-value" FontWeight="SemiBold" TextWrapping="Wrap"
