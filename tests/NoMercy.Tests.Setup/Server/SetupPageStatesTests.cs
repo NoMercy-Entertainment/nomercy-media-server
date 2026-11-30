@@ -43,6 +43,17 @@ public sealed class SetupPageStatesTests
     }
 
     [Fact]
+    public void Page_WearsTheNoMercyViolet()
+    {
+        string css = LoadResource("setup.css").ToLowerInvariant();
+
+        Assert.Contains("--nm-violet-9:       #6e56cf", css);
+        Assert.Contains(".brand .mark-back { fill: var(--nm-violet-9); }", css);
+        Assert.Contains(".btn-primary { background: var(--nm-violet-9);", css);
+        Assert.DoesNotContain("#0bd8b6", css);
+    }
+
+    [Fact]
     public void CompleteStep_KeepsTheAddressLabelWithItsValue()
     {
         string html = LoadResource("setup.html");

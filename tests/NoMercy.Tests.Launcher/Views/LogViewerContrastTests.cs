@@ -156,15 +156,14 @@ public sealed class LogViewerContrastTests
             return Color.Parse(value);
 
         string key = value[prefix.Length..^1];
-        string color = new[] { "NmTokens.Dark.axaml", "LauncherLook.Dark.axaml" }
+        XElement resource = new[] { "NmTokens.Dark.axaml", "LauncherLook.Dark.axaml" }
             .SelectMany(file => Load("Theme", file).Descendants())
             .Single(element =>
                 element.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == key)
-            )
-            .Attribute("Color")!
-            .Value;
+            );
 
-        return Color.Parse(color);
+        // A brush names its color in an attribute; a <Color> holds it as text. Either may point on.
+        return Resolve(resource.Attribute("Color")?.Value ?? resource.Value.Trim());
     }
 
     private static XDocument View() => Load("Views", "LogViewerView.axaml");

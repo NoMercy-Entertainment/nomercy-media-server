@@ -332,23 +332,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                             return;
                         }
 
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            LogEntries.Add(entry);
-
-                            // Check if entry matches current filter
-                            if (MatchesFilter(entry))
-                            {
-                                FilteredEntries.Add(entry);
-                                ReportStreaming();
-                            }
-
-                            // Trim old entries to keep memory bounded
-                            while (LogEntries.Count > _tailCount * 2)
-                                LogEntries.RemoveAt(0);
-                            while (FilteredEntries.Count > _tailCount * 2)
-                                FilteredEntries.RemoveAt(0);
-                        });
+                        Dispatcher.UIThread.Post(() => AddStreamedEntry(entry));
                     },
                     token,
                     onConnected: () => Dispatcher.UIThread.Post(ReportStreaming),
@@ -373,6 +357,34 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         _streamCts?.Cancel();
         _streamCts?.Dispose();
         _streamCts = null;
+    }
+
+    internal void AddStreamedEntry(LogEntryResponse entry)
+    {
+        // The stream replays the last lines the history call already loaded.
+        if (
+            LogEntries.Any(shown =>
+                shown.Time == entry.Time
+                && shown.Type == entry.Type
+                && shown.Message == entry.Message
+            )
+        )
+            return;
+
+        LogEntries.Add(entry);
+
+        // Check if entry matches current filter
+        if (MatchesFilter(entry))
+        {
+            FilteredEntries.Add(entry);
+            ReportStreaming();
+        }
+
+        // Trim old entries to keep memory bounded
+        while (LogEntries.Count > _tailCount * 2)
+            LogEntries.RemoveAt(0);
+        while (FilteredEntries.Count > _tailCount * 2)
+            FilteredEntries.RemoveAt(0);
     }
 
     private bool MatchesFilter(LogEntryResponse entry)

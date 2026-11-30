@@ -48,6 +48,7 @@ public class ServerRunner : IServerRunner
             httpHost.Services.GetRequiredService<IShutdownCoordinator>();
 
         SetupState setupState = httpHost.Services.GetRequiredService<SetupState>();
+        BootChannel.Current?.AttachSetupState(setupState);
 
         // Start the HTTP host
         try
@@ -241,6 +242,7 @@ public class ServerRunner : IServerRunner
         // to this host's own ICertificateService (ServiceConfiguration.Core.cs),
         // so the static accessor reflects the fresh container, not the old one.
         SetupState httpsSetupState = httpsHost.Services.GetRequiredService<SetupState>();
+        BootChannel.Current?.AttachSetupState(httpsSetupState);
         httpsSetupState.DetermineInitialPhase(
             hasValidToken: hasValidToken,
             isRegistered: Start.Certificate!.HasValidCertificate()

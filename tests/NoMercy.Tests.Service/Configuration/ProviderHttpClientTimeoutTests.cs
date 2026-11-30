@@ -44,4 +44,12 @@ public sealed class ProviderHttpClientTimeoutTests
 
         client.Timeout.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(30));
     }
+
+    [Fact]
+    public void AniListClient_GivesUpWithinHalfAMinute_SoAnOfflineProviderCannotStallStartup()
+    {
+        HttpClient client = CreateClient(HttpClientNames.AniList);
+
+        client.Timeout.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(30));
+    }
 }
