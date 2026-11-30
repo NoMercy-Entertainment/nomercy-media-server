@@ -79,6 +79,9 @@ public class SetupEndpoints
         _codeChallenge = AuthManager.GenerateCodeChallenge(_codeVerifier);
         _pkceState = Guid.NewGuid().ToString("N");
         _exchangeCompleted = false;
+
+        // The newest host's flow serves a local caller (the launcher's POST /boot/sign-in).
+        SignInPromptStore.Shared.Starter = StartLocalDeviceFlowAsync;
     }
 
     // ── Dispatcher ──────────────────────────────────────────────────────────
@@ -710,38 +713,7 @@ public class SetupEndpoints
 
         try
         {
-            string deviceVerifier = AuthManager.GenerateCodeVerifier();
-            List<KeyValuePair<string, string>> deviceCodeBody =
-                AuthManager.BuildDeviceCodeRequestBody(
-                    ExternalServicesConfig.Current.TokenClientId,
-                    AuthManager.GenerateCodeChallenge(deviceVerifier)
-                );
-
-            string deviceCodeEndpoint =
-                $"{ExternalServicesConfig.Current.AuthBaseUrl}protocol/openid-connect/auth/device";
-
-            SystemHttpClient httpClient = _httpClientFactory.CreateClient(
-                ExternalServicesConfig.KeycloakHttpClientName
-            );
-
-            using HttpResponseMessage deviceResponse = await httpClient.PostAsync(
-                deviceCodeEndpoint,
-                new FormUrlEncodedContent(deviceCodeBody)
-            );
-
-            string deviceCodeResponse = await deviceResponse.Content.ReadAsStringAsync();
-
-            // A Keycloak 4xx returns an error body that still deserializes into a
-            // DeviceAuthResponse with empty fields — check the status first so a failed
-            // request isn't handed to the user as an empty-but-valid device code.
-            if (!deviceResponse.IsSuccessStatusCode)
-                throw new InvalidOperationException(
-                    $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
-                );
-
-            DeviceAuthResponse deviceData =
-                deviceCodeResponse.FromJson<DeviceAuthResponse>()
-                ?? throw new InvalidOperationException("Failed to get device code");
+            (DeviceAuthResponse deviceData, string deviceVerifier) = await MintDeviceCodeAsync();
 
             bool codeOnPage = LocalSetupHost.IsLocal(context.Request.Host);
             object pageData = codeOnPage
@@ -807,6 +779,63 @@ public class SetupEndpoints
                 }
             );
         }
+    }
+
+    private async Task<(DeviceAuthResponse Data, string Verifier)> MintDeviceCodeAsync()
+    {
+        string deviceVerifier = AuthManager.GenerateCodeVerifier();
+        List<KeyValuePair<string, string>> deviceCodeBody = AuthManager.BuildDeviceCodeRequestBody(
+            ExternalServicesConfig.Current.TokenClientId,
+            AuthManager.GenerateCodeChallenge(deviceVerifier)
+        );
+
+        string deviceCodeEndpoint =
+            $"{ExternalServicesConfig.Current.AuthBaseUrl}protocol/openid-connect/auth/device";
+
+        SystemHttpClient httpClient = _httpClientFactory.CreateClient(
+            ExternalServicesConfig.KeycloakHttpClientName
+        );
+
+        using HttpResponseMessage deviceResponse = await httpClient.PostAsync(
+            deviceCodeEndpoint,
+            new FormUrlEncodedContent(deviceCodeBody)
+        );
+
+        string deviceCodeResponse = await deviceResponse.Content.ReadAsStringAsync();
+
+        // A Keycloak 4xx returns an error body that still deserializes into a
+        // DeviceAuthResponse with empty fields — check the status first so a failed
+        // request isn't handed to the user as an empty-but-valid device code.
+        if (!deviceResponse.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
+            );
+
+        DeviceAuthResponse deviceData =
+            deviceCodeResponse.FromJson<DeviceAuthResponse>()
+            ?? throw new InvalidOperationException("Failed to get device code");
+
+        SignInPromptStore.Shared.Publish(
+            deviceData.UserCode,
+            deviceData.VerificationUri,
+            deviceData.VerificationUriComplete,
+            deviceData.ExpiresIn
+        );
+
+        return (deviceData, deviceVerifier);
+    }
+
+    // The launcher shows the code itself, so nothing is printed to the terminal or log.
+    private async Task StartLocalDeviceFlowAsync(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(ExternalServicesConfig.Current.TokenClientId))
+            throw new InvalidOperationException("Auth configuration not available");
+
+        (DeviceAuthResponse deviceData, string deviceVerifier) = await MintDeviceCodeAsync();
+        _ = Task.Run(async () =>
+        {
+            await PollDeviceGrant(deviceData, deviceVerifier);
+        });
     }
 
     // ── POST /setup/retry ───────────────────────────────────────────────────
@@ -1098,6 +1127,7 @@ public class SetupEndpoints
 
                     _state.TransitionTo(SetupPhase.Authenticating);
                     _state.TransitionTo(SetupPhase.Authenticated);
+                    SignInPromptStore.Shared.MarkSignedIn();
 
                     _terminalUi?.ShowProgress(SetupPhase.Authenticated, _state.PhaseDetail);
 
