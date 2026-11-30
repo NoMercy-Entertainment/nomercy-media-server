@@ -68,7 +68,10 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
         {
             LegacyLogger.ConsoleSink = RenderLegacyConsole;
             if (_file is not null)
+            {
                 LegacyLogger.LogEmitted += WriteEntry;
+                LegacyLogger.AttachRunFileSink();
+            }
             _bridged = true;
         }
     }
@@ -87,6 +90,8 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
         {
             LegacyLogger.ConsoleSink = null;
             LegacyLogger.LogEmitted -= WriteEntry;
+            if (_file is not null)
+                LegacyLogger.DetachRunFileSink();
         }
 
         lock (_gate)

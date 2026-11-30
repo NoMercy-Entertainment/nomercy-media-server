@@ -191,7 +191,8 @@ public sealed class ServerConnection : IDisposable
         Action<LogEntryResponse> onEntry,
         CancellationToken cancellationToken,
         Action? onConnected = null,
-        Action? onDisconnected = null
+        Action? onDisconnected = null,
+        string path = "/manage/logs/stream"
     )
     {
         int retryDelay = 1000;
@@ -218,7 +219,7 @@ public sealed class ServerConnection : IDisposable
                 // shared _client used for status polling / other requests.
                 streamClient = new();
                 using HttpResponseMessage response = await streamClient.GetStreamAsync(
-                    "/manage/logs/stream",
+                    path,
                     cancellationToken
                 );
                 await using Stream stream = await response.Content.ReadAsStreamAsync(

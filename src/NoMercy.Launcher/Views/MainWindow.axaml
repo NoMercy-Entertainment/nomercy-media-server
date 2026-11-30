@@ -101,8 +101,6 @@
                                        HorizontalAlignment="Left" IsHitTestVisible="False"
                                        Text="{Binding LogViewerViewModel.StreamAnnouncement}"
                                        AutomationProperties.LiveSetting="Polite" />
-                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
-                                    Content="Refresh" Click="OnRefreshLogsClick" />
                         </Grid>
                     </Grid>
                 </Border>

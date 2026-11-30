@@ -71,7 +71,7 @@
 
     <DockPanel Margin="24,0,24,8">
         <!-- Filters: labeled pills straight on the surface. -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,136,104"
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,136"
               ColumnSpacing="{DynamicResource Nm-Space-3}">
             <StackPanel Classes="field">
                 <TextBlock Classes="field-label" Text="Search" />
@@ -87,24 +87,10 @@
                           SelectedItem="{Binding SelectedLevel}"
                           AutomationProperties.Name="Level" />
             </StackPanel>
-            <StackPanel Grid.Column="2" Classes="field">
-                <TextBlock Classes="field-label" Text="Entries" />
-                <ComboBox x:Name="TailCombo"
-                          ItemsSource="{Binding TailOptions}"
-                          SelectedItem="{Binding TailCount}"
-                          AutomationProperties.Name="Entries" />
-            </StackPanel>
         </Grid>
 
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,4">
-            <ToggleSwitch x:Name="AutoRefreshSwitch"
-                          Classes="launcher"
-                          Margin="12,0,0,0"
-                          OnContent="Auto-refresh"
-                          OffContent="Auto-refresh"
-                          AutomationProperties.Name="Auto-refresh"
-                          IsChecked="{Binding AutoRefresh}" />
-            <Button Grid.Column="2" Classes="pill" Content="Clear filters"
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,4,0,4">
+            <Button Grid.Column="1" Classes="pill" Content="Clear filters"
                     Click="OnClearFiltersClick" />
         </Grid>
 
