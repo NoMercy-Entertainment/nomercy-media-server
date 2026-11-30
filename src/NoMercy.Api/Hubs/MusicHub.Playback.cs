@@ -850,6 +850,11 @@ public partial class MusicHub
     /// Called by the active client when it begins its crossfade volume ramp (typically 3 s
     /// before the current track ends).  Suppresses the server's 100 ms auto-advance timer for
     /// this user so the server does not race the client and interrupt the fade.
+    /// <para>
+    /// From the active device it is also its sign of life for the whole window: a player
+    /// need not report a position while the fade, or a file supplied for the join, plays.
+    /// Reports it does send keep working as before.
+    /// </para>
     /// </summary>
     /// <param name="fadeDurationMs">
     /// How long the client's fade takes in milliseconds (e.g. 3000).  The server adds a 5 s
