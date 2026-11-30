@@ -116,6 +116,15 @@ if (!result.Ran)
 - A file in the plugin's own data folder as input, instead of a library
   track: `PluginAudioInput.PluginFile(relativePath)` (ABI 12.7). That is how
   a stem a render wrote earlier is read again.
+- **How long a graph may be.** The host sets no limit of its own, for
+  `RunFilterGraphAsync` or for `RenderAsync`. A graph of up to 8 000
+  characters goes to ffmpeg on the command line, as it always did. A longer
+  one goes through a file the host writes in its own temp folder and removes
+  when the run ends (`-/af <file>` or `-/filter_complex <file>`). That way a
+  graph past Windows' 32 767-character command-line limit runs on every
+  server, Windows included. A server whose ffmpeg is older than FFmpeg 7 has
+  no `-/` form: there a long graph exits with ffmpeg's own error. The bundled
+  nomercy-ffmpeg is FFmpeg 9.1.
 - One ffmpeg run at a time per plugin; a second call while one is running is
   refused rather than queued. A 10-minute timeout applies on top of your own
   cancellation token, except while a RoFormer stem split is running; see

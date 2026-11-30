@@ -58,6 +58,13 @@ public class PluginAudioRenderTests : IDisposable
         $"nm-render-{Guid.NewGuid():N}"
     );
 
+    // Where a graph too long for the command line is written: apart from the
+    // data folder, as the server's own temp folder is.
+    private readonly string _graphFolder = Path.Combine(
+        Path.GetTempPath(),
+        $"nm-render-graphs-{Guid.NewGuid():N}"
+    );
+
     private readonly LocalStorageDriver _driver = new();
     private readonly Mock<IProcessRunner> _runner = new();
     private readonly Mock<IStorage> _storage = new();
@@ -164,6 +171,9 @@ public class PluginAudioRenderTests : IDisposable
         if (Directory.Exists(_dataFolder))
             Directory.Delete(_dataFolder, recursive: true);
 
+        if (Directory.Exists(_graphFolder))
+            Directory.Delete(_graphFolder, recursive: true);
+
         GC.SuppressFinalize(this);
     }
 
@@ -261,6 +271,7 @@ public class PluginAudioRenderTests : IDisposable
             ShortestStallLimit = TimeSpan.Zero,
             Clock = clock ?? TimeProvider.System,
             RoformerNoChunkLimit = roformerNoChunkLimit ?? TimeSpan.FromMinutes(5),
+            GraphFolder = _graphFolder,
         };
     }
 
@@ -480,7 +491,7 @@ public class PluginAudioRenderTests : IDisposable
 
         string[] arguments = PluginAudioArguments.Render(
             [new("in.flac", null, null)],
-            "[0:a]anull[a]",
+            PluginGraphArgument.Inline("[0:a]anull[a]"),
             [new("a", "a" + extension, "final", "temporary", codec, bitrateKbps, sampleRate)]
         );
 
@@ -517,6 +528,213 @@ public class PluginAudioRenderTests : IDisposable
         graph.Should().NotContain("{whisperModel}").And.NotContain("{pluginFile:");
         graph.Should().Contain(PluginGraphTokens.EscapeForFilterGraph(InDataFolder("prompt.txt")));
     }
+
+    // --- a graph too long for a Windows command line (#702) ---------------
+
+    // Windows starts no process whose command line is longer than this.
+    private const int WindowsCommandLineLimit = 32_767;
+
+    /// <summary>A complex graph of 40 000 characters or more: one long chain into [out].</summary>
+    private static string GraphLongerThanAWindowsCommandLine() =>
+        "[0:a]" + string.Join(",", Enumerable.Repeat("volume=1.0", 3700)) + "[out]";
+
+    /// <summary>Starts ffmpeg as it should, and keeps the graph file as ffmpeg found it.</summary>
+    private Func<FfmpegCall, Task<ProcessResult>> FfmpegThatReadsTheGraphFile(
+        Action<string?> sawGraphFile,
+        int exitCode = 0
+    ) =>
+        call =>
+        {
+            int option = Array.IndexOf(call.Arguments, "-/filter_complex");
+            string? path = option < 0 ? null : call.Arguments[option + 1];
+            sawGraphFile(path is not null && File.Exists(path) ? File.ReadAllText(path) : null);
+
+            call.WriteOutputs(1000);
+            call.StdOut?.Invoke("progress=end");
+            return Task.FromResult(Exited(exitCode));
+        };
+
+    private List<string> FilesInGraphFolder() =>
+        Directory.Exists(_graphFolder) ? Directory.EnumerateFiles(_graphFolder).ToList() : [];
+
+    [Fact]
+    public async Task Render_AGraphLongerThanAWindowsCommandLine_GoesThroughAFile()
+    {
+        string graph = GraphLongerThanAWindowsCommandLine();
+        graph.Length.Should().BeGreaterThan(40_000);
+        string? graphFfmpegRead = null;
+        _ffmpeg = FfmpegThatReadsTheGraphFile(text => graphFfmpegRead = text);
+
+        PluginAudioRunResult result = await CreateTools()
+            .RenderAsync(
+                new([TrackA()], graph, [new("out", "out.wav", PluginAudioCodec.Wav)]),
+                null,
+                null,
+                DefaultOptions
+            );
+
+        result.Refusal.Should().BeNull();
+        result.ExitCode.Should().Be(0);
+
+        string[] arguments = _runs.Should().ContainSingle().Subject;
+        arguments.Should().NotContain("-filter_complex").And.NotContain(graph);
+        string graphFile = arguments[Array.IndexOf(arguments, "-/filter_complex") + 1];
+        Path.GetDirectoryName(graphFile).Should().Be(_graphFolder);
+        Path.GetFileName(graphFile).Should().MatchRegex(@"^graph-[0-9A-Z]{26}\.txt$");
+
+        graphFfmpegRead.Should().Be(graph, "ffmpeg reads the whole graph from the file");
+        WindowsCommandLineLength(FfmpegBinary, arguments)
+            .Should()
+            .BeLessThan(WindowsCommandLineLimit);
+        FilesInGraphFolder().Should().BeEmpty("the file goes when the run ends");
+    }
+
+    [Fact]
+    public async Task Render_AGraphFileIsGoneAlsoWhenFfmpegFails()
+    {
+        _ffmpeg = FfmpegThatReadsTheGraphFile(_ => { }, exitCode: 1);
+
+        PluginAudioRunResult result = await CreateTools()
+            .RenderAsync(
+                new(
+                    [TrackA()],
+                    GraphLongerThanAWindowsCommandLine(),
+                    [new("out", "out.wav", PluginAudioCodec.Wav)]
+                ),
+                null,
+                null,
+                DefaultOptions
+            );
+
+        result.ExitCode.Should().Be(1);
+        FilesInGraphFolder().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Render_AGraphFileIsGoneAlsoWhenTheRunIsCancelled()
+    {
+        bool started = false;
+        _ffmpeg = call =>
+        {
+            started = true;
+            return call.HangAsync();
+        };
+        using CancellationTokenSource cancel = new();
+
+        Task<PluginAudioRunResult> render = CreateTools()
+            .RenderAsync(
+                new(
+                    [TrackA()],
+                    GraphLongerThanAWindowsCommandLine(),
+                    [new("out", "out.wav", PluginAudioCodec.Wav)]
+                ),
+                null,
+                null,
+                DefaultOptions,
+                cancel.Token
+            );
+        await WaitForAsync(() => started, "the render to reach ffmpeg");
+        FilesInGraphFolder().Should().ContainSingle("ffmpeg is running from it");
+
+        await cancel.CancelAsync();
+
+        Func<Task> act = () => render;
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        FilesInGraphFolder().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Render_TwoLongGraphsInARow_EachGetAFileOfItsOwn()
+    {
+        List<string> graphFiles = [];
+        _ffmpeg = call =>
+        {
+            graphFiles.Add(call.Arguments[Array.IndexOf(call.Arguments, "-/filter_complex") + 1]);
+            call.WriteOutputs(1000);
+            call.StdOut?.Invoke("progress=end");
+            return Task.FromResult(Exited(0));
+        };
+        PluginAudioTools tools = CreateTools();
+        PluginAudioRender render = new(
+            [TrackA()],
+            GraphLongerThanAWindowsCommandLine(),
+            [new("out", "out.wav", PluginAudioCodec.Wav)]
+        );
+
+        await tools.RenderAsync(render, null, null, DefaultOptions);
+        await tools.RenderAsync(render, null, null, DefaultOptions);
+
+        graphFiles.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+    }
+
+    [Theory]
+    [InlineData(false, "-af", "-/af")]
+    [InlineData(true, "-filter_complex", "-/filter_complex")]
+    public async Task RunFilterGraph_AGraphLongerThanAWindowsCommandLine_GoesThroughAFile(
+        bool complex,
+        string inlineOption,
+        string fileOption
+    )
+    {
+        string chain = string.Join(",", Enumerable.Repeat("volume=1.0", 3700));
+        string graph = complex ? $"[0:a]{chain}" : chain;
+        string? graphFfmpegRead = null;
+        _ffmpeg = call =>
+        {
+            string path = call.Arguments[Array.IndexOf(call.Arguments, fileOption) + 1];
+            graphFfmpegRead = File.ReadAllText(path);
+            return Task.FromResult(Exited(0));
+        };
+
+        PluginAudioRunResult result = await CreateTools()
+            .RunFilterGraphAsync(
+                PluginAudioInput.Track(_trackA.ToString()),
+                new PluginFilterGraph(graph, complex),
+                null,
+                null
+            );
+
+        result.ExitCode.Should().Be(0);
+        string[] arguments = _runs.Should().ContainSingle().Subject;
+        arguments.Should().NotContain(inlineOption);
+        graphFfmpegRead.Should().Be(graph);
+        WindowsCommandLineLength(FfmpegBinary, arguments)
+            .Should()
+            .BeLessThan(WindowsCommandLineLimit);
+        FilesInGraphFolder().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The graphs every plugin sends today fit, and go on the command line
+    /// exactly as they always did.
+    /// </summary>
+    [Fact]
+    public async Task RunFilterGraph_AGraphAtTheLimit_StaysOnTheCommandLine()
+    {
+        string graph = new('a', PluginGraphArgument.LongestOnTheCommandLine);
+
+        await CreateTools()
+            .RunFilterGraphAsync(
+                PluginAudioInput.Track(_trackA.ToString()),
+                new PluginFilterGraph(graph, Complex: false),
+                null,
+                null
+            );
+
+        string[] arguments = _runs.Should().ContainSingle().Subject;
+        arguments[Array.IndexOf(arguments, "-af") + 1].Should().Be(graph);
+        Directory.Exists(_graphFolder).Should().BeFalse("no file was needed");
+    }
+
+    /// <summary>
+    /// The length of the command line .NET builds for these arguments on
+    /// Windows: each argument quoted, with every quote and backslash before
+    /// one escaped, the worst case of what it does.
+    /// </summary>
+    private static int WindowsCommandLineLength(string executable, string[] arguments) =>
+        executable.Length
+        + 2
+        + arguments.Sum(argument => 3 + argument.Length + argument.Count(c => c is '"' or '\\'));
 
     // --- what is refused before ffmpeg starts -----------------------------
 

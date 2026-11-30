@@ -112,6 +112,14 @@ public sealed class PluginAudioTools(
     /// <summary>The clock a render's limits and its exit grace period count on.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>
+    /// Where a graph too long for the command line is written for ffmpeg to
+    /// read: the server's own temp folder, one folder per plugin, never the
+    /// plugin's data folder. See <see cref="PluginGraphArgument" />.
+    /// </summary>
+    internal string GraphFolder { get; init; } =
+        storageDriver.CombinePath(AppFiles.TempPath, "plugin-graphs", pluginId.ToString());
+
     private const string FfmpegMissing = "ffmpeg is not installed";
     private const string StemsplitModelMissing = "the stemsplit model is not installed";
     private const string WhisperModelMissing = "the whisper model is not installed";
@@ -228,9 +236,17 @@ public sealed class PluginAudioTools(
 
                 string text = PluginGraphTokens.Resolve(graph.Text, dataFolderPath, sources).Text;
 
+                // Gone at the end of this attempt, whichever way it ends.
+                using PluginGraphArgument graphArgument = PluginGraphArgument.For(
+                    text,
+                    GraphFolder,
+                    storageDriver,
+                    _logger
+                );
+
                 FollowedRun run = await RunFollowingStemsplitAsync(
                     ffmpegPath,
-                    PluginAudioArguments.FilterGraph(lease.Path, text, graph.Complex),
+                    PluginAudioArguments.FilterGraph(lease.Path, graphArgument, graph.Complex),
                     output.StdOut,
                     output.StdErr,
                     StemsplitGraph.RoformerFilters(text),
@@ -638,6 +654,14 @@ public sealed class PluginAudioTools(
         bool roformer = roformerFilters > 0;
         using IDisposable? gpu = roformer ? await TakeTheGpuAsync(ct) : null;
 
+        // Disposed after the process is gone, on every way out of this run.
+        using PluginGraphArgument graph = PluginGraphArgument.For(
+            graphText,
+            GraphFolder,
+            storageDriver,
+            _logger
+        );
+
         // Every reason this run can be ended for goes through one token,
         // the caller's own cancellation included: whatever ends it, the
         // process has to be gone before its files are removed.
@@ -696,7 +720,7 @@ public sealed class PluginAudioTools(
 
             result = await RunFfmpegAsync(
                 ffmpegPath,
-                PluginAudioArguments.Render(inputs, graphText, plan.Targets),
+                PluginAudioArguments.Render(inputs, graph, plan.Targets),
                 ObserveStdOut,
                 ObserveStdErr,
                 ct,
