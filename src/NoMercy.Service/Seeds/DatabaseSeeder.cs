@@ -461,13 +461,10 @@ public static class DatabaseSeeder
     internal static Task MigrateCopy(DbContext context) =>
         Migrate(context, preMigrationBackup: null, clearStaleMigrationLock: false);
 
-    // Drops EF's lock row left by a killed start; safe only while this process
-    // holds the instance lock, else a live migrator may own the row.
+    // Drops EF's lock row left by a killed start; callers pass the switch only while
+    // this process holds the instance lock, else a live migrator may own the row.
     private static void ClearStaleMigrationLock(DbContext context, string contextName)
     {
-        if (!ServerInstanceLock.IsHeldByThisProcess)
-            return;
-
         try
         {
             DbConnection connection = context.Database.GetDbConnection();

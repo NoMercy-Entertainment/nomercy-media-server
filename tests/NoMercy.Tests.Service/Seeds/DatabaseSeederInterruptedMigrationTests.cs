@@ -92,7 +92,8 @@ public sealed class DatabaseSeederInterruptedMigrationTests
             "Migrate",
             BindingFlags.NonPublic | BindingFlags.Static
         )!;
-        return Task.Run(() => (Task)method.Invoke(null, [context, null])!);
+        bool holdsInstanceLock = ServerInstanceLock.IsHeldByThisProcess;
+        return Task.Run(() => (Task)method.Invoke(null, [context, null, holdsInstanceLock])!);
     }
 
     private sealed class TempFolder : IDisposable

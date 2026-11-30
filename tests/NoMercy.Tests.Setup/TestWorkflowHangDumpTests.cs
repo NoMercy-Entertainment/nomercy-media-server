@@ -34,7 +34,7 @@ public sealed class TestWorkflowHangDumpTests
         // #669: a mini dump holds no heap, so the file path a hung read was on cannot be read.
         int step = Array.FindIndex(
             lines,
-            line => line.Contains("Run fast tests", StringComparison.Ordinal)
+            line => line.Contains("Run all tests", StringComparison.Ordinal)
         );
         Assert.True(step >= 0);
         string dumpType = lines
