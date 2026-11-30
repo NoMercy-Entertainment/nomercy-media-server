@@ -433,6 +433,79 @@ public sealed class LauncherLookRenderTests
             .NotContain(c => c.R > 245 && c.G > 245 && c.B > 245, "no white mark is left");
     }
 
+    [Fact]
+    public void SignInPanel_EveryState_ShowsItsContentAndMovesNothingBelow()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        (string State, string? Code)[] states =
+        [
+            ("none", null),
+            ("open", "ABCD-1234"),
+            ("expired", null),
+            ("signed_in", null),
+        ];
+
+        List<string> summary = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            List<string> lines = [];
+            foreach ((string state, string? code) in states)
+            {
+                viewModel.ServerControlViewModel.SignIn.Apply(
+                    new()
+                    {
+                        State = state,
+                        UserCode = code,
+                        VerificationUri = code is null ? null : "https://auth.example.test/device",
+                    }
+                );
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Capture(window, "signin-" + state);
+                Control status = window
+                    .GetVisualDescendants()
+                    .OfType<TextBlock>()
+                    .First(t => t.Text == "Status");
+                double top = status.TranslatePoint(new Point(), window)!.Value.Y;
+                string texts = string.Join(
+                    "|",
+                    window
+                        .GetVisualDescendants()
+                        .OfType<TextBlock>()
+                        .Where(t => t.IsEffectivelyVisible)
+                        .Select(t => t.Text)
+                );
+                string buttons = string.Join(
+                    "|",
+                    window
+                        .GetVisualDescendants()
+                        .OfType<Button>()
+                        .Where(b => b.IsEffectivelyVisible && b.Name?.StartsWith("SignIn") == true)
+                        .Select(b => b.Content?.ToString())
+                );
+                lines.Add($"{state};{top};{texts};{buttons}");
+            }
+
+            return lines;
+        });
+
+        string[][] rows = summary.Select(l => l.Split(';')).ToArray();
+        rows.Select(r => r[1]).Distinct().Should().HaveCount(1, "the rows below never shift");
+        rows[0][2].Should().Contain("Sign in to start using this server.");
+        rows[0][3].Should().Be("Sign in");
+        rows[1][2].Should().Contain("ABCD-1234");
+        rows[1][3].Should().Be("Open in browser");
+        rows[2][2].Should().Contain("The code expired. Get a new one.");
+        rows[2][3].Should().Be("Sign in");
+        rows[3][2].Should().Contain("Signed in");
+        rows[3][3].Should().BeEmpty();
+    }
+
     private static Bitmap Capture(TopLevel top, string name)
     {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();

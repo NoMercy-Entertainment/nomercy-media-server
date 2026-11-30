@@ -10,7 +10,7 @@
             <StackPanel Margin="0,0,12,0">
                 <!-- Sign-in: the panel keeps its height in every state so polling never moves the rows below. -->
                 <Grid x:Name="SignInPanel" DataContext="{Binding SignIn}" x:DataType="vm:SignInViewModel"
-                      IsVisible="{Binding IsVisible}" MinHeight="104" Margin="0,0,0,16"
+                      IsVisible="{Binding IsVisible}" MinHeight="120" Margin="0,0,0,16"
                       RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource Nm-Space-2}">
                     <TextBlock Classes="fact-value" TextWrapping="Wrap" Text="{Binding Message}"
                                AutomationProperties.LiveSetting="Polite" />
