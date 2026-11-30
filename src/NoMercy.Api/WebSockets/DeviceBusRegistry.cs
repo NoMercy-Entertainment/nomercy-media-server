@@ -44,12 +44,17 @@ public sealed class DeviceBusRegistry(
         _status[deviceId] = (foreground, screenOn);
     }
 
+    // A live entry can carry only the public address it connected from; the stored row keeps the LAN one.
+    private readonly ConcurrentDictionary<string, string> _storedCastAddress = new(
+        StringComparer.OrdinalIgnoreCase
+    );
+
     public string? ResolveCastAddress(Device tv) =>
         CastAddress.ResolveForDevice(
             tv,
             castMdnsRegistry.GetSeen(),
             castMdnsRegistry.GetLastKnown()
-        );
+        ) ?? _storedCastAddress.GetValueOrDefault(tv.DeviceId);
 
     public (bool Foreground, bool ScreenOn) GetStatus(Ulid deviceId) =>
         _status.TryGetValue(deviceId, out (bool Foreground, bool ScreenOn) s) ? s : (false, false);
@@ -106,7 +111,8 @@ public sealed class DeviceBusRegistry(
         || (
             connectedClients?.Clients.Values.Any(c =>
                 c.DeviceId.Equals(device.DeviceId, StringComparison.OrdinalIgnoreCase)
-            ) ?? false
+            )
+            ?? false
         );
 
     // The web receiver never joins the device bus; it is reachable on MusicHub.
@@ -179,6 +185,13 @@ public sealed class DeviceBusRegistry(
     )
     {
         List<Device> ownedTvs = await deviceStateRepository.GetOwnedTvsAsync(ownerUserId);
+        foreach (Device tv in ownedTvs)
+        {
+            string? stored = CastAddress.Resolve(tv.LanIp, tv.Ip);
+            if (stored is not null)
+                _storedCastAddress[tv.DeviceId] = stored;
+        }
+
         HashSet<string> seenDeviceIds = new(
             connected.Select(device => device.DeviceId),
             StringComparer.OrdinalIgnoreCase
