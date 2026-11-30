@@ -19,14 +19,15 @@ namespace NoMercy.Service.Hosting;
 
 public static class HostLifecycleHooks
 {
-    public static void Register(WebApplication app, Stopwatch stopWatch)
+    /// <param name="secure">False for the setup host, which serves only until the HTTPS host replaces it.</param>
+    public static void Register(WebApplication app, Stopwatch stopWatch, bool secure = true)
     {
         app.Services.GetService<IHostApplicationLifetime>()
             ?.ApplicationStarted.Register(() =>
             {
                 app.Services.GetRequiredService<IBootStatus>().MarkStarted();
                 stopWatch.Stop();
-                ReportReady(app.Services.GetService<SetupState>());
+                ReportReady(app.Services.GetService<SetupState>(), secure);
             });
 
         app.Services.GetService<IHostApplicationLifetime>()
@@ -36,11 +37,15 @@ public static class HostLifecycleHooks
             });
     }
 
-    // A server still in setup is listening but not ready: Ready waits for setup to finish.
-    private static void ReportReady(SetupState? setup)
+    // The setup host is not ready: Ready waits for the secure host (or ServerRunner's HTTP-only fallback).
+    private static void ReportReady(SetupState? setup, bool secure)
     {
         BootProgress boot = BootProgress.Shared;
         boot.Complete(BootStep.StartingWebServer);
+        if (!secure)
+            return;
+
+        boot.Complete(BootStep.StartingSecureWebServer);
         if (setup is null || !setup.IsSetupRequired)
         {
             boot.Complete(BootStep.Ready);

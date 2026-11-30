@@ -23,10 +23,11 @@ public enum BootStep
     PreparingData,
     LoadingMetadata,
     CheckingSignIn,
+    LoadingPlugins,
+    StartingWebServer,
     WaitingForSignIn,
     Registering,
     GettingCertificate,
-    LoadingPlugins,
-    StartingWebServer,
+    StartingSecureWebServer,
     Ready,
 }

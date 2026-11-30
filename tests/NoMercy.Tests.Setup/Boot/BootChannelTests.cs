@@ -102,7 +102,7 @@ public class BootChannelTests : IAsyncLifetime
         JObject status = await GetStatus();
 
         status["process_id"]!.Value<int>().Should().Be(Environment.ProcessId);
-        status["steps"]!.Count().Should().Be(12);
+        status["steps"]!.Count().Should().Be(13);
         status["steps"]!.Single(s => s["id"]!.Value<string>() == "updating_database")["state"]!
             .Value<string>()
             .Should()

@@ -60,7 +60,7 @@ public sealed class RealBootStagesTests
                 .Select(l => Snake(l.Trim().TrimEnd(','))),
         ];
 
-        enumIds.Should().HaveCount(12);
+        enumIds.Should().HaveCount(13);
         RealBootStages.All.Select(s => s.Id).Should().Equal(enumIds);
         RealBootStages.All.Select(s => (s.Id, s.Label)).Should().Equal(Arms("Label"));
         RealBootStages.All.Select(s => (s.Id, s.DoneLabel)).Should().Equal(Arms("DoneLabel"));

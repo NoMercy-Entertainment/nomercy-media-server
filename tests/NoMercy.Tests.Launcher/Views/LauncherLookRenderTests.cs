@@ -468,7 +468,7 @@ public sealed class LauncherLookRenderTests
                                 ? null
                                 : "https://auth.example.test/device?user_code=" + code,
                         },
-                        Steps = RealBootStages.Upto(6),
+                        Steps = RealBootStages.Upto(8),
                     }
                 );
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -601,7 +601,7 @@ public sealed class LauncherLookRenderTests
     [InlineData(720, 480, false)]
     [InlineData(1024, 720, false)]
     [InlineData(1920, 1080, true)]
-    public void BootDialog_TwoColumns_FitTheWindow_WithAll12StagesAndTheFullSignInColumn(
+    public void BootDialog_TwoColumns_FitTheWindow_WithAllStagesAndTheFullSignInColumn(
         int width,
         int height,
         bool maximized
@@ -623,10 +623,10 @@ public sealed class LauncherLookRenderTests
             };
         (string Name, NoMercy.Launcher.Models.BootStatus Status)[] cases =
         [
-            ("signin-open", new() { SignIn = Prompt("open"), Steps = RealBootStages.Upto(6) }),
-            ("signin-none", new() { SignIn = Prompt("none"), Steps = RealBootStages.Upto(6) }),
-            ("signin-expired", new() { SignIn = Prompt("expired"), Steps = RealBootStages.Upto(6) }),
-            ("running", new() { SignIn = Prompt("signed_in"), Steps = RealBootStages.Upto(9) }),
+            ("signin-open", new() { SignIn = Prompt("open"), Steps = RealBootStages.Upto(8) }),
+            ("signin-none", new() { SignIn = Prompt("none"), Steps = RealBootStages.Upto(8) }),
+            ("signin-expired", new() { SignIn = Prompt("expired"), Steps = RealBootStages.Upto(8) }),
+            ("running", new() { SignIn = Prompt("signed_in"), Steps = RealBootStages.Upto(11) }),
             (
                 "failed",
                 new()
@@ -677,8 +677,8 @@ public sealed class LauncherLookRenderTests
                     found.Add($"{name}: the dialog scrolls");
 
                 ItemsControl steps = dialog.OfType<ItemsControl>().First(c => c.Name == "BootSteps");
-                if (steps.Items.Count != 12)
-                    found.Add($"{name}: {steps.Items.Count} stages listed, 12 expected");
+                if (steps.Items.Count != RealBootStages.All.Length)
+                    found.Add($"{name}: {steps.Items.Count} stages listed, {RealBootStages.All.Length} expected");
 
                 Control stepsColumn = dialog.OfType<Control>().First(c => c.Name == "BootStepsColumn");
                 Control rightColumn = dialog.OfType<Control>().First(c => c.Name == "BootRightColumn");
@@ -714,7 +714,7 @@ public sealed class LauncherLookRenderTests
                 ];
                 if (name == "failed" && (kinds.Count(k => k == "check") != 2 || kinds.Count(k => k == "cross") != 1))
                     found.Add($"{name}: icons {string.Join(",", kinds)}");
-                if (name == "running" && kinds.Count(k => k == "check") != 9)
+                if (name == "running" && kinds.Count(k => k == "check") != 11)
                     found.Add($"{name}: icons {string.Join(",", kinds)}");
             }
 
@@ -748,7 +748,7 @@ public sealed class LauncherLookRenderTests
             window.Show();
             Bitmap without =Capture(window, $"scrim-off-{width}x{height}");
             viewModel.ServerControlViewModel.SignIn.ApplyStatus(
-                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(6) }
+                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(8) }
             );
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Bitmap with = Capture(window, $"scrim-on-{width}x{height}");
@@ -901,7 +901,7 @@ public sealed class LauncherLookRenderTests
                     new()
                     {
                         SignIn = new() { State = "signed_in" },
-                        Steps = RealBootStages.Upto(12),
+                        Steps = RealBootStages.Upto(RealBootStages.All.Length),
                     },
                     true
                 ),

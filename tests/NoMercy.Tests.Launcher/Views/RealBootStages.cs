@@ -27,11 +27,12 @@ public static class RealBootStages
         ("preparing_data", "Preparing your data", "Data prepared"),
         ("loading_metadata", "Loading metadata", "Metadata loaded"),
         ("checking_sign_in", "Checking your sign-in", "Sign-in checked"),
+        ("loading_plugins", "Loading plugins", "Plugins loaded"),
+        ("starting_web_server", "Starting the web server", "Web server started"),
         ("waiting_for_sign_in", "Waiting for you to sign in", "Signed in"),
         ("registering", "Connecting to NoMercy", "Connected to NoMercy"),
         ("getting_certificate", "Getting a secure address", "Secure address ready"),
-        ("loading_plugins", "Loading plugins", "Plugins loaded"),
-        ("starting_web_server", "Starting the web server", "Web server started"),
+        ("starting_secure_web_server", "Starting the secure web server", "Secure web server started"),
         ("ready", "Ready", "Ready"),
     ];
 

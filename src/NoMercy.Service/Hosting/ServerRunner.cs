@@ -187,6 +187,8 @@ public class ServerRunner : IServerRunner
             _logger.LogInformation(
                 "Setup completed but no usable certificate (including self-signed fallback) — continuing on HTTP"
             );
+            BootProgress.Shared.Skip(BootStep.StartingSecureWebServer, "No certificate; staying on HTTP");
+            BootProgress.Shared.Complete(BootStep.Ready);
             await httpHost.WaitForShutdownAsync(shutdownCoordinator.Token);
             await httpHost.DisposeAsync();
             return false;
@@ -268,6 +270,7 @@ public class ServerRunner : IServerRunner
         // Initialize queue workers so they can process jobs on the HTTPS host.
         await httpsQueueRunner.Initialize();
 
+        BootProgress.Shared.Begin(BootStep.StartingSecureWebServer);
         HostLifecycleHooks.Register(httpsHost, restartStopWatch);
 
         _logger.LogInformation("HTTPS server starting...");
