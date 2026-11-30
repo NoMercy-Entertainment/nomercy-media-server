@@ -113,6 +113,9 @@ public static class WebHostFactory
                 builder.Services.AddWindowsService();
             else if (Software.IsLinux)
                 builder.Services.AddSystemd();
+
+            // The process registers once; the HTTP to HTTPS swap reuses it.
+            builder.Services.AddProcessServiceLifetime(ServiceLifetimeOwner.Shared);
         }
 
         builder.Logging.ClearProviders();

@@ -216,7 +216,18 @@ public class ServerRunner : IServerRunner
         // that never scanned, and 9 of 17 films imported.
         await httpHost.Services.GetRequiredService<QueueRunner>().StopAll();
 
-        await httpHost.StopAsync(TimeSpan.FromSeconds(10));
+        // The service stays registered across the swap; the HTTPS host's start clears this.
+        ServiceLifetimeOwner.Shared.BeginSwap();
+        try
+        {
+            await httpHost.StopAsync(TimeSpan.FromSeconds(10));
+        }
+        catch
+        {
+            ServiceLifetimeOwner.Shared.EndSwap();
+            throw;
+        }
+
         await httpHost.DisposeAsync();
 
         // Build and start a new host with HTTPS
