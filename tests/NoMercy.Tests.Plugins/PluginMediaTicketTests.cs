@@ -70,7 +70,28 @@ public class PluginMediaTicketTests
         (PluginMediaTicketMinter minter, _) = Build();
         string ticket = minter.Mint(Radio, Listener, Upstream, TimeSpan.FromMinutes(5));
 
-        minter.Read(ticket[..^2] + "AA").Should().BeNull();
+        minter.Read(WithFirstSignatureCharChanged(ticket)).Should().BeNull();
+    }
+
+    [Fact]
+    public void An_edited_ticket_never_reads_whatever_its_signature_ends_in()
+    {
+        (PluginMediaTicketMinter minter, _) = Build();
+
+        for (int i = 0; i < 4000; i++)
+        {
+            string ticket = minter.Mint(Radio, Listener, Upstream, TimeSpan.FromMinutes(5));
+
+            minter.Read(WithFirstSignatureCharChanged(ticket)).Should().BeNull();
+        }
+    }
+
+    // The last character of the signature carries only 4 bits, so rewriting it can be a no-op.
+    private static string WithFirstSignatureCharChanged(string ticket)
+    {
+        int start = ticket.IndexOf('.') + 1;
+
+        return ticket[..start] + (ticket[start] == 'A' ? 'B' : 'A') + ticket[(start + 1)..];
     }
 
     [Fact]
@@ -81,7 +102,7 @@ public class PluginMediaTicketTests
         string[] parts = ticket.Split('.');
 
         minter
-            .Read($"{parts[0][..^2]}AA.{parts[1]}")
+            .Read($"{(parts[0][0] == 'A' ? 'B' : 'A')}{parts[0][1..]}.{parts[1]}")
             .Should()
             .BeNull("changing who a ticket names is the whole reason it is signed");
     }
