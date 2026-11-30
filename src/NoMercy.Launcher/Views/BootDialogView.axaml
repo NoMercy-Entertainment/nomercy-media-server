@@ -12,12 +12,40 @@
         <!-- Fixed size, centered: nothing moves between sign-in, running, failed and expired.
              It fits the window minimum (720 x 480) with all 12 stages and the whole sign-in column. -->
         <!-- The 90 side margins keep the card clear of the maximize and close buttons at the minimum width. -->
-        <Border x:Name="BootDialogCard" MaxWidth="640" Height="412" Padding="{DynamicResource Nm-Space-4-Thickness}"
+        <!-- One column of stages; the card widens (250 ms) for the sign-in column and shrinks back. -->
+        <Border x:Name="BootDialogCard" Height="412" Padding="{DynamicResource Nm-Space-4-Thickness}"
+                Classes.expanded="{Binding SignIn.ShowRightColumn}" ClipToBounds="True"
                 HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="90,0"
                 Background="{DynamicResource Launcher-Surface-Brush}"
                 BorderBrush="{DynamicResource Launcher-Ring-Brush}" BorderThickness="1"
                 CornerRadius="{DynamicResource Nm-Radius-3Xl-Corner}"
                 BoxShadow="{DynamicResource Launcher-Shadow}">
+            <Border.Styles>
+                <Style Selector="Border#BootDialogCard">
+                    <Setter Property="MaxWidth" Value="346" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Property="MaxWidth" Duration="0:0:0.25" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="Border#BootDialogCard.expanded">
+                    <Setter Property="MaxWidth" Value="640" />
+                </Style>
+                <Style Selector="Control.second-column">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="Control.second-column.expanded">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="IsHitTestVisible" Value="True" />
+                </Style>
+            </Border.Styles>
             <Grid DataContext="{Binding SignIn}" x:DataType="vm:SignInViewModel"
                   ColumnDefinitions="*,1,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
                 <Grid.Styles>
@@ -44,6 +72,27 @@
                         <Setter Property="StrokeThickness" Value="1.5" />
                         <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
                     </Style>
+                    <Style Selector="Arc.spinner">
+                        <Setter Property="Width" Value="16" />
+                        <Setter Property="Height" Value="16" />
+                        <Setter Property="StartAngle" Value="0" />
+                        <Setter Property="SweepAngle" Value="270" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                        <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                        <Setter Property="RenderTransform">
+                            <RotateTransform />
+                        </Setter>
+                        <Style.Animations>
+                            <Animation Duration="0:0:0.9" IterationCount="INFINITE">
+                                <KeyFrame Cue="0%">
+                                    <Setter Property="RotateTransform.Angle" Value="0" />
+                                </KeyFrame>
+                                <KeyFrame Cue="100%">
+                                    <Setter Property="RotateTransform.Angle" Value="360" />
+                                </KeyFrame>
+                            </Animation>
+                        </Style.Animations>
+                    </Style>
                     <Style Selector="Ellipse.step-dot">
                         <Setter Property="Width" Value="8" />
                         <Setter Property="Height" Value="8" />
@@ -52,7 +101,7 @@
                 </Grid.Styles>
 
                 <!-- Left: the server's stages, in the server's order. -->
-                <StackPanel x:Name="BootStepsColumn" Spacing="{DynamicResource Nm-Space-3}">
+                <StackPanel x:Name="BootStepsColumn" Grid.ColumnSpan="{Binding StepsColumnSpan}" Spacing="{DynamicResource Nm-Space-3}">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
                         <local:NoMercyMark Width="20" Height="20" VerticalAlignment="Center" />
                         <TextBlock x:Name="BootDialogTitle" Classes="fact-value" VerticalAlignment="Center"
@@ -81,17 +130,31 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <Border Grid.Column="1" Background="{DynamicResource Launcher-Separator-Brush}" />
+                <!-- IsVisible keeps the hidden column out of focus, hit tests and screen readers. -->
+                <Border Grid.Column="1" Classes="second-column" Classes.expanded="{Binding ShowRightColumn}"
+                        IsVisible="{Binding ShowRightColumn}"
+                        Background="{DynamicResource Launcher-Separator-Brush}" />
 
-                <!-- Right: the sign-in; with nothing to sign in, the current step and its error. -->
-                <Panel x:Name="BootRightColumn" Grid.Column="2">
+                <!-- Right: the sign-in; with a failed stage, the step and its error. -->
+                <Panel x:Name="BootRightColumn" Grid.Column="2" ClipToBounds="True"
+                       Classes="second-column" Classes.expanded="{Binding ShowRightColumn}"
+                       IsVisible="{Binding ShowRightColumn}">
                     <DockPanel IsVisible="{Binding ShowSignInButton}">
                         <StackPanel DockPanel.Dock="Top" Spacing="{DynamicResource Nm-Space-3}">
                             <TextBlock Classes="fact-value" FontWeight="SemiBold" Text="Sign in to finish" />
                             <TextBlock Classes="helper" Text="{Binding Message}" IsVisible="{Binding ShowSignInMessage}"
                                        AutomationProperties.LiveSetting="Polite" />
-                            <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
-                                    Content="Sign in with NoMercy" Click="OnSignIn" />
+                            <Panel>
+                                <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
+                                        Content="{Binding SignInButtonText}" IsEnabled="{Binding SignInButtonEnabled}"
+                                        Click="OnSignIn" />
+                                <Arc x:Name="SignInSpinner" Classes="spinner" IsVisible="{Binding IsBusy}"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0"
+                                     IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                            </Panel>
+                            <TextBlock x:Name="SignInError" Classes="helper step-error" TextWrapping="Wrap"
+                                       Text="{Binding SignInError}" IsVisible="{Binding ShowSignInError}"
+                                       AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
 
                         <StackPanel x:Name="SignInCodeGroup" Spacing="{DynamicResource Nm-Space-3}"

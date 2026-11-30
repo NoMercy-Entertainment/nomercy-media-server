@@ -515,6 +515,106 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
+    public void BootDialog_OneColumn_WidensForSignIn_AndShrinksBack()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        NoMercy.Launcher.ViewModels.SignInViewModel signIn = viewModel.ServerControlViewModel.SignIn;
+        using CancellationTokenSource stop = new();
+
+        List<string> rows = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            Color surface = Resolve("Launcher-Surface-Brush");
+            List<string> lines = [];
+
+            void Settle(int ticks) => SettleTransitions(ticks);
+
+            void Shot(string name)
+            {
+                Bitmap frame = Capture(window, "l1q-" + name);
+                Border card = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
+                Point origin = card.TranslatePoint(new Point(0, 0), window) ?? default;
+                int y = (int)origin.Y + 8;
+                Color[] row = Region(frame, 0, y, frame.PixelSize.Width, y + 1);
+                bool IsSurface(int x) =>
+                    Math.Abs(row[x].R - surface.R) + Math.Abs(row[x].G - surface.G) + Math.Abs(row[x].B - surface.B) < 12;
+                int center = row.Length / 2;
+                int left = center, rightEdge = center;
+                while (left > 0 && IsSurface(left - 1))
+                    left--;
+                while (rightEdge < row.Length - 1 && IsSurface(rightEdge + 1))
+                    rightEdge++;
+                int surfacePixels = IsSurface(center) ? rightEdge - left + 1 : 0;
+                bool right = InDialog(window)
+                    .OfType<Control>()
+                    .First(c => c.Name == "BootRightColumn")
+                    .IsEffectivelyVisible;
+                Button button = InDialog(window).OfType<Button>().First(b => b.Name == "SignInButton");
+                bool error = InDialog(window).OfType<TextBlock>().First(t => t.Name == "SignInError").IsEffectivelyVisible;
+                lines.Add($"{name};{surfacePixels};{right};{button.Content};{button.IsEnabled};{error}");
+            }
+
+            NoMercy.Launcher.Models.BootStatus Status(string state, int done, bool ready) =>
+                new() { SignIn = new() { State = state, Ready = ready }, Steps = RealBootStages.Upto(done) };
+
+            signIn.ApplyStatus(Status("none", 4, false));
+            Settle(40);
+            Shot("1-booting");
+            signIn.ApplyStatus(Status("none", 8, false));
+            Border probe = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
+            // Headless time follows the wall clock, so the mid frame is sampled from MaxWidth.
+            List<double> widths = [probe.MaxWidth];
+            for (int t = 1; t <= 4; t++)
+            {
+                Settle(1);
+                widths.Add(probe.MaxWidth);
+            }
+            lines.Add("maxwidth;" + string.Join(",", widths.Select(w => w.ToString("0"))));
+            Shot("2-after-swap");
+            Settle(40);
+            Shot("3-preparing");
+            signIn.ApplyStatus(Status("none", 8, true));
+            Settle(2);
+            Shot("4-ready");
+            _ = signIn.SignInAsync(stop.Token);
+            Settle(2);
+            Shot("5-busy");
+            DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!signIn.ShowSignInError && DateTime.UtcNow < deadline)
+                Settle(1);
+            Shot("6-error");
+            stop.Cancel();
+            signIn.ApplyStatus(Status("signed_in", 9, true));
+            Settle(40);
+            Shot("7-signed-in");
+            return lines;
+        });
+
+        string? folder = Environment.GetEnvironmentVariable("NOMERCY_LAUNCHER_SHOTS");
+        if (!string.IsNullOrEmpty(folder))
+            File.WriteAllLines(Path.Combine(folder, "l1q-measure.txt"), rows);
+        double[] samples = [.. rows[1].Split(';')[1].Split(',').Select(double.Parse)];
+        string[][] r = [.. rows.Where(l => !l.StartsWith("maxwidth;")).Select(l => l.Split(';'))];
+        int narrow = int.Parse(r[0][1]);
+        int wide = int.Parse(r[2][1]);
+        (r[0][2], r[2][2], r[6][2]).Should().Be(("False", "True", "False"), "one, two, then one column");
+        wide.Should().BeGreaterThan(narrow + 200, "the card widens for sign-in");
+        samples[0].Should().Be(346, "the widen starts from the one-column width");
+        samples.Should().Contain(w => w > 346 && w < 640, "the width animates between the two");
+        int.Parse(r[6][1]).Should().Be(narrow, "the card shrinks back");
+        (r[2][3], r[2][4]).Should().Be(("Preparing sign-in…", "False"));
+        (r[3][3], r[3][4]).Should().Be(("Sign in with NoMercy", "True"));
+        (r[4][3], r[4][4]).Should().Be(("Signing in…", "False"));
+        r[5][5].Should().Be("True", "a call the server does not answer is shown");
+    }
+
+    [Fact]
     public void BootDialog_RadiiAreConcentric_AndTheQrDecodesToTheVerificationUrl()
     {
         const string url = "https://auth.example.test/device?user_code=ABCD-1234";
@@ -648,7 +748,7 @@ public sealed class LauncherLookRenderTests
             foreach ((string name, NoMercy.Launcher.Models.BootStatus status) in cases)
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                SettleTransitions(40);
                 Capture(window, $"boot-{name}-{width}x{height}{(maximized ? "-maximized" : "")}");
                 List<Visual> dialog = [.. InDialog(window)];
                 Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
@@ -682,7 +782,7 @@ public sealed class LauncherLookRenderTests
 
                 Control stepsColumn = dialog.OfType<Control>().First(c => c.Name == "BootStepsColumn");
                 Control rightColumn = dialog.OfType<Control>().First(c => c.Name == "BootRightColumn");
-                if (Box(stepsColumn).Right > Box(rightColumn).X)
+                if (rightColumn.IsEffectivelyVisible && Box(stepsColumn).Right > Box(rightColumn).X)
                     found.Add($"{name}: the step list is not left of the right column");
 
                 if (name == "signin-open")
@@ -987,6 +1087,16 @@ public sealed class LauncherLookRenderTests
             .Take(3)
             .Should()
             .OnlyContain(p => p.SequenceEqual(positions[2]), "the page never moves under the dialog");
+    }
+
+    // Headless time moves only on render ticks, so the card's width transition needs them.
+    private static void SettleTransitions(int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
     }
 
     private static Bitmap Capture(TopLevel top, string name)
