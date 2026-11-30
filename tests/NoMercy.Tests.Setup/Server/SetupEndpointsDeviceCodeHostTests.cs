@@ -231,6 +231,7 @@ public sealed class SetupEndpointsDeviceCodeHostTests : IDisposable
         Assert.Contains("console window", html);
         Assert.Contains("docker logs", html);
         Assert.Contains("\"log\" folder", html);
+        Assert.Contains("network IP address", html);
         Assert.Contains("data.code_in_server_log", js);
         Assert.Contains("el(\"code-on-server\")", js);
     }
