@@ -47,17 +47,16 @@ jobs:
       dotnet-version: "10.0.x"
 
   # Step 2: Calculate next version (no commits or pushes). It reads tags and
-  # commits only, so it starts with the tests; the builds below start with it.
-  # Nothing publishes before `test` is green: create_release and
-  # build_docker_images (which pushes the -rc images) wait for it.
+  # commits only on a hosted runner, so it starts with the tests.
   version_management:
     if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[test-only]')
     uses: ./.github/workflows/version-and-release-management.yml
     secrets: inherit
 
-  # Step 3: Build Executables from dev with version override
+  # Step 3: Build Executables from dev with version override. The builds wait for the
+  # tests: both compile on the same beast host, and side by side they slowed each other.
   build_executables:
-    needs: version_management
+    needs: [version_management, test]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/build-executables.yml
     secrets: inherit
@@ -69,7 +68,7 @@ jobs:
   # Builds its own installer payload from source (build-linux-installer-payload and
   # its siblings); it downloads no build_executables artifact, so it runs beside it.
   build_packages:
-    needs: version_management
+    needs: [version_management, test]
     if: needs.version_management.outputs.should_deploy == 'true'
     uses: ./.github/workflows/build-packages.yml
     secrets: inherit
@@ -91,7 +90,7 @@ jobs:
       ref: ${{ github.sha }}
 
   # Step 6: Create the NIGHTLY release and sync dev's tree onto master.
-  # Only runs after ALL builds succeed AND every test shard passed: this is the
+  # Only runs after ALL builds succeed AND every test job passed: this is the
   # release gate, the first job that makes anything public.
   #
   # Published as a prerelease on purpose. Every updater (the server's

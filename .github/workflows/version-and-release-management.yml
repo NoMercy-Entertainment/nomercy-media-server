@@ -13,7 +13,7 @@ on:
 jobs:
   version_management:
     timeout-minutes: 15
-    # Only git reads: a hosted runner starts in seconds and leaves the beast runners to the test shards.
+    # Only git reads: a hosted runner starts in seconds and leaves the beast runners to the tests.
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.calc-version.outputs.new_version }}
