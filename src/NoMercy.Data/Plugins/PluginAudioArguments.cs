@@ -32,8 +32,16 @@ internal static class PluginAudioArguments
     /// <c>-filter_complex</c> whose output pads nothing consumes makes ffmpeg
     /// refuse to run at all.
     /// </para>
+    /// <para>
+    /// The graph goes on the command line or through a file, as
+    /// <see cref="PluginGraphArgument" /> decides.
+    /// </para>
     /// </summary>
-    internal static string[] FilterGraph(string inputPath, string text, bool complex) =>
+    internal static string[] FilterGraph(
+        string inputPath,
+        PluginGraphArgument graph,
+        bool complex
+    ) =>
         complex
             ?
             [
@@ -43,15 +51,26 @@ internal static class PluginAudioArguments
                 "-vn",
                 "-sn",
                 "-dn",
-                "-filter_complex",
-                text,
+                .. graph.Arguments("filter_complex"),
                 "-map",
                 "0:a",
                 "-f",
                 "null",
                 "-",
             ]
-            : ["-nostdin", "-i", inputPath, "-vn", "-sn", "-dn", "-af", text, "-f", "null", "-"];
+            :
+            [
+                "-nostdin",
+                "-i",
+                inputPath,
+                "-vn",
+                "-sn",
+                "-dn",
+                .. graph.Arguments("af"),
+                "-f",
+                "null",
+                "-",
+            ];
 
     /// <summary>
     /// Two stems in one pass, with Spleeter or RoFormer: the filter has two
@@ -140,12 +159,13 @@ internal static class PluginAudioArguments
     /// reason given on <see cref="StemSplit" />: placed after the inputs it
     /// would bind to the first output alone. Each output is closed by its
     /// path, so the codec options written before it bind to that file and
-    /// no other.
+    /// no other. The graph goes on the command line or through a file, as
+    /// <see cref="PluginGraphArgument" /> decides.
     /// </para>
     /// </summary>
     internal static string[] Render(
         IReadOnlyList<PluginAudioRenderInput> inputs,
-        string graphText,
+        PluginGraphArgument graph,
         IReadOnlyList<PluginAudioRenderTarget> outputs
     )
     {
@@ -170,7 +190,7 @@ internal static class PluginAudioArguments
             arguments.AddRange(["-i", input.Path]);
         }
 
-        arguments.AddRange(["-vn", "-sn", "-dn", "-filter_complex", graphText]);
+        arguments.AddRange(["-vn", "-sn", "-dn", .. graph.Arguments("filter_complex")]);
 
         foreach (PluginAudioRenderTarget output in outputs)
         {
