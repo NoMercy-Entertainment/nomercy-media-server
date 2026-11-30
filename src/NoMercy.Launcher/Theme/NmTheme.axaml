@@ -4,6 +4,7 @@
     <ResourceDictionary x:Key="Dark">
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://NoMercyLauncher/Theme/NmTokens.Dark.axaml" />
+        <ResourceInclude Source="avares://NoMercyLauncher/Theme/LauncherAccent.axaml" />
         <ResourceInclude Source="avares://NoMercyLauncher/Theme/LauncherLook.Dark.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

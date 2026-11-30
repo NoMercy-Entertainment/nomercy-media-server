@@ -7,7 +7,7 @@
   </Style>
   <Style Selector="Window.launcher Border.surface">
     <Setter Property="Margin" Value="{DynamicResource Nm-Space-4-Thickness}" />
-    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Glow-Brush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-3Xl-Corner}" />
@@ -15,7 +15,7 @@
   </Style>
   <!-- No transparency, or maximized: the surface fills the window, square and without a shadow. -->
   <Style Selector="Window.launcher.opaque">
-    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Glow-Brush}" />
   </Style>
   <Style Selector="Window.launcher.opaque Border.surface">
     <Setter Property="Margin" Value="0" />
@@ -146,11 +146,13 @@
     <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
   </Style>
   <Style Selector="Button.pill.primary /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
-    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Primary-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Primary-Depth}" />
   </Style>
   <Style Selector="Button.pill.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Nm-Accent-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
   </Style>
   <Style Selector="Button.pill:disabled">
     <Setter Property="Opacity" Value="0.4" />
@@ -160,7 +162,8 @@
     <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
   </Style>
   <Style Selector="Button.pill.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Primary-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
   </Style>
   <Style Selector="Button.pill:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
@@ -382,7 +385,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Gray-10-Brush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
-  <!-- A dark knob on the teal track; white on it is too faint. -->
+  <!-- The knob takes the ink on the accent (white on the violet track). -->
   <Style Selector="ToggleSwitch.launcher:checked /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pointerover /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pressed /template/ Ellipse#SwitchKnobOn">
     <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
   </Style>
