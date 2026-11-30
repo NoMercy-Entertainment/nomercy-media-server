@@ -30,6 +30,13 @@ namespace NoMercy.Networking.Cast;
 
 public class ChromeCastService : IChromeCastService
 {
+    // A live TV answers GET_STATUS in well under a second; a stale pooled socket never does,
+    // and Sharpcaster's own wait is ~30 s, which made a woken TV miss the sender (2026-11-30).
+    public static readonly TimeSpan StatusProbeTimeout = TimeSpan.FromSeconds(3);
+
+    public static Task<ChromecastStatus?> ProbeStatusAsync(Func<Task<ChromecastStatus?>> probe) =>
+        probe().WaitAsync(StatusProbeTimeout);
+
     private readonly INetworkDiscovery _networkDiscovery;
 
     private readonly ILogger<ChromeCastService> _logger;
@@ -645,7 +652,7 @@ public class ChromeCastService : IChromeCastService
         // processed end-to-end.
         try
         {
-            await client.ReceiverChannel.GetChromecastStatusAsync();
+            await ProbeStatusAsync(client.ReceiverChannel.GetChromecastStatusAsync);
         }
         catch (Exception ex)
         {
@@ -674,7 +681,7 @@ public class ChromeCastService : IChromeCastService
 
             try
             {
-                await client.ReceiverChannel.GetChromecastStatusAsync();
+                await ProbeStatusAsync(client.ReceiverChannel.GetChromecastStatusAsync);
             }
             catch (Exception retryEx)
             {
@@ -1086,9 +1093,9 @@ public class ChromeCastService : IChromeCastService
 
         try
         {
-            ChromecastStatus? status = await client
-                .ReceiverChannel.GetChromecastStatusAsync()
-                .WaitAsync(TimeSpan.FromSeconds(3));
+            ChromecastStatus? status = await ProbeStatusAsync(
+                client.ReceiverChannel.GetChromecastStatusAsync
+            );
             return FindNoMercySessionId(status) is not null;
         }
         catch (Exception ex)
