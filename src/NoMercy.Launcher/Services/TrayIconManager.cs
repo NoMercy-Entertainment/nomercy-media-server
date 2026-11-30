@@ -56,6 +56,10 @@ public class TrayIconManager
     /// <summary>Opens the main window on a page. Tests replace it, so no window opens.</summary>
     internal Action<LauncherPage> ShowPage { get; init; }
 
+    // Setup not finished means the user still has to sign in here, so the window opens unasked.
+    internal static bool ShouldOpenWindow(bool showOnStartup, string? setupPhase) =>
+        showOnStartup || (!string.IsNullOrEmpty(setupPhase) && setupPhase != "Complete");
+
     internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
         state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
 
@@ -155,7 +159,7 @@ public class TrayIconManager
         };
 
         // Auto-open log window when first detecting startup (if show on startup is enabled)
-        if (_showOnStartup && !_startupWindowOpened)
+        if (!_startupWindowOpened && ShouldOpenWindow(_showOnStartup, status.SetupPhase))
         {
             _startupWindowOpened = true;
             ShowPage(PageToOpenOnStartup(state));

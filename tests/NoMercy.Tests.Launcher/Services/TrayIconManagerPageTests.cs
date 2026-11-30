@@ -43,6 +43,21 @@ public sealed class TrayIconManagerPageTests
     }
 
     [Theory]
+    [InlineData(false, "SignIn", true)]
+    [InlineData(false, "Libraries", true)]
+    [InlineData(false, "Complete", false)]
+    [InlineData(false, null, false)]
+    [InlineData(true, "Complete", true)]
+    public void ShouldOpenWindow_OpensUnaskedWhileSetupIsNotFinished(
+        bool showOnStartup,
+        string? setupPhase,
+        bool expected
+    )
+    {
+        TrayIconManager.ShouldOpenWindow(showOnStartup, setupPhase).Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData(ServerState.Starting, LauncherPage.Logs)]
     [InlineData(ServerState.Running, LauncherPage.Server)]
     public void PageToOpenOnStartup_PicksThePageForTheServerState(
