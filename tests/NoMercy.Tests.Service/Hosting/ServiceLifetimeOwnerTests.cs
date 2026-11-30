@@ -23,35 +23,55 @@ namespace NoMercy.Tests.Service.Hosting;
 [Trait("Category", "Unit")]
 public class ServiceLifetimeOwnerTests
 {
-    private sealed class FakeServiceLifetime(IHostApplicationLifetime app) : IHostLifetime
+    private sealed class FakeConnection : IServiceConnection
     {
-        public int Starts { get; private set; }
-        public int Stops { get; private set; }
-        public IHostApplicationLifetime App { get; } = app;
+        public int Connects { get; private set; }
+        public int Stopped { get; private set; }
+        public Action? StopRequested { get; private set; }
 
-        public Task WaitForStartAsync(CancellationToken cancellationToken)
+        public Task ConnectAsync(Action onStopRequested, CancellationToken cancellationToken)
         {
-            Starts++;
+            Connects++;
+            StopRequested = onStopRequested;
             return Task.CompletedTask;
         }
 
-        public Task StopAsync(CancellationToken cancellationToken)
-        {
-            Stops++;
-            throw new OperationCanceledException("service already stopped");
-        }
+        public void ReportStopped() => Stopped++;
     }
 
-    private static (ServiceLifetimeOwner Owner, List<FakeServiceLifetime> Inners) NewOwner()
+    private static async Task<(ServiceLifetimeOwner Owner, FakeConnection Connection)> NewOwner()
     {
-        List<FakeServiceLifetime> inners = [];
-        ServiceLifetimeOwner owner = new((_, app) =>
-        {
-            FakeServiceLifetime inner = new(app);
-            inners.Add(inner);
-            return inner;
-        });
-        return (owner, inners);
+        FakeConnection connection = new();
+        ServiceLifetimeOwner owner = new(connection);
+        await owner.ConnectAsync();
+        return (owner, connection);
+    }
+
+    [Fact]
+    public async Task Connects_Once_Before_Any_Host_Exists()
+    {
+        (ServiceLifetimeOwner owner, FakeConnection connection) = await NewOwner();
+        await owner.ConnectAsync();
+
+        connection.Connects.Should().Be(1);
+        owner.IsConnected.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_Stop_Requested_Before_The_First_Host_Starts_Stops_It_On_Attach()
+    {
+        (ServiceLifetimeOwner owner, FakeConnection connection) = await NewOwner();
+        connection.StopRequested!();
+
+        IHost host = BuildHost(owner);
+        Func<Task> start = () => host.StartAsync();
+
+        await start.Should().ThrowAsync<OperationCanceledException>("the host refuses to start once stopped");
+        host.Services.GetRequiredService<IHostApplicationLifetime>()
+            .ApplicationStopping.IsCancellationRequested.Should()
+            .BeTrue();
+
+        host.Dispose();
     }
 
     private static IHost BuildHost(ServiceLifetimeOwner owner) =>
@@ -60,32 +80,30 @@ public class ServiceLifetimeOwnerTests
             .Build();
 
     [Fact]
-    public async Task Stopping_The_First_Host_During_A_Swap_Does_Not_Stop_The_Service()
+    public async Task Stopping_The_First_Host_During_A_Swap_Does_Not_Report_The_Service_Stopped()
     {
-        (ServiceLifetimeOwner owner, List<FakeServiceLifetime> inners) = NewOwner();
+        (ServiceLifetimeOwner owner, FakeConnection connection) = await NewOwner();
 
         IHost first = BuildHost(owner);
         await first.StartAsync();
 
         owner.BeginSwap();
-        Func<Task> stopFirst = () => first.StopAsync(TimeSpan.FromSeconds(5));
-        await stopFirst.Should().NotThrowAsync();
+        await first.StopAsync(TimeSpan.FromSeconds(5));
         first.Dispose();
 
         IHost second = BuildHost(owner);
         await second.StartAsync();
 
-        inners.Should().ContainSingle("the process registers with the service manager once");
-        inners[0].Starts.Should().Be(1);
-        inners[0].Stops.Should().Be(0);
+        connection.Connects.Should().Be(1, "the process registers with the service manager once");
+        connection.Stopped.Should().Be(0);
 
         second.Dispose();
     }
 
     [Fact]
-    public async Task Stopping_The_Last_Host_Stops_The_Service()
+    public async Task Stopping_The_Last_Host_Reports_The_Service_Stopped()
     {
-        (ServiceLifetimeOwner owner, List<FakeServiceLifetime> inners) = NewOwner();
+        (ServiceLifetimeOwner owner, FakeConnection connection) = await NewOwner();
 
         IHost first = BuildHost(owner);
         await first.StartAsync();
@@ -96,9 +114,8 @@ public class ServiceLifetimeOwnerTests
         IHost second = BuildHost(owner);
         await second.StartAsync();
 
-        Func<Task> stopSecond = () => second.StopAsync(TimeSpan.FromSeconds(5));
-        await stopSecond.Should().ThrowAsync<OperationCanceledException>();
-        inners[0].Stops.Should().Be(1);
+        await second.StopAsync(TimeSpan.FromSeconds(5));
+        connection.Stopped.Should().Be(1);
 
         second.Dispose();
     }
@@ -106,7 +123,7 @@ public class ServiceLifetimeOwnerTests
     [Fact]
     public async Task A_Service_Stop_Reaches_The_Current_Host_Not_The_First()
     {
-        (ServiceLifetimeOwner owner, List<FakeServiceLifetime> inners) = NewOwner();
+        (ServiceLifetimeOwner owner, FakeConnection connection) = await NewOwner();
 
         IHost first = BuildHost(owner);
         await first.StartAsync();
@@ -117,7 +134,7 @@ public class ServiceLifetimeOwnerTests
         IHost second = BuildHost(owner);
         await second.StartAsync();
 
-        inners[0].App.StopApplication();
+        connection.StopRequested!();
 
         second
             .Services.GetRequiredService<IHostApplicationLifetime>()

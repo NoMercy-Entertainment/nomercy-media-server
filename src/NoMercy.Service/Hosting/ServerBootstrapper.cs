@@ -41,6 +41,9 @@ public sealed class ServerBootstrapper
         BootLogRing.Shared.Attach();
         BootProgress boot = BootProgress.Shared;
 
+        if (options.RunAsService)
+            await ServiceLifetimeOwner.Shared.ConnectAsync();
+
         switch (options.RunAsService)
         {
             case true:

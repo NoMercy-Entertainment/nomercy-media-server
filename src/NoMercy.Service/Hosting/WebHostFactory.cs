@@ -109,12 +109,7 @@ public static class WebHostFactory
         // Service integration — context-aware lifetime management
         if (options.RunAsService)
         {
-            if (Software.IsWindows)
-                builder.Services.AddWindowsService();
-            else if (Software.IsLinux)
-                builder.Services.AddSystemd();
-
-            // The process registers once; the HTTP to HTTPS swap reuses it.
+            // The bootstrapper already connected the process to the service manager.
             builder.Services.AddProcessServiceLifetime(ServiceLifetimeOwner.Shared);
         }
 

@@ -9,29 +9,48 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.ServiceProcess;
 using Microsoft.Extensions.Hosting.Systemd;
-using Microsoft.Extensions.Hosting.WindowsServices;
-using Microsoft.Extensions.Options;
 using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Service.Hosting;
 
 /// <summary>
-/// The process owns the Windows service / systemd registration once. The HTTP to
-/// HTTPS swap builds a second host inside the same process; that host reuses the
-/// registration and the swap's stop of the first host never reaches the service
-/// manager.
+/// The link to the service manager (Windows SCM or systemd).
 /// </summary>
-public sealed class ServiceLifetimeOwner(
-    Func<IServiceProvider, IHostApplicationLifetime, IHostLifetime?> createInner
-)
+public interface IServiceConnection
 {
-    public static ServiceLifetimeOwner Shared { get; } = new(CreatePlatformLifetime);
+    /// <summary>Connects and returns once the manager sees the service running.</summary>
+    Task ConnectAsync(Action onStopRequested, CancellationToken cancellationToken);
+
+    /// <summary>Tells the manager the service has stopped.</summary>
+    void ReportStopped();
+}
+
+/// <summary>
+/// One service registration per process, connected before migrations; hosts attach to it.
+/// </summary>
+public sealed class ServiceLifetimeOwner(IServiceConnection? connection)
+{
+    public static ServiceLifetimeOwner Shared { get; } = new(CreatePlatformConnection());
 
     private readonly Lock _gate = new();
-    private IHostLifetime? _inner;
-    private ForwardingApplicationLifetime? _forwarder;
+    private IHostApplicationLifetime? _current;
+    private bool _stopRequested;
     private bool _swapping;
+
+    public bool IsConnected { get; private set; }
+
+    public async Task ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        if (connection is null || IsConnected)
+            return;
+
+        await connection.ConnectAsync(OnStopRequested, cancellationToken);
+        IsConnected = true;
+    }
 
     public void BeginSwap()
     {
@@ -46,103 +65,139 @@ public sealed class ServiceLifetimeOwner(
     }
 
     public IHostLifetime ForHost(IServiceProvider services) =>
-        new HostHandle(this, services.GetRequiredService<IHostApplicationLifetime>(), services);
+        new HostHandle(this, services.GetRequiredService<IHostApplicationLifetime>());
 
-    private async Task AttachAsync(
-        IServiceProvider services,
-        IHostApplicationLifetime app,
-        CancellationToken token
-    )
+    private void OnStopRequested()
     {
-        IHostLifetime? inner;
+        IHostApplicationLifetime? current;
         lock (_gate)
         {
-            if (_forwarder is not null)
-            {
-                _forwarder.Current = app;
-                _swapping = false;
-                return;
-            }
-
-            _forwarder = new ForwardingApplicationLifetime(app);
-            _inner = createInner(services, _forwarder);
-            inner = _inner;
+            _stopRequested = true;
+            current = _current;
         }
 
-        if (inner is not null)
-            await inner.WaitForStartAsync(token);
+        current?.StopApplication();
     }
 
-    private Task DetachAsync(CancellationToken token)
+    private void Attach(IHostApplicationLifetime app)
     {
-        IHostLifetime? inner;
+        bool stop;
+        lock (_gate)
+        {
+            _current = app;
+            _swapping = false;
+            stop = _stopRequested;
+        }
+
+        if (stop)
+            app.StopApplication();
+    }
+
+    private void Detach()
+    {
         lock (_gate)
         {
             if (_swapping)
-                return Task.CompletedTask;
-            inner = _inner;
+                return;
         }
 
-        return inner?.StopAsync(token) ?? Task.CompletedTask;
+        connection?.ReportStopped();
     }
 
-    private static IHostLifetime? CreatePlatformLifetime(
-        IServiceProvider services,
-        IHostApplicationLifetime app
-    )
+    private static IServiceConnection? CreatePlatformConnection()
     {
-        if (Software.IsWindows && WindowsServiceHelpers.IsWindowsService())
-            return new WindowsServiceLifetime(
-                services.GetRequiredService<IHostEnvironment>(),
-                app,
-                services.GetRequiredService<ILoggerFactory>(),
-                services.GetRequiredService<IOptions<HostOptions>>(),
-                services.GetRequiredService<IOptions<WindowsServiceLifetimeOptions>>()
-            );
-
+        if (OperatingSystem.IsWindows())
+            return new WindowsServiceConnection();
         if (Software.IsLinux && SystemdHelpers.IsSystemdService())
-            return new SystemdLifetime(
-                services.GetRequiredService<IHostEnvironment>(),
-                app,
-                services.GetRequiredService<ISystemdNotifier>(),
-                services.GetRequiredService<ILoggerFactory>()
-            );
-
+            return new SystemdServiceConnection();
         return null;
     }
 
-    private sealed class HostHandle(
-        ServiceLifetimeOwner owner,
-        IHostApplicationLifetime app,
-        IServiceProvider services
-    ) : IHostLifetime
+    private sealed class HostHandle(ServiceLifetimeOwner owner, IHostApplicationLifetime app)
+        : IHostLifetime
     {
-        public Task WaitForStartAsync(CancellationToken cancellationToken) =>
-            owner.AttachAsync(services, app, cancellationToken);
-
-        public Task StopAsync(CancellationToken cancellationToken) =>
-            owner.DetachAsync(cancellationToken);
-    }
-
-    // The service lifetime stops "the application" when the manager says stop; that has
-    // to reach whichever host is current, not the first one.
-    private sealed class ForwardingApplicationLifetime : IHostApplicationLifetime
-    {
-        private readonly IHostApplicationLifetime _first;
-
-        public ForwardingApplicationLifetime(IHostApplicationLifetime first)
+        public Task WaitForStartAsync(CancellationToken cancellationToken)
         {
-            _first = first;
-            Current = first;
+            owner.Attach(app);
+            return Task.CompletedTask;
         }
 
-        public IHostApplicationLifetime Current { get; set; }
+        public Task StopAsync(CancellationToken cancellationToken)
+        {
+            owner.Detach();
+            return Task.CompletedTask;
+        }
+    }
 
-        public CancellationToken ApplicationStarted => _first.ApplicationStarted;
-        public CancellationToken ApplicationStopping => _first.ApplicationStopping;
-        public CancellationToken ApplicationStopped => _first.ApplicationStopped;
+    [SupportedOSPlatform("windows")]
+    private sealed class WindowsServiceConnection : ServiceBase, IServiceConnection
+    {
+        private readonly TaskCompletionSource _started = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private readonly ManualResetEventSlim _stopped = new();
+        private Action? _onStopRequested;
 
-        public void StopApplication() => Current.StopApplication();
+        public WindowsServiceConnection()
+        {
+            ServiceName = AppFiles.ApplicationName;
+            CanStop = true;
+            AutoLog = false;
+        }
+
+        public Task ConnectAsync(Action onStopRequested, CancellationToken cancellationToken)
+        {
+            _onStopRequested = onStopRequested;
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    Run(this);
+                }
+                catch (Exception ex)
+                {
+                    _started.TrySetException(ex);
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "ServiceControl",
+            };
+            thread.Start();
+            return _started.Task.WaitAsync(cancellationToken);
+        }
+
+        public void ReportStopped() => _stopped.Set();
+
+        protected override void OnStart(string[] args) => _started.TrySetResult();
+
+        protected override void OnStop()
+        {
+            _onStopRequested?.Invoke();
+            _stopped.Wait(TimeSpan.FromSeconds(25));
+        }
+    }
+
+    private sealed class SystemdServiceConnection : IServiceConnection
+    {
+        private readonly SystemdNotifier _notifier = new();
+        private PosixSignalRegistration? _sigterm;
+
+        public Task ConnectAsync(Action onStopRequested, CancellationToken cancellationToken)
+        {
+            _sigterm = PosixSignalRegistration.Create(
+                PosixSignal.SIGTERM,
+                context =>
+                {
+                    context.Cancel = true;
+                    onStopRequested();
+                }
+            );
+            _notifier.Notify(ServiceState.Ready);
+            return Task.CompletedTask;
+        }
+
+        public void ReportStopped() => _notifier.Notify(ServiceState.Stopping);
     }
 }
 
