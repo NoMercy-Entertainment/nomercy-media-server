@@ -298,6 +298,8 @@ public class ServerControlViewModel : INotifyPropertyChanged
         Uptime = TrayIconManager.FormatUptime(status.UptimeSeconds);
 
         IsServerRunning = status.Status == "running";
+        if (IsServerRunning)
+            SignIn.ServerRunning();
         _appUrl = status.AppUrl;
         IsServerStopped = false;
 

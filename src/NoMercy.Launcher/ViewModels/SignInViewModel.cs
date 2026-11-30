@@ -25,6 +25,7 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
     private SignInPrompt _prompt = new();
     private CancellationTokenSource? _pollCts;
     private bool _dismissed;
+    private bool _channelLost;
     private string? _qrUrl;
     private Bitmap? _qr;
 
@@ -128,13 +129,33 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         BootStatus? status = await TryAsync(() => client.GetStatusAsync(ct));
         if (status is null)
         {
-            // No boot channel (the server is past boot): there is nothing to show.
+            // The HTTPS swap restarts the host and its boot channel; keep the last stages until it answers.
+            if (IsBootPending)
+            {
+                _channelLost = true;
+                return;
+            }
+
             Steps = [];
             Set(new(), visible: false);
             return;
         }
 
+        _channelLost = false;
         ApplyStatus(status);
+    }
+
+    private bool IsBootPending => IsVisible && Steps.Any(s => !s.IsDone && !s.IsFailed);
+
+    /// <summary>The server reports running while its boot channel is gone: the boot finished.</summary>
+    public void ServerRunning()
+    {
+        if (!_channelLost || !IsBootPending)
+            return;
+
+        Steps = [.. Steps.Select(s => s.AsDone())];
+        _channelLost = false;
+        Notify();
     }
 
     public void ApplyStatus(BootStatus status)
@@ -272,4 +293,16 @@ public sealed class BootStepItem(BootStepInfo step, string? lastError)
         };
 
     public string Error => IsFailed ? step.Detail ?? lastError ?? string.Empty : string.Empty;
+
+    public BootStepItem AsDone() =>
+        new(
+            new BootStepInfo
+            {
+                Id = step.Id,
+                Label = step.Label,
+                DoneLabel = step.DoneLabel,
+                State = "done",
+            },
+            null
+        );
 }

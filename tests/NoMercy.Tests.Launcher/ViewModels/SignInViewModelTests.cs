@@ -216,4 +216,46 @@ public sealed class SignInViewModelTests
 
         opened.Should().Be("https://auth.example.test/device?user_code=ABCD-1234");
     }
+
+    private const string MidBoot = """
+        {"sign_in":{"state":"signed_in"},"steps":[
+        {"id":"sign_in","label":"Signing in","state":"done"},
+        {"id":"registering","label":"Connecting to NoMercy","state":"done"},
+        {"id":"web","label":"Starting the secure web server","state":"waiting"}]}
+        """;
+
+    private static async Task<SignInViewModel> MidBootThenChannelGoneAsync()
+    {
+        bool channelUp = true;
+        await using ScriptedManagementServer server = new(r =>
+            r == "GET /boot/status" && channelUp ? (200, MidBoot) : (503, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        channelUp = false;
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        return model;
+    }
+
+    [Fact]
+    public async Task Refresh_ChannelGoneMidBoot_KeepsTheDialogAndTheLastStages()
+    {
+        SignInViewModel model = await MidBootThenChannelGoneAsync();
+
+        model.ShowDialog.Should().BeTrue();
+        model.Steps.Should().HaveCount(3);
+        model.Steps[^1].IsWaiting.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ServerRunning_AfterTheChannelIsGone_CompletesTheStagesAndClosesTheDialog()
+    {
+        SignInViewModel model = await MidBootThenChannelGoneAsync();
+
+        model.ServerRunning();
+
+        model.Steps.Should().OnlyContain(s => s.IsDone);
+        model.ShowDialog.Should().BeFalse();
+    }
 }
