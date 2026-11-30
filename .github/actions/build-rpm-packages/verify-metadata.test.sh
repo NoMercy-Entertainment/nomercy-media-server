@@ -29,5 +29,7 @@ docker run --rm -v "${here}/templates:/templates:ro" "${IMAGE}" bash -c '
   check url URL "https://nomercy.tv"
   check bugurl BUGURL "https://github.com/NoMercy-Entertainment/nomercy-media-server/issues"
   check license LICENSE "Proprietary"
+  # One unit name: the post script removes the old name the in-app toggle used to write.
+  if rpm -qp --scripts "${rpm_file}" | grep -F "disable --now nomercy-mediaserver.service" > /dev/null; then echo "ok   post removes the legacy unit name"; else echo "FAIL post removes the legacy unit name"; fail=1; fi
   exit ${fail}
 '

@@ -55,6 +55,10 @@ jobs:
         if: github.ref == 'refs/heads/dev'
         run: bash .github/scripts/changelog-commits.test.sh
 
+      - name: Test the version stamp
+        if: github.ref == 'refs/heads/dev'
+        run: bash .github/scripts/stamp-version.test.sh
+
       - name: Check for source changes
         id: check-changes
         if: github.ref == 'refs/heads/dev'

@@ -11,6 +11,17 @@ fi
 # "systemctl --user" here talks to root's own manager and does nothing for the
 # people who use the server. Reach each logged-in user's manager instead.
 if [ "$1" = "configure" ]; then
+    # Older builds of the in-app auto-start toggle wrote nomercy-mediaserver.service.
+    # The one unit name is nomercymediaserver.service: stop and remove the other.
+    if command -v systemctl >/dev/null 2>&1 && command -v loginctl >/dev/null 2>&1; then
+        for user in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+            systemctl --user --machine="${user}@" disable --now nomercy-mediaserver.service >/dev/null 2>&1 || true
+            home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6)"
+            if [ -n "$home" ]; then
+                rm -f "$home/.config/systemd/user/nomercy-mediaserver.service"
+            fi
+        done
+    fi
     if [ -n "$2" ]; then
         # Upgrade: reload the units and restart a server that is running, so it
         # runs the new files. try-restart leaves a stopped server stopped.

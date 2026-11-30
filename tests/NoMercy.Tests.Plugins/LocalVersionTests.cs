@@ -57,6 +57,16 @@ public class LocalVersionTests : IDisposable
     }
 
     [Fact]
+    public void A_build_without_a_version_shows_the_commit_next_to_the_tag()
+    {
+        InitRepo();
+        Git("tag", "v0.1.10");
+        string sha = Run("git", ["rev-parse", "--short", "HEAD"]).Trim();
+
+        Print().Should().Contain($"informational=0.1.10+{sha}");
+    }
+
+    [Fact]
     public void A_version_passed_by_ci_is_left_alone()
     {
         InitRepo();
@@ -101,7 +111,7 @@ public class LocalVersionTests : IDisposable
               </PropertyGroup>
               <Import Project="build/LocalVersion.targets" />
               <Target Name="Print">
-                <Message Importance="high" Text="version=$(Version) assembly=$(AssemblyVersion)" />
+                <Message Importance="high" Text="version=$(Version) assembly=$(AssemblyVersion) informational=$(InformationalVersion)" />
               </Target>
             </Project>
             """

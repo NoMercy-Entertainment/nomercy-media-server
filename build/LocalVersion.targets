@@ -46,5 +46,23 @@
       <FileVersion>$(Version).0</FileVersion>
       <InformationalVersion>$(Version)</InformationalVersion>
     </PropertyGroup>
+
+    <!-- The commit goes next to the tag, so a dev build says which code it is. -->
+    <Exec
+      Command="git rev-parse --short HEAD"
+      WorkingDirectory="$(MSBuildThisFileDirectory)"
+      ConsoleToMSBuild="true"
+      IgnoreExitCode="true"
+      IgnoreStandardErrorWarningFormat="true"
+      StandardOutputImportance="low"
+      StandardErrorImportance="low"
+      Condition="'$(NmNewestReleaseTag)' != ''"
+    >
+      <Output TaskParameter="ConsoleOutput" PropertyName="NmCommit" />
+    </Exec>
+
+    <PropertyGroup Condition="'$(NmCommit)' != '' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(NmCommit)', '^[0-9a-f]+$'))">
+      <InformationalVersion>$(Version)+$(NmCommit)</InformationalVersion>
+    </PropertyGroup>
   </Target>
 </Project>

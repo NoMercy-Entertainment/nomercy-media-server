@@ -142,6 +142,7 @@ internal static class LinuxStartupManager
             if (!string.IsNullOrEmpty(unitDir))
                 Directory.CreateDirectory(unitDir);
 
+            RemoveLegacySystemdUnit();
             File.WriteAllText(unitPath2, unitContent);
             Logger.App($"systemd user service unit written to {unitPath2}");
             LinuxSystemdService.Current.Enable(Environment.UserName);
@@ -167,6 +168,7 @@ internal static class LinuxStartupManager
         try
         {
             // Remove systemd unit
+            RemoveLegacySystemdUnit();
             string unitPath = GetSystemdUnitPath();
             if (File.Exists(unitPath))
             {
@@ -210,7 +212,24 @@ internal static class LinuxStartupManager
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".config"
             );
-        return Path.Combine(configHome, "systemd/user/nomercy-mediaserver.service");
+        return Path.Combine(configHome, "systemd/user/nomercymediaserver.service");
+    }
+
+    [SupportedOSPlatform("linux")]
+    public static string GetLegacySystemdUnitPath() =>
+        Path.Combine(Path.GetDirectoryName(GetSystemdUnitPath())!, "nomercy-mediaserver.service");
+
+    /// <summary>Removes the unit file an older build wrote under the other name.</summary>
+    [SupportedOSPlatform("linux")]
+    private static void RemoveLegacySystemdUnit()
+    {
+        string legacyPath = GetLegacySystemdUnitPath();
+        if (!File.Exists(legacyPath))
+            return;
+
+        LinuxSystemdService.Current.RemoveLegacyUnit();
+        File.Delete(legacyPath);
+        Logger.App("Removed the legacy nomercy-mediaserver.service unit.");
     }
 
     [SupportedOSPlatform("linux")]

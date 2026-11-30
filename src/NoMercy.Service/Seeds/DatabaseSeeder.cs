@@ -28,6 +28,7 @@ using NoMercy.Encoder.Bundle;
 using NoMercy.Encoder.Profiles;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Service.Hosting;
 using NoMercy.Storage;
 using NoMercyQueue.Workers;
 using Serilog.Events;
@@ -460,6 +461,37 @@ public static class DatabaseSeeder
     internal static Task MigrateCopy(DbContext context) =>
         Migrate(context, preMigrationBackup: null, clearStaleMigrationLock: false);
 
+    // Drops EF's lock row left by a killed start; callers pass the switch only while
+    // this process holds the instance lock, else a live migrator may own the row.
+    private static void ClearStaleMigrationLock(DbContext context, string contextName)
+    {
+        try
+        {
+            DbConnection connection = context.Database.GetDbConnection();
+            if (connection.State != ConnectionState.Open)
+                connection.Open();
+            using DbCommand command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='__EFMigrationsLock'";
+            if (Convert.ToInt64(command.ExecuteScalar()) == 0)
+                return;
+
+            command.CommandText = "DELETE FROM \"__EFMigrationsLock\"";
+            if (command.ExecuteNonQuery() > 0)
+                Logger.Setup(
+                    $"{contextName}: Cleared a migration lock left by an interrupted start.",
+                    LogEventLevel.Warning
+                );
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup(
+                $"{contextName}: Stale migration lock check failed (non-fatal): {ex.Message}",
+                LogEventLevel.Warning
+            );
+        }
+    }
+
     private static Task Migrate(
         DbContext context,
         IPreMigrationBackup? preMigrationBackup,
@@ -600,24 +632,6 @@ public static class DatabaseSeeder
         context.Database.ExecuteSqlRaw("PRAGMA encoding = 'UTF-8'");
 
         return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// A start killed mid-migration leaves EF's lock row, and every later Migrate() waits on it.
-    /// </summary>
-    private static void ClearStaleMigrationLock(DbContext context, string contextName)
-    {
-        try
-        {
-            context.Database.ExecuteSqlRaw("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
-        }
-        catch (Exception ex)
-        {
-            Logger.Setup(
-                $"{contextName}: Could not clear a stale migration lock (non-fatal): {ex.Message}",
-                LogEventLevel.Warning
-            );
-        }
     }
 
     /// <summary>
