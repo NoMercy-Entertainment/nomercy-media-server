@@ -325,22 +325,23 @@ public partial class FileManager(
             }
             else
             {
-                Logger.App(
-                    $"[FindFiles] {Type} id={id}: library root readable, nothing resolved and the "
-                        + "registered media is gone — removing the video file and metadata records",
-                    LogEventLevel.Information
-                );
-
-                switch (library.Type)
+                int removed = library.Type switch
                 {
-                    case MediaTypes.MovieMediaType:
-                        await fileRepository.DeleteVideoFilesAndMetadataByMovieIdAsync(id);
-                        break;
-                    case MediaTypes.TvMediaType:
-                    case MediaTypes.AnimeMediaType:
-                        await fileRepository.DeleteVideoFilesAndMetadataByTvIdAsync(Show?.Id ?? id);
-                        break;
-                }
+                    MediaTypes.MovieMediaType =>
+                        await fileRepository.DeleteVideoFilesAndMetadataByMovieIdAsync(id),
+                    MediaTypes.TvMediaType or MediaTypes.AnimeMediaType =>
+                        await fileRepository.DeleteVideoFilesAndMetadataByTvIdAsync(Show?.Id ?? id),
+                    _ => 0,
+                };
+
+                // A title with no recorded file has nothing to remove: stay silent, so the
+                // line never reads as a record that keeps coming back on every rescan.
+                if (removed > 0)
+                    Logger.App(
+                        $"[FindFiles] {Type} id={id}: library root readable, nothing resolved and "
+                            + $"the registered media is gone — removed {removed} video file record(s)",
+                        LogEventLevel.Information
+                    );
             }
         }
         else if (Filter is null && !hasCandidates)
