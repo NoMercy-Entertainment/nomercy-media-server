@@ -267,6 +267,16 @@ public class ServerControlViewModel : INotifyPropertyChanged
             cancellationToken
         );
 
+        if (status is null && SignIn.IsVisible)
+        {
+            // The boot channel answers before the management API: the server is booting.
+            ServerStatus = "Starting";
+            IsServerRunning = false;
+            IsServerStopped = false;
+            StatusColor = "#EAB308";
+            return;
+        }
+
         if (status is null)
         {
             ServerStatus = "Disconnected";

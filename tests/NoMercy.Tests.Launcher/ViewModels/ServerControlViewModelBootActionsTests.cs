@@ -32,6 +32,29 @@ public sealed class ServerControlViewModelBootActionsTests
     }
 
     [Fact]
+    public async Task RefreshStatus_BootChannelAnswersButNoManagementApi_ShowsStartingAndNoStartButton()
+    {
+        ServerControlViewModel model = Create();
+        model.SignIn.Apply(new());
+
+        await model.RefreshStatusAsync();
+
+        model.ServerStatus.Should().Be("Starting");
+        model.IsServerStopped.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RefreshStatus_NothingAnswers_ShowsDisconnectedAndStartServer()
+    {
+        ServerControlViewModel model = Create();
+
+        await model.RefreshStatusAsync();
+
+        model.ServerStatus.Should().Be("Disconnected");
+        model.IsServerStopped.Should().BeTrue();
+    }
+
+    [Fact]
     public void ViewLogs_AsksTheWindowToShowTheLogsPage()
     {
         ServerControlViewModel model = Create();
