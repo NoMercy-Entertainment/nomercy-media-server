@@ -32,10 +32,43 @@ public class LinuxSystemdServiceTests
         Assert.Equal(
             [
                 ("systemctl", "--user daemon-reload"),
-                ("systemctl", "--user enable nomercy-mediaserver.service"),
+                ("systemctl", "--user enable nomercymediaserver.service"),
                 ("loginctl", "enable-linger test-user"),
             ],
             calls
+        );
+    }
+
+    [Fact]
+    public void RemoveLegacyUnit_StopsAndDisablesTheOldUnitName_AndIgnoresFailure()
+    {
+        List<(string Executable, string Arguments)> calls = [];
+        LinuxSystemdService service = new(
+            (executable, arguments) =>
+            {
+                calls.Add((executable, string.Join(" ", arguments)));
+                return Task.FromResult(new Shell.ExecResult { ExitCode = 1 });
+            }
+        );
+
+        service.RemoveLegacyUnit();
+
+        Assert.Equal([("systemctl", "--user disable --now nomercy-mediaserver.service")], calls);
+    }
+
+    [Fact]
+    public void UnitPaths_CanonicalUsesThePackageName_LegacyKeepsTheOldName()
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        Assert.EndsWith(
+            "systemd/user/nomercy-mediaserver.service",
+            AutoStartupManager.GetLegacySystemdUnitPath()
+        );
+        Assert.EndsWith(
+            "systemd/user/nomercymediaserver.service",
+            AutoStartupManager.GetSystemdUnitPath()
         );
     }
 
@@ -103,7 +136,7 @@ public class LinuxSystemdServiceTests
 
         Assert.Equal(
             [
-                "systemctl --user disable nomercy-mediaserver.service",
+                "systemctl --user disable nomercymediaserver.service",
                 "systemctl --user daemon-reload",
             ],
             calls

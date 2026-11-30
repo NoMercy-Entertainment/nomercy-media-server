@@ -55,7 +55,12 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
         // token store is the only thing that would touch it.
         return new(
             new SetupState(),
-            new AuthManager(new(), new LocalStorageDriver(), new AuthTokenStore()),
+            new AuthManager(
+                new(),
+                new LocalStorageDriver(),
+                new AuthTokenStore(),
+                FakeServerOwners.None()
+            ),
             Mock.Of<IApiKeyLoader>(),
             Mock.Of<IDegradedModeRecovery>(),
             Mock.Of<IServerRegistrationService>(),

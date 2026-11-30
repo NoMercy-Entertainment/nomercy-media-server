@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Newtonsoft.Json;
 using NoMercy.Encoder.Subtitles;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Storage;
 
@@ -199,8 +201,25 @@ public class TesseractModelDownloader(
             );
         }
 
-        (ReleaseManifest? manifest, bool sigVerified, bool sigPresent) =
-            await _binaries.GetOrFetchManifestAsync(TesseractReleaseApiUrl, releaseInfo);
+        ReleaseManifest? manifest;
+        bool sigVerified;
+        bool sigPresent;
+        try
+        {
+            (manifest, sigVerified, sigPresent) = await _binaries.GetOrFetchManifestAsync(
+                TesseractReleaseApiUrl,
+                releaseInfo
+            );
+        }
+        catch (Exception ex)
+            when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            throw new InvalidOperationException(
+                $"No signed release manifest is available for nomercy-tesseract — refusing to "
+                    + $"install an unverified model for '{language}'.",
+                ex
+            );
+        }
 
         if (manifest is null)
         {

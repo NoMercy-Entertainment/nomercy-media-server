@@ -21,6 +21,7 @@ using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Auth;
 using NoMercy.Setup.Dto;
+using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
 using NoMercy.Tests.Setup.Infrastructure;
 
@@ -64,7 +65,12 @@ public sealed class AuthManagerHttpTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), _authTokenStore);
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            _authTokenStore,
+            FakeServerOwners.None()
+        );
         _originalTokenClientId = ExternalServicesConfig.Current.TokenClientId;
     }
 
@@ -136,6 +142,17 @@ public sealed class AuthManagerHttpTests : IDisposable
         await _authManager.RefreshAsync();
 
         Assert.Null(_authTokenStore.AccessToken);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_NoRefreshTokenInDb_ReopensTheLauncherSignInPrompt()
+    {
+        SignInPromptStore.Shared.MarkSignedIn();
+        _authTokenStore.SetAccessToken("stale-access-token");
+
+        await _authManager.RefreshAsync();
+
+        SignInPromptStore.Shared.Current.State.Should().Be(SignInPromptState.None);
     }
 
     [Fact]

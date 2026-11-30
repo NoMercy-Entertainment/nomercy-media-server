@@ -47,5 +47,9 @@ public class AutoStartupManager
     internal static string GetSystemdUnitPath() => LinuxStartupManager.GetSystemdUnitPath();
 
     [SupportedOSPlatform("linux")]
+    internal static string GetLegacySystemdUnitPath() =>
+        LinuxStartupManager.GetLegacySystemdUnitPath();
+
+    [SupportedOSPlatform("linux")]
     internal static string GetXdgAutostartPath() => LinuxStartupManager.GetXdgAutostartPath();
 }

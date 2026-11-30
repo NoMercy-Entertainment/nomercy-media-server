@@ -10,18 +10,6 @@
             <Setter Property="Background" Value="#0a0a0f" />
         </Style>
 
-        <!-- Tab styling -->
-        <Style Selector="TabItem">
-            <Setter Property="Foreground" Value="#999999" />
-            <Setter Property="FontSize" Value="13" />
-        </Style>
-        <Style Selector="TabItem:selected">
-            <Setter Property="Foreground" Value="#CBAFFF" />
-        </Style>
-        <Style Selector="TabItem:pointerover">
-            <Setter Property="Foreground" Value="#e0e0e0" />
-        </Style>
-
         <!-- Button defaults -->
         <Style Selector="Button">
             <Setter Property="CornerRadius" Value="8" />
@@ -50,19 +38,25 @@
             <Setter Property="Foreground" Value="#e0e0e0" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
+
+        <!-- Last, so the frame's styles win over the ones above. -->
+        <StyleInclude Source="avares://NoMercyLauncher/Styles/LauncherStyles.axaml" />
     </Application.Styles>
 
     <Application.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://NoMercyLauncher/Theme/NmTheme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
-                    <Color x:Key="SystemAccentColor">#8f00fc</Color>
-                    <Color x:Key="SystemAccentColorDark1">#705BAD</Color>
-                    <Color x:Key="SystemAccentColorDark2">#5a3d8f</Color>
-                    <Color x:Key="SystemAccentColorDark3">#3d2066</Color>
-                    <Color x:Key="SystemAccentColorLight1">#a040ff</Color>
-                    <Color x:Key="SystemAccentColorLight2">#b870ff</Color>
-                    <Color x:Key="SystemAccentColorLight3">#CBAFFF</Color>
+                    <StaticResource x:Key="SystemAccentColor" ResourceKey="Nm-Accent" />
+                    <StaticResource x:Key="SystemAccentColorDark1" ResourceKey="Nm-Accent-9" />
+                    <StaticResource x:Key="SystemAccentColorDark2" ResourceKey="Nm-Accent-8" />
+                    <StaticResource x:Key="SystemAccentColorDark3" ResourceKey="Nm-Accent-7" />
+                    <StaticResource x:Key="SystemAccentColorLight1" ResourceKey="Nm-Accent-10" />
+                    <StaticResource x:Key="SystemAccentColorLight2" ResourceKey="Nm-Accent-12" />
+                    <StaticResource x:Key="SystemAccentColorLight3" ResourceKey="Nm-Accent-12" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

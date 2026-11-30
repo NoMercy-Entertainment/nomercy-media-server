@@ -34,6 +34,10 @@ runs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends rpm createrepo-c
 
+    - name: Test which rpm reaches the release
+      shell: bash
+      run: bash "${{ github.action_path }}/collect-rpm.test.sh"
+
     - name: Build RPM packages
       shell: bash
       run: |
@@ -41,25 +45,27 @@ runs:
         PAYLOAD_PATH="./installer-payload"
         INSTALL_DIR="/opt/nomercy"
 
-        # Setup RPM build environment
-        mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+        # A new build folder per job: a self-hosted runner keeps ~/rpmbuild between jobs,
+        # and the release once shipped the older rpm files left in it.
+        RPM_TOP="$(mktemp -d "${RUNNER_TEMP}/nomercy-rpmbuild.XXXXXX")"
+        mkdir -p "${RPM_TOP}"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
         # Copy payload as a tarball for RPM source
-        tar -czf ~/rpmbuild/SOURCES/nomercy-payload.tar.gz -C "${PAYLOAD_PATH}" .
+        tar -czf "${RPM_TOP}/SOURCES/nomercy-payload.tar.gz" -C "${PAYLOAD_PATH}" .
 
         # Copy desktop files and icon
-        cp ./assets/linux/NoMercy-MediaServer.desktop ~/rpmbuild/SOURCES/ 2>/dev/null || true
-        cp ./assets/linux/NoMercy-MediaServer-Service.desktop ~/rpmbuild/SOURCES/ 2>/dev/null || true
-        cp ./assets/icons/icon.png ~/rpmbuild/SOURCES/
+        cp ./assets/linux/NoMercy-MediaServer.desktop "${RPM_TOP}/SOURCES/" 2>/dev/null || true
+        cp ./assets/linux/NoMercy-MediaServer-Service.desktop "${RPM_TOP}/SOURCES/" 2>/dev/null || true
+        cp ./assets/icons/icon.png "${RPM_TOP}/SOURCES/"
 
         # Systemd service files + README are real checked-in templates,
         # staged as RPM sources and installed via `install -m 644 %{SOURCEn}`
         # in the spec — same idea as the desktop file/icon sources below,
         # replacing what used to be a heredoc nested inside a heredoc.
         ACTION_TEMPLATES="${{ github.action_path }}/templates"
-        cp "${ACTION_TEMPLATES}/nomercymediaserver.service" ~/rpmbuild/SOURCES/
-        cp "${ACTION_TEMPLATES}/nomercylauncher.service" ~/rpmbuild/SOURCES/
-        cp "${ACTION_TEMPLATES}/README" ~/rpmbuild/SOURCES/
+        cp "${ACTION_TEMPLATES}/nomercymediaserver.service" "${RPM_TOP}/SOURCES/"
+        cp "${ACTION_TEMPLATES}/nomercylauncher.service" "${RPM_TOP}/SOURCES/"
+        cp "${ACTION_TEMPLATES}/README" "${RPM_TOP}/SOURCES/"
 
         # Spec file generated from the real checked-in templates/nomercy.spec
         # by substituting {{VERSION}}/{{CHANGELOG_DATE}} — same pattern as
@@ -68,17 +74,17 @@ runs:
           -e "s/{{VERSION}}/${VERSION}/g" \
           -e "s/{{CHANGELOG_DATE}}/$(date '+%a %b %d %Y')/g" \
           "${ACTION_TEMPLATES}/nomercy.spec" \
-          > ~/rpmbuild/SPECS/nomercy.spec
+          > "${RPM_TOP}/SPECS/nomercy.spec"
 
         echo "Staged nomercy.spec:"
-        cat ~/rpmbuild/SPECS/nomercy.spec
+        cat "${RPM_TOP}/SPECS/nomercy.spec"
 
         # Build RPM
-        rpmbuild -bb ~/rpmbuild/SPECS/nomercy.spec
+        rpmbuild --define "_topdir ${RPM_TOP}" -bb "${RPM_TOP}/SPECS/nomercy.spec"
 
         # Copy to packages directory
-        mkdir -p packages/rpm/pool/x86_64
-        find ~/rpmbuild/RPMS -name "*.rpm" -exec cp {} packages/rpm/pool/x86_64/ \;
+        rm -rf packages/rpm
+        bash "${{ github.action_path }}/collect-rpm.sh" "${RPM_TOP}" packages/rpm/pool/x86_64 "${VERSION}"
         echo "Successfully created nomercy RPM package"
 
         # Generate repo metadata

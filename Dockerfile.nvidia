@@ -32,7 +32,7 @@ FROM nvidia/cuda:12.3.1-runtime-ubuntu22.04 AS runtime
 WORKDIR /app
 
 # Install .NET 10.0 runtime and NVIDIA codec libraries
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     # .NET dependencies
     ca-certificates \
     libc6 \

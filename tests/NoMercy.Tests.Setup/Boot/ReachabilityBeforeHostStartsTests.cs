@@ -19,6 +19,7 @@ using NoMercy.Setup.Auth;
 using NoMercy.Setup.Boot;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
+using NoMercy.Tests.Setup.Infrastructure;
 using Xunit;
 
 namespace NoMercy.Tests.Setup.Boot;
@@ -48,7 +49,12 @@ public sealed class ReachabilityBeforeHostStartsTests
     private static BootOrchestrator BuildOrchestrator(IReachabilityChecker? checker) =>
         new(
             new SetupState(),
-            new AuthManager(new(), new LocalStorageDriver(), new AuthTokenStore()),
+            new AuthManager(
+                new(),
+                new LocalStorageDriver(),
+                new AuthTokenStore(),
+                FakeServerOwners.None()
+            ),
             Mock.Of<IApiKeyLoader>(),
             Mock.Of<IDegradedModeRecovery>(),
             Mock.Of<IServerRegistrationService>(),
@@ -69,7 +75,8 @@ public sealed class ReachabilityBeforeHostStartsTests
     {
         FakeChecker checker = new(_ => Task.FromResult(Reached));
 
-        await BuildOrchestrator(checker).CheckReachabilityBeforeHostStartsAsync(CancellationToken.None);
+        await BuildOrchestrator(checker)
+            .CheckReachabilityBeforeHostStartsAsync(CancellationToken.None);
 
         // A check without a deadline could hold the port, and the whole boot, forever.
         Assert.Equal(1, checker.BootChecks);
@@ -84,7 +91,8 @@ public sealed class ReachabilityBeforeHostStartsTests
         );
 
         Exception? ex = await Record.ExceptionAsync(() =>
-            BuildOrchestrator(checker).CheckReachabilityBeforeHostStartsAsync(CancellationToken.None)
+            BuildOrchestrator(checker)
+                .CheckReachabilityBeforeHostStartsAsync(CancellationToken.None)
         );
 
         Assert.Null(ex);
@@ -98,7 +106,8 @@ public sealed class ReachabilityBeforeHostStartsTests
         );
 
         Exception? ex = await Record.ExceptionAsync(() =>
-            BuildOrchestrator(checker).CheckReachabilityBeforeHostStartsAsync(CancellationToken.None)
+            BuildOrchestrator(checker)
+                .CheckReachabilityBeforeHostStartsAsync(CancellationToken.None)
         );
 
         Assert.Null(ex);

@@ -50,7 +50,10 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
     {
         foreach (string path in new[] { _tempExePath, _currentExePath, _backupPath })
             if (File.Exists(path))
+            {
+                File.SetAttributes(path, FileAttributes.Normal);
                 File.Delete(path);
+            }
     }
 
     private const string DownloadOk = """{"status":"ok","message":"Downloaded"}""";
@@ -65,13 +68,25 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         bool stopAcknowledged = true,
         bool serverStarts = true,
         string? versionAfterStart = "9.9.9",
-        Func<string, bool>? startServer = null,
-        Action<string, string>? moveStagedBinary = null
+        Func<string, Func<bool>?>? startServer = null,
+        Action<string, string>? moveStagedBinary = null,
+        bool serverProcessExists = false,
+        bool useRealStopWait = false,
+        string? versionBeforeStop = null
     )
     {
+        // The command asks for the running version only when an earlier backup is still there.
+        string statusBody = versionBeforeStop is null
+            ? "{}"
+            : $$"""{"version":"{{versionBeforeStop}}"}""";
+        Func<Stream, Task>[] statusResponder = File.Exists(AppFiles.ServerExePath + ".previous")
+            ? [stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", statusBody)]
+            : [];
+
         FakeManagementPipeServer server = new();
         Task<List<string>> requestsTask = server.RunSequenceAsync([
             stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", downloadBody),
+            .. statusResponder,
             stream =>
                 stopAcknowledged
                     ? FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", "true")
@@ -90,11 +105,13 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         root.Subcommands.Add(
             UpdateCommand.Create(
                 pipeOption,
-                new CliClientFactory(),
-                startServer: startServer ?? (_ => serverStarts),
+                useRealStopWait ? new ClosedEndpointClientFactory() : new CliClientFactory(),
+                startServer: startServer ?? (_ => serverStarts ? () => true : null),
                 awaitVersion: (_, _) => Task.FromResult(versionAfterStart),
-                awaitExit: (_, _) => Task.FromResult(true),
-                moveStagedBinary: moveStagedBinary
+                awaitExit: useRealStopWait ? null : (_, _) => Task.FromResult(true),
+                moveStagedBinary: moveStagedBinary,
+                serverProcessExists: () => serverProcessExists,
+                stopTimeout: TimeSpan.FromSeconds(2)
             )
         );
 
@@ -232,7 +249,7 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
             startServer: path =>
             {
                 startedBinaries.Add(File.ReadAllText(path));
-                return true;
+                return () => false;
             },
             moveStagedBinary: (_, _) => throw new IOException("swap failed")
         );
@@ -260,7 +277,7 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
             {
                 string binary = File.ReadAllText(path);
                 startedBinaries.Add(binary);
-                return binary == "NEW" && updatedBinaryStarted;
+                return binary == "NEW" && updatedBinaryStarted ? () => true : null;
             }
         );
 
@@ -268,5 +285,243 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         File.ReadAllText(_currentExePath).Should().Be("OLD");
         startedBinaries.Should().Equal("NEW", "OLD");
         console.Error.Should().Contain("Could not restart the previous server");
+    }
+
+    [Fact]
+    public async Task ServerProcessOutlivesItsEndpoint_NothingIsChanged()
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => false;
+            },
+            serverProcessExists: true,
+            useRealStopWait: true
+        );
+
+        exitCode.Should().Be((int)ExitCode.Timeout);
+        File.ReadAllText(_currentExePath).Should().Be("OLD");
+        File.ReadAllText(_tempExePath).Should().Be("NEW");
+        startedBinaries.Should().BeEmpty();
+        console.Error.Should().Contain("did not stop").And.Contain("Nothing was changed");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task NoVersionWhileAServerStillRuns_LeavesItRunningAndKeepsTheBackup(
+        bool startedProcessExited,
+        bool otherServerProcessExists
+    )
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => startedProcessExited;
+            },
+            serverProcessExists: otherServerProcessExists
+        );
+
+        exitCode.Should().Be((int)ExitCode.Timeout);
+        File.ReadAllText(_currentExePath).Should().Be("NEW");
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        startedBinaries.Should().Equal("NEW");
+        console.Error.Should().Contain("still starting").And.Contain(_backupPath);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RollbackWhileAServerProcessRuns_NeitherRestoresNorStarts(bool swapFails)
+    {
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return null;
+            },
+            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null,
+            serverProcessExists: true
+        );
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        File.Exists(_currentExePath).Should().Be(!swapFails);
+        startedBinaries.Should().HaveCount(swapFails ? 0 : 1);
+        console
+            .Error.Should()
+            .Contain("A server process is still running")
+            .And.Contain(_backupPath);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BackupFromAnUnconfirmedUpdate_IsKeptAsTheWayBack(bool swapFails)
+    {
+        File.WriteAllText(_backupPath, "GOOD");
+        File.WriteAllText(_currentExePath, "UNPROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: _ => () => true,
+            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("GOOD");
+    }
+
+    [Fact]
+    public async Task BackupCannotBeReplaced_KeepsTheProvenBinaryAndStartsIt()
+    {
+        // Only Windows refuses to move a file over a read-only one.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_backupPath, "OLDER");
+        File.SetAttributes(_backupPath, FileAttributes.ReadOnly);
+        File.WriteAllText(_currentExePath, "PROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => false;
+            },
+            versionBeforeStop: "2.0.0"
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("PROVEN");
+        startedBinaries.Should().Equal("PROVEN");
+        console.Out.Should().Contain("was not replaced and was started");
+    }
+
+    [Fact]
+    public async Task CurrentBinaryCannotBeDropped_StartsItAgain()
+    {
+        // Only Windows refuses to delete a read-only file.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_backupPath, "GOOD");
+        File.WriteAllText(_currentExePath, "UNPROVEN");
+        File.SetAttributes(_currentExePath, FileAttributes.ReadOnly);
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(startServer: path =>
+        {
+            startedBinaries.Add(File.ReadAllText(path));
+            return () => false;
+        });
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        startedBinaries.Should().Equal("UNPROVEN");
+        File.ReadAllText(_backupPath).Should().Be("GOOD");
+    }
+
+    [Fact]
+    public async Task RestoreFails_StartsNothingAndKeepsTheBackup()
+    {
+        // Only Windows refuses to move a file another handle holds unshared.
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        File.WriteAllText(_currentExePath, "OLD");
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+        FileStream? heldBackup = null;
+
+        using ConsoleCapture console = new();
+        int exitCode;
+        try
+        {
+            exitCode = await RunAsync(
+                versionAfterStart: null,
+                startServer: path =>
+                {
+                    startedBinaries.Add(File.ReadAllText(path));
+                    heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
+                    return () => true;
+                }
+            );
+        }
+        finally
+        {
+            heldBackup?.Dispose();
+        }
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        startedBinaries.Should().Equal("NEW");
+        File.ReadAllText(_backupPath).Should().Be("OLD");
+        console.Error.Should().Contain("Nothing was started. The server is down.");
+    }
+
+    [Fact]
+    public async Task NoPreviousBinary_SaysSoAndDoesNotStartTheNewOneAgain()
+    {
+        File.WriteAllText(_tempExePath, "NEW");
+        List<string> startedBinaries = [];
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                return () => true;
+            }
+        );
+
+        exitCode.Should().Be((int)ExitCode.RollbackFailed);
+        startedBinaries.Should().Equal("NEW");
+        console.Error.Should().Contain("There is no previous version to restore");
+        console.Out.Should().NotContain("Previous version restored");
+    }
+
+    // A slow update that still succeeds leaves its backup; the databases belong to the newer one.
+    [Fact]
+    public async Task LeftoverBackup_IsReplacedWhenTheRunningServerProvesTheCurrentBinary()
+    {
+        File.WriteAllText(_backupPath, "OLDER");
+        File.WriteAllText(_currentExePath, "PROVEN");
+        File.WriteAllText(_tempExePath, "NEW");
+
+        using ConsoleCapture console = new();
+        int exitCode = await RunAsync(
+            versionAfterStart: null,
+            startServer: _ => () => true,
+            versionBeforeStop: "2.0.0"
+        );
+
+        exitCode.Should().Be((int)ExitCode.ServerError);
+        File.ReadAllText(_currentExePath).Should().Be("PROVEN");
     }
 }

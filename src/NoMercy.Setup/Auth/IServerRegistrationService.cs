@@ -14,5 +14,13 @@ namespace NoMercy.Setup.Auth;
 public interface IServerRegistrationService
 {
     Task Init(int maxRetries = 5);
+
+    /// <summary>Raised when register and assign succeeded, before the certificate step.</summary>
+    event Action ServerAssigned
+    {
+        add { }
+        remove { }
+    }
+
     Task GetTunnelAvailability();
 }

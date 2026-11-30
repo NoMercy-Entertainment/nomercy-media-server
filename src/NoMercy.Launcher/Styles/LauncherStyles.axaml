@@ -1,0 +1,412 @@
+<!-- One surface, no box inside a box, pill controls with no border, the accent only on focus and on what is active.
+     Scoped by class, so the pages that are not restyled yet keep their look. -->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="using:NoMercy.Launcher.Icons">
+  <Style Selector="Window.launcher">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Window.launcher Border.surface">
+    <Setter Property="Margin" Value="{DynamicResource Nm-Space-4-Thickness}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Glow-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-3Xl-Corner}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Shadow}" />
+    <!-- Clips the grain layer inside to the card's rounded corners. -->
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <!-- The grain is the card's first child: on the glow, under the content, and never takes the pointer. -->
+  <Style Selector="Window.launcher Border.surface-noise">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Noise-Brush}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <!-- No transparency, or maximized: the surface fills the window, square and without a shadow. -->
+  <Style Selector="Window.launcher.opaque">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Glow-Brush}" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Border.surface">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+  <!-- Invisible edges that resize the frameless window; they lie in the surface margin. -->
+  <Style Selector="Window.launcher Border.grip">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Panel.grips">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- The brand, the page title and the cross share one 36 line box 12 from the top. -->
+  <Style Selector="TextBlock.brand-name">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LineHeight" Value="{DynamicResource Nm-Space-9}" />
+  </Style>
+  <Style Selector="TextBlock.page-title">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xl}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LineHeight" Value="{DynamicResource Nm-Space-9}" />
+  </Style>
+
+  <!-- The rail: the open page is a neutral pill and its icon takes the accent. -->
+  <Style Selector="ListBox.rail">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem icons|MoooomIcon">
+    <Setter Property="Width" Value="{DynamicResource Nm-Space-5}" />
+    <Setter Property="Height" Value="{DynamicResource Nm-Space-5}" />
+    <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem:pointerover icons|MoooomIcon">
+    <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem:selected icons|MoooomIcon">
+    <Setter Property="Stroke" Value="{DynamicResource Nm-Accent-Brush}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.rail > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="ListBox.rail > ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+
+  <!-- The close cross. -->
+  <Style Selector="Button.close">
+    <Setter Property="Width" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="Height" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <!-- 12 inside the surface: its 16 margin and 1 ring add to that unless the surface fills the window. -->
+  <Style Selector="Window.launcher Button.close">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,29,29,0" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Button.close">
+    <Setter Property="Margin" Value="0,13,13,0" />
+  </Style>
+  <Style Selector="Button.close icons|MoooomIcon">
+    <Setter Property="Width" Value="{DynamicResource Nm-Space-5}" />
+    <Setter Property="Height" Value="{DynamicResource Nm-Space-5}" />
+    <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+  </Style>
+  <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+  </Style>
+  <Style Selector="Button.close:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+
+  <!-- Pills: quiet text; the primary one carries the hover tint. Not named "accent": that class is Fluent's. -->
+  <Style Selector="Button.pill">
+    <Setter Property="MinWidth" Value="{DynamicResource Nm-Space-24}" />
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="Button.pill /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <Style Selector="Button.pill:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="Button.pill.primary /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Primary-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Primary-Depth}" />
+  </Style>
+  <Style Selector="Button.pill.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Primary-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+  </Style>
+  <Style Selector="Button.pill:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector="Button.pill:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+  </Style>
+  <Style Selector="Button.pill.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Primary-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+  </Style>
+  <Style Selector="Button.pill:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+
+  <!-- Rows of facts and settings sit straight on the surface. -->
+  <Style Selector="TextBlock.fact-label">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.fact-value">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.helper">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <!-- Table headers and the flag list stay small. -->
+  <Style Selector="TextBlock.helper.column, Grid.flags > TextBlock.helper">
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+  </Style>
+
+  <!-- Form pages: a label above each field; label and helper start where the text inside the pill starts. -->
+  <Style Selector=":is(UserControl).form StackPanel.field">
+    <Setter Property="Spacing" Value="{DynamicResource Nm-Space-1}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBlock.field-label">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+    <Setter Property="Margin" Value="12,0,0,0" />
+  </Style>
+  <Style Selector=":is(UserControl).form :is(Control).inset">
+    <Setter Property="Margin" Value="12,0,12,0" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBlock.flag">
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Xs}" />
+    <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+  </Style>
+  <Style Selector=":is(UserControl).form Grid.flags > TextBlock">
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="LineHeight" Value="{DynamicResource Nm-Space-4}" />
+  </Style>
+  <!-- The monospace baseline sits higher; 1 down lines each flag up with its description. -->
+  <Style Selector=":is(UserControl).form Grid.flags > TextBlock.flag">
+    <Setter Property="Margin" Value="0,1,0,3" />
+  </Style>
+
+  <!-- Fields are pills: the hover tint as fill, no border, the accent ring only on focus. -->
+  <Style Selector=":is(UserControl).form TextBox, :is(UserControl).form NumericUpDown">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Nm-Gray-11-Brush}" />
+  </Style>
+  <!-- A tall field keeps a large corner: a full pill would cut its text. -->
+  <Style Selector=":is(UserControl).form TextBox.multiline">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-20}" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-2Xl-Corner}" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form TextBox:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <!-- A number field is one pill with no spinner arrows; typing and the arrow keys still change it. -->
+  <Style Selector=":is(UserControl).form NumericUpDown">
+    <Setter Property="ShowButtonSpinner" Value="False" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown:focus-within /template/ ButtonSpinner">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown /template/ TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector=":is(UserControl).form NumericUpDown /template/ TextBox">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <!-- A choice field is the same pill as a text field. -->
+  <Style Selector=":is(UserControl).form ComboBox">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-9}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12,0,0,0" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#HighlightBackground">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector=":is(UserControl).form ComboBox:focus-visible /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+  </Style>
+
+  <!-- The open list is a small surface: 12 corner, 4 inset, 8 corner rows with the hover tint. -->
+  <Style Selector=":is(UserControl).form ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Xl-Corner}" />
+    <Setter Property="Padding" Value="{DynamicResource Nm-Space-1-Thickness}" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+  </Style>
+  <Style Selector="ComboBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <!-- The scroll thumb takes the launcher's tint instead of Fluent's own grays. -->
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb /template/ Border">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="SelectionBrush" Value="{DynamicResource Nm-Accent-5-Brush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+
+  <!-- The tray menu, which Avalonia draws itself on Windows: the same surface, ring and row pills. -->
+  <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Surface-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Xl-Corner}" />
+    <Setter Property="Padding" Value="{DynamicResource Nm-Space-1-Thickness}" />
+    <Setter Property="MinWidth" Value="240" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter MenuItem">
+    <Setter Property="MinHeight" Value="{DynamicResource Nm-Space-8}" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Lg-Corner}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nm-Font-Size-Sm}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+  </Style>
+  <!-- The status line is a fact, not a switched-off action: helper text. -->
+  <Style Selector="MenuFlyoutPresenter MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter Separator">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Separator-Brush}" />
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="12,4" />
+  </Style>
+  <!-- The tick sits on the right, so the icons line up at the left edge. -->
+  <!-- The class test is always true; it lifts the setter above the value the theme's template sets. -->
+  <Style Selector="MenuFlyoutPresenter MenuItem:not(.never) /template/ :is(Control)#PART_ToggleIconPresenter">
+    <Setter Property="Grid.Column" Value="3" />
+    <Setter Property="Margin" Value="24,0,0,0" />
+  </Style>
+
+  <Style Selector="ToggleSwitch.launcher">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="ToggleSwitch.launcher /template/ Border#OuterBorder, ToggleSwitch.launcher:pointerover /template/ Border#OuterBorder, ToggleSwitch.launcher:pressed /template/ Border#OuterBorder">
+    <Setter Property="Background" Value="{DynamicResource Launcher-Pressed-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Gray-10-Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <!-- The knob takes the ink on the accent (white on the violet track). -->
+  <Style Selector="ToggleSwitch.launcher:checked /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pointerover /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pressed /template/ Ellipse#SwitchKnobOn">
+    <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Fg-Brush}" />
+  </Style>
+  <Style Selector="ToggleSwitch.launcher:checked /template/ Border#SwitchKnobBounds,ToggleSwitch.launcher:checked:pointerover /template/ Border#SwitchKnobBounds, ToggleSwitch.launcher:checked:pressed /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
+  </Style>
+  <Style Selector="ToggleSwitch.launcher:focus-visible /template/ Border#OuterBorder, ToggleSwitch.launcher:focus-visible /template/ Border#SwitchKnobBounds">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Nm-Space-0-5-Thickness}" />
+  </Style>
+  <!-- An on switch is already accent, so its focus ring sits outside a gap. -->
+  <Style Selector="ToggleSwitch.launcher:checked:focus-visible /template/ Border#SwitchKnobBounds">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nm-Switch-Checked-Bg-Brush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Focus-Ring}" />
+  </Style>
+</Styles>

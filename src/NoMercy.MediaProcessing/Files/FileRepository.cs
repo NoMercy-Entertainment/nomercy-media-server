@@ -1129,22 +1129,26 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             .ToDictionary(group => group.Key, group => group.Select(row => row.Value).ToList());
     }
 
-    public async Task DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId)
+    public async Task<int> DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId)
     {
         List<Ulid> metadataIds = await context
             .VideoFiles.Where(vf => vf.MovieId == movieId && vf.MetadataId != null)
             .Select(vf => vf.MetadataId!.Value)
             .ToListAsync();
 
-        await context.VideoFiles.Where(vf => vf.MovieId == movieId).ExecuteDeleteAsync();
+        int removed = await context
+            .VideoFiles.Where(vf => vf.MovieId == movieId)
+            .ExecuteDeleteAsync();
 
         if (metadataIds.Count > 0)
         {
             await context.Metadata.Where(m => metadataIds.Contains(m.Id)).ExecuteDeleteAsync();
         }
+
+        return removed;
     }
 
-    public async Task DeleteVideoFilesAndMetadataByTvIdAsync(int tvId)
+    public async Task<int> DeleteVideoFilesAndMetadataByTvIdAsync(int tvId)
     {
         List<int> episodeIds = await context
             .Episodes.Where(e => e.TvId == tvId)
@@ -1160,7 +1164,7 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             .Select(vf => vf.MetadataId!.Value)
             .ToListAsync();
 
-        await context
+        int removed = await context
             .VideoFiles.Where(vf => vf.EpisodeId != null && episodeIds.Contains(vf.EpisodeId.Value))
             .ExecuteDeleteAsync();
 
@@ -1168,6 +1172,8 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         {
             await context.Metadata.Where(m => metadataIds.Contains(m.Id)).ExecuteDeleteAsync();
         }
+
+        return removed;
     }
 
     // Carries just enough of a VideoFiles row to decide, client-side, whether

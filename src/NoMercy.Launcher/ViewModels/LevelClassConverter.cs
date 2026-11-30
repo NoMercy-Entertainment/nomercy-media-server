@@ -14,20 +14,11 @@ using Avalonia.Media;
 
 namespace NoMercy.Launcher.ViewModels;
 
-public static class LevelColorConverter
+/// <summary>Sets a row's level style class; the colors are in the log view's styles.</summary>
+public static class LevelIsConverter
 {
-    public static FuncValueConverter<string, IBrush> Instance { get; } =
-        new(level =>
-            level?.ToLowerInvariant() switch
-            {
-                "fatal" => new(Color.Parse("#DC2626")),
-                "error" => new(Color.Parse("#EF4444")),
-                "warning" => new(Color.Parse("#EAB308")),
-                "debug" => new(Color.Parse("#6B7280")),
-                "verbose" => new(Color.Parse("#4B5563")),
-                _ => new SolidColorBrush(Color.Parse("#D1D5DB")),
-            }
-        );
+    public static FuncValueConverter<string, string, bool> Instance { get; } =
+        new((level, name) => string.Equals(level, name, StringComparison.OrdinalIgnoreCase));
 }
 
 public static class LevelWeightConverter
@@ -47,6 +38,29 @@ public static class LogColorConverter
 {
     private static readonly SolidColorBrush DefaultBrush = new(Color.Parse("#D1D5DB"));
 
+    // The lightest tint a log row gets (selected and hovered).
+    private static readonly Color TintedRow = Color.Parse("#454545");
+
+    private const double MinimumContrast = 4.5;
+
+    private static double Contrast(Color first, Color second)
+    {
+        double a = Luminance(first);
+        double b = Luminance(second);
+
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static double Luminance(Color color) =>
+        (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
+
+    private static double Linear(byte channel)
+    {
+        double value = channel / 255.0;
+
+        return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+    }
+
     public static FuncValueConverter<string, IBrush> Instance { get; } =
         new(colorHex =>
         {
@@ -55,7 +69,11 @@ public static class LogColorConverter
 
             try
             {
-                return new SolidColorBrush(Color.Parse(colorHex));
+                Color color = Color.Parse(colorHex);
+
+                return Contrast(color, TintedRow) < MinimumContrast
+                    ? DefaultBrush
+                    : new SolidColorBrush(color);
             }
             catch
             {

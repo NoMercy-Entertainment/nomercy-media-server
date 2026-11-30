@@ -63,6 +63,47 @@ public class UserProvisioningServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetOwnerIds_OwnerAndOtherUser_ReturnsOnlyTheOwner()
+    {
+        Guid ownerId = Guid.NewGuid();
+        Guid otherId = Guid.NewGuid();
+        await using (MediaContext seed = await _mediaContextFactory.CreateDbContextAsync())
+        {
+            seed.Users.Add(
+                new()
+                {
+                    Id = ownerId,
+                    Name = "Owner",
+                    Email = "owner@test.local",
+                    Owner = true,
+                }
+            );
+            seed.Users.Add(
+                new()
+                {
+                    Id = otherId,
+                    Name = "Other",
+                    Email = "other@test.local",
+                    Owner = false,
+                }
+            );
+            await seed.SaveChangesAsync();
+        }
+
+        List<Guid> owners = await _userProvisioningService.GetOwnerIds();
+
+        owners.Should().Equal(ownerId);
+    }
+
+    [Fact]
+    public async Task GetOwnerIds_NoOwner_ReturnsEmpty()
+    {
+        List<Guid> owners = await _userProvisioningService.GetOwnerIds();
+
+        owners.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ProvisionOwner_inserts_new_user_with_all_permissions()
     {
         Guid userId = Guid.NewGuid();

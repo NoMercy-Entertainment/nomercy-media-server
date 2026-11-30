@@ -29,7 +29,11 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
     private readonly ServerConnection _serverConnection;
     private CancellationTokenSource? _streamCts;
 
-    [GeneratedRegex(@"(\x1b|\\u001[bB])\[[0-9;]*[A-Za-z]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"(\x1b|\\u001[bB])\[[0-9;]*[A-Za-z]",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex AnsiEscapeRegex();
 
     private string _searchText = string.Empty;
@@ -110,12 +114,81 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+            OnEmptyStateChanged();
         }
-    } = "Ready";
+    } = string.Empty;
+
+    internal bool ReadFailed { get; set; }
+
+    /// <summary>What a screen reader announces: only the stream's state, never the entry count.</summary>
+    public string StreamAnnouncement
+    {
+        get;
+        private set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    internal void ReportStreaming() => ReportStream("streaming", "Streaming logs.");
+
+    internal void ReportReconnecting() =>
+        ReportStream("reconnecting...", "Reconnecting to the log stream.");
+
+    internal void ReportWaiting() => ReportStream("waiting for server", "Waiting for the server.");
+
+    internal void ReportReadError()
+    {
+        ReadFailed = true;
+        // An empty list says it itself; with old rows still shown, only the footer can.
+        StatusText = FilteredEntries.Count > 0 ? ReadErrorText : string.Empty;
+        StreamAnnouncement = ReadErrorText;
+    }
+
+    private void ReportStream(string state, string announcement)
+    {
+        StatusText = $"{FilteredEntries.Count} entries ({state})";
+        StreamAnnouncement = announcement;
+    }
+
+    private const string NoMatchText = "No entries match the filters.";
+    private const string ReadErrorText = "Could not read the logs.";
+
+    /// <summary>What the empty list says. Empty while it shows rows.</summary>
+    public string EmptyText
+    {
+        get
+        {
+            if (FilteredEntries.Count > 0)
+                return string.Empty;
+            if (ReadFailed)
+                return ReadErrorText;
+            if (LogEntries.Count > 0)
+                return NoMatchText;
+            if (!_serverConnection.IsConnected)
+                return "Waiting for the server.";
+
+            bool filtering = _selectedLevel != "All" || !string.IsNullOrWhiteSpace(_searchText);
+            return filtering ? NoMatchText : "No log entries yet.";
+        }
+    }
+
+    public bool IsEmpty => EmptyText.Length > 0;
+
+    private void OnEmptyStateChanged()
+    {
+        OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(IsEmpty));
+    }
 
     public LogViewerViewModel(ServerConnection serverConnection)
     {
         _serverConnection = serverConnection;
+        FilteredEntries.CollectionChanged += (_, _) => OnEmptyStateChanged();
     }
 
     public async Task RefreshLogsAsync(CancellationToken cancellationToken = default)
@@ -141,6 +214,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                 return;
             }
 
+            ReadFailed = false;
             LogEntries.Clear();
 
             foreach (LogEntryResponse entry in logs)
@@ -176,6 +250,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             // LOCAL-ONLY: Launcher is a separate GUI process; NoMercy.Service DI is not available here.
             IStorageDriver driver = new LocalStorageDriver();
             IStorage storage = new LocalStorage(driver, new([], driver));
+            ReadFailed = false;
             if (!driver.DirectoryExists(logPath))
             {
                 StatusText = "No log directory found";
@@ -210,7 +285,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         }
         catch
         {
-            StatusText = "Error reading logs from disk";
+            ReportReadError();
         }
     }
 
@@ -229,9 +304,9 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         await RefreshLogsAsync(token);
 
         if (!_serverConnection.IsConnected)
-            StatusText = $"{FilteredEntries.Count} entries (waiting for server)";
+            ReportWaiting();
         else
-            StatusText = $"{FilteredEntries.Count} entries (streaming)";
+            ReportStreaming();
 
         // Open SSE stream for real-time updates.
         // StreamLogsAsync handles reconnection with backoff internally,
@@ -257,37 +332,11 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                             return;
                         }
 
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            LogEntries.Add(entry);
-
-                            // Check if entry matches current filter
-                            if (MatchesFilter(entry))
-                            {
-                                FilteredEntries.Add(entry);
-                                StatusText = $"{FilteredEntries.Count} entries (streaming)";
-                            }
-
-                            // Trim old entries to keep memory bounded
-                            while (LogEntries.Count > _tailCount * 2)
-                                LogEntries.RemoveAt(0);
-                            while (FilteredEntries.Count > _tailCount * 2)
-                                FilteredEntries.RemoveAt(0);
-                        });
+                        Dispatcher.UIThread.Post(() => AddStreamedEntry(entry));
                     },
                     token,
-                    onConnected: () =>
-                    {
-                        Dispatcher.UIThread.Post(() =>
-                            StatusText = $"{FilteredEntries.Count} entries (streaming)"
-                        );
-                    },
-                    onDisconnected: () =>
-                    {
-                        Dispatcher.UIThread.Post(() =>
-                            StatusText = $"{FilteredEntries.Count} entries (reconnecting...)"
-                        );
-                    }
+                    onConnected: () => Dispatcher.UIThread.Post(ReportStreaming),
+                    onDisconnected: () => Dispatcher.UIThread.Post(ReportReconnecting)
                 );
             },
             token
@@ -308,6 +357,34 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         _streamCts?.Cancel();
         _streamCts?.Dispose();
         _streamCts = null;
+    }
+
+    internal void AddStreamedEntry(LogEntryResponse entry)
+    {
+        // The stream replays the last lines the history call already loaded.
+        if (
+            LogEntries.Any(shown =>
+                shown.Time == entry.Time
+                && shown.Type == entry.Type
+                && shown.Message == entry.Message
+            )
+        )
+            return;
+
+        LogEntries.Add(entry);
+
+        // Check if entry matches current filter
+        if (MatchesFilter(entry))
+        {
+            FilteredEntries.Add(entry);
+            ReportStreaming();
+        }
+
+        // Trim old entries to keep memory bounded
+        while (LogEntries.Count > _tailCount * 2)
+            LogEntries.RemoveAt(0);
+        while (FilteredEntries.Count > _tailCount * 2)
+            FilteredEntries.RemoveAt(0);
     }
 
     private bool MatchesFilter(LogEntryResponse entry)

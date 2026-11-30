@@ -57,14 +57,28 @@ public sealed class ConnectionHubTests : IDisposable
         public IMediaAuthorizationPolicy ExposedAuthPolicy => AuthPolicy;
     }
 
+    // Wraps the real factory so a test can make the database fail on demand (a busy SQLite file).
+    private sealed class FlakyContextFactory(IDbContextFactory<MediaContext> inner)
+        : IDbContextFactory<MediaContext>
+    {
+        public bool Fail { get; set; }
+
+        public MediaContext CreateDbContext() =>
+            Fail
+                ? throw new InvalidOperationException("database is locked")
+                : inner.CreateDbContext();
+    }
+
     private readonly ConnectionHubTestDbContextFactory _disposableContextFactory = new();
+    private readonly FlakyContextFactory _flakyFactory;
     private readonly IDbContextFactory<MediaContext> _contextFactory;
     private readonly ConnectedClients _connectedClients = new();
     private readonly Mock<IActivityLogger> _activityLogger = new();
 
     public ConnectionHubTests()
     {
-        _contextFactory = _disposableContextFactory;
+        _flakyFactory = new(_disposableContextFactory);
+        _contextFactory = _flakyFactory;
         _activityLogger
             .Setup(l =>
                 l.LogConnectionAsync(
@@ -600,6 +614,33 @@ public sealed class ConnectionHubTests : IDisposable
         await using MediaContext ctx = await _contextFactory.CreateDbContextAsync();
         Device device = await ctx.Devices.SingleAsync(d => d.DeviceId == "device-disconnect");
         Assert.False(device.IsActive);
+    }
+
+    [Fact]
+    public async Task OnDisconnectedAsync_DatabaseFails_StillRemovesClientFromMap()
+    {
+        User user = new()
+        {
+            Id = Guid.NewGuid(),
+            Email = "test@nomercy.tv",
+            Name = "Test",
+        };
+        QueryCollection query = new(
+            new Dictionary<string, StringValues>
+            {
+                ["client_id"] = "device-db-busy",
+                ["client_type"] = "tv",
+            }
+        );
+        TestableConnectionHub hub = BuildHub(user, out _, out _, query: query);
+        await hub.OnConnectedAsync();
+        Assert.Single(_connectedClients.Clients);
+
+        _flakyFactory.Fail = true;
+        await Record.ExceptionAsync(() => hub.OnDisconnectedAsync(null));
+
+        // A client left in the map counts as a live device for every later disconnect.
+        Assert.Empty(_connectedClients.Clients);
     }
 
     [Fact]

@@ -28,12 +28,19 @@ public sealed class ServerInstanceLock : IDisposable
     private const int Attempts = 3;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(400);
 
+    private static int _heldByThisProcess;
+
     private readonly Stream _handle;
+    private int _disposed;
 
     private ServerInstanceLock(Stream handle)
     {
         _handle = handle;
+        Interlocked.Increment(ref _heldByThisProcess);
     }
+
+    /// <summary>True while this process holds <c>server.lock</c>.</summary>
+    internal static bool IsHeldByThisProcess => Volatile.Read(ref _heldByThisProcess) > 0;
 
     /// <summary>
     /// Takes the lock. A sharing or lock violation (the file is held) is tried
@@ -86,5 +93,10 @@ public sealed class ServerInstanceLock : IDisposable
             ? (exception.HResult & 0xFFFF) is 32 or 33
             : exception.HResult is 11 or 35;
 
-    public void Dispose() => _handle.Dispose();
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            Interlocked.Decrement(ref _heldByThisProcess);
+        _handle.Dispose();
+    }
 }

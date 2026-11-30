@@ -1,0 +1,480 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.VisualTree;
+using Xunit;
+
+namespace NoMercy.Tests.Launcher.Views;
+
+public sealed class LauncherLookRenderTests
+{
+    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() =>
+        HeadlessUnitTestSession.StartNew(typeof(ThemeApp))
+    );
+
+    public sealed class ThemeApp : Application
+    {
+        public static AppBuilder BuildAvaloniaApp() =>
+            AppBuilder
+                .Configure<ThemeApp>()
+                .UseSkia()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+
+        public override void Initialize()
+        {
+            RequestedThemeVariant = ThemeVariant.Dark;
+            Styles.Add(new FluentTheme());
+            Resources.MergedDictionaries.Add(
+                new Avalonia.Markup.Xaml.Styling.ResourceInclude(
+                    new Uri("avares://NoMercyLauncher/")
+                )
+                {
+                    Source = new Uri("avares://NoMercyLauncher/Theme/NmTheme.axaml"),
+                }
+            );
+            Styles.Add(
+                new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://NoMercyLauncher/"))
+                {
+                    Source = new Uri("avares://NoMercyLauncher/Styles/LauncherStyles.axaml"),
+                }
+            );
+        }
+    }
+
+    private static T OnUiThread<T>(Func<T> work)
+    {
+        return Session.Value.Dispatch(work, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    private static Color Resolve(string key)
+    {
+        Application
+            .Current!.TryGetResource(key, ThemeVariant.Dark, out object? value)
+            .Should()
+            .BeTrue(key);
+        return value switch
+        {
+            Color color => color,
+            ISolidColorBrush brush => brush.Color,
+            _ => throw new InvalidOperationException(key + " is " + value?.GetType()),
+        };
+    }
+
+    public static IEnumerable<object[]> AccentSteps()
+    {
+        for (int step = 1; step <= 12; step++)
+        {
+            yield return [$"Nm-Accent-{step}", $"Nm-Violet-{step}"];
+            yield return [$"Nm-Accent-A{step}", $"Nm-Violet-A{step}"];
+        }
+
+        yield return ["Nm-Accent", "Nm-Violet-9"];
+        yield return ["Nm-Accent-Hover", "Nm-Violet-10"];
+        yield return ["Nm-Switch-Checked-Bg", "Nm-Violet-9"];
+    }
+
+    [Theory]
+    [MemberData(nameof(AccentSteps))]
+    public void AccentKey_ResolvesToItsVioletTwin(string accent, string violet)
+    {
+        Color[] colors = OnUiThread(() =>
+            new[] { Resolve(accent), Resolve(accent + "-Brush"), Resolve(violet) }
+        );
+
+        colors[0].Should().Be(colors[2]);
+        colors[1].Should().Be(colors[2]);
+    }
+
+    [Fact]
+    public void Accent9_IsTheNoMercyViolet()
+    {
+        OnUiThread(() => Resolve("Nm-Accent-9")).Should().Be(Color.Parse("#6E56CF"));
+    }
+
+    [Fact]
+    public void Accent_AnyHueLeftIsNotTeal()
+    {
+        Color[] colors = OnUiThread(() =>
+            new[]
+            {
+                Resolve("Nm-Accent"),
+                Resolve("Nm-Accent-11"),
+                Resolve("Nm-Accent-Hover"),
+                Resolve("Nm-Switch-Checked-Bg"),
+            }
+        );
+
+        colors.Should().OnlyContain(c => c.B > c.G);
+    }
+
+    [Fact]
+    public void Card_GlowsVioletAtTheTopRightCornerOnly()
+    {
+        (Color glow, Color plain) = OnUiThread(() =>
+        {
+            Border card = new()
+            {
+                Classes = { "surface" },
+                Width = 640,
+                Height = 480,
+            };
+            Window window = new()
+            {
+                Classes = { "launcher" },
+                Content = card,
+                Width = 640,
+                Height = 480,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, "card");
+            return (Pixel(frame, 580, 40), Pixel(frame, 40, 440));
+        });
+
+        ((int)glow.B).Should().BeGreaterThan(plain.B + 20);
+        ((int)glow.R).Should().BeGreaterThan(plain.R + 10);
+        // Away from the glow and below the wash, the card is its own color: Nm-Violet-1.
+        plain.Should().Be(Color.Parse("#14121F"));
+    }
+
+    [Fact]
+    public void PrimaryButton_IsVioletWithWhiteLabel()
+    {
+        (Color fill, Color label) = OnUiThread(() =>
+        {
+            Button button = new()
+            {
+                Classes = { "pill", "primary" },
+                Content = "Update now",
+                Width = 160,
+                Height = 40,
+            };
+            Window window = new()
+            {
+                Content = button,
+                Width = 200,
+                Height = 80,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, "primary-button");
+            Color fillPixel = Pixel(frame, 34, 40);
+            ContentPresenter presenter = button
+                .GetVisualDescendants()
+                .OfType<ContentPresenter>()
+                .First(p => p.Name == "PART_ContentPresenter");
+            return (fillPixel, ((ISolidColorBrush)presenter.Foreground!).Color);
+        });
+
+        ((int)fill.B).Should().BeGreaterThan(fill.G + 40);
+        ((int)fill.R).Should().BeInRange(0x60, 0x80);
+        label.Should().Be(Colors.White);
+    }
+
+    private static double Luminance(Color color)
+    {
+        static double Linear(byte channel)
+        {
+            double value = channel / 255.0;
+            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        return (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
+    }
+
+    private static double Contrast(Color first, Color second)
+    {
+        double a = Luminance(first);
+        double b = Luminance(second);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static (double Brightest, double Mean) ButtonFill(bool hover)
+    {
+        return OnUiThread(() =>
+        {
+            Button button = new()
+            {
+                Classes = { "pill", "primary" },
+                Content = "Update now",
+                Width = 160,
+                Height = 40,
+            };
+            ((IPseudoClasses)button.Classes).Set(":pointerover", hover);
+            Window window = new()
+            {
+                Content = button,
+                Width = 200,
+                Height = 80,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, hover ? "primary-button-hover" : "primary-button-rest");
+            Color[] fills = Region(frame, 30, 24, 36, 56);
+            return (fills.Max(Luminance), fills.Average(Luminance));
+        });
+    }
+
+    [Fact]
+    public void PrimaryButton_Hover_KeepsWhiteTextAtAaOnTheBrightestPixel()
+    {
+        (double brightest, double _) = ButtonFill(hover: true);
+
+        ((1.05 / (brightest + 0.05))).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Fact]
+    public void PrimaryButton_Hover_IsLiftedAboveRest()
+    {
+        (double _, double rest) = ButtonFill(hover: false);
+        (double _, double hover) = ButtonFill(hover: true);
+
+        hover.Should().BeGreaterThan(rest);
+    }
+
+    // Controls that paint their own fill under their text; their contrast is tested on that fill.
+    private static readonly Type[] OwnFill =
+    [
+        typeof(Button),
+        typeof(ToggleSwitch),
+        typeof(TextBox),
+        typeof(ComboBox),
+        typeof(ListBoxItem),
+    ];
+
+    // WCAG 1.4.3 as the user meets it: every text on every page against the brightest backdrop
+    // pixel under it (glow, wash and grain included); 4.5:1, or 3:1 for large text.
+    [Fact]
+    public void MainWindow_EveryTextKeepsAaOverTheBackdropUnderIt()
+    {
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        const int width = 900;
+        const int height = 640;
+
+        int checkedTexts = 0;
+        List<string> failures = OnUiThread(() =>
+        {
+            // The bare card, the same size: what lies under every line of text.
+            Window backdropWindow = new()
+            {
+                Classes = { "launcher" },
+                Content = new Border
+                {
+                    Classes = { "surface" },
+                    Child = new Border { Classes = { "surface-noise" } },
+                },
+                Width = width,
+                Height = height,
+            };
+            backdropWindow.Show();
+            Bitmap backdrop = Capture(backdropWindow, "card-with-noise");
+            backdropWindow.Close();
+
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
+            {
+                Width = width,
+                Height = height,
+            };
+            window.Show();
+            List<string> found = [];
+            for (int page = 0; page < 4; page++)
+            {
+                viewModel.SelectedTabIndex = page;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                foreach (TextBlock text in window.GetVisualDescendants().OfType<TextBlock>())
+                {
+                    if (
+                        !text.IsEffectivelyVisible
+                        || string.IsNullOrWhiteSpace(text.Text)
+                        || text.Opacity == 0
+                        || text.Bounds.Width < 1
+                        || text.GetVisualAncestors()
+                            .Any(a => OwnFill.Any(t => t.IsInstanceOfType(a)))
+                        || text.Foreground is not ISolidColorBrush brush
+                    )
+                        continue;
+
+                    Point? origin = text.TranslatePoint(new Point(0, 0), window);
+                    if (origin is null)
+                        continue;
+
+                    int x0 = Math.Clamp((int)origin.Value.X, 0, width - 1);
+                    int y0 = Math.Clamp((int)origin.Value.Y, 0, height - 1);
+                    int x1 = Math.Clamp((int)(origin.Value.X + text.Bounds.Width), x0 + 1, width);
+                    int y1 = Math.Clamp((int)(origin.Value.Y + text.Bounds.Height), y0 + 1, height);
+                    Color under = Region(backdrop, x0, y0, x1, y1).MaxBy(Luminance);
+
+                    bool large =
+                        text.FontSize >= 24
+                        || (text.FontSize >= 18.66 && text.FontWeight >= FontWeight.Bold);
+                    double needed = large ? 3.0 : 4.5;
+                    checkedTexts++;
+                    double ratio = Contrast(Over(brush.Color, under), under);
+                    if (ratio < needed)
+                        found.Add($"page {page} \"{text.Text}\": {ratio:0.00}:1, needs {needed}:1");
+                }
+            }
+
+            window.Close();
+            return found;
+        });
+
+        checkedTexts.Should().BeGreaterThan(20, "the four pages hold labels, values and help text");
+        failures.Should().BeEmpty();
+    }
+
+    // A text color with alpha, laid over the backdrop the way the renderer does.
+    private static Color Over(Color top, Color under)
+    {
+        double a = top.A / 255.0;
+        byte Mix(byte t, byte u) => (byte)Math.Round(t * a + u * (1 - a));
+        return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B));
+    }
+
+    [Fact]
+    public void MainWindow_EveryPageRendersOnTheVioletCard()
+    {
+        // A pipe name no server answers, so the window shows the stopped state and talks to nobody.
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        string[] pages = ["server", "settings", "startup", "logs"];
+
+        Color[] railAccents = OnUiThread<Color[]>(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            List<Color> accents = [];
+            for (int index = 0; index < pages.Length; index++)
+            {
+                viewModel.SelectedTabIndex = index;
+                Bitmap frame = Capture(window, "page-" + pages[index]);
+                accents.Add(Region(frame, 16, 16, 260, 400).MaxBy(c => (int)c.B - c.G)!);
+            }
+
+            window.Close();
+            return [.. accents];
+        });
+
+        // The selected rail item carries the accent: on every page the rail holds a violet pixel.
+        railAccents.Should().OnlyContain(c => c.B > c.G + 40 && c.R > c.G);
+    }
+
+    // Violet: blue well above green and red above green, as every Nm-Violet step is.
+    private static bool IsViolet(Color c) => c.B > c.G + 40 && c.R > c.G;
+
+    [Fact]
+    public void Logo_IsTheVioletMarkOfTheSignInPage()
+    {
+        Color[] pixels = OnUiThread<Color[]>(() =>
+        {
+            Window window = new()
+            {
+                Classes = { "launcher" },
+                Content = new NoMercy.Launcher.NoMercyMark { Width = 130, Height = 130 },
+                Width = 130,
+                Height = 130,
+            };
+            window.Show();
+            return Region(Capture(window, "logo"), 0, 0, 130, 130);
+        });
+
+        // The back shape carries the accent, the front shape the lightest violet.
+        pixels.Should().Contain(c => IsViolet(c) && c.R < 140, "the back shape is Nm-Violet-9");
+        pixels.Should().Contain(c => c.R > 200 && c.B > 240, "the front shape is Nm-Violet-12");
+    }
+
+    [Fact]
+    public void TrayIcon_IsTheVioletMarkOnTheVioletTile()
+    {
+        Color[] pixels = OnUiThread<Color[]>(() =>
+        {
+            Bitmap icon = NoMercy.Launcher.Services.TrayIconFactory.Draw(
+                NoMercy.Launcher.Services.ServerState.Running
+            );
+            string? folder = Environment.GetEnvironmentVariable("NOMERCY_LAUNCHER_SHOTS");
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+                icon.Save(Path.Combine(folder, "tray-icon.png"));
+            }
+
+            return Region(icon, 0, 0, 64, 40);
+        });
+
+        pixels.Should().Contain(c => IsViolet(c) && c.R < 140, "the back shape is Nm-Violet-9");
+        pixels.Should().Contain(c => c.R > 200 && c.B > 240, "the front shape is Nm-Violet-12");
+        pixels
+            .Should()
+            .NotContain(c => c.R > 245 && c.G > 245 && c.B > 245, "no white mark is left");
+    }
+
+    private static Bitmap Capture(TopLevel top, string name)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Bitmap frame = top.CaptureRenderedFrame()!;
+        string? folder = Environment.GetEnvironmentVariable("NOMERCY_LAUNCHER_SHOTS");
+        if (!string.IsNullOrEmpty(folder))
+        {
+            Directory.CreateDirectory(folder);
+            frame.Save(Path.Combine(folder, name + ".png"));
+        }
+
+        return frame;
+    }
+
+    private static Color Pixel(Bitmap frame, int x, int y) => Region(frame, x, y, x + 1, y + 1)[0];
+
+    private static Color[] Region(Bitmap frame, int x0, int y0, int x1, int y1)
+    {
+        using MemoryStream stream = new();
+        frame.Save(stream);
+        stream.Position = 0;
+        WriteableBitmap decoded = WriteableBitmap.Decode(stream);
+        using Avalonia.Platform.ILockedFramebuffer buffer = decoded.Lock();
+        bool bgra = buffer.Format == Avalonia.Platform.PixelFormat.Bgra8888;
+        List<Color> colors = [];
+        byte[] bytes = new byte[4];
+        for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(
+                buffer.Address + (y * buffer.RowBytes) + (x * 4),
+                bytes,
+                0,
+                4
+            );
+            colors.Add(
+                bgra
+                    ? Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0])
+                    : Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2])
+            );
+        }
+
+        return [.. colors];
+    }
+}

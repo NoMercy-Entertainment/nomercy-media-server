@@ -12,8 +12,9 @@ on:
 
 jobs:
   version_management:
-    timeout-minutes: 7200
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    # Only git reads: a hosted runner starts in seconds and leaves the beast runners to the tests.
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.calc-version.outputs.new_version }}
       should_deploy: ${{ steps.check-deploy.outputs.should_deploy }}
@@ -23,6 +24,8 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          # Tags, log and tree diffs need no file contents of old commits.
+          filter: blob:none
 
       - name: Get latest tag
         id: get-tag
@@ -51,6 +54,10 @@ jobs:
       - name: Test the changelog range
         if: github.ref == 'refs/heads/dev'
         run: bash .github/scripts/changelog-commits.test.sh
+
+      - name: Test the version stamp
+        if: github.ref == 'refs/heads/dev'
+        run: bash .github/scripts/stamp-version.test.sh
 
       - name: Check for source changes
         id: check-changes

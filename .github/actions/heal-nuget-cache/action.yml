@@ -12,13 +12,15 @@ runs:
         # "'0x00' is an invalid start of a value" until the folder is gone.
         cache="${NUGET_PACKAGES:-$HOME/.nuget/packages}"
         [ -d "$cache" ] || exit 0
-        find "$cache" -name .nupkg.metadata -print0 2>/dev/null | while IFS= read -r -d '' f; do
-          if [ ! -s "$f" ] || [ "$(head -c1 "$f" | od -An -tx1 | tr -d ' ')" = "00" ]; then
+        # One grep for all files: two processes per file took 8 minutes on a shared cache.
+        # Valid metadata is JSON, so a file without "{" is empty or NUL bytes.
+        find "$cache" -mindepth 3 -maxdepth 3 -name .nupkg.metadata -print0 2>/dev/null \
+          | { xargs -0 -r grep -L -Z '{' -- || true; } \
+          | while IFS= read -r -d '' f; do
             d=$(dirname "$f")
             echo "Removing corrupt package folder: $d"
             rm -rf "$d"
-          fi
-        done
+          done
 
     - name: Drop runtime packs with missing files
       shell: bash

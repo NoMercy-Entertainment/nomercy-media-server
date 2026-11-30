@@ -41,14 +41,6 @@ Name: "app"; Description: "NoMercy App (desktop media interface)"; Types: full
 Name: "service"; Description: "NoMercy Launcher (system tray control)"; Types: full
 Name: "cli"; Description: "NoMercy CLI (command-line tool)"; Types: full
 
-[Dirs]
-; Writable directory for external dependencies (FFmpeg, cloudflared, yt-dlp, etc.)
-; The server downloads these at runtime and needs write access
-Name: "{app}\binaries"; Permissions: users-modify
-Name: "{app}\binaries\ffmpeg"; Permissions: users-modify
-Name: "{app}\binaries\tesseract"; Permissions: users-modify
-Name: "{app}\binaries\tesseract\tessdata"; Permissions: users-modify
-
 [Files]
 ; Shared runtime and dependencies (always installed with server).
 ; This must recurse: the payload's subdirectories carry runtimes\ (the libnfs
@@ -77,13 +69,19 @@ Name: "installservice"; Description: "Install as Windows Service (auto-start on 
 Name: "addtopath"; Description: "Add CLI to system PATH"; GroupDescription: "CLI:"; Components: cli
 
 [Run]
+; Older installers let every user change this folder; /L acts on a link, not its target.
+Filename: "{sys}\icacls.exe"; Parameters: """{app}\binaries"" /reset /T /C /L"; Flags: runhidden
 Filename: "sc.exe"; Parameters: "create NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"" start= auto DisplayName= ""NoMercy MediaServer"""; Flags: runhidden; Tasks: installservice
 ; An upgrade keeps the old service, so create fails; config moves it to --service.
 Filename: "sc.exe"; Parameters: "config NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"""; Flags: runhidden; Tasks: installservice
 Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Flags: runhidden; Tasks: installservice
-; skipifsilent is omitted when /LaunchAfterInstall=1 is passed (auto-update with auto-start enabled).
-; The [Code] section handles conditional launch via PostInstall pascal code.
-Filename: "{app}\NoMercyLauncher.exe"; Description: "Launch NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldShowLauncherEntry
+; Finish-page boxes, checked by default. The Launcher box is always offered: it starts the server
+; when no service exists and only opens the tray when one does. The service box shows on a fresh
+; install or when the server was running. Silent installs never show them: /LaunchAfterInstall=1
+; starts the Launcher from [Code].
+Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Description: "Start the NoMercy MediaServer service"; Flags: runhidden postinstall skipifsilent; Check: ShouldOfferServiceStart
+Filename: "{app}\NoMercyLauncher.exe"; Description: "Start NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherStart
+Filename: "{app}\NoMercyLauncher.exe"; Description: "Open NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherOpen
 
 [UninstallRun]
 Filename: "sc.exe"; Parameters: "stop NoMercyMediaServer"; Flags: runhidden; Tasks: installservice
@@ -119,11 +117,56 @@ begin
   Result := ExpandConstant('{param:UpdateCacheCleanup|0}') = '1';
 end;
 
-// Used by the [Run] entry to decide whether to show the interactive "launch" checkbox.
-// When /LaunchAfterInstall=1 the entry is hidden and we launch from CurStepChanged instead.
-function ShouldShowLauncherEntry: Boolean;
+var
+  ServerWasRunning: Boolean;
+  WasInstalledBefore: Boolean;
+
+function ServiceExists: Boolean;
+var
+  ResultCode: Integer;
 begin
-  Result := not LaunchAfterInstallParam;
+  Result := Exec(ExpandConstant('{sys}\sc.exe'), 'query NoMercyMediaServer', '', SW_HIDE,
+                 ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+// The service runs NoMercyMediaServer.exe too, so one process check covers both.
+function ServerProcessRunning: Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'),
+                 '/C tasklist /FI "IMAGENAME eq NoMercyMediaServer.exe" /NH | find /I "NoMercyMediaServer.exe"',
+                 '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+// Runs before any file is replaced, while the old server still shows its state.
+function InitializeSetup: Boolean;
+begin
+  ServerWasRunning := ServerProcessRunning;
+  WasInstalledBefore := RegKeyExists(HKLM64,
+    'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NoMercy MediaServer_is1');
+  Result := True;
+end;
+
+function ShouldOfferStart: Boolean;
+begin
+  Result := (ServerWasRunning or not WasInstalledBefore) and not LaunchAfterInstallParam;
+end;
+
+// A service the [Run] sc start step already started needs no box.
+function ShouldOfferServiceStart: Boolean;
+begin
+  Result := ShouldOfferStart and ServiceExists and not WizardIsTaskSelected('installservice');
+end;
+
+function ShouldOfferLauncherStart: Boolean;
+begin
+  Result := not LaunchAfterInstallParam and not ServiceExists;
+end;
+
+function ShouldOfferLauncherOpen: Boolean;
+begin
+  Result := not LaunchAfterInstallParam and ServiceExists;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

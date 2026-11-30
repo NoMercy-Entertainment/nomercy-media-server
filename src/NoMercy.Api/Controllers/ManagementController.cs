@@ -30,6 +30,7 @@ using NoMercy.NmSystem.Status;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Queue.MediaServer.Repositories;
+using NoMercy.Setup.Auth;
 using NoMercy.Setup.Server;
 using NoMercy.Storage;
 using NoMercyQueue;
@@ -40,7 +41,7 @@ namespace NoMercy.Api.Controllers;
 [ApiController]
 [Route("manage")]
 [AllowAnonymous]
-[LocalhostOnly]
+[LocalManagementOnly]
 [Tags("Management")]
 public class ManagementController(
     ILogger<ManagementController> logger,
@@ -58,12 +59,32 @@ public class ManagementController(
     IQueueTaskRepository queueTaskRepository,
     IBootStatus bootStatus,
     IUpdateStatus updateStatus,
+    IUpdateChecker updateChecker,
     IConnectivityManager connectivityManager,
     IConnectivityStatus connectivityStatus,
     RuntimeServerSettings runtimeSettings,
-    IServerRestarter serverRestarter
+    IServerRestarter serverRestarter,
+    OwnerResetAllowance ownerReset
 ) : BaseController
 {
+    [HttpPost("owner/reset")]
+    public IActionResult ResetOwner()
+    {
+        DateTimeOffset expiresAt = ownerReset.Open();
+        logger.LogWarning(
+            "Owner reset opened from the management pipe until {ExpiresAt}",
+            expiresAt
+        );
+        return Ok(
+            new
+            {
+                status = "ok",
+                message = "The next new sign-in makes that account the only owner",
+                expires_at = expiresAt.UtcDateTime,
+            }
+        );
+    }
+
     [HttpGet("status")]
     [ProducesResponseType(typeof(ManagementStatusDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetStatus()
@@ -112,6 +133,29 @@ public class ManagementController(
                     Running = appProcessManager.IsRunning,
                     Pid = appProcessManager.ProcessId,
                 },
+            }
+        );
+    }
+
+    /// <summary>Throttled GitHub check (the checker holds the floor); a failure answers the last known status.</summary>
+    [HttpPost("update/check")]
+    public async Task<IActionResult> CheckForUpdate()
+    {
+        try
+        {
+            await updateChecker.RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Update check asked for from the management pipe failed");
+        }
+
+        return Ok(
+            new
+            {
+                update_available = updateStatus.UpdateAvailable,
+                latest_version = updateStatus.LatestVersion,
+                restart_needed = updateStatus.RestartNeeded,
             }
         );
     }

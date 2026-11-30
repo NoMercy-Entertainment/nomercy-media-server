@@ -88,12 +88,12 @@ public partial class VideoHub
         );
     }
 
+    // Rule (nomercy-media-server#701, session model I7): with no active device, a time report
+    // is ignored. A reporter does not claim the session; only a start or a device change does.
     private bool ReportsFromActiveDevice(VideoPlayerState state) =>
-        state.DeviceId is null
-        || (
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
-            && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase)
-        );
+        state.DeviceId is not null
+        && ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
+        && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase);
 
     public async Task<HubCommandResult> RemoveWatched(VideoProgressRequest request)
     {
@@ -664,7 +664,28 @@ public partial class VideoHub
                 deviceId
             );
 
-        if (targetTv is not null && targetIp is not null)
+        // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
+        // A hub client can linger after its receiver closed, so the TV itself is asked.
+        VideoPlayerState? currentState = _videoPlayerStateManager.GetState(user.Id);
+        bool receiverRunning =
+            targetTv is not null
+            && targetIp is not null
+            && ReceiverAlreadyPlaysItem(currentState, deviceId, receiverRunning: true)
+            && await _castPanelWakeLauncher.IsReceiverRunningAsync(targetIp);
+        bool receiverAlreadyPlays = ReceiverAlreadyPlaysItem(
+            currentState,
+            deviceId,
+            receiverRunning
+        );
+
+        if (receiverAlreadyPlays)
+            _logger.LogInformation(
+                "Cast launch skipped: {DeviceId} already plays the item user={User}",
+                deviceId,
+                UserLogText.Of(user)
+            );
+
+        if (targetTv is not null && targetIp is not null && !receiverAlreadyPlays)
         {
             Ulid targetUlid = targetTv.Id;
             string serverIdString = Info.DeviceId.ToString();
@@ -674,6 +695,11 @@ public partial class VideoHub
             );
             CastIntent intent = ResolveVideoIntent(user.Id);
             string? callerBearer = CallerBearer.From(Context);
+            bool targetHasApp = CastAppPresence.HasApp(
+                targetTv,
+                DateTime.UtcNow,
+                onDeviceBus: _busRegistry.IsOnline(targetTv.Id)
+            );
 
             // A handoff always wakes the panel, so the target is treated as cold.
             // Not awaited: a Cast launch takes seconds and must not hold up the handoff.
@@ -681,8 +707,10 @@ public partial class VideoHub
                 .LaunchIfColdAsync(
                     targetIsLive: false,
                     targetIp,
-                    useAndroidReceiver: _busRegistry.IsOnline(targetUlid),
-                    () =>
+                    // Not "a hub connection with this device id": the web receiver on a TV without
+                    // the app connects with the same id, and a Cast Connect launch then drops its video.
+                    useAndroidReceiver: targetHasApp,
+                    resolveLaunchData: () =>
                         _castTokenService.MintAsync(
                             callerBearer: callerBearer,
                             userId: user.Id,
@@ -693,7 +721,9 @@ public partial class VideoHub
                             clientLocale: locale,
                             deviceFingerprint: targetTv.DeviceId,
                             deviceName: targetTv.CustomName ?? targetTv.Name
-                        )
+                        ),
+                    isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
+                    targetHasApp: targetHasApp
                 )
                 .ContinueWith(
                     task =>
@@ -757,6 +787,15 @@ public partial class VideoHub
 
         return HubCommandResult.Success();
     }
+
+    internal static bool ReceiverAlreadyPlaysItem(
+        VideoPlayerState? state,
+        string deviceId,
+        bool receiverRunning
+    ) =>
+        receiverRunning
+        && state?.CurrentItem is not null
+        && string.Equals(state.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase);
 
     private void LogVideoCastLaunch(string deviceId, string user, CastLaunchOutcome outcome)
     {

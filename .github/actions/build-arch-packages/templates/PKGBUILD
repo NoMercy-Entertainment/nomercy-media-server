@@ -36,6 +36,10 @@ package() {
   install -dm755 "$pkgdir/usr/share/icons/hicolor/scalable/apps"
   install -m644 "$startdir/assets/icon.png" "$pkgdir/usr/share/icons/hicolor/scalable/apps/NoMercy-MediaServer.png"
 
+  install -dm755 "$pkgdir/usr/lib/systemd/user"
+  install -m644 "$startdir/units/nomercymediaserver.service" "$pkgdir/usr/lib/systemd/user/nomercymediaserver.service"
+  install -m644 "$startdir/units/nomercylauncher.service" "$pkgdir/usr/lib/systemd/user/nomercylauncher.service"
+
   install -dm755 "$pkgdir/usr/share/licenses/nomercy"
   echo "Proprietary software. All rights reserved." > "$pkgdir/usr/share/licenses/nomercy/LICENSE"
 }

@@ -41,6 +41,7 @@ internal static class Program
         rootCommand.Subcommands.Add(ResourcesCommand.Create(pipeOption, clientFactory));
         rootCommand.Subcommands.Add(AutoStartCommand.Create(pipeOption, clientFactory));
         rootCommand.Subcommands.Add(UpdateCommand.Create(pipeOption, clientFactory));
+        rootCommand.Subcommands.Add(OwnerCommand.Create(pipeOption, clientFactory));
 
         ParseResult parseResult = rootCommand.Parse(args);
 

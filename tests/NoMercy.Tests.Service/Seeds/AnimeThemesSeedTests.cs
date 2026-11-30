@@ -404,6 +404,6 @@ public sealed class AnimeThemesSeedTests : IDisposable
             RepoPaths.At("src/NoMercy.Service/Seeds/DatabaseSeeder.cs")
         );
 
-        Assert.Contains("AnimeThemesSeed.Init(mediaDbContext)", source);
+        Assert.Contains("AnimeThemesSeed.Init(new MediaContext())", source);
     }
 }

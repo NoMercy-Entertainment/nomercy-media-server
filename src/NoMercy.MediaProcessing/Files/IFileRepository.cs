@@ -79,8 +79,11 @@ public interface IFileRepository
         string vttFileName,
         CancellationToken ct = default
     );
-    Task DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId);
-    Task DeleteVideoFilesAndMetadataByTvIdAsync(int tvId);
+    /// <returns>The number of VideoFiles rows removed; 0 when none existed.</returns>
+    Task<int> DeleteVideoFilesAndMetadataByMovieIdAsync(int movieId);
+
+    /// <returns>The number of VideoFiles rows removed; 0 when none existed.</returns>
+    Task<int> DeleteVideoFilesAndMetadataByTvIdAsync(int tvId);
 
     /// <summary>
     /// Deletes only the VideoFiles (and their Metadata) rows that are safe to

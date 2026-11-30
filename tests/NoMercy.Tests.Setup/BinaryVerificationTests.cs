@@ -12,6 +12,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Server;
 using Org.BouncyCastle.Bcpg;
 using Org.BouncyCastle.Bcpg.OpenPgp;
@@ -228,7 +229,7 @@ public class BinaryVerificationTests : IDisposable
     {
         // The public overload uses the real embedded org key. A malformed detached
         // signature must be rejected cleanly (false), never throw.
-        bool result = BinaryVerification.VerifyManifestSignature(
+        bool result = ReleaseSignature.VerifyManifestSignature(
             """{"version":"1.0"}""",
             "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----"
         );
@@ -244,7 +245,7 @@ public class BinaryVerificationTests : IDisposable
 
         // A valid signature from a key that is NOT the embedded org key must not
         // verify — the embedded overload looks the signer up by key id and misses.
-        bool result = BinaryVerification.VerifyManifestSignature(manifest, foreignSignature);
+        bool result = ReleaseSignature.VerifyManifestSignature(manifest, foreignSignature);
 
         result.Should().BeFalse();
     }
@@ -254,8 +255,8 @@ public class BinaryVerificationTests : IDisposable
     {
         // Regression guard: the shipped assembly must embed the real org public key,
         // not the placeholder that silently disabled all signature verification.
-        using Stream? stream = typeof(BinaryVerification).Assembly.GetManifestResourceStream(
-            "NoMercy.Setup.Resources.nomercy-public-key.asc"
+        using Stream? stream = typeof(ReleaseSignature).Assembly.GetManifestResourceStream(
+            "NoMercy.NmSystem.Resources.nomercy-public-key.asc"
         );
 
         stream.Should().NotBeNull("the org public key must be embedded for manifest verification");
@@ -274,7 +275,7 @@ public class BinaryVerificationTests : IDisposable
 
         (string armoredPublicKey, string armoredSignature) = GenerateSignedManifest(manifest);
 
-        bool result = BinaryVerification.VerifyManifestSignature(
+        bool result = ReleaseSignature.VerifyManifestSignature(
             manifest,
             armoredSignature,
             armoredPublicKey
@@ -293,7 +294,7 @@ public class BinaryVerificationTests : IDisposable
             originalManifest
         );
 
-        bool result = BinaryVerification.VerifyManifestSignature(
+        bool result = ReleaseSignature.VerifyManifestSignature(
             tamperedManifest,
             armoredSignature,
             armoredPublicKey
@@ -310,7 +311,7 @@ public class BinaryVerificationTests : IDisposable
         (_, string armoredSignature) = GenerateSignedManifest(manifest);
         (string differentPublicKey, _) = GenerateSignedManifest(manifest);
 
-        bool result = BinaryVerification.VerifyManifestSignature(
+        bool result = ReleaseSignature.VerifyManifestSignature(
             manifest,
             armoredSignature,
             differentPublicKey
@@ -325,7 +326,7 @@ public class BinaryVerificationTests : IDisposable
         string manifest = """{"version":"1.0","assets":[]}""";
         (string armoredPublicKey, _) = GenerateSignedManifest(manifest);
 
-        bool result = BinaryVerification.VerifyManifestSignature(
+        bool result = ReleaseSignature.VerifyManifestSignature(
             manifest,
             "this is not a valid pgp signature",
             armoredPublicKey

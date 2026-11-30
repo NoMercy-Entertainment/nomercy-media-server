@@ -12,6 +12,7 @@
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Networking.Discovery;
@@ -25,6 +26,12 @@ public sealed class IpcClient : IDisposable
         : this(null) { }
 
     public IpcClient(string? pipeNameOrSocketPath)
+        : this(pipeNameOrSocketPath, isTrustedPipeOwner: null) { }
+
+    internal IpcClient(
+        string? pipeNameOrSocketPath,
+        Func<SecurityIdentifier?, bool>? isTrustedPipeOwner
+    )
     {
         _handler = new()
         {
@@ -40,11 +47,32 @@ public sealed class IpcClient : IDisposable
                         PipeOptions.Asynchronous
                     );
 
-                    using CancellationTokenSource timeoutCts =
-                        CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                    timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
-                    await pipe.ConnectAsync(timeoutCts.Token);
-                    return pipe;
+                    try
+                    {
+                        using CancellationTokenSource timeoutCts =
+                            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
+                        await pipe.ConnectAsync(timeoutCts.Token);
+
+                        // Another local account could have created this name first.
+                        SecurityIdentifier? owner =
+                            pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier))
+                            as SecurityIdentifier;
+                        bool trusted =
+                            isTrustedPipeOwner?.Invoke(owner)
+                            ?? ManagementPipeOwners.IsTrustedForThisMachine(owner);
+                        if (!trusted)
+                            throw new UnauthorizedAccessException(
+                                $"The pipe '{pipeName}' is not owned by this user, SYSTEM, Administrators or the server service."
+                            );
+
+                        return pipe;
+                    }
+                    catch
+                    {
+                        await pipe.DisposeAsync();
+                        throw;
+                    }
                 }
                 else
                 {

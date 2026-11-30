@@ -104,6 +104,76 @@ public class WindowsServiceHostTests
         Assert.Contains("runhidden", lines[config], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void InstallerFinishPage_OffersToStartTheServerPreChecked()
+    {
+        string[] lines = File.ReadAllLines(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string[] entries = lines
+            .Where(l =>
+                l.StartsWith("Filename:", StringComparison.Ordinal)
+                && l.Contains("postinstall", StringComparison.Ordinal)
+            )
+            .ToArray();
+
+        Assert.Equal(3, entries.Length);
+        Assert.All(
+            entries,
+            l =>
+            {
+                Assert.Contains("skipifsilent", l);
+                Assert.DoesNotContain("unchecked", l);
+            }
+        );
+
+        string service = entries.Single(l => l.Contains("Check: ShouldOfferServiceStart"));
+        Assert.Contains("start NoMercyMediaServer", service);
+        Assert.Contains("Description: \"Start the NoMercy MediaServer service\"", service);
+
+        string start = entries.Single(l => l.Contains("Check: ShouldOfferLauncherStart"));
+        Assert.Contains("NoMercyLauncher.exe", start);
+        Assert.Contains("Description: \"Start NoMercy MediaServer\"", start);
+
+        string open = entries.Single(l => l.Contains("Check: ShouldOfferLauncherOpen"));
+        Assert.Contains("NoMercyLauncher.exe", open);
+        Assert.Contains("Description: \"Open NoMercy MediaServer\"", open);
+    }
+
+    [Fact]
+    public void InstallerFinishPage_LauncherIsOfferedWheneverNotLaunchedByTheUpdate()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+
+        Assert.Contains(
+            "function ShouldOfferLauncherStart: Boolean;\nbegin\n  Result := not LaunchAfterInstallParam and not ServiceExists;",
+            iss.Replace("\r\n", "\n"),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(
+            "function ShouldOfferLauncherOpen: Boolean;\nbegin\n  Result := not LaunchAfterInstallParam and ServiceExists;",
+            iss.Replace("\r\n", "\n"),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void InstallerSetup_RecordsWhetherTheServerWasRunningBeforeItReplacesFiles()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        int setup = iss.IndexOf("function InitializeSetup", StringComparison.Ordinal);
+
+        Assert.True(setup >= 0, "InitializeSetup must record the running server");
+        Assert.True(
+            iss.IndexOf("ServerWasRunning :=", setup, StringComparison.Ordinal) > setup,
+            "InitializeSetup must set ServerWasRunning"
+        );
+    }
+
     private static string RepoRoot()
     {
         string? dir = AppContext.BaseDirectory;

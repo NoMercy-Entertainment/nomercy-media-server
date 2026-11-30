@@ -103,6 +103,7 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
         builder.ConfigureTestServices(services =>
         {
             RemoveHostedServices(services);
+            services.AddSingleton<IStartupFilter, InProcessManagementTransport>();
 
             if (UseRealAuthentication)
                 ConfigureRealAuthentication(services);
@@ -738,7 +739,8 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
         AuthManager testAuthManager = new(
             testAppContext,
             new LocalStorageDriver(),
-            new AuthTokenStore()
+            new AuthTokenStore(),
+            Mock.Of<NoMercy.Setup.Auth.IUserProvisioningService>()
         );
         services.AddSingleton(testAuthManager);
         IServerRegistrationService registrationService = Mock.Of<IServerRegistrationService>();

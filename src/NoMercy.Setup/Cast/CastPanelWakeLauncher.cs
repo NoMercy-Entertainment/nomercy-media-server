@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using NoMercy.Networking.Cast;
 
@@ -43,6 +44,33 @@ public class CastPanelWakeLauncher(
 {
     public static bool ShouldFireCastWake(bool targetIsLive) => !targetIsLive;
 
+    // A TV with the NoMercy app that was launched a moment ago is still starting its app.
+    private const long RecentLaunchWindowMs = 20_000;
+    private readonly ConcurrentDictionary<string, long> _lastLaunchAt = new();
+
+    // The web receiver started by the fallback carries the token; a repeat launch would end it.
+    private readonly ConcurrentDictionary<string, long> _lastFallbackLaunchAt = new();
+
+    /// <summary>Whether the NoMercy receiver app runs on the TV at this address right now.</summary>
+    public async Task<bool> IsReceiverRunningAsync(string targetIp)
+    {
+        try
+        {
+            string? receiverName = await chromeCast.FindReceiverNameByIpAsync(targetIp);
+            return !string.IsNullOrEmpty(receiverName)
+                && await chromeCast.IsNoMercyReceiverRunningAsync(receiverName);
+        }
+        catch (Exception ex)
+        {
+            logger.LogInformation(
+                "Reading the receiver state of {TargetIp} failed: {Message}",
+                targetIp,
+                ex.Message
+            );
+            return false;
+        }
+    }
+
     /// <summary>
     /// resolveLaunchData is deferred so a live target never pays for the
     /// token-exchange call it would just discard.
@@ -59,7 +87,8 @@ public class CastPanelWakeLauncher(
         bool useAndroidReceiver,
         Func<Task<LaunchCustomData?>> resolveLaunchData,
         Func<bool>? isTargetOnlineNow = null,
-        Func<bool>? isAppOnlineNow = null
+        Func<bool>? isAppOnlineNow = null,
+        bool targetHasApp = false
     )
     {
         if (!ShouldFireCastWake(targetIsLive))
@@ -72,6 +101,34 @@ public class CastPanelWakeLauncher(
                 "Cast launch skipped: no LAN address recorded for the target TV, so it is not woken"
             );
             return CastLaunchOutcome.NoAddress;
+        }
+
+        long now = Environment.TickCount64;
+        if (
+            _lastFallbackLaunchAt.TryGetValue(targetIp, out long fallbackAt)
+            && now - fallbackAt < RecentLaunchWindowMs
+        )
+        {
+            logger.LogInformation(
+                "Cast launch skipped: {TargetIp} got its web receiver {Seconds}s ago",
+                targetIp,
+                (now - fallbackAt) / 1000
+            );
+            return CastLaunchOutcome.SkippedRecent;
+        }
+
+        if (
+            targetHasApp
+            && _lastLaunchAt.TryGetValue(targetIp, out long lastAt)
+            && now - lastAt < RecentLaunchWindowMs
+        )
+        {
+            logger.LogInformation(
+                "Cast launch skipped: {TargetIp} was launched {Seconds}s ago and its app is still starting",
+                targetIp,
+                (now - lastAt) / 1000
+            );
+            return CastLaunchOutcome.SkippedRecent;
         }
 
         try
@@ -93,6 +150,7 @@ public class CastPanelWakeLauncher(
                 useAndroidReceiver ? "cast connect app" : "web receiver"
             );
 
+            _lastLaunchAt[targetIp] = now;
             LaunchCustomData? launchData = await resolveLaunchData();
             if (launchData is null)
             {
@@ -151,7 +209,7 @@ public class CastPanelWakeLauncher(
             // No app on the TV: Cast Connect falls back to a Web Receiver without the token.
             // Not awaited, so the caller's wake answer stays fast.
             if (useAndroidReceiver && isAppOnlineNow is not null)
-                _ = FallBackToWebReceiverAsync(receiverName, launchData, isAppOnlineNow);
+                _ = FallBackToWebReceiverAsync(targetIp, receiverName, launchData, isAppOnlineNow);
 
             logger.LogInformation(
                 "Cast launch result: launched at {TargetIp} (receiver {Receiver})",
@@ -174,6 +232,7 @@ public class CastPanelWakeLauncher(
     }
 
     private async Task FallBackToWebReceiverAsync(
+        string targetIp,
         string receiverName,
         LaunchCustomData? launchData,
         Func<bool> isAppOnlineNow
@@ -188,6 +247,9 @@ public class CastPanelWakeLauncher(
                 "NoMercy app of '{Receiver}' never came online — launching the Web Receiver",
                 receiverName
             );
+            // An idle wake's receiver shows only the home page; the video launch after it must go.
+            if (launchData is not null && launchData.Intent.Type != CastIntent.Idle().Type)
+                _lastFallbackLaunchAt[targetIp] = Environment.TickCount64;
             await chromeCast.LaunchAndroidReceiver(
                 receiverName,
                 launchData,

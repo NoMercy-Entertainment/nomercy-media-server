@@ -13,6 +13,7 @@ using System.Net;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
@@ -164,12 +165,45 @@ public sealed class ServerUpdateDecisionTests : IDisposable
             "sha256:" + Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
 
         SequencedHttpHandler handler = new();
-        handler.Enqueue(() => Json(BuildRelease("v9.9.9", ServerAssets(digest))));
+        Asset[] assets = ServerAssets(digest);
+        ReleaseManifest manifest = new()
+        {
+            Assets =
+            [
+                .. assets.Select(asset => new ManifestAsset
+                {
+                    Name = asset.Name,
+                    Sha256 = Convert.ToHexString(SHA256.HashData(payload)),
+                }),
+            ],
+        };
+        handler.Enqueue(() =>
+            Json(
+                BuildRelease(
+                    "v9.9.9",
+                    [
+                        .. assets,
+                        ServerAsset("manifest.json", string.Empty),
+                        ServerAsset("manifest.json.sig", string.Empty),
+                    ]
+                )
+            )
+        );
+        handler.Enqueue(() =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonConvert.SerializeObject(manifest)),
+            }
+        );
+        handler.Enqueue(() =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("signature") }
+        );
         handler.Enqueue(() =>
             new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) }
         );
 
         Binaries binaries = BuildBinaries(handler);
+        binaries.VerifyManifestSignature = (_, _) => true;
 
         ServerUpdateResult result = await binaries.DownloadServerUpdate();
 

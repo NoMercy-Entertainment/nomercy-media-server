@@ -38,6 +38,9 @@ public class StartupArgumentsViewModel : INotifyPropertyChanged
         }
     } = string.Empty;
 
+    /// <summary>What both save pages say when a save fails; the footer shows it in red.</summary>
+    internal const string SaveFailedStatus = "Could not save. Try again.";
+
     public Task LoadAsync()
     {
         TraySettings settings = LauncherSettings.Load();
@@ -50,7 +53,11 @@ public class StartupArgumentsViewModel : INotifyPropertyChanged
         TraySettings settings = LauncherSettings.Load();
         settings.StartupArguments = StartupArguments;
         LauncherSettings.Save(settings);
-        SaveStatus = "Saved";
+        // Save swallows a failed write, so only reading it back shows whether it landed.
+        SaveStatus =
+            LauncherSettings.Load().StartupArguments == StartupArguments
+                ? "Saved"
+                : SaveFailedStatus;
         return Task.CompletedTask;
     }
 
