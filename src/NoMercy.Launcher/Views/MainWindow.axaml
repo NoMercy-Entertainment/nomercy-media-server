@@ -108,6 +108,8 @@
             </Grid>
         </Border>
 
+        <views:BootDialogView DataContext="{Binding ServerControlViewModel}" />
+
         <Button x:Name="CloseButton" Classes="close" Click="OnCloseClick"
 
                 ToolTip.Tip="Close" AutomationProperties.Name="Close">

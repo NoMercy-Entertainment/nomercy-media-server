@@ -28,6 +28,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
   <ItemGroup>

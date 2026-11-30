@@ -45,6 +45,8 @@ public sealed class SignInViewModelTests
         model.IsVisible.Should().BeTrue();
         model.ShowCode.Should().BeTrue();
         model.ShowStartButton.Should().BeFalse();
+        model.ShowSignInButton.Should().BeTrue();
+        model.QrUrl.Should().Be("https://auth.example.test/device?user_code=ABCD-1234");
         model.UserCode.Should().Be("ABCD-1234");
         model.Link.Should().Be("https://auth.example.test/device");
     }
@@ -60,6 +62,8 @@ public sealed class SignInViewModelTests
 
         model.IsVisible.Should().BeTrue();
         model.ShowStartButton.Should().BeTrue();
+        model.ShowSignInButton.Should().BeTrue();
+        model.QrUrl.Should().BeNull();
         model.ShowCode.Should().BeFalse();
         model.Message.Should().Be(text);
     }
@@ -87,6 +91,9 @@ public sealed class SignInViewModelTests
         );
         model.Steps[1].Error.Should().Be("Database is locked");
         model.Steps[1].IsFailed.Should().BeTrue();
+        model.HasFailure.Should().BeTrue();
+        model.ShowDialog.Should().BeTrue();
+        model.ShowSignInButton.Should().BeFalse("Retry is the one action while a stage failed");
         model.Steps[0].Error.Should().BeEmpty();
     }
 
@@ -98,9 +105,65 @@ public sealed class SignInViewModelTests
         );
 
         model.IsVisible.Should().BeTrue();
+        model.IsSignedIn.Should().BeTrue();
         model.Message.Should().Be("Signed in");
         model.ShowStartButton.Should().BeFalse();
         model.ShowCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ShowDialog_SignedInWithAllStagesDone_ClosesTheDialog()
+    {
+        const string done = """
+            {"sign_in":{"state":"signed_in"},"steps":[
+            {"id":"a","label":"A","state":"done"},{"id":"b","label":"B","state":"done"}]}
+            """;
+        const string pending = """
+            {"sign_in":{"state":"signed_in"},"steps":[
+            {"id":"a","label":"A","state":"done"},{"id":"b","label":"B","state":"running"}]}
+            """;
+
+        SignInViewModel closed = await RefreshedAsync(r => r == "GET /boot/status" ? (200, done) : (200, "{}"));
+        SignInViewModel open = await RefreshedAsync(r => r == "GET /boot/status" ? (200, pending) : (200, "{}"));
+
+        closed.ShowDialog.Should().BeFalse();
+        open.ShowDialog.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Dismiss_HidesTheDialogUntilReopened()
+    {
+        SignInViewModel model = await RefreshedAsync(r =>
+            r == "GET /boot/status" ? (200, Status("""{"state":"none"}""")) : (200, "{}")
+        );
+        model.ShowDialog.Should().BeTrue();
+
+        model.Dismiss();
+        model.ShowDialog.Should().BeFalse();
+
+        model.Reopen();
+        model.ShowDialog.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SignIn_CodeIsOpen_OpensTheBrowser_OtherwiseStartsSignIn()
+    {
+        string? opened = null;
+        List<string> requests = [];
+        await using ScriptedManagementServer server = new(r =>
+        {
+            requests.Add(r);
+            return r == "POST /boot/sign-in" ? (200, Open) : (200, "{}");
+        });
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), url => opened = url);
+
+        await model.SignInAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        opened.Should().BeNull();
+        requests.Should().Contain("POST /boot/sign-in");
+
+        await model.SignInAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        opened.Should().Be("https://auth.example.test/device?user_code=ABCD-1234");
     }
 
     [Fact]

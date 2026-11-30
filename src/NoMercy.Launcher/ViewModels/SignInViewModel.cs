@@ -12,6 +12,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Avalonia.Media.Imaging;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 
@@ -23,6 +24,9 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 {
     private SignInPrompt _prompt = new();
     private CancellationTokenSource? _pollCts;
+    private bool _dismissed;
+    private string? _qrUrl;
+    private Bitmap? _qr;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -31,6 +35,59 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
     public bool ShowCode => _prompt.IsOpen;
 
     public bool ShowStartButton => IsVisible && _prompt.NeedsSignIn;
+
+    public bool IsSignedIn => _prompt.State == "signed_in";
+
+    public bool HasFailure => Steps.Any(s => s.IsFailed);
+
+    /// <summary>One action at a time: Retry replaces Sign in while a stage has failed.</summary>
+    public bool ShowSignInButton =>
+        IsVisible && (_prompt.NeedsSignIn || _prompt.IsOpen) && !HasFailure;
+
+    /// <summary>Open until the user is signed in and every stage is done.</summary>
+    public bool ShowDialog =>
+        IsVisible && !_dismissed && !(IsSignedIn && Steps.All(s => s.IsDone));
+
+    public string? QrUrl => _prompt.IsOpen ? _prompt.VerificationUriComplete ?? _prompt.VerificationUri : null;
+
+    public Bitmap? QrCode
+    {
+        get
+        {
+            if (QrUrl is not { } url)
+                return null;
+
+            if (_qrUrl != url)
+            {
+                using MemoryStream png = new(QrPng.Create(url));
+                _qr = new Bitmap(png);
+                _qrUrl = url;
+            }
+
+            return _qr;
+        }
+    }
+
+    public void Dismiss()
+    {
+        _dismissed = true;
+        Notify();
+    }
+
+    public void Reopen()
+    {
+        _dismissed = false;
+        Notify();
+    }
+
+    /// <summary>The one sign-in button: opens the browser once a code is live, else asks for one.</summary>
+    public async Task SignInAsync(CancellationToken ct = default)
+    {
+        if (_prompt.IsOpen)
+            OpenBrowser();
+        else
+            await StartAsync(ct);
+    }
 
     public string UserCode => _prompt.UserCode ?? string.Empty;
 
@@ -118,6 +175,13 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
     {
         _prompt = prompt;
         IsVisible = visible;
+        if (!visible)
+            _dismissed = false;
+        Notify();
+    }
+
+    private void Notify()
+    {
         foreach (string name in Properties)
             OnPropertyChanged(name);
     }
@@ -127,6 +191,12 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         nameof(IsVisible),
         nameof(ShowCode),
         nameof(ShowStartButton),
+        nameof(ShowSignInButton),
+        nameof(ShowDialog),
+        nameof(IsSignedIn),
+        nameof(HasFailure),
+        nameof(QrUrl),
+        nameof(QrCode),
         nameof(UserCode),
         nameof(Link),
         nameof(Message),

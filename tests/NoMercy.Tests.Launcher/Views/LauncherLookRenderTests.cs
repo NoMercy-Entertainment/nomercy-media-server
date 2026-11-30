@@ -434,7 +434,7 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
-    public void SignInPanel_EveryState_ShowsItsContentAndMovesNothingBelow()
+    public void BootDialog_SignInStates_ShowCodeQrAndOnePrimaryAction()
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
             new NoMercy.Launcher.Services.ServerConnection(
@@ -447,7 +447,6 @@ public sealed class LauncherLookRenderTests
             ("none", null),
             ("open", "ABCD-1234"),
             ("expired", null),
-            ("signed_in", null),
         ];
 
         List<string> summary = OnUiThread(() =>
@@ -463,48 +462,129 @@ public sealed class LauncherLookRenderTests
                         State = state,
                         UserCode = code,
                         VerificationUri = code is null ? null : "https://auth.example.test/device",
+                        VerificationUriComplete = code is null
+                            ? null
+                            : "https://auth.example.test/device?user_code=" + code,
                     }
                 );
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                Capture(window, "signin-" + state);
-                Control status = window
-                    .GetVisualDescendants()
-                    .OfType<TextBlock>()
-                    .First(t => t.Text == "Status");
-                double top = status.TranslatePoint(new Point(), window)!.Value.Y;
+                Capture(window, "dialog-signin-" + state);
+                Control card = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+                bool qr = InDialog(window).OfType<Image>().Any(i => i.Name == "SignInQr" && i.IsEffectivelyVisible);
+                List<Button> buttons = [.. InDialog(window).OfType<Button>().Where(b => b.IsEffectivelyVisible)];
                 string texts = string.Join(
                     "|",
-                    window
-                        .GetVisualDescendants()
-                        .OfType<TextBlock>()
-                        .Where(t => t.IsEffectivelyVisible)
-                        .Select(t => t.Text)
+                    InDialog(window).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
                 );
-                string buttons = string.Join(
-                    "|",
-                    window
-                        .GetVisualDescendants()
-                        .OfType<Button>()
-                        .Where(b => b.IsEffectivelyVisible && b.Name?.StartsWith("SignIn") == true)
-                        .Select(b => b.Content?.ToString())
+                string solid = card is Border { Background: ISolidColorBrush { Opacity: 1, Color.A: 255 } }
+                    ? "solid"
+                    : "not-solid";
+                lines.Add(
+                    $"{state};{texts};{string.Join("|", buttons.Select(b => b.Content))};{buttons.Count(b => b.Classes.Contains("primary"))};{qr};{solid}"
                 );
-                lines.Add($"{state};{top};{texts};{buttons}");
             }
 
             return lines;
         });
 
         string[][] rows = summary.Select(l => l.Split(';')).ToArray();
-        rows.Select(r => r[1]).Distinct().Should().HaveCount(1, "the rows below never shift");
-        rows[0][2].Should().Contain("Sign in to start using this server.");
-        rows[0][3].Should().Be("Sign in");
-        rows[1][2].Should().Contain("ABCD-1234");
-        rows[1][3].Should().Be("Open in browser");
-        rows[2][2].Should().Contain("The code expired. Get a new one.");
-        rows[2][3].Should().Be("Sign in");
-        rows[3][2].Should().Contain("Signed in");
-        rows[3][3].Should().BeEmpty();
+        rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
+        rows.Select(r => r[2]).Should().OnlyContain(b => b == "Sign in with NoMercy");
+        rows[0][1].Should().Contain("Sign in to start using this server.");
+        rows[0][4].Should().Be("False");
+        rows[1][1]
+            .Should()
+            .Contain("ABCD-1234")
+            .And.Contain("or use your phone")
+            .And.Contain("Scan the code, or go to")
+            .And.Contain("https://auth.example.test/device");
+        rows[1][4].Should().Be("True");
+        rows[2][1].Should().Contain("The code expired. Get a new one.");
+        rows[2][4].Should().Be("False");
     }
+
+    [Fact]
+    public void BootDialog_RadiiAreConcentric_AndTheQrDecodesToTheVerificationUrl()
+    {
+        const string url = "https://auth.example.test/device?user_code=ABCD-1234";
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+
+        (double Outer, double Padding, double Inner, bool[,] Grid) shown = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            viewModel.ServerControlViewModel.SignIn.Apply(
+                new()
+                {
+                    State = "open",
+                    UserCode = "ABCD-1234",
+                    VerificationUri = "https://auth.example.test/device",
+                    VerificationUriComplete = url,
+                }
+            );
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Border card = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
+            Border tile = InDialog(window).OfType<Border>().First(c => c.Name == "SignInQrTile");
+            Image image = InDialog(window).OfType<Image>().First(i => i.Name == "SignInQr");
+            using MemoryStream png = new(NoMercy.Launcher.Services.QrPng.Create(url));
+            Bitmap decoded = new(png);
+            int modules = (decoded.PixelSize.Width / QrPixelsPerModule) - 8;
+            bool[,] grid = new bool[modules, modules];
+            // The PNG is 8-bit gray; redraw it as BGRA so the pixel reader accepts it.
+            int side = decoded.PixelSize.Width;
+            using RenderTargetBitmap redrawn = new(decoded.PixelSize);
+            using (DrawingContext context = redrawn.CreateDrawingContext())
+                context.DrawImage(decoded, new Rect(0, 0, side, side));
+            Color[] pixels = Region(redrawn, 0, 0, side, side);
+            for (int row = 0; row < modules; row++)
+            for (int column = 0; column < modules; column++)
+            {
+                int x = ((column + 4) * QrPixelsPerModule) + (QrPixelsPerModule / 2);
+                int y = ((row + 4) * QrPixelsPerModule) + (QrPixelsPerModule / 2);
+                grid[row, column] = pixels[(y * side) + x].R < 128;
+            }
+
+            image.Source.Should().NotBeNull("the dialog draws the code");
+            return (card.CornerRadius.TopLeft, card.Padding.Left, tile.CornerRadius.TopLeft, grid);
+        });
+
+        shown.Outer.Should().Be(shown.Inner + shown.Padding, "the radii are concentric");
+        using QRCoder.QRCodeGenerator generator = new();
+        using QRCoder.QRCodeData expected = generator.CreateQrCode(url, QRCoder.QRCodeGenerator.ECCLevel.L);
+        // The matrix carries a 4-module quiet zone on each side; the grid read from the PNG does not.
+        int size = expected.ModuleMatrix.Count - 8;
+        shown.Grid.GetLength(0).Should().Be(size);
+        for (int row = 0; row < size; row++)
+        for (int column = 0; column < size; column++)
+            shown.Grid[row, column].Should().Be(expected.ModuleMatrix[row + 4][column + 4], $"module {row},{column}");
+    }
+
+    private const int QrPixelsPerModule = 8;
+
+    private static IEnumerable<Visual> InDialog(Visual window) =>
+        window
+            .GetVisualDescendants()
+            .First(c => c is Control { Name: "BootDialog" })
+            .GetVisualDescendants();
+
+    private static List<string> PagePositions(Visual window) =>
+        [
+            .. window
+                .GetVisualDescendants()
+                .Where(v =>
+                    v is Control { IsEffectivelyVisible: true } and (TextBlock or Button)
+                    && !v.GetVisualAncestors().Any(a => a is Control { Name: "BootDialog" })
+                )
+                .Cast<Control>()
+                .Select(c =>
+                    $"{(c as TextBlock)?.Text ?? (c as Button)?.Content}@{c.TranslatePoint(new Point(), window)}/{c.Bounds.Size}"
+                ),
+        ];
 
     [Fact]
     public void BootStages_ListEachStateWithItsError_AndTheApiUpOffersOpenApp()
@@ -523,6 +603,7 @@ public sealed class LauncherLookRenderTests
                 Detail = detail,
             };
 
+        List<List<string>> positions = [];
         List<string> shown = OnUiThread(() =>
         {
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
@@ -534,6 +615,7 @@ public sealed class LauncherLookRenderTests
                     "boot-running",
                     new()
                     {
+                        SignIn = new() { State = "signed_in" },
                         Steps =
                         [
                             Step("Preparing the database", "done"),
@@ -547,6 +629,7 @@ public sealed class LauncherLookRenderTests
                     "boot-failed",
                     new()
                     {
+                        SignIn = new() { State = "signed_in" },
                         Steps =
                         [
                             Step("Preparing the database", "done"),
@@ -554,6 +637,15 @@ public sealed class LauncherLookRenderTests
                             Step("Starting the API", "waiting"),
                         ],
                         LastError = "Database is locked",
+                    },
+                    false
+                ),
+                (
+                    "page-only",
+                    new()
+                    {
+                        SignIn = new() { State = "signed_in" },
+                        Steps = [Step("Preparing the database", "done")],
                     },
                     false
                 ),
@@ -576,9 +668,33 @@ public sealed class LauncherLookRenderTests
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
                 viewModel.ServerControlViewModel.IsServerRunning = apiUp;
+                viewModel.ServerControlViewModel.ServerStatus = apiUp ? "Connected" : "Disconnected";
+                viewModel.ServerControlViewModel.ServerName = apiUp ? "Living room" : "--";
+                viewModel.ServerControlViewModel.StatusColor = apiUp ? "#22C55E" : "#EF4444";
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Capture(window, name);
-                string texts = string.Join(
+                IEnumerable<Visual> dialog = InDialog(window);
+                bool dialogShown = window
+                    .GetVisualDescendants()
+                    .OfType<Control>()
+                    .First(c => c.Name == "BootDialog")
+                    .IsEffectivelyVisible;
+                string dialogButtons = dialogShown
+                    ? string.Join(
+                        "|",
+                        dialog.OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content)
+                    )
+                    : "";
+                int primaries = dialogShown
+                    ? dialog.OfType<Button>().Count(b => b.IsEffectivelyVisible && b.Classes.Contains("primary"))
+                    : 0;
+                string dialogTexts = dialogShown
+                    ? string.Join(
+                        "|",
+                        dialog.OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
+                    )
+                    : "";
+                string pageTexts = string.Join(
                     "|",
                     window
                         .GetVisualDescendants()
@@ -586,22 +702,35 @@ public sealed class LauncherLookRenderTests
                         .Where(t => t.IsEffectivelyVisible)
                         .Select(t => t.Text)
                 );
-                bool openApp = window
-                    .GetVisualDescendants()
-                    .OfType<Button>()
-                    .Any(b => b.Name == "OpenAppButton" && b.IsEffectivelyVisible);
-                lines.Add($"{name};{texts};{openApp}");
+                string pageButtons = string.Join(
+                    "|",
+                    window
+                        .GetVisualDescendants()
+                        .OfType<Button>()
+                        .Where(b => b.IsEffectivelyVisible)
+                        .Select(b => b.Content)
+                );
+                positions.Add(PagePositions(window));
+                lines.Add($"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons}");
             }
 
             return lines;
         });
 
-        shown[0].Should().Contain("Updating the database|Running|");
-        shown[0].Should().Contain("Starting the API|Waiting");
-        shown[0].Should().EndWith("False");
-        shown[1].Should().Contain("Updating the database|Failed|Database is locked");
-        shown[2].Should().Contain("Done").And.Contain("Signed in");
-        shown[2].Should().EndWith("True");
+        string[][] rows = shown.Select(l => l.Split(';')).ToArray();
+        rows[0][1].Should().Be("True");
+        rows[0][2].Should().Contain("Updating the database|Running|").And.Contain("Starting the API|Waiting");
+        rows[0][3].Should().BeEmpty("a running stage needs no action");
+        rows[1][2].Should().Contain("Updating the database|Failed|Database is locked");
+        rows[1][3].Should().Be("View logs|Retry", "the primary sits last, on the right");
+        rows[1][4].Should().Be("1");
+        rows[3][1].Should().Be("False", "the dialog closes when the API is up and the user is signed in");
+        rows[3][5].Should().Contain("|Connected|").And.NotContain("Disconnected");
+        rows[3][6].Should().Contain("Open app").And.NotContain("Start server");
+        positions
+            .Take(3)
+            .Should()
+            .OnlyContain(p => p.SequenceEqual(positions[2]), "the page never moves under the dialog");
     }
 
     private static Bitmap Capture(TopLevel top, string name)

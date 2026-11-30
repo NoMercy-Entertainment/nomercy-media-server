@@ -107,7 +107,31 @@ public class ServerControlViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+
+            // Start is for a stopped server only.
+            if (value && IsServerStopped)
+                IsServerStopped = false;
         }
+    }
+
+    internal Action? ShowLogs { get; set; }
+
+    /// <summary>The dialog hands over to the Logs page.</summary>
+    public void ViewLogs()
+    {
+        SignIn.Dismiss();
+        ShowLogs?.Invoke();
+    }
+
+    /// <summary>Retry after a failed boot stage: restart a live server, else start it.</summary>
+    public async Task RetryAsync()
+    {
+        SignIn.Reopen();
+
+        if (_serverConnection.IsConnected)
+            await RestartServerAsync();
+        else
+            await StartServerAsync();
     }
 
     private string? _appUrl;

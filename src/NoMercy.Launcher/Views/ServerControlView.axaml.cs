@@ -66,12 +66,6 @@ public partial class ServerControlView : UserControl
         }
     }
 
-    private void OnStartSignIn(object? sender, RoutedEventArgs e) =>
-        SafeRun(nameof(OnStartSignIn), () => ViewModel?.SignIn.StartAsync() ?? Task.CompletedTask);
-
-    private void OnOpenSignInBrowser(object? sender, RoutedEventArgs e) =>
-        ViewModel?.SignIn.OpenBrowser();
-
     private void OnApplyUpdate(object? sender, RoutedEventArgs e) =>
         SafeRun(nameof(OnApplyUpdate), () => ViewModel?.ApplyUpdateAsync() ?? Task.CompletedTask);
 
