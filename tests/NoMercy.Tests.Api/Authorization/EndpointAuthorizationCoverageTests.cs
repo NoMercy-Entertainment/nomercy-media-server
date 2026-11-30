@@ -77,6 +77,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         "POST /manage/restart",
         "POST /manage/stop",
         "POST /manage/update",
+        "POST /manage/update/check",
         "PUT /manage/config",
         // Firewall blocklist feed, pulled on a schedule with the path token as its
         // only credential. BlocklistController.cs: IBlocklistFeedSettings.VerifyAsync

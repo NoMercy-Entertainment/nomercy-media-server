@@ -202,6 +202,25 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _installerUpdater = new(serverConnection);
     }
 
+    /// <summary>The Refresh button: asks the server for a new release first; an older server may lack the route.</summary>
+    public async Task CheckForUpdatesAndRefreshAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_serverConnection.IsConnected)
+            await _serverConnection.ConnectAsync(cancellationToken);
+
+        (bool success, string? _) = await _serverConnection.PostWithBodyAsync(
+            "/manage/update/check",
+            cancellationToken
+        );
+
+        if (!success)
+            LauncherLog.Info(
+                "POST /manage/update/check failed (older server?); reading status only"
+            );
+
+        await RefreshStatusAsync(cancellationToken);
+    }
+
     public async Task RefreshStatusAsync(CancellationToken cancellationToken = default)
     {
         if (!_serverConnection.IsConnected)

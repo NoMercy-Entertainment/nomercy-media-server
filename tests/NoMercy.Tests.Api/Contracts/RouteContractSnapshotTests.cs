@@ -529,6 +529,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "POST manage/restart [Management.Restart]",
         "POST manage/stop [Management.Stop]",
         "POST manage/update [Management.DownloadUpdate]",
+        "POST manage/update/check [Management.CheckForUpdate]",
         "PUT api/v{version:apiVersion}/content-segments/{id} [ContentSegments.Update]",
         "PUT api/v{version:apiVersion}/dashboard/drivers/{id:ulid} [Drivers.Update]",
         "PUT api/v{version:apiVersion}/dashboard/drivers/{id:ulid}/credentials [Drivers.UpdateCredentials]",

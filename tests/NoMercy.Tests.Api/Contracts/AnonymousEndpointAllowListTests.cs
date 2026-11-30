@@ -110,6 +110,7 @@ public class AnonymousEndpointAllowListTests : IClassFixture<NoMercyApiFactory>
         "POST manage/restart [Management.Restart]",
         "POST manage/stop [Management.Stop]",
         "POST manage/update [Management.DownloadUpdate]",
+        "POST manage/update/check [Management.CheckForUpdate]",
         "PUT manage/config [Management.UpdateConfig]",
     ];
 

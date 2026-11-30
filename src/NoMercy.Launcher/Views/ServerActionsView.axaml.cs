@@ -60,6 +60,6 @@ public partial class ServerActionsView : UserControl
     private void OnRefreshClick(object? sender, RoutedEventArgs e) =>
         SafeRun(
             nameof(OnRefreshClick),
-            () => ViewModel?.RefreshStatusAsync() ?? Task.CompletedTask
+            () => ViewModel?.CheckForUpdatesAndRefreshAsync() ?? Task.CompletedTask
         );
 }
