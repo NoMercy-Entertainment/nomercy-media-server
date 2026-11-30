@@ -639,6 +639,8 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     [InlineData(Kind.Music, 4)]
     // Found by the fresh-seed run in CI 2026-11-28: the music item outlived the last disconnect.
     [InlineData(Kind.Music, 631085202)]
+    // nomercy-media-server#701: a passive device's time report moved the clock with no active device.
+    [InlineData(Kind.Video, 701689361)]
     public async Task RandomOrder_FixedSeed_FollowsTheSessionModel(Kind kind, int seed)
     {
         await RunRandomSequenceAsync(kind, seed);
