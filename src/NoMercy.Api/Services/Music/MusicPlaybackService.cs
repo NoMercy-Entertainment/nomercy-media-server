@@ -319,11 +319,15 @@ public class MusicPlaybackService
     /// <see cref="MusicPlaybackCommandHandler.HandleStop"/> already relies on the
     /// active device staying sticky through a deliberate stop to block hijack;
     /// treating "no report since I stopped" as staleness would undo that on a
-    /// timer.
+    /// timer. Also false while the active device's own crossfade runs: see
+    /// <see cref="IsHeldByItsOwnCrossfade"/>.
     /// </summary>
     internal static bool IsActiveDeviceStale(MusicPlayerState state, DateTime nowUtc)
     {
         if (!state.PlayState || string.IsNullOrEmpty(state.DeviceId))
+            return false;
+
+        if (IsHeldByItsOwnCrossfade(state, nowUtc))
             return false;
 
         int timeoutMs = state.ActiveDeviceProvenAlive
@@ -331,6 +335,24 @@ public class MusicPlaybackService
             : ActiveDeviceFirstReportTimeoutMs;
 
         return nowUtc - state.LastActiveHeartbeatUtc > TimeSpan.FromMilliseconds(timeoutMs);
+    }
+
+    /// <summary>
+    /// True while the active device plays a crossfade it announced and that crossfade's
+    /// deadline (<see cref="MusicPlayerState.CrossfadeTimeout"/>) has not passed. During a
+    /// crossfade, or a file a plugin supplied for the join, a player has no position of the
+    /// playing track to report, so a fade longer than <see cref="ActiveDeviceStaleTimeoutMs"/>
+    /// used to end the session in the middle (#695). A player that dies mid-fade is still
+    /// caught: the hold ends by itself at the deadline, and the heartbeat that
+    /// <see cref="StartCrossfade"/> stamped is older than the stale timeout by then.
+    /// Only the active device's own crossfade counts, so a passive device can never keep a
+    /// dead player's session alive.
+    /// </summary>
+    private static bool IsHeldByItsOwnCrossfade(MusicPlayerState state, DateTime nowUtc)
+    {
+        return state.IsCrossfading
+            && nowUtc < state.CrossfadeTimeout
+            && IsCallerTheActiveDevice(state, state.CrossfadeDeviceId);
     }
 
     /// <summary>
@@ -444,12 +466,16 @@ public class MusicPlaybackService
     /// when it begins the crossfade volume ramp.  Suppresses server auto-advance for this user
     /// for <paramref name="fadeDurationMs"/> + <see cref="CrossfadeSafetyMarginMs"/> milliseconds.
     /// Only the device matching <paramref name="deviceId"/> may later complete or override the
-    /// suppression; competing commands from other devices are ignored.
+    /// suppression; competing commands from other devices are ignored. From the active device
+    /// this is also a sign of life that lasts the whole crossfade: see
+    /// <see cref="IsHeldByItsOwnCrossfade"/>.
     /// </summary>
     public void StartCrossfade(Guid userId, string deviceId, int fadeDurationMs)
     {
         if (!_stateManager.TryGetValue(userId, out MusicPlayerState? state))
             return;
+
+        TryRefreshHeartbeat(state, deviceId);
 
         state.IsCrossfading = true;
         state.CrossfadeDeviceId = deviceId;
@@ -547,6 +573,9 @@ public class MusicPlaybackService
         // Only accept from the device that started the crossfade.
         if (state.CrossfadeDeviceId != deviceId)
             return MusicCrossfadeCompletion.Ignored;
+
+        // After a long fade without reports this is the player's first word since it began.
+        TryRefreshHeartbeat(state, deviceId);
 
         // Locate the new track. It is in the upcoming playlist, or with repeat all and nothing
         // left to play it is the first played track, which PeekNextTrack named as the next one.
