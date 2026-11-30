@@ -14,6 +14,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform;
 using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
@@ -91,9 +92,9 @@ public partial class MainWindow : Window
     // black rim, so the surface then fills the window. The same when maximized.
     internal void ApplySurfaceMode(WindowTransparencyLevel level)
     {
-        Classes.Set("opaque", NeedsOpaqueSurface(level, WindowState));
+        bool maximized = IsFilled || WindowState == WindowState.Maximized;
+        Classes.Set("opaque", maximized || NeedsOpaqueSurface(level, WindowState));
 
-        bool maximized = WindowState == WindowState.Maximized;
         string label = maximized ? "Restore" : "Maximize";
         MaximizeIcon.Kind = maximized ? "arrowCollapse" : "arrowExpand";
         ToolTip.SetTip(MaximizeButton, label);
@@ -105,8 +106,45 @@ public partial class MainWindow : Window
         || state == WindowState.Maximized
         || OperatingSystem.IsMacOS();
 
-    internal void ToggleMaximized() =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    internal static (PixelPoint Position, Size Size) MaximizedBounds(PixelRect workArea, double scaling) =>
+        (workArea.Position, new Size(workArea.Width / scaling, workArea.Height / scaling));
+
+    internal bool IsFilled { get; private set; }
+
+    private PixelPoint _restorePosition;
+    private Size _restoreSize;
+
+    // A borderless window in WindowState.Maximized covers the taskbar, so fill the work area instead.
+    internal void ToggleMaximized()
+    {
+        if (IsFilled || WindowState == WindowState.Maximized)
+        {
+            IsFilled = false;
+            WindowState = WindowState.Normal;
+            if (_restoreSize != default)
+            {
+                Position = _restorePosition;
+                Width = _restoreSize.Width;
+                Height = _restoreSize.Height;
+            }
+        }
+        else
+        {
+            _restorePosition = Position;
+            _restoreSize = new Size(Width, Height);
+            Screen? screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            if (screen is not null)
+            {
+                (PixelPoint position, Size size) = MaximizedBounds(screen.WorkingArea, screen.Scaling);
+                Position = position;
+                Width = size.Width;
+                Height = size.Height;
+            }
+            IsFilled = true;
+        }
+
+        ApplySurfaceMode(ActualTransparencyLevel);
+    }
 
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximized();
 
@@ -136,12 +174,6 @@ public partial class MainWindow : Window
     private void OnQuitClick(object? sender, RoutedEventArgs e) =>
         QuitRequested?.Invoke(this, EventArgs.Empty);
 
-    private async void OnRefreshLogsClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainViewModel viewModel)
-            await viewModel.LogViewerViewModel.RefreshLogsAsync();
-    }
-
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
         if (_viewModel is null)
@@ -155,16 +187,13 @@ public partial class MainWindow : Window
 
         await _viewModel.StartupArgumentsViewModel.LoadAsync();
 
-        if (_viewModel.LogViewerViewModel.AutoRefresh)
-            _viewModel.LogViewerViewModel.StartAutoRefresh();
-        else
-            await _viewModel.LogViewerViewModel.RefreshLogsAsync();
+        _viewModel.LogViewerViewModel.Start();
     }
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
         _viewModel?.ServerControlViewModel.StopPolling();
-        _viewModel?.LogViewerViewModel.StopAutoRefresh();
+        _viewModel?.LogViewerViewModel.Stop();
     }
 
     public void SelectTab(int index)

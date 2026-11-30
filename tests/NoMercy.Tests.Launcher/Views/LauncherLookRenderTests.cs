@@ -791,7 +791,7 @@ public sealed class LauncherLookRenderTests
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
 
-        (WindowState First, bool FirstOpaque, Thickness FirstMargin, string FirstTip, WindowState Second, bool SecondOpaque, string SecondTip) shown =
+        (bool First, bool FirstOpaque, Thickness FirstMargin, string FirstTip, bool Second, bool SecondOpaque, string SecondTip) shown =
             OnUiThread(() =>
             {
                 NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
@@ -800,7 +800,7 @@ public sealed class LauncherLookRenderTests
                 Button maximize = window.FindControl<Button>("MaximizeButton")!;
                 window.ToggleMaximized();
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                WindowState first = window.WindowState;
+                bool first = window.IsFilled;
                 bool firstOpaque = window.Classes.Contains("opaque");
                 Thickness firstMargin = surface.Margin;
                 string firstTip = Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? "";
@@ -811,17 +811,17 @@ public sealed class LauncherLookRenderTests
                     firstOpaque,
                     firstMargin,
                     firstTip,
-                    window.WindowState,
+                    window.IsFilled,
                     window.Classes.Contains("opaque"),
                     Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? ""
                 );
             });
 
-        shown.First.Should().Be(WindowState.Maximized);
+        shown.First.Should().BeTrue("maximize fills the work area");
         shown.FirstOpaque.Should().BeTrue("maximized drops the rounded corners");
         shown.FirstMargin.Should().Be(new Thickness(0), "maximized drops the outer margin");
         shown.FirstTip.Should().Be("Restore");
-        shown.Second.Should().Be(WindowState.Normal);
+        shown.Second.Should().BeFalse();
         shown.SecondOpaque.Should().BeFalse();
         shown.SecondTip.Should().Be("Maximize");
     }
