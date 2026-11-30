@@ -468,12 +468,7 @@ public sealed class LauncherLookRenderTests
                                 ? null
                                 : "https://auth.example.test/device?user_code=" + code,
                         },
-                        Steps =
-                        [
-                            new() { Label = "Preparing the database", State = "running" },
-                            new() { Label = "Updating the database", State = "waiting" },
-                            new() { Label = "Starting the API", State = "waiting" },
-                        ],
+                        Steps = RealBootStages.Upto(6),
                     }
                 );
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -500,7 +495,11 @@ public sealed class LauncherLookRenderTests
         rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
         rows.Select(r => r[2]).Should().OnlyContain(b => b == "Sign in with NoMercy");
         rows.Should().OnlyContain(r => r[1].StartsWith("Starting NoMercy MediaServer|"), "the title comes first");
-        rows.Should().OnlyContain(r => r[1].Contains("Preparing the database|Running"), "the stages always show");
+        rows.Should()
+            .OnlyContain(
+                r => r[1].Contains("Database updated") && r[1].Contains("Sign-in checked"),
+                "the stages always show, done ones in the past tense"
+            );
         rows.Select(r => r[6]).Distinct().Should().HaveCount(1, "the card keeps one top");
         rows.Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one width");
         rows[0][1].Should().Contain("Sign in to start using this server.");
@@ -509,7 +508,6 @@ public sealed class LauncherLookRenderTests
             .Should()
             .Contain("ABCD-1234")
             .And.Contain("or use your phone")
-            .And.Contain("Scan the code, or go to")
             .And.Contain("https://auth.example.test/device");
         rows[1][4].Should().Be("True");
         rows[2][1].Should().Contain("The code expired. Get a new one.");
@@ -599,6 +597,104 @@ public sealed class LauncherLookRenderTests
                 ),
         ];
 
+    [Theory]
+    [InlineData(720, 480)]
+    [InlineData(1024, 720)]
+    public void BootDialog_TwoColumns_FitTheWindow_WithAll12StagesAndTheFullSignInColumn(int width, int height)
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        NoMercy.Launcher.Models.SignInPrompt Prompt(string state) =>
+            new()
+            {
+                State = state,
+                UserCode = state == "open" ? "ABCD-1234" : null,
+                VerificationUri = state == "open" ? "https://auth.example.test/device" : null,
+                VerificationUriComplete = state == "open" ? "https://auth.example.test/device?user_code=ABCD-1234" : null,
+            };
+        (string Name, NoMercy.Launcher.Models.BootStatus Status)[] cases =
+        [
+            ("signin-open", new() { SignIn = Prompt("open"), Steps = RealBootStages.Upto(6) }),
+            ("signin-none", new() { SignIn = Prompt("none"), Steps = RealBootStages.Upto(6) }),
+            ("signin-expired", new() { SignIn = Prompt("expired"), Steps = RealBootStages.Upto(6) }),
+            ("running", new() { SignIn = Prompt("signed_in"), Steps = RealBootStages.Upto(9) }),
+            (
+                "failed",
+                new()
+                {
+                    SignIn = Prompt("signed_in"),
+                    Steps = RealBootStages.Upto(2, "failed", "Database is locked by another process"),
+                    LastError = "Database is locked by another process",
+                }
+            ),
+        ];
+
+        List<string> problems = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = width, Height = height };
+            window.Show();
+            List<string> found = [];
+            foreach ((string name, NoMercy.Launcher.Models.BootStatus status) in cases)
+            {
+                viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Capture(window, $"boot-{name}-{width}x{height}");
+                List<Visual> dialog = [.. InDialog(window)];
+                Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
+                Rect windowBox = new(0, 0, width, height);
+                Rect card = Box(dialog.OfType<Border>().First(c => c.Name == "BootDialogCard"));
+                if (!windowBox.Contains(card))
+                    found.Add($"{name}: card {card} outside window {windowBox}");
+
+                foreach (Control c in dialog.OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBlock or Button or Image))
+                    if (!card.Contains(Box(c)))
+                        found.Add($"{name}: {c.GetType().Name} {(c as TextBlock)?.Text} {Box(c)} outside the card {card}");
+
+                if (dialog.OfType<ScrollViewer>().Any())
+                    found.Add($"{name}: the dialog scrolls");
+
+                ItemsControl steps = dialog.OfType<ItemsControl>().First(c => c.Name == "BootSteps");
+                if (steps.Items.Count != 12)
+                    found.Add($"{name}: {steps.Items.Count} stages listed, 12 expected");
+
+                Control stepsColumn = dialog.OfType<Control>().First(c => c.Name == "BootStepsColumn");
+                Control rightColumn = dialog.OfType<Control>().First(c => c.Name == "BootRightColumn");
+                if (Box(stepsColumn).Right > Box(rightColumn).X)
+                    found.Add($"{name}: the step list is not left of the right column");
+
+                if (name == "signin-open")
+                {
+                    foreach (string id in new[] { "SignInCode", "SignInLink", "SignInQr", "SignInButton" })
+                        if (dialog.OfType<Control>().FirstOrDefault(c => c.Name == id) is not { IsEffectivelyVisible: true } part)
+                            found.Add($"{name}: {id} not visible");
+                        else if (!card.Contains(Box(part)))
+                            found.Add($"{name}: {id} cut off");
+                }
+
+                List<string> kinds =
+                [
+                    .. steps
+                        .GetVisualDescendants()
+                        .OfType<NoMercy.Launcher.Icons.MoooomIcon>()
+                        .Where(i => i.IsEffectivelyVisible)
+                        .Select(i => i.Kind),
+                ];
+                if (name == "failed" && (kinds.Count(k => k == "check") != 2 || kinds.Count(k => k == "cross") != 1))
+                    found.Add($"{name}: icons {string.Join(",", kinds)}");
+                if (name == "running" && kinds.Count(k => k == "check") != 9)
+                    found.Add($"{name}: icons {string.Join(",", kinds)}");
+            }
+
+            return found;
+        });
+
+        problems.Should().BeEmpty();
+    }
+
     [Fact]
     public void BootStages_ListEachStateWithItsError_AndTheApiUpOffersOpenApp()
     {
@@ -608,14 +704,6 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
-        NoMercy.Launcher.Models.BootStepInfo Step(string label, string state, string? detail = null) =>
-            new()
-            {
-                Label = label,
-                State = state,
-                Detail = detail,
-            };
-
         List<List<string>> positions = [];
         List<string> shown = OnUiThread(() =>
         {
@@ -629,12 +717,7 @@ public sealed class LauncherLookRenderTests
                     new()
                     {
                         SignIn = new() { State = "signed_in" },
-                        Steps =
-                        [
-                            Step("Preparing the database", "done"),
-                            Step("Updating the database", "running"),
-                            Step("Starting the API", "waiting"),
-                        ],
+                        Steps = RealBootStages.Upto(2),
                     },
                     false
                 ),
@@ -643,12 +726,7 @@ public sealed class LauncherLookRenderTests
                     new()
                     {
                         SignIn = new() { State = "signed_in" },
-                        Steps =
-                        [
-                            Step("Preparing the database", "done"),
-                            Step("Updating the database", "failed", "Database is locked"),
-                            Step("Starting the API", "waiting"),
-                        ],
+                        Steps = RealBootStages.Upto(2, "failed", "Database is locked"),
                         LastError = "Database is locked",
                     },
                     false
@@ -658,7 +736,7 @@ public sealed class LauncherLookRenderTests
                     new()
                     {
                         SignIn = new() { State = "signed_in" },
-                        Steps = [Step("Preparing the database", "done")],
+                        Steps = [.. RealBootStages.Upto(1, "done").Take(1)],
                     },
                     false
                 ),
@@ -667,12 +745,7 @@ public sealed class LauncherLookRenderTests
                     new()
                     {
                         SignIn = new() { State = "signed_in" },
-                        Steps =
-                        [
-                            Step("Preparing the database", "done"),
-                            Step("Updating the database", "done"),
-                            Step("Starting the API", "done"),
-                        ],
+                        Steps = RealBootStages.Upto(12),
                     },
                     true
                 ),
@@ -741,9 +814,13 @@ public sealed class LauncherLookRenderTests
         rows.Take(2).Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one top");
         rows.Take(2).Should().OnlyContain(r => r[2].StartsWith("Starting NoMercy MediaServer|"), "title first");
         rows[1][2].Should().NotContain("Signed in", "no bare Signed in line");
-        rows[0][2].Should().Contain("Updating the database|Running|").And.Contain("Starting the API|Waiting");
+        rows[0][2]
+            .Should()
+            .Contain("Backup restored")
+            .And.Contain("Updating the database")
+            .And.Contain("Starting the web server");
         rows[0][3].Should().BeEmpty("a running stage needs no action");
-        rows[1][2].Should().Contain("Updating the database|Failed|Database is locked");
+        rows[1][2].Should().Contain("Updating the database").And.Contain("Database is locked");
         rows[1][3].Should().Be("View logs|Retry", "the primary sits last, on the right");
         rows[1][4].Should().Be("1");
         rows[3][1].Should().Be("False", "the dialog closes when the API is up and the user is signed in");

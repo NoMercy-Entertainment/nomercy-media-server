@@ -34,6 +34,10 @@ public class BootStepInfo
     [JsonProperty("label")]
     public string Label { get; set; } = string.Empty;
 
+    /// <summary>The label in the past tense, shown once the step is done; older servers omit it.</summary>
+    [JsonProperty("done_label")]
+    public string? DoneLabel { get; set; }
+
     /// <summary>waiting, running, done or failed.</summary>
     [JsonProperty("state")]
     public string State { get; set; } = "waiting";

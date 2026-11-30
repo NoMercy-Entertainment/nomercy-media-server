@@ -43,6 +43,17 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 
     public bool HasFailure => Steps.Any(s => s.IsFailed);
 
+    /// <summary>Right column: the sign-in, or else the current step.</summary>
+    public bool ShowProgress => !ShowSignInButton;
+
+    public bool ShowSignInMessage => !_prompt.IsOpen;
+
+    public string ProgressTitle =>
+        (Steps.FirstOrDefault(s => s.IsFailed) ?? Steps.FirstOrDefault(s => s.IsRunning))?.Label
+        ?? (Steps.Count > 0 && Steps.All(s => s.IsDone) ? Steps[^1].Label : Message);
+
+    public string ProgressError => Steps.FirstOrDefault(s => s.IsFailed)?.Error ?? string.Empty;
+
     /// <summary>One action at a time: Retry replaces Sign in while a stage has failed.</summary>
     public bool ShowSignInButton =>
         IsVisible && (_prompt.NeedsSignIn || _prompt.IsOpen) && !HasFailure;
@@ -199,6 +210,10 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         nameof(IsSignedIn),
         nameof(ShowMessage),
         nameof(HasFailure),
+        nameof(ShowProgress),
+        nameof(ShowSignInMessage),
+        nameof(ProgressTitle),
+        nameof(ProgressError),
         nameof(QrUrl),
         nameof(QrCode),
         nameof(UserCode),
@@ -237,13 +252,15 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 /// <summary>One boot stage as the window lists it.</summary>
 public sealed class BootStepItem(BootStepInfo step, string? lastError)
 {
-    public string Label => step.Label;
+    public string Label => IsDone && !string.IsNullOrEmpty(step.DoneLabel) ? step.DoneLabel : step.Label;
 
     public bool IsFailed => step.State == "failed";
 
     public bool IsRunning => step.State == "running";
 
     public bool IsDone => step.State == "done";
+
+    public bool IsWaiting => !IsDone && !IsRunning && !IsFailed;
 
     public string StateText =>
         step.State switch

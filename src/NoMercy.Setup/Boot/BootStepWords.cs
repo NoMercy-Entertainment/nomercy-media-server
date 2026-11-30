@@ -37,4 +37,25 @@ public static class BootStepWords
             _ => step.ToString(),
         };
     }
+
+    /// <summary>The same step in the past tense, for a step that is done.</summary>
+    public static string DoneLabel(BootStep step)
+    {
+        return step switch
+        {
+            BootStep.WaitingForPreviousServer => "Previous server stopped",
+            BootStep.RestoringBackup => "Backup restored",
+            BootStep.UpdatingDatabase => "Database updated",
+            BootStep.PreparingData => "Data prepared",
+            BootStep.LoadingMetadata => "Metadata loaded",
+            BootStep.CheckingSignIn => "Sign-in checked",
+            BootStep.WaitingForSignIn => "Signed in",
+            BootStep.Registering => "Connected to NoMercy",
+            BootStep.GettingCertificate => "Secure address ready",
+            BootStep.LoadingPlugins => "Plugins loaded",
+            BootStep.StartingWebServer => "Web server started",
+            BootStep.Ready => "Ready",
+            _ => step.ToString(),
+        };
+    }
 }

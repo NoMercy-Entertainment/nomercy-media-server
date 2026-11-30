@@ -365,6 +365,7 @@ public sealed class BootChannel : IAsyncDisposable
         {
             id = SnakeCase(step.Step.ToString()),
             label = step.Label,
+            done_label = BootStepWords.DoneLabel(step.Step),
             state = step.State.ToString().ToLowerInvariant(),
             started_at = step.StartedAt,
             finished_at = step.FinishedAt,
