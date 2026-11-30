@@ -246,33 +246,109 @@ public sealed class LauncherLookRenderTests
         hover.Should().BeGreaterThan(rest);
     }
 
+    // Controls that paint their own fill under their text; their contrast is tested on that fill.
+    private static readonly Type[] OwnFill =
+    [
+        typeof(Button),
+        typeof(ToggleSwitch),
+        typeof(TextBox),
+        typeof(ComboBox),
+        typeof(ListBoxItem),
+    ];
+
+    // WCAG 1.4.3 as the user meets it: every text on every page against the brightest backdrop
+    // pixel under it (glow, wash and grain included); 4.5:1, or 3:1 for large text.
     [Fact]
-    public void Card_MutedTextKeepsAaOverTheBrightestBackdropPixel()
+    public void MainWindow_EveryTextKeepsAaOverTheBackdropUnderIt()
     {
-        Color brightest = OnUiThread(() =>
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        const int width = 900;
+        const int height = 640;
+
+        int checkedTexts = 0;
+        List<string> failures = OnUiThread(() =>
         {
-            Window grain = new()
+            // The bare card, the same size: what lies under every line of text.
+            Window backdropWindow = new()
             {
                 Classes = { "launcher" },
-                // The grain is the card's first child, as in MainWindow and ActiveSessionDialog.
                 Content = new Border
                 {
                     Classes = { "surface" },
                     Child = new Border { Classes = { "surface-noise" } },
                 },
-                Width = 1024,
-                Height = 720,
+                Width = width,
+                Height = height,
             };
-            grain.Show();
-            // The backdrop as the user sees it: glow, wash and grain. Every pixel of the card
-            // counts, the grain's brightest sparkle included, because text can sit anywhere.
-            Bitmap frame = Capture(grain, "card-with-noise");
-            return Region(frame, 24, 24, 1000, 696).MaxBy(Luminance);
+            backdropWindow.Show();
+            Bitmap backdrop = Capture(backdropWindow, "card-with-noise");
+            backdropWindow.Close();
+
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
+            {
+                Width = width,
+                Height = height,
+            };
+            window.Show();
+            List<string> found = [];
+            for (int page = 0; page < 4; page++)
+            {
+                viewModel.SelectedTabIndex = page;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                foreach (TextBlock text in window.GetVisualDescendants().OfType<TextBlock>())
+                {
+                    if (
+                        !text.IsEffectivelyVisible
+                        || string.IsNullOrWhiteSpace(text.Text)
+                        || text.Opacity == 0
+                        || text.Bounds.Width < 1
+                        || text.GetVisualAncestors()
+                            .Any(a => OwnFill.Any(t => t.IsInstanceOfType(a)))
+                        || text.Foreground is not ISolidColorBrush brush
+                    )
+                        continue;
+
+                    Point? origin = text.TranslatePoint(new Point(0, 0), window);
+                    if (origin is null)
+                        continue;
+
+                    int x0 = Math.Clamp((int)origin.Value.X, 0, width - 1);
+                    int y0 = Math.Clamp((int)origin.Value.Y, 0, height - 1);
+                    int x1 = Math.Clamp((int)(origin.Value.X + text.Bounds.Width), x0 + 1, width);
+                    int y1 = Math.Clamp((int)(origin.Value.Y + text.Bounds.Height), y0 + 1, height);
+                    Color under = Region(backdrop, x0, y0, x1, y1).MaxBy(Luminance);
+
+                    bool large =
+                        text.FontSize >= 24
+                        || (text.FontSize >= 18.66 && text.FontWeight >= FontWeight.Bold);
+                    double needed = large ? 3.0 : 4.5;
+                    checkedTexts++;
+                    double ratio = Contrast(Over(brush.Color, under), under);
+                    if (ratio < needed)
+                        found.Add($"page {page} \"{text.Text}\": {ratio:0.00}:1, needs {needed}:1");
+                }
+            }
+
+            window.Close();
+            return found;
         });
 
-        Contrast(OnUiThread(() => Resolve("Nm-Text-Secondary")), brightest)
-            .Should()
-            .BeGreaterThanOrEqualTo(4.5);
+        checkedTexts.Should().BeGreaterThan(20, "the four pages hold labels, values and help text");
+        failures.Should().BeEmpty();
+    }
+
+    // A text color with alpha, laid over the backdrop the way the renderer does.
+    private static Color Over(Color top, Color under)
+    {
+        double a = top.A / 255.0;
+        byte Mix(byte t, byte u) => (byte)Math.Round(t * a + u * (1 - a));
+        return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B));
     }
 
     [Fact]
