@@ -57,7 +57,7 @@ jobs:
           --logger trx
           --results-directory ./testresults
           --blame-hang-timeout 5m
-          --blame-hang-dump-type mini
+          --blame-hang-dump-type full
           --filter "(Category=Unit|Category=ErrorHandling|Category=Characterization)&Category!=Integration"
 
       # Without a results folder in the workspace the blame hang dump goes to
