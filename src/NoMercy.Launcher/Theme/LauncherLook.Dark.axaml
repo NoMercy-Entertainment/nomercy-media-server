@@ -1,7 +1,9 @@
-<!-- The launcher's look on top of the NM tokens: the card of the sign-in page (slate, violet corner glow and top wash), its ring, one soft shadow and the tints. -->
+<!-- The launcher's look on top of the NM tokens: the card of the sign-in page in deep violet (corner glow and top wash), its ring, one soft shadow and the tints. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="Launcher-Surface-Brush" Color="#151718" />
-  <!-- The card with its light: the glow off the top-right corner and the wash from the top, as on the Keycloak card. -->
+  <!-- The darkest violet, so the whole card reads purple and every text color keeps AA on it. -->
+  <SolidColorBrush x:Key="Launcher-Surface-Brush" Color="{DynamicResource Nm-Violet-1}" />
+  <!-- The card with its light, as on the Keycloak card but deep: solid dark violets, never a light tint,
+       so the brightest backdrop pixel stays dark enough for muted text at 4.5:1. -->
   <DrawingBrush x:Key="Launcher-Surface-Glow-Brush" Stretch="Fill">
     <DrawingBrush.Drawing>
       <DrawingGroup>
@@ -9,17 +11,23 @@
         <GeometryDrawing Geometry="M0,0 L1,0 L1,1 L0,1 Z">
           <GeometryDrawing.Brush>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-A3}" />
-              <GradientStop Offset="0.55" Color="Transparent" />
+              <!-- Ends in the card color itself: a fade to "Transparent" (white at 0 alpha)
+                   paints a gray band through the middle. -->
+              <!-- One calm linear light from the top, so the logo row stands out without a spot. -->
+              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-5}" />
+              <GradientStop Offset="0.12" Color="{DynamicResource Nm-Violet-4}" />
+              <GradientStop Offset="0.35" Color="{DynamicResource Nm-Violet-2}" />
+              <GradientStop Offset="0.65" Color="{DynamicResource Nm-Violet-1}" />
             </LinearGradientBrush>
           </GeometryDrawing.Brush>
         </GeometryDrawing>
         <GeometryDrawing Geometry="M0,0 L1,0 L1,1 L0,1 Z">
           <GeometryDrawing.Brush>
-            <RadialGradientBrush Center="1.0,-0.03" GradientOrigin="1.0,-0.03" RadiusX="0.29" RadiusY="0.45">
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-A4}" />
-              <GradientStop Offset="0.5" Color="{DynamicResource Nm-Violet-A2}" />
-              <GradientStop Offset="1" Color="Transparent" />
+            <RadialGradientBrush Center="1.0,-0.03" GradientOrigin="1.0,-0.03" RadiusX="0.32" RadiusY="0.5">
+              <!-- Fades to Nm-Violet-4 at 0 alpha, not "Transparent" (white): no gray ring. -->
+              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-5}" />
+              <GradientStop Offset="0.5" Color="{DynamicResource Nm-Violet-4}" />
+              <GradientStop Offset="1" Color="#0033255B" />
             </RadialGradientBrush>
           </GeometryDrawing.Brush>
         </GeometryDrawing>
@@ -62,11 +70,16 @@
       </DrawingGroup>
     </DrawingBrush.Drawing>
   </DrawingBrush>
-  <!-- The designer's grain from the sign-in page, behind nothing: sparse sparkles at 0.16, over the card. -->
-  <ImageBrush x:Key="Launcher-Noise-Brush" Source="avares://NoMercyLauncher/Assets/card-noise.png" Stretch="UniformToFill" Opacity="0.16" />
+  <!-- The designer's grain from the sign-in page, under the content, at 0.08 (the sign-in page's 0.16
+       put muted text at 3.42:1 on the glow). -->
+  <ImageBrush x:Key="Launcher-Noise-Brush" Source="avares://NoMercyLauncher/Assets/card-noise.png" Stretch="UniformToFill" Opacity="0.08" />
   <BoxShadows x:Key="Launcher-Primary-Depth">inset 0 1 0 0 #2EFFFFFF, inset 0 -1 0 0 #40000000</BoxShadows>
   <!-- Fits inside the surface margin (Nm-Space-4, 16): offset 4 + blur 12 stays within it. -->
   <BoxShadows x:Key="Launcher-Shadow">0 4 12 0 #66000000</BoxShadows>
-  <!-- A 2 accent ring (Nm-Violet-11, the bright violet) outside a 2 gap in the surface color. -->
-  <BoxShadows x:Key="Launcher-Focus-Ring">0 0 0 4 #BAA7FF, 0 0 0 2 #151718</BoxShadows>
+  <!-- A 2 accent ring (Nm-Violet-11, the bright violet) outside a 2 gap in the surface color (Nm-Violet-1).
+       BoxShadows cannot reference a resource, so both are written out. -->
+  <BoxShadows x:Key="Launcher-Focus-Ring">0 0 0 4 #BAA7FF, 0 0 0 2 #14121F</BoxShadows>
+  <!-- The NoMercy mark as on the sign-in page: the back shape in the accent, the front in the lightest violet. -->
+  <StaticResource x:Key="Launcher-Logo-Accent-Brush" ResourceKey="Nm-Violet-9-Brush" />
+  <StaticResource x:Key="Launcher-Logo-Light-Brush" ResourceKey="Nm-Violet-12-Brush" />
 </ResourceDictionary>

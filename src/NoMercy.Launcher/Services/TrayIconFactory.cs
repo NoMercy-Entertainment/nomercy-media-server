@@ -30,9 +30,14 @@ public static class TrayIconFactory
     private const int IconSize = 64;
     private const int MenuIconSize = 32;
 
-    // The launcher surface, so the white mark reads on a light and on a dark taskbar.
-    private static readonly IBrush Tile = new SolidColorBrush(Color.Parse("#161616"));
-    private static readonly IBrush Mark = Brushes.White;
+    // The launcher surface (Nm-Violet-1), so the mark reads on a light and on a dark taskbar.
+    // The tray draws before any window exists, so the token values are written out here.
+    private static readonly IBrush Tile = new SolidColorBrush(Color.Parse("#14121F"));
+
+    // The mark as on the sign-in page: the back shape the accent (Nm-Violet-9), the front the
+    // lightest violet (Nm-Violet-12).
+    private static readonly IBrush MarkAccent = new SolidColorBrush(Color.Parse("#6E56CF"));
+    private static readonly IBrush MarkLight = new SolidColorBrush(Color.Parse("#E2DDFE"));
     private static readonly IBrush MenuStroke = new SolidColorBrush(Color.Parse("#B4B4B4"));
 
     public static WindowIcon CreateIcon(ServerState state)
@@ -69,10 +74,8 @@ public static class TrayIconFactory
 
         using DrawingContext.PushedState placed = context.PushTransform(place);
 
-        using (context.PushOpacity(0.55))
-            context.DrawGeometry(Mark, null, NoMercyMarkData.Back);
-
-        context.DrawGeometry(Mark, null, NoMercyMarkData.Front);
+        context.DrawGeometry(MarkAccent, null, NoMercyMarkData.Back);
+        context.DrawGeometry(MarkLight, null, NoMercyMarkData.Front);
     }
 
     private static IBrush Dot(ServerState state) =>
