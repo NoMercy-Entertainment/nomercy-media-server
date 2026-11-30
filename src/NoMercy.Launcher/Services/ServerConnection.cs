@@ -33,7 +33,10 @@ public sealed class ServerConnection : IDisposable
 
     public bool IsConnected { get; internal set; }
 
-    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+    public Task<bool> ConnectAsync(CancellationToken cancellationToken = default) =>
+        ConnectAsync("/manage/status", cancellationToken);
+
+    public async Task<bool> ConnectAsync(string probePath, CancellationToken cancellationToken)
     {
         try
         {
@@ -41,7 +44,7 @@ public sealed class ServerConnection : IDisposable
             _client = new(_pipeNameOrSocketPath);
 
             using HttpResponseMessage response = await _client.GetAsync(
-                "/manage/status",
+                probePath,
                 cancellationToken
             );
 
