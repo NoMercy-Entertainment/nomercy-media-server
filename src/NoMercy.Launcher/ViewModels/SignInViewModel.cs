@@ -50,8 +50,12 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
     public bool ShowSignInMessage => !_prompt.IsOpen;
 
     public string ProgressTitle =>
-        (Steps.FirstOrDefault(s => s.IsFailed) ?? Steps.FirstOrDefault(s => s.IsRunning))?.Label
-        ?? (Steps.Count > 0 && Steps.All(s => s.IsDone) ? Steps[^1].Label : Message);
+        (
+            Steps.FirstOrDefault(s => s.IsFailed)
+            ?? Steps.FirstOrDefault(s => s.IsRunning)
+            ?? Steps.FirstOrDefault(s => !s.IsDone)
+            ?? Steps.LastOrDefault()
+        )?.Label ?? Message;
 
     public string ProgressError => Steps.FirstOrDefault(s => s.IsFailed)?.Error ?? string.Empty;
 

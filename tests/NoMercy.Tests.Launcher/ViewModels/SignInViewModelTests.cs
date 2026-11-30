@@ -131,6 +131,25 @@ public sealed class SignInViewModelTests
     }
 
     [Fact]
+    public async Task ProgressTitle_SignedInBetweenStages_ShowsTheNextStageNotSignedIn()
+    {
+        const string between = """
+            {"sign_in":{"state":"signed_in"},"steps":[
+            {"id":"auth","label":"Sign in","done_label":"Signed in","state":"done"},
+            {"id":"https","label":"Starting the secure web server","state":"waiting"},
+            {"id":"ready","label":"Ready","state":"waiting"}]}
+            """;
+
+        SignInViewModel model = await RefreshedAsync(r =>
+            r == "GET /boot/status" ? (200, between) : (200, "{}")
+        );
+
+        model.ShowDialog.Should().BeTrue();
+        model.ShowProgress.Should().BeTrue();
+        model.ProgressTitle.Should().Be("Starting the secure web server");
+    }
+
+    [Fact]
     public async Task Dismiss_HidesTheDialogUntilReopened()
     {
         SignInViewModel model = await RefreshedAsync(r =>
