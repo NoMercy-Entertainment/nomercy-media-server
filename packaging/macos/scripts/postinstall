@@ -41,11 +41,20 @@ APP_XML="${APP//&/&amp;}"
 APP_XML="${APP_XML//</&lt;}"
 APP_XML="${APP_XML//>/&gt;}"
 
-for base in "${TARGET}" "${USER_HOME}"; do
+# sed escapes for the replacement text. macOS ships bash 3.2, which keeps the quotes of a
+# quoted ${var//pat/"rep"} replacement, so the substitution goes through sed.
+SED_REPLACEMENT="$(printf '%s' "$APP_XML" | sed -e 's/[\\&|]/\\&/g')"
+
+# A user-folder install has the same target and home folder: fix each folder once.
+BASES=("${TARGET}")
+if [[ "${USER_HOME}" != "${TARGET}" ]]; then
+    BASES+=("${USER_HOME}")
+fi
+
+for base in "${BASES[@]}"; do
     plist="${base}/Library/LaunchAgents/${PLIST_NAME}"
     if [[ -f "$plist" ]]; then
-        content="$(cat "$plist")"
-        printf '%s\n' "${content//"$DEFAULT_APP"/"$APP_XML"}" > "$plist"
+        sed -e "s|>${DEFAULT_APP}|>${SED_REPLACEMENT}|g" "$plist" > "${plist}.tmp" && mv "${plist}.tmp" "$plist"
     fi
 
     link="${base}/usr/local/bin/nomercy"

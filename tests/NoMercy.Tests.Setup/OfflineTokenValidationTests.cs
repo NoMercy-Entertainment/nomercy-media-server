@@ -88,7 +88,9 @@ public class OfflineTokenValidationTests : IDisposable
             using RSA rsa = RSA.Create(2048);
             RSAParameters p = rsa.ExportParameters(false);
             return $$"""
-                {"kid":"{{kid}}","kty":"RSA","alg":"RS256","use":"sig","n":"{{Base64UrlEncoder.Encode(p.Modulus!)}}","e":"{{Base64UrlEncoder.Encode(p.Exponent!)}}"}
+                {"kid":"{{kid}}","kty":"RSA","alg":"RS256","use":"sig","n":"{{Base64UrlEncoder.Encode(
+                    p.Modulus!
+                )}}","e":"{{Base64UrlEncoder.Encode(p.Exponent!)}}"}
                 """;
         }
 
@@ -101,7 +103,12 @@ public class OfflineTokenValidationTests : IDisposable
     private static BootOrchestrator BuildOrchestrator(HttpMessageHandler handler) =>
         new(
             new SetupState(),
-            new AuthManager(new(), new LocalStorageDriver(), new AuthTokenStore()),
+            new AuthManager(
+                new(),
+                new LocalStorageDriver(),
+                new AuthTokenStore(),
+                FakeServerOwners.None()
+            ),
             Mock.Of<IApiKeyLoader>(),
             Mock.Of<IDegradedModeRecovery>(),
             Mock.Of<IServerRegistrationService>(),

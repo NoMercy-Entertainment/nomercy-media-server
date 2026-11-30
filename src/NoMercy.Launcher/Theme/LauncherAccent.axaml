@@ -1,0 +1,63 @@
+<!-- The launcher accent is the NoMercy violet: each Nm-Accent key points at its Nm-Violet twin, so no color is copied.
+     Nm-Accent-Fg is the ink on the accent: white clears AA on violet 9, the old near-black does not. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StaticResource x:Key="Nm-Accent" ResourceKey="Nm-Violet-9" />
+  <StaticResource x:Key="Nm-Accent-Brush" ResourceKey="Nm-Violet-9-Brush" />
+  <StaticResource x:Key="Nm-Accent-1" ResourceKey="Nm-Violet-1" />
+  <StaticResource x:Key="Nm-Accent-1-Brush" ResourceKey="Nm-Violet-1-Brush" />
+  <StaticResource x:Key="Nm-Accent-2" ResourceKey="Nm-Violet-2" />
+  <StaticResource x:Key="Nm-Accent-2-Brush" ResourceKey="Nm-Violet-2-Brush" />
+  <StaticResource x:Key="Nm-Accent-3" ResourceKey="Nm-Violet-3" />
+  <StaticResource x:Key="Nm-Accent-3-Brush" ResourceKey="Nm-Violet-3-Brush" />
+  <StaticResource x:Key="Nm-Accent-4" ResourceKey="Nm-Violet-4" />
+  <StaticResource x:Key="Nm-Accent-4-Brush" ResourceKey="Nm-Violet-4-Brush" />
+  <StaticResource x:Key="Nm-Accent-5" ResourceKey="Nm-Violet-5" />
+  <StaticResource x:Key="Nm-Accent-5-Brush" ResourceKey="Nm-Violet-5-Brush" />
+  <StaticResource x:Key="Nm-Accent-6" ResourceKey="Nm-Violet-6" />
+  <StaticResource x:Key="Nm-Accent-6-Brush" ResourceKey="Nm-Violet-6-Brush" />
+  <StaticResource x:Key="Nm-Accent-7" ResourceKey="Nm-Violet-7" />
+  <StaticResource x:Key="Nm-Accent-7-Brush" ResourceKey="Nm-Violet-7-Brush" />
+  <StaticResource x:Key="Nm-Accent-8" ResourceKey="Nm-Violet-8" />
+  <StaticResource x:Key="Nm-Accent-8-Brush" ResourceKey="Nm-Violet-8-Brush" />
+  <StaticResource x:Key="Nm-Accent-9" ResourceKey="Nm-Violet-9" />
+  <StaticResource x:Key="Nm-Accent-9-Brush" ResourceKey="Nm-Violet-9-Brush" />
+  <StaticResource x:Key="Nm-Accent-10" ResourceKey="Nm-Violet-10" />
+  <StaticResource x:Key="Nm-Accent-10-Brush" ResourceKey="Nm-Violet-10-Brush" />
+  <StaticResource x:Key="Nm-Accent-11" ResourceKey="Nm-Violet-11" />
+  <StaticResource x:Key="Nm-Accent-11-Brush" ResourceKey="Nm-Violet-11-Brush" />
+  <StaticResource x:Key="Nm-Accent-12" ResourceKey="Nm-Violet-12" />
+  <StaticResource x:Key="Nm-Accent-12-Brush" ResourceKey="Nm-Violet-12-Brush" />
+  <StaticResource x:Key="Nm-Accent-A1" ResourceKey="Nm-Violet-A1" />
+  <StaticResource x:Key="Nm-Accent-A1-Brush" ResourceKey="Nm-Violet-A1-Brush" />
+  <StaticResource x:Key="Nm-Accent-A2" ResourceKey="Nm-Violet-A2" />
+  <StaticResource x:Key="Nm-Accent-A2-Brush" ResourceKey="Nm-Violet-A2-Brush" />
+  <StaticResource x:Key="Nm-Accent-A3" ResourceKey="Nm-Violet-A3" />
+  <StaticResource x:Key="Nm-Accent-A3-Brush" ResourceKey="Nm-Violet-A3-Brush" />
+  <StaticResource x:Key="Nm-Accent-A4" ResourceKey="Nm-Violet-A4" />
+  <StaticResource x:Key="Nm-Accent-A4-Brush" ResourceKey="Nm-Violet-A4-Brush" />
+  <StaticResource x:Key="Nm-Accent-A5" ResourceKey="Nm-Violet-A5" />
+  <StaticResource x:Key="Nm-Accent-A5-Brush" ResourceKey="Nm-Violet-A5-Brush" />
+  <StaticResource x:Key="Nm-Accent-A6" ResourceKey="Nm-Violet-A6" />
+  <StaticResource x:Key="Nm-Accent-A6-Brush" ResourceKey="Nm-Violet-A6-Brush" />
+  <StaticResource x:Key="Nm-Accent-A7" ResourceKey="Nm-Violet-A7" />
+  <StaticResource x:Key="Nm-Accent-A7-Brush" ResourceKey="Nm-Violet-A7-Brush" />
+  <StaticResource x:Key="Nm-Accent-A8" ResourceKey="Nm-Violet-A8" />
+  <StaticResource x:Key="Nm-Accent-A8-Brush" ResourceKey="Nm-Violet-A8-Brush" />
+  <StaticResource x:Key="Nm-Accent-A9" ResourceKey="Nm-Violet-A9" />
+  <StaticResource x:Key="Nm-Accent-A9-Brush" ResourceKey="Nm-Violet-A9-Brush" />
+  <StaticResource x:Key="Nm-Accent-A10" ResourceKey="Nm-Violet-A10" />
+  <StaticResource x:Key="Nm-Accent-A10-Brush" ResourceKey="Nm-Violet-A10-Brush" />
+  <StaticResource x:Key="Nm-Accent-A11" ResourceKey="Nm-Violet-A11" />
+  <StaticResource x:Key="Nm-Accent-A11-Brush" ResourceKey="Nm-Violet-A11-Brush" />
+  <StaticResource x:Key="Nm-Accent-A12" ResourceKey="Nm-Violet-A12" />
+  <StaticResource x:Key="Nm-Accent-A12-Brush" ResourceKey="Nm-Violet-A12-Brush" />
+  <StaticResource x:Key="Nm-Accent-Hover" ResourceKey="Nm-Violet-10" />
+  <StaticResource x:Key="Nm-Accent-Hover-Brush" ResourceKey="Nm-Violet-10-Brush" />
+  <StaticResource x:Key="Nm-Accent-Fg" ResourceKey="Nm-Accent-Contrast" />
+  <StaticResource x:Key="Nm-Accent-Fg-Brush" ResourceKey="Nm-Accent-Contrast-Brush" />
+  <!-- Muted text is slate 11, as on the sign-in page: it keeps AA over the violet glow, where gray 888888 does not. -->
+  <StaticResource x:Key="Nm-Text-Secondary" ResourceKey="Nm-Slate-11" />
+  <StaticResource x:Key="Nm-Text-Secondary-Brush" ResourceKey="Nm-Slate-11-Brush" />
+  <StaticResource x:Key="Nm-Switch-Checked-Bg" ResourceKey="Nm-Violet-9" />
+  <StaticResource x:Key="Nm-Switch-Checked-Bg-Brush" ResourceKey="Nm-Violet-9-Brush" />
+</ResourceDictionary>

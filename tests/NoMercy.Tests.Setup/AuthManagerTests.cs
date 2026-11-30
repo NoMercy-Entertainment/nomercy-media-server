@@ -20,6 +20,7 @@ using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Auth;
 using NoMercy.Storage.Drivers.Local;
+using NoMercy.Tests.Setup.Infrastructure;
 
 namespace NoMercy.Tests.Setup;
 
@@ -43,7 +44,12 @@ public class AuthManagerTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), _authTokenStore);
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            _authTokenStore,
+            FakeServerOwners.None()
+        );
     }
 
     public void Dispose()

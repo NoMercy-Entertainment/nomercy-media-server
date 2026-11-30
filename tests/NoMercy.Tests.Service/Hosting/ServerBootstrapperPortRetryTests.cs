@@ -116,7 +116,7 @@ public sealed class ServerBootstrapperPortRetryTests
         registrations.AddSingleton<IShutdownCoordinator>(shutdownCoordinator.Object);
         registrations.AddSingleton(setupState);
         registrations.AddSingleton<AuthManager>(_ =>
-            new(context, Mock.Of<IStorageDriver>(), tokenStore)
+            new(context, Mock.Of<IStorageDriver>(), tokenStore, Mock.Of<IUserProvisioningService>())
         );
         return registrations.BuildServiceProvider();
     }

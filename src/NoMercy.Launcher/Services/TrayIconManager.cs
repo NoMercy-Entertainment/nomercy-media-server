@@ -27,11 +27,7 @@ public class TrayIconManager
     private readonly ServerProcessLauncher _processLauncher;
     private readonly IClassicDesktopStyleApplicationLifetime _lifetime;
     private TrayIcon? _trayIcon;
-    private NativeMenuItem? _statusItem;
-    private NativeMenuItem? _versionItem;
-    private NativeMenuItem? _uptimeItem;
-    private NativeMenuItem? _startServerItem;
-    private NativeMenuItem? _stopServerItem;
+    private TrayMenu? _menu;
     private ServerState _currentState = ServerState.Disconnected;
     private string? _appUrl;
     private MainWindow? _mainWindow;
@@ -40,7 +36,6 @@ public class TrayIconManager
     private bool _appAutoLaunched;
     private bool _showOnStartup;
     private readonly bool _isDev;
-    private NativeMenuItem? _showOnStartupItem;
 
     public TrayIconManager(
         ServerConnection serverConnection,
@@ -55,62 +50,38 @@ public class TrayIconManager
         _lifetime = lifetime;
         _showOnStartup = showOnStartup || LoadShowOnStartup();
         _isDev = isDev;
+        ShowPage = OpenMainWindow;
     }
+
+    /// <summary>Opens the main window on a page. Tests replace it, so no window opens.</summary>
+    internal Action<LauncherPage> ShowPage { get; init; }
+
+    internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
+        state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
+
+    /// <summary>Tells whether the Windows service is installed. Tests replace it.</summary>
+    internal Func<bool> ServiceInstalled { get; init; } = WindowsServiceProbe.IsInstalled;
+
+    // An installed service starts the server itself; a second process would fight it for the ports.
+    internal static bool ShouldAutoStartServer(
+        bool alreadyAttempted,
+        bool isDev,
+        bool serviceInstalled
+    ) => !alreadyAttempted && !isDev && !serviceInstalled;
 
     public void Initialize()
     {
-        NativeMenu menu = new();
-
-        _statusItem = new("Server: Disconnected") { IsEnabled = false };
-
-        _versionItem = new("Version: --") { IsEnabled = false };
-
-        _uptimeItem = new("Uptime: --") { IsEnabled = false };
-
-        NativeMenuItemSeparator separator1 = new();
-
-        NativeMenuItem openAppItem = new("Open App");
-        openAppItem.Click += OnOpenApp;
-
-        NativeMenuItem openDashboardItem = new("Open Dashboard");
-        openDashboardItem.Click += OnOpenDashboard;
-
-        NativeMenuItem serverControlItem = new("Server Control");
-        serverControlItem.Click += OnServerControl;
-
-        NativeMenuItem viewLogsItem = new("View Logs");
-        viewLogsItem.Click += OnViewLogs;
-
-        NativeMenuItemSeparator separator2 = new();
-
-        _startServerItem = new("Start Server");
-        _startServerItem.Click += OnStartServer;
-
-        _stopServerItem = new("Stop Server") { IsEnabled = false };
-        _stopServerItem.Click += OnStopServer;
-
-        NativeMenuItemSeparator separator3 = new();
-
-        _showOnStartupItem = new(_showOnStartup ? "Show on Startup: On" : "Show on Startup: Off");
-        _showOnStartupItem.Click += OnToggleShowOnStartup;
-
-        NativeMenuItem quitItem = new("Quit");
-        quitItem.Click += OnQuit;
-
-        menu.Items.Add(_statusItem);
-        menu.Items.Add(_versionItem);
-        menu.Items.Add(_uptimeItem);
-        menu.Items.Add(separator1);
-        menu.Items.Add(openAppItem);
-        menu.Items.Add(openDashboardItem);
-        menu.Items.Add(serverControlItem);
-        menu.Items.Add(viewLogsItem);
-        menu.Items.Add(separator2);
-        menu.Items.Add(_startServerItem);
-        menu.Items.Add(_stopServerItem);
-        menu.Items.Add(separator3);
-        menu.Items.Add(_showOnStartupItem);
-        menu.Items.Add(quitItem);
+        _menu = new(_showOnStartup);
+        _menu.SetIcons(TrayIconFactory.CreateMenuIcon);
+        _menu.Status.Icon = TrayIconFactory.CreateStateDot(_currentState);
+        _menu.OpenLauncher.Click += OnServerControl;
+        _menu.Logs.Click += OnViewLogs;
+        _menu.OpenApp.Click += OnOpenApp;
+        _menu.OpenDashboard.Click += OnOpenDashboard;
+        _menu.StartServer.Click += OnStartServer;
+        _menu.StopServer.Click += OnStopServer;
+        _menu.ShowOnStartup.Click += OnToggleShowOnStartup;
+        _menu.Quit.Click += OnQuit;
 
         WindowIcon initialIcon = TrayIconFactory.CreateIcon(ServerState.Disconnected);
 
@@ -118,7 +89,7 @@ public class TrayIconManager
         {
             Icon = initialIcon,
             ToolTipText = "NoMercy MediaServer - Disconnected",
-            Menu = menu,
+            Menu = _menu.Menu,
             IsVisible = true,
         };
 
@@ -156,7 +127,7 @@ public class TrayIconManager
 
             if (!wasConnected)
             {
-                if (!_autoStartAttempted && !_isDev)
+                if (ShouldAutoStartServer(_autoStartAttempted, _isDev, ServiceInstalled()))
                 {
                     _autoStartAttempted = true;
                     string extraArgs = LauncherSettings.Load().StartupArguments;
@@ -187,7 +158,7 @@ public class TrayIconManager
         if (_showOnStartup && !_startupWindowOpened)
         {
             _startupWindowOpened = true;
-            OpenMainWindow(state == ServerState.Starting ? 1 : 0);
+            ShowPage(PageToOpenOnStartup(state));
         }
 
         // Auto-launch the App when setup is in progress so the user sees the setup UI
@@ -244,6 +215,9 @@ public class TrayIconManager
         {
             _currentState = state;
             _trayIcon.Icon = TrayIconFactory.CreateIcon(state);
+
+            if (_menu is not null)
+                _menu.Status.Icon = TrayIconFactory.CreateStateDot(state);
         }
 
         string stateLabel = state switch
@@ -266,29 +240,15 @@ public class TrayIconManager
 
         string tooltipText = string.IsNullOrEmpty(phaseDetail)
             ? $"NoMercy MediaServer - {stateLabel}"
-            : $"NoMercy MediaServer - {stateLabel} — {phaseDetail}";
+            : $"NoMercy MediaServer - {stateLabel} - {phaseDetail}";
 
         _trayIcon.ToolTipText = tooltipText;
 
-        if (_statusItem is not null)
-        {
-            _statusItem.Header = string.IsNullOrEmpty(phaseDetail)
-                ? $"Server: {stateLabel}"
-                : $"Server: {stateLabel} — {phaseDetail}";
-        }
-
-        if (_versionItem is not null)
-            _versionItem.Header = version is not null ? $"Version: {version}" : "Version: --";
-
-        if (_uptimeItem is not null)
-            _uptimeItem.Header = uptime is not null ? $"Uptime: {uptime}" : "Uptime: --";
-
-        if (_startServerItem is not null)
-            _startServerItem.IsEnabled = state == ServerState.Disconnected;
-
-        if (_stopServerItem is not null)
-            _stopServerItem.IsEnabled = state != ServerState.Disconnected;
+        _menu?.Show(state, phaseDetail, version, uptime);
     }
+
+    internal static WindowState StateWhenOpened(WindowState current) =>
+        current == WindowState.Minimized ? WindowState.Normal : current;
 
     internal static string FormatUptime(long totalSeconds)
     {
@@ -303,13 +263,16 @@ public class TrayIconManager
         return $"{span.Minutes}m {span.Seconds}s";
     }
 
-    private void OpenMainWindow(int selectedTab)
+    private void OpenMainWindow(LauncherPage page)
     {
+        int selectedTab = (int)page;
+
         Dispatcher.UIThread.Post(() =>
         {
             if (_mainWindow is { IsVisible: true })
             {
                 _mainWindow.SelectTab(selectedTab);
+                _mainWindow.WindowState = StateWhenOpened(_mainWindow.WindowState);
                 _mainWindow.Activate();
                 return;
             }
@@ -320,13 +283,14 @@ public class TrayIconManager
             };
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
+            _mainWindow.QuitRequested += OnQuit;
             _mainWindow.Show();
         });
     }
 
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
-        OpenMainWindow(0);
+        ShowPage(LauncherPage.Server);
     }
 
     private async Task<bool> TryLaunchAppForSetup()
@@ -375,14 +339,14 @@ public class TrayIconManager
         return $"{baseUrl.TrimEnd('/')}/dashboard/system";
     }
 
-    private void OnViewLogs(object? sender, EventArgs e)
+    internal void OnViewLogs(object? sender, EventArgs e)
     {
-        OpenMainWindow(1);
+        ShowPage(LauncherPage.Logs);
     }
 
     private void OnServerControl(object? sender, EventArgs e)
     {
-        OpenMainWindow(0);
+        ShowPage(LauncherPage.Server);
     }
 
     private async void OnStartServer(object? sender, EventArgs e)
@@ -415,10 +379,8 @@ public class TrayIconManager
         _showOnStartup = !_showOnStartup;
         SaveShowOnStartup(_showOnStartup);
 
-        if (_showOnStartupItem is not null)
-            _showOnStartupItem.Header = _showOnStartup
-                ? "Show on Startup: On"
-                : "Show on Startup: Off";
+        if (_menu is not null)
+            _menu.ShowOnStartup.IsChecked = _showOnStartup;
     }
 
     private static bool LoadShowOnStartup()

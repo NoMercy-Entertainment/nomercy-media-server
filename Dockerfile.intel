@@ -32,7 +32,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Install Intel media drivers and VAAPI libraries
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     # Intel Media Driver (iHD) for VAAPI - supports QSV
     intel-media-va-driver-non-free \
     # Intel OpenCL runtime (for some filters)

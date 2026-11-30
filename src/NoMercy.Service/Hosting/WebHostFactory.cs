@@ -10,14 +10,18 @@
 // -----------------------------------------------------------------------------
 
 using System.Net;
+using System.Runtime.Versioning;
 using Asp.Versioning.ApiExplorer;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes;
 using NoMercy.Networking.Certificate;
+using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Service.Configuration;
+using Serilog.Events;
 
 namespace NoMercy.Service.Hosting;
 
@@ -188,16 +192,10 @@ public static class WebHostFactory
             );
 
             // IPC transport — named pipe (Windows) or Unix socket (Linux/macOS).
-            // Neither transport supports QUIC, so Http3 is unreachable here too.
+            // The /manage routes answer only on these two listeners.
             if (Software.IsWindows)
             {
-                kestrelOptions.ListenNamedPipe(
-                    Config.ManagementPipeName,
-                    listenOptions =>
-                    {
-                        listenOptions.Protocols = HttpProtocols.Http1;
-                    }
-                );
+                kestrelOptions.ListenManagementPipe(Config.ManagementPipeName);
 
                 Logger.App($"IPC listening on named pipe: {Config.ManagementPipeName}");
             }
@@ -209,20 +207,19 @@ public static class WebHostFactory
                 if (File.Exists(socketPath))
                     File.Delete(socketPath);
 
-                kestrelOptions.ListenUnixSocket(
-                    socketPath,
-                    listenOptions =>
-                    {
-                        listenOptions.Protocols = HttpProtocols.Http1;
-                    }
-                );
+                kestrelOptions.ListenManagementSocket(socketPath);
 
                 Logger.App($"IPC listening on Unix socket: {socketPath}");
             }
         });
 
         builder.WebHost.UseQuic();
-        builder.WebHost.UseSockets();
+        builder.WebHost.UseOwnerOnlyManagementSocket(Config.ManagementSocketPath);
+
+        // The default lets only this exact token in, so an elevated or service server
+        // shuts out the desktop user; the ACL names who may connect instead.
+        if (OperatingSystem.IsWindows())
+            builder.WebHost.UseNamedPipes(ConfigureManagementPipe);
 
         // Set content root to executable directory when running as a service
         if (options.RunAsService)
@@ -240,5 +237,16 @@ public static class WebHostFactory
         ApplicationConfiguration.ConfigureApp(app, provider, servingPlaintext: forceHttp);
 
         return app;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ConfigureManagementPipe(NamedPipeTransportOptions pipeOptions)
+    {
+        ManagementPipeSecurity.ConfigureTransport(
+            pipeOptions,
+            new RegistryManagementUserSidSource(),
+            new WindowsSidKindLookup(),
+            message => Logger.App(message, LogEventLevel.Warning)
+        );
     }
 }

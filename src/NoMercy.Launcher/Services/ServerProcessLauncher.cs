@@ -23,6 +23,14 @@ public class ServerProcessLauncher
 
     private readonly Func<Task<bool>> _serverAnswers;
     private readonly Func<ProcessStartInfo, Task<bool>> _spawnServer;
+    private readonly Func<bool> _serverProcessExists;
+
+    internal TimeSpan ServerStopTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    internal TimeSpan ForceKillTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    // Replaced by tests, to fail a swap after the backup is made.
+    internal Action<string, string> MoveStagedBinary { get; init; } = File.Move;
 
     private Process? _serverProcess;
     private Process? _appProcess;
@@ -39,11 +47,13 @@ public class ServerProcessLauncher
 
     internal ServerProcessLauncher(
         Func<Task<bool>>? serverAnswers,
-        Func<ProcessStartInfo, Task<bool>>? spawnServer
+        Func<ProcessStartInfo, Task<bool>>? spawnServer,
+        Func<bool>? serverProcessExists = null
     )
     {
         _serverAnswers = serverAnswers ?? ServerAnswersAsync;
         _spawnServer = spawnServer ?? StartServerProcessAsync;
+        _serverProcessExists = serverProcessExists ?? ServerProcessExists;
     }
 
     public async Task<bool> StartServerAsync(string? extraArguments = null)
@@ -213,10 +223,10 @@ public class ServerProcessLauncher
             }
         }
 
-        // Server wasn't started by the Tray — poll until it's gone
+        // Not started by the Launcher. The endpoint closes before the process ends, so check both.
         while (!cts.Token.IsCancellationRequested)
         {
-            if (!IsServerProcessRunning)
+            if (!await _serverAnswers() && !_serverProcessExists())
                 return true;
 
             try
@@ -225,12 +235,49 @@ public class ServerProcessLauncher
             }
             catch (OperationCanceledException)
             {
-                return !IsServerProcessRunning;
+                return false;
             }
         }
 
-        return !IsServerProcessRunning;
+        return false;
     }
+
+    // Force kills a tracked server that ignores the wait; false means a server still runs.
+    internal async Task<bool> WaitOrForceServerExitAsync()
+    {
+        if (await WaitForServerExitAsync(ServerStopTimeout))
+            return true;
+
+        LauncherLog.Error("Server did not stop in time — force killing");
+        await ForceKillServerAsync();
+        if (await WaitForServerExitAsync(ForceKillTimeout))
+            return true;
+
+        // One last look: a stop that landed late must still be followed by a start.
+        return !await _serverAnswers() && !IsOwnServerAlive();
+    }
+
+    internal bool IsOwnServerAlive() => IsServerProcessRunning || _serverProcessExists();
+
+    private bool ServerProcessExists()
+    {
+        string? devProjectDir = FindServerProjectDirectory();
+        return OwnServerProcess.Exists([
+            .. OwnServerProcess.InstallFolders(),
+            Path.IsPathRooted(_serverStartInfo?.FileName)
+                ? Path.GetDirectoryName(_serverStartInfo.FileName)
+                : null,
+            devProjectDir is null ? null : Path.Combine(devProjectDir, "bin"),
+        ]);
+    }
+
+    // What is true about a server that did not stop after it accepted the stop request.
+    internal async Task<string> DescribeUnstoppedServerAsync() =>
+        await _serverAnswers()
+            ? "The server did not stop and still answers. Nothing was updated or restarted. "
+                + "It was asked to stop, so it may stop later. If it does, press Start Server."
+            : "The server stopped answering, but its process is still running. It was not started again. "
+                + "If the process ends, press Start Server.";
 
     private void OnServerProcessExited(object? sender)
     {
@@ -293,49 +340,57 @@ public class ServerProcessLauncher
         }
 
         // Backup current binary before replacing
+        bool backedUp = false;
         if (File.Exists(currentPath))
         {
             LauncherLog.Info($"Backing up current binary to {backupPath}");
             if (File.Exists(backupPath))
                 File.Delete(backupPath);
             File.Move(currentPath, backupPath);
+            backedUp = true;
         }
 
         try
         {
-            File.Move(tempPath, currentPath);
+            MoveStagedBinary(tempPath, currentPath);
             await FilePermissions.SetExecutionPermissions(currentPath);
             LauncherLog.Info("Binary replacement successful");
-
-            // Clean up backup on success
-            if (File.Exists(backupPath))
-                File.Delete(backupPath);
         }
         catch (Exception ex)
         {
             LauncherLog.Error("Binary replacement failed, attempting rollback", ex);
 
-            // Rollback: restore backup if move failed
-            if (File.Exists(backupPath) && !File.Exists(currentPath))
-            {
-                File.Move(backupPath, currentPath);
-                LauncherLog.Info("Rollback successful");
-            }
+            if (backedUp)
+                RestorePreviousBinary();
 
             throw;
         }
     }
 
-    public async Task ApplyUpdateIfStagedAsync()
+    // Call only once the new server answers; until then the backup is the way back.
+    internal void DiscardUpdateBackup()
     {
-        string tempPath = AppFiles.ServerTempExePath;
+        try
+        {
+            File.Delete(AppFiles.ServerExePath + ".bak");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LauncherLog.Error("Could not delete the update backup", ex);
+        }
+    }
 
-        LauncherLog.Info(
-            $"Checking for staged update at {tempPath}: exists={File.Exists(tempPath)}"
-        );
+    internal bool RestorePreviousBinary()
+    {
+        string currentPath = AppFiles.ServerExePath;
+        string backupPath = currentPath + ".bak";
 
-        if (File.Exists(tempPath))
-            await ApplyUpdateAsync();
+        if (!File.Exists(backupPath))
+            return false;
+
+        File.Move(backupPath, currentPath, overwrite: true);
+        LauncherLog.Info("Rollback successful");
+        return true;
     }
 
     /// <summary>

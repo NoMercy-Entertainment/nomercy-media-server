@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform;
+using NoMercy.Launcher.Icons;
 
 namespace NoMercy.Launcher.Services;
 
@@ -22,166 +24,94 @@ public enum ServerState
     Running,
 }
 
+/// <summary>Draws the tray icon and the menu icons in the launcher's own look.</summary>
 public static class TrayIconFactory
 {
-    private static Bitmap? _baseIcon;
+    private const int IconSize = 64;
+    private const int MenuIconSize = 32;
+
+    // The launcher surface (Nm-Violet-1), so the mark reads on a light and on a dark taskbar.
+    // The tray draws before any window exists, so the token values are written out here.
+    private static readonly IBrush Tile = new SolidColorBrush(Color.Parse("#14121F"));
+
+    // The mark as on the sign-in page: the back shape the accent (Nm-Violet-9), the front the
+    // lightest violet (Nm-Violet-12).
+    private static readonly IBrush MarkAccent = new SolidColorBrush(Color.Parse("#6E56CF"));
+    private static readonly IBrush MarkLight = new SolidColorBrush(Color.Parse("#E2DDFE"));
+    private static readonly IBrush MenuStroke = new SolidColorBrush(Color.Parse("#B4B4B4"));
 
     public static WindowIcon CreateIcon(ServerState state)
     {
-        Bitmap baseIcon = LoadBaseIcon();
-        int width = baseIcon.PixelSize.Width;
-        int height = baseIcon.PixelSize.Height;
-
-        WriteableBitmap overlay = new(
-            new(width, height),
-            baseIcon.Dpi,
-            PixelFormat.Bgra8888,
-            AlphaFormat.Premul
-        );
-
-        using (ILockedFramebuffer buffer = overlay.Lock())
-        {
-            baseIcon.CopyPixels(buffer);
-            DrawStatusDot(buffer, state);
-        }
-
+        using RenderTargetBitmap bitmap = Draw(state);
         using MemoryStream stream = new();
-        overlay.Save(stream);
+        bitmap.Save(stream);
         stream.Position = 0;
 
         return new(stream);
     }
 
-    private static Bitmap LoadBaseIcon()
+    internal static RenderTargetBitmap Draw(ServerState state)
     {
-        if (_baseIcon is not null)
-            return _baseIcon;
+        RenderTargetBitmap bitmap = new(new PixelSize(IconSize, IconSize));
+        using DrawingContext context = bitmap.CreateDrawingContext();
 
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "icon.png");
+        context.DrawRectangle(Tile, null, new RoundedRect(new Rect(0, 0, IconSize, IconSize), 14));
+        DrawMark(context);
 
-        if (File.Exists(iconPath))
-        {
-            _baseIcon = new(iconPath);
-            return _baseIcon;
-        }
+        // A dark ring keeps the dot apart from the mark under it.
+        context.DrawEllipse(Tile, null, new Point(51, 51), 13, 13);
+        context.DrawEllipse(Dot(state), null, new Point(51, 51), 10, 10);
 
-        Stream? resourceStream = typeof(TrayIconFactory).Assembly.GetManifestResourceStream(
-            "NoMercy.Launcher.icon.png"
-        );
-
-        if (resourceStream is not null)
-        {
-            _baseIcon = new(resourceStream);
-            return _baseIcon;
-        }
-
-        _baseIcon = CreateFallbackIcon();
-        return _baseIcon;
+        return bitmap;
     }
 
-    private static Bitmap CreateFallbackIcon()
+    private static void DrawMark(DrawingContext context)
     {
-        int size = 64;
-        WriteableBitmap bmp = new(
-            new(size, size),
-            new(96, 96),
-            PixelFormat.Bgra8888,
-            AlphaFormat.Premul
-        );
+        // The mark is 130 wide and its shapes are centered on y 65; 27 leaves room for the dot.
+        const double scale = 54.0 / 130;
+        Matrix place =
+            Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(5, 27 - 65 * scale);
 
-        using (ILockedFramebuffer buffer = bmp.Lock())
-        {
-            unsafe
-            {
-                byte* ptr = (byte*)buffer.Address;
-                int stride = buffer.RowBytes;
-                int cx = size / 2;
-                int cy = size / 2;
-                int radius = size / 2 - 2;
+        using DrawingContext.PushedState placed = context.PushTransform(place);
 
-                for (int y = 0; y < size; y++)
+        context.DrawGeometry(MarkAccent, null, NoMercyMarkData.Back);
+        context.DrawGeometry(MarkLight, null, NoMercyMarkData.Front);
+    }
+
+    private static IBrush Dot(ServerState state) =>
+        new SolidColorBrush(
+            Color.Parse(
+                state switch
                 {
-                    for (int x = 0; x < size; x++)
-                    {
-                        int dx = x - cx;
-                        int dy = y - cy;
-                        int offset = y * stride + x * 4;
-
-                        if (dx * dx + dy * dy <= radius * radius)
-                        {
-                            ptr[offset + 0] = 180; // B
-                            ptr[offset + 1] = 80; // G
-                            ptr[offset + 2] = 40; // R
-                            ptr[offset + 3] = 255; // A
-                        }
-                    }
+                    ServerState.Running => "#22C55E",
+                    ServerState.Starting => "#EAB308",
+                    _ => "#EF4444",
                 }
-            }
-        }
-
-        using MemoryStream stream = new();
-        bmp.Save(stream);
-        stream.Position = 0;
-        return new(stream);
-    }
-
-    private static unsafe void DrawStatusDot(ILockedFramebuffer buffer, ServerState state)
-    {
-        (byte r, byte g, byte b) = state switch
-        {
-            ServerState.Running => ((byte)34, (byte)197, (byte)94),
-            ServerState.Starting => ((byte)234, (byte)179, (byte)8),
-            ServerState.Disconnected => ((byte)239, (byte)68, (byte)68),
-            _ => ((byte)239, (byte)68, (byte)68),
-        };
-
-        int width = buffer.Size.Width;
-        int height = buffer.Size.Height;
-        int dotRadius = Math.Max(width / 6, 4);
-        int borderWidth = Math.Max(dotRadius / 4, 1);
-        int cx = width - dotRadius - 1;
-        int cy = height - dotRadius - 1;
-        int stride = buffer.RowBytes;
-
-        byte* ptr = (byte*)buffer.Address;
-        int outerRadius = dotRadius + borderWidth;
-
-        for (
-            int y = Math.Max(0, cy - outerRadius);
-            y <= Math.Min(height - 1, cy + outerRadius);
-            y++
-        )
-        {
-            for (
-                int x = Math.Max(0, cx - outerRadius);
-                x <= Math.Min(width - 1, cx + outerRadius);
-                x++
             )
-            {
-                int dx = x - cx;
-                int dy = y - cy;
-                int distSq = dx * dx + dy * dy;
+        );
 
-                if (distSq <= outerRadius * outerRadius)
-                {
-                    int offset = y * stride + x * 4;
+    /// <summary>The tray icon's state dot, for the status line of the menu.</summary>
+    public static Bitmap CreateStateDot(ServerState state)
+    {
+        RenderTargetBitmap bitmap = new(new PixelSize(MenuIconSize, MenuIconSize));
+        using DrawingContext context = bitmap.CreateDrawingContext();
+        context.DrawEllipse(Dot(state), null, new Point(16, 16), 7, 7);
 
-                    if (distSq <= dotRadius * dotRadius)
-                    {
-                        ptr[offset + 0] = b;
-                        ptr[offset + 1] = g;
-                        ptr[offset + 2] = r;
-                        ptr[offset + 3] = 255;
-                    }
-                    else
-                    {
-                        ptr[offset + 0] = 30;
-                        ptr[offset + 1] = 30;
-                        ptr[offset + 2] = 30;
-                        ptr[offset + 3] = 255;
-                    }
-                }
-            }
-        }
+        return bitmap;
+    }
+
+    /// <summary>A Moooom icon as a bitmap, because a native menu item takes no vector.</summary>
+    public static Bitmap CreateMenuIcon(string name)
+    {
+        RenderTargetBitmap bitmap = new(new PixelSize(MenuIconSize, MenuIconSize));
+        using DrawingContext context = bitmap.CreateDrawingContext();
+        using DrawingContext.PushedState scaled = context.PushTransform(
+            Matrix.CreateScale(MenuIconSize / 24.0, MenuIconSize / 24.0)
+        );
+
+        Pen pen = new(MenuStroke, 1.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        context.DrawGeometry(null, pen, Geometry.Parse(MoooomIconData.Paths[name]));
+
+        return bitmap;
     }
 }

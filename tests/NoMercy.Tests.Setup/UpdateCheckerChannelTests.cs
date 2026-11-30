@@ -20,14 +20,14 @@ namespace NoMercy.Tests.Setup;
 
 /// <summary>
 /// The update checker asks GitHub for the build its channel offers. Stable
-/// keeps reading /releases/latest, exactly as every install before channels
-/// did; beta and nightly read the release list and pick from it.
+/// reads the latest release, the same one every install before channels
+/// got; beta and nightly read the release list and pick from it.
 /// </summary>
 [Trait("Category", "Unit")]
 public class UpdateCheckerChannelTests
 {
-    private const string LatestUrl =
-        "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest";
+    private const string ReleaseInfoUrl =
+        "https://github.com/NoMercy-Entertainment/nomercy-media-server/releases/latest/download/release-info.json";
 
     private const string ReleaseList = """
         [
@@ -36,10 +36,6 @@ public class UpdateCheckerChannelTests
           { "tag_name": "v9.0.1", "draft": false, "prerelease": false, "body": "<!-- nomercy-channel: stable -->\n## Install" },
           { "tag_name": "v9.0.0", "draft": false, "prerelease": false, "body": null }
         ]
-        """;
-
-    private const string Latest = """
-        { "tag_name": "v9.0.1", "draft": false, "prerelease": false, "body": "" }
         """;
 
     /// <summary>
@@ -54,7 +50,7 @@ public class UpdateCheckerChannelTests
         """;
 
     /// <summary>
-    /// Answers the latest-release URL with <see cref="Latest"/> and the release
+    /// Answers the latest release's release-info.json with 9.0.1 and the release
     /// list with <see cref="Pages"/>, one page per request, with the <c>Link</c>
     /// header GitHub sends while more pages follow.
     /// </summary>
@@ -72,8 +68,8 @@ public class UpdateCheckerChannelTests
             string url = request.RequestUri!.ToString();
             Requested.Add(url);
 
-            if (url == LatestUrl)
-                return Task.FromResult(Json(Latest));
+            if (url == ReleaseInfoUrl)
+                return Task.FromResult(Json("""{ "version": "9.0.1" }"""));
 
             int page = PageNumber(url);
             HttpResponseMessage response = Json(Pages[page - 1]);
@@ -124,7 +120,7 @@ public class UpdateCheckerChannelTests
     {
         (UpdateStatus status, GithubStub github) = await CheckAsync(ReleaseChannel.Stable);
 
-        github.Requested.Should().Equal(LatestUrl);
+        github.Requested.Should().Equal(ReleaseInfoUrl);
         status.LatestVersion.Should().Be("9.0.1");
     }
 

@@ -17,6 +17,14 @@ env:
 jobs:
   # Fast tests that run on every push/PR
   test:
+    name: test (${{ matrix.shard }})
+    # xUnit runs one test collection at a time per assembly, and a solution run moves
+    # through the projects nearly one after another. Shards spread the projects over
+    # runners: .github/scripts/test-shards.sh deals them out by measured duration.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
     # No concurrency group on the self-hosted test jobs. The runner label is
     # the queue: each beast-unit runner takes one job at a time. A shared
@@ -37,7 +45,16 @@ jobs:
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
 
+      # Shard 1 carries the contract check and the plugin template build, so it gets
+      # 300 s of extra weight in the deal.
+      - name: Pick this shard's test projects
+        run: bash .github/scripts/test-shards.sh slnf test ${{ matrix.shard }} 3 shard.slnf 300
+
+      - name: Check every test project is in exactly one shard
+        run: bash .github/scripts/test-shards.sh list test 3 300 | tail -1
+
       - name: Regenerate and check API contract snapshots
+        if: matrix.shard == 1
         env:
           NOMERCY_UPDATE_OPENAPI: '1'
           NOMERCY_UPDATE_SIGNALR_CONTRACTS: '1'
@@ -50,7 +67,7 @@ jobs:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
           mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
+          dotnet test shard.slnf
           --configuration Debug
           --no-restore
           --verbosity minimal
@@ -66,7 +83,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-${{ github.job }}
+          name: test-results-${{ github.job }}-${{ matrix.shard }}
           path: ./testresults
           retention-days: 7
           if-no-files-found: ignore
@@ -80,6 +97,7 @@ jobs:
       # commit: a contract change that breaks the template fails this PR, not
       # the next author's first build.
       - name: Scaffold and build the plugin template against this commit's SDK
+        if: matrix.shard == 1
         run: |
           feed="$PWD/output/plugin-sdk"
           scaffold="${{ runner.temp }}/plugin-from-template"
@@ -131,6 +149,11 @@ jobs:
   # release path (push/PR to dev) it never ran and uncategorized regressions
   # sailed straight through. It must block the release path.
   coverage:
+    name: coverage (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
     # No concurrency group: see the test job (#611).
     # Self-hosted jobs may use the full five-day GitHub allowance.
@@ -180,12 +203,12 @@ jobs:
           # Start from an empty staging dir. Two matches on the glob below turns
           # `tar -xzf a.tar.gz b.tar.gz` into "extract member b.tar.gz from
           # archive a.tar.gz", which fails.
-          rm -rf /tmp/nmff
-          mkdir -p /tmp/nmff
+          rm -rf "$RUNNER_TEMP/nmff"
+          mkdir -p "$RUNNER_TEMP/nmff"
 
           downloaded=""
           for attempt in 1 2 3 4 5; do
-            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir /tmp/nmff --clobber; then
+            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$RUNNER_TEMP/nmff" --clobber; then
               downloaded=1
               break
             fi
@@ -198,7 +221,7 @@ jobs:
             exit 1
           fi
 
-          tar -xzf /tmp/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
+          tar -xzf "$RUNNER_TEMP"/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
           chmod +x "$dest/ffmpeg" "$dest/ffprobe"
           echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
           echo "Fetched nomercy-ffmpeg $tag -> $dest"
@@ -211,12 +234,18 @@ jobs:
       # gap the job exists to close. Performance is excluded too: those tests
       # time live TMDB calls against a wall-clock budget and have their own job,
       # and a slow TMDB day failed this gate twice in a row on 2026-09-15.
+      - name: Pick this shard's test projects
+        run: bash .github/scripts/test-shards.sh slnf coverage ${{ matrix.shard }} 3 shard.slnf
+
+      - name: Check every test project is in exactly one shard
+        run: bash .github/scripts/test-shards.sh list coverage 3 | tail -1
+
       - name: Run uncategorized tests
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
           mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
+          dotnet test shard.slnf
           --configuration Release
           --verbosity minimal
           --results-directory ./testresults
@@ -228,7 +257,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-${{ github.job }}
+          name: test-results-${{ github.job }}-${{ matrix.shard }}
           path: ./testresults
           retention-days: 7
           if-no-files-found: ignore
@@ -238,6 +267,11 @@ jobs:
   # branch refs, so these expensive ffmpeg-backed tests run post-merge on dev, not
   # on every PR — but they no longer skip the release path entirely.
   integration_tests:
+    name: integration_tests (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     timeout-minutes: 7200
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
     if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
@@ -282,12 +316,12 @@ jobs:
           # Start from an empty staging dir. Two matches on the glob below turns
           # `tar -xzf a.tar.gz b.tar.gz` into "extract member b.tar.gz from
           # archive a.tar.gz", which fails.
-          rm -rf /tmp/nmff
-          mkdir -p /tmp/nmff
+          rm -rf "$RUNNER_TEMP/nmff"
+          mkdir -p "$RUNNER_TEMP/nmff"
 
           downloaded=""
           for attempt in 1 2 3 4 5; do
-            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir /tmp/nmff --clobber; then
+            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$RUNNER_TEMP/nmff" --clobber; then
               downloaded=1
               break
             fi
@@ -300,10 +334,17 @@ jobs:
             exit 1
           fi
 
-          tar -xzf /tmp/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
+          tar -xzf "$RUNNER_TEMP"/nmff/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
           chmod +x "$dest/ffmpeg" "$dest/ffprobe"
           echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
           echo "Fetched nomercy-ffmpeg $tag -> $dest"
+
+      - name: Pick this shard's test projects
+        id: shard
+        run: bash .github/scripts/test-shards.sh slnf integration ${{ matrix.shard }} 3 shard.slnf
+
+      - name: Check every test project is in exactly one shard
+        run: bash .github/scripts/test-shards.sh list integration 3 | tail -1
 
       # TMDB's own availability is excluded from the gate. These call the live API, so a bad
       # minute at TMDB used to fail this job, which fails `test`, which blocks
@@ -315,7 +356,7 @@ jobs:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
           mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
+          dotnet test shard.slnf
           --configuration Debug
           --no-restore
           --verbosity minimal
@@ -325,13 +366,16 @@ jobs:
           --blame-hang-dump-type mini
           --filter "Category=Integration&FullyQualifiedName!~NoMercy.Tests.Providers.TMDB"
 
+      # The live TMDB and performance tests all live in the Providers project, so only
+      # the shard that holds it runs these two steps.
       - name: Run live TMDB API tests (reported, never blocking)
+        if: steps.shard.outputs.providers == 'true'
         continue-on-error: true
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
           mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
+          dotnet test tests/NoMercy.Tests.Providers/NoMercy.Tests.Providers.csproj
           --configuration Debug
           --no-restore
           --verbosity minimal
@@ -350,6 +394,7 @@ jobs:
       # died writing its own _diag log, surfacing as a failure with no failing
       # step and no test output. The two configurations are never needed at once.
       - name: Drop the Debug output before building Release
+        if: steps.shard.outputs.providers == 'true'
         run: |
           echo "before:"
           df -h / | tail -1
@@ -358,11 +403,12 @@ jobs:
           df -h / | tail -1
 
       - name: Run performance tests
+        if: steps.shard.outputs.providers == 'true'
         env:
           VSTEST_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/testresults
         run: >
           mkdir -p testresults && chmod 700 testresults &&
-          dotnet test NoMercy.Server.sln
+          dotnet test tests/NoMercy.Tests.Providers/NoMercy.Tests.Providers.csproj
           --configuration Release
           --no-restore
           --verbosity minimal
@@ -376,7 +422,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-${{ github.job }}
+          name: test-results-${{ github.job }}-${{ matrix.shard }}
           path: ./testresults
           retention-days: 7
           if-no-files-found: ignore

@@ -121,6 +121,7 @@ public static partial class ServiceConfiguration
 
         // Setup state and services — singletons shared between middleware and setup flow
         services.AddSingleton<SetupState>();
+        services.AddSingleton(SignInPromptStore.Shared);
         services.AddSingleton<AuthManager>(sp =>
         {
             // AuthManager is a long-lived singleton that needs a persistent AppDbContext.
@@ -131,8 +132,15 @@ public static partial class ServiceConfiguration
             AppDbContext authDbContext =
                 authScope.ServiceProvider.GetRequiredService<AppDbContext>();
             IStorageDriver storageDriver = sp.GetRequiredService<IStorageDriver>();
-            return new(authDbContext, storageDriver, sp.GetRequiredService<IAuthTokenStore>());
+            return new(
+                authDbContext,
+                storageDriver,
+                sp.GetRequiredService<IAuthTokenStore>(),
+                sp.GetRequiredService<IUserProvisioningService>(),
+                sp.GetRequiredService<OwnerResetAllowance>()
+            );
         });
+        services.AddSingleton<OwnerResetAllowance>(_ => new());
         services.AddSingleton<SetupEndpoints>();
         services.AddSingleton<BootOrchestrator>();
         services.AddSingleton<CastSessionTokenService>();

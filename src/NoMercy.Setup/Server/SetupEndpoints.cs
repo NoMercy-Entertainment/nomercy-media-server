@@ -79,6 +79,9 @@ public class SetupEndpoints
         _codeChallenge = AuthManager.GenerateCodeChallenge(_codeVerifier);
         _pkceState = Guid.NewGuid().ToString("N");
         _exchangeCompleted = false;
+
+        // The newest host's flow serves a local caller (the launcher's POST /boot/sign-in).
+        SignInPromptStore.Shared.Starter = StartLocalDeviceFlowAsync;
     }
 
     // ── Dispatcher ──────────────────────────────────────────────────────────
@@ -434,7 +437,18 @@ public class SetupEndpoints
                 responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
-            await _authManager.StoreTokensAsync(tokens);
+            NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
+            if (outcome != NewSignInOutcome.Stored)
+            {
+                _state.SetError(outcome.RefusalMessage());
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await WriteJsonResponse(
+                    context.Response,
+                    new { status = "error", message = outcome.RefusalMessage() }
+                );
+                return;
+            }
+
             _state.TransitionTo(SetupPhase.Authenticating);
             _state.TransitionTo(SetupPhase.Authenticated);
 
@@ -544,7 +558,7 @@ public class SetupEndpoints
             return;
         }
 
-        _state.TransitionTo(SetupPhase.Authenticating);
+        bool enteredAuthenticating = _state.TransitionTo(SetupPhase.Authenticating);
 
         // Must byte-for-byte match the redirect_uri the browser sent to Keycloak.
         // A hardcoded localhost fails with invalid_grant when the user reaches setup
@@ -591,16 +605,29 @@ public class SetupEndpoints
                 responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
-            await _authManager.StoreTokensAsync(tokens);
-            _state.TransitionTo(SetupPhase.Authenticating);
-            _state.TransitionTo(SetupPhase.Authenticated);
+            NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
+            if (outcome != NewSignInOutcome.Stored)
+            {
+                if (enteredAuthenticating)
+                    _state.TransitionTo(SetupPhase.Unauthenticated);
+                _state.SetError(outcome.RefusalMessage());
 
-            _terminalUi?.ShowProgress(SetupPhase.Authenticated, "Signed in via browser");
-            Logger.Setup("OAuth token exchange completed successfully");
+                responseTitle = "Sign In Refused";
+                responseMessage = outcome.RefusalMessage();
+                responseIsError = true;
+            }
+            else
+            {
+                _state.TransitionTo(SetupPhase.Authenticating);
+                _state.TransitionTo(SetupPhase.Authenticated);
 
-            responseTitle = "Authentication Successful";
-            responseMessage = "Tokens saved. Completing server registration...";
-            responseIsError = false;
+                _terminalUi?.ShowProgress(SetupPhase.Authenticated, "Signed in via browser");
+                Logger.Setup("OAuth token exchange completed successfully");
+
+                responseTitle = "Authentication Successful";
+                responseMessage = "Tokens saved. Completing server registration...";
+                responseIsError = false;
+            }
         }
         catch (Exception ex)
         {
@@ -686,43 +713,11 @@ public class SetupEndpoints
 
         try
         {
-            string deviceVerifier = AuthManager.GenerateCodeVerifier();
-            List<KeyValuePair<string, string>> deviceCodeBody =
-                AuthManager.BuildDeviceCodeRequestBody(
-                    ExternalServicesConfig.Current.TokenClientId,
-                    AuthManager.GenerateCodeChallenge(deviceVerifier)
-                );
+            (DeviceAuthResponse deviceData, string deviceVerifier) = await MintDeviceCodeAsync();
 
-            string deviceCodeEndpoint =
-                $"{ExternalServicesConfig.Current.AuthBaseUrl}protocol/openid-connect/auth/device";
-
-            SystemHttpClient httpClient = _httpClientFactory.CreateClient(
-                ExternalServicesConfig.KeycloakHttpClientName
-            );
-
-            using HttpResponseMessage deviceResponse = await httpClient.PostAsync(
-                deviceCodeEndpoint,
-                new FormUrlEncodedContent(deviceCodeBody)
-            );
-
-            string deviceCodeResponse = await deviceResponse.Content.ReadAsStringAsync();
-
-            // A Keycloak 4xx returns an error body that still deserializes into a
-            // DeviceAuthResponse with empty fields — check the status first so a failed
-            // request isn't handed to the user as an empty-but-valid device code.
-            if (!deviceResponse.IsSuccessStatusCode)
-                throw new InvalidOperationException(
-                    $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
-                );
-
-            DeviceAuthResponse deviceData =
-                deviceCodeResponse.FromJson<DeviceAuthResponse>()
-                ?? throw new InvalidOperationException("Failed to get device code");
-
-            context.Response.StatusCode = StatusCodes.Status200OK;
-            await WriteJsonResponse(
-                context.Response,
-                new
+            bool codeOnPage = LocalSetupHost.IsLocal(context.Request.Host);
+            object pageData = codeOnPage
+                ? new
                 {
                     user_code = deviceData.UserCode,
                     verification_uri = deviceData.VerificationUri,
@@ -730,7 +725,16 @@ public class SetupEndpoints
                     expires_in = deviceData.ExpiresIn,
                     interval = deviceData.Interval,
                 }
-            );
+                : new
+                {
+                    code_in_server_log = true,
+                    verification_uri = deviceData.VerificationUri,
+                    expires_in = deviceData.ExpiresIn,
+                    interval = deviceData.Interval,
+                };
+
+            context.Response.StatusCode = StatusCodes.Status200OK;
+            await WriteJsonResponse(context.Response, pageData);
 
             if (SetupTerminalUi.IsInteractiveTerminal)
             {
@@ -741,6 +745,17 @@ public class SetupEndpoints
                     deviceData.UserCode,
                     SetupAddress.Current()
                 );
+            }
+
+            // After the terminal UI, which clears the screen. Warning level keeps
+            // the lines visible when the log level is raised.
+            if (!codeOnPage)
+            {
+                Logger.Setup(
+                    $"Sign in to set up this server: open {deviceData.VerificationUriComplete}",
+                    LogEventLevel.Warning
+                );
+                Logger.Setup($"Device code: {deviceData.UserCode}", LogEventLevel.Warning);
             }
 
             _ = Task.Run(async () =>
@@ -764,6 +779,63 @@ public class SetupEndpoints
                 }
             );
         }
+    }
+
+    private async Task<(DeviceAuthResponse Data, string Verifier)> MintDeviceCodeAsync()
+    {
+        string deviceVerifier = AuthManager.GenerateCodeVerifier();
+        List<KeyValuePair<string, string>> deviceCodeBody = AuthManager.BuildDeviceCodeRequestBody(
+            ExternalServicesConfig.Current.TokenClientId,
+            AuthManager.GenerateCodeChallenge(deviceVerifier)
+        );
+
+        string deviceCodeEndpoint =
+            $"{ExternalServicesConfig.Current.AuthBaseUrl}protocol/openid-connect/auth/device";
+
+        SystemHttpClient httpClient = _httpClientFactory.CreateClient(
+            ExternalServicesConfig.KeycloakHttpClientName
+        );
+
+        using HttpResponseMessage deviceResponse = await httpClient.PostAsync(
+            deviceCodeEndpoint,
+            new FormUrlEncodedContent(deviceCodeBody)
+        );
+
+        string deviceCodeResponse = await deviceResponse.Content.ReadAsStringAsync();
+
+        // A Keycloak 4xx returns an error body that still deserializes into a
+        // DeviceAuthResponse with empty fields — check the status first so a failed
+        // request isn't handed to the user as an empty-but-valid device code.
+        if (!deviceResponse.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
+            );
+
+        DeviceAuthResponse deviceData =
+            deviceCodeResponse.FromJson<DeviceAuthResponse>()
+            ?? throw new InvalidOperationException("Failed to get device code");
+
+        SignInPromptStore.Shared.Publish(
+            deviceData.UserCode,
+            deviceData.VerificationUri,
+            deviceData.VerificationUriComplete,
+            deviceData.ExpiresIn
+        );
+
+        return (deviceData, deviceVerifier);
+    }
+
+    // The launcher shows the code itself, so nothing is printed to the terminal or log.
+    private async Task StartLocalDeviceFlowAsync(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(ExternalServicesConfig.Current.TokenClientId))
+            throw new InvalidOperationException("Auth configuration not available");
+
+        (DeviceAuthResponse deviceData, string deviceVerifier) = await MintDeviceCodeAsync();
+        _ = Task.Run(async () =>
+        {
+            await PollDeviceGrant(deviceData, deviceVerifier);
+        });
     }
 
     // ── POST /setup/retry ───────────────────────────────────────────────────
@@ -900,10 +972,25 @@ public class SetupEndpoints
             // two minutes cancelled healthy setups partway through and reported a timeout, so
             // the ceiling now sits above the budget the steps themselves use.
             using CancellationTokenSource registrationTimeoutCts = new(TimeSpan.FromMinutes(10));
-            await _serverRegistrationService.Init().WaitAsync(registrationTimeoutCts.Token);
+            void MarkRegistered()
+            {
+                if (_state.CurrentPhase >= SetupPhase.Registered)
+                    return;
+                _state.TransitionTo(SetupPhase.Registered);
+                _terminalUi?.ShowProgress(SetupPhase.Registered, _state.PhaseDetail);
+            }
 
-            _state.TransitionTo(SetupPhase.Registered);
-            _terminalUi?.ShowProgress(SetupPhase.Registered, _state.PhaseDetail);
+            _serverRegistrationService.ServerAssigned += MarkRegistered;
+            try
+            {
+                await _serverRegistrationService.Init().WaitAsync(registrationTimeoutCts.Token);
+            }
+            finally
+            {
+                _serverRegistrationService.ServerAssigned -= MarkRegistered;
+            }
+
+            MarkRegistered();
 
             if (Start.Certificate!.HasValidCertificate())
             {
@@ -1031,9 +1118,16 @@ public class SetupEndpoints
                             "Failed to deserialize token response"
                         );
 
-                    await _authManager.StoreTokensAsync(data);
+                    NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(data);
+                    if (outcome != NewSignInOutcome.Stored)
+                    {
+                        _state.SetError(outcome.RefusalMessage());
+                        return;
+                    }
+
                     _state.TransitionTo(SetupPhase.Authenticating);
                     _state.TransitionTo(SetupPhase.Authenticated);
+                    SignInPromptStore.Shared.MarkSignedIn();
 
                     _terminalUi?.ShowProgress(SetupPhase.Authenticated, _state.PhaseDetail);
 

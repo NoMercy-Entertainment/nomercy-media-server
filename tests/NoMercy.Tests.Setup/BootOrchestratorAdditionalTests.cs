@@ -70,7 +70,12 @@ public sealed class BootOrchestratorAdditionalTests : IDisposable
         _appContext.Database.OpenConnection();
         _appContext.Database.EnsureCreated();
 
-        _authManager = new(_appContext, new LocalStorageDriver(), new AuthTokenStore());
+        _authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            FakeServerOwners.None()
+        );
         _setupState = new();
 
         // CertificateService.LoadFromDb/HasValidCertificate open their OWN on-disk
@@ -272,6 +277,46 @@ public sealed class BootOrchestratorAdditionalTests : IDisposable
             foreach (KeyValuePair<string, string?> original in _originalValues)
                 Environment.SetEnvironmentVariable(original.Key, original.Value);
         }
+    }
+
+    [Fact]
+    public async Task RunRegistrationAsync_ServerAssignedWhileCertificatePending_PhaseIsRegisteredBeforeInitReturns()
+    {
+        PausedCertificateRegistrationService registration = new();
+        BootOrchestrator orchestrator = BuildOrchestrator(registration);
+        _setupState.TransitionTo(SetupPhase.Authenticating);
+        _setupState.TransitionTo(SetupPhase.Authenticated);
+
+        Task<bool> run = orchestrator.RunRegistrationAsync(CancellationToken.None);
+        await registration.AssignedRaised.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        SetupPhase phaseWhileCertificatePending = _setupState.CurrentPhase;
+        run.IsCompleted.Should().BeFalse();
+        registration.FinishCertificate.SetResult();
+        await run;
+
+        phaseWhileCertificatePending.Should().Be(SetupPhase.Registered);
+    }
+
+    private sealed class PausedCertificateRegistrationService : IServerRegistrationService
+    {
+        public readonly TaskCompletionSource AssignedRaised = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        public readonly TaskCompletionSource FinishCertificate = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        public event Action? ServerAssigned;
+
+        public async Task Init(int maxRetries = 5)
+        {
+            ServerAssigned?.Invoke();
+            AssignedRaised.TrySetResult();
+            await FinishCertificate.Task;
+        }
+
+        public Task GetTunnelAvailability() => Task.CompletedTask;
     }
 
     private sealed class ThrowingServerRegistrationService : IServerRegistrationService

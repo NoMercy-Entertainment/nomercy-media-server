@@ -9,7 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
@@ -18,9 +21,13 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel? _viewModel;
 
+    /// <summary>The footer's Quit. The tray owns quitting the launcher.</summary>
+    public event EventHandler? QuitRequested;
+
     public MainWindow()
     {
         InitializeComponent();
+        InitializeFrame();
     }
 
     public MainWindow(MainViewModel viewModel)
@@ -28,9 +35,92 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = _viewModel;
         InitializeComponent();
+        InitializeFrame();
 
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
+    }
+
+    private void InitializeFrame()
+    {
+        // macOS cannot start a resize drag from code, so it keeps the system's resize border.
+        if (OperatingSystem.IsMacOS())
+            WindowDecorations = WindowDecorations.BorderOnly;
+
+        BrandRow.PointerPressed += OnBrandRowPressed;
+
+        foreach (Control grip in Grips.Children)
+            grip.PointerPressed += OnGripPressed;
+
+        SettingsSave.Save = () =>
+            (DataContext as MainViewModel)?.SettingsViewModel.SaveConfigAsync()
+            ?? Task.CompletedTask;
+        StartupSave.Save = () =>
+            (DataContext as MainViewModel)?.StartupArgumentsViewModel.SaveAsync()
+            ?? Task.CompletedTask;
+
+        Opened += (_, _) => ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (
+            change.Property == ActualTransparencyLevelProperty
+            || change.Property == WindowStateProperty
+        )
+            ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    // Escape is the close cross. An open dropdown handles it first, so it never gets here.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e is { Key: Key.Escape, Handled: false })
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    // Without transparency (some Linux window managers) the margin and shadow would show as a
+    // black rim, so the surface then fills the window. The same when maximized.
+    internal void ApplySurfaceMode(WindowTransparencyLevel level)
+    {
+        Classes.Set(
+            "opaque",
+            level != WindowTransparencyLevel.Transparent
+                || WindowState == WindowState.Maximized
+                || OperatingSystem.IsMacOS()
+        );
+    }
+
+    private void OnBrandRowPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            BeginMoveDrag(e);
+    }
+
+    private void OnGripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (
+            sender is Control { Tag: string edge }
+            && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
+        )
+            BeginResizeDrag(Enum.Parse<WindowEdge>(edge), e);
+    }
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnQuitClick(object? sender, RoutedEventArgs e) =>
+        QuitRequested?.Invoke(this, EventArgs.Empty);
+
+    private async void OnRefreshLogsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            await viewModel.LogViewerViewModel.RefreshLogsAsync();
     }
 
     private async void OnWindowOpened(object? sender, EventArgs e)

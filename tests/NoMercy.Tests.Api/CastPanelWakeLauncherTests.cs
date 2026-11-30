@@ -310,6 +310,42 @@ public class CastPanelWakeLauncherTests
     }
 
     [Fact]
+    public async Task LaunchIfColdAsync_HandoffRightAfterTheWebReceiverFallback_DoesNotEndTheFreshReceiver()
+    {
+        (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) =
+            MakeFastFollowUpLauncher();
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, It.IsAny<object?>(), false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(null),
+            isAppOnlineNow: () => false,
+            targetHasApp: true
+        );
+        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+        CastLaunchOutcome handoff = await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: false,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(null),
+            targetHasApp: false
+        );
+
+        handoff.Should().Be(CastLaunchOutcome.SkippedRecent);
+        chromeCast.Verify(
+            c => c.LaunchAndroidReceiver(ReceiverName, It.IsAny<object?>(), false),
+            Times.Once
+        );
+    }
+
+    [Fact]
     public async Task LaunchIfColdAsync_HandoffRightAfterWakeOfRegisteredTv_SendsNoWebReceiverLaunch()
     {
         (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) = MakeLauncher();

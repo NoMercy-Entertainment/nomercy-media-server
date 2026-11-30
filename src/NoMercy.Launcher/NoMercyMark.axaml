@@ -1,0 +1,21 @@
+<!-- The NoMercy mark in the brand colors of the sign-in page: the back shape violet with a white sheen
+     from the top, the front shape the lightest violet. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:NoMercy.Launcher"
+             x:Class="NoMercy.Launcher.NoMercyMark" Focusable="False" IsHitTestVisible="False">
+  <Viewbox Stretch="Uniform">
+    <Canvas Width="130" Height="130">
+      <Path Fill="{DynamicResource Launcher-Logo-Accent-Brush}" Data="{x:Static local:NoMercyMarkData.Back}" />
+      <Path Data="{x:Static local:NoMercyMarkData.Back}">
+        <Path.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Offset="0" Color="#66FFFFFF" />
+            <GradientStop Offset="0.5" Color="#1AFFFFFF" />
+            <GradientStop Offset="1" Color="Transparent" />
+          </LinearGradientBrush>
+        </Path.Fill>
+      </Path>
+      <Path Fill="{DynamicResource Launcher-Logo-Light-Brush}" Data="{x:Static local:NoMercyMarkData.Front}" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

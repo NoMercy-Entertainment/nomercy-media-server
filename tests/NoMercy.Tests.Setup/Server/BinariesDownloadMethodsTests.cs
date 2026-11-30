@@ -15,6 +15,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.Security;
 using NoMercy.Setup.Dto;
 using NoMercy.Setup.Server;
 using NoMercy.Storage.Drivers.Local;
@@ -101,6 +102,42 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
             Assets = assets,
         };
 
+    // Adds a manifest listing every asset; pair it with AcceptingSignatures.
+    private static Asset[] Signed(FakeHttpHandler handler, byte[] payload, params Asset[] assets)
+    {
+        const string manifestUrl = "https://example.com/manifest.json";
+        const string signatureUrl = "https://example.com/manifest.json.sig";
+        ReleaseManifest manifest = new()
+        {
+            Assets =
+            [
+                .. assets.Select(asset => new ManifestAsset
+                {
+                    Name = asset.Name,
+                    Sha256 = Convert.ToHexString(SHA256.HashData(payload)),
+                }),
+            ],
+        };
+        handler.Register(
+            manifestUrl,
+            Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(manifest))
+        );
+        handler.Register(signatureUrl, Encoding.ASCII.GetBytes("signature"));
+        return
+        [
+            .. assets,
+            MakeAsset("manifest.json", manifestUrl),
+            MakeAsset("manifest.json.sig", signatureUrl),
+        ];
+    }
+
+    private static Binaries AcceptingSignatures(FakeHttpHandler handler)
+    {
+        Binaries binaries = BuildBinaries(handler);
+        binaries.VerifyManifestSignature = (_, _) => true;
+        return binaries;
+    }
+
     private static Asset MakeAsset(string name, string url, byte[]? digestOf = null) =>
         new()
         {
@@ -124,15 +161,19 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         handler.RegisterError(url, HttpStatusCode.InternalServerError);
         handler.RegisterReleaseInfo(
             "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest",
-            ReleaseWithAssets([
-                MakeAsset("NoMercyApp-windows-x64.exe", url),
-                MakeAsset("NoMercyApp-linux-x64", url),
-                MakeAsset("NoMercyApp-linux-arm64", url),
-                MakeAsset("NoMercyApp-macos-x64.dmg", url),
-            ])
+            ReleaseWithAssets(
+                Signed(
+                    handler,
+                    [],
+                    MakeAsset("NoMercyApp-windows-x64.exe", url),
+                    MakeAsset("NoMercyApp-linux-x64", url),
+                    MakeAsset("NoMercyApp-linux-arm64", url),
+                    MakeAsset("NoMercyApp-macos-x64.dmg", url)
+                )
+            )
         );
 
-        Binaries binaries = BuildBinaries(handler);
+        Binaries binaries = AcceptingSignatures(handler);
         await Assert.ThrowsAsync<HttpRequestException>(() => binaries.DownloadApp());
 
         Assert.Equal("working-app", await File.ReadAllTextAsync(AppFiles.AppExePath));
@@ -284,15 +325,19 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         // different branch/asset-name on each — there is no separate per-OS CI leg).
         handler.RegisterReleaseInfo(
             "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest",
-            ReleaseWithAssets([
-                MakeAsset("NoMercyApp-windows-x64.exe", assetUrl, payload),
-                MakeAsset("NoMercyApp-linux-x64", assetUrl, payload),
-                MakeAsset("NoMercyApp-linux-arm64", assetUrl, payload),
-                MakeAsset("NoMercyApp-macos-x64.dmg", assetUrl, payload),
-            ])
+            ReleaseWithAssets(
+                Signed(
+                    handler,
+                    payload,
+                    MakeAsset("NoMercyApp-windows-x64.exe", assetUrl, payload),
+                    MakeAsset("NoMercyApp-linux-x64", assetUrl, payload),
+                    MakeAsset("NoMercyApp-linux-arm64", assetUrl, payload),
+                    MakeAsset("NoMercyApp-macos-x64.dmg", assetUrl, payload)
+                )
+            )
         );
 
-        Binaries binaries = BuildBinaries(handler);
+        Binaries binaries = AcceptingSignatures(handler);
 
         await binaries.DownloadApp();
 
@@ -359,16 +404,20 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         handler.Register(assetUrl, payload);
         handler.RegisterReleaseInfo(
             "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest",
-            ReleaseWithAssets([
-                MakeAsset("NoMercyLauncher-windows-x64.exe", assetUrl, payload),
-                MakeAsset("NoMercyLauncher-linux-x64", assetUrl, payload),
-                MakeAsset("NoMercyLauncher-linux-arm64", assetUrl, payload),
-                MakeAsset("NoMercyLauncher-macos-x64", assetUrl, payload),
-            ])
+            ReleaseWithAssets(
+                Signed(
+                    handler,
+                    payload,
+                    MakeAsset("NoMercyLauncher-windows-x64.exe", assetUrl, payload),
+                    MakeAsset("NoMercyLauncher-linux-x64", assetUrl, payload),
+                    MakeAsset("NoMercyLauncher-linux-arm64", assetUrl, payload),
+                    MakeAsset("NoMercyLauncher-macos-x64", assetUrl, payload)
+                )
+            )
         );
 
         string launcherPath = AppFiles.LauncherExePath;
-        Binaries binaries = BuildBinaries(handler);
+        Binaries binaries = AcceptingSignatures(handler);
         await binaries.DownloadLauncher();
 
         Assert.True(
@@ -400,15 +449,19 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         handler.Register(assetUrl, payload);
         handler.RegisterReleaseInfo(
             "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest",
-            ReleaseWithAssets([
-                MakeAsset("nomercy-windows-x64.exe", assetUrl, payload),
-                MakeAsset("nomercy-linux-x64", assetUrl, payload),
-                MakeAsset("nomercy-linux-arm64", assetUrl, payload),
-                MakeAsset("nomercy-macos-x64", assetUrl, payload),
-            ])
+            ReleaseWithAssets(
+                Signed(
+                    handler,
+                    payload,
+                    MakeAsset("nomercy-windows-x64.exe", assetUrl, payload),
+                    MakeAsset("nomercy-linux-x64", assetUrl, payload),
+                    MakeAsset("nomercy-linux-arm64", assetUrl, payload),
+                    MakeAsset("nomercy-macos-x64", assetUrl, payload)
+                )
+            )
         );
 
-        Binaries binaries = BuildBinaries(handler);
+        Binaries binaries = AcceptingSignatures(handler);
         await binaries.DownloadCli();
 
         Assert.True(File.Exists(AppFiles.CliExePath));
@@ -1712,12 +1765,16 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         FakeHttpHandler handler = new();
         handler.RegisterReleaseInfo(
             "https://api.github.com/repos/NoMercy-Entertainment/nomercy-media-server/releases/latest",
-            ReleaseWithAssets([
-                MakeAsset("NoMercyApp-windows-x64.exe", appUrl),
-                MakeAsset("NoMercyApp-linux-x64", appUrl),
-                MakeAsset("NoMercyApp-macos-x64", appUrl),
-                MakeAsset("NoMercyApp-macos-arm64", appUrl),
-            ])
+            ReleaseWithAssets(
+                Signed(
+                    handler,
+                    [],
+                    MakeAsset("NoMercyApp-windows-x64.exe", appUrl),
+                    MakeAsset("NoMercyApp-linux-x64", appUrl),
+                    MakeAsset("NoMercyApp-macos-x64", appUrl),
+                    MakeAsset("NoMercyApp-macos-arm64", appUrl)
+                )
+            )
         );
         handler.Register(ffmpegUrl, ffmpegArchive);
         handler.RegisterReleaseInfo(
@@ -1728,7 +1785,7 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
             ])
         );
 
-        Binaries binaries = BuildBinaries(handler);
+        Binaries binaries = AcceptingSignatures(handler);
 
         await Assert.ThrowsAnyAsync<Exception>(() => binaries.DownloadAll());
 

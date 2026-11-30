@@ -70,6 +70,25 @@ public sealed class StartupArgumentsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAsync_SettingsFileCannotBeWritten_SaysItCouldNotSave()
+    {
+        // A folder where the file belongs makes the real write fail.
+        Directory.CreateDirectory(AppFiles.TraySettingsFile);
+        try
+        {
+            StartupArgumentsViewModel viewModel = new() { StartupArguments = "--dev" };
+
+            await viewModel.SaveAsync();
+
+            viewModel.SaveStatus.Should().Be("Could not save. Try again.");
+        }
+        finally
+        {
+            Directory.Delete(AppFiles.TraySettingsFile);
+        }
+    }
+
+    [Fact]
     public async Task SaveAsync_PreservesOtherTraySettingsFields()
     {
         LauncherSettings.Save(new TraySettings { ShowOnStartup = true, AutoStart = true });

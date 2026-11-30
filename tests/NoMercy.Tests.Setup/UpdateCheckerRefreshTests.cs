@@ -44,7 +44,7 @@ public class UpdateCheckerRefreshTests
             return new(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    $$"""{ "tag_name": "{{TagName}}", "draft": false, "prerelease": false, "body": "" }""",
+                    $$"""{ "version": "{{TagName[1..]}}", "tag_name": "{{TagName}}", "draft": false, "prerelease": false, "body": "" }""",
                     Encoding.UTF8,
                     "application/json"
                 ),

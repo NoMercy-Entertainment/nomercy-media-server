@@ -10,7 +10,7 @@ WORKDIR /app
 ARG WITH_BROWSER=false
 
 # Install dependencies (CUDA runtime libs are already in the base image)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     ca-certificates \
     libicu70 \
     libssl3 \

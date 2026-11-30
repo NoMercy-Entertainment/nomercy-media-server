@@ -100,20 +100,10 @@ public static class AppFiles
     public static string BinariesPath => Path.Combine(AppPath, "binaries");
 
     /// <summary>
-    /// Path for external dependencies (FFmpeg, cloudflared, yt-dlp, etc.).
-    /// For installer deployments, this is under the install directory so everything is self-contained.
-    /// For standalone deployments, this falls back to BinariesPath in AppData.
+    /// Path for external dependencies (FFmpeg, cloudflared, yt-dlp, etc.). Always the
+    /// server account's own data folder: what runs from here must not be shared.
     /// </summary>
-    public static string DependenciesPath
-    {
-        get
-        {
-            string? installDir = Environment.GetEnvironmentVariable("NOMERCY_INSTALL_DIR");
-            if (!string.IsNullOrEmpty(installDir))
-                return Path.Combine(installDir, "binaries");
-            return BinariesPath;
-        }
-    }
+    public static string DependenciesPath => BinariesPath;
 
     public static string FfmpegFolder => Path.Combine(DependenciesPath, "ffmpeg");
     public static string FfmpegPath => Path.Combine(FfmpegFolder, "ffmpeg" + Info.ExecSuffix);

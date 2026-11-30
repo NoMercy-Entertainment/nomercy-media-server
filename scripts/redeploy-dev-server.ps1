@@ -9,8 +9,8 @@
 #   ./scripts/redeploy-dev-server.ps1
 #   ./scripts/redeploy-dev-server.ps1 -Project src/NoMercy.Api/NoMercy.Api.csproj
 #
-# Stopping goes through dev-server.ps1, which uses /manage/stop rather than a
-# force-kill, because killing the process orphans cloudflared and the other
+# Stopping goes through dev-server.ps1, which uses the CLI's stop command rather
+# than a force-kill, because killing the process orphans cloudflared and the other
 # children it owns.
 
 param(

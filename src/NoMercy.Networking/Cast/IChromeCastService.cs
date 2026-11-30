@@ -30,6 +30,7 @@ public interface IChromeCastService
     Task CastPlaylist(string value, string? name = null, string? accessToken = null);
     ChromecastStatus? GetChromecastStatus(string? name = null);
     MediaStatus? GetMediaStatus(string? name = null);
+    Task<bool> IsNoMercyReceiverRunningAsync(string name);
     Task Stop(string? name = null);
     Task Disconnect(string? name = null);
     Task DisconnectAllAsync();

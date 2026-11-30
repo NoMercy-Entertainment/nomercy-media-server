@@ -99,6 +99,26 @@ public class ImageServiceTests : IDisposable
     }
 
     [Fact]
+    public void ResizeMagickNet_RatioPastTheHeightLimit_ShrinksToTheLimitAndKeepsTheShape()
+    {
+        (byte[] data, _) = _imageService.ResizeMagickNet(_sourcePath, 1600, 4, "png", null);
+
+        using MagickImage output = new(data);
+        output.Width.Should().Be(1440u);
+        output.Height.Should().Be(5760u);
+    }
+
+    [Fact]
+    public void ResizeMagickNet_PastThePixelLimit_ShrinksBothSides()
+    {
+        (byte[] data, _) = _imageService.ResizeMagickNet(_sourcePath, 5000, null, "png", null);
+
+        using MagickImage output = new(data);
+        output.Width.Should().Be(4703u);
+        output.Height.Should().Be(4703u);
+    }
+
+    [Fact]
     public void ResizeMagickNet_SameSizePng_KeepsPixelColors()
     {
         (byte[] data, _) = _imageService.ResizeMagickNet(

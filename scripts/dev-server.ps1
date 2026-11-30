@@ -10,8 +10,8 @@
 #   ./scripts/dev-server.ps1
 #   ./scripts/dev-server.ps1 -Stop
 #
-# Stopping goes through /manage/stop, never a force-kill: killing the process orphans
-# cloudflared and the other children it owns.
+# Stopping goes through the CLI's stop command (local pipe), never a force-kill: killing
+# the process orphans cloudflared and the other children it owns.
 
 param(
     [switch]$Stop,
@@ -29,7 +29,9 @@ function Test-ServerUp {
 
 if ($Stop) {
     if (-not (Test-ServerUp)) { Write-Host "Not running."; exit 0 }
-    Invoke-WebRequest -Uri "https://127.0.0.1:7626/manage/stop" -Method Post -SkipCertificateCheck -TimeoutSec 30 | Out-Null
+    $cli = Join-Path $PSScriptRoot "../src/NoMercy.Cli/NoMercy.Cli.csproj"
+    dotnet run --project $cli -- stop
+    if ($LASTEXITCODE -ne 0) { throw "The CLI could not stop the server (exit $LASTEXITCODE)." }
     Write-Host "Stop requested."
     exit 0
 }
