@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
@@ -44,6 +45,7 @@ public class ServerRegistrationService : IServerRegistrationService
 
     private readonly IAuthTokenStore _authTokenStore;
     private readonly ICertificateService _certificateService;
+    private readonly CancellationToken _stopping;
 
     public event Action? ServerAssigned;
 
@@ -53,9 +55,12 @@ public class ServerRegistrationService : IServerRegistrationService
         IUserProvisioningService userProvisioningService,
         IConnectivityStatus connectivityStatus,
         ICertificateService certificateService,
-        INetworkDiscovery? networkDiscovery = null
+        INetworkDiscovery? networkDiscovery = null,
+        IHostApplicationLifetime? lifetime = null
     )
     {
+        // After the HTTPS swap the old host's provider is disposed; its work must stop with it.
+        _stopping = lifetime?.ApplicationStopping ?? CancellationToken.None;
         _authTokenStore = authTokenStore;
         _certificateService = certificateService;
         _appDbContextFactory = appDbContextFactory;
@@ -85,6 +90,7 @@ public class ServerRegistrationService : IServerRegistrationService
             throw new InvalidOperationException("Registration on cooldown after recent failure");
         }
 
+        _stopping.ThrowIfCancellationRequested();
         _initLock.Wait();
         try
         {
@@ -136,6 +142,7 @@ public class ServerRegistrationService : IServerRegistrationService
 
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
+            _stopping.ThrowIfCancellationRequested();
             try
             {
                 Dictionary<string, string> serverData = await GetServerInfo();
@@ -159,7 +166,7 @@ public class ServerRegistrationService : IServerRegistrationService
                 Logger.Register("Server registered successfully");
                 return;
             }
-            catch (Exception ex) when (attempt < maxRetries)
+            catch (Exception ex) when (attempt < maxRetries && !_stopping.IsCancellationRequested)
             {
                 // 401 means the auth token is rejected — waiting cannot heal it, and
                 // silently continuing used to let boot march on to certificate fetch
@@ -177,7 +184,7 @@ public class ServerRegistrationService : IServerRegistrationService
                     LogEventLevel.Warning
                 );
 
-                await Task.Delay(TimeSpan.FromSeconds(delay));
+                await Task.Delay(TimeSpan.FromSeconds(delay), _stopping);
             }
         }
     }
@@ -186,12 +193,13 @@ public class ServerRegistrationService : IServerRegistrationService
     {
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
+            _stopping.ThrowIfCancellationRequested();
             try
             {
                 await AssignServer();
                 return;
             }
-            catch (Exception ex) when (attempt < maxRetries)
+            catch (Exception ex) when (attempt < maxRetries && !_stopping.IsCancellationRequested)
             {
                 // Same rule as RegisterServer: a 401 is terminal for this token, and
                 // swallowing it left the server half-registered (no owner provisioned)
@@ -208,7 +216,7 @@ public class ServerRegistrationService : IServerRegistrationService
                     LogEventLevel.Warning
                 );
 
-                await Task.Delay(TimeSpan.FromSeconds(delay));
+                await Task.Delay(TimeSpan.FromSeconds(delay), _stopping);
             }
         }
     }
@@ -250,6 +258,7 @@ public class ServerRegistrationService : IServerRegistrationService
             VideoTranscoding = true,
         };
 
+        _stopping.ThrowIfCancellationRequested();
         await _userProvisioningService.ProvisionOwner(user);
 
         Logger.Register("Server assigned successfully");

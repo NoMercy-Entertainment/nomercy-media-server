@@ -95,6 +95,10 @@ public class SetupState
 
     public bool IsAuthenticated => CurrentPhase >= SetupPhase.Authenticated;
 
+    // Set by BootOrchestrator.RunPostAuthAsync: it registers after sign-in, so the
+    // sign-in endpoints must not start a second registration (Registering -> Registering).
+    public volatile bool PostAuthOwnedByBoot;
+
     public Task WaitForChangeAsync(CancellationToken cancellationToken = default)
     {
         TaskCompletionSource signal;
