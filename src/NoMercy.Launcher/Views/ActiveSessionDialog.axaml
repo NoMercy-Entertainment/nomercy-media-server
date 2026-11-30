@@ -15,6 +15,9 @@
     <!-- The same frameless surface as the main window. -->
     <Panel>
         <Border Classes="surface">
+            <Panel>
+            <!-- First child, so the grain lies on the card and under every control and line of text. -->
+            <Border Classes="surface-noise" />
             <DockPanel>
                 <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
@@ -32,11 +35,11 @@
                     <Border x:Name="TitleRow" Background="Transparent" Margin="0,0,36,0">
                         <TextBlock Classes="page-title" Text="Server is busy" />
                     </Border>
-                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />                </StackPanel>
+                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />
+                </StackPanel>
             </DockPanel>
+            </Panel>
         </Border>
-
-        <Border Classes="surface-noise" />
 
         <Button x:Name="CloseButton" Classes="close" Click="OnWaitClick"
                 ToolTip.Tip="Close" AutomationProperties.Name="Close">

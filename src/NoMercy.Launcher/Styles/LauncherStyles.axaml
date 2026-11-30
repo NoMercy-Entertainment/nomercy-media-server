@@ -12,17 +12,13 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-3Xl-Corner}" />
     <Setter Property="BoxShadow" Value="{DynamicResource Launcher-Shadow}" />
+    <!-- Clips the grain layer inside to the card's rounded corners. -->
+    <Setter Property="ClipToBounds" Value="True" />
   </Style>
-  <!-- The grain sits over the card, same frame and radius, and never takes the pointer. -->
+  <!-- The grain is the card's first child: on the glow, under the content, and never takes the pointer. -->
   <Style Selector="Window.launcher Border.surface-noise">
-    <Setter Property="Margin" Value="{DynamicResource Nm-Space-4-Thickness}" />
     <Setter Property="Background" Value="{DynamicResource Launcher-Noise-Brush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-3Xl-Corner}" />
     <Setter Property="IsHitTestVisible" Value="False" />
-  </Style>
-  <Style Selector="Window.launcher.opaque Border.surface-noise">
-    <Setter Property="Margin" Value="0" />
-    <Setter Property="CornerRadius" Value="0" />
   </Style>
   <!-- No transparency, or maximized: the surface fills the window, square and without a shadow. -->
   <Style Selector="Window.launcher.opaque">

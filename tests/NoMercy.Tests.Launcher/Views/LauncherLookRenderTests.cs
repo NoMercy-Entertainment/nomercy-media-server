@@ -253,13 +253,11 @@ public sealed class LauncherLookRenderTests
             Window grain = new()
             {
                 Classes = { "launcher" },
-                Content = new Panel
+                // The grain is the card's first child, as in MainWindow and ActiveSessionDialog.
+                Content = new Border
                 {
-                    Children =
-                    {
-                        new Border { Classes = { "surface" } },
-                        new Border { Classes = { "surface-noise" } },
-                    },
+                    Classes = { "surface" },
+                    Child = new Border { Classes = { "surface-noise" } },
                 },
                 Width = 1024,
                 Height = 720,
@@ -281,6 +279,39 @@ public sealed class LauncherLookRenderTests
         Contrast(OnUiThread(() => Resolve("Nm-Text-Secondary")), brightest)
             .Should()
             .BeGreaterThanOrEqualTo(4.5);
+    }
+
+    [Fact]
+    public void MainWindow_EveryPageRendersOnTheVioletCard()
+    {
+        // A pipe name no server answers, so the window shows the stopped state and talks to nobody.
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        string[] pages = ["server", "settings", "startup", "logs"];
+
+        Color[] railAccents = OnUiThread<Color[]>(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            List<Color> accents = [];
+            for (int index = 0; index < pages.Length; index++)
+            {
+                viewModel.SelectedTabIndex = index;
+                Bitmap frame = Capture(window, "page-" + pages[index]);
+                accents.Add(Region(frame, 16, 16, 260, 400).MaxBy(c => (int)c.B - c.G)!);
+            }
+
+            window.Close();
+            return [.. accents];
+        });
+
+        // The selected rail item carries the accent: on every page the rail holds a violet pixel.
+        railAccents.Should().OnlyContain(c => c.B > c.G + 40 && c.R > c.G);
     }
 
     private static Bitmap Capture(TopLevel top, string name)
