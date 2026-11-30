@@ -112,6 +112,16 @@ public class BootChannelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Status_SignInIsReadyOnlyOnceTheSetupHostCanStartAFlow()
+    {
+        bool before = (await GetStatus())["sign_in"]!["ready"]!.Value<bool>();
+        _prompts.Starter = _ => Task.CompletedTask;
+        bool after = (await GetStatus())["sign_in"]!["ready"]!.Value<bool>();
+
+        (before, after).Should().Be((false, true));
+    }
+
+    [Fact]
     public async Task Status_AfterASetupStateIsAttached_ReportsItsPhaseAndLabel()
     {
         SetupState setup = new();

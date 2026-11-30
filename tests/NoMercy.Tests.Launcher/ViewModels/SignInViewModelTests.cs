@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 using NoMercy.Launcher.ViewModels;
 using NoMercy.Tests.Launcher.Services;
+using NoMercy.Tests.Launcher.Views;
 using Xunit;
 
 namespace NoMercy.Tests.Launcher.ViewModels;
@@ -183,6 +185,119 @@ public sealed class SignInViewModelTests
 
         await model.SignInAsync().WaitAsync(TimeSpan.FromSeconds(10));
         opened.Should().Be("https://auth.example.test/device?user_code=ABCD-1234");
+    }
+
+    private const string SignInStepRunning = """
+        {"id":"waiting_for_sign_in","label":"Waiting for you to sign in","state":"running"}
+        """;
+
+    [Fact]
+    public async Task Button_BeforeTheServerCanTakeASignIn_ShowsPreparingAndIsDisabled()
+    {
+        string body = $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
+        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, body) : (200, "{}"));
+
+        model.CanSignIn.Should().BeFalse();
+        model.SignInButtonEnabled.Should().BeFalse();
+        model.SignInButtonText.Should().Be("Preparing sign-in…");
+    }
+
+    [Fact]
+    public async Task Button_WhenTheServerCanTakeASignIn_IsEnabledWithItsNormalText()
+    {
+        string body = $$"""{"sign_in":{"state":"none","ready":true},"steps":[{{SignInStepRunning}}]}""";
+        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, body) : (200, "{}"));
+
+        model.SignInButtonEnabled.Should().BeTrue();
+        model.SignInButtonText.Should().Be("Sign in with NoMercy");
+    }
+
+    [Fact]
+    public async Task SignIn_Click_ShowsBusyAtOnceUntilTheServerAnswers()
+    {
+        using ManualResetEventSlim release = new();
+        await using ScriptedManagementServer server = new(r =>
+        {
+            if (r == "POST /boot/sign-in")
+                release.Wait(TimeSpan.FromSeconds(10));
+            return r == "POST /boot/sign-in" ? (200, Open) : (200, "{}");
+        });
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+
+        Task click = model.SignInAsync();
+
+        model.IsBusy.Should().BeTrue("the click answers before the server does");
+        model.SignInButtonEnabled.Should().BeFalse();
+        model.SignInButtonText.Should().Be("Signing in…");
+
+        release.Set();
+        await click.WaitAsync(TimeSpan.FromSeconds(10));
+
+        model.IsBusy.Should().BeFalse();
+        model.ShowCode.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SignIn_FailedCall_ShowsThePlainMessageAndRetriesItself()
+    {
+        int posts = 0;
+        await using ScriptedManagementServer server = new(r =>
+            r == "POST /boot/sign-in" && Interlocked.Increment(ref posts) <= 2
+                ? (503, """{"error":true,"message":"Sign-in is not ready yet"}""")
+                : r == "POST /boot/sign-in"
+                    ? (200, Open)
+                    : (200, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { }, TimeSpan.FromMilliseconds(10));
+        List<string> errors = [];
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SignInViewModel.SignInError) && model.SignInError.Length > 0)
+                errors.Add(model.SignInError);
+        };
+
+        await model.SignInAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        errors.Should().Contain("The server did not answer. Trying again…");
+        posts.Should().Be(3);
+        model.ShowCode.Should().BeTrue();
+        model.SignInError.Should().BeEmpty();
+        model.IsBusy.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Columns_FollowTheState_OneThenTwoThenOne()
+    {
+        SignInViewModel model = new(
+            new BootSignInClient(new ServerConnection("nomercy-test-no-such-pipe")),
+            _ => { }
+        );
+        BootStatus Status(string signIn, int done, string state = "running") =>
+            new() { SignIn = new() { State = signIn }, Steps = RealBootStages.Upto(done, state) };
+
+        model.ApplyStatus(Status("none", 4));
+        int booting = model.ColumnCount;
+        model.ApplyStatus(Status("none", 8));
+        int signingIn = model.ColumnCount;
+        model.ApplyStatus(Status("signed_in", 9));
+        int signedIn = model.ColumnCount;
+
+        (booting, signingIn, signedIn).Should().Be((1, 2, 1));
+    }
+
+    [Fact]
+    public void Columns_AFailedStageKeepsTheSecondColumnForRetry()
+    {
+        SignInViewModel model = new(
+            new BootSignInClient(new ServerConnection("nomercy-test-no-such-pipe")),
+            _ => { }
+        );
+
+        model.ApplyStatus(new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(2, "failed", "Disk full") });
+
+        model.ColumnCount.Should().Be(2);
     }
 
     [Fact]

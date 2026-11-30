@@ -389,9 +389,11 @@ public sealed class BootChannel : IAsyncDisposable
             };
     }
 
-    private static object PromptBody(SignInPromptSnapshot prompt) =>
+    // ready: POST /boot/sign-in can start a flow (the setup host set the starter), or one is live.
+    private object PromptBody(SignInPromptSnapshot prompt) =>
         new
         {
+            ready = _prompts.Starter is not null || prompt.State is not (SignInPromptState.None or SignInPromptState.Expired),
             state = SnakeCase(prompt.State.ToString()),
             user_code = prompt.UserCode,
             verification_uri = prompt.VerificationUri,

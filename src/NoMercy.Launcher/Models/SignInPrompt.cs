@@ -31,6 +31,10 @@ public class SignInPrompt
     [JsonProperty("expires_at")]
     public DateTime? ExpiresAt { get; set; }
 
+    /// <summary>The server can start a sign-in now; older servers omit it and are always ready.</summary>
+    [JsonProperty("ready")]
+    public bool Ready { get; set; } = true;
+
     public bool IsOpen => State == "open";
 
     public bool NeedsSignIn => State is "none" or "expired";

@@ -19,10 +19,17 @@ using NoMercy.Launcher.Services;
 namespace NoMercy.Launcher.ViewModels;
 
 /// <summary>The sign-in panel: shows the server's device code and link, and ends in "Signed in".</summary>
-public sealed class SignInViewModel(BootSignInClient client, Action<string> openUrl)
-    : INotifyPropertyChanged
+public sealed class SignInViewModel(
+    BootSignInClient client,
+    Action<string> openUrl,
+    TimeSpan? retryDelay = null
+) : INotifyPropertyChanged
 {
+    private const string DidNotAnswer = "The server did not answer. Trying again…";
+
     private SignInPrompt _prompt = new();
+    private bool _busy;
+    private string _signInError = string.Empty;
     private CancellationTokenSource? _pollCts;
     private bool _dismissed;
     private bool _channelLost;
@@ -99,12 +106,41 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         Notify();
     }
 
+    /// <summary>The server can take a sign-in now, or one is already live.</summary>
+    public bool CanSignIn => _prompt.IsOpen || _prompt.Ready;
+
+    public bool IsBusy => _busy;
+
+    public bool SignInButtonEnabled => CanSignIn && !_busy;
+
+    public string SignInButtonText =>
+        _busy ? "Signing in…"
+        : !CanSignIn ? "Preparing sign-in…"
+        : "Sign in with NoMercy";
+
+    public string SignInError => _signInError;
+
+    public bool ShowSignInError => _signInError.Length > 0;
+
+    /// <summary>The sign-in column shows once the server reaches its sign-in step (or has no stage list).</summary>
+    public bool ShowSignInColumn =>
+        ShowSignInButton
+        && (Steps.Count == 0 || _prompt.IsOpen || Steps.Any(s => s.Id == "waiting_for_sign_in" && s.IsRunning));
+
+    /// <summary>The dialog is one column of stages; a second column opens for sign-in or a failed stage.</summary>
+    public bool ShowRightColumn => HasFailure || ShowSignInColumn;
+
+    public int ColumnCount => ShowRightColumn ? 2 : 1;
+
+    /// <summary>Alone, the stage list spans the whole card.</summary>
+    public int StepsColumnSpan => ShowRightColumn ? 1 : 3;
+
     /// <summary>The one sign-in button: opens the browser once a code is live, else asks for one.</summary>
     public async Task SignInAsync(CancellationToken ct = default)
     {
         if (_prompt.IsOpen)
             OpenBrowser();
-        else
+        else if (CanSignIn && !_busy)
             await StartAsync(ct);
     }
 
@@ -168,11 +204,40 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         Apply(status.SignIn);
     }
 
+    /// <summary>Busy at once; a call the server does not answer is shown and tried again until it does.</summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
-        SignInPrompt? prompt = await TryAsync(() => client.StartAsync(ct));
-        if (prompt is not null)
-            Apply(prompt);
+        _busy = true;
+        Notify();
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                SignInPrompt? prompt = await TryAsync(() => client.StartAsync(ct));
+                if (prompt is not null)
+                {
+                    _signInError = string.Empty;
+                    Apply(prompt);
+                    return;
+                }
+
+                LauncherLog.Info("Starting sign-in failed: the server did not answer; trying again");
+                _signInError = DidNotAnswer;
+                Notify();
+                await Task.Delay(retryDelay ?? TimeSpan.FromSeconds(2), ct);
+                if (_prompt.IsOpen || IsSignedIn)
+                {
+                    _signInError = string.Empty;
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _busy = false;
+            Notify();
+        }
     }
 
     public void Apply(SignInPrompt prompt) => Set(prompt, visible: true);
@@ -246,6 +311,16 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         nameof(Message),
         nameof(Steps),
         nameof(HasSteps),
+        nameof(CanSignIn),
+        nameof(IsBusy),
+        nameof(SignInButtonEnabled),
+        nameof(SignInButtonText),
+        nameof(SignInError),
+        nameof(ShowSignInError),
+        nameof(ShowSignInColumn),
+        nameof(ShowRightColumn),
+        nameof(ColumnCount),
+        nameof(StepsColumnSpan),
     ];
 
     private static async Task<T?> TryAsync<T>(Func<Task<T?>> call)
@@ -278,6 +353,8 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 public sealed class BootStepItem(BootStepInfo step, string? lastError)
 {
     public string Label => IsDone && !string.IsNullOrEmpty(step.DoneLabel) ? step.DoneLabel : step.Label;
+
+    public string Id => step.Id;
 
     public bool IsFailed => step.State == "failed";
 
