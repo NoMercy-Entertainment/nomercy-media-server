@@ -650,6 +650,10 @@ public sealed class LauncherLookRenderTests
                 if (!windowBox.Contains(card))
                     found.Add($"{name}: card {card} outside window {windowBox}");
 
+                Button closeButton = window.FindControl<Button>("CloseButton")!;
+                if (Box(closeButton).Intersects(card))
+                    found.Add($"{name}: close button {Box(closeButton)} overlaps the card {card}");
+
                 foreach (Control c in dialog.OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBlock or Button or Image))
                     if (!card.Contains(Box(c)))
                         found.Add($"{name}: {c.GetType().Name} {(c as TextBlock)?.Text} {Box(c)} outside the card {card}");
