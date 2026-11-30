@@ -240,6 +240,7 @@ public static partial class ServiceConfiguration
             {
                 client.BaseAddress = new("https://graphql.anilist.co/");
                 client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+                client.Timeout = TimeSpan.FromSeconds(15);
             }
         );
 

@@ -59,6 +59,7 @@ public class ManagementController(
     IQueueTaskRepository queueTaskRepository,
     IBootStatus bootStatus,
     IUpdateStatus updateStatus,
+    IUpdateChecker updateChecker,
     IConnectivityManager connectivityManager,
     IConnectivityStatus connectivityStatus,
     RuntimeServerSettings runtimeSettings,
@@ -132,6 +133,29 @@ public class ManagementController(
                     Running = appProcessManager.IsRunning,
                     Pid = appProcessManager.ProcessId,
                 },
+            }
+        );
+    }
+
+    /// <summary>Throttled GitHub check (the checker holds the floor); a failure answers the last known status.</summary>
+    [HttpPost("update/check")]
+    public async Task<IActionResult> CheckForUpdate()
+    {
+        try
+        {
+            await updateChecker.RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Update check asked for from the management pipe failed");
+        }
+
+        return Ok(
+            new
+            {
+                update_available = updateStatus.UpdateAvailable,
+                latest_version = updateStatus.LatestVersion,
+                restart_needed = updateStatus.RestartNeeded,
             }
         );
     }

@@ -113,6 +113,8 @@
     <PackageVersion Include="Avalonia" Version="12.0.0" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.0.0" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.0.0" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.0.0" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.0.0" />
     <!-- Diagnostics -->
     <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="10.0.10" />
     <PackageVersion Include="Vortice.DXGI" Version="3.8.3" />

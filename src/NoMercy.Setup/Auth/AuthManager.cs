@@ -24,6 +24,7 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Dto;
+using NoMercy.Setup.Server;
 using NoMercy.Storage;
 using Serilog.Events;
 
@@ -496,6 +497,7 @@ public class AuthManager
 
     private void ResetAuthReady()
     {
+        SignInPromptStore.Shared.Reset();
         lock (_authReadyLock)
         {
             if (_authReadyTcs.Task.IsCompleted)

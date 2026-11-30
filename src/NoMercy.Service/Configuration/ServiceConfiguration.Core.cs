@@ -121,6 +121,7 @@ public static partial class ServiceConfiguration
 
         // Setup state and services — singletons shared between middleware and setup flow
         services.AddSingleton<SetupState>();
+        services.AddSingleton(SignInPromptStore.Shared);
         services.AddSingleton<AuthManager>(sp =>
         {
             // AuthManager is a long-lived singleton that needs a persistent AppDbContext.

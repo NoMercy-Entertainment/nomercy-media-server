@@ -19,6 +19,8 @@
         <Border x:Name="Surface" Classes="surface">
             <!-- Declared in reading order, so Tab goes rail, page, footer. -->
             <Grid RowDefinitions="*,Auto">
+                <!-- First child, so the grain lies on the card and under every control and line of text. -->
+                <Border Classes="surface-noise" Grid.RowSpan="2" />
                 <Grid ColumnDefinitions="224,*">
                     <Border BorderBrush="{DynamicResource Launcher-Separator-Brush}" BorderThickness="0,0,1,0">
                         <StackPanel Margin="{DynamicResource Nm-Space-3-Thickness}"

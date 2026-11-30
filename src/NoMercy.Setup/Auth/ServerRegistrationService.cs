@@ -45,6 +45,8 @@ public class ServerRegistrationService : IServerRegistrationService
     private readonly IAuthTokenStore _authTokenStore;
     private readonly ICertificateService _certificateService;
 
+    public event Action? ServerAssigned;
+
     public ServerRegistrationService(
         IAuthTokenStore authTokenStore,
         IDbContextFactory<AppDbContext> appDbContextFactory,
@@ -109,6 +111,7 @@ public class ServerRegistrationService : IServerRegistrationService
                 $"{ServerRegistrationSwitch.VariableName} is set, not registering or assigning this server",
                 LogEventLevel.Warning
             );
+            ServerAssigned?.Invoke();
             await _certificateService.RenewSslCertificate(_authTokenStore.AccessToken);
             return;
         }
@@ -117,6 +120,7 @@ public class ServerRegistrationService : IServerRegistrationService
         {
             await RegisterServer(maxRetries);
             await AssignServerWithRetry(maxRetries);
+            ServerAssigned?.Invoke();
             await _certificateService.RenewSslCertificate(_authTokenStore.AccessToken);
         }
         catch

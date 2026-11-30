@@ -57,6 +57,7 @@ public class BootOrchestrator
         IReachabilityChecker? reachabilityChecker = null
     )
     {
+        BootChannel.Current?.AttachSetupState(setupState);
         _reachabilityChecker = reachabilityChecker;
         _authTokenStore = authTokenStore;
         _certificateService = certificateService;
@@ -94,8 +95,13 @@ public class BootOrchestrator
 
         // Phase 2: Authentication
         Logger.Setup("Phase 2: Authentication...");
+        BootProgress.Shared.Begin(BootStep.CheckingSignIn);
         await CheckKeycloakReachabilityAsync();
         bool authSucceeded = await _authManager.InitializeAsync();
+        BootProgress.Shared.Complete(
+            BootStep.CheckingSignIn,
+            authSucceeded ? "You are signed in" : "You need to sign in"
+        );
 
         // Must run after InitializeAsync: IAuthTokenStore.AccessToken is only set
         // inside AuthManager, so a call here before auth completed sent every
@@ -108,12 +114,16 @@ public class BootOrchestrator
             NmSystem.Lifecycle.ServerPhaseTracker.Current?.MarkComplete(
                 NmSystem.Lifecycle.BootStage.Auth
             );
+            BootProgress.Shared.Skip(BootStep.WaitingForSignIn, "Already signed in");
 
             bool isRegistered = _certificateService.HasValidCertificate();
             _setupState.DetermineInitialPhase(hasValidToken: true, isRegistered: isRegistered);
 
             if (isRegistered)
             {
+                BootProgress.Shared.Skip(BootStep.Registering, "Already registered");
+                BootProgress.Shared.Skip(BootStep.GettingCertificate, "Certificate in place");
+
                 NmSystem.Lifecycle.ServerPhaseTracker.Current?.MarkComplete(
                     NmSystem.Lifecycle.BootStage.Registered
                 );
@@ -146,6 +156,7 @@ public class BootOrchestrator
 
         // Auth failed — enter setup mode
         Logger.Setup("Interactive authentication required — entering setup mode");
+        BootProgress.Shared.Begin(BootStep.WaitingForSignIn);
         return true;
     }
 
@@ -167,6 +178,7 @@ public class BootOrchestrator
             return false;
 
         Logger.Setup("Authentication complete — running registration...");
+        BootProgress.Shared.Complete(BootStep.WaitingForSignIn);
         NmSystem.Lifecycle.ServerPhaseTracker.Current?.MarkComplete(
             NmSystem.Lifecycle.BootStage.Auth
         );
@@ -263,6 +275,13 @@ public class BootOrchestrator
                 Logger.Setup("Device code response could not be parsed", LogEventLevel.Warning);
                 return DeviceCodeOutcome.Unreachable;
             }
+
+            SignInPromptStore.Shared.Publish(
+                deviceResponse.UserCode,
+                deviceResponse.VerificationUri,
+                deviceResponse.VerificationUriComplete,
+                deviceResponse.ExpiresIn
+            );
 
             string verificationUri = deviceResponse.VerificationUriComplete;
             string userCode = deviceResponse.UserCode;
@@ -401,6 +420,12 @@ public class BootOrchestrator
         }
     }
 
+    private void MarkRegistered()
+    {
+        if (_setupState.CurrentPhase < SetupPhase.Registered)
+            _setupState.TransitionTo(SetupPhase.Registered);
+    }
+
     public async Task<bool> RunRegistrationAsync(CancellationToken ct)
     {
         try
@@ -410,15 +435,36 @@ public class BootOrchestrator
             // acquisition in one call, so a detail set only after it returns
             // describes a step that already finished.
             _setupState.TransitionTo(SetupPhase.Registering);
+            BootProgress.Shared.Begin(BootStep.Registering);
 
-            await _serverRegistrationService.Init();
+            // Registered moves up as soon as register+assign succeed; the certificate wait follows.
+            void OnServerAssigned()
+            {
+                MarkRegistered();
+                BootProgress.Shared.Complete(BootStep.Registering);
+                BootProgress.Shared.Begin(BootStep.GettingCertificate);
+            }
+            _serverRegistrationService.ServerAssigned += OnServerAssigned;
+            try
+            {
+                await _serverRegistrationService.Init();
+            }
+            finally
+            {
+                _serverRegistrationService.ServerAssigned -= OnServerAssigned;
+            }
 
-            _setupState.TransitionTo(SetupPhase.Registered);
+            MarkRegistered();
+            BootProgress.Shared.Complete(BootStep.Registering);
 
             bool hasCert = _certificateService.HasValidCertificate();
 
             if (!hasCert)
             {
+                BootProgress.Shared.Fail(
+                    BootStep.GettingCertificate,
+                    "The certificate could not be acquired"
+                );
                 // Cert poll exhausted — a distinct, retryable failure, never the
                 // misleading "Complete" a degraded boot used to reach.
                 _setupState.TransitionTo(SetupPhase.Failed);
@@ -433,6 +479,7 @@ public class BootOrchestrator
                 return false;
             }
 
+            BootProgress.Shared.Complete(BootStep.GettingCertificate);
             _setupState.TransitionTo(SetupPhase.CertificateAcquired);
             _setupState.SetServerUrl(BuildServerUrl());
             _setupState.TransitionTo(SetupPhase.Complete);
@@ -460,6 +507,12 @@ public class BootOrchestrator
                     : $"Registration failed: {ex.GetType().Name} — {ex.DescribeConnectionFailure()}",
                 LogEventLevel.Error
             );
+
+            BootStep failedStep =
+                BootProgress.Shared.Get(BootStep.GettingCertificate).State == BootStepState.Running
+                    ? BootStep.GettingCertificate
+                    : BootStep.Registering;
+            BootProgress.Shared.Fail(failedStep, displayMessage);
 
             // Don't block — DegradedModeRecovery will retry. Mark Registered as
             // complete so workers don't block forever on a known-degraded boot —
@@ -560,6 +613,7 @@ public class BootOrchestrator
 
                         _setupState.TransitionTo(SetupPhase.Authenticating);
                         _setupState.TransitionTo(SetupPhase.Authenticated);
+                        SignInPromptStore.Shared.MarkSignedIn();
                         Logger.Setup("Device code authentication successful");
                         return DeviceCodeOutcome.Granted;
                     }

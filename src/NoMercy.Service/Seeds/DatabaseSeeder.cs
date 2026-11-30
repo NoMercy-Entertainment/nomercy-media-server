@@ -40,13 +40,17 @@ public static class DatabaseSeeder
     /// Phase 1: Create database schema (migrations + EnsureCreated).
     /// Does NOT require authentication — safe to call before auth.
     /// </summary>
-    public static async Task InitSchema(IStorage storage, IPreMigrationBackup preMigrationBackup)
+    public static async Task InitSchema(
+        IStorage storage,
+        IPreMigrationBackup preMigrationBackup,
+        bool holdsInstanceLock
+    )
     {
         Logger.Setup("Initializing database schemas...");
 
         // 1. AppDbContext first — auth tokens live here, needed before content DB
         AppDbContext appDbContext = new();
-        await Migrate(appDbContext, preMigrationBackup);
+        await Migrate(appDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(appDbContext);
 
         // Migrate Configuration data from media.db to app.db (one-time on update)
@@ -70,12 +74,12 @@ public static class DatabaseSeeder
 
         // 2. MediaContext — content and metadata
         MediaContext mediaDbContext = new();
-        await Migrate(mediaDbContext, preMigrationBackup);
+        await Migrate(mediaDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(mediaDbContext);
 
         // 3. QueueContext — background jobs
         QueueContext queueDbContext = new();
-        await Migrate(queueDbContext, preMigrationBackup);
+        await Migrate(queueDbContext, preMigrationBackup, holdsInstanceLock);
         await EnsureDatabaseCreated(queueDbContext);
 
         CronWorker.SignalDatabaseReady();
@@ -226,44 +230,51 @@ public static class DatabaseSeeder
     {
         MediaContext mediaDbContext = new();
 
-        Func<Task>[] seeds =
+        // Awaited: imports read these before the first import job. Genres feed
+        // GenreMovie/GenreTv, Certifications feed the content-rating links, and
+        // the genre translations read the languages table.
+        Func<Task>[] awaitedSeeds =
         [
             () => LanguagesSeed.Init(mediaDbContext),
-            () => CountriesSeed.Init(mediaDbContext),
             () => GenresSeed.Init(mediaDbContext),
-            () => AnimeThemesSeed.Init(mediaDbContext),
             () => CertificationsSeed.Init(mediaDbContext),
         ];
 
-        foreach (Func<Task> seed in seeds)
-        {
-            try
-            {
-                await seed();
-            }
-            catch (Exception ex)
-            {
-                Logger.Setup($"Seed failed: {ex.Message}", LogEventLevel.Warning);
-            }
-        }
+        // Background: nothing in signing in, browsing or importing needs them (the
+        // music scan that needs genres is queue work that starts later). Each gets
+        // its own context because a DbContext is not thread safe.
+        Func<Task>[] backgroundSeeds =
+        [
+            () => CountriesSeed.Init(new MediaContext()),
+            () => AnimeThemesSeed.Init(new MediaContext()),
+            () => MusicGenresSeed.Init(new MediaContext()),
+        ];
 
-        // Music genres come from MusicBrainz, which serves one request per second and
-        // pages 2181 genres. Awaited here it put 77 seconds between a brand-new server
-        // starting and its owner being able to log in, measured on a from-zero boot.
-        // Nothing in signing in, browsing or playing needs them; the music scan that does
-        // is queue work that starts later, and MusicGenresSeed checks the table before it
-        // touches the network, so a server that already has them pays nothing either way.
-        _ = Task.Run(async () =>
+        await RunSeeds(awaitedSeeds, backgroundSeeds);
+    }
+
+    internal static async Task RunSeeds(
+        IReadOnlyList<Func<Task>> awaitedSeeds,
+        IReadOnlyList<Func<Task>> backgroundSeeds
+    )
+    {
+        foreach (Func<Task> seed in awaitedSeeds)
+            await RunSeed(seed);
+
+        foreach (Func<Task> seed in backgroundSeeds)
+            _ = Task.Run(() => RunSeed(seed));
+    }
+
+    private static async Task RunSeed(Func<Task> seed)
+    {
+        try
         {
-            try
-            {
-                await MusicGenresSeed.Init(new MediaContext());
-            }
-            catch (Exception ex)
-            {
-                Logger.Setup($"Music genres seed failed: {ex.Message}", LogEventLevel.Warning);
-            }
-        });
+            await seed();
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup($"Seed failed: {ex.Message}", LogEventLevel.Warning);
+        }
     }
 
     public static async Task LoadDiskOverlaysAsync(MediaContext context)
@@ -447,9 +458,13 @@ public static class DatabaseSeeder
     /// same repairs as the boot migration but without a pre-migration backup.
     /// </summary>
     internal static Task MigrateCopy(DbContext context) =>
-        Migrate(context, preMigrationBackup: null);
+        Migrate(context, preMigrationBackup: null, clearStaleMigrationLock: false);
 
-    private static Task Migrate(DbContext context, IPreMigrationBackup? preMigrationBackup)
+    private static Task Migrate(
+        DbContext context,
+        IPreMigrationBackup? preMigrationBackup,
+        bool clearStaleMigrationLock
+    )
     {
         string contextName = context.GetType().Name;
 
@@ -547,6 +562,9 @@ public static class DatabaseSeeder
                 );
             }
 
+            if (clearStaleMigrationLock)
+                ClearStaleMigrationLock(context, contextName);
+
             try
             {
                 context.Database.Migrate();
@@ -582,6 +600,24 @@ public static class DatabaseSeeder
         context.Database.ExecuteSqlRaw("PRAGMA encoding = 'UTF-8'");
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A start killed mid-migration leaves EF's lock row, and every later Migrate() waits on it.
+    /// </summary>
+    private static void ClearStaleMigrationLock(DbContext context, string contextName)
+    {
+        try
+        {
+            context.Database.ExecuteSqlRaw("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
+        }
+        catch (Exception ex)
+        {
+            Logger.Setup(
+                $"{contextName}: Could not clear a stale migration lock (non-fatal): {ex.Message}",
+                LogEventLevel.Warning
+            );
+        }
     }
 
     /// <summary>

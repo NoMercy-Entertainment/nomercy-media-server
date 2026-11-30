@@ -247,7 +247,9 @@ public class CastPanelWakeLauncher(
                 "NoMercy app of '{Receiver}' never came online — launching the Web Receiver",
                 receiverName
             );
-            _lastFallbackLaunchAt[targetIp] = Environment.TickCount64;
+            // An idle wake's receiver shows only the home page; the video launch after it must go.
+            if (launchData is not null && launchData.Intent.Type != CastIntent.Idle().Type)
+                _lastFallbackLaunchAt[targetIp] = Environment.TickCount64;
             await chromeCast.LaunchAndroidReceiver(
                 receiverName,
                 launchData,
