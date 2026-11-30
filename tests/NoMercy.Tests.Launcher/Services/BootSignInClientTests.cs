@@ -55,6 +55,30 @@ public sealed class BootSignInClientTests
         prompt.NeedsSignIn.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task GetStatusAsync_ReadsEveryBootStepWithItsStateAndDetail()
+    {
+        const string body = """
+            {"sign_in":{"state":"none"},"last_error":"Database is locked","steps":[
+            {"id":"database","label":"Preparing the database","state":"done","detail":null},
+            {"id":"migrations","label":"Updating the database","state":"failed","detail":"Database is locked"},
+            {"id":"api","label":"Starting the API","state":"waiting","detail":null}]}
+            """;
+        await using ScriptedManagementServer server = new(request =>
+            request == "GET /boot/status" ? (200, body) : (200, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        BootSignInClient client = new(connection);
+
+        BootStatus? status = await client.GetStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        status!.Steps.Select(s => s.State).Should().Equal("done", "failed", "waiting");
+        status.Steps[1].Label.Should().Be("Updating the database");
+        status.Steps[1].Detail.Should().Be("Database is locked");
+        status.LastError.Should().Be("Database is locked");
+        status.SignIn.State.Should().Be("none");
+    }
+
     [Theory]
     [InlineData("none", true)]
     [InlineData("expired", true)]

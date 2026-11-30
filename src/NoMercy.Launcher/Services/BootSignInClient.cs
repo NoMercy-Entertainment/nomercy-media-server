@@ -39,6 +39,14 @@ public sealed class BootSignInClient(ServerConnection connection)
         return status?["sign_in"]?.ToObject<SignInPrompt>();
     }
 
+    public async Task<BootStatus?> GetStatusAsync(CancellationToken ct = default)
+    {
+        if (!await EnsureConnectedAsync(ct))
+            return null;
+
+        return await connection.GetAsync<BootStatus>(StatusPath, ct);
+    }
+
     public async Task<SignInPrompt?> StartAsync(CancellationToken ct = default)
     {
         if (!await EnsureConnectedAsync(ct))

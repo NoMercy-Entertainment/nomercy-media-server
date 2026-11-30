@@ -506,6 +506,104 @@ public sealed class LauncherLookRenderTests
         rows[3][3].Should().BeEmpty();
     }
 
+    [Fact]
+    public void BootStages_ListEachStateWithItsError_AndTheApiUpOffersOpenApp()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        NoMercy.Launcher.Models.BootStepInfo Step(string label, string state, string? detail = null) =>
+            new()
+            {
+                Label = label,
+                State = state,
+                Detail = detail,
+            };
+
+        List<string> shown = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            List<string> lines = [];
+            (string Name, NoMercy.Launcher.Models.BootStatus Status, bool ApiUp)[] cases =
+            [
+                (
+                    "boot-running",
+                    new()
+                    {
+                        Steps =
+                        [
+                            Step("Preparing the database", "done"),
+                            Step("Updating the database", "running"),
+                            Step("Starting the API", "waiting"),
+                        ],
+                    },
+                    false
+                ),
+                (
+                    "boot-failed",
+                    new()
+                    {
+                        Steps =
+                        [
+                            Step("Preparing the database", "done"),
+                            Step("Updating the database", "failed", "Database is locked"),
+                            Step("Starting the API", "waiting"),
+                        ],
+                        LastError = "Database is locked",
+                    },
+                    false
+                ),
+                (
+                    "api-up",
+                    new()
+                    {
+                        SignIn = new() { State = "signed_in" },
+                        Steps =
+                        [
+                            Step("Preparing the database", "done"),
+                            Step("Updating the database", "done"),
+                            Step("Starting the API", "done"),
+                        ],
+                    },
+                    true
+                ),
+            ];
+            foreach ((string name, NoMercy.Launcher.Models.BootStatus status, bool apiUp) in cases)
+            {
+                viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
+                viewModel.ServerControlViewModel.IsServerRunning = apiUp;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Capture(window, name);
+                string texts = string.Join(
+                    "|",
+                    window
+                        .GetVisualDescendants()
+                        .OfType<TextBlock>()
+                        .Where(t => t.IsEffectivelyVisible)
+                        .Select(t => t.Text)
+                );
+                bool openApp = window
+                    .GetVisualDescendants()
+                    .OfType<Button>()
+                    .Any(b => b.Name == "OpenAppButton" && b.IsEffectivelyVisible);
+                lines.Add($"{name};{texts};{openApp}");
+            }
+
+            return lines;
+        });
+
+        shown[0].Should().Contain("Updating the database|Running|");
+        shown[0].Should().Contain("Starting the API|Waiting");
+        shown[0].Should().EndWith("False");
+        shown[1].Should().Contain("Updating the database|Failed|Database is locked");
+        shown[2].Should().Contain("Done").And.Contain("Signed in");
+        shown[2].Should().EndWith("True");
+    }
+
     private static Bitmap Capture(TopLevel top, string name)
     {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();

@@ -65,6 +65,32 @@ public sealed class SignInViewModelTests
     }
 
     [Fact]
+    public async Task Refresh_ListsEveryBootStep_AndShowsTheErrorOfAFailedOne()
+    {
+        const string body = """
+            {"sign_in":{"state":"none"},"steps":[
+            {"id":"database","label":"Preparing the database","state":"done"},
+            {"id":"migrations","label":"Updating the database","state":"failed","detail":"Database is locked"},
+            {"id":"api","label":"Starting the API","state":"waiting"},
+            {"id":"ports","label":"Opening the ports","state":"running"}]}
+            """;
+        SignInViewModel model = await RefreshedAsync(r =>
+            r == "GET /boot/status" ? (200, body) : (200, "{}")
+        );
+
+        model.HasSteps.Should().BeTrue();
+        model.Steps.Select(s => (s.Label, s.StateText)).Should().Equal(
+            ("Preparing the database", "Done"),
+            ("Updating the database", "Failed"),
+            ("Starting the API", "Waiting"),
+            ("Opening the ports", "Running")
+        );
+        model.Steps[1].Error.Should().Be("Database is locked");
+        model.Steps[1].IsFailed.Should().BeTrue();
+        model.Steps[0].Error.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Refresh_SignedIn_EndsInSignedIn()
     {
         SignInViewModel model = await RefreshedAsync(r =>

@@ -48,17 +48,28 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
     public static SignInViewModel Create() =>
         new(new(new(BootSignInClient.DefaultEndpoint())), OpenInBrowser);
 
+    public IReadOnlyList<BootStepItem> Steps { get; private set; } = [];
+
+    public bool HasSteps => Steps.Count > 0;
+
     public async Task RefreshAsync(CancellationToken ct = default)
     {
-        SignInPrompt? prompt = await TryAsync(() => client.GetCurrentAsync(ct));
-        if (prompt is null)
+        BootStatus? status = await TryAsync(() => client.GetStatusAsync(ct));
+        if (status is null)
         {
             // No boot channel (the server is past boot): there is nothing to show.
+            Steps = [];
             Set(new(), visible: false);
             return;
         }
 
-        Apply(prompt);
+        ApplyStatus(status);
+    }
+
+    public void ApplyStatus(BootStatus status)
+    {
+        Steps = [.. status.Steps.Select(s => new BootStepItem(s, status.LastError))];
+        Apply(status.SignIn);
     }
 
     public async Task StartAsync(CancellationToken ct = default)
@@ -119,9 +130,12 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
         nameof(UserCode),
         nameof(Link),
         nameof(Message),
+        nameof(Steps),
+        nameof(HasSteps),
     ];
 
-    private static async Task<SignInPrompt?> TryAsync(Func<Task<SignInPrompt?>> call)
+    private static async Task<T?> TryAsync<T>(Func<Task<T?>> call)
+        where T : class
     {
         try
         {
@@ -144,4 +158,27 @@ public sealed class SignInViewModel(BootSignInClient client, Action<string> open
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new(name));
+}
+
+/// <summary>One boot stage as the window lists it.</summary>
+public sealed class BootStepItem(BootStepInfo step, string? lastError)
+{
+    public string Label => step.Label;
+
+    public bool IsFailed => step.State == "failed";
+
+    public bool IsRunning => step.State == "running";
+
+    public bool IsDone => step.State == "done";
+
+    public string StateText =>
+        step.State switch
+        {
+            "running" => "Running",
+            "done" => "Done",
+            "failed" => "Failed",
+            _ => "Waiting",
+        };
+
+    public string Error => IsFailed ? step.Detail ?? lastError ?? string.Empty : string.Empty;
 }

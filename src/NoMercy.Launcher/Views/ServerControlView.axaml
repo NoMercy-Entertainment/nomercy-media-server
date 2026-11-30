@@ -34,6 +34,38 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Boot stages: one 24 px row each, the error on the same row so it never pushes the rest down. -->
+                <ItemsControl x:Name="BootSteps" DataContext="{Binding SignIn}" x:DataType="vm:SignInViewModel"
+                              ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}"
+                              Margin="0,0,0,16">
+                    <ItemsControl.Styles>
+                        <Style Selector="TextBlock.step-state">
+                            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                        </Style>
+                        <Style Selector="TextBlock.step-state.running">
+                            <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Brush}" />
+                        </Style>
+                        <Style Selector="TextBlock.step-state.failed, TextBlock.step-error">
+                            <Setter Property="Foreground" Value="#EF4444" />
+                        </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BootStepItem">
+                            <Grid ColumnDefinitions="200,72,*" Height="24"
+                                  ColumnSpacing="{DynamicResource Nm-Space-3}">
+                                <TextBlock Classes="fact-value" Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="fact-value step-state"
+                                           Classes.running="{Binding IsRunning}"
+                                           Classes.failed="{Binding IsFailed}"
+                                           Text="{Binding StateText}" />
+                                <TextBlock Grid.Column="2" Classes="fact-value step-error"
+                                           Text="{Binding Error}"
+                                           ToolTip.Tip="{Binding Error}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <Grid ColumnDefinitions="112,*"
                       RowDefinitions="24,24,24,24,24">
                     <TextBlock Classes="fact-label" Text="Status" />

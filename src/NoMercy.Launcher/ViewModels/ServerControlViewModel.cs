@@ -110,6 +110,15 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
     }
 
+    private string? _appUrl;
+
+    internal Action<string> OpenUrl { get; init; } = OpenInBrowser;
+
+    private static void OpenInBrowser(string url)
+    {
+        using Process? process = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
     public bool IsServerStopped
     {
         get;
@@ -265,6 +274,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         Uptime = TrayIconManager.FormatUptime(status.UptimeSeconds);
 
         IsServerRunning = status.Status == "running";
+        _appUrl = status.AppUrl;
         IsServerStopped = false;
 
         StatusColor = status.Status switch
@@ -703,6 +713,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 launched = await _serverConnection.PostAsync("/manage/app/start");
             else
                 launched = await _processLauncher.LaunchAppAsync();
+
+            // No installed app to start: the app's address in the browser is the way in.
+            if (!launched && !_processLauncher.IsAppProcessRunning)
+                OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl));
 
             ActionStatus = launched ? "App launched" : "Failed to launch app";
         }
