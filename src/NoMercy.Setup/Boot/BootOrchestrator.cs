@@ -401,6 +401,12 @@ public class BootOrchestrator
         }
     }
 
+    private void MarkRegistered()
+    {
+        if (_setupState.CurrentPhase < SetupPhase.Registered)
+            _setupState.TransitionTo(SetupPhase.Registered);
+    }
+
     public async Task<bool> RunRegistrationAsync(CancellationToken ct)
     {
         try
@@ -411,9 +417,19 @@ public class BootOrchestrator
             // describes a step that already finished.
             _setupState.TransitionTo(SetupPhase.Registering);
 
-            await _serverRegistrationService.Init();
+            // Registered moves up as soon as register+assign succeed; the certificate wait follows.
+            void OnServerAssigned() => MarkRegistered();
+            _serverRegistrationService.ServerAssigned += OnServerAssigned;
+            try
+            {
+                await _serverRegistrationService.Init();
+            }
+            finally
+            {
+                _serverRegistrationService.ServerAssigned -= OnServerAssigned;
+            }
 
-            _setupState.TransitionTo(SetupPhase.Registered);
+            MarkRegistered();
 
             bool hasCert = _certificateService.HasValidCertificate();
 

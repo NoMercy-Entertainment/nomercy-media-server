@@ -943,10 +943,25 @@ public class SetupEndpoints
             // two minutes cancelled healthy setups partway through and reported a timeout, so
             // the ceiling now sits above the budget the steps themselves use.
             using CancellationTokenSource registrationTimeoutCts = new(TimeSpan.FromMinutes(10));
-            await _serverRegistrationService.Init().WaitAsync(registrationTimeoutCts.Token);
+            void MarkRegistered()
+            {
+                if (_state.CurrentPhase >= SetupPhase.Registered)
+                    return;
+                _state.TransitionTo(SetupPhase.Registered);
+                _terminalUi?.ShowProgress(SetupPhase.Registered, _state.PhaseDetail);
+            }
 
-            _state.TransitionTo(SetupPhase.Registered);
-            _terminalUi?.ShowProgress(SetupPhase.Registered, _state.PhaseDetail);
+            _serverRegistrationService.ServerAssigned += MarkRegistered;
+            try
+            {
+                await _serverRegistrationService.Init().WaitAsync(registrationTimeoutCts.Token);
+            }
+            finally
+            {
+                _serverRegistrationService.ServerAssigned -= MarkRegistered;
+            }
+
+            MarkRegistered();
 
             if (Start.Certificate!.HasValidCertificate())
             {
