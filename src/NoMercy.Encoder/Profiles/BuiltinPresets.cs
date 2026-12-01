@@ -33,6 +33,46 @@ public static class BuiltinPresets
     /// </summary>
     public const string DefaultStreamingPresetName = "H.264 Streaming (Universal)";
 
+    /// <summary>Built-ins in likely-pick order, most likely first.</summary>
+    public static readonly IReadOnlyList<string> PickOrder =
+    [
+        DefaultPresetName,
+        DefaultStreamingPresetName,
+        "HEVC Space Saver",
+        "1080p HEVC 10-bit",
+        "HEVC Archive (Visually Lossless)",
+        "4K HDR HEVC 10-bit",
+        "1080p SDR HEVC 10-bit",
+        "Anime 1080p HEVC 10-bit",
+        "HEVC Streaming (Premium)",
+        "H.264 MP4 (Universal)",
+        "HEVC MP4 (High Quality)",
+        "AV1 Archive (Maximum Compression)",
+        "AV1 Streaming (Efficient)",
+        "DASH Streaming (Universal)",
+        "HEVC HDR Streaming (Premium)",
+        "H.264 Streaming (HDR to SDR)",
+        "H.264 MP4 1080p (2-Pass 5 Mbps)",
+        "Legacy Device H.264 Baseline",
+        "Direct Stream Audio HLS",
+        "Music FLAC Lossless",
+        "Music AAC 256k",
+        "Music MP3 320k",
+    ];
+
+    /// <summary>List sort key: default, user presets, PickOrder, unlisted.</summary>
+    public static int ListRank(string name, bool isBuiltIn)
+    {
+        if (name == DefaultPresetName)
+            return 0;
+        if (!isBuiltIn)
+            return 1;
+        for (int i = 1; i < PickOrder.Count; i++)
+            if (PickOrder[i] == name)
+                return 1 + i;
+        return 1 + PickOrder.Count;
+    }
+
     public static EncodingProfile[] All() =>
         [
             Remux(),

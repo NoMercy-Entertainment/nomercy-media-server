@@ -360,17 +360,30 @@ public sealed class BootChannel : IAsyncDisposable
             last_error = _progress.LastError,
         };
 
-    private static object StepBody(BootStepSnapshot step) =>
-        new
-        {
-            id = SnakeCase(step.Step.ToString()),
-            label = step.Label,
-            done_label = BootStepWords.DoneLabel(step.Step),
-            state = step.State.ToString().ToLowerInvariant(),
-            started_at = step.StartedAt,
-            finished_at = step.FinishedAt,
-            detail = step.Detail,
-        };
+    /// <summary>The stages for /boot/status and /setup/boot: one builder, so they never drift.</summary>
+    public static IReadOnlyList<BootStepBody> StepsBody(BootProgress progress) =>
+        progress.Steps.Select(StepBody).ToList();
+
+    private static BootStepBody StepBody(BootStepSnapshot step) =>
+        new(
+            SnakeCase(step.Step.ToString()),
+            step.Label,
+            BootStepWords.DoneLabel(step.Step),
+            step.State.ToString().ToLowerInvariant(),
+            step.StartedAt,
+            step.FinishedAt,
+            step.Detail
+        );
+
+    public sealed record BootStepBody(
+        [property: JsonProperty("id")] string Id,
+        [property: JsonProperty("label")] string Label,
+        [property: JsonProperty("done_label")] string DoneLabel,
+        [property: JsonProperty("state")] string State,
+        [property: JsonProperty("started_at")] DateTimeOffset? StartedAt,
+        [property: JsonProperty("finished_at")] DateTimeOffset? FinishedAt,
+        [property: JsonProperty("detail")] string? Detail
+    );
 
     private object? SetupBody()
     {
