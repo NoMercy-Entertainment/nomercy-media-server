@@ -80,6 +80,9 @@ internal class Program
             .EnableMediaAutoplay(true)
             .EnableMediaStream(true)
             .EnableStatusBar(false)
+            .SetUserAgent(AppIdentity.WithToken(
+                AppIdentity.EngineAgent(AppIdentity.CurrentPlatform, OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null),
+                typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"))
             .SetBrowserControlInitParameters(browserControlInitParameters)
             .RegisterFullScreenWebMessageHandler()
             .RegisterOpenExternalTargetWebMessageHandler()
@@ -96,14 +99,6 @@ internal class Program
                 }
             );
 
-        // Every engine keeps its own agent; the app only appends its token.
-        string appVersion = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
-        window.EventsStore.WindowCreated.Add(created =>
-        {
-            string? userAgent = AppIdentity.WithToken(created.Features.Browser.UserAgent, appVersion);
-            if (userAgent is not null)
-                created.Features.Browser.SetUserAgent(userAgent);
-        });
 
         // Parse --route argument
         string route = "";
