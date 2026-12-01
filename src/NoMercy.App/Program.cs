@@ -21,7 +21,27 @@ namespace NoMercy.App;
 internal class Program
 {
     [STAThread]
-    private static void Main(string[] args)
+    private static int Main(string[] args)
+    {
+        if (OperatingSystem.IsWindows() && WebView2Runtime.FindInstalledVersion() is null)
+        {
+            WebView2Runtime.ReportFailure("The Microsoft Edge WebView2 Runtime is not installed.");
+            return 1;
+        }
+
+        try
+        {
+            RunApp(args);
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            WebView2Runtime.ReportFailure($"The window could not start: {exception.Message}\n{exception}");
+            return 1;
+        }
+    }
+
+    private static void RunApp(string[] args)
     {
         string windowTitle = "NoMercy TV";
         string iconPath = GetIconPath();
