@@ -323,7 +323,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             _ => "#EF4444",
         };
 
-        AutoStartEnabled = status.AutoStart;
+        AutoStartEnabled = UserAutoStart?.IsEnabled() ?? status.AutoStart;
         UpdateAvailable = status.UpdateAvailable;
         RestartNeeded = status.RestartNeeded;
         LatestVersion = status.LatestVersion.OrEmpty();
@@ -395,8 +395,19 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Set when a system service runs the server; null leaves start-at-sign-in to the server.</summary>
+    public IUserAutoStart? UserAutoStart { get; set; }
+
     public async Task ToggleAutoStartAsync(bool enabled)
     {
+        if (UserAutoStart is not null)
+        {
+            bool applied = UserAutoStart.Set(enabled);
+            AutoStartEnabled = UserAutoStart.IsEnabled();
+            ActionStatus = applied ? string.Empty : AutoStartFailedStatus;
+            return;
+        }
+
         if (await _serverConnection.PostAsync("/manage/autostart", new { enabled }))
         {
             if (ActionStatus == AutoStartFailedStatus)
