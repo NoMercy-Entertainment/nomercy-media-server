@@ -517,6 +517,9 @@ public class SetupEndpoints
             return;
         }
 
+        if (await TryHandleSilentUpgradeCallback(context))
+            return;
+
         string error = context.Request.Query["error"].ToString();
         if (!string.IsNullOrEmpty(error))
         {
@@ -717,6 +720,36 @@ public class SetupEndpoints
             );
         }
     }
+
+    // The silent offline upgrade returns here too; it must never touch the setup state.
+    private async Task<bool> TryHandleSilentUpgradeCallback(HttpContext context)
+    {
+        string state = context.Request.Query["state"].ToString();
+        if (!_authManager.IsSilentUpgradeState(state))
+            return false;
+
+        string error = context.Request.Query["error"].ToString();
+        string code = context.Request.Query["code"].ToString();
+        bool upgraded = false;
+
+        if (!string.IsNullOrEmpty(error) || string.IsNullOrEmpty(code))
+            _authManager.FailSilentUpgrade(state, string.IsNullOrEmpty(error) ? "no_code" : error);
+        else
+            upgraded = await _authManager.CompleteSilentUpgradeAsync(code, state);
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        await context.Response.WriteAsync(
+            upgraded
+                ? "<!doctype html><title>NoMercy</title><p>Signed in. You can close this tab.</p>"
+                : "<!doctype html><title>NoMercy</title><p>You can close this tab.</p>",
+            Encoding.UTF8
+        );
+        return true;
+    }
+
+    internal static string SilentUpgradeRedirectUri() =>
+        $"http://localhost:{RuntimeServerSettings.Current.InternalServerPort}/sso-callback";
 
     // ── POST /setup/device-code ─────────────────────────────────────────────
 
@@ -1159,6 +1192,7 @@ public class SetupEndpoints
                     _state.TransitionTo(SetupPhase.Authenticating);
                     _state.TransitionTo(SetupPhase.Authenticated);
                     SignInPromptStore.Shared.MarkSignedIn();
+                    _ = _authManager.UpgradeAfterNewSignInAsync(SilentUpgradeRedirectUri());
 
                     _terminalUi?.ShowProgress(SetupPhase.Authenticated, _state.PhaseDetail);
 
