@@ -12,7 +12,6 @@
 using System.Diagnostics;
 using System.Reflection;
 using InfiniFrame;
-using InfiniFrame.Js.MessageHandlers;
 using InfiniFrame.WebServer;
 using NoMercy.App.EmbeddedStaticAssets;
 
@@ -71,16 +70,23 @@ internal class Program
         );
 
         IInfiniFrameWindowBuilder window = builder
-            .Window.SetTemporaryFilesPath(browserDataPath)
-            .Center()
+            .WindowBuilder.SetTemporaryFilesPath(browserDataPath)
+            .CenteredOnMainMonitor()
+            .SetUserAgent(
+                AppIdentity.UserAgent(
+                    OperatingSystem.IsWindows(),
+                    OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null,
+                    typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"
+                )
+            )
             .SetTitle(windowTitle)
             .SetMinSize(1280 + 16, 720 + 39)
             .SetSize(1600 + 16, 900 + 39)
             .SetResizable(true)
             .SetIconFile(iconPath)
-            .SetUseOsDefaultSize(false)
-            .SetMediaAutoplayEnabled(true)
-            .SetMediaStreamEnabled(true)
+            .EnableMediaAutoplay(true)
+            .EnableMediaStream(true)
+            .EnableStatusBar(false)
             .SetBrowserControlInitParameters(browserControlInitParameters)
             .RegisterFullScreenWebMessageHandler()
             .RegisterOpenExternalTargetWebMessageHandler()
@@ -116,9 +122,9 @@ internal class Program
 
         // Set start URL with optional route
         if (Debugger.IsAttached)
-            window.SetStartUrl($"https://app-dev.nomercy.tv{route}");
+            window.SetStartPageUrl($"https://app-dev.nomercy.tv{route}");
         else if (!string.IsNullOrEmpty(route))
-            window.SetStartUrl($"http://localhost:7625{route}");
+            window.SetStartPageUrl($"http://localhost:7625{route}");
 
         InfiniFrameWebApplication application = builder.Build();
 
@@ -132,13 +138,6 @@ internal class Program
             {
                 // Inject InfiniFrame script before </body> - required for InfiniFrame communication
                 options.InjectScripts.Add("/_content/InfiniLore.InfiniFrame.Js/InfiniFrame.js");
-
-                options.InjectScripts.Add(
-                    AppIdentity.Script(
-                        typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
-                        AppIdentity.CurrentPlatform()
-                    )
-                );
 
                 // Force media query re-evaluation after WebView2 viewport settles.
                 // WebView2 starts with a small initial viewport before InfiniFrame
