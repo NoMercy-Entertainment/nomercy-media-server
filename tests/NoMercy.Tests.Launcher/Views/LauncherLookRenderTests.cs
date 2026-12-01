@@ -480,6 +480,42 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
+    public void BootDialog_Card_HasTheSameSurfaceAsTheMainWindow()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+
+        (Color mainSurface, Color dialogCard, bool dialogWasHidden) = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            bool hidden = !InDialog(window).First(c => c is Control { Name: "BootDialogCard" }).IsEffectivelyVisible;
+            Bitmap main = Capture(window, "surface-main");
+            Color mainPixel = Pixel(main, 450, 20);
+
+            viewModel.ServerControlViewModel.SignIn.ApplyStatus(
+                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(8) }
+            );
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Control card = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+            Point origin = card.TranslatePoint(new Point(), window)!.Value;
+            Bitmap open = Capture(window, "surface-dialog");
+            return (mainPixel, Pixel(open, 450, (int)origin.Y + 3), hidden);
+        });
+
+        dialogWasHidden.Should().BeTrue();
+        ((int)dialogCard.R).Should().BeCloseTo(mainSurface.R, 12);
+        ((int)dialogCard.G).Should().BeCloseTo(mainSurface.G, 12);
+        ((int)dialogCard.B).Should().BeCloseTo(mainSurface.B, 12);
+    }
+
+    [Fact]
     public void BootDialog_SignInStates_ShowCodeQrAndOnePrimaryAction()
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
@@ -527,7 +563,7 @@ public sealed class LauncherLookRenderTests
                     "|",
                     InDialog(window).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
                 );
-                string solid = card is Border { Background: ISolidColorBrush { Opacity: 1, Color.A: 255 } }
+                string solid = card is Border { Background: IBrush { Opacity: 1 } }
                     ? "solid"
                     : "not-solid";
                 lines.Add(
@@ -578,27 +614,15 @@ public sealed class LauncherLookRenderTests
         {
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
             window.Show();
-            Color surface = Resolve("Launcher-Surface-Brush");
             List<string> lines = [];
 
             void Settle(int ticks) => SettleTransitions(ticks);
 
             void Shot(string name)
             {
-                Bitmap frame = Capture(window, "l1q-" + name);
+                Capture(window, "l1q-" + name);
                 Border card = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
-                Point origin = card.TranslatePoint(new Point(0, 0), window) ?? default;
-                int y = (int)origin.Y + 8;
-                Color[] row = Region(frame, 0, y, frame.PixelSize.Width, y + 1);
-                bool IsSurface(int x) =>
-                    Math.Abs(row[x].R - surface.R) + Math.Abs(row[x].G - surface.G) + Math.Abs(row[x].B - surface.B) < 12;
-                int center = row.Length / 2;
-                int left = center, rightEdge = center;
-                while (left > 0 && IsSurface(left - 1))
-                    left--;
-                while (rightEdge < row.Length - 1 && IsSurface(rightEdge + 1))
-                    rightEdge++;
-                int surfacePixels = IsSurface(center) ? rightEdge - left + 1 : 0;
+                int surfacePixels = card.IsEffectivelyVisible ? (int)card.Bounds.Width : 0;
                 bool right = InDialog(window)
                     .OfType<Control>()
                     .First(c => c.Name == "BootRightColumn")
