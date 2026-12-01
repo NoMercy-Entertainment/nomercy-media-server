@@ -850,7 +850,7 @@ public sealed class LauncherLookRenderTests
         ];
 
     [Theory]
-    [InlineData(720, 480, false)]
+    [InlineData(760, 480, false)]
     [InlineData(1024, 720, false)]
     [InlineData(1920, 1080, true)]
     public void BootDialog_TwoColumns_FitTheWindow_WithAllStagesAndTheFullSignInColumn(
@@ -978,7 +978,7 @@ public sealed class LauncherLookRenderTests
     }
 
     [Theory]
-    [InlineData(720, 480)]
+    [InlineData(760, 480)]
     [InlineData(1024, 720)]
     public void BootDialog_ScrimStaysInsideTheRoundedSurface(int width, int height)
     {

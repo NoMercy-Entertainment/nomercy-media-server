@@ -9,7 +9,7 @@
         Classes="launcher"
         Title="NoMercy MediaServer"
         Width="1024" Height="720"
-        MinWidth="720" MinHeight="480"
+        MinWidth="760" MinHeight="480"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen">
