@@ -43,6 +43,19 @@ public sealed class LogViewerViewModelLiveLogTests
         viewModel.FilteredEntries[0].Message.Should().Be("line 0");
     }
 
+    // A live line can land before the history read from disk; the list stays in time order.
+    [Fact]
+    public void AddEntries_HistoryArrivingAfterALiveLine_IsShownBeforeIt()
+    {
+        LogViewerViewModel viewModel = new(new ServerConnection());
+        viewModel.AddEntries([Entry(50)]);
+
+        viewModel.AddEntries(Enumerable.Range(0, 3).Select(Entry).ToList());
+
+        viewModel.FilteredEntries.Select(e => e.Message).Should().Equal("line 0", "line 1", "line 2", "line 50");
+        viewModel.LogEntries.Select(e => e.Message).Should().Equal("line 0", "line 1", "line 2", "line 50");
+    }
+
     [Fact]
     public void AddEntries_ABackfillReplayedAfterAReconnect_ShowsEachLineOnce()
     {
