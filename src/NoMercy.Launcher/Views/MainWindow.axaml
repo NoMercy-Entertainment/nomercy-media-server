@@ -79,7 +79,12 @@
                 <Border Grid.Row="1" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
-                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-2}">
+                            <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
+                            <Button x:Name="SchemeButton" Classes="close scheme" Click="OnSchemeClick">
+                                <icons:MoooomIcon x:Name="SchemeIcon" Kind="contrast" />
+                            </Button>
+                        </StackPanel>
                         <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
                                               Status="{Binding SettingsViewModel.ActionStatus}"
                                               CanSave="{Binding SettingsViewModel.CanSave}"

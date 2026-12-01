@@ -129,6 +129,15 @@
   <Style Selector="Window.launcher.opaque Button.close.minimize">
     <Setter Property="Margin" Value="0,13,93,0" />
   </Style>
+  <!-- The scheme toggle sits in the sidebar footer, beside Quit, not in the window chrome. -->
+  <Style Selector="Window.launcher Button.close.scheme">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Button.close.scheme">
+    <Setter Property="Margin" Value="0" />
+  </Style>
 
   <!-- The splash's progress: a quiet accent bar on the hover tint. -->
   <Style Selector="ProgressBar.splash-progress">

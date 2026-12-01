@@ -15,6 +15,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
+using NoMercy.Launcher.Models;
 using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
@@ -54,6 +55,8 @@ public partial class MainWindow : Window
 
         foreach (Control grip in Grips.Children)
             grip.PointerPressed += OnGripPressed;
+
+        ShowScheme(Services.LauncherSettings.Load().ColorScheme);
 
         SettingsSave.Save = () =>
             (DataContext as MainViewModel)?.SettingsViewModel.SaveConfigAsync()
@@ -144,6 +147,29 @@ public partial class MainWindow : Window
         }
 
         ApplySurfaceMode(ActualTransparencyLevel);
+    }
+
+    private void OnSchemeClick(object? sender, RoutedEventArgs e)
+    {
+        Models.TraySettings settings = Services.LauncherSettings.Load();
+        settings.ColorScheme = settings.ColorScheme.Next();
+        Services.LauncherSettings.Save(settings);
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = settings.ColorScheme.Variant();
+        ShowScheme(settings.ColorScheme);
+    }
+
+    private void ShowScheme(Models.ColorScheme scheme)
+    {
+        SchemeIcon.Kind = scheme.Icon();
+        string label = scheme switch
+        {
+            Models.ColorScheme.Light => "Light mode (click for dark)",
+            Models.ColorScheme.Dark => "Dark mode (click to follow the system)",
+            _ => "Follows the system (click for light)"
+        };
+        ToolTip.SetTip(SchemeButton, label);
+        AutomationProperties.SetName(SchemeButton, label);
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) =>

@@ -32,4 +32,7 @@ public class TraySettings
     /// <summary>Set once the server reports setup Complete. Without it a start shows the splash.</summary>
     [JsonProperty("setup_complete")]
     public bool SetupComplete { get; set; }
+
+    [JsonProperty("color_scheme")]
+    public ColorScheme ColorScheme { get; set; } = ColorScheme.System;
 }
