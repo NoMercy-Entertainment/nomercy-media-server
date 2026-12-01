@@ -16,6 +16,15 @@ public interface IClientMessenger
     Task SendToAll(string name, string endpoint, object? data = null);
     Task SendToModerators(string name, string endpoint, object? data = null);
     Task SendTo(string name, string endpoint, Guid userId, object? data = null);
+
+    /// <summary>Sends to the connections of one device of one user; returns how many were targeted.</summary>
+    Task<int> SendToDevice(
+        string name,
+        string endpoint,
+        Guid userId,
+        string deviceId,
+        object? data = null
+    );
     Task SendToOthers(
         string name,
         string endpoint,

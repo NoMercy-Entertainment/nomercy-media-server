@@ -93,6 +93,43 @@ public class ClientMessenger(
         );
     }
 
+    public async Task<int> SendToDevice(
+        string name,
+        string endpoint,
+        Guid userId,
+        string deviceId,
+        object? data = null
+    )
+    {
+        List<KeyValuePair<string, Client>> targets =
+        [
+            .. connectedClients
+                .ConnectionsFor(userId, endpoint)
+                .Where(target =>
+                    string.Equals(
+                        target.Value.DeviceId,
+                        deviceId,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ),
+        ];
+
+        logger.Log(
+            _sessionLogPolicy.BroadcastLevel(name, userId),
+            "Broadcast {Name} on {Endpoint} user={UserId} target: {Count} connection(s) of one device",
+            name,
+            endpoint,
+            userId,
+            targets.Count
+        );
+
+        await Task.WhenAll(
+            targets.Select(target => SendOneAsync(name, target.Key, target.Value, data))
+        );
+
+        return targets.Count;
+    }
+
     public async Task SendToOthers(
         string name,
         string endpoint,

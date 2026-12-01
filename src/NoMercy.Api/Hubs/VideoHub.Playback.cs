@@ -33,6 +33,60 @@ namespace NoMercy.Api.Hubs;
 
 public partial class VideoHub
 {
+    private static readonly string[] CastDeviceCommands =
+    [
+        "play",
+        "pause",
+        "seek",
+        "audio",
+        "subtitle",
+    ];
+
+    // A control press for a casting device (the web receiver): relayed to that one device of the
+    // caller's own user. It changes no player state or saved preference on the server.
+    public async Task<HubCommandResult> CastDeviceCommand(CastDeviceCommandRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.DeviceId))
+            return HubCommandResult.Invalid("Device id is required.");
+        if (!CastDeviceCommands.Contains(request.Command, StringComparer.Ordinal))
+            return HubCommandResult.Invalid("Unknown cast device command.");
+        if (!IsValidCastDeviceData(request.Command, request.Data))
+            return HubCommandResult.Invalid("Cast device command data is out of range.");
+        if (UserCacheService.GetUser(Context.User.UserId()) is null)
+            return HubCommandResult.Forbidden("Caller is not available.");
+
+        int delivered = await _clientMessenger.SendToDevice(
+            "CastDeviceCommand",
+            "videoHub",
+            Context.User.UserId(),
+            request.DeviceId,
+            new CastDeviceCommandRequest
+            {
+                DeviceId = request.DeviceId,
+                Command = request.Command,
+                Data = request.Data,
+            }
+        );
+
+        return delivered > 0
+            ? HubCommandResult.Success()
+            : HubCommandResult.NotFound("Device is not connected.");
+    }
+
+    // The hub protocol delivers a loose value as a JValue; a direct call passes the plain value.
+    private static bool IsValidCastDeviceData(string command, object? data)
+    {
+        object? value = data is JValue json ? json.Value : data;
+
+        return command switch
+        {
+            "seek" => value is int or long or float or double
+                && Convert.ToDouble(value) is >= 0 and <= int.MaxValue / 1000,
+            "audio" or "subtitle" => value is string { Length: <= 16 },
+            _ => true,
+        };
+    }
+
     public async Task<HubCommandResult> SetTime(VideoProgressRequest request)
     {
         HubCommandResult? error = ValidateProgressRequest(request);

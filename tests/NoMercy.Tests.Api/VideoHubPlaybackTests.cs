@@ -484,6 +484,102 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task CastDeviceCommand_SendsOnlyToTheTargetDeviceOfTheSameUser()
+    {
+        (User user, _, _) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        string callerConnection = Guid.NewGuid().ToString();
+        string targetConnection = Guid.NewGuid().ToString();
+        string siblingConnection = Guid.NewGuid().ToString();
+        string strangerConnection = Guid.NewGuid().ToString();
+        string targetDevice = $"receiver-{Guid.NewGuid()}";
+        Mock<ISingleClientProxy> callerSocket = new();
+        Mock<ISingleClientProxy> targetSocket = new();
+        Mock<ISingleClientProxy> siblingSocket = new();
+        Mock<ISingleClientProxy> strangerSocket = new();
+        object?[]? sentArgs = null;
+        targetSocket
+            .Setup(p =>
+                p.SendCoreAsync(
+                    "CastDeviceCommand",
+                    It.IsAny<object?[]>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback((string _, object?[] args, CancellationToken _) => sentArgs = args)
+            .Returns(Task.CompletedTask);
+        Client Connection(Guid sub, string deviceId, ISingleClientProxy socket) =>
+            new()
+            {
+                Sub = sub,
+                DeviceId = deviceId,
+                Endpoint = "/videoHub",
+                Type = "web",
+                Socket = socket,
+            };
+        connectedClients.Clients[callerConnection] = Connection(
+            user.Id,
+            "sender",
+            callerSocket.Object
+        );
+        connectedClients.Clients[targetConnection] = Connection(
+            user.Id,
+            targetDevice,
+            targetSocket.Object
+        );
+        connectedClients.Clients[siblingConnection] = Connection(
+            user.Id,
+            "other-tv",
+            siblingSocket.Object
+        );
+        connectedClients.Clients[strangerConnection] = Connection(
+            Guid.NewGuid(),
+            targetDevice,
+            strangerSocket.Object
+        );
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(callerConnection, user.Id, out _);
+
+            HubCommandResult sent = await hub.CastDeviceCommand(
+                new()
+                {
+                    DeviceId = targetDevice,
+                    Command = "seek",
+                    Data = 90,
+                }
+            );
+            HubCommandResult unknownDevice = await hub.CastDeviceCommand(
+                new() { DeviceId = "no-such-device", Command = "play" }
+            );
+            HubCommandResult unknownCommand = await hub.CastDeviceCommand(
+                new() { DeviceId = targetDevice, Command = "format-disk" }
+            );
+
+            sent.Ok.Should().BeTrue();
+            unknownDevice.ErrorCode.Should().Be("not_found");
+            unknownCommand.ErrorCode.Should().Be("invalid_input");
+            sentArgs.Should().NotBeNull();
+            JObject payload = JObject.FromObject(sentArgs![0]!);
+            payload["device_id"]!.Value<string>().Should().Be(targetDevice);
+            payload["command"]!.Value<string>().Should().Be("seek");
+            payload["data"]!.Value<int>().Should().Be(90);
+            callerSocket.Invocations.Should().BeEmpty();
+            siblingSocket.Invocations.Should().BeEmpty();
+            strangerSocket.Invocations.Should().BeEmpty();
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(callerConnection, out _);
+            connectedClients.Clients.TryRemove(targetConnection, out _);
+            connectedClients.Clients.TryRemove(siblingConnection, out _);
+            connectedClients.Clients.TryRemove(strangerConnection, out _);
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    [Fact]
     public async Task SetTime_MovieIdNotInDatabase_DoesNotUpsert()
     {
         Guid userId = TestAuthHandler.DefaultUserId;
