@@ -50,6 +50,9 @@ public class LibraryScanJob : AbstractMediaJob
     private readonly IMediaAnalyzer _mediaAnalyzer = null!;
     private readonly IFilenameParserPipeline _filenameParser = null!;
 
+    // Null scans every folder; payloads queued before this property existed read back as null.
+    public Ulid? FolderId { get; set; }
+
     public override string QueueName => "library";
     public override int Priority => 10;
 
@@ -74,6 +77,6 @@ public class LibraryScanJob : AbstractMediaJob
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId);
+        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId);
     }
 }

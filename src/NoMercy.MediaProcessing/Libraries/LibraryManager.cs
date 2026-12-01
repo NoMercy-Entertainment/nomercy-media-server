@@ -78,10 +78,14 @@ public class LibraryManager(
             Interlocked.Increment(ref _importsQueued);
     }
 
-    public async Task ProcessLibrary(Ulid id)
+    public async Task ProcessLibrary(Ulid id, Ulid? folderId = null)
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
+            return;
+
+        List<Folder>? scanTargets = SelectScanTargets(_library, folderId);
+        if (scanTargets is null)
             return;
 
         Stopwatch stopwatch = Stopwatch.StartNew();
@@ -106,10 +110,7 @@ public class LibraryManager(
         // right backend (NFS / S3 / WebDAV / local). Flattening to a bare
         // string path was making every scan run against the local injected
         // driver — remote folders returned 0 results silently.
-        List<Folder> targets =
-        [
-            .. _library.FolderLibraries.Select(folderLibrary => folderLibrary.Folder),
-        ];
+        List<Folder> targets = scanTargets;
 
         int depth = GetDepth();
         ConcurrentBag<Folder> scannedMusicFolders = [];
@@ -158,6 +159,28 @@ public class LibraryManager(
         logger.LogInformation("Scanning done");
     }
 
+    // A null folderId means every folder; an id outside the library scans nothing, never everything.
+    private List<Folder>? SelectScanTargets(Library library, Ulid? folderId)
+    {
+        List<Folder> folders =
+        [
+            .. library.FolderLibraries.Select(folderLibrary => folderLibrary.Folder),
+        ];
+        if (folderId is null)
+            return folders;
+
+        List<Folder> matching = [.. folders.Where(folder => folder.Id == folderId)];
+        if (matching.Count > 0)
+            return matching;
+
+        logger.LogWarning(
+            "Folder {FolderId} is not part of library {LibraryId}; nothing scanned",
+            folderId,
+            library.Id
+        );
+        return null;
+    }
+
     // Only folders the scan just listed are reconciled: an empty listing means an unreadable
     // share, and then every file would look gone.
     private async Task PruneMissingTracks(IEnumerable<Folder> scannedFolders)
@@ -186,10 +209,14 @@ public class LibraryManager(
         }
     }
 
-    public async Task ProcessNewLibraryItems(Ulid id)
+    public async Task ProcessNewLibraryItems(Ulid id, Ulid? folderId = null)
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
+            return;
+
+        List<Folder>? scanTargets = SelectScanTargets(_library, folderId);
+        if (scanTargets is null)
             return;
 
         Stopwatch stopwatch = Stopwatch.StartNew();
@@ -217,10 +244,7 @@ public class LibraryManager(
 
         // See comment in ProcessLibrary — pass the Folder so the scan
         // resolves the right driver per folder.
-        List<Folder> targets =
-        [
-            .. _library.FolderLibraries.Select(folderLibrary => folderLibrary.Folder),
-        ];
+        List<Folder> targets = scanTargets;
 
         int depth = GetDepth();
         ConcurrentBag<Folder> scannedMusicFolders = [];

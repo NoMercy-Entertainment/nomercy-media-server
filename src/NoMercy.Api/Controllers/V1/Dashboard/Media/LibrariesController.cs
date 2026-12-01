@@ -814,6 +814,59 @@ public class LibrariesController(
         );
     }
 
+    [HttpPost]
+    [Route("{id:ulid}/folders/{folderId:ulid}/refresh")]
+    [Authorize(Policy = "Moderator")]
+    public async Task<IActionResult> RefreshFolder(Ulid id, Ulid folderId)
+    {
+        (Library? library, Folder? folder) = await FindLibraryFolder(id, folderId);
+        if (library is null)
+            return NotFoundResponse("Library not found");
+        if (folder is null)
+            return NotFoundResponse("Folder not found");
+
+        jobDispatcher.DispatchJob(new LibraryRescanJob { LibraryId = id, FolderId = folderId });
+
+        return Ok(FolderScanResponse(folder, library));
+    }
+
+    [HttpPost]
+    [Route("{id:ulid}/folders/{folderId:ulid}/scan-new")]
+    [Authorize(Policy = "Moderator")]
+    public async Task<IActionResult> ScanNewFolder(Ulid id, Ulid folderId)
+    {
+        (Library? library, Folder? folder) = await FindLibraryFolder(id, folderId);
+        if (library is null)
+            return NotFoundResponse("Library not found");
+        if (folder is null)
+            return NotFoundResponse("Folder not found");
+
+        jobDispatcher.DispatchJob(new LibraryScanJob { LibraryId = id, FolderId = folderId });
+
+        return Ok(FolderScanResponse(folder, library));
+    }
+
+    // A folder can belong to several libraries, so the id alone does not prove the link.
+    private async Task<(Library? Library, Folder? Folder)> FindLibraryFolder(Ulid id, Ulid folderId)
+    {
+        Library? library = await libraryRepository.GetLibraryByIdAsync(id);
+        Folder? folder = library
+            ?.FolderLibraries.FirstOrDefault(folderLibrary => folderLibrary.FolderId == folderId)
+            ?.Folder;
+        return (library, folder);
+    }
+
+    private static StatusResponseDto<List<dynamic>> FolderScanResponse(
+        Folder folder,
+        Library library
+    ) =>
+        new()
+        {
+            Status = "ok",
+            Message = "Scanning {0} in {1} library.",
+            Args = [folder.Path, library.Title],
+        };
+
     [HttpPatch]
     [Route("{id:ulid}/folders/{folderId:ulid}")]
     [Authorize(Policy = "Moderator")]

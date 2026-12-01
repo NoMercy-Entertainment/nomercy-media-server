@@ -391,6 +391,22 @@ public class DashboardEndpointSnapshotTests : IClassFixture<NoMercyApiFactory>
         );
     }
 
+    [Theory]
+    [InlineData("refresh")]
+    [InlineData("scan-new")]
+    public async Task DashboardLibraries_FolderScan_NonExistentLibrary_ReturnsNotFound(string action)
+    {
+        HttpResponseMessage response = await _client.PostAsync(
+            $"/api/v1/dashboard/libraries/{Ulid.NewUlid()}/folders/{Ulid.NewUlid()}/{action}",
+            JsonBody(new { })
+        );
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.NotFound,
+            $"Expected NotFound, got {(int)response.StatusCode}"
+        );
+    }
+
     [Fact]
     public async Task DashboardLibraries_AddFolder_NonExistentLibrary_ReturnsNotFound()
     {
