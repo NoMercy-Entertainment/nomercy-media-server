@@ -258,12 +258,13 @@ sends the listener's clients a message of its own, `PrepareTransition`:
   it goes on with `next_item` at `incoming_resume_ms` and sends
   `CrossfadeCompleteAtCommand(next_item.id, incoming_resume_ms)`.
 - While the file plays the player reports nothing: the track is not what
-  sounds. `CrossfadeStartCommand` keeps the session alive until `duration_ms`
-  plus five seconds. A player that has not sent the completion by then, nor a
-  position, is taken to be gone and its session ends. Position reports sent
-  during the file are accepted as before. Older servers end the session after
-  fifteen seconds without a report, so a player that must also work with
-  those goes on reporting the outgoing track's position.
+  sounds. From server v0.1.700 on, `CrossfadeStartCommand` keeps the session
+  alive until `duration_ms` plus five seconds. A player that has not sent the
+  completion by then, nor a position, is taken to be gone and its session
+  ends. Position reports sent during the file are accepted as before.
+  Servers before v0.1.700 end the session after fifteen seconds without a
+  report, so a player that must also work with those goes on reporting the
+  outgoing track's position during the file.
 - A file that is not loaded in time is left out. `PrepareCrossfade` is still
   sent when and as it always was, so the crossfade of always happens then. A
   client that took the transition ignores `PrepareCrossfade` for that track,
