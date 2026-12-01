@@ -15,7 +15,11 @@ internal sealed class LinuxSystemdService(
     Func<string, IReadOnlyList<string>, Task<Shell.ExecResult>> run
 )
 {
-    private const string UnitName = "nomercy-mediaserver.service";
+    // The deb and rpm packages install this name; the in-app toggle uses it too.
+    private const string UnitName = "nomercymediaserver.service";
+
+    // Older builds wrote this name, which left two units for one server.
+    private const string LegacyUnitName = "nomercy-mediaserver.service";
 
     public static LinuxSystemdService Current { get; } =
         new((executable, arguments) => Shell.ExecAsync(executable, arguments));
@@ -26,6 +30,10 @@ internal sealed class LinuxSystemdService(
         RunRequired("systemctl", ["--user", "enable", UnitName]);
         RunRequired("loginctl", ["enable-linger", userName]);
     }
+
+    /// <summary>Stops and disables the old unit name. A missing unit is not an error.</summary>
+    public void RemoveLegacyUnit() =>
+        Run("systemctl", ["--user", "disable", "--now", LegacyUnitName]);
 
     public void Disable()
     {

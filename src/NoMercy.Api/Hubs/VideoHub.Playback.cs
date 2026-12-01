@@ -88,12 +88,12 @@ public partial class VideoHub
         );
     }
 
+    // Rule (nomercy-media-server#701, session model I7): with no active device, a time report
+    // is ignored. A reporter does not claim the session; only a start or a device change does.
     private bool ReportsFromActiveDevice(VideoPlayerState state) =>
-        state.DeviceId is null
-        || (
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
-            && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase)
-        );
+        state.DeviceId is not null
+        && ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
+        && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase);
 
     public async Task<HubCommandResult> RemoveWatched(VideoProgressRequest request)
     {

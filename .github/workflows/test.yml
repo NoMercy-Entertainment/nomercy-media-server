@@ -115,8 +115,19 @@ jobs:
           --logger trx
           --results-directory ./testresults
           --blame-hang-timeout 10m
-          --blame-hang-dump-type mini
+          --blame-hang-dump-type full
           --filter "$FILTER"
+
+      # Without a results folder in the workspace the blame hang dump goes to
+      # a temp folder the runner lacks, and is lost (#669).
+      - name: Upload test results and hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ github.job }}
+          path: ./testresults
+          retention-days: 7
+          if-no-files-found: ignore
 
       # The plugin template is not in the solution: it references the SDK as
       # NuGet packages, the way a plugin author does, and the root

@@ -82,7 +82,11 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             IDbContextFactory<MediaContext>
         >();
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        if (!await context.LibraryUser.AnyAsync(l => l.LibraryId == NoMercyApiFactory.MusicLibraryId && l.UserId == UserId))
+        if (
+            !await context.LibraryUser.AnyAsync(l =>
+                l.LibraryId == NoMercyApiFactory.MusicLibraryId && l.UserId == UserId
+            )
+        )
         {
             context.LibraryUser.Add(new(NoMercyApiFactory.MusicLibraryId, UserId));
             await context.SaveChangesAsync();
@@ -130,15 +134,17 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             factory,
             $"{HubName(kind)}?client_id={actor.DeviceId}&client_type=web&client_name={actor.Name}"
         );
-        (await SettleAsync(
-            () =>
-                factory
-                    .GetConnectedClients()
-                    .Clients.Values.Any(c =>
-                        c.DeviceId == actor.DeviceId && c.Endpoint == "/" + HubName(kind)
-                    ),
-            StepSettleLimit
-        ))
+        (
+            await SettleAsync(
+                () =>
+                    factory
+                        .GetConnectedClients()
+                        .Clients.Values.Any(c =>
+                            c.DeviceId == actor.DeviceId && c.Endpoint == "/" + HubName(kind)
+                        ),
+                StepSettleLimit
+            )
+        )
             .Should()
             .BeTrue("the hub registers the client right after the handshake");
         return actor;
@@ -179,11 +185,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     )
     {
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
-        return await caller.Connection!.InvokeCoreAsync<JsonElement>(
-            method,
-            args,
-            timeout.Token
-        );
+        return await caller.Connection!.InvokeCoreAsync<JsonElement>(method, args, timeout.Token);
     }
 
     private static Task<JsonElement> ChangeDeviceAsync(Actor caller, Actor target) =>
@@ -646,8 +648,10 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     [InlineData(
         Kind.Music,
         631085202,
-        Skip = "nomercy-media-server#700: the music item outlives every device under load"
+        Skip = "nomercy-media-server#700: under load the music item outlives the last disconnect"
     )]
+    // nomercy-media-server#701: a passive device's time report moved the clock with no active device.
+    [InlineData(Kind.Video, 701689361)]
     public async Task RandomOrder_FixedSeed_FollowsTheSessionModel(Kind kind, int seed)
     {
         await RunRandomSequenceAsync(kind, seed);
@@ -735,7 +739,9 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             // Music drops reports through its own active-device check (MusicPlaybackService), so the
             // clock is compared for video only; music is checked on device and item.
             if (kind == Kind.Video && model.TimeMs is { } expectedTime)
-                actual.TimeMs.Should().Be(expectedTime, $"I7: only the active clock moves\n{story}");
+                actual
+                    .TimeMs.Should()
+                    .Be(expectedTime, $"I7: only the active clock moves\n{story}");
             if (kind == Kind.Music)
                 MusicRegistryDevice()
                     .Should()

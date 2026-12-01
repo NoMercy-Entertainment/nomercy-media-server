@@ -65,6 +65,10 @@ runs:
         done
         cp "./assets/icons/icon.png" "${BUILD_DIR}/assets/icon.png"
 
+        # Stage the systemd user units the deb and rpm packages ship, for PKGBUILD's package()
+        mkdir -p "${BUILD_DIR}/units"
+        cp "${{ github.action_path }}"/templates/*.service "${BUILD_DIR}/units/"
+
         # PKGBUILD packages the prebuilt payload (no compile step, package()
         # only). Generated from the real checked-in templates/PKGBUILD by
         # substituting {{VERSION}} — same pattern as generate-repository-website.

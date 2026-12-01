@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.NmSystem.Auth;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
@@ -108,9 +109,13 @@ public class PluginInstallStagedNameTests
             string downloadUrl = "https://example.com/a.zip",
             bool listedByTheOfficialMarketplace = false,
             HttpMessageHandler? download = null,
-            PluginRepositoryInfo? listedBy = null
+            PluginRepositoryInfo? listedBy = null,
+            string? ownerToken = null
         )
         {
+            Mock<IAuthTokenStore> tokens = new();
+            tokens.SetupGet(store => store.AccessToken).Returns(ownerToken);
+
             Mock<IPluginRepositoryOrigin> origin = new();
             origin
                 .Setup(source =>
@@ -148,7 +153,8 @@ public class PluginInstallStagedNameTests
                 http.Object,
                 new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
                 origin.Object,
-                Installer.Object
+                Installer.Object,
+                tokens.Object
             )
             {
                 ControllerContext = new() { HttpContext = new DefaultHttpContext() },
@@ -288,6 +294,120 @@ public class PluginInstallStagedNameTests
         ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
         problem.StatusCode.Should().Be(422);
         ((ProblemDetails)problem.Value!).Detail.Should().Contain(".zip");
+        harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    private const string MarketplaceRoute =
+        "https://api.example.test/api/v1/server/plugins/download";
+
+    /// <summary>Answers the marketplace download route with JSON and the artifact link with the zip.</summary>
+    private sealed class MarketplaceTwoStep(HttpStatusCode routeStatus = HttpStatusCode.OK)
+        : HttpMessageHandler
+    {
+        public List<HttpRequestMessage> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Requests.Add(request);
+
+            if (request.RequestUri!.AbsolutePath.EndsWith("/server/plugins/download"))
+                return Task.FromResult(
+                    new HttpResponseMessage(routeStatus)
+                    {
+                        Content = new StringContent(
+                            "{\"url\":\"https://files.example.test/artifact/abc\"}",
+                            System.Text.Encoding.UTF8,
+                            "application/json"
+                        ),
+                        RequestMessage = request,
+                    }
+                );
+
+            ByteArrayContent content = new(ZipPackage);
+            content.Headers.ContentType = new("application/zip");
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = content,
+                    RequestMessage = request,
+                }
+            );
+        }
+    }
+
+    [Fact]
+    public async Task A_marketplace_download_route_is_called_with_the_owner_token_and_the_artifact_link_is_installed()
+    {
+        MarketplaceTwoStep handler = new();
+        Harness harness = new(
+            "Example.Plugin",
+            MarketplaceRoute,
+            listedByTheOfficialMarketplace: true,
+            download: handler,
+            ownerToken: "owner-token"
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<OkObjectResult>();
+        handler.Requests.Should().HaveCount(2);
+        handler.Requests[0].Headers.Authorization!.ToString().Should().Be("Bearer owner-token");
+        handler.Requests[0].RequestUri!.Query.Should().Contain($"plugin={EntryId}");
+        handler.Requests[0].RequestUri!.Query.Should().Contain("version=1.0.0");
+        handler.Requests[1].RequestUri!.Host.Should().Be("files.example.test");
+        handler.Requests[1].Headers.Authorization.Should().BeNull();
+        harness.Staged.Should().ContainSingle().Which.ToArray().Should().Equal(ZipPackage);
+    }
+
+    [Fact]
+    public async Task A_marketplace_download_route_without_an_owner_token_is_not_called()
+    {
+        MarketplaceTwoStep handler = new();
+        Harness harness = new(
+            "Example.Plugin",
+            MarketplaceRoute,
+            listedByTheOfficialMarketplace: true,
+            download: handler
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        handler.Requests.Should().BeEmpty();
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(503);
+        harness.Installer.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_refused_marketplace_download_route_installs_nothing()
+    {
+        MarketplaceTwoStep handler = new(HttpStatusCode.PaymentRequired);
+        Harness harness = new(
+            "Example.Plugin",
+            MarketplaceRoute,
+            listedByTheOfficialMarketplace: true,
+            download: handler,
+            ownerToken: "owner-token"
+        );
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(422);
+        harness.OpenedForWrite.Should().BeEmpty();
         harness.Installer.Invocations.Should().BeEmpty();
     }
 

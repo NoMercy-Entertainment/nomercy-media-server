@@ -18,6 +18,8 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.Analysis;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Dto;
+using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
 
 namespace NoMercy.Tests.MediaProcessing.Files;
@@ -45,8 +47,26 @@ public sealed class MissingMediaIsClearedOnlyWhenTheRootReadsBackTests : IDispos
     private readonly List<Ulid> _folderIds = [];
     private readonly List<Ulid> _driverIds = [];
 
+    private readonly List<string> _log = [];
+
+    public MissingMediaIsClearedOnlyWhenTheRootReadsBackTests() =>
+        Logger.LogEmitted += Capture;
+
+    private void Capture(LogEntry entry)
+    {
+        lock (_log)
+            _log.Add(entry.Message);
+    }
+
+    private string[] FindFilesLines()
+    {
+        lock (_log)
+            return [.. _log.Where(m => m.Contains("[FindFiles]") && m.Contains($"id={MovieId}"))];
+    }
+
     public void Dispose()
     {
+        Logger.LogEmitted -= Capture;
         using MediaContext cleanup = new();
         cleanup.FolderLibrary.RemoveRange(
             cleanup.FolderLibrary.Where(link => _libraryIds.Contains(link.LibraryId))
@@ -197,6 +217,42 @@ public sealed class MissingMediaIsClearedOnlyWhenTheRootReadsBackTests : IDispos
             Times.Once,
             "the root reads fine and the media resolved nothing, so it is gone"
         );
+    }
+
+    [Fact]
+    public async Task NothingToRemove_LogsNoRemovalLine()
+    {
+        Library library = SeedLibraryWithRoot();
+        Movie movie = new() { Id = MovieId, Folder = "/Fight Club (1999)" };
+        Mock<IFileRepository> repoMock = RepositoryResolving(movie);
+        repoMock
+            .Setup(repository => repository.DeleteVideoFilesAndMetadataByMovieIdAsync(MovieId))
+            .ReturnsAsync(0);
+
+        FileManager manager = BuildManager(repoMock, rootReadsBack: true);
+
+        await manager.FindFiles(MovieId, library);
+
+        FindFilesLines()
+            .Should()
+            .NotContain(m => m.Contains("removing") || m.Contains("removed"));
+    }
+
+    [Fact]
+    public async Task RowsRemoved_LogsTheRealCount()
+    {
+        Library library = SeedLibraryWithRoot();
+        Movie movie = new() { Id = MovieId, Folder = "/Fight Club (1999)" };
+        Mock<IFileRepository> repoMock = RepositoryResolving(movie);
+        repoMock
+            .Setup(repository => repository.DeleteVideoFilesAndMetadataByMovieIdAsync(MovieId))
+            .ReturnsAsync(3);
+
+        FileManager manager = BuildManager(repoMock, rootReadsBack: true);
+
+        await manager.FindFiles(MovieId, library);
+
+        FindFilesLines().Should().Contain(m => m.Contains("removed 3 video file record(s)"));
     }
 
     /// <summary>

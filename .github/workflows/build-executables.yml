@@ -47,10 +47,11 @@ jobs:
       - name: Override version in Directory.Build.props
         if: inputs.version != ''
         shell: bash
+        env:
+          STAMP_VERSION: ${{ inputs.version }}
         run: |
-          perl -i -pe 's|<Version>.*?</Version>|<Version>${{ inputs.version }}</Version>|' Directory.Build.props
-          echo "Injected version ${{ inputs.version }} into Directory.Build.props"
-          grep '<Version>' Directory.Build.props
+          bash .github/scripts/stamp-version.sh "$STAMP_VERSION" Directory.Build.props
+          grep -E '<(Version|NmVersionGiven)>' Directory.Build.props
 
       - name: Embed org GPG public key
         if: vars.GPG_PUBLIC_KEY != ''
