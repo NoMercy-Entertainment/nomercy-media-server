@@ -233,7 +233,19 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _serverConnection = serverConnection;
         _processLauncher = processLauncher;
         _installerUpdater = new(serverConnection);
-        SignIn = SignInViewModel.Create();
+        SignIn = SignInViewModel.Create(url => _ = OpenSignInAsync(url));
+        SignIn.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SignInViewModel.IsSignedIn) && SignIn.IsSignedIn)
+                _processLauncher.CloseSignInApp();
+        };
+    }
+
+    /// <summary>Sign-in opens in the installed app so it keeps the session; the browser is the fallback.</summary>
+    internal async Task OpenSignInAsync(string url)
+    {
+        if (!await _processLauncher.LaunchAppSignInAsync(url))
+            OpenUrl(url);
     }
 
     public SignInViewModel SignIn { get; }

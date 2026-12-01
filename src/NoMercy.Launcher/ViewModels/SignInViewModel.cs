@@ -160,8 +160,8 @@ public sealed class SignInViewModel(
             _ => "Sign in to start using this server.",
         };
 
-    public static SignInViewModel Create() =>
-        new(new(new(BootSignInClient.DefaultEndpoint())), OpenInBrowser);
+    public static SignInViewModel Create(Action<string>? openUrl = null) =>
+        new(new(new(BootSignInClient.DefaultEndpoint())), openUrl ?? OpenInBrowser);
 
     public IReadOnlyList<BootStepItem> Steps { get; private set; } = [];
 

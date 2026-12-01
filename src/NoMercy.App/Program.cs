@@ -123,7 +123,10 @@ internal class Program
         }
 
         // Set start URL with optional route
-        if (Debugger.IsAttached)
+        string? signInUrl = SignInArgument.Parse(args);
+        if (signInUrl is not null)
+            window.SetStartPageUrl(signInUrl);
+        else if (Debugger.IsAttached)
             window.SetStartPageUrl($"https://app-dev.nomercy.tv{route}");
         else if (!string.IsNullOrEmpty(route))
             window.SetStartPageUrl($"http://localhost:7625{route}");

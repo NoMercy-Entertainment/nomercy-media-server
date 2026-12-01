@@ -165,7 +165,27 @@ public class ServerProcessLauncher
 
     public Task<bool> LaunchAppAsync(string? route = null) => _launchApp(route);
 
-    private Task<bool> LaunchAppProcessAsync(string? route)
+    /// <summary>Opens the server's sign-in page in the app, so the app keeps the NoMercy session.</summary>
+    public async Task<bool> LaunchAppSignInAsync(string signInUrl)
+    {
+        _appOpenedForSignIn = await LaunchAppProcessAsync(null, signInUrl);
+        return _appOpenedForSignIn;
+    }
+
+    private bool _appOpenedForSignIn;
+
+    /// <summary>Closes the app window this Launcher opened for sign-in; any other app window stays open.</summary>
+    public bool CloseSignInApp()
+    {
+        if (!_appOpenedForSignIn)
+            return false;
+        _appOpenedForSignIn = false;
+        return _appProcess is { HasExited: false } process && process.CloseMainWindow();
+    }
+
+    private Task<bool> LaunchAppProcessAsync(string? route) => LaunchAppProcessAsync(route, null);
+
+    private Task<bool> LaunchAppProcessAsync(string? route, string? signInUrl)
     {
         if (IsAppProcessRunning)
             return Task.FromResult(false);
@@ -183,6 +203,12 @@ public class ServerProcessLauncher
         {
             startInfo.ArgumentList.Add("--route");
             startInfo.ArgumentList.Add(route);
+        }
+
+        if (!string.IsNullOrEmpty(signInUrl))
+        {
+            startInfo.ArgumentList.Add("--sign-in");
+            startInfo.ArgumentList.Add(signInUrl);
         }
 
         return StartAppProcessAsync(startInfo);
