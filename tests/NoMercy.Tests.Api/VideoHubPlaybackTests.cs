@@ -471,6 +471,9 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             payload["time"]!.Value<int>().Should().Be(42);
             payload["audio"]!.Value<string>().Should().Be("jpn");
             payload["subtitle"]!.Value<string>().Should().Be("eng");
+            // Two tracks can share a language (full and signs); the type tells the remote which one plays.
+            payload["subtitle_type"].Should().NotBeNull();
+            payload["subtitle_type"]!.Value<string>().Should().Be("full");
             callerSocket.Invocations.Should().BeEmpty();
             strangerSocket.Invocations.Should().BeEmpty();
         }
