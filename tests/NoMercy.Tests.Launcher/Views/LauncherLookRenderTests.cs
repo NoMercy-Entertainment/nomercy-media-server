@@ -436,6 +436,50 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
+    public void BootDialog_SignInOpen_LongLinkWrapsInsideTheCard()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+        string longLink = "https://auth.example.test/realms/nomercy/device/" + new string('a', 40);
+
+        (Rect link, Rect card, int lines) = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            viewModel.ServerControlViewModel.SignIn.ApplyStatus(
+                new()
+                {
+                    SignIn = new()
+                    {
+                        State = "open",
+                        UserCode = "ABCD-1234",
+                        VerificationUri = longLink,
+                        VerificationUriComplete = longLink + "?user_code=ABCD-1234",
+                    },
+                    Steps = RealBootStages.Upto(8),
+                }
+            );
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Capture(window, "dialog-signin-long-link");
+            TextBlock text = InDialog(window).OfType<TextBlock>().First(t => t.Name == "SignInLink");
+            Control dialogCard = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+            Rect linkBox = text.TranslatePoint(new Point(0, 0), window) is { } origin
+                ? new Rect(origin, text.Bounds.Size)
+                : default;
+            Rect cardBox = new(dialogCard.TranslatePoint(new Point(0, 0), window)!.Value, dialogCard.Bounds.Size);
+            return (linkBox, cardBox, (int)Math.Round(text.Bounds.Height / text.FontSize));
+        });
+
+        card.Contains(link).Should().BeTrue("the link stays inside the card: link {0}, card {1}", link, card);
+        lines.Should().BeGreaterThan(1, "a link wider than the card wraps onto more lines");
+    }
+
+    [Fact]
     public void BootDialog_SignInStates_ShowCodeQrAndOnePrimaryAction()
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
