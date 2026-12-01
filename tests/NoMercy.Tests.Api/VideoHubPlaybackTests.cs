@@ -1178,7 +1178,8 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
     private async Task<Mock<IChromeCastService>> CastToTvAgainAsync(
         bool receiverConnected,
         bool stateOnThisTv,
-        bool receiverAppRuns = false
+        bool receiverAppRuns = false,
+        bool playing = true
     )
     {
         Guid userId = TestAuthHandler.DefaultUserId;
@@ -1202,7 +1203,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             userId,
             new VideoPlayerState
             {
-                PlayState = true,
+                PlayState = playing,
                 DeviceId = stateOnThisTv ? tv.DeviceId : $"desktop-{Guid.NewGuid()}",
                 CurrentItem = new NoMercy.Api.DTOs.Media.VideoPlaylistResponseDto { Id = 1 },
                 CurrentList = new Uri("/tv/60808/watch", UriKind.Relative),
@@ -1251,6 +1252,20 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         );
 
         chromeCast.Verify(c => c.SelectChromecast(It.IsAny<string>()), Times.Never);
+    }
+
+    // A receiver left paused in the background still reports as running; skipping its launch left the TV on its home screen.
+    [Fact]
+    public async Task ChangeDeviceCommand_ReceiverRunsButIsPaused_LaunchesTheReceiver()
+    {
+        Mock<IChromeCastService> chromeCast = await CastToTvAgainAsync(
+            receiverConnected: true,
+            stateOnThisTv: true,
+            receiverAppRuns: true,
+            playing: false
+        );
+
+        chromeCast.Verify(c => c.SelectChromecast("Test Room TV"), Times.Once);
     }
 
     [Fact]

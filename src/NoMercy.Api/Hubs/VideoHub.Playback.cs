@@ -890,6 +890,7 @@ public partial class VideoHub
     ) =>
         receiverRunning
         && state?.CurrentItem is not null
+        && state.PlayState
         && string.Equals(state.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase);
 
     private void LogVideoCastLaunch(string deviceId, string user, CastLaunchOutcome outcome)
