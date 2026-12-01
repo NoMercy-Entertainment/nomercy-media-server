@@ -266,6 +266,9 @@ public class AudioImportJob : AbstractMusicFolderJob
 
             if (wasEmpty && processedSingles.Count > 0)
                 await SendRefresh(["libraries"]);
+
+            if (processedSingles.Count > 0)
+                await SendLibraryRefresh();
         }
         try
         {
@@ -427,6 +430,8 @@ public class AudioImportJob : AbstractMusicFolderJob
 
             if (wasEmpty)
                 await SendRefresh(["libraries"]);
+
+            await SendLibraryRefresh();
         }
         try
         {
@@ -462,6 +467,12 @@ public class AudioImportJob : AbstractMusicFolderJob
             Log.LogError("Dispose failed: {DisposeEx}", disposeEx);
         }
         _mediaContext = null;
+    }
+
+    private async Task SendLibraryRefresh()
+    {
+        await SendRefresh(["libraries", LibraryId.ToString()]);
+        await SendRefresh(["home"]);
     }
 
     private static async Task SendRefresh(object?[] query)

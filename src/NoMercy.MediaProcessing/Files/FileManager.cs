@@ -380,17 +380,21 @@ public partial class FileManager(
             );
 
         // Publish refresh events only after successful commit
+        if (EventBusProvider.IsConfigured)
+        {
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["libraries", library.Id.ToString()] }
+            );
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["home"] }
+            );
+        }
+
         switch (library.Type)
         {
             case MediaTypes.MovieMediaType:
                 if (EventBusProvider.IsConfigured)
                 {
-                    await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent
-                        {
-                            QueryKey = ["libraries", library.Id.ToString()],
-                        }
-                    );
                     // Info-page invalidation: this is the choke point every
                     // Movie scan path (encoder finalize, manual rescan, initial
                     // import) runs through, so publishing here covers them all
@@ -404,12 +408,6 @@ public partial class FileManager(
             case MediaTypes.AnimeMediaType:
                 if (EventBusProvider.IsConfigured)
                 {
-                    await EventBusProvider.Current.PublishAsync(
-                        new LibraryRefreshedEvent
-                        {
-                            QueryKey = ["libraries", library.Id.ToString()],
-                        }
-                    );
                     // Anime shows have no /anime/:id route on the client — they
                     // render at /tv/:id, so an anime-type library's info-page
                     // key is "tv", never "anime".
