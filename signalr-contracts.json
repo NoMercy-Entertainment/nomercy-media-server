@@ -131,6 +131,7 @@
       "OnDisconnectedAsync(System.Exception) -\u003E System.Threading.Tasks.Task"
     ],
     "VideoHub": [
+      "CastDeviceCommand(NoMercy.Api.Hubs.CastDeviceCommandRequest) -\u003E System.Threading.Tasks.Task\u003CNoMercy.Api.Hubs.HubCommandResult\u003E",
       "ChangeDeviceCommand(System.String) -\u003E System.Threading.Tasks.Task\u003CNoMercy.Api.Hubs.HubCommandResult\u003E",
       "Devices() -\u003E System.Collections.Generic.List\u003CNoMercy.Database.Models.Users.Device\u003E",
       "GetCountryFromContext() -\u003E System.String",

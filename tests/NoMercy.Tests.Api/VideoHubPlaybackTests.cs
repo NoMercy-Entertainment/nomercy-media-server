@@ -484,6 +484,58 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task SetTime_FromTheActiveDevice_MakesItsAudioTheSessionAudioForAHandOff()
+    {
+        (User user, int movieId, Ulid videoFileId) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        VideoPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<VideoPlayerStateManager>();
+        string connection = Guid.NewGuid().ToString();
+        string device = $"sender-{Guid.NewGuid()}";
+        IAudio english = new() { Language = "eng" };
+        IAudio japanese = new() { Language = "jpn" };
+        VideoPlayerState state = new()
+        {
+            DeviceId = device,
+            Audio = [english, japanese],
+            CurrentAudio = japanese,
+        };
+        stateManager.UpdateState(user.Id, state);
+        connectedClients.Clients[connection] = new Client
+        {
+            Sub = user.Id,
+            DeviceId = device,
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = new Mock<ISingleClientProxy>().Object,
+        };
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(connection, user.Id, out _);
+
+            await hub.SetTime(
+                new()
+                {
+                    VideoId = videoFileId,
+                    TmdbId = movieId,
+                    PlaylistType = MediaTypes.MovieMediaType,
+                    Time = 42,
+                    Audio = "eng",
+                }
+            );
+
+            state.CurrentAudio.Should().BeSameAs(english);
+        }
+        finally
+        {
+            stateManager.RemoveState(user.Id);
+            connectedClients.Clients.TryRemove(connection, out _);
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    [Fact]
     public async Task CastDeviceCommand_SendsOnlyToTheTargetDeviceOfTheSameUser()
     {
         (User user, _, _) = await SeedIsolatedMovieAndUserAsync();

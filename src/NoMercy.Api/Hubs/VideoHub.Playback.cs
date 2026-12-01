@@ -33,22 +33,13 @@ namespace NoMercy.Api.Hubs;
 
 public partial class VideoHub
 {
-    private static readonly string[] CastDeviceCommands =
-    [
-        "play",
-        "pause",
-        "seek",
-        "audio",
-        "subtitle",
-    ];
-
     // A control press for a casting device (the web receiver): relayed to that one device of the
     // caller's own user. It changes no player state or saved preference on the server.
     public async Task<HubCommandResult> CastDeviceCommand(CastDeviceCommandRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.DeviceId))
             return HubCommandResult.Invalid("Device id is required.");
-        if (!CastDeviceCommands.Contains(request.Command, StringComparer.Ordinal))
+        if (!CastDeviceCommandRequest.Known.Contains(request.Command, StringComparer.Ordinal))
             return HubCommandResult.Invalid("Unknown cast device command.");
         if (!IsValidCastDeviceData(request.Command, request.Data))
             return HubCommandResult.Invalid("Cast device command data is out of range.");
@@ -125,7 +116,10 @@ public partial class VideoHub
             _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState)
             && ReportsFromActiveDevice(playerState)
         )
+        {
             await _videoPlaybackService.ApplyClientProgress(user, playerState, request.Time * 1000);
+            AdoptReportedAudio(playerState, request.Audio);
+        }
 
         await _userDataRepository.UpsertWatchProgressAsync(
             new(
@@ -142,6 +136,18 @@ public partial class VideoHub
         );
 
         await RelayCastDeviceStateAsync(user.Id, request);
+    }
+
+    // A device switch hands the TV the session audio (IntentFor), so it must be the track the active device plays.
+    private static void AdoptReportedAudio(VideoPlayerState state, string? language)
+    {
+        if (string.IsNullOrEmpty(language))
+            return;
+        IAudio? match = state.Audio.FirstOrDefault(track =>
+            string.Equals(track.Language, language, StringComparison.OrdinalIgnoreCase)
+        );
+        if (match is not null)
+            state.CurrentAudio = match;
     }
 
     // The report is also what a casting device (the web receiver) says about itself, so the
