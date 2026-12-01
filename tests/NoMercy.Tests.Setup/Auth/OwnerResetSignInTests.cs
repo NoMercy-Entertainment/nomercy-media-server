@@ -33,7 +33,6 @@ namespace NoMercy.Tests.Setup.Auth;
 public sealed class OwnerResetSignInTests : IDisposable
 {
     private readonly SqliteConnection _appConnection = new("Data Source=:memory:");
-    private readonly SqliteConnection _mediaConnection = new("Data Source=:memory:");
     private readonly AppDbContext _appContext;
     private readonly DbContextOptions<MediaContext> _mediaOptions;
     private readonly UserProvisioningService _owners;
@@ -61,9 +60,9 @@ public sealed class OwnerResetSignInTests : IDisposable
         );
         _appContext.Database.EnsureCreated();
 
-        _mediaConnection.Open();
+        // A file database gives every context its own connection, as in production.
         _mediaOptions = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(_mediaConnection)
+            .UseSqlite($"Data Source={Path.Combine(_tempAppPath, "media.db")};Pooling=False")
             .Options;
         using (MediaContext init = new(_mediaOptions))
         {
@@ -96,7 +95,6 @@ public sealed class OwnerResetSignInTests : IDisposable
         UserCache.Current.Reset();
         _appContext.Dispose();
         _appConnection.Dispose();
-        _mediaConnection.Dispose();
         Environment.SetEnvironmentVariable("NOMERCY_APP_PATH", _originalAppPath);
         try
         {
