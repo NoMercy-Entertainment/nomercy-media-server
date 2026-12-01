@@ -116,6 +116,10 @@ public class SetupEndpoints
                 await HandleSetupStatus(context);
                 break;
 
+            case "/setup/boot":
+                await HandleSetupBoot(context);
+                break;
+
             case "/setup/silent-sso":
                 await HandleSilentSso(context);
                 break;
@@ -222,6 +226,31 @@ public class SetupEndpoints
     }
 
     // ── /setup/status ───────────────────────────────────────────────────────
+
+    private static async Task HandleSetupBoot(HttpContext context)
+    {
+        if (context.Request.Method != HttpMethods.Get)
+        {
+            context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+            return;
+        }
+
+        context.Response.ContentType = "application/json";
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        // Detail lines can name paths and hosts: they go to a local page only, as the device code does.
+        bool local = LocalSetupHost.IsLocal(context.Request.Host);
+        await WriteJsonResponse(
+            context.Response,
+            new
+            {
+                steps = BootChannel
+                    .StepsBody(BootProgress.Shared)
+                    .Select(s => local ? s : s with { Detail = null })
+                    .ToList(),
+                last_error = local ? BootProgress.Shared.LastError : null,
+            }
+        );
+    }
 
     private async Task HandleSetupStatus(HttpContext context)
     {

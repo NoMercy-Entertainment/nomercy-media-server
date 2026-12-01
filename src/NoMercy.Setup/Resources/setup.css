@@ -320,6 +320,19 @@ code {
 }
 .check-row[data-state="failed"] .check-icon::before { content: "\00D7"; }
 
+.boot-feedback { display: none; margin-top: 24px; }
+.boot-feedback.active { display: block; }
+.boot-title { font-size: 14px; font-weight: 600; color: var(--nm-text-secondary); }
+.boot-steps { margin-top: 8px; }
+.boot-steps .check-row { min-height: 36px; }
+.check-detail {
+    display: block;
+    font-size: 12px;
+    color: var(--nm-text-secondary);
+    overflow-wrap: anywhere;
+}
+.check-row[data-state="failed"] .check-detail { color: var(--nm-red-11); }
+
 .progress-timer {
     margin-top: 12px;
     color: var(--nm-text-secondary);

@@ -64,6 +64,30 @@ public sealed class SetupPageStatesTests
     }
 
     [Fact]
+    public void BootStages_AreListedOnThePageFromTheServersOwnList()
+    {
+        string html = LoadResource("setup.html");
+        string js = LoadResource("setup.js");
+
+        Assert.Contains("id=\"boot-steps\"", html);
+        Assert.Contains("fetch(\"/setup/boot\")", js);
+        Assert.Contains("renderBootSteps(", js);
+        Assert.DoesNotContain("Waiting for the previous server to stop", html + js);
+    }
+
+    [Fact]
+    public void BootStages_ShowTheErrorOfAFailedStage()
+    {
+        string js = LoadResource("setup.js");
+        int render = js.IndexOf("function renderBootSteps(", StringComparison.Ordinal);
+        string body = js.Substring(render, 1800);
+
+        Assert.Contains("data-state", body);
+        Assert.Contains("step.detail", body);
+        Assert.Contains("\"failed\"", body);
+    }
+
+    [Fact]
     public void FailedPhase_MarksAStepEvenWhenNoneWasRunning()
     {
         string js = LoadResource("setup.js");

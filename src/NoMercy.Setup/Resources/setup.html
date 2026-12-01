@@ -91,6 +91,13 @@
             <button id="btn-retry" type="button" class="btn btn-primary btn-retry-hidden">Try again</button>
         </section>
 
+        <!-- What the server is doing while it starts: the launcher's list, from /setup/boot. -->
+        <section id="boot-feedback" class="boot-feedback" aria-labelledby="boot-title">
+            <h2 id="boot-title" class="boot-title">Starting up</h2>
+            <ul id="boot-steps" class="checklist boot-steps" aria-live="polite"></ul>
+            <div id="boot-error" class="error-box" role="alert"></div>
+        </section>
+
         <!-- Step 3: Complete -->
         <section id="step-complete" class="step" aria-labelledby="complete-title">
             <div class="success-icon" aria-hidden="true">&#10003;</div>
