@@ -33,6 +33,8 @@ public sealed class SignInViewModel(
     private CancellationTokenSource? _pollCts;
     private bool _dismissed;
     private bool _channelLost;
+    private bool _autoStarted;
+    private CancellationTokenSource? _autoStart;
     private string? _qrUrl;
     private Bitmap? _qr;
 
@@ -111,10 +113,11 @@ public sealed class SignInViewModel(
 
     public bool IsBusy => _busy;
 
-    public bool SignInButtonEnabled => CanSignIn && !_busy;
+    public bool SignInButtonEnabled => CanSignIn && (!_busy || _prompt.IsOpen);
 
     public string SignInButtonText =>
-        _busy ? "Signing in…"
+        _prompt.IsOpen ? LauncherText.OpenInBrowser()
+        : _busy ? "Signing in…"
         : !CanSignIn ? "Preparing sign-in…"
         : "Sign in with NoMercy";
 
@@ -202,6 +205,24 @@ public sealed class SignInViewModel(
     {
         Steps = [.. status.Steps.Select(s => new BootStepItem(s, status.LastError))];
         Apply(status.SignIn);
+
+        if (_prompt.State != "none")
+        {
+            _autoStarted = false;
+            if (_autoStart is { } running)
+            {
+                running.Cancel();
+                _autoStart = null;
+                _busy = false;
+                Notify();
+            }
+        }
+        else if (!_autoStarted && !_busy && _prompt.Ready && ShowSignInColumn)
+        {
+            _autoStarted = true;
+            _autoStart = new();
+            _ = StartAsync(_autoStart.Token);
+        }
     }
 
     /// <summary>Busy at once; a call the server does not answer is shown and tried again until it does.</summary>

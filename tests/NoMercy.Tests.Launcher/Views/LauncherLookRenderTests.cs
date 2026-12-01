@@ -576,7 +576,7 @@ public sealed class LauncherLookRenderTests
 
         string[][] rows = summary.Select(l => l.Split(';')).ToArray();
         rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
-        rows.Select(r => r[2]).Should().OnlyContain(b => b == "Sign in with NoMercy");
+        rows.Select(r => r[2]).Should().Equal("Signing in…", "Open in browser", "Sign in with NoMercy");
         rows.Should().OnlyContain(r => r[1].StartsWith("Starting NoMercy MediaServer|"), "the title comes first");
         rows.Should()
             .OnlyContain(
@@ -681,7 +681,7 @@ public sealed class LauncherLookRenderTests
         samples.Should().Contain(w => w > 346 && w < 640, "the width animates between the two");
         int.Parse(r[6][1]).Should().Be(narrow, "the card shrinks back");
         (r[2][3], r[2][4]).Should().Be(("Preparing sign-in…", "False"));
-        (r[3][3], r[3][4]).Should().Be(("Sign in with NoMercy", "True"));
+        (r[3][3], r[3][4]).Should().Be(("Signing in…", "False"), "the sign-in starts itself once the server is ready");
         (r[4][3], r[4][4]).Should().Be(("Signing in…", "False"));
         r[5][5].Should().Be("True", "a call the server does not answer is shown");
     }
