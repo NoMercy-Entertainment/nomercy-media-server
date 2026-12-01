@@ -480,6 +480,46 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
+    public void ServerPage_HoldsStartStopAndRestart_AndTheBottomBarDoesNot()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        string[] names = ["StartButton", "StopButton", "RestartButton"];
+
+        (string[] onPage, string[] inBottomBar) = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            List<Button> buttons = [.. window.GetVisualDescendants().OfType<Button>()];
+            Button quit = buttons.First(b => b.Name == "QuitButton");
+            Visual bottomBar = quit.GetVisualParent()!;
+            return (
+                buttons
+                    .Where(b =>
+                        names.Contains(b.Name)
+                        && b.GetVisualAncestors().OfType<NoMercy.Launcher.Views.ServerControlView>().Any()
+                    )
+                    .Select(b => b.Name!)
+                    .ToArray(),
+                bottomBar
+                    .GetVisualDescendants()
+                    .OfType<Button>()
+                    .Select(b => b.Name ?? string.Empty)
+                    .Where(n => names.Contains(n))
+                    .ToArray()
+            );
+        });
+
+        onPage.Should().BeEquivalentTo(names);
+        inBottomBar.Should().BeEmpty();
+    }
+
+    [Fact]
     public void BootDialog_Card_HasTheSameSurfaceAsTheMainWindow()
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
