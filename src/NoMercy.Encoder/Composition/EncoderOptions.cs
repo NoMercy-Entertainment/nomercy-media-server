@@ -184,19 +184,14 @@ public class EncoderOptions
     /// Absolute path to the workers.json file used by
     /// <see cref="JsonRemoteWorkerRegistry"/> to persist worker registrations
     /// across coordinator restarts. Defaults to
-    /// <c>%LOCALAPPDATA%/NoMercy/distribution/workers.json</c> (or the
-    /// XDG-equivalent on Linux/macOS). Set this via
+    /// <c>distribution/workers.json</c> under the server data folder
+    /// (<see cref="AppFiles.AppPath"/>). Set this via
     /// <c>AddNoMercyEncoder(opts =&gt; opts.WorkerRegistryPath = ...)</c> to
     /// redirect persistence to a different location (e.g. alongside the
     /// media.db when the host configures a custom data root).
     /// </summary>
     public string WorkerRegistryPath { get; set; } =
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NoMercy",
-            "distribution",
-            "workers.json"
-        );
+        Path.Combine(AppFiles.AppPath, "distribution", "workers.json");
 
     /// <summary>
     /// True when this server is acting as a coordinator (not a worker).
