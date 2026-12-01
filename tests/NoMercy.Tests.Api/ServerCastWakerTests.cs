@@ -22,6 +22,7 @@ using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Messaging;
 using NoMercy.Setup.Cast;
+using NoMercy.Tests.Api.Security;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -100,17 +101,21 @@ public class ServerCastWakerTests
         ServerCastWaker Waker,
         Mock<IChromeCastService> ChromeCast,
         ConnectedClients Clients
-    ) MakeWakerWithHubs()
+    ) MakeWakerWithHubs(Device? appSeenOnTheBus = null)
     {
         Mock<IChromeCastService> chromeCast = new();
         chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TvIp)).ReturnsAsync("Test Room TV");
         ConnectedClients clients = new();
+        FakeConfigurationStore store = new();
         DeviceBusRegistry busRegistry = new(
             Mock.Of<IDeviceStateRepository>(),
             Mock.Of<IHubContext<DeviceHub>>(),
             Mock.Of<ICastMdnsRegistry>(),
-            clients
+            clients,
+            store
         );
+        if (appSeenOnTheBus is not null)
+            busRegistry.NoteAppSeen(appSeenOnTheBus.Id);
         ServerCastWaker waker = new(
             new CastPanelWakeLauncher(
                 chromeCast.Object,
@@ -140,9 +145,9 @@ public class ServerCastWakerTests
     [Fact]
     public async Task WakeAsync_AppConnectedOnAHubButNotTheBus_NeverFallsBackToTheWebReceiver()
     {
-        (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, ConnectedClients clients) =
-            MakeWakerWithHubs();
         Device tv = RegisteredTv();
+        (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, ConnectedClients clients) =
+            MakeWakerWithHubs(appSeenOnTheBus: tv);
         clients.Clients["connection-1"] = new()
         {
             DeviceId = tv.DeviceId,
@@ -162,12 +167,36 @@ public class ServerCastWakerTests
         );
     }
 
+    // The living-room TV runs only the web receiver, whose hub connection stamps the row: every cast to
+    // it waited out the app launch (about 15 s) before the receiver started.
+    [Fact]
+    public async Task WakeAsync_TvWhoseAppNeverJoinedTheBus_LaunchesTheWebReceiverAtOnce()
+    {
+        (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, _) = MakeWakerWithHubs();
+        Device tv = RegisteredTv();
+        tv.WsConnectedAt = DateTime.UtcNow;
+
+        await waker.WakeAsync(tv, Guid.NewGuid(), CastIntent.Idle(), null);
+
+        chromeCast.Verify(
+            c => c.LaunchAndroidReceiver("Test Room TV", It.IsAny<object?>(), true),
+            Times.Never
+        );
+        chromeCast.Verify(
+            c => c.LaunchAndroidReceiver("Test Room TV", It.IsAny<object?>(), false),
+            Times.Once
+        );
+    }
+
     [Fact]
     public async Task WakeAsync_AppNeverConnects_FallsBackToTheWebReceiver()
     {
-        (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, _) = MakeWakerWithHubs();
+        Device tv = RegisteredTv();
+        (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, _) = MakeWakerWithHubs(
+            appSeenOnTheBus: tv
+        );
 
-        await waker.WakeAsync(RegisteredTv(), Guid.NewGuid(), CastIntent.Idle(), null);
+        await waker.WakeAsync(tv, Guid.NewGuid(), CastIntent.Idle(), null);
         await Task.Delay(300);
 
         chromeCast.Verify(

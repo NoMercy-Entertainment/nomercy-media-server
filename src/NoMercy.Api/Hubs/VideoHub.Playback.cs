@@ -791,7 +791,7 @@ public partial class VideoHub
             CastIntent intent = ResolveVideoIntent(user.Id);
             string? callerBearer = CallerBearer.From(Context);
             bool targetHasApp = CastAppPresence.HasApp(
-                targetTv,
+                _busRegistry.AppSeenAt(targetTv.Id),
                 DateTime.UtcNow,
                 onDeviceBus: _busRegistry.IsOnline(targetTv.Id)
             );

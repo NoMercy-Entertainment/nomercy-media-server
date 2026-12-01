@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Models.Users;
-
 namespace NoMercy.Api.Services.Cast;
 
 /// <summary>
@@ -24,9 +22,8 @@ public static class CastAppPresence
     public static readonly TimeSpan AppSeenWindow = TimeSpan.FromHours(48);
 
     /// <param name="onDeviceBus">The app is on the device bus right now; the web receiver never joins it.</param>
-    public static bool HasApp(Device device, DateTime nowUtc, bool onDeviceBus = false) =>
-        onDeviceBus
-        || device.Fingerprint is not null
-        && device.WsConnectedAt is { } seenAt
-        && nowUtc - seenAt <= AppSeenWindow;
+    /// <param name="appSeenAt">When the app last joined the device bus (<c>DeviceBusRegistry.AppSeenAt</c>).
+    /// Not <c>WsConnectedAt</c>: every hub connection stamps that, the web receiver's too.</param>
+    public static bool HasApp(DateTime? appSeenAt, DateTime nowUtc, bool onDeviceBus = false) =>
+        onDeviceBus || appSeenAt is { } seenAt && nowUtc - seenAt <= AppSeenWindow;
 }

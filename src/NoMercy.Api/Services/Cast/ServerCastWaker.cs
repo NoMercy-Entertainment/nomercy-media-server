@@ -83,20 +83,21 @@ public class ServerCastWaker(
         // here: a TV asleep with its app closed is off the bus, and that is the one
         // case Cast Connect exists for. This is a registered TV of ours, so the
         // native app is what should come up.
+        bool hasApp = CastAppPresence.HasApp(
+            busRegistry?.AppSeenAt(tv.Id),
+            DateTime.UtcNow,
+            onDeviceBus: busRegistry?.IsOnline(tv.Id) ?? false
+        );
         CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(
             targetIsLive: false,
             targetIp: targetIp,
-            // A TV found only by its Cast name never announced the NoMercy app, so
-            // it has none: start the Web Receiver at once, not after the Cast
-            // Connect timeout.
+            // A TV found only by its Cast name, or whose app never joined the bus, has no
+            // NoMercy app: start the Web Receiver at once, not after the Cast Connect timeout.
             useAndroidReceiver: useAndroidReceiver
-                && CastAddress.Resolve(tv.LanIp, tv.Ip) is not null,
+                && CastAddress.Resolve(tv.LanIp, tv.Ip) is not null
+                && (busRegistry is null || hasApp),
             isAppOnlineNow: busRegistry is null ? null : () => busRegistry.IsAppConnected(tv),
-            targetHasApp: CastAppPresence.HasApp(
-                tv,
-                DateTime.UtcNow,
-                onDeviceBus: busRegistry?.IsOnline(tv.Id) ?? false
-            ),
+            targetHasApp: hasApp,
             resolveLaunchData: () =>
                 tokens.MintAsync(
                     callerBearer: callerBearer,
