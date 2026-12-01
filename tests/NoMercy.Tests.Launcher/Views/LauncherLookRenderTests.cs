@@ -268,6 +268,7 @@ public sealed class LauncherLookRenderTests
             connection,
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         const int width = 900;
         const int height = 640;
 
@@ -362,6 +363,7 @@ public sealed class LauncherLookRenderTests
             connection,
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         string[] pages = ["server", "settings", "startup", "logs"];
 
         Color[] railAccents = OnUiThread<Color[]>(() =>
@@ -442,6 +444,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         (string State, string? Code)[] states =
         [
             ("none", null),
@@ -523,6 +526,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         NoMercy.Launcher.ViewModels.SignInViewModel signIn = viewModel.ServerControlViewModel.SignIn;
         using CancellationTokenSource stop = new();
 
@@ -624,6 +628,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
 
         (double Outer, double Padding, double Inner, bool[,] Grid) shown = OnUiThread(() =>
         {
@@ -713,6 +718,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         NoMercy.Launcher.Models.SignInPrompt Prompt(string state) =>
             new()
             {
@@ -835,6 +841,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
 
         List<string> problems = OnUiThread(() =>
         {
@@ -890,6 +897,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
 
         (bool First, bool FirstOpaque, Thickness FirstMargin, string FirstTip, bool Second, bool SecondOpaque, string SecondTip) shown =
             OnUiThread(() =>
@@ -960,6 +968,7 @@ public sealed class LauncherLookRenderTests
             ),
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
+        viewModel.ServerControlViewModel.LiveStatus = false;
         List<List<string>> positions = [];
         List<string> shown = OnUiThread(() =>
         {

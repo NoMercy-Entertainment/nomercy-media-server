@@ -238,6 +238,9 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     public SignInViewModel SignIn { get; }
 
+    /// <summary>False keeps the window from asking the server for status; render tests set their own state.</summary>
+    public bool LiveStatus { get; set; } = true;
+
     /// <summary>The Refresh button: asks the server for a new release first; an older server may lack the route.</summary>
     public async Task CheckForUpdatesAndRefreshAsync(CancellationToken cancellationToken = default)
     {

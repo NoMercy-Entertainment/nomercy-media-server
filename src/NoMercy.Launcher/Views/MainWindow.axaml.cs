@@ -176,7 +176,7 @@ public partial class MainWindow : Window
 
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
-        if (_viewModel is null)
+        if (_viewModel is null || !_viewModel.ServerControlViewModel.LiveStatus)
             return;
 
         await _viewModel.ServerControlViewModel.RefreshStatusAsync();
