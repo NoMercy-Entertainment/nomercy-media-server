@@ -141,6 +141,9 @@ public class ServerProcessLauncher
 
     internal Task<bool> StartServerProcessAsync(ProcessStartInfo startInfo)
     {
+        if (RealProcessesDisabled)
+            return Task.FromResult(false);
+
         Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
         _serverProcess = process;
 
@@ -214,8 +217,14 @@ public class ServerProcessLauncher
         return StartAppProcessAsync(startInfo);
     }
 
+    /// <summary>Set by the test assembly: a test never starts a real server or app process.</summary>
+    internal static bool RealProcessesDisabled { get; set; }
+
     internal Task<bool> StartAppProcessAsync(ProcessStartInfo startInfo)
     {
+        if (RealProcessesDisabled)
+            return Task.FromResult(false);
+
         Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
         _appProcess = process;
 

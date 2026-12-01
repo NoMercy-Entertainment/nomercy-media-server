@@ -24,4 +24,9 @@ internal static class TestCulture
         CultureInfo.DefaultThreadCurrentUICulture = english;
         CultureInfo.CurrentUICulture = english;
     }
+
+    // A sign-in state in a render test once started a real app window (dotnet run --sign-in) on the desktop.
+    [ModuleInitializer]
+    internal static void NoRealProcesses() =>
+        NoMercy.Launcher.Services.ServerProcessLauncher.RealProcessesDisabled = true;
 }

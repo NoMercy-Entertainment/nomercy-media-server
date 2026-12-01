@@ -12,4 +12,12 @@ public class ServerProcessLauncherSignInAppTests
 
         launcher.CloseSignInApp().Should().BeFalse();
     }
+
+    [Fact]
+    public async Task UnderTest_ASignIn_StartsNoRealApp()
+    {
+        ServerProcessLauncher launcher = new();
+
+        (await launcher.LaunchAppSignInAsync("https://auth-dev.nomercy.tv/realms/NoMercyTV/device")).Should().BeFalse();
+    }
 }
