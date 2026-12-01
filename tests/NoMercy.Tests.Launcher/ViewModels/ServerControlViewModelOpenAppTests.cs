@@ -30,7 +30,9 @@ public sealed class ServerControlViewModelOpenAppTests
         );
         using ServerConnection connection = new(server.PipeName);
         List<string> opened = [];
-        ServerControlViewModel model = new(connection, new ServerProcessLauncher())
+        // No local app binary here, so the server path is the one under test.
+        ServerProcessLauncher launcher = new(null, null, launchApp: _ => Task.FromResult(false));
+        ServerControlViewModel model = new(connection, launcher)
         {
             OpenUrl = opened.Add,
         };
@@ -39,6 +41,29 @@ public sealed class ServerControlViewModelOpenAppTests
         await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
 
         return opened;
+    }
+
+    // The server runs as a service in session 0, so an app it starts never shows on the desktop.
+    [Fact]
+    public async Task LaunchApp_InstalledApp_StartsItInTheUserSessionNotThroughTheServer()
+    {
+        await using ScriptedManagementServer server = new(r =>
+            r == "GET /manage/status" ? (200, Running) : (200, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        int localStarts = 0;
+        ServerProcessLauncher launcher = new(null, null, launchApp: _ =>
+        {
+            localStarts++;
+            return Task.FromResult(true);
+        });
+        ServerControlViewModel model = new(connection, launcher) { OpenUrl = _ => { } };
+        await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        localStarts.Should().Be(1);
+        server.Requests.Should().NotContain("POST /manage/app/start");
     }
 
     [Fact]

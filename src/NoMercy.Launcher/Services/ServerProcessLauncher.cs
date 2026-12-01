@@ -48,13 +48,17 @@ public class ServerProcessLauncher
     internal ServerProcessLauncher(
         Func<Task<bool>>? serverAnswers,
         Func<ProcessStartInfo, Task<bool>>? spawnServer,
-        Func<bool>? serverProcessExists = null
+        Func<bool>? serverProcessExists = null,
+        Func<string?, Task<bool>>? launchApp = null
     )
     {
         _serverAnswers = serverAnswers ?? ServerAnswersAsync;
         _spawnServer = spawnServer ?? StartServerProcessAsync;
         _serverProcessExists = serverProcessExists ?? ServerProcessExists;
+        _launchApp = launchApp ?? LaunchAppProcessAsync;
     }
+
+    private readonly Func<string?, Task<bool>> _launchApp;
 
     public async Task<bool> StartServerAsync(string? extraArguments = null)
     {
@@ -159,7 +163,9 @@ public class ServerProcessLauncher
         return Task.FromResult(false);
     }
 
-    public Task<bool> LaunchAppAsync(string? route = null)
+    public Task<bool> LaunchAppAsync(string? route = null) => _launchApp(route);
+
+    private Task<bool> LaunchAppProcessAsync(string? route)
     {
         if (IsAppProcessRunning)
             return Task.FromResult(false);

@@ -746,12 +746,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
         try
         {
-            bool launched;
+            // Start the app here, in the user's session: the server runs as a service in
+            // session 0, so an app it starts never shows. The server is the fallback only.
+            bool launched = await _processLauncher.LaunchAppAsync();
 
-            if (_serverConnection.IsConnected)
+            if (!launched && _serverConnection.IsConnected && !_processLauncher.IsAppProcessRunning)
                 launched = await _serverConnection.PostAsync("/manage/app/start");
-            else
-                launched = await _processLauncher.LaunchAppAsync();
 
             // No installed app to start: the app's address in the browser is the way in.
             if (!launched && !_processLauncher.IsAppProcessRunning)
