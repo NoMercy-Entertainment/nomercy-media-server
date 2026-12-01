@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +22,7 @@ using NoMercy.Networking.Cast;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Messaging;
+using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.Api.WebSockets;
 
@@ -28,10 +30,31 @@ public sealed class DeviceBusRegistry(
     IDeviceStateRepository deviceStateRepository,
     IHubContext<DeviceHub> hubContext,
     ICastMdnsRegistry castMdnsRegistry,
-    ConnectedClients? connectedClients = null
+    ConnectedClients? connectedClients = null,
+    IConfigurationStore? configurationStore = null
 ) : IDeviceListChangeNotifier
 {
+    private const string AppSeenKeyPrefix = "cast_app_seen:";
+
     private readonly ConcurrentDictionary<Ulid, WebSocket> _live = new();
+
+    // Only the app joins the bus, so this is the one record of "this TV has the app"; kept in the
+    // settings store so a TV asleep since the last restart still counts.
+    public void NoteAppSeen(Ulid deviceId) =>
+        configurationStore?.SetValue(
+            AppSeenKeyPrefix + deviceId,
+            DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+        );
+
+    public DateTime? AppSeenAt(Ulid deviceId) =>
+        DateTime.TryParse(
+            configurationStore?.GetValue(AppSeenKeyPrefix + deviceId),
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind,
+            out DateTime seenAt
+        )
+            ? seenAt
+            : null;
 
     // Per-device foreground/screen state reported by the device-bus client.
     // Phone-side picker reads these via DeviceListItem to decide whether to
@@ -67,6 +90,7 @@ public sealed class DeviceBusRegistry(
     public async Task Register(Ulid deviceId, WebSocket ws, string? sessionId = null)
     {
         _live[deviceId] = ws;
+        NoteAppSeen(deviceId);
         if (sessionId is not null)
             _sessions[deviceId] = sessionId;
         else
