@@ -141,6 +141,36 @@ public sealed class DeviceBusRegistryTests : IDisposable
         ownedTvs.Should().HaveCount(2);
     }
 
+    // The web receiver can reach the server over its public address; its live entry then
+    // holds only that address, and a handoff to the TV skipped its LAUNCH (2026-12-01).
+    [Fact]
+    public async Task ResolveCastAddress_ALiveEntryWithOnlyAPublicAddress_UsesTheStoredLanAddress()
+    {
+        Device storedTv = await SeedOwnedDeviceAsync(DateTime.UtcNow);
+        await using (MediaContext ctx = await _contextFactory.CreateDbContextAsync())
+        {
+            Device row = await ctx.Devices.SingleAsync(d => d.Id == storedTv.Id);
+            row.LanIp = "192.168.2.21";
+            await ctx.SaveChangesAsync();
+        }
+        Device liveEntry = new()
+        {
+            Id = storedTv.Id,
+            DeviceId = storedTv.DeviceId,
+            Name = storedTv.Name,
+            Type = "tv",
+            Ip = "203.0.113.7",
+        };
+        DeviceBusRegistry registry = MakeRegistry();
+
+        (List<Device> devices, _) = await registry.WithOwnedTvsAsync(
+            storedTv.OwnerUserId!.Value,
+            [liveEntry]
+        );
+
+        registry.ResolveCastAddress(devices.Single()).Should().Be("192.168.2.21");
+    }
+
     [Fact]
     public async Task Unregister_LeavesWsConnectedAtUntouched()
     {
