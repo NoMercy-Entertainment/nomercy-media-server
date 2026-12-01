@@ -74,6 +74,7 @@ public partial class VideoHub
             "seek" => value is int or long or float or double
                 && Convert.ToDouble(value) is >= 0 and <= int.MaxValue / 1000,
             "audio" or "subtitle" => value is string { Length: <= 16 },
+            "item" => value is int or long && Convert.ToInt64(value) is >= 0 and <= 100_000,
             _ => true,
         };
     }

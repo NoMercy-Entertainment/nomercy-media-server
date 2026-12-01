@@ -21,7 +21,18 @@ namespace NoMercy.Api.Hubs;
 public class CastDeviceCommandRequest
 {
     /// <summary>The commands a casting device understands.</summary>
-    public static readonly IReadOnlyList<string> Known = ["play", "pause", "seek", "audio", "subtitle"];
+    public static readonly IReadOnlyList<string> Known =
+    [
+        "play",
+        "pause",
+        "seek",
+        "audio",
+        "subtitle",
+        "stop",
+        "next",
+        "previous",
+        "item",
+    ];
 
     [JsonProperty("device_id")]
     public string DeviceId { get; set; } = string.Empty;
