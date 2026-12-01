@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using NoMercy.Data.DTOs;
 using NoMercy.Data.Extensions;
 using NoMercy.Database;
@@ -1424,8 +1426,52 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
     public async Task DeleteLibraryAsync(Library library)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        await using IDbContextTransaction transaction = await context.Database.BeginTransactionAsync();
+        // Rows on a RESTRICT key under the library's cascade (images, translations, links) go first.
+        await context.Database.ExecuteSqlRawAsync(
+            DeleteLibraryDependentsSql,
+            new SqliteParameter("@lib", library.Id.ToString())
+        );
         await context.Libraries.Where(l => l.Id == library.Id).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
     }
+
+    private const string DeleteLibraryDependentsSql = """
+        CREATE TEMP TABLE dm(id); INSERT INTO dm SELECT Id FROM Movies WHERE LibraryId = @lib;
+        CREATE TEMP TABLE dt(id); INSERT INTO dt SELECT Id FROM Tvs WHERE LibraryId = @lib;
+        CREATE TEMP TABLE ds(id); INSERT INTO ds SELECT Id FROM Seasons WHERE MovieId IN (SELECT id FROM dm) OR TvId IN (SELECT id FROM dt);
+        CREATE TEMP TABLE de(id); INSERT INTO de SELECT Id FROM Episodes WHERE TvId IN (SELECT id FROM dt) OR SeasonId IN (SELECT id FROM ds);
+        CREATE TEMP TABLE dcast(id); INSERT INTO dcast SELECT Id FROM Casts WHERE MovieId IN (SELECT id FROM dm) OR TvId IN (SELECT id FROM dt) OR SeasonId IN (SELECT id FROM ds) OR EpisodeId IN (SELECT id FROM de);
+        CREATE TEMP TABLE dcrew(id); INSERT INTO dcrew SELECT Id FROM Crews WHERE MovieId IN (SELECT id FROM dm) OR TvId IN (SELECT id FROM dt) OR SeasonId IN (SELECT id FROM ds) OR EpisodeId IN (SELECT id FROM de);
+        CREATE TEMP TABLE dgs(id); INSERT INTO dgs SELECT Id FROM GuestStars WHERE EpisodeId IN (SELECT id FROM de);
+        CREATE TEMP TABLE dsi(id); INSERT INTO dsi SELECT Id FROM SpecialItems WHERE MovieId IN (SELECT id FROM dm) OR EpisodeId IN (SELECT id FROM de);
+        CREATE TEMP TABLE dcol(id); INSERT INTO dcol SELECT Id FROM Collections WHERE LibraryId = @lib;
+        CREATE TEMP TABLE dal(id); INSERT INTO dal SELECT Id FROM Albums WHERE LibraryId = @lib;
+        CREATE TEMP TABLE dar(id); INSERT INTO dar SELECT Id FROM Artists WHERE LibraryId = @lib;
+        CREATE TEMP TABLE drg(id); INSERT INTO drg SELECT Id FROM ReleaseGroups WHERE LibraryId = @lib;
+        DELETE FROM Images WHERE AlbumId IN (SELECT id FROM dal) OR ArtistId IN (SELECT id FROM dar) OR CastId IN (SELECT id FROM dcast) OR CollectionId IN (SELECT id FROM dcol) OR CrewId IN (SELECT id FROM dcrew);
+        DELETE FROM Translations WHERE AlbumId IN (SELECT id FROM dal) OR ArtistId IN (SELECT id FROM dar) OR CollectionId IN (SELECT id FROM dcol) OR ReleaseGroupId IN (SELECT id FROM drg);
+        DELETE FROM UserData WHERE CollectionId IN (SELECT id FROM dcol) OR SpecialItemId IN (SELECT id FROM dsi);
+        DELETE FROM PlaybackPreferences WHERE CollectionId IN (SELECT id FROM dcol);
+        DELETE FROM CollectionLibrary WHERE CollectionId IN (SELECT id FROM dcol);
+        DELETE FROM CollectionMovie WHERE CollectionId IN (SELECT id FROM dcol);
+        DELETE FROM CollectionUser WHERE CollectionId IN (SELECT id FROM dcol);
+        DELETE FROM Roles WHERE GuestStarId IN (SELECT id FROM dgs);
+        DELETE FROM AlbumArtist WHERE AlbumId IN (SELECT id FROM dal) OR ArtistId IN (SELECT id FROM dar);
+        DELETE FROM AlbumLibrary WHERE AlbumId IN (SELECT id FROM dal);
+        DELETE FROM AlbumMusicGenre WHERE AlbumId IN (SELECT id FROM dal);
+        DELETE FROM AlbumReleaseGroup WHERE AlbumId IN (SELECT id FROM dal) OR ReleaseGroupId IN (SELECT id FROM drg);
+        DELETE FROM AlbumTrack WHERE AlbumId IN (SELECT id FROM dal);
+        DELETE FROM AlbumUser WHERE AlbumId IN (SELECT id FROM dal);
+        DELETE FROM ArtistLibrary WHERE ArtistId IN (SELECT id FROM dar);
+        DELETE FROM ArtistMusicGenre WHERE ArtistId IN (SELECT id FROM dar);
+        DELETE FROM ArtistReleaseGroup WHERE ArtistId IN (SELECT id FROM dar) OR ReleaseGroupId IN (SELECT id FROM drg);
+        DELETE FROM ArtistTrack WHERE ArtistId IN (SELECT id FROM dar);
+        DELETE FROM ArtistUser WHERE ArtistId IN (SELECT id FROM dar);
+        DELETE FROM MusicGenreReleaseGroup WHERE ReleaseGroupId IN (SELECT id FROM drg);
+        DROP TABLE dm; DROP TABLE dt; DROP TABLE ds; DROP TABLE de; DROP TABLE dcast; DROP TABLE dcrew;
+        DROP TABLE dgs; DROP TABLE dsi; DROP TABLE dcol; DROP TABLE dal; DROP TABLE dar; DROP TABLE drg;
+        """;
 
     public async Task<int> AddEncodingPresetFolderAsync(EncodingPresetFolder encodingPresetFolder)
     {
