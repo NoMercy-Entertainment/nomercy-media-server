@@ -631,6 +631,77 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         }
     }
 
+    // The web sender's remote drives a web receiver only over this relay: stop, the episode
+    // buttons and a pick from the episode list have to reach it like play and pause do.
+    [Theory]
+    [InlineData("stop", null, true)]
+    [InlineData("next", null, true)]
+    [InlineData("previous", null, true)]
+    [InlineData("item", 3, true)]
+    [InlineData("item", -1, false)]
+    [InlineData("item", "three", false)]
+    public async Task CastDeviceCommand_RelaysTheRemoteTransportCommands(
+        string command,
+        object? data,
+        bool relayed
+    )
+    {
+        (User user, _, _) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        string callerConnection = Guid.NewGuid().ToString();
+        string targetConnection = Guid.NewGuid().ToString();
+        string targetDevice = $"receiver-{Guid.NewGuid()}";
+        Mock<ISingleClientProxy> targetSocket = new();
+        targetSocket
+            .Setup(p =>
+                p.SendCoreAsync(
+                    "CastDeviceCommand",
+                    It.IsAny<object?[]>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(Task.CompletedTask);
+        connectedClients.Clients[callerConnection] = new()
+        {
+            Sub = user.Id,
+            DeviceId = "sender",
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = new Mock<ISingleClientProxy>().Object,
+        };
+        connectedClients.Clients[targetConnection] = new()
+        {
+            Sub = user.Id,
+            DeviceId = targetDevice,
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = targetSocket.Object,
+        };
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(callerConnection, user.Id, out _);
+
+            HubCommandResult result = await hub.CastDeviceCommand(
+                new()
+                {
+                    DeviceId = targetDevice,
+                    Command = command,
+                    Data = data,
+                }
+            );
+
+            result.Ok.Should().Be(relayed);
+            targetSocket.Invocations.Should().HaveCount(relayed ? 1 : 0);
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(callerConnection, out _);
+            connectedClients.Clients.TryRemove(targetConnection, out _);
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
     [Fact]
     public async Task SetTime_MovieIdNotInDatabase_DoesNotUpsert()
     {
