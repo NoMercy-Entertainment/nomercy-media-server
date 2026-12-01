@@ -30,7 +30,7 @@
         </Style>
         <!-- Level colors. Information and unknown levels keep the base color. -->
         <Style Selector="TextBlock.level">
-            <Setter Property="Foreground" Value="#D1D5DB" />
+            <Setter Property="Foreground" Value="{DynamicResource Launcher-Level-Info-Brush}" />
         </Style>
         <Style Selector="TextBlock.level.verbose">
             <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
@@ -39,7 +39,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Nm-Blue-11-Brush}" />
         </Style>
         <Style Selector="TextBlock.level.warning">
-            <Setter Property="Foreground" Value="#EAB308" />
+            <Setter Property="Foreground" Value="{DynamicResource Launcher-Warning-Brush}" />
         </Style>
         <Style Selector="TextBlock.level.error">
             <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />

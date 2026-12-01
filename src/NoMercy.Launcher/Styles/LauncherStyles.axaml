@@ -123,6 +123,12 @@
   <Style Selector="Window.launcher.opaque Button.close.maximize">
     <Setter Property="Margin" Value="0,13,53,0" />
   </Style>
+  <Style Selector="Window.launcher Button.close.minimize">
+    <Setter Property="Margin" Value="0,29,109,0" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Button.close.minimize">
+    <Setter Property="Margin" Value="0,13,93,0" />
+  </Style>
 
   <!-- The splash's progress: a quiet accent bar on the hover tint. -->
   <Style Selector="ProgressBar.splash-progress">

@@ -146,6 +146,9 @@ public partial class MainWindow : Window
         ApplySurfaceMode(ActualTransparencyLevel);
     }
 
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximized();
 
     private void OnBrandRowPressed(object? sender, PointerPressedEventArgs e)

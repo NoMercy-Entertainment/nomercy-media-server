@@ -386,6 +386,45 @@ public sealed class LauncherLookRenderTests
         railAccents.Should().OnlyContain(c => c.B > c.G + 40 && c.R > c.G);
     }
 
+    [Theory]
+    [InlineData("Light", true)]
+    [InlineData("Dark", false)]
+    public void MainWindow_FollowsTheThemeVariant_OnEveryPage(string variant, bool light)
+    {
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+        string[] pages = ["server", "settings", "startup", "logs"];
+
+        double[] brightness = OnUiThread<double[]>(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+            window.Show();
+            List<double> seen = [];
+            for (int index = 0; index < pages.Length; index++)
+            {
+                viewModel.SelectedTabIndex = index;
+                Bitmap frame = Capture(window, $"page-{pages[index]}-{variant.ToLowerInvariant()}");
+                Color[] surface = Region(frame, 600, 300, 880, 560);
+                seen.Add(surface.Average(c => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255));
+            }
+
+            window.Close();
+            return [.. seen];
+        });
+
+        if (light)
+            brightness.Should().OnlyContain(b => b > 0.7, "the light look is a pale surface on every page");
+        else
+            brightness.Should().OnlyContain(b => b < 0.3, "the dark look is a dark surface on every page");
+    }
+
     // Violet: blue well above green and red above green, as every Nm-Violet step is.
     private static bool IsViolet(Color c) => c.B > c.G + 40 && c.R > c.G;
 
@@ -877,7 +916,7 @@ public sealed class LauncherLookRenderTests
                 if (Math.Abs((card.X - surface.X) - (surface.Right - card.Right)) > 1)
                     found.Add($"{name}: card not centered horizontally: {card.X - surface.X} left, {surface.Right - card.Right} right");
 
-                foreach (string button in new[] { "CloseButton", "MaximizeButton" })
+                foreach (string button in new[] { "CloseButton", "MaximizeButton", "MinimizeButton" })
                     if (window.FindControl<Button>(button) is not { } control)
                         found.Add($"{name}: no {button}");
                     else if (Box(control).Intersects(card))
@@ -994,6 +1033,45 @@ public sealed class LauncherLookRenderTests
         });
 
         problems.Should().BeEmpty("the dark scrim must not paint outside the rounded window");
+    }
+
+    [Fact]
+    public void MinimizeButton_SitsLeftOfMaximize_IsNamed_AndMinimizesTheWindow()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+
+        (bool Found, string Name, string Tip, double MinimizeRight, double MaximizeLeft, WindowState State) shown =
+            OnUiThread(() =>
+            {
+                NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
+                window.Show();
+                Button? minimize = window.FindControl<Button>("MinimizeButton");
+                Button maximize = window.FindControl<Button>("MaximizeButton")!;
+                if (minimize is null)
+                    return (false, "", "", 0, 0, window.WindowState);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                return (
+                    true,
+                    Avalonia.Automation.AutomationProperties.GetName(minimize) ?? "",
+                    ToolTip.GetTip(minimize)?.ToString() ?? "",
+                    minimize.Bounds.Right,
+                    maximize.Bounds.Left,
+                    window.WindowState
+                );
+            });
+
+        shown.Found.Should().BeTrue("the window has a minimize button");
+        shown.Name.Should().Be("Minimize");
+        shown.Tip.Should().Be("Minimize");
+        shown.MinimizeRight.Should().BeLessThan(shown.MaximizeLeft + 0.5);
+        shown.State.Should().Be(WindowState.Minimized);
     }
 
     [Fact]
