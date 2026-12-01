@@ -76,6 +76,22 @@ public sealed class SetupPageStatesTests
     }
 
     [Fact]
+    public void RoundMarks_AreDrawnAtTheCenterNotTypedAsFontGlyphs()
+    {
+        string html = LoadResource("setup.html");
+        string css = LoadResource("setup.css");
+
+        Assert.DoesNotContain("content: \"\\2713\"", css);
+        Assert.DoesNotContain("content: \"\\00D7\"", css);
+        Assert.DoesNotContain("&#10003;", html);
+        Assert.Matches(
+            @"\.check-icon\s*\{[^}]*position:\s*relative",
+            css
+        );
+        Assert.Contains("top: 50%; left: 50%", css);
+    }
+
+    [Fact]
     public void BootStages_ShowTheErrorOfAFailedStage()
     {
         string js = LoadResource("setup.js");

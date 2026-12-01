@@ -286,17 +286,22 @@ code {
 .check-row + .check-row { border-top: 1px solid var(--separator); }
 
 .check-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
     border: 2px solid var(--separator);
     border-radius: 50%;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
+}
+
+/* Marks are drawn from the circle's center: a font glyph sits off-center by its own metrics. */
+.check-icon::before,
+.check-icon::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    display: none;
 }
 
 .check-row[data-state="running"],
@@ -311,14 +316,30 @@ code {
     border-color: var(--nm-accent);
     color: var(--nm-accent);
 }
-.check-row[data-state="done"] .check-icon::before { content: "\2713"; }
+.check-row[data-state="done"] .check-icon::before {
+    display: block;
+    width: 4px;
+    height: 8px;
+    border: solid var(--nm-accent);
+    border-width: 0 2px 2px 0;
+    transform: translate(-50%, -62%) rotate(45deg);
+}
 
 .check-row[data-state="failed"] { color: var(--nm-red-11); }
 .check-row[data-state="failed"] .check-icon {
     border-color: var(--nm-red-9);
     color: var(--nm-red-11);
 }
-.check-row[data-state="failed"] .check-icon::before { content: "\00D7"; }
+.check-row[data-state="failed"] .check-icon::before,
+.check-row[data-state="failed"] .check-icon::after {
+    display: block;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nm-red-11);
+}
+.check-row[data-state="failed"] .check-icon::before { transform: translate(-50%, -50%) rotate(45deg); }
+.check-row[data-state="failed"] .check-icon::after { transform: translate(-50%, -50%) rotate(-45deg); }
 
 .boot-feedback { display: none; margin-top: 24px; }
 .boot-feedback.active { display: block; }
@@ -345,17 +366,23 @@ code {
 /* ── Complete ───────────────────────────────────────── */
 
 .success-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
     width: 40px;
     height: 40px;
     margin-bottom: 16px;
     border: 2px solid var(--nm-accent);
     border-radius: 50%;
-    color: var(--nm-accent);
-    font-size: 20px;
-    font-weight: 700;
+}
+.success-icon::before {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 8px;
+    height: 16px;
+    border: solid var(--nm-accent);
+    border-width: 0 3px 3px 0;
+    transform: translate(-50%, -62%) rotate(45deg);
 }
 
 .server-address { margin-top: 20px; }

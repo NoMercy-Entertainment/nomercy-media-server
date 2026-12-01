@@ -1206,6 +1206,55 @@ public sealed class LauncherLookRenderTests
             .OnlyContain(p => p.SequenceEqual(positions[2]), "the page never moves under the dialog");
     }
 
+    [Theory]
+    [InlineData("cross")]
+    [InlineData("arrowExpand")]
+    public void RoundIconButton_GlyphIsCenteredInItsCircle(string kind)
+    {
+        (double dx, double dy) = OnUiThread(() =>
+        {
+            Button button = new()
+            {
+                Classes = { "close" },
+                Content = new NoMercy.Launcher.Icons.MoooomIcon { Kind = kind },
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            };
+            Window window = new()
+            {
+                Background = Brushes.Black,
+                Content = button,
+                Width = 120,
+                Height = 120,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, "round-button-" + kind);
+            Rect circle = button.Bounds;
+            double minX = double.MaxValue,
+                minY = double.MaxValue,
+                maxX = -1,
+                maxY = -1;
+            for (int y = 0; y < 120; y++)
+            for (int x = 0; x < 120; x++)
+            {
+                if (Luminance(Pixel(frame, x, y)) < 0.02)
+                    continue;
+                minX = Math.Min(minX, x);
+                maxX = Math.Max(maxX, x + 1);
+                minY = Math.Min(minY, y);
+                maxY = Math.Max(maxY, y + 1);
+            }
+
+            return (
+                ((minX + maxX) / 2) - (circle.X + (circle.Width / 2)),
+                ((minY + maxY) / 2) - (circle.Y + (circle.Height / 2))
+            );
+        });
+
+        Math.Abs(dx).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center across");
+        Math.Abs(dy).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center down");
+    }
+
     // Headless time moves only on render ticks, so the card's width transition needs them.
     private static void SettleTransitions(int ticks)
     {
