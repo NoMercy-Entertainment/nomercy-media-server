@@ -423,6 +423,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Nm-Gray-10-Brush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
+  <Style Selector="ToggleSwitch.launcher /template/ Ellipse#SwitchKnobOff, ToggleSwitch.launcher:pointerover /template/ Ellipse#SwitchKnobOff, ToggleSwitch.launcher:pressed /template/ Ellipse#SwitchKnobOff">
+    <Setter Property="Fill" Value="{DynamicResource Launcher-Switch-Off-Knob-Brush}" />
+  </Style>
   <!-- The knob takes the ink on the accent (white on the violet track). -->
   <Style Selector="ToggleSwitch.launcher:checked /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pointerover /template/ Ellipse#SwitchKnobOn, ToggleSwitch.launcher:checked:pressed /template/ Ellipse#SwitchKnobOn">
     <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Fg-Brush}" />

@@ -35,6 +35,7 @@
     </DrawingBrush.Drawing>
   </DrawingBrush>
   <StaticResource x:Key="Launcher-Ring-Brush" ResourceKey="Nm-Slate-A4-Brush" />
+  <StaticResource x:Key="Launcher-Switch-Off-Knob-Brush" ResourceKey="Nm-Gray-11-Brush" />
   <SolidColorBrush x:Key="Launcher-Warning-Brush" Color="#EAB308" />
   <SolidColorBrush x:Key="Launcher-Level-Info-Brush" Color="#D1D5DB" />
   <SolidColorBrush x:Key="Launcher-Hover-Brush" Color="#1FFFFFFF" />

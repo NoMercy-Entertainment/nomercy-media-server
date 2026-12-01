@@ -1,7 +1,8 @@
 <!-- The launcher's look on top of the NM tokens: the card of the sign-in page in deep violet (corner glow and top wash), its ring, one soft shadow and the tints. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- The darkest violet, so the whole card reads purple and every text color keeps AA on it. -->
-  <SolidColorBrush x:Key="Launcher-Surface-Brush" Color="{DynamicResource Nm-Violet-1}" />
+  <SolidColorBrush x:Key="Launcher-Surface-Brush" Color="{DynamicResource Nm-Bg}" />
+  <StaticResource x:Key="Launcher-Switch-Off-Knob-Brush" ResourceKey="Nm-Gray-10-Brush" />
   <!-- The card with its light, as on the Keycloak card but deep: solid dark violets, never a light tint,
        so the brightest backdrop pixel stays dark enough for muted text at 4.5:1. -->
   <DrawingBrush x:Key="Launcher-Surface-Glow-Brush" Stretch="Fill">
@@ -14,10 +15,8 @@
               <!-- Ends in the card color itself: a fade to "Transparent" (white at 0 alpha)
                    paints a gray band through the middle. -->
               <!-- One calm linear light from the top, so the logo row stands out without a spot. -->
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-5}" />
-              <GradientStop Offset="0.12" Color="{DynamicResource Nm-Violet-4}" />
-              <GradientStop Offset="0.35" Color="{DynamicResource Nm-Violet-2}" />
-              <GradientStop Offset="0.65" Color="{DynamicResource Nm-Violet-1}" />
+              <GradientStop Offset="0" Color="{DynamicResource Nm-Accent-2}" />
+              <GradientStop Offset="0.3" Color="{DynamicResource Nm-Bg}" />
             </LinearGradientBrush>
           </GeometryDrawing.Brush>
         </GeometryDrawing>
@@ -25,9 +24,8 @@
           <GeometryDrawing.Brush>
             <RadialGradientBrush Center="1.0,-0.03" GradientOrigin="1.0,-0.03" RadiusX="0.32" RadiusY="0.5">
               <!-- Fades to Nm-Violet-4 at 0 alpha, not "Transparent" (white): no gray ring. -->
-              <GradientStop Offset="0" Color="{DynamicResource Nm-Violet-5}" />
-              <GradientStop Offset="0.5" Color="{DynamicResource Nm-Violet-4}" />
-              <GradientStop Offset="1" Color="#00EBE4FF" />
+              <GradientStop Offset="0" Color="{DynamicResource Nm-Accent-3}" />
+              <GradientStop Offset="1" Color="#00FFFFFF" />
             </RadialGradientBrush>
           </GeometryDrawing.Brush>
         </GeometryDrawing>
@@ -40,7 +38,7 @@
   <SolidColorBrush x:Key="Launcher-Warning-Brush" Color="#A16207" />
   <SolidColorBrush x:Key="Launcher-Level-Info-Brush" Color="#374151" />
   <!-- Dims the page behind the boot dialog. -->
-  <SolidColorBrush x:Key="Launcher-Scrim-Brush" Color="#66000000" />
+  <SolidColorBrush x:Key="Launcher-Scrim-Brush" Color="#33000000" />
   <SolidColorBrush x:Key="Launcher-Separator-Brush" Color="#1F000000" />
   <!-- The primary button: the violet fill, a white sheen from the top, a light top edge and a dark bottom edge. -->
   <DrawingBrush x:Key="Launcher-Primary-Brush" Stretch="Fill">
