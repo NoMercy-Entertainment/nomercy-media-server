@@ -47,10 +47,13 @@ Name: "cli"; Description: "NoMercy CLI (command-line tool)"; Types: full
 ; natives, without which NFS mounts fail with "Unable to load DLL 'nfs'"),
 ; Assets\, BuildHost-*\ and the satellite resource folder for every language.
 ; The optional executables are excluded here so they stay on their own components.
-Source: "..\..\installer-payload\*"; DestDir: "{app}"; Components: server; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "NoMercyApp.exe,NoMercyLauncher.exe,nomercy.exe"
+Source: "..\..\installer-payload\*"; DestDir: "{app}"; Components: server; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "NoMercyApp.exe,NoMercyLauncher.exe,nomercy.exe,MicrosoftEdgeWebview2Setup.exe"
 
 ; Main executables per component
 Source: "..\..\installer-payload\NoMercyApp.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
+; The app draws its window with WebView2. The CI payload step fetches Microsoft's bootstrapper and
+; checks its Authenticode signature; a local build without it skips the install step.
+Source: "..\..\installer-payload\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Components: app; Flags: deleteafterinstall skipifsourcedoesntexist; Check: WebView2Missing
 Source: "..\..\installer-payload\NoMercyLauncher.exe"; DestDir: "{app}"; Components: service; Flags: ignoreversion
 Source: "..\..\installer-payload\nomercy.exe"; DestDir: "{app}"; Components: cli; Flags: ignoreversion
 
@@ -69,6 +72,7 @@ Name: "installservice"; Description: "Install as Windows Service (auto-start on 
 Name: "addtopath"; Description: "Add CLI to system PATH"; GroupDescription: "CLI:"; Components: cli
 
 [Run]
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing the Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated; Components: app; Check: WebView2Missing and FileExists(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'))
 ; Older installers let every user change this folder; /L acts on a link, not its target.
 Filename: "{sys}\icacls.exe"; Parameters: """{app}\binaries"" /reset /T /C /L"; Flags: runhidden
 Filename: "sc.exe"; Parameters: "create NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"" start= auto DisplayName= ""NoMercy MediaServer"""; Flags: runhidden; Tasks: installservice
@@ -92,6 +96,24 @@ Filename: "sc.exe"; Parameters: "delete NoMercyMediaServer"; Flags: runhidden; T
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NeedsAddPath(ExpandConstant('{app}'))
 
 [Code]
+// Microsoft's documented check: the pv value of the runtime's EdgeUpdate client, per machine or per user.
+function WebView2Installed: Boolean;
+var
+  Version: string;
+begin
+  Result :=
+    (RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version)
+      and (Version <> '') and (Version <> '0.0.0.0'))
+    or
+    (RegQueryStringValue(HKCU, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version)
+      and (Version <> '') and (Version <> '0.0.0.0'));
+end;
+
+function WebView2Missing: Boolean;
+begin
+  Result := not WebView2Installed;
+end;
+
 function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;
