@@ -133,6 +133,7 @@ public class HubContractSnapshotTests
 
     private static readonly string[] VideoHubMethods =
     [
+        "CastDeviceCommand(NoMercy.Api.Hubs.CastDeviceCommandRequest) -> System.Threading.Tasks.Task<NoMercy.Api.Hubs.HubCommandResult>",
         "ChangeDeviceCommand(System.String) -> System.Threading.Tasks.Task<NoMercy.Api.Hubs.HubCommandResult>",
         "GetStateCommand() -> NoMercy.Api.Services.Video.VideoPlayerState",
         "PlaybackCommand(System.String, System.Object) -> System.Threading.Tasks.Task<NoMercy.Api.Hubs.HubCommandResult>",

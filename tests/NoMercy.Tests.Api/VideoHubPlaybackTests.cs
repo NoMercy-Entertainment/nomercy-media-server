@@ -306,7 +306,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         VideoFile videoFile = new()
         {
             Id = Ulid.NewUlid(),
-            Filename = "isolated.mkv",
+            Filename = $"isolated-{Guid.NewGuid()}.mkv",
             Folder = "/movies/isolated",
             HostFolder = "/movies/isolated",
             Languages = "[\"en\"]",
@@ -394,6 +394,239 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         }
         finally
         {
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    [Fact]
+    public async Task SetTime_ValidReport_SendsCastDeviceStateToTheUsersOtherConnectionsOnly()
+    {
+        (User user, int movieId, Ulid videoFileId) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        string callerConnection = Guid.NewGuid().ToString();
+        string otherConnection = Guid.NewGuid().ToString();
+        string strangerConnection = Guid.NewGuid().ToString();
+        string callerDevice = $"receiver-{Guid.NewGuid()}";
+        Mock<ISingleClientProxy> callerSocket = new();
+        Mock<ISingleClientProxy> otherSocket = new();
+        Mock<ISingleClientProxy> strangerSocket = new();
+        object?[]? sentArgs = null;
+        otherSocket
+            .Setup(p =>
+                p.SendCoreAsync(
+                    "CastDeviceState",
+                    It.IsAny<object?[]>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback((string _, object?[] args, CancellationToken _) => sentArgs = args)
+            .Returns(Task.CompletedTask);
+        connectedClients.Clients[callerConnection] = new Client
+        {
+            Sub = user.Id,
+            DeviceId = callerDevice,
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = callerSocket.Object,
+        };
+        connectedClients.Clients[otherConnection] = new Client
+        {
+            Sub = user.Id,
+            DeviceId = $"sender-{Guid.NewGuid()}",
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = otherSocket.Object,
+        };
+        connectedClients.Clients[strangerConnection] = new Client
+        {
+            Sub = Guid.NewGuid(),
+            DeviceId = $"stranger-{Guid.NewGuid()}",
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = strangerSocket.Object,
+        };
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(callerConnection, user.Id, out _);
+
+            await hub.SetTime(
+                new()
+                {
+                    VideoId = videoFileId,
+                    TmdbId = movieId,
+                    PlaylistType = MediaTypes.MovieMediaType,
+                    Time = 42,
+                    Audio = "jpn",
+                    Subtitle = "eng",
+                    SubtitleType = "full",
+                }
+            );
+
+            sentArgs.Should().NotBeNull();
+            JObject payload = JObject.FromObject(sentArgs![0]!);
+            payload["device_id"]!.Value<string>().Should().Be(callerDevice);
+            payload["video_id"]!.Value<string>().Should().Be(videoFileId.ToString());
+            payload["tmdb_id"]!.Value<int>().Should().Be(movieId);
+            payload["time"]!.Value<int>().Should().Be(42);
+            payload["audio"]!.Value<string>().Should().Be("jpn");
+            payload["subtitle"]!.Value<string>().Should().Be("eng");
+            callerSocket.Invocations.Should().BeEmpty();
+            strangerSocket.Invocations.Should().BeEmpty();
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(callerConnection, out _);
+            connectedClients.Clients.TryRemove(otherConnection, out _);
+            connectedClients.Clients.TryRemove(strangerConnection, out _);
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    [Fact]
+    public async Task SetTime_FromTheActiveDevice_MakesItsAudioTheSessionAudioForAHandOff()
+    {
+        (User user, int movieId, Ulid videoFileId) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        VideoPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<VideoPlayerStateManager>();
+        string connection = Guid.NewGuid().ToString();
+        string device = $"sender-{Guid.NewGuid()}";
+        IAudio english = new() { Language = "eng" };
+        IAudio japanese = new() { Language = "jpn" };
+        VideoPlayerState state = new()
+        {
+            DeviceId = device,
+            Audio = [english, japanese],
+            CurrentAudio = japanese,
+        };
+        stateManager.UpdateState(user.Id, state);
+        connectedClients.Clients[connection] = new Client
+        {
+            Sub = user.Id,
+            DeviceId = device,
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = new Mock<ISingleClientProxy>().Object,
+        };
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(connection, user.Id, out _);
+
+            await hub.SetTime(
+                new()
+                {
+                    VideoId = videoFileId,
+                    TmdbId = movieId,
+                    PlaylistType = MediaTypes.MovieMediaType,
+                    Time = 42,
+                    Audio = "eng",
+                }
+            );
+
+            state.CurrentAudio.Should().BeSameAs(english);
+        }
+        finally
+        {
+            stateManager.RemoveState(user.Id);
+            connectedClients.Clients.TryRemove(connection, out _);
+            UserCache.Current.RemoveUser(user);
+        }
+    }
+
+    [Fact]
+    public async Task CastDeviceCommand_SendsOnlyToTheTargetDeviceOfTheSameUser()
+    {
+        (User user, _, _) = await SeedIsolatedMovieAndUserAsync();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        string callerConnection = Guid.NewGuid().ToString();
+        string targetConnection = Guid.NewGuid().ToString();
+        string siblingConnection = Guid.NewGuid().ToString();
+        string strangerConnection = Guid.NewGuid().ToString();
+        string targetDevice = $"receiver-{Guid.NewGuid()}";
+        Mock<ISingleClientProxy> callerSocket = new();
+        Mock<ISingleClientProxy> targetSocket = new();
+        Mock<ISingleClientProxy> siblingSocket = new();
+        Mock<ISingleClientProxy> strangerSocket = new();
+        object?[]? sentArgs = null;
+        targetSocket
+            .Setup(p =>
+                p.SendCoreAsync(
+                    "CastDeviceCommand",
+                    It.IsAny<object?[]>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback((string _, object?[] args, CancellationToken _) => sentArgs = args)
+            .Returns(Task.CompletedTask);
+        Client Connection(Guid sub, string deviceId, ISingleClientProxy socket) =>
+            new()
+            {
+                Sub = sub,
+                DeviceId = deviceId,
+                Endpoint = "/videoHub",
+                Type = "web",
+                Socket = socket,
+            };
+        connectedClients.Clients[callerConnection] = Connection(
+            user.Id,
+            "sender",
+            callerSocket.Object
+        );
+        connectedClients.Clients[targetConnection] = Connection(
+            user.Id,
+            targetDevice,
+            targetSocket.Object
+        );
+        connectedClients.Clients[siblingConnection] = Connection(
+            user.Id,
+            "other-tv",
+            siblingSocket.Object
+        );
+        connectedClients.Clients[strangerConnection] = Connection(
+            Guid.NewGuid(),
+            targetDevice,
+            strangerSocket.Object
+        );
+
+        try
+        {
+            (VideoHub hub, _) = CreateHub(callerConnection, user.Id, out _);
+
+            HubCommandResult sent = await hub.CastDeviceCommand(
+                new()
+                {
+                    DeviceId = targetDevice,
+                    Command = "seek",
+                    Data = 90,
+                }
+            );
+            HubCommandResult unknownDevice = await hub.CastDeviceCommand(
+                new() { DeviceId = "no-such-device", Command = "play" }
+            );
+            HubCommandResult unknownCommand = await hub.CastDeviceCommand(
+                new() { DeviceId = targetDevice, Command = "format-disk" }
+            );
+
+            sent.Ok.Should().BeTrue();
+            unknownDevice.ErrorCode.Should().Be("not_found");
+            unknownCommand.ErrorCode.Should().Be("invalid_input");
+            sentArgs.Should().NotBeNull();
+            JObject payload = JObject.FromObject(sentArgs![0]!);
+            payload["device_id"]!.Value<string>().Should().Be(targetDevice);
+            payload["command"]!.Value<string>().Should().Be("seek");
+            payload["data"]!.Value<int>().Should().Be(90);
+            callerSocket.Invocations.Should().BeEmpty();
+            siblingSocket.Invocations.Should().BeEmpty();
+            strangerSocket.Invocations.Should().BeEmpty();
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(callerConnection, out _);
+            connectedClients.Clients.TryRemove(targetConnection, out _);
+            connectedClients.Clients.TryRemove(siblingConnection, out _);
+            connectedClients.Clients.TryRemove(strangerConnection, out _);
             UserCache.Current.RemoveUser(user);
         }
     }

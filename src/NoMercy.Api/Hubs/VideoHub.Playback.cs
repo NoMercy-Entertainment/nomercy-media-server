@@ -33,6 +33,51 @@ namespace NoMercy.Api.Hubs;
 
 public partial class VideoHub
 {
+    // A control press for a casting device (the web receiver): relayed to that one device of the
+    // caller's own user. It changes no player state or saved preference on the server.
+    public async Task<HubCommandResult> CastDeviceCommand(CastDeviceCommandRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.DeviceId))
+            return HubCommandResult.Invalid("Device id is required.");
+        if (!CastDeviceCommandRequest.Known.Contains(request.Command, StringComparer.Ordinal))
+            return HubCommandResult.Invalid("Unknown cast device command.");
+        if (!IsValidCastDeviceData(request.Command, request.Data))
+            return HubCommandResult.Invalid("Cast device command data is out of range.");
+        if (UserCacheService.GetUser(Context.User.UserId()) is null)
+            return HubCommandResult.Forbidden("Caller is not available.");
+
+        int delivered = await _clientMessenger.SendToDevice(
+            "CastDeviceCommand",
+            "videoHub",
+            Context.User.UserId(),
+            request.DeviceId,
+            new CastDeviceCommandRequest
+            {
+                DeviceId = request.DeviceId,
+                Command = request.Command,
+                Data = request.Data,
+            }
+        );
+
+        return delivered > 0
+            ? HubCommandResult.Success()
+            : HubCommandResult.NotFound("Device is not connected.");
+    }
+
+    // The hub protocol delivers a loose value as a JValue; a direct call passes the plain value.
+    private static bool IsValidCastDeviceData(string command, object? data)
+    {
+        object? value = data is JValue json ? json.Value : data;
+
+        return command switch
+        {
+            "seek" => value is int or long or float or double
+                && Convert.ToDouble(value) is >= 0 and <= int.MaxValue / 1000,
+            "audio" or "subtitle" => value is string { Length: <= 16 },
+            _ => true,
+        };
+    }
+
     public async Task<HubCommandResult> SetTime(VideoProgressRequest request)
     {
         HubCommandResult? error = ValidateProgressRequest(request);
@@ -71,7 +116,10 @@ public partial class VideoHub
             _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState)
             && ReportsFromActiveDevice(playerState)
         )
+        {
             await _videoPlaybackService.ApplyClientProgress(user, playerState, request.Time * 1000);
+            AdoptReportedAudio(playerState, request.Audio);
+        }
 
         await _userDataRepository.UpsertWatchProgressAsync(
             new(
@@ -85,6 +133,52 @@ public partial class VideoHub
                 request.Subtitle,
                 request.SubtitleType
             )
+        );
+
+        await RelayCastDeviceStateAsync(user.Id, request);
+    }
+
+    // A device switch hands the TV the session audio (IntentFor), so it must be the track the active device plays.
+    private static void AdoptReportedAudio(VideoPlayerState state, string? language)
+    {
+        if (string.IsNullOrEmpty(language))
+            return;
+        IAudio? match = state.Audio.FirstOrDefault(track =>
+            string.Equals(track.Language, language, StringComparison.OrdinalIgnoreCase)
+        );
+        if (match is not null)
+            state.CurrentAudio = match;
+    }
+
+    // The report is also what a casting device (the web receiver) says about itself, so the
+    // user's other connections, such as the web sender's cast remote, can mirror it.
+    private async Task RelayCastDeviceStateAsync(Guid userId, VideoProgressRequest request)
+    {
+        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+            return;
+
+        bool? playState =
+            _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? playerState)
+            && ReportsFromActiveDevice(playerState)
+                ? playerState.PlayState
+                : null;
+
+        await _clientMessenger.SendToOthers(
+            "CastDeviceState",
+            "videoHub",
+            userId,
+            Context.ConnectionId,
+            new CastDeviceStateDto
+            {
+                DeviceId = caller.DeviceId,
+                VideoId = request.VideoId.ToString(),
+                TmdbId = request.TmdbId,
+                PlaylistType = request.PlaylistType,
+                Time = request.Time,
+                PlayState = playState,
+                Audio = request.Audio,
+                Subtitle = request.Subtitle,
+            }
         );
     }
 
