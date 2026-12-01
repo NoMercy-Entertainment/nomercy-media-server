@@ -133,6 +133,13 @@ internal class Program
                 // Inject InfiniFrame script before </body> - required for InfiniFrame communication
                 options.InjectScripts.Add("/_content/InfiniLore.InfiniFrame.Js/InfiniFrame.js");
 
+                options.InjectScripts.Add(
+                    AppIdentity.Script(
+                        typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
+                        AppIdentity.CurrentPlatform()
+                    )
+                );
+
                 // Force media query re-evaluation after WebView2 viewport settles.
                 // WebView2 starts with a small initial viewport before InfiniFrame
                 // sizes the window, causing Ionic's mobile detection to misfire.
