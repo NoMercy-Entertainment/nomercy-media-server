@@ -42,7 +42,7 @@ public class DefaultEncodingPresetLinker(
     /// rather than a literal: a renamed builtin would otherwise resolve to
     /// nothing here and silently leave every new folder without auto-encode.
     /// </summary>
-    private const string DefaultBuiltinPresetName = BuiltinPresets.DefaultStreamingPresetName;
+    private const string DefaultBuiltinPresetName = BuiltinPresets.DefaultPresetName;
 
     public async Task<bool> AttachDefaultIfMissingAsync(
         Ulid folderId,

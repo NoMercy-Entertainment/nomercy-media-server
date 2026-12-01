@@ -77,7 +77,7 @@ public class DefaultEncodingPresetLinkerTests : IDisposable
             // default by name, so a rename that missed this test would leave it
             // green while every new folder silently lost auto-encode.
             Id = Ulid.NewUlid(),
-            Name = BuiltinPresets.DefaultStreamingPresetName,
+            Name = BuiltinPresets.DefaultPresetName,
             ProfileJson = "{}",
             IsBuiltIn = true,
         };
@@ -87,9 +87,20 @@ public class DefaultEncodingPresetLinkerTests : IDisposable
     }
 
     [Fact]
-    public async Task AttachDefaultIfMissingAsync_NewFolder_AttachesAbrStandardAsDefault()
+    public async Task AttachDefaultIfMissingAsync_NewFolder_AttachesRemuxAsDefault()
     {
-        EncodingPreset abrStandard = SeedAbrStandardPreset();
+        _context.EncodingPresets.Add(
+            new()
+            {
+                Id = Ulid.NewUlid(),
+                Name = BuiltinPresets.DefaultStreamingPresetName,
+                ProfileJson = "{}",
+                IsBuiltIn = true,
+            }
+        );
+        _context.SaveChanges();
+        EncodingPreset remux = SeedAbrStandardPreset();
+        remux.Name.Should().Be("Remux (Lossless MKV)");
         Folder folder = NewFolder(Ulid.NewUlid());
         _context.Folders.Add(folder);
         await _context.SaveChangesAsync();
@@ -108,7 +119,7 @@ public class DefaultEncodingPresetLinkerTests : IDisposable
             .ToListAsync();
 
         links.Should().HaveCount(1);
-        links[0].PresetId.Should().Be(abrStandard.Id);
+        links[0].PresetId.Should().Be(remux.Id);
         links[0].IsDefault.Should().BeTrue();
     }
 

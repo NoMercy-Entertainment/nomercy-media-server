@@ -24,10 +24,12 @@ namespace NoMercy.Encoder.Profiles;
 public static class BuiltinPresets
 {
     /// <summary>
-    /// The preset a folder is linked to when auto-encode is switched on and
-    /// nothing else is chosen. H.264 in MPEG-TS plays on every client NoMercy
-    /// supports, so it is the safe default. <c>DefaultEncodingPresetLinker</c>
-    /// resolves this name.
+    /// The remux a new folder is linked to by <c>DefaultEncodingPresetLinker</c>.
+    /// </summary>
+    public const string DefaultPresetName = "Remux (Lossless MKV)";
+
+    /// <summary>
+    /// The H.264 MPEG-TS ladder, an opt-in choice for direct-play streaming.
     /// </summary>
     public const string DefaultStreamingPresetName = "H.264 Streaming (Universal)";
 
@@ -68,7 +70,7 @@ public static class BuiltinPresets
             LegacyBaseline(),
             StreamingLadder(
                 DefaultStreamingPresetName,
-                "Full H.264 ladder from 144p to 2160p in MPEG-TS. The widest-reaching option and the default for auto-encode.",
+                "Full H.264 ladder from 144p to 2160p in MPEG-TS. The widest-reaching option for direct-play streaming.",
                 VideoCodecType.H264,
                 LadderTiers.YouTube,
                 Container.HlsTs,
@@ -336,7 +338,7 @@ public static class BuiltinPresets
 
     private static EncodingProfile Remux() =>
         SingleFile(
-            name: "Remux (Lossless MKV)",
+            name: DefaultPresetName,
             container: Container.Mkv,
             video: CopyVideo(),
             audio: [CopyAudio()],
