@@ -45,6 +45,34 @@ public class FindMediaFilesJobTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task Handle_PublishesHomeAndTheItemsLibraryKeys_EvenWhenNoFileIsFound()
+    {
+        IEventBus eventBus = _factory.Services.GetRequiredService<IEventBus>();
+        List<LibraryRefreshedEvent> captured = [];
+        using IDisposable subscription = eventBus.Subscribe<LibraryRefreshedEvent>(
+            (evt, _) =>
+            {
+                captured.Add(evt);
+                return Task.CompletedTask;
+            }
+        );
+
+        Library library = new()
+        {
+            Id = NoMercyApiFactory.MovieLibraryId,
+            Type = MediaTypes.MovieMediaType,
+        };
+
+        FindMediaFilesJob job = new(555555, library) { LoggerFactory = NullLoggerFactory.Instance };
+
+        await job.Handle();
+
+        List<string> keys = captured.Select(evt => string.Join("/", evt.QueryKey)).ToList();
+        keys.Should().Contain("home");
+        keys.Should().Contain("libraries/" + NoMercyApiFactory.MovieLibraryId);
+    }
+
+    [Fact]
     public async Task Handle_PublishesLibraryRefreshedEvent_WithStringIdElement()
     {
         IEventBus eventBus = _factory.Services.GetRequiredService<IEventBus>();

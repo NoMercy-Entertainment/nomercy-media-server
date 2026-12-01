@@ -137,14 +137,16 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
 
                 await context.SaveChangesAsync();
             }
-
-            if (EventBusProvider.IsConfigured)
-                await EventBusProvider.Current.PublishAsync(
-                    new LibraryRefreshedEvent { QueryKey = ["libraries", library.Id.ToString()] }
-                );
         }
 
         if (EventBusProvider.IsConfigured)
+        {
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["libraries", library.Id.ToString()] }
+            );
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["home"] }
+            );
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent
                 {
@@ -157,6 +159,7 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
                     ],
                 }
             );
+        }
     }
 
     /// <summary>

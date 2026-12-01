@@ -155,6 +155,13 @@ public class MovieImportJob : AbstractMediaJob
                 await EventBusProvider.Current.PublishAsync(
                     new LibraryRefreshedEvent { QueryKey = ["libraries"] }
                 );
+
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
+            );
+            await EventBusProvider.Current.PublishAsync(
+                new LibraryRefreshedEvent { QueryKey = ["home"] }
+            );
         }
 
         return _addedToLibrary ? 1 : 0;

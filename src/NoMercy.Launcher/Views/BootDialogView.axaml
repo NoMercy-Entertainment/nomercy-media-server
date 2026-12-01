@@ -183,7 +183,7 @@
                                            Foreground="{DynamicResource Nm-Text-Primary-Brush}"
                                            AutomationProperties.Name="Sign-in code" />
                                 <TextBlock x:Name="SignInLink" Classes="helper" HorizontalAlignment="Center"
-                                           Text="{Binding Link}" TextWrapping="NoWrap" />
+                                           Text="{Binding Link}" TextWrapping="Wrap" TextAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
