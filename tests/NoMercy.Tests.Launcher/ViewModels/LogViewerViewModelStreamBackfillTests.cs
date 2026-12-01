@@ -37,19 +37,19 @@ public sealed class LogViewerViewModelStreamBackfillTests
     public void AddStreamedEntry_SameLineAsHistory_IsShownOnce()
     {
         LogViewerViewModel viewModel = CreateViewModel();
-        viewModel.LogEntries.Add(Entry("setup", "Phase 2: Authentication...", Moment));
+        viewModel.AddEntries([Entry("setup", "Phase 2: Authentication...", Moment)]);
 
         viewModel.AddStreamedEntry(Entry("setup", "Phase 2: Authentication...", Moment));
 
         viewModel.LogEntries.Should().ContainSingle();
-        viewModel.FilteredEntries.Should().BeEmpty();
+        viewModel.FilteredEntries.Should().ContainSingle();
     }
 
     [Fact]
     public void AddStreamedEntry_SameMessageAtAnotherTime_IsKept()
     {
         LogViewerViewModel viewModel = CreateViewModel();
-        viewModel.LogEntries.Add(Entry("queue", "tick", Moment));
+        viewModel.AddEntries([Entry("queue", "tick", Moment)]);
 
         viewModel.AddStreamedEntry(Entry("queue", "tick", Moment.AddSeconds(1)));
 
@@ -60,7 +60,7 @@ public sealed class LogViewerViewModelStreamBackfillTests
     public void AddStreamedEntry_SameTimeButAnotherType_IsKept()
     {
         LogViewerViewModel viewModel = CreateViewModel();
-        viewModel.LogEntries.Add(Entry("setup", "ready", Moment));
+        viewModel.AddEntries([Entry("setup", "ready", Moment)]);
 
         viewModel.AddStreamedEntry(Entry("app", "ready", Moment));
 

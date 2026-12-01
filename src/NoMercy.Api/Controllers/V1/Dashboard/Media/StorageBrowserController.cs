@@ -34,7 +34,7 @@ public class StorageBrowserController(
     IStorageFactory storageFactory
 ) : BaseController
 {
-    private static readonly string[] AllowedTypes = ["local", "nfs", "s3", "r2", "webdav"];
+    private static readonly string[] AllowedTypes = ["local", "nfs", "smb", "s3", "r2", "webdav"];
 
     // Synthetic folder ID used for ad-hoc browsing through IStorageFactory.
     // The factory caches by (folderId, driverType, configHash); we want a

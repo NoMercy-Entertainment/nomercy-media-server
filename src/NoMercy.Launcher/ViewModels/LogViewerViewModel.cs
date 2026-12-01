@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -24,9 +26,17 @@ using NoMercy.Storage.Drivers.Local;
 
 namespace NoMercy.Launcher.ViewModels;
 
+/// <summary>Every line the server wrote, oldest first: disk files, then the live stream.
+/// The stream replays the whole history on each connect; each line is shown once.</summary>
 public partial class LogViewerViewModel : INotifyPropertyChanged
 {
+    /// <summary>Asks the stream to replay every stored line before the live ones.</summary>
+    internal const string StreamPath = "/manage/logs/stream?backfill=2147483647";
+
     private readonly ServerConnection _serverConnection;
+    private readonly HashSet<(long Ticks, string Type, string Message)> _seen = [];
+    private readonly ConcurrentQueue<LogEntryResponse> _incoming = new();
+    private int _flushQueued;
     private CancellationTokenSource? _streamCts;
 
     [GeneratedRegex(
@@ -38,16 +48,12 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
 
     private string _searchText = string.Empty;
     private string _selectedLevel = "All";
-    private int _tailCount = 200;
-    private bool _autoRefresh = true;
 
-    public ObservableCollection<LogEntryResponse> LogEntries { get; } = [];
-    public ObservableCollection<LogEntryResponse> FilteredEntries { get; } = [];
+    public BulkObservableCollection<LogEntryResponse> LogEntries { get; } = [];
+    public BulkObservableCollection<LogEntryResponse> FilteredEntries { get; } = [];
 
     public List<string> LevelOptions { get; } =
     ["All", "Verbose", "Debug", "Information", "Warning", "Error", "Fatal"];
-
-    public List<int> TailOptions { get; } = [100, 200, 500, 1000];
 
     public string SearchText
     {
@@ -68,42 +74,6 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             _selectedLevel = value;
             OnPropertyChanged();
             ApplyFilter();
-        }
-    }
-
-    public int TailCount
-    {
-        get => _tailCount;
-        set
-        {
-            _tailCount = value;
-            OnPropertyChanged();
-            _ = RestartStreamAsync();
-        }
-    }
-
-    public bool AutoRefresh
-    {
-        get => _autoRefresh;
-        set
-        {
-            _autoRefresh = value;
-            OnPropertyChanged();
-
-            if (value)
-                StartAutoRefresh();
-            else
-                StopAutoRefresh();
-        }
-    }
-
-    public bool IsLoading
-    {
-        get;
-        set
-        {
-            field = value;
-            OnPropertyChanged();
         }
     }
 
@@ -134,6 +104,8 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         }
     } = string.Empty;
 
+    private string _streamState = "waiting for server";
+
     internal void ReportStreaming() => ReportStream("streaming", "Streaming logs.");
 
     internal void ReportReconnecting() =>
@@ -151,6 +123,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
 
     private void ReportStream(string state, string announcement)
     {
+        _streamState = state;
         StatusText = $"{FilteredEntries.Count} entries ({state})";
         StreamAnnouncement = announcement;
     }
@@ -191,58 +164,57 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
         FilteredEntries.CollectionChanged += (_, _) => OnEmptyStateChanged();
     }
 
-    public async Task RefreshLogsAsync(CancellationToken cancellationToken = default)
+    /// <summary>Starts the page: the files on disk first, then the live stream. Nothing to press.</summary>
+    public void Start()
     {
-        IsLoading = true;
+        Stop();
+        _streamCts = new();
+        CancellationToken token = _streamCts.Token;
+        ReportWaiting();
 
-        try
-        {
-            string path = $"/manage/logs?tail={_tailCount}";
-
-            if (_selectedLevel != "All")
-                path += $"&levels={_selectedLevel}";
-
-            List<LogEntryResponse>? logs = await _serverConnection.GetAsync<List<LogEntryResponse>>(
-                path,
-                cancellationToken
-            );
-
-            if (logs is null)
+        _ = Task.Run(
+            async () =>
             {
-                // Fall back to reading log files from disk
-                await LoadLogsFromDiskAsync(cancellationToken);
-                return;
-            }
+                List<LogEntryResponse> fromDisk = await ReadDiskAsync();
+                Dispatcher.UIThread.Post(() => AddEntries(fromDisk));
 
-            ReadFailed = false;
-            LogEntries.Clear();
-
-            foreach (LogEntryResponse entry in logs)
-            {
-                CleanMessage(entry);
-                LogEntries.Add(entry);
-            }
-
-            ApplyFilter();
-            StatusText =
-                $"{FilteredEntries.Count} entries"
-                + $" (fetched {logs.Count} at {DateTime.Now:HH:mm:ss})";
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected on shutdown
-        }
-        catch
-        {
-            await LoadLogsFromDiskAsync(cancellationToken);
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+                await _serverConnection.StreamLogsAsync(
+                    Enqueue,
+                    token,
+                    onConnected: () => Dispatcher.UIThread.Post(ReportStreaming),
+                    onDisconnected: () => Dispatcher.UIThread.Post(ReportReconnecting),
+                    path: StreamPath
+                );
+            },
+            token
+        );
     }
 
-    private async Task LoadLogsFromDiskAsync(CancellationToken cancellationToken = default)
+    public void Stop()
+    {
+        _streamCts?.Cancel();
+        _streamCts?.Dispose();
+        _streamCts = null;
+    }
+
+    // Lines arrive one by one off the UI thread; the UI takes them in batches.
+    private void Enqueue(LogEntryResponse entry)
+    {
+        _incoming.Enqueue(entry);
+        if (Interlocked.Exchange(ref _flushQueued, 1) == 0)
+            Dispatcher.UIThread.Post(FlushIncoming, DispatcherPriority.Background);
+    }
+
+    private void FlushIncoming()
+    {
+        Interlocked.Exchange(ref _flushQueued, 0);
+        List<LogEntryResponse> batch = [];
+        while (_incoming.TryDequeue(out LogEntryResponse? entry))
+            batch.Add(entry);
+        AddEntries(batch);
+    }
+
+    private static async Task<List<LogEntryResponse>> ReadDiskAsync()
     {
         try
         {
@@ -250,145 +222,61 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             // LOCAL-ONLY: Launcher is a separate GUI process; NoMercy.Service DI is not available here.
             IStorageDriver driver = new LocalStorageDriver();
             IStorage storage = new LocalStorage(driver, new([], driver));
-            ReadFailed = false;
             if (!driver.DirectoryExists(logPath))
-            {
-                StatusText = "No log directory found";
-                return;
-            }
+                return [];
 
-            List<LogEntry> diskLogs = await LogReader.GetLatestRunLogsAsync(storage, logPath);
-            diskLogs = diskLogs
-                .OrderByDescending(e => e.Time)
-                .Take(_tailCount)
-                .OrderBy(e => e.Time)
-                .ToList();
-
-            LogEntries.Clear();
-            foreach (LogEntry entry in diskLogs)
-            {
-                LogEntryResponse response = new()
-                {
-                    Type = entry.Type,
-                    Message = entry.Message,
-                    Color = entry.Color,
-                    ThreadId = entry.ThreadId,
-                    Time = entry.Time,
-                    Level = entry.Level,
-                };
-                CleanMessage(response);
-                LogEntries.Add(response);
-            }
-
-            ApplyFilter();
-            StatusText = $"{FilteredEntries.Count} entries (from disk at {DateTime.Now:HH:mm:ss})";
+            List<LogEntry> diskLogs = await LogReader.GetLogsAsync(storage, logPath);
+            return
+            [
+                .. diskLogs
+                    .OrderBy(e => e.Time)
+                    .Select(entry => new LogEntryResponse
+                    {
+                        Type = entry.Type,
+                        Message = entry.Message,
+                        Color = entry.Color,
+                        ThreadId = entry.ThreadId,
+                        Time = entry.Time,
+                        Level = entry.Level,
+                    }),
+            ];
         }
         catch
         {
-            ReportReadError();
+            return [];
         }
     }
 
-    public void StartAutoRefresh()
+    /// <summary>Adds lines in order; a line already shown (a replay after a reconnect) is skipped.</summary>
+    internal void AddEntries(IReadOnlyList<LogEntryResponse> entries)
     {
-        StopAutoRefresh();
-        _ = StartStreamAsync();
-    }
+        List<LogEntryResponse> fresh = [];
+        foreach (LogEntryResponse entry in entries)
+        {
+            CleanMessage(entry);
+            if (_seen.Add((entry.Time.ToUniversalTime().Ticks, entry.Type, entry.Message)))
+                fresh.Add(entry);
+        }
 
-    private async Task StartStreamAsync()
-    {
-        _streamCts = new();
-        CancellationToken token = _streamCts.Token;
-
-        // Load initial history (from server if connected, disk otherwise)
-        await RefreshLogsAsync(token);
-
-        if (!_serverConnection.IsConnected)
-            ReportWaiting();
-        else
-            ReportStreaming();
-
-        // Open SSE stream for real-time updates.
-        // StreamLogsAsync handles reconnection with backoff internally,
-        // so this works even if the server isn't up yet.
-        _ = Task.Run(
-            async () =>
-            {
-                await _serverConnection.StreamLogsAsync(
-                    entry =>
-                    {
-                        CleanMessage(entry);
-
-                        // Filter by level client-side
-                        if (
-                            _selectedLevel != "All"
-                            && !string.Equals(
-                                entry.Level,
-                                _selectedLevel,
-                                StringComparison.OrdinalIgnoreCase
-                            )
-                        )
-                        {
-                            return;
-                        }
-
-                        Dispatcher.UIThread.Post(() => AddStreamedEntry(entry));
-                    },
-                    token,
-                    onConnected: () => Dispatcher.UIThread.Post(ReportStreaming),
-                    onDisconnected: () => Dispatcher.UIThread.Post(ReportReconnecting)
-                );
-            },
-            token
-        );
-    }
-
-    private async Task RestartStreamAsync()
-    {
-        StopAutoRefresh();
-        if (_autoRefresh)
-            await StartStreamAsync();
-        else
-            await RefreshLogsAsync();
-    }
-
-    public void StopAutoRefresh()
-    {
-        _streamCts?.Cancel();
-        _streamCts?.Dispose();
-        _streamCts = null;
-    }
-
-    internal void AddStreamedEntry(LogEntryResponse entry)
-    {
-        // The stream replays the last lines the history call already loaded.
-        if (
-            LogEntries.Any(shown =>
-                shown.Time == entry.Time
-                && shown.Type == entry.Type
-                && shown.Message == entry.Message
-            )
-        )
+        if (fresh.Count == 0)
             return;
 
-        LogEntries.Add(entry);
-
-        // Check if entry matches current filter
-        if (MatchesFilter(entry))
-        {
-            FilteredEntries.Add(entry);
-            ReportStreaming();
-        }
-
-        // Trim old entries to keep memory bounded
-        while (LogEntries.Count > _tailCount * 2)
-            LogEntries.RemoveAt(0);
-        while (FilteredEntries.Count > _tailCount * 2)
-            FilteredEntries.RemoveAt(0);
+        ReadFailed = false;
+        LogEntries.AddRange(fresh);
+        FilteredEntries.AddRange(fresh.Where(MatchesFilter));
+        StatusText = $"{FilteredEntries.Count} entries ({_streamState})";
     }
+
+    internal void AddStreamedEntry(LogEntryResponse entry) => AddEntries([entry]);
 
     private bool MatchesFilter(LogEntryResponse entry)
     {
+        if (
+            _selectedLevel != "All"
+            && !string.Equals(entry.Level, _selectedLevel, StringComparison.OrdinalIgnoreCase)
+        )
+            return false;
+
         if (string.IsNullOrWhiteSpace(_searchText))
             return true;
 
@@ -396,30 +284,7 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             || entry.Type.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
     }
 
-    internal void ApplyFilter()
-    {
-        FilteredEntries.Clear();
-
-        IEnumerable<LogEntryResponse> filtered = LogEntries.AsEnumerable();
-
-        if (_selectedLevel != "All")
-        {
-            filtered = filtered.Where(e =>
-                string.Equals(e.Level, _selectedLevel, StringComparison.OrdinalIgnoreCase)
-            );
-        }
-
-        if (!string.IsNullOrWhiteSpace(_searchText))
-        {
-            filtered = filtered.Where(e =>
-                e.Message.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                || e.Type.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            );
-        }
-
-        foreach (LogEntryResponse entry in filtered)
-            FilteredEntries.Add(entry);
-    }
+    internal void ApplyFilter() => FilteredEntries.ReplaceAll(LogEntries.Where(MatchesFilter));
 
     private static void CleanMessage(LogEntryResponse entry)
     {
@@ -456,5 +321,37 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new(propertyName));
+    }
+}
+
+/// <summary>One change notice per batch, so tens of thousands of lines do not stall the list.</summary>
+public sealed class BulkObservableCollection<T> : ObservableCollection<T>
+{
+    public void AddRange(IEnumerable<T> items)
+    {
+        int start = Count;
+        List<T> added = [.. items];
+        if (added.Count == 0)
+            return;
+
+        foreach (T item in added)
+            Items.Add(item);
+
+        OnPropertyChanged(new(nameof(Count)));
+        OnPropertyChanged(new("Item[]"));
+        OnCollectionChanged(
+            new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, added, start)
+        );
+    }
+
+    public void ReplaceAll(IEnumerable<T> items)
+    {
+        Items.Clear();
+        foreach (T item in items)
+            Items.Add(item);
+
+        OnPropertyChanged(new(nameof(Count)));
+        OnPropertyChanged(new("Item[]"));
+        OnCollectionChanged(new(NotifyCollectionChangedAction.Reset));
     }
 }

@@ -80,8 +80,9 @@ Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Flags: runhidden; Ta
 ; install or when the server was running. Silent installs never show them: /LaunchAfterInstall=1
 ; starts the Launcher from [Code].
 Filename: "sc.exe"; Parameters: "start NoMercyMediaServer"; Description: "Start the NoMercy MediaServer service"; Flags: runhidden postinstall skipifsilent; Check: ShouldOfferServiceStart
-Filename: "{app}\NoMercyLauncher.exe"; Description: "Start NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherStart
-Filename: "{app}\NoMercyLauncher.exe"; Description: "Open NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherOpen
+; --show opens the window in front, like Docker Desktop after its install.
+Filename: "{app}\NoMercyLauncher.exe"; Parameters: "--show"; Description: "Start NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherStart
+Filename: "{app}\NoMercyLauncher.exe"; Parameters: "--show"; Description: "Open NoMercy MediaServer"; Flags: nowait postinstall skipifsilent; Components: service; Check: ShouldOfferLauncherOpen
 
 [UninstallRun]
 Filename: "sc.exe"; Parameters: "stop NoMercyMediaServer"; Flags: runhidden; Tasks: installservice
@@ -169,11 +170,40 @@ begin
   Result := not LaunchAfterInstallParam and ServiceExists;
 end;
 
+// The SID of the user who ran the installer, read as that user (setup itself runs elevated).
+function OriginalUserSid: string;
+var
+  OutFile: string;
+  Lines: TArrayOfString;
+  ResultCode, Start: Integer;
+begin
+  Result := '';
+  OutFile := ExpandConstant('{tmp}\nomercy-user-sid.txt');
+  if ExecAsOriginalUser(ExpandConstant('{cmd}'), '/C whoami /user /fo csv /nh > "' + OutFile + '"',
+                        '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     and LoadStringsFromFile(OutFile, Lines) and (GetArrayLength(Lines) > 0) then
+  begin
+    // The line reads "DOMAIN\name","S-1-5-21-...".
+    Start := Pos('"S-1-', Lines[0]);
+    if Start > 0 then
+      Result := Copy(Lines[0], Start + 1, Length(Lines[0]) - Start - 1);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  InstallerPath: string;
+  InstallerPath, UserSid: string;
   ExecResultCode: Integer;
 begin
+  // Before [Run] starts the service: the desktop user may then reach its management
+  // pipe, so the Launcher sees the service and its sign-in instead of "Disconnected".
+  if CurStep = ssInstall then
+  begin
+    UserSid := OriginalUserSid;
+    if UserSid <> '' then
+      RegWriteStringValue(HKLM64, 'SOFTWARE\NoMercy\MediaServer', 'ManagementUserSid', UserSid);
+  end;
+
   if CurStep = ssPostInstall then
   begin
     // Delete the installer from the update cache after a successful install.

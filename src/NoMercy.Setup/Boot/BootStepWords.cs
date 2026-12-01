@@ -28,11 +28,34 @@ public static class BootStepWords
             BootStep.PreparingData => "Preparing your data",
             BootStep.LoadingMetadata => "Loading metadata",
             BootStep.CheckingSignIn => "Checking your sign-in",
+            BootStep.LoadingPlugins => "Loading plugins",
+            BootStep.StartingWebServer => "Starting the web server",
             BootStep.WaitingForSignIn => "Waiting for you to sign in",
             BootStep.Registering => "Connecting to NoMercy",
             BootStep.GettingCertificate => "Getting a secure address",
-            BootStep.LoadingPlugins => "Loading plugins",
-            BootStep.StartingWebServer => "Starting the web server",
+            BootStep.StartingSecureWebServer => "Starting the secure web server",
+            BootStep.Ready => "Ready",
+            _ => step.ToString(),
+        };
+    }
+
+    /// <summary>The same step in the past tense, for a step that is done.</summary>
+    public static string DoneLabel(BootStep step)
+    {
+        return step switch
+        {
+            BootStep.WaitingForPreviousServer => "Previous server stopped",
+            BootStep.RestoringBackup => "Backup restored",
+            BootStep.UpdatingDatabase => "Database updated",
+            BootStep.PreparingData => "Data prepared",
+            BootStep.LoadingMetadata => "Metadata loaded",
+            BootStep.CheckingSignIn => "Sign-in checked",
+            BootStep.LoadingPlugins => "Plugins loaded",
+            BootStep.StartingWebServer => "Web server started",
+            BootStep.WaitingForSignIn => "Signed in",
+            BootStep.Registering => "Connected to NoMercy",
+            BootStep.GettingCertificate => "Secure address ready",
+            BootStep.StartingSecureWebServer => "Secure web server started",
             BootStep.Ready => "Ready",
             _ => step.ToString(),
         };

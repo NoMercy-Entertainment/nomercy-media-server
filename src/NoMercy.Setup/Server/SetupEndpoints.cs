@@ -873,7 +873,7 @@ public class SetupEndpoints
                 try
                 {
                     _state.TransitionTo(SetupPhase.Authenticated);
-                    await RunPostAuthRegistration();
+                    await RunPostAuthRegistration(isRetry: true);
                 }
                 catch (Exception ex)
                 {
@@ -943,9 +943,11 @@ public class SetupEndpoints
 
     // ── Post-auth registration ───────────────────────────────────────────────
 
-    private async Task RunPostAuthRegistration()
+    internal async Task RunPostAuthRegistration(bool isRetry = false)
     {
         if (_state.CurrentPhase != SetupPhase.Authenticated)
+            return;
+        if (_state.PostAuthOwnedByBoot && !isRetry)
             return;
 
         try

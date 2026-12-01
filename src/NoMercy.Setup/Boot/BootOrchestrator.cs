@@ -167,6 +167,7 @@ public class BootOrchestrator
     /// </summary>
     public async Task<bool> RunPostAuthAsync(CancellationToken ct)
     {
+        _setupState.PostAuthOwnedByBoot = true;
         Logger.Setup("Waiting for authentication to complete...");
 
         while (!_setupState.IsAuthenticated && !ct.IsCancellationRequested)

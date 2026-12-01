@@ -116,6 +116,22 @@
   <Style Selector="Window.launcher.opaque Button.close">
     <Setter Property="Margin" Value="0,13,13,0" />
   </Style>
+  <!-- Beside the cross: its 36 width and a 4 gap further in. -->
+  <Style Selector="Window.launcher Button.close.maximize">
+    <Setter Property="Margin" Value="0,29,69,0" />
+  </Style>
+  <Style Selector="Window.launcher.opaque Button.close.maximize">
+    <Setter Property="Margin" Value="0,13,53,0" />
+  </Style>
+
+  <!-- The splash's progress: a quiet accent bar on the hover tint. -->
+  <Style Selector="ProgressBar.splash-progress">
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Foreground" Value="{DynamicResource Nm-Accent-Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Launcher-Hover-Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Nm-Radius-Full-Corner}" />
+  </Style>
   <Style Selector="Button.close icons|MoooomIcon">
     <Setter Property="Width" Value="{DynamicResource Nm-Space-5}" />
     <Setter Property="Height" Value="{DynamicResource Nm-Space-5}" />

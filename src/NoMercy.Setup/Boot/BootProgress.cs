@@ -24,6 +24,7 @@ public sealed class BootProgress
     private readonly TimeProvider _clock;
     private readonly Entry[] _entries;
     private string? _lastError;
+    private long _sequence;
 
     public BootProgress(TimeProvider? clock = null)
     {
@@ -37,8 +38,18 @@ public sealed class BootProgress
     {
         get
         {
+            // Real run order: finished rows as they finished, then running, then the rest in enum order.
             lock (_lock)
-                return _entries.Select(Snapshot).ToList();
+                return _entries
+                    .OrderBy(e => e.State switch
+                    {
+                        BootStepState.Done or BootStepState.Failed => 0,
+                        BootStepState.Running => 1,
+                        _ => 2,
+                    })
+                    .ThenBy(e => e.State == BootStepState.Waiting ? (long)e.Step : e.Order)
+                    .Select(Snapshot)
+                    .ToList();
         }
     }
 
@@ -79,6 +90,7 @@ public sealed class BootProgress
 
                 if (entry.State != BootStepState.Running)
                 {
+                    entry.Order = ++_sequence;
                     entry.StartedAt = _clock.GetUtcNow();
                     entry.FinishedAt = null;
                 }
@@ -99,6 +111,8 @@ public sealed class BootProgress
                     return false;
 
                 DateTimeOffset now = _clock.GetUtcNow();
+                if (entry.State != BootStepState.Done)
+                    entry.Order = ++_sequence;
                 entry.StartedAt ??= now;
                 entry.FinishedAt = now;
                 entry.State = BootStepState.Done;
@@ -116,6 +130,7 @@ public sealed class BootProgress
             entry =>
             {
                 DateTimeOffset now = _clock.GetUtcNow();
+                entry.Order = ++_sequence;
                 entry.StartedAt ??= now;
                 entry.FinishedAt = now;
                 entry.State = BootStepState.Failed;
@@ -166,9 +181,11 @@ public sealed class BootProgress
         public DateTimeOffset? StartedAt { get; set; }
         public DateTimeOffset? FinishedAt { get; set; }
         public string? Detail { get; set; }
+        public long Order { get; set; }
 
         public void Reset()
         {
+            Order = 0;
             State = BootStepState.Waiting;
             StartedAt = null;
             FinishedAt = null;

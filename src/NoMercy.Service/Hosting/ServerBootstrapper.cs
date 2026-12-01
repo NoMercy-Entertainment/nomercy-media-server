@@ -41,6 +41,9 @@ public sealed class ServerBootstrapper
         BootLogRing.Shared.Attach();
         BootProgress boot = BootProgress.Shared;
 
+        if (options.RunAsService)
+            await ServiceLifetimeOwner.Shared.ConnectAsync();
+
         switch (options.RunAsService)
         {
             case true:
@@ -344,7 +347,7 @@ public sealed class ServerBootstrapper
         );
         boot.Complete(BootStep.LoadingPlugins);
 
-        HostLifecycleHooks.Register(app, stopWatch);
+        HostLifecycleHooks.Register(app, stopWatch, secure: !needsSetupMode);
 
         // Log addresses and run dev tasks after the host is live.
         // InitRemaining is now owned by BootOrchestrator — only host-level

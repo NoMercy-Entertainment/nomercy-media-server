@@ -187,6 +187,8 @@ public class ServerRunner : IServerRunner
             _logger.LogInformation(
                 "Setup completed but no usable certificate (including self-signed fallback) — continuing on HTTP"
             );
+            BootProgress.Shared.Skip(BootStep.StartingSecureWebServer, "No certificate; staying on HTTP");
+            BootProgress.Shared.Complete(BootStep.Ready);
             await httpHost.WaitForShutdownAsync(shutdownCoordinator.Token);
             await httpHost.DisposeAsync();
             return false;
@@ -216,7 +218,18 @@ public class ServerRunner : IServerRunner
         // that never scanned, and 9 of 17 films imported.
         await httpHost.Services.GetRequiredService<QueueRunner>().StopAll();
 
-        await httpHost.StopAsync(TimeSpan.FromSeconds(10));
+        // The service stays registered across the swap; the HTTPS host's start clears this.
+        ServiceLifetimeOwner.Shared.BeginSwap();
+        try
+        {
+            await httpHost.StopAsync(TimeSpan.FromSeconds(10));
+        }
+        catch
+        {
+            ServiceLifetimeOwner.Shared.EndSwap();
+            throw;
+        }
+
         await httpHost.DisposeAsync();
 
         // Build and start a new host with HTTPS
@@ -257,6 +270,7 @@ public class ServerRunner : IServerRunner
         // Initialize queue workers so they can process jobs on the HTTPS host.
         await httpsQueueRunner.Initialize();
 
+        BootProgress.Shared.Begin(BootStep.StartingSecureWebServer);
         HostLifecycleHooks.Register(httpsHost, restartStopWatch);
 
         _logger.LogInformation("HTTPS server starting...");

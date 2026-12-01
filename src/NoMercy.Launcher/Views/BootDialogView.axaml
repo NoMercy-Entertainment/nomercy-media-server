@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NoMercy.Launcher.ViewModels"
+             xmlns:icons="using:NoMercy.Launcher.Icons"
+             xmlns:local="using:NoMercy.Launcher"
+             x:Class="NoMercy.Launcher.Views.BootDialogView"
+             x:DataType="vm:ServerControlViewModel">
+
+    <!-- Over the surface only, so the scrim follows its rounded edge. Opens at boot, closes once the API is up. -->
+    <Grid x:Name="BootDialog" IsVisible="{Binding SignIn.ShowDialog}">
+        <Border x:Name="BootDialogScrim" Background="{DynamicResource Launcher-Scrim-Brush}" />
+        <!-- Fixed size, centered: nothing moves between sign-in, running, failed and expired.
+             It fits the window minimum (720 x 480) with all 12 stages and the whole sign-in column. -->
+        <!-- The 90 side margins keep the card clear of the maximize and close buttons at the minimum width. -->
+        <!-- One column of stages; the card widens (250 ms) for the sign-in column and shrinks back. -->
+        <Border x:Name="BootDialogCard" Height="412" Padding="{DynamicResource Nm-Space-4-Thickness}"
+                Classes.expanded="{Binding SignIn.ShowRightColumn}" ClipToBounds="True"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="90,0"
+                Background="{DynamicResource Launcher-Surface-Brush}"
+                BorderBrush="{DynamicResource Launcher-Ring-Brush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Nm-Radius-3Xl-Corner}"
+                BoxShadow="{DynamicResource Launcher-Shadow}">
+            <Border.Styles>
+                <Style Selector="Border#BootDialogCard">
+                    <Setter Property="MaxWidth" Value="346" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Property="MaxWidth" Duration="0:0:0.25" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="Border#BootDialogCard.expanded">
+                    <Setter Property="MaxWidth" Value="640" />
+                </Style>
+                <Style Selector="Control.second-column">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="Control.second-column.expanded">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="IsHitTestVisible" Value="True" />
+                </Style>
+            </Border.Styles>
+            <Grid DataContext="{Binding SignIn}" x:DataType="vm:SignInViewModel"
+                  ColumnDefinitions="*,1,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
+                <Grid.Styles>
+                    <Style Selector="TextBlock.step-error">
+                        <Setter Property="Foreground" Value="{DynamicResource Nm-Red-11-Brush}" />
+                    </Style>
+                    <Style Selector="TextBlock.step-label.waiting">
+                        <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                    </Style>
+                    <Style Selector="TextBlock.step-label.done">
+                        <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                    </Style>
+                    <Style Selector="icons|MoooomIcon.step-icon">
+                        <Setter Property="Width" Value="16" />
+                        <Setter Property="Height" Value="16" />
+                        <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                    </Style>
+                    <Style Selector="icons|MoooomIcon.step-icon.failed">
+                        <Setter Property="Stroke" Value="{DynamicResource Nm-Red-11-Brush}" />
+                    </Style>
+                    <Style Selector="Ellipse.step-ring">
+                        <Setter Property="Width" Value="12" />
+                        <Setter Property="Height" Value="12" />
+                        <Setter Property="StrokeThickness" Value="1.5" />
+                        <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                    </Style>
+                    <Style Selector="Arc.spinner">
+                        <Setter Property="Width" Value="16" />
+                        <Setter Property="Height" Value="16" />
+                        <Setter Property="StartAngle" Value="0" />
+                        <Setter Property="SweepAngle" Value="270" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                        <Setter Property="Stroke" Value="{DynamicResource Nm-Text-Secondary-Brush}" />
+                        <Setter Property="RenderTransform">
+                            <RotateTransform />
+                        </Setter>
+                        <Style.Animations>
+                            <Animation Duration="0:0:0.9" IterationCount="INFINITE">
+                                <KeyFrame Cue="0%">
+                                    <Setter Property="RotateTransform.Angle" Value="0" />
+                                </KeyFrame>
+                                <KeyFrame Cue="100%">
+                                    <Setter Property="RotateTransform.Angle" Value="360" />
+                                </KeyFrame>
+                            </Animation>
+                        </Style.Animations>
+                    </Style>
+                    <Style Selector="Ellipse.step-dot">
+                        <Setter Property="Width" Value="8" />
+                        <Setter Property="Height" Value="8" />
+                        <Setter Property="Fill" Value="{DynamicResource Nm-Accent-Brush}" />
+                    </Style>
+                </Grid.Styles>
+
+                <!-- Left: the server's stages, in the server's order. -->
+                <StackPanel x:Name="BootStepsColumn" Grid.ColumnSpan="{Binding StepsColumnSpan}" Spacing="{DynamicResource Nm-Space-3}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-3}">
+                        <local:NoMercyMark Width="20" Height="20" VerticalAlignment="Center" />
+                        <TextBlock x:Name="BootDialogTitle" Classes="fact-value" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" Text="Starting NoMercy MediaServer" />
+                    </StackPanel>
+
+                    <ItemsControl x:Name="BootSteps" ItemsSource="{Binding Steps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BootStepItem">
+                                <Grid Height="24" ColumnDefinitions="16,*" ColumnSpacing="{DynamicResource Nm-Space-3}"
+                                      AutomationProperties.Name="{Binding StateText}">
+                                    <Panel Width="16" Height="16" VerticalAlignment="Center">
+                                        <icons:MoooomIcon Classes="step-icon" Kind="check" IsVisible="{Binding IsDone}" />
+                                        <icons:MoooomIcon Classes="step-icon failed" Kind="cross" IsVisible="{Binding IsFailed}" />
+                                        <Ellipse Classes="step-dot" IsVisible="{Binding IsRunning}"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Ellipse Classes="step-ring" IsVisible="{Binding IsWaiting}"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Classes="fact-value step-label"
+                                               Classes.waiting="{Binding IsWaiting}" Classes.done="{Binding IsDone}"
+                                               Text="{Binding Label}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- IsVisible keeps the hidden column out of focus, hit tests and screen readers. -->
+                <Border Grid.Column="1" Classes="second-column" Classes.expanded="{Binding ShowRightColumn}"
+                        IsVisible="{Binding ShowRightColumn}"
+                        Background="{DynamicResource Launcher-Separator-Brush}" />
+
+                <!-- Right: the sign-in; with a failed stage, the step and its error. -->
+                <Panel x:Name="BootRightColumn" Grid.Column="2" ClipToBounds="True"
+                       Classes="second-column" Classes.expanded="{Binding ShowRightColumn}"
+                       IsVisible="{Binding ShowRightColumn}">
+                    <DockPanel IsVisible="{Binding ShowSignInButton}">
+                        <StackPanel DockPanel.Dock="Top" Spacing="{DynamicResource Nm-Space-3}">
+                            <TextBlock Classes="fact-value" FontWeight="SemiBold" Text="Sign in to finish" />
+                            <TextBlock Classes="helper" Text="{Binding Message}" IsVisible="{Binding ShowSignInMessage}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Panel>
+                                <Button x:Name="SignInButton" Classes="pill primary" HorizontalAlignment="Stretch"
+                                        Content="{Binding SignInButtonText}" IsEnabled="{Binding SignInButtonEnabled}"
+                                        Click="OnSignIn" />
+                                <Arc x:Name="SignInSpinner" Classes="spinner" IsVisible="{Binding IsBusy}"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0"
+                                     IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                            </Panel>
+                            <TextBlock x:Name="SignInError" Classes="helper step-error" TextWrapping="Wrap"
+                                       Text="{Binding SignInError}" IsVisible="{Binding ShowSignInError}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="SignInCodeGroup" Spacing="{DynamicResource Nm-Space-3}"
+                                    IsVisible="{Binding ShowCode}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
+                                <Border Height="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource Launcher-Separator-Brush}" />
+                                <TextBlock Grid.Column="1" Classes="helper" Text="or use your phone" />
+                                <Border Grid.Column="2" Height="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource Launcher-Separator-Brush}" />
+                            </Grid>
+
+                            <!-- Square light tile so phone cameras read the code; radius 8 + padding 16 = the card's 24. -->
+                            <Border x:Name="SignInQrTile" Background="White" HorizontalAlignment="Center"
+                                    Padding="6" CornerRadius="{DynamicResource Nm-Radius-Lg-Corner}">
+                                <Image x:Name="SignInQr" Source="{Binding QrCode}" Width="160" Height="160"
+                                       RenderOptions.BitmapInterpolationMode="None"
+                                       AutomationProperties.Name="Sign-in QR code" />
+                            </Border>
+
+                            <StackPanel Spacing="{DynamicResource Nm-Space-1}" HorizontalAlignment="Center">
+                                <TextBlock x:Name="SignInCode" Text="{Binding UserCode}" HorizontalAlignment="Center"
+                                           FontFamily="Consolas,Menlo,monospace" FontWeight="SemiBold"
+                                           FontSize="{DynamicResource Nm-Font-Size-2Xl}"
+                                           Foreground="{DynamicResource Nm-Text-Primary-Brush}"
+                                           AutomationProperties.Name="Sign-in code" />
+                                <TextBlock x:Name="SignInLink" Classes="helper" HorizontalAlignment="Center"
+                                           Text="{Binding Link}" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Spacing="{DynamicResource Nm-Space-3}" IsVisible="{Binding ShowProgress}">
+                        <TextBlock Classes="fact-value" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Text="{Binding ProgressTitle}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Classes="helper step-error" Text="{Binding ProgressError}" IsVisible="{Binding HasFailure}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-2}"
+                                    IsVisible="{Binding HasFailure}">
+                            <Button x:Name="ViewLogsButton" Classes="pill" Content="View logs" Click="OnViewLogs" />
+                            <Button x:Name="RetryButton" Classes="pill primary" Content="Retry" Click="OnRetry" />
+                        </StackPanel>
+                    </StackPanel>
+                </Panel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

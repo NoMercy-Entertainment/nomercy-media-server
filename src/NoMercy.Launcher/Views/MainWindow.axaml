@@ -14,7 +14,8 @@
         TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen">
 
-    <!-- No OS frame: one surface; the margin holds its shadow, the brand row drags, the grips resize. -->
+    <!-- No OS frame: one surface; the margin holds its shadow, the brand row and page title drag
+         (double-click maximizes), the grips resize. -->
     <Panel>
         <Border x:Name="Surface" Classes="surface">
             <!-- Declared in reading order, so Tab goes rail, page, footer. -->
@@ -64,7 +65,7 @@
 
                     <DockPanel Grid.Column="1">
                         <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Classes="page-title"
-                                   Margin="24,12,60,16"
+                                   Margin="24,12,100,16"
                                    Text="{Binding #Rail.((ListBoxItem)SelectedItem).Tag}" />
                         <views:PageCarousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
                             <views:ServerControlView DataContext="{Binding ServerControlViewModel}" />
@@ -100,16 +101,21 @@
                                        HorizontalAlignment="Left" IsHitTestVisible="False"
                                        Text="{Binding LogViewerViewModel.StreamAnnouncement}"
                                        AutomationProperties.LiveSetting="Polite" />
-                            <Button x:Name="LogsRefreshButton" Grid.Column="1" Classes="pill primary"
-                                    Content="Refresh" Click="OnRefreshLogsClick" />
                         </Grid>
                     </Grid>
                 </Border>
+
+                <!-- Inside the surface, so its scrim is clipped to the rounded card. -->
+                <views:BootDialogView Grid.RowSpan="2" DataContext="{Binding ServerControlViewModel}" />
             </Grid>
         </Border>
 
-        <Button x:Name="CloseButton" Classes="close" Click="OnCloseClick"
+        <Button x:Name="MaximizeButton" Classes="close maximize" Click="OnMaximizeClick"
+                ToolTip.Tip="Maximize" AutomationProperties.Name="Maximize">
+            <icons:MoooomIcon x:Name="MaximizeIcon" Kind="arrowExpand" />
+        </Button>
 
+        <Button x:Name="CloseButton" Classes="close" Click="OnCloseClick"
                 ToolTip.Tip="Close" AutomationProperties.Name="Close">
             <icons:MoooomIcon Kind="cross" />
         </Button>

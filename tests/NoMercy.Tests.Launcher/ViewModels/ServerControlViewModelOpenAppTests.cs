@@ -1,0 +1,59 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Launcher.Services;
+using NoMercy.Launcher.ViewModels;
+using NoMercy.Tests.Launcher.Services;
+using Xunit;
+
+namespace NoMercy.Tests.Launcher.ViewModels;
+
+public sealed class ServerControlViewModelOpenAppTests
+{
+    private const string Running =
+        """{"status":"running","server_name":"Test","version":"1.0.0","platform":"windows","architecture":"x64","app_url":"https://app.example.test/"}""";
+
+    private static async Task<List<string>> LaunchAsync(int startStatus)
+    {
+        await using ScriptedManagementServer server = new(r =>
+            r == "GET /manage/status" ? (200, Running)
+            : r == "POST /manage/app/start" ? (startStatus, "{}")
+            : (200, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        List<string> opened = [];
+        ServerControlViewModel model = new(connection, new ServerProcessLauncher())
+        {
+            OpenUrl = opened.Add,
+        };
+        await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        return opened;
+    }
+
+    [Fact]
+    public async Task LaunchApp_ServerStartsTheApp_OpensNoPage()
+    {
+        List<string> opened = await LaunchAsync(200);
+
+        opened.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LaunchApp_NoInstalledApp_OpensTheAppUrlTheServerNamed()
+    {
+        List<string> opened = await LaunchAsync(500);
+
+        opened.Should().Equal("https://app.example.test/dashboard/system");
+    }
+}

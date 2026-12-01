@@ -430,6 +430,21 @@ public class DashboardLibrariesControllerTests : IClassFixture<NoMercyApiFactory
     }
 
     [Fact]
+    public async Task AddFolder_WindowsBackslashPath_AttachesFolder()
+    {
+        Ulid libraryId = await SeedIsolatedLibraryAsync();
+        string path = $@"C:\media\windows-folder-{Ulid.NewUlid()}";
+
+        HttpResponseMessage response = await PostJsonAsync(
+            _authed,
+            $"/api/v1/dashboard/libraries/{libraryId}/folders",
+            new { path, driver_id = Driver.SystemLocalDriverId.ToString() }
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task AddFolder_MessageArgumentNamesLibrary()
     {
         Ulid libraryId = await SeedIsolatedLibraryAsync();

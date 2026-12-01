@@ -38,11 +38,12 @@ public class BootProgressTests
                 BootStep.PreparingData,
                 BootStep.LoadingMetadata,
                 BootStep.CheckingSignIn,
+                BootStep.LoadingPlugins,
+                BootStep.StartingWebServer,
                 BootStep.WaitingForSignIn,
                 BootStep.Registering,
                 BootStep.GettingCertificate,
-                BootStep.LoadingPlugins,
-                BootStep.StartingWebServer,
+                BootStep.StartingSecureWebServer,
                 BootStep.Ready
             );
         progress.Steps.Should().OnlyContain(s => s.State == BootStepState.Waiting);
@@ -211,6 +212,90 @@ public class BootProgressTests
                 )
         );
 
+        progress.Steps.Should().OnlyContain(s => s.State == BootStepState.Done);
+    }
+
+    private static readonly BootStep[] DataSteps =
+    [
+        BootStep.WaitingForPreviousServer,
+        BootStep.RestoringBackup,
+        BootStep.UpdatingDatabase,
+        BootStep.PreparingData,
+        BootStep.LoadingMetadata,
+    ];
+
+    // The calls the server makes, in the order it makes them (BootOrchestrator, ServerBootstrapper, HostLifecycleHooks).
+    public static TheoryData<string, (string Call, BootStep Step)[]> RealSequences() =>
+        new()
+        {
+            {
+                "setup path: sign-in after the setup web server",
+                [
+                    .. DataSteps.Select(s => ("skip", s)),
+                    ("begin", BootStep.CheckingSignIn),
+                    ("complete", BootStep.CheckingSignIn),
+                    ("begin", BootStep.WaitingForSignIn),
+                    ("begin", BootStep.LoadingPlugins),
+                    ("complete", BootStep.LoadingPlugins),
+                    ("begin", BootStep.StartingWebServer),
+                    ("complete", BootStep.StartingWebServer),
+                    ("complete", BootStep.WaitingForSignIn),
+                    ("begin", BootStep.Registering),
+                    ("complete", BootStep.Registering),
+                    ("begin", BootStep.GettingCertificate),
+                    ("complete", BootStep.GettingCertificate),
+                    ("begin", BootStep.StartingSecureWebServer),
+                    ("complete", BootStep.StartingSecureWebServer),
+                    ("complete", BootStep.Ready),
+                ]
+            },
+            {
+                "signed-in path: one secure host",
+                [
+                    .. DataSteps.Select(s => ("skip", s)),
+                    ("begin", BootStep.CheckingSignIn),
+                    ("complete", BootStep.CheckingSignIn),
+                    ("skip", BootStep.WaitingForSignIn),
+                    ("begin", BootStep.Registering),
+                    ("complete", BootStep.Registering),
+                    ("begin", BootStep.GettingCertificate),
+                    ("complete", BootStep.GettingCertificate),
+                    ("begin", BootStep.LoadingPlugins),
+                    ("complete", BootStep.LoadingPlugins),
+                    ("begin", BootStep.StartingWebServer),
+                    ("complete", BootStep.StartingWebServer),
+                    ("skip", BootStep.StartingSecureWebServer),
+                    ("complete", BootStep.Ready),
+                ]
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(RealSequences))]
+    public void Steps_ForEveryRealSequence_NeverListADoneRowAfterAnUnfinishedRow(
+        string path,
+        (string Call, BootStep Step)[] calls
+    )
+    {
+        BootProgress progress = Create();
+        List<string> problems = [];
+
+        foreach ((string call, BootStep step) in calls)
+        {
+            if (call == "begin")
+                progress.Begin(step);
+            else
+                progress.Complete(step);
+
+            IReadOnlyList<BootStepSnapshot> rows = progress.Steps;
+            int firstOpen = rows.ToList().FindIndex(r => r.State is BootStepState.Waiting or BootStepState.Running);
+            if (firstOpen >= 0 && rows.Skip(firstOpen).Any(r => r.State == BootStepState.Done))
+                problems.Add(
+                    $"after {call} {step}: {string.Join(", ", rows.Select(r => $"{r.Step}={r.State}"))}"
+                );
+        }
+
+        problems.Should().BeEmpty(path);
         progress.Steps.Should().OnlyContain(s => s.State == BootStepState.Done);
     }
 }

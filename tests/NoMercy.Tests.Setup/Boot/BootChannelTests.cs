@@ -102,13 +102,23 @@ public class BootChannelTests : IAsyncLifetime
         JObject status = await GetStatus();
 
         status["process_id"]!.Value<int>().Should().Be(Environment.ProcessId);
-        status["steps"]!.Count().Should().Be(12);
+        status["steps"]!.Count().Should().Be(13);
         status["steps"]!.Single(s => s["id"]!.Value<string>() == "updating_database")["state"]!
             .Value<string>()
             .Should()
             .Be("running");
         status["setup"]!.Type.Should().Be(JTokenType.Null);
         status["sign_in"]!["state"]!.Value<string>().Should().Be("none");
+    }
+
+    [Fact]
+    public async Task Status_SignInIsReadyOnlyOnceTheSetupHostCanStartAFlow()
+    {
+        bool before = (await GetStatus())["sign_in"]!["ready"]!.Value<bool>();
+        _prompts.Starter = _ => Task.CompletedTask;
+        bool after = (await GetStatus())["sign_in"]!["ready"]!.Value<bool>();
+
+        (before, after).Should().Be((false, true));
     }
 
     [Fact]

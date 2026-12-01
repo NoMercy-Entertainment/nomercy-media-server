@@ -33,7 +33,6 @@ public class TrayIconManager
     private MainWindow? _mainWindow;
     private bool _autoStartAttempted;
     private bool _startupWindowOpened;
-    private bool _appAutoLaunched;
     private bool _showOnStartup;
     private readonly bool _isDev;
 
@@ -51,10 +50,54 @@ public class TrayIconManager
         _showOnStartup = showOnStartup || LoadShowOnStartup();
         _isDev = isDev;
         ShowPage = OpenMainWindow;
+        ShowSplash = OpenSplashWindow;
+        HideSplash = CloseSplashWindow;
+    }
+
+    /// <summary>How long the splash waits for the main window before it leaves on its own.</summary>
+    internal static readonly TimeSpan SplashTimeout = TimeSpan.FromSeconds(45);
+
+    private SplashWindow? _splash;
+
+    /// <summary>Opens the splash. Tests replace it, so no window opens.</summary>
+    internal Action ShowSplash { get; init; }
+
+    internal Action HideSplash { get; init; }
+
+    /// <summary>Tells whether setup finished on an earlier run. Tests replace it.</summary>
+    internal Func<bool> SetupComplete { get; init; } = () => LauncherSettings.Load().SetupComplete;
+
+    // The window opens for show-on-startup and for an unfinished setup; only a finished one starts hidden.
+    internal static bool ShouldShowSplash(bool showOnStartup, bool setupComplete) =>
+        showOnStartup || !setupComplete;
+
+    internal void ShowSplashIfNeeded()
+    {
+        if (!ShouldShowSplash(_showOnStartup, SetupComplete()))
+            return;
+
+        ShowSplash();
+        _ = Task.Delay(SplashTimeout).ContinueWith(_ => HideSplash());
+    }
+
+    private void OpenSplashWindow()
+    {
+        _splash = new();
+        _splash.Closed += (_, _) => _splash = null;
+        _splash.Show();
+    }
+
+    private void CloseSplashWindow()
+    {
+        Dispatcher.UIThread.Post(() => _splash?.Close());
     }
 
     /// <summary>Opens the main window on a page. Tests replace it, so no window opens.</summary>
     internal Action<LauncherPage> ShowPage { get; init; }
+
+    // Setup not finished means the user still has to sign in here, so the window opens unasked.
+    internal static bool ShouldOpenWindow(bool showOnStartup, string? setupPhase) =>
+        showOnStartup || (!string.IsNullOrEmpty(setupPhase) && setupPhase != "Complete");
 
     internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
         state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
@@ -71,6 +114,8 @@ public class TrayIconManager
 
     public void Initialize()
     {
+        ShowSplashIfNeeded();
+
         _menu = new(_showOnStartup);
         _menu.SetIcons(TrayIconFactory.CreateMenuIcon);
         _menu.Status.Icon = TrayIconFactory.CreateStateDot(_currentState);
@@ -115,7 +160,23 @@ public class TrayIconManager
         }
     }
 
-    private async Task UpdateStatusAsync()
+    /// <summary>Tells whether the server's boot channel answers. Tests replace it.</summary>
+    internal Func<CancellationToken, Task<bool>> BootChannelAnswers { get; init; } = DefaultBootChannelAnswers;
+
+    private static async Task<bool> DefaultBootChannelAnswers(CancellationToken ct)
+    {
+        try
+        {
+            using ServerConnection connection = new(BootSignInClient.DefaultEndpoint());
+            return await new BootSignInClient(connection).GetStatusAsync(ct) is not null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    internal async Task UpdateStatusAsync()
     {
         ServerStatusResponse? status = await _serverConnection.GetAsync<ServerStatusResponse>(
             "/manage/status"
@@ -127,6 +188,19 @@ public class TrayIconManager
 
             if (!wasConnected)
             {
+                // The boot channel answers long before the management API: open the window then.
+                if (
+                    !_startupWindowOpened
+                    && ShouldShowSplash(_showOnStartup, SetupComplete())
+                    && await BootChannelAnswers(CancellationToken.None)
+                )
+                {
+                    _startupWindowOpened = true;
+                    ShowPage(LauncherPage.Server);
+                    SetState(ServerState.Starting, "Starting", null, null, null);
+                    return;
+                }
+
                 if (ShouldAutoStartServer(_autoStartAttempted, _isDev, ServiceInstalled()))
                 {
                     _autoStartAttempted = true;
@@ -154,21 +228,17 @@ public class TrayIconManager
             _ => ServerState.Running,
         };
 
+        RememberSetupComplete(status.SetupPhase);
+
         // Auto-open log window when first detecting startup (if show on startup is enabled)
-        if (_showOnStartup && !_startupWindowOpened)
+        if (!_startupWindowOpened && ShouldOpenWindow(_showOnStartup, status.SetupPhase))
         {
             _startupWindowOpened = true;
             ShowPage(PageToOpenOnStartup(state));
         }
-
-        // Auto-launch the App when setup is in progress so the user sees the setup UI
-        if (
-            !_appAutoLaunched
-            && !string.IsNullOrEmpty(status.SetupPhase)
-            && status.SetupPhase != "Complete"
-        )
+        else if (!_startupWindowOpened)
         {
-            _appAutoLaunched = await TryLaunchAppForSetup();
+            HideSplash();
         }
 
         _appUrl = status.AppUrl;
@@ -184,6 +254,20 @@ public class TrayIconManager
             status.SetupPhase,
             status.SetupLabel
         );
+    }
+
+    private static void RememberSetupComplete(string? setupPhase)
+    {
+        if (string.IsNullOrEmpty(setupPhase))
+            return;
+
+        TraySettings settings = LauncherSettings.Load();
+        bool complete = setupPhase == "Complete";
+        if (settings.SetupComplete == complete)
+            return;
+
+        settings.SetupComplete = complete;
+        LauncherSettings.Save(settings);
     }
 
     /// <summary>
@@ -285,24 +369,13 @@ public class TrayIconManager
             _mainWindow.Closed += (_, _) => _mainWindow = null;
             _mainWindow.QuitRequested += OnQuit;
             _mainWindow.Show();
+            HideSplash();
         });
     }
 
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
         ShowPage(LauncherPage.Server);
-    }
-
-    private async Task<bool> TryLaunchAppForSetup()
-    {
-        if (_serverConnection.IsConnected)
-        {
-            bool posted = await _serverConnection.PostAsync("/manage/app/start");
-            if (posted)
-                return true;
-        }
-
-        return await _processLauncher.LaunchAppAsync();
     }
 
     private async void OnOpenApp(object? sender, EventArgs e)

@@ -46,6 +46,13 @@ public static class Logger
     /// </summary>
     public static Action<LogEntry>? ConsoleSink;
 
+    private static int _runFileSinks;
+
+    /// <summary>A provider writes legacy lines to its run file; the legacy text file then skips them.</summary>
+    public static void AttachRunFileSink() => Interlocked.Increment(ref _runFileSinks);
+
+    public static void DetachRunFileSink() => Interlocked.Decrement(ref _runFileSinks);
+
     public class LogType
     {
         [JsonProperty("name")]
@@ -414,13 +421,14 @@ public static class Logger
             WriteConsoleFallback(entry);
         }
 
-        FileLog
-            .ForContext("Type", logType)
-            .ForContext("Color", colorHex)
-            .ForContext("Message", message.ToJson())
-            .ForContext("Level", logLevel)
-            .ForContext("ConsoleType", type.Name)
-            .Write(logLevel, "{@Message}", message.ToJson());
+        if (Volatile.Read(ref _runFileSinks) == 0)
+            FileLog
+                .ForContext("Type", logType)
+                .ForContext("Color", colorHex)
+                .ForContext("Message", message.ToJson())
+                .ForContext("Level", logLevel)
+                .ForContext("ConsoleType", type.Name)
+                .Write(logLevel, "{@Message}", message.ToJson());
 
         LogEmitted?.Invoke(entry);
     }

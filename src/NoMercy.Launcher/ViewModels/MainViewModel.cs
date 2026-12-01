@@ -38,6 +38,7 @@ public class MainViewModel : INotifyPropertyChanged
         SettingsViewModel = new(serverConnection);
         StartupArgumentsViewModel = new();
         LogViewerViewModel = new(serverConnection);
+        ServerControlViewModel.ShowLogs = () => SelectedTabIndex = 3;
 
         ServerControlViewModel.PropertyChanged += async (_, e) =>
         {

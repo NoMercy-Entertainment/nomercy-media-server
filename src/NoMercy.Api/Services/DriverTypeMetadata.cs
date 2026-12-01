@@ -26,7 +26,7 @@ public static class DriverTypeMetadata
     // pointing at e.g. an SMB/NFS mount surfaced by the OS (\\nas\share,
     // /mnt/movies). The single built-in system local driver remains
     // protected from user edit/delete.
-    public static readonly string[] AllUserCreatable = ["local", "nfs", "s3", "r2", "webdav"];
+    public static readonly string[] AllUserCreatable = ["local", "nfs", "smb", "s3", "r2", "webdav"];
 
     public static readonly DriverMetadataDto[] All =
     [
@@ -57,6 +57,21 @@ public static class DriverTypeMetadata
                 { "gid", "int? — AUTH_UNIX group ID" },
                 { "port", "int? (default 2049) — NFS port" },
                 { "mountPort", "int? — mount protocol port (NFS3 only)" },
+            },
+        },
+        new()
+        {
+            Type = "smb",
+            DisplayName = "SMB",
+            Available = true,
+            ConfigSchema = new()
+            {
+                { "host", "string (required) — hostname or IP of the SMB server" },
+                { "share", "string (required) — share name, e.g. media" },
+                { "path", "string? — sub-path inside the share" },
+                { "domain", "string? — NTLM domain or workgroup" },
+                { "port", "int? (default 445) — SMB port" },
+                { "timeoutSeconds", "int? (default 30) — request timeout" },
             },
         },
         new()
@@ -142,6 +157,18 @@ public static class DriverTypeMetadata
                 int? nfsVersion = config["version"]?.Value<int?>();
                 if (nfsVersion.HasValue && nfsVersion != 3 && nfsVersion != 4)
                     return "config.version must be 3 or 4 for 'nfs'.";
+
+                return null;
+
+            case "smb":
+                if (config is null)
+                    return "config is required for 'smb' and must include 'host' and 'share'.";
+
+                if (string.IsNullOrWhiteSpace(config["host"]?.Value<string>()))
+                    return "config.host must be a non-empty string for 'smb'.";
+
+                if (string.IsNullOrWhiteSpace(config["share"]?.Value<string>()))
+                    return "config.share must be a non-empty string for 'smb'.";
 
                 return null;
 

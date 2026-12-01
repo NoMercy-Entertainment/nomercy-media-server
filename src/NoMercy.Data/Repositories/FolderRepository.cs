@@ -31,8 +31,12 @@ public class FolderRepository(MediaContext context) : IFolderRepository
 
     public Task<Folder?> GetFolderByPathAsync(string requestPath)
     {
-        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == requestPath);
+        string path = NormalizeSeparators(requestPath);
+        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == path);
     }
+
+    // Folder.Path stores forward slashes, so a Windows lookup path must match that form.
+    private static string NormalizeSeparators(string path) => path.Replace('\\', '/');
 
     /// <summary>
     /// Composite (DriverId, Path) lookup — matches the real unique index. Use
@@ -42,9 +46,8 @@ public class FolderRepository(MediaContext context) : IFolderRepository
     /// </summary>
     public Task<Folder?> GetFolderByDriverAndPathAsync(Ulid driverId, string requestPath)
     {
-        return context.Folders.FirstOrDefaultAsync(f =>
-            f.DriverId == driverId && f.Path == requestPath
-        );
+        string path = NormalizeSeparators(requestPath);
+        return context.Folders.FirstOrDefaultAsync(f => f.DriverId == driverId && f.Path == path);
     }
 
     public Task<List<Folder>> GetFoldersByLibraryIdAsync(FolderLibraryDto[] folderLibraries)
@@ -69,7 +72,8 @@ public class FolderRepository(MediaContext context) : IFolderRepository
 
     public Task<Folder?> GetFolderByPath(string path)
     {
-        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == path);
+        string normalized = NormalizeSeparators(path);
+        return context.Folders.FirstOrDefaultAsync(folder => folder.Path == normalized);
     }
 
     public Task<int> AddFolderAsync(Folder folder)

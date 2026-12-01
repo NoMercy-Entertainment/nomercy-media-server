@@ -69,9 +69,12 @@ public class LoggerSingleEntryTests
         while (DateTime.UtcNow < deadline && stored.Count == 0)
         {
             await Task.Delay(250);
-            stored = await Logger.GetLogs(1000, entry => entry.Message == message);
+            stored = await Logger.GetLogs(1000, entry => entry.Message.Contains(message));
         }
 
+        // Contains, not ==: the legacy text file stores the message JSON-quoted.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        stored = await Logger.GetLogs(1000, entry => entry.Message.Contains(message));
         stored.Should().HaveCount(1);
     }
 }

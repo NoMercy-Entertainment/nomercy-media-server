@@ -52,6 +52,10 @@ public class FilesystemRepository(IStorageDriver driver)
 
     public (string path, string? parent, List<DirectoryTree> entries) Home(bool withEmpty)
     {
+        // Under the Windows service UserProfile is the service account, so start at the drives.
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            return ("roots", null, Roots(withEmpty));
+
         string home = Environment.GetFolderPath(
             Environment.SpecialFolder.UserProfile,
             Environment.SpecialFolderOption.DoNotVerify

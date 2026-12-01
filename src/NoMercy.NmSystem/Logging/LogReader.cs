@@ -45,31 +45,74 @@ public static class LogReader
             "run-*.jsonl",
             false
         );
-        IOrderedEnumerable<StorageEntry> logFiles = textEntries
-            .Concat(jsonlEntries)
-            .OrderByDescending(e => e.LastModified);
-
-        List<LogEntry> logEntries = [];
-
-        IEnumerable<Task<IEnumerable<LogEntry>>> tasks = logFiles.Select(entry =>
-            ProcessFileAsync(storage, entry.Path, filter)
+        IEnumerable<LogEntry>[] textChunks = await Task.WhenAll(
+            textEntries.Select(entry => ProcessFileAsync(storage, entry.Path, null))
         );
-        IEnumerable<LogEntry>[] results = await Task.WhenAll(tasks);
+        IEnumerable<LogEntry>[] runChunks = await Task.WhenAll(
+            jsonlEntries.Select(entry => ProcessFileAsync(storage, entry.Path, null))
+        );
 
-        foreach (IEnumerable<LogEntry> chunk in results)
-            logEntries.AddRange(chunk);
+        List<LogEntry> runLines = [.. runChunks.SelectMany(chunk => chunk)];
+        foreach (LogEntry entry in runLines)
+            entry.Time = entry.Time.ToUniversalTime();
+
+        List<LogEntry> logEntries = [.. runLines];
+        logEntries.AddRange(
+            WithoutRunFileTwins(textChunks.SelectMany(chunk => chunk).Select(Unquoted), runLines)
+        );
 
         return
         [
-            .. logEntries.DistinctBy(entry =>
-                (
-                    entry.Type,
-                    entry.Level,
-                    entry.Message,
-                    Second: entry.Time.Ticks / TimeSpan.TicksPerSecond
-                )
-            ),
+            .. logEntries
+                .Where(entry => filter is null || filter(entry))
+                .DistinctBy(entry =>
+                    (
+                        entry.Type,
+                        entry.Level,
+                        entry.Message,
+                        Second: entry.Time.Ticks / TimeSpan.TicksPerSecond
+                    )
+                ),
         ];
+    }
+
+    // Older servers wrote each bridged line to both files; the text twin is
+    // JSON-quoted and stamped a few milliseconds later.
+    private static readonly TimeSpan TwinWindow = TimeSpan.FromSeconds(2);
+
+    private static IEnumerable<LogEntry> WithoutRunFileTwins(
+        IEnumerable<LogEntry> textLines,
+        List<LogEntry> runLines
+    )
+    {
+        ILookup<(string, string, string), DateTime> runTimes = runLines.ToLookup(
+            entry => (entry.Type, entry.Level, entry.Message),
+            entry => entry.Time
+        );
+
+        return textLines.Where(entry =>
+            !runTimes[(entry.Type, entry.Level, entry.Message)]
+                .Any(time => (time - entry.Time).Duration() <= TwinWindow)
+        );
+    }
+
+    private static LogEntry Unquoted(LogEntry entry)
+    {
+        entry.Time = entry.Time.ToUniversalTime();
+        string message = entry.Message;
+        if (message.Length < 2 || message[0] != '"' || message[^1] != '"')
+            return entry;
+
+        try
+        {
+            entry.Message = JsonSerializer.Deserialize<string>(message) ?? message;
+        }
+        catch (JsonException)
+        {
+            // Not a JSON string after all; keep it as written.
+        }
+
+        return entry;
     }
 
     public static async Task<List<LogEntry>> GetLatestRunLogsAsync(

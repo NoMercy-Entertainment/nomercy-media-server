@@ -107,7 +107,40 @@ public class ServerControlViewModel : INotifyPropertyChanged
         {
             field = value;
             OnPropertyChanged();
+
+            // Start is for a stopped server only.
+            if (value && IsServerStopped)
+                IsServerStopped = false;
         }
+    }
+
+    internal Action? ShowLogs { get; set; }
+
+    /// <summary>The dialog hands over to the Logs page.</summary>
+    public void ViewLogs()
+    {
+        SignIn.Dismiss();
+        ShowLogs?.Invoke();
+    }
+
+    /// <summary>Retry after a failed boot stage: restart a live server, else start it.</summary>
+    public async Task RetryAsync()
+    {
+        SignIn.Reopen();
+
+        if (_serverConnection.IsConnected)
+            await RestartServerAsync();
+        else
+            await StartServerAsync();
+    }
+
+    private string? _appUrl;
+
+    internal Action<string> OpenUrl { get; init; } = OpenInBrowser;
+
+    private static void OpenInBrowser(string url)
+    {
+        using Process? process = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     public bool IsServerStopped
@@ -200,7 +233,13 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _serverConnection = serverConnection;
         _processLauncher = processLauncher;
         _installerUpdater = new(serverConnection);
+        SignIn = SignInViewModel.Create();
     }
+
+    public SignInViewModel SignIn { get; }
+
+    /// <summary>False keeps the window from asking the server for status; render tests set their own state.</summary>
+    public bool LiveStatus { get; set; } = true;
 
     /// <summary>The Refresh button: asks the server for a new release first; an older server may lack the route.</summary>
     public async Task CheckForUpdatesAndRefreshAsync(CancellationToken cancellationToken = default)
@@ -230,6 +269,16 @@ public class ServerControlViewModel : INotifyPropertyChanged
             "/manage/status",
             cancellationToken
         );
+
+        if (status is null && SignIn.IsVisible)
+        {
+            // The boot channel answers before the management API: the server is booting.
+            ServerStatus = "Starting";
+            IsServerRunning = false;
+            IsServerStopped = false;
+            StatusColor = "#EAB308";
+            return;
+        }
 
         if (status is null)
         {
@@ -262,6 +311,9 @@ public class ServerControlViewModel : INotifyPropertyChanged
         Uptime = TrayIconManager.FormatUptime(status.UptimeSeconds);
 
         IsServerRunning = status.Status == "running";
+        if (IsServerRunning)
+            SignIn.ServerRunning();
+        _appUrl = status.AppUrl;
         IsServerStopped = false;
 
         StatusColor = status.Status switch
@@ -701,6 +753,10 @@ public class ServerControlViewModel : INotifyPropertyChanged
             else
                 launched = await _processLauncher.LaunchAppAsync();
 
+            // No installed app to start: the app's address in the browser is the way in.
+            if (!launched && !_processLauncher.IsAppProcessRunning)
+                OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl));
+
             ActionStatus = launched ? "App launched" : "Failed to launch app";
         }
         finally
@@ -737,6 +793,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
     public void StartPolling()
     {
         StopPolling();
+        SignIn.StartPolling();
 
         _pollCts = new();
         CancellationToken token = _pollCts.Token;
@@ -756,6 +813,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     public void StopPolling()
     {
+        SignIn.StopPolling();
         _pollCts?.Cancel();
         _pollCts?.Dispose();
         _pollCts = null;
