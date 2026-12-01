@@ -16,13 +16,12 @@ public static class AppIdentity
 {
     public const string Token = "NoMercyApp";
 
-    // WebView2's own agent, rebuilt from the runtime version because SetUserAgent replaces it whole.
-    public static string? UserAgent(bool isWindows, string? webView2Version, string appVersion)
+    /// <summary>The engine's own agent (WebView2, WebKitGTK or WKWebView) with the app token; null when nothing changes.</summary>
+    public static string? WithToken(string? engineAgent, string appVersion)
     {
-        if (!isWindows || string.IsNullOrWhiteSpace(webView2Version))
+        if (string.IsNullOrWhiteSpace(engineAgent) || engineAgent.Contains($"{Token}/", StringComparison.Ordinal))
             return null;
 
-        string major = webView2Version.Split('.')[0];
-        return $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36 Edg/{major}.0.0.0 {Token}/{appVersion}";
+        return $"{engineAgent} {Token}/{appVersion}";
     }
 }

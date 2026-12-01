@@ -72,13 +72,6 @@ internal class Program
         IInfiniFrameWindowBuilder window = builder
             .WindowBuilder.SetTemporaryFilesPath(browserDataPath)
             .CenteredOnMainMonitor()
-            .SetUserAgent(
-                AppIdentity.UserAgent(
-                    OperatingSystem.IsWindows(),
-                    OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null,
-                    typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"
-                )
-            )
             .SetTitle(windowTitle)
             .SetMinSize(1280 + 16, 720 + 39)
             .SetSize(1600 + 16, 900 + 39)
@@ -102,6 +95,15 @@ internal class Program
                     infiniWindow.SendWebMessage(response);
                 }
             );
+
+        // Every engine keeps its own agent; the app only appends its token.
+        string appVersion = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        window.EventsStore.WindowCreated.Add(created =>
+        {
+            string? userAgent = AppIdentity.WithToken(created.Features.Browser.UserAgent, appVersion);
+            if (userAgent is not null)
+                created.Features.Browser.SetUserAgent(userAgent);
+        });
 
         // Parse --route argument
         string route = "";
