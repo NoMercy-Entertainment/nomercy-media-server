@@ -105,6 +105,18 @@ public class WindowsServiceHostTests
     }
 
     [Fact]
+    public void InstallerAlwaysRunsTheWebView2Setup_NotOnlyWhenTheRegistrySaysItIsMissing()
+    {
+        string[] lines = File.ReadAllLines(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string[] webView2 = lines.Where(l => l.Contains("MicrosoftEdgeWebview2Setup.exe") && !l.Contains("Excludes:")).ToArray();
+
+        Assert.Equal(2, webView2.Length);
+        Assert.All(webView2, l => Assert.DoesNotContain("WebView2Missing", l, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void InstallerFinishPage_OffersToStartTheServerPreChecked()
     {
         string[] lines = File.ReadAllLines(
