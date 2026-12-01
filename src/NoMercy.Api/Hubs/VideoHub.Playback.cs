@@ -86,6 +86,40 @@ public partial class VideoHub
                 request.SubtitleType
             )
         );
+
+        await RelayCastDeviceStateAsync(user.Id, request);
+    }
+
+    // The report is also what a casting device (the web receiver) says about itself, so the
+    // user's other connections, such as the web sender's cast remote, can mirror it.
+    private async Task RelayCastDeviceStateAsync(Guid userId, VideoProgressRequest request)
+    {
+        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+            return;
+
+        bool? playState =
+            _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? playerState)
+            && ReportsFromActiveDevice(playerState)
+                ? playerState.PlayState
+                : null;
+
+        await _clientMessenger.SendToOthers(
+            "CastDeviceState",
+            "videoHub",
+            userId,
+            Context.ConnectionId,
+            new CastDeviceStateDto
+            {
+                DeviceId = caller.DeviceId,
+                VideoId = request.VideoId.ToString(),
+                TmdbId = request.TmdbId,
+                PlaylistType = request.PlaylistType,
+                Time = request.Time,
+                PlayState = playState,
+                Audio = request.Audio,
+                Subtitle = request.Subtitle,
+            }
+        );
     }
 
     // Rule (nomercy-media-server#701, session model I7): with no active device, a time report

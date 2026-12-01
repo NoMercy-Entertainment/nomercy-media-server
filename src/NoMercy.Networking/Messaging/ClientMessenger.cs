@@ -93,6 +93,35 @@ public class ClientMessenger(
         );
     }
 
+    public async Task SendToOthers(
+        string name,
+        string endpoint,
+        Guid userId,
+        string excludedConnectionId,
+        object? data = null
+    )
+    {
+        List<KeyValuePair<string, Client>> targets =
+        [
+            .. connectedClients
+                .ConnectionsFor(userId, endpoint)
+                .Where(target => target.Key != excludedConnectionId),
+        ];
+
+        logger.Log(
+            _sessionLogPolicy.BroadcastLevel(name, userId),
+            "Broadcast {Name} on {Endpoint} user={UserId} target: {Count} other connection(s)",
+            name,
+            endpoint,
+            userId,
+            targets.Count
+        );
+
+        await Task.WhenAll(
+            targets.Select(target => SendOneAsync(name, target.Key, target.Value, data))
+        );
+    }
+
     // Every send runs independently (never sequentially awaited alongside its
     // siblings) and swallows its own failure/timeout so one bad connection can
     // never abort or delay delivery to any other connection in the same broadcast.

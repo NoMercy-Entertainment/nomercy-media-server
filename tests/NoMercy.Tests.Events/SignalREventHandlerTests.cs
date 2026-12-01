@@ -37,6 +37,14 @@ public class SignalREventHandlerTests
 
         public Task SendTo(string name, string endpoint, Guid userId, object? data = null) =>
             Task.CompletedTask;
+
+        public Task SendToOthers(
+            string name,
+            string endpoint,
+            Guid userId,
+            string excludedConnectionId,
+            object? data = null
+        ) => Task.CompletedTask;
     }
 
     [Fact]
