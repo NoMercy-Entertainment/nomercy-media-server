@@ -201,6 +201,10 @@ jobs:
       - name: Test the signature gate
         run: bash ./.github/actions/generate-release-manifest/verify-signature.test.sh
 
+      # The release commit goes through this script; test it before master moves.
+      - name: Test the signed commit
+        run: bash ./.github/scripts/signed-commit.test.sh
+
       # Before the master push and the upload: an installed launcher or server
       # refuses a release without this signature.
       - name: Require a signature the shipped apps accept
@@ -366,8 +370,11 @@ jobs:
           if git diff --cached --quiet; then
             echo "master is already at v$NEW_VERSION; nothing to sync"
           else
-            git commit -m "release: v$NEW_VERSION [skip ci]" -m "$CHANGELOG"
-            git push origin master
+            # Through the GitHub API, so GitHub signs the release commit (the
+            # runner holds no key). It carries exactly the staged files.
+            mapfile -t files < <(git diff --cached --name-only)
+            SIGNED_COMMIT_BODY="$CHANGELOG" GH_TOKEN="$PAT" bash .github/scripts/signed-commit.sh \
+              "$GITHUB_REPOSITORY" master "release: v$NEW_VERSION [skip ci]" "${files[@]}"
             echo "Synced dev tree onto master as v$NEW_VERSION"
           fi
 
