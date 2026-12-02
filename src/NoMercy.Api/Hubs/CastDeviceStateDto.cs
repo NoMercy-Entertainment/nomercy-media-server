@@ -42,4 +42,8 @@ public class CastDeviceStateDto
 
     [JsonProperty("subtitle")]
     public string Subtitle { get; set; } = string.Empty;
+
+    /// <summary>The subtitle's kind (full, signs, ...): two tracks can share a language.</summary>
+    [JsonProperty("subtitle_type")]
+    public string SubtitleType { get; set; } = string.Empty;
 }

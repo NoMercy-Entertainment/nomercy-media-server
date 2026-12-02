@@ -179,6 +179,7 @@ public partial class VideoHub
                 PlayState = playState,
                 Audio = request.Audio,
                 Subtitle = request.Subtitle,
+                SubtitleType = request.SubtitleType ?? string.Empty,
             }
         );
     }
