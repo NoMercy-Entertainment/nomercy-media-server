@@ -66,33 +66,33 @@ public partial class FileManager(
             return;
 
         foreach (MediaFolderExtend folder in Files)
-        foreach (MediaFile file in folder.Files ?? [])
-        {
-            if (file.Parsed is null)
-                continue;
-
-            MovieFile resolved = _resolver
-                .Resolve(
-                    Path.GetFileName(file.Path),
-                    Path.GetDirectoryName(file.Path),
-                    file.Path,
-                    libraryType
-                )
-                .Parsed;
-
-            file.Parsed = new()
+            foreach (MediaFile file in folder.Files ?? [])
             {
-                Title = resolved.Title,
-                Year = resolved.Year,
-                Season = resolved.Season,
-                Episode = resolved.Episode,
-                IsSeries = resolved.IsSeries,
-                IsSuccess = resolved.IsSuccess,
-                FilePath = file.Parsed.FilePath,
-                DiscNumber = file.Parsed.DiscNumber,
-                TrackNumber = file.Parsed.TrackNumber,
-            };
-        }
+                if (file.Parsed is null)
+                    continue;
+
+                MovieFile resolved = _resolver
+                    .Resolve(
+                        Path.GetFileName(file.Path),
+                        Path.GetDirectoryName(file.Path),
+                        file.Path,
+                        libraryType
+                    )
+                    .Parsed;
+
+                file.Parsed = new()
+                {
+                    Title = resolved.Title,
+                    Year = resolved.Year,
+                    Season = resolved.Season,
+                    Episode = resolved.Episode,
+                    IsSeries = resolved.IsSeries,
+                    IsSuccess = resolved.IsSuccess,
+                    FilePath = file.Parsed.FilePath,
+                    DiscNumber = file.Parsed.DiscNumber,
+                    TrackNumber = file.Parsed.TrackNumber,
+                };
+            }
     }
 
     private int Id { get; set; }
@@ -170,8 +170,8 @@ public partial class FileManager(
     private void RecordItemOrigins(IEnumerable<MediaFolderExtend> scannedFolders, Folder origin)
     {
         foreach (MediaFolderExtend scannedFolder in scannedFolders)
-        foreach (MediaFile file in scannedFolder.Files ?? [])
-            _itemOriginFolder[file] = origin;
+            foreach (MediaFile file in scannedFolder.Files ?? [])
+                _itemOriginFolder[file] = origin;
     }
 
     /// <summary>
@@ -385,9 +385,7 @@ public partial class FileManager(
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent { QueryKey = ["libraries", library.Id.ToString()] }
             );
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["home"] }
-            );
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
         }
 
         switch (library.Type)

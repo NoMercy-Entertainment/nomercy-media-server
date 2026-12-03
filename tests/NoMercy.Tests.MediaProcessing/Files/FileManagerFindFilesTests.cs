@@ -152,6 +152,35 @@ public sealed class FileManagerFindFilesTests
     }
 
     [Fact]
+    public async Task FindFiles_MovieScan_PublishesLibraryListAndHomeKeys()
+    {
+        IEventBus? previous = GetCurrentInstance();
+        try
+        {
+            (Mock<IEventBus> busMock, List<LibraryRefreshedEvent> captured) = BuildCapturingBus();
+            EventBusProvider.Configure(busMock.Object);
+
+            Movie movie = new() { Id = 550, Folder = null };
+            Mock<IFileRepository> repoMock = new();
+            repoMock
+                .Setup(repository => repository.MediaType(It.IsAny<int>(), It.IsAny<Library>()))
+                .ReturnsAsync((movie, (Tv?)null, MediaTypes.MovieMediaType));
+
+            FileManager manager = BuildManager(repoMock);
+            Library library = new() { Id = Ulid.NewUlid(), Type = MediaTypes.MovieMediaType };
+
+            await manager.FindFiles(id: 42, library);
+
+            captured.Should().ContainSingle(evt => HasKey(evt, "libraries"));
+            captured.Should().ContainSingle(evt => HasKey(evt, "home"));
+        }
+        finally
+        {
+            SetInstance(previous);
+        }
+    }
+
+    [Fact]
     public async Task FindFiles_TvScan_PublishesInfoPageEvent_UsingShowId()
     {
         IEventBus? previous = GetCurrentInstance();
