@@ -69,12 +69,15 @@ internal class Program
             Environment.GetEnvironmentVariable(BrowserControlParameters.RemoteDebugOptInVariable)
         );
 
+        string? signInUrl = SignInArgument.Parse(args);
+        WindowLayout layout = WindowLayout.For(signInUrl is not null);
+
         IInfiniFrameWindowBuilder window = builder
             .WindowBuilder.SetTemporaryFilesPath(browserDataPath)
             .CenteredOnMainMonitor()
             .SetTitle(windowTitle)
-            .SetMinSize(1280 + 16, 720 + 39)
-            .SetSize(1600 + 16, 900 + 39)
+            .SetMinSize(layout.MinWidth, layout.MinHeight)
+            .SetSize(layout.Width, layout.Height)
             .SetResizable(true)
             .SetIconFile(iconPath)
             .EnableMediaAutoplay(true)
@@ -100,6 +103,9 @@ internal class Program
             );
 
 
+        if (signInUrl is not null)
+            window.SetBackgroundColor(WindowLayout.SignInBackground);
+
         // Parse --route argument
         string route = "";
         for (int i = 0; i < args.Length; i++)
@@ -118,7 +124,6 @@ internal class Program
         }
 
         // Set start URL with optional route
-        string? signInUrl = SignInArgument.Parse(args);
         if (signInUrl is not null)
             window.SetStartPageUrl(signInUrl);
         else if (Debugger.IsAttached)

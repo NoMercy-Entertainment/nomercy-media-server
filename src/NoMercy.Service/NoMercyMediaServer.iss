@@ -72,7 +72,6 @@ Name: "installservice"; Description: "Install as Windows Service (auto-start on 
 Name: "addtopath"; Description: "Add CLI to system PATH"; GroupDescription: "CLI:"; Components: cli
 
 [Run]
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing the Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated; Components: app; Check: FileExists(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'))
 ; Older installers let every user change this folder; /L acts on a link, not its target.
 Filename: "{sys}\icacls.exe"; Parameters: """{app}\binaries"" /reset /T /C /L"; Flags: runhidden
 Filename: "sc.exe"; Parameters: "create NoMercyMediaServer binPath= ""\""{app}\NoMercyMediaServer.exe\"" --service"" start= auto DisplayName= ""NoMercy MediaServer"""; Flags: runhidden; Tasks: installservice
@@ -194,11 +193,36 @@ begin
   end;
 end;
 
+// Microsoft's setup takes about a minute on a new PC. A full bar and a still page look frozen,
+// so the bar moves and the page says what runs. A no-op when the runtime is present.
+procedure InstallWebView2Runtime;
+var
+  SetupPath: string;
+  ResultCode: Integer;
+begin
+  SetupPath := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  if not FileExists(SetupPath) then
+    exit;
+
+  WizardForm.StatusLabel.Caption := 'Installing the Microsoft Edge WebView2 Runtime...';
+  WizardForm.FilenameLabel.Caption := 'The NoMercy app window needs it. This can take about a minute.';
+  WizardForm.ProgressGauge.Style := npbstMarquee;
+  try
+    Exec(SetupPath, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  finally
+    WizardForm.ProgressGauge.Style := npbstNormal;
+    WizardForm.FilenameLabel.Caption := '';
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   InstallerPath, UserSid: string;
   ExecResultCode: Integer;
 begin
+  if CurStep = ssPostInstall then
+    InstallWebView2Runtime;
+
   // Before [Run] starts the service: the desktop user may then reach its management
   // pipe, so the Launcher sees the service and its sign-in instead of "Disconnected".
   if CurStep = ssInstall then

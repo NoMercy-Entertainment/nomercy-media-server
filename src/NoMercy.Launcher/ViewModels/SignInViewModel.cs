@@ -27,6 +27,12 @@ public sealed class SignInViewModel(
 {
     private const string DidNotAnswer = "The server did not answer. Trying again…";
 
+    /// <summary>How often the boot status is read when no sign-in code is on screen.</summary>
+    public static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>How often it is read while a code is open, so the QR leaves soon after the sign-in.</summary>
+    public static readonly TimeSpan OpenCodePollInterval = TimeSpan.FromMilliseconds(500);
+
     private SignInPrompt _prompt = new();
     private bool _busy;
     private string _signInError = string.Empty;
@@ -176,6 +182,9 @@ public sealed class SignInViewModel(
             if (IsBootPending)
             {
                 _channelLost = true;
+                // A code on screen belongs to a channel that is gone: the sign-in ended or the host restarts.
+                if (_prompt.IsOpen)
+                    Set(new() { State = "none", Ready = false }, visible: true);
                 return;
             }
 
@@ -270,6 +279,8 @@ public sealed class SignInViewModel(
             openUrl(url);
     }
 
+    public TimeSpan PollInterval => _prompt.IsOpen ? OpenCodePollInterval : IdlePollInterval;
+
     public void StartPolling()
     {
         StopPolling();
@@ -282,7 +293,7 @@ public sealed class SignInViewModel(
                 while (!token.IsCancellationRequested)
                 {
                     await RefreshAsync(token);
-                    await Task.Delay(TimeSpan.FromSeconds(2), token);
+                    await Task.Delay(PollInterval, token);
                 }
             },
             token
