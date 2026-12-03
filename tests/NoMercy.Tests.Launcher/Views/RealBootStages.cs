@@ -21,7 +21,11 @@ public static class RealBootStages
 {
     public static readonly (string Id, string Label, string DoneLabel)[] All =
     [
-        ("waiting_for_previous_server", "Waiting for the previous server to stop", "Previous server stopped"),
+        (
+            "waiting_for_previous_server",
+            "Waiting for the previous server to stop",
+            "Previous server stopped"
+        ),
         ("restoring_backup", "Restoring a backup", "Backup restored"),
         ("updating_database", "Updating the database", "Database updated"),
         ("preparing_data", "Preparing your data", "Data prepared"),
@@ -32,12 +36,20 @@ public static class RealBootStages
         ("waiting_for_sign_in", "Waiting for you to sign in", "Signed in"),
         ("registering", "Connecting to NoMercy", "Connected to NoMercy"),
         ("getting_certificate", "Getting a secure address", "Secure address ready"),
-        ("starting_secure_web_server", "Starting the secure web server", "Secure web server started"),
+        (
+            "starting_secure_web_server",
+            "Starting the secure web server",
+            "Secure web server started"
+        ),
         ("ready", "Ready", "Ready"),
     ];
 
     /// <summary>All stages; the first <paramref name="done"/> are done, then one in <paramref name="state"/>.</summary>
-    public static List<BootStepInfo> Upto(int done, string state = "running", string? detail = null) =>
+    public static List<BootStepInfo> Upto(
+        int done,
+        string state = "running",
+        string? detail = null
+    ) =>
         [
             .. All.Select(
                 (s, i) =>
@@ -46,7 +58,10 @@ public static class RealBootStages
                         Id = s.Id,
                         Label = s.Label,
                         DoneLabel = s.DoneLabel,
-                        State = i < done ? "done" : i == done ? state : "waiting",
+                        State =
+                            i < done ? "done"
+                            : i == done ? state
+                            : "waiting",
                         Detail = i == done ? detail : null,
                     }
             ),

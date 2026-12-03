@@ -32,4 +32,11 @@ public class TraySettings
     /// <summary>Set once the server reports setup Complete. Without it a start shows the splash.</summary>
     [JsonProperty("setup_complete")]
     public bool SetupComplete { get; set; }
+
+    /// <summary>Where the user left the window (top-left, screen pixels). Null until moved.</summary>
+    [JsonProperty("window_x")]
+    public int? WindowX { get; set; }
+
+    [JsonProperty("window_y")]
+    public int? WindowY { get; set; }
 }

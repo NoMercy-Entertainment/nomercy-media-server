@@ -18,14 +18,26 @@ public sealed class RealBootStagesTests
     private static string BootFolder()
     {
         DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "NoMercy.Setup", "Boot", "BootStep.cs")))
+        while (
+            dir is not null
+            && !File.Exists(
+                Path.Combine(dir.FullName, "src", "NoMercy.Setup", "Boot", "BootStep.cs")
+            )
+        )
             dir = dir.Parent;
 
         return Path.Combine(dir!.FullName, "src", "NoMercy.Setup", "Boot");
     }
 
     private static string Snake(string pascal) =>
-        string.Concat(pascal.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
+        string.Concat(
+            pascal.Select(
+                (c, i) =>
+                    i > 0 && char.IsUpper(c)
+                        ? "_" + char.ToLowerInvariant(c)
+                        : char.ToLowerInvariant(c).ToString()
+            )
+        );
 
     /// <summary>The "BootStep.X => "text"" arms of one method of BootStepWords, in order.</summary>
     private static List<(string Id, string Text)> Arms(string method)
