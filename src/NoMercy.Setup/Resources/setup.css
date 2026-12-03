@@ -345,7 +345,26 @@ code {
 .boot-feedback.active { display: block; }
 .boot-title { font-size: 14px; font-weight: 600; color: var(--nm-text-secondary); }
 .boot-steps { margin-top: 8px; }
-.boot-steps .check-row { min-height: 36px; }
+.boot-steps .check-row { min-height: 32px; }
+
+/* Side by side on wide screens so the whole card fits in one window. */
+@media (min-width: 880px) {
+    .surface:has(.boot-feedback.active) {
+        max-width: 840px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 40px;
+        align-items: start;
+    }
+    .surface:has(.boot-feedback.active) > .brand,
+    .surface:has(.boot-feedback.active) > .lan-notice { grid-column: 1 / -1; }
+    .surface:has(.boot-feedback.active) > .step { grid-column: 2; grid-row: 2 / span 5; }
+    .surface:has(.boot-feedback.active) > .boot-feedback {
+        grid-column: 1;
+        grid-row: 2 / span 5;
+        margin-top: 0;
+    }
+}
 .check-detail {
     display: block;
     font-size: 12px;
