@@ -140,7 +140,9 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     private static void OpenInBrowser(string url)
     {
-        using Process? process = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        using Process? process = Process.Start(
+            new ProcessStartInfo(url) { UseShellExecute = true }
+        );
     }
 
     public bool IsServerStopped
@@ -736,6 +738,16 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>How long a success message stays under the toggle before it clears.</summary>
+    internal TimeSpan SuccessStatusLifetime { get; init; } = TimeSpan.FromSeconds(6);
+
+    private async Task ClearStatusLaterAsync(string shown)
+    {
+        await Task.Delay(SuccessStatusLifetime);
+        if (ActionStatus == shown)
+            ActionStatus = string.Empty;
+    }
+
     public async Task LaunchAppAsync()
     {
         if (IsActionInProgress)
@@ -758,6 +770,8 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl));
 
             ActionStatus = launched ? "App launched" : "Failed to launch app";
+            if (launched)
+                _ = ClearStatusLaterAsync(ActionStatus);
         }
         finally
         {

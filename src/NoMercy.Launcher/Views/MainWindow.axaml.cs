@@ -15,6 +15,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
+using NoMercy.Launcher.Models;
+using NoMercy.Launcher.Services;
 using NoMercy.Launcher.ViewModels;
 
 namespace NoMercy.Launcher.Views;
@@ -106,8 +108,10 @@ public partial class MainWindow : Window
         || state == WindowState.Maximized
         || OperatingSystem.IsMacOS();
 
-    internal static (PixelPoint Position, Size Size) MaximizedBounds(PixelRect workArea, double scaling) =>
-        (workArea.Position, new Size(workArea.Width / scaling, workArea.Height / scaling));
+    internal static (PixelPoint Position, Size Size) MaximizedBounds(
+        PixelRect workArea,
+        double scaling
+    ) => (workArea.Position, new Size(workArea.Width / scaling, workArea.Height / scaling));
 
     internal bool IsFilled { get; private set; }
 
@@ -135,7 +139,10 @@ public partial class MainWindow : Window
             Screen? screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
             if (screen is not null)
             {
-                (PixelPoint position, Size size) = MaximizedBounds(screen.WorkingArea, screen.Scaling);
+                (PixelPoint position, Size size) = MaximizedBounds(
+                    screen.WorkingArea,
+                    screen.Scaling
+                );
                 Position = position;
                 Width = size.Width;
                 Height = size.Height;
@@ -176,6 +183,8 @@ public partial class MainWindow : Window
 
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
+        RestoreSavedPlace();
+
         if (_viewModel is null || !_viewModel.ServerControlViewModel.LiveStatus)
             return;
 
@@ -190,8 +199,34 @@ public partial class MainWindow : Window
         _viewModel.LogViewerViewModel.Start();
     }
 
+    private void RestoreSavedPlace()
+    {
+        TraySettings saved = LauncherSettings.Load();
+        PixelPoint? place = WindowPlacement.Restore(
+            saved.WindowX,
+            saved.WindowY,
+            (int)(Width * RenderScaling),
+            (int)(Height * RenderScaling),
+            Screens.All.Select(screen => screen.WorkingArea).ToList()
+        );
+        if (place is not null)
+            Position = place.Value;
+    }
+
+    private void SaveCurrentPlace()
+    {
+        if (IsFilled || WindowState != WindowState.Normal)
+            return;
+
+        TraySettings settings = LauncherSettings.Load();
+        settings.WindowX = Position.X;
+        settings.WindowY = Position.Y;
+        LauncherSettings.Save(settings);
+    }
+
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        SaveCurrentPlace();
         _viewModel?.ServerControlViewModel.StopPolling();
         _viewModel?.LogViewerViewModel.Stop();
     }

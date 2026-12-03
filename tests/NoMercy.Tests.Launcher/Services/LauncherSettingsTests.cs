@@ -66,6 +66,17 @@ public sealed class LauncherSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Save_ThenLoad_RoundTripsTheWindowPlace()
+    {
+        LauncherSettings.Save(new() { WindowX = 140, WindowY = -20 });
+
+        TraySettings loaded = LauncherSettings.Load();
+
+        loaded.WindowX.Should().Be(140);
+        loaded.WindowY.Should().Be(-20);
+    }
+
+    [Fact]
     public void Save_CreatesConfigDirectoryWhenMissing()
     {
         string? directory = Path.GetDirectoryName(AppFiles.TraySettingsFile);
