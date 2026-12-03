@@ -41,7 +41,7 @@
   <SolidColorBrush x:Key="Launcher-Hover-Brush" Color="#1FFFFFFF" />
   <SolidColorBrush x:Key="Launcher-Pressed-Brush" Color="#33FFFFFF" />
   <!-- Dims the page behind the boot dialog. -->
-  <SolidColorBrush x:Key="Launcher-Scrim-Brush" Color="#99000000" />
+  <SolidColorBrush x:Key="Launcher-Scrim-Brush" Color="#4D000000" />
   <SolidColorBrush x:Key="Launcher-Separator-Brush" Color="#2EFFFFFF" />
   <!-- The primary button: the violet fill, a white sheen from the top, a light top edge and a dark bottom edge. -->
   <DrawingBrush x:Key="Launcher-Primary-Brush" Stretch="Fill">

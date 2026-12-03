@@ -42,6 +42,14 @@ public sealed class ChromeLookTests
             : Color.Parse(value);
     }
 
+    [Fact]
+    public void DarkScrim_IsThirtyPercentBlack()
+    {
+        Color scrim = Token("Launcher-Scrim-Brush");
+
+        Assert.Equal(Color.Parse("#4D000000"), scrim);
+    }
+
     private static Color Named(string setterValue) =>
         setterValue == "{DynamicResource Nm-Text-Secondary-Brush}"
             ? Token("Nm-Slate-11")
