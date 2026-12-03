@@ -24,7 +24,8 @@ namespace NoMercy.Tests.Service.Seeds;
 public sealed class DatabaseSeederInterruptedMigrationTests
 {
     private const string LastStampedMigration = "20260709132315_AddPlaylistItem";
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+    // A full migration run took over 20 s on the CI runner; the wait ends as soon as it finishes.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan ShortWait = TimeSpan.FromSeconds(3);
 
     [Fact]
