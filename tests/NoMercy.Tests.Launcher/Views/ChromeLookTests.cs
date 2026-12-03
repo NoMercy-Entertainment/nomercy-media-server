@@ -82,7 +82,7 @@ public sealed class ChromeLookTests
             RepoPaths.At("src", "NoMercy.Launcher", "Views", "BootDialogView.axaml")
         );
 
-        view.Should().Contain("Background=\"{DynamicResource Launcher-Surface-Brush}\"");
+        view.Should().Contain("Background=\"{DynamicResource Launcher-Surface-Glow-Brush}\"");
         view.Should().Contain("BorderBrush=\"{DynamicResource Launcher-Ring-Brush}\"");
     }
 }
