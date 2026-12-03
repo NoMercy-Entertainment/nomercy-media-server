@@ -462,6 +462,44 @@ public sealed class SignInViewModelTests
     }
 
     [Fact]
+    public async Task Refresh_ChannelGoneWhileACodeIsOpen_DropsTheQrSoItNeverOutlivesTheSignIn()
+    {
+        const string waitingForSignIn = """
+            {"sign_in":{"state":"open","user_code":"ABCD-1234","verification_uri":"https://auth.example.test/device","verification_uri_complete":"https://auth.example.test/device?user_code=ABCD-1234"},"steps":[
+            {"id":"waiting_for_sign_in","label":"Waiting for sign-in","state":"running"},
+            {"id":"web","label":"Starting the secure web server","state":"waiting"}]}
+            """;
+        bool channelUp = true;
+        await using ScriptedManagementServer server = new(r =>
+            r == "GET /boot/status" && channelUp ? (200, waitingForSignIn) : (503, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        channelUp = false;
+
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        model.QrUrl.Should().BeNull();
+        model.ShowCode.Should().BeFalse();
+        model.ShowDialog.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PollInterval_WhileACodeIsOpen_IsShorterThanWhenIdle()
+    {
+        SignInViewModel model = new(
+            new BootSignInClient(new ServerConnection("nomercy-test-no-such-pipe")),
+            _ => { }
+        );
+        TimeSpan idle = model.PollInterval;
+
+        model.Apply(new() { State = "open", UserCode = "ABCD-1234" });
+
+        model.PollInterval.Should().BeLessThan(idle);
+    }
+
+    [Fact]
     public async Task ServerRunning_AfterTheChannelIsGone_CompletesTheStagesAndClosesTheDialog()
     {
         SignInViewModel model = await MidBootThenChannelGoneAsync();
