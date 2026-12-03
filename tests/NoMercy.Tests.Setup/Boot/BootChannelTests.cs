@@ -21,6 +21,12 @@ using NoMercy.Setup.Server;
 
 namespace NoMercy.Tests.Setup.Boot;
 
+// Runs alone: one test sets Kestrel__Endpoints__Http__Url for the whole process, so a web host another test
+// starts at the same time binds a random 127.0.0.1 port, and the "no TCP port" checks then see that port.
+[CollectionDefinition("Boot channel process environment", DisableParallelization = true)]
+public sealed class BootChannelProcessEnvironmentCollection;
+
+[Collection("Boot channel process environment")]
 public class BootChannelTests : IAsyncLifetime
 {
     private readonly BootProgress _progress = new();
