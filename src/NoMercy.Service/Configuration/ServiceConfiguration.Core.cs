@@ -631,6 +631,7 @@ public static partial class ServiceConfiguration
 
         // Add Managers
         // services.AddScoped<EncoderManager>();
+        services.AddSingleton<ILibraryProfileMemory, ConfigurationLibraryProfileMemory>();
         services.AddScoped<IDefaultEncodingPresetLinker, DefaultEncodingPresetLinker>();
         services.AddSingleton<IRecordingIdentifier, AcoustIdRecordingIdentifier>();
         services.AddScoped<LibraryManager>();
