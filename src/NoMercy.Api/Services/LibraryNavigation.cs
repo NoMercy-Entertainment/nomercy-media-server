@@ -116,7 +116,8 @@ public static class LibraryNavigation
     private static string IconForLibraryType(string? type) =>
         type switch
         {
-            "anime" or "tv" => "monitor",
+            "anime" => "star",
+            "tv" => "monitor",
             "movie" => "movieClap",
             "music" => "noteDouble",
             _ => "folder",
