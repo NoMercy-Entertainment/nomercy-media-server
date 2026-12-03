@@ -26,6 +26,13 @@ internal class Program
         string windowTitle = "NoMercy TV";
         string iconPath = GetIconPath();
 
+        string? background = WebViewBackground.Resolve(
+            OperatingSystem.IsWindows(),
+            Environment.GetEnvironmentVariable(WebViewBackground.EnvironmentVariable)
+        );
+        if (background is not null)
+            Environment.SetEnvironmentVariable(WebViewBackground.EnvironmentVariable, background);
+
         string browserDataPath = GetBrowserDataPath();
         ClearBrowserDataOnVersionChange(browserDataPath);
 
