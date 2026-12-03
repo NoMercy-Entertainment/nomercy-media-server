@@ -36,8 +36,11 @@ public sealed class LibraryScanProgressTracker : EventSubscriber
     private readonly Dictionary<Ulid, LibraryScanEntry> _entries = [];
     private readonly object _gate = new();
 
+    private readonly IEventBus _eventBus;
+
     public LibraryScanProgressTracker(IEventBus eventBus)
     {
+        _eventBus = eventBus;
         Track(eventBus.Subscribe<LibraryScanQueuedEvent>(OnQueued));
         Track(eventBus.Subscribe<LibraryScanStartedEvent>(OnStarted));
         Track(eventBus.Subscribe<LibraryScanCompletedEvent>(OnCompleted));
@@ -46,20 +49,24 @@ public sealed class LibraryScanProgressTracker : EventSubscriber
     internal Task OnQueued(LibraryScanQueuedEvent @event, CancellationToken ct)
     {
         Set(@event.LibraryId, null, LibraryScanState.Queued, keepScanning: true);
-        return Task.CompletedTask;
+        return TellClients(ct);
     }
 
     internal Task OnStarted(LibraryScanStartedEvent @event, CancellationToken ct)
     {
         Set(@event.LibraryId, @event.LibraryName, LibraryScanState.Scanning);
-        return Task.CompletedTask;
+        return TellClients(ct);
     }
 
     internal Task OnCompleted(LibraryScanCompletedEvent @event, CancellationToken ct)
     {
         Set(@event.LibraryId, @event.LibraryName, LibraryScanState.Done);
-        return Task.CompletedTask;
+        return TellClients(ct);
     }
+
+    // Clients refetch the scan status on this key instead of polling.
+    private Task TellClients(CancellationToken ct) =>
+        _eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["libraries", "scan-status"] }, ct);
 
     public LibraryScanSnapshot Snapshot()
     {
