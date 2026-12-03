@@ -29,4 +29,9 @@ internal static class TestCulture
     [ModuleInitializer]
     internal static void NoRealProcesses() =>
         NoMercy.Launcher.Services.ServerProcessLauncher.RealProcessesDisabled = true;
+
+    // A server running on the dev machine answered the render tests' boot pipe and opened a real sign-in code.
+    [ModuleInitializer]
+    internal static void NoRealServerPipe() =>
+        NoMercy.NmSystem.Information.Config.ManagementPipeName = "NoMercyLauncherTests-" + Guid.NewGuid().ToString("N");
 }

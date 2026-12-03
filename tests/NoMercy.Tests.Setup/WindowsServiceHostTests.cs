@@ -131,6 +131,19 @@ public class WindowsServiceHostTests
     }
 
     [Fact]
+    public void InstallerWebView2Setup_DoesNotBlockTheWizardSoCancelWorks()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("ewWaitUntilTerminated", proc, StringComparison.Ordinal);
+        Assert.Contains("ewNoWait", proc, StringComparison.Ordinal);
+        Assert.Contains("CancelButtonClick", iss, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void InstallerFinishPage_OffersToStartTheServerPreChecked()
     {
         string[] lines = File.ReadAllLines(
