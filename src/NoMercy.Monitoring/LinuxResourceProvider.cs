@@ -227,9 +227,14 @@ internal sealed class LinuxResourceProvider : IResourceProvider
             };
 
             proc.Start();
-            string output = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(3000);
+            Task<string> outputTask = proc.StandardOutput.ReadToEndAsync();
+            if (!proc.WaitForExit(3000))
+            {
+                proc.Kill(true);
+                return false;
+            }
 
+            string output = outputTask.GetAwaiter().GetResult();
             if (proc.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
                 return false;
 
