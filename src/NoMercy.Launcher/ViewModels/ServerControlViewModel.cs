@@ -135,6 +135,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
     }
 
     private string? _appUrl;
+    private string? _serverId;
 
     internal Action<string> OpenUrl { get; init; } = OpenInBrowser;
 
@@ -328,6 +329,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
         if (IsServerRunning)
             SignIn.ServerRunning();
         _appUrl = status.AppUrl;
+        _serverId = status.ServerId;
         IsServerStopped = false;
 
         StatusColor = status.Status switch
@@ -790,7 +792,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
             // No installed app to start: the app's address in the browser is the way in.
             if (!launched && !_processLauncher.IsAppProcessRunning)
-                OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl));
+                OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl, _serverId));
 
             ActionStatus = launched ? "App launched" : "Failed to launch app";
             if (launched)

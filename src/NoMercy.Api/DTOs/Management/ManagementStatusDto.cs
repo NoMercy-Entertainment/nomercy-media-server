@@ -85,6 +85,10 @@ public record ManagementStatusDto
     [JsonProperty("app_url")]
     public string? AppUrl { get; set; }
 
+    /// <summary>This server's id as the app lists it. Additive.</summary>
+    [JsonProperty("server_id")]
+    public string? ServerId { get; set; }
+
     [JsonProperty("connectivity")]
     public ConnectivityStatusDto? Connectivity { get; set; }
 
