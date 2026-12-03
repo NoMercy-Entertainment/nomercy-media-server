@@ -240,7 +240,10 @@ public class CastPanelWakeLauncher(
     {
         try
         {
-            if (await PollForOnlineAsync(isAppOnlineNow))
+            // Judged at the end of the window: an old Web Receiver shares the app's device id
+            // and only drops after this launch replaced it, so an early look mistakes it for the app.
+            await Task.Delay(followUpPollIntervalMs * followUpPollAttempts);
+            if (isAppOnlineNow())
                 return;
 
             logger.LogInformation(

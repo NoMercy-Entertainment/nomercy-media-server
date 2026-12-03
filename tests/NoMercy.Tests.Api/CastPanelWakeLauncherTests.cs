@@ -285,6 +285,39 @@ public class CastPanelWakeLauncherTests
         chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, launchData, true), Times.Once);
     }
 
+    // The Web Receiver already on the TV shares the app's device id and drops
+    // about 1 s after the Cast Connect launch; the first check saw it as the app.
+    [Fact]
+    public async Task LaunchIfColdAsync_RelaunchesOnTheWebReceiver_WhenOnlyTheOldWebReceiverWasOnline()
+    {
+        Mock<IChromeCastService> chromeCast = new();
+        CastPanelWakeLauncher launcher = new(
+            chromeCast.Object,
+            NullLogger<CastPanelWakeLauncher>.Instance,
+            followUpPollIntervalMs: 50,
+            followUpPollAttempts: 4
+        );
+        LaunchCustomData launchData = new() { AccessToken = "token" };
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, launchData, false))
+            .Callback(() => webLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+        System.Diagnostics.Stopwatch sinceLaunch = System.Diagnostics.Stopwatch.StartNew();
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
+            isAppOnlineNow: () => sinceLaunch.ElapsedMilliseconds < 60
+        );
+        Task finished = await Task.WhenAny(webLaunch.Task, Task.Delay(2000));
+
+        finished.Should().BeSameAs(webLaunch.Task);
+    }
+
     [Fact]
     public async Task LaunchIfColdAsync_KeepsTheAppLaunch_WhenTheAppComesOnline()
     {
