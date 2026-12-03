@@ -122,21 +122,16 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
     /// video streams — so a fixed "Encoding video" lied on the dashboard whenever
     /// the run was not, in fact, encoding video.
     /// </summary>
-    private string EncodeActivityMessage()
-    {
-        if (_videoStreams.Count > 0)
-            return "Encoding video";
-        if (_audioStreams.Count > 0)
-            return "Encoding audio";
-        if (_subtitleStreams.Count > 0)
-            return "Encoding subtitles";
-        return "Encoding";
-    }
+    private string EncodeActivityMessage() =>
+        EncoderStepMessage.ForEncode(_videoStreams, _audioStreams, _subtitleStreams);
+
+    private string StageMessage(string stageName) =>
+        EncoderStepMessage.ForStage(stageName, _videoStreams, _audioStreams, _subtitleStreams);
 
     public void OnStageStarted(string stageName)
     {
         BeginStageHeartbeat(stageName);
-        Publish(status: "encoding", message: $"Stage: {stageName}");
+        Publish(status: "encoding", message: StageMessage(stageName));
     }
 
     private void BeginStageHeartbeat(string stageName)
@@ -178,7 +173,11 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
             elapsed = DateTime.UtcNow - _currentStageStartedAt;
         }
 
-        Publish(status: "encoding", message: $"Stage: {stageName}", elapsedSeconds: elapsed.TotalSeconds);
+        Publish(
+            status: "encoding",
+            message: StageMessage(stageName),
+            elapsedSeconds: elapsed.TotalSeconds
+        );
     }
 
     public void OnProgress(EncodingProgress progress)
@@ -246,7 +245,6 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
     public void OnStageCompleted(string stageName, TimeSpan duration)
     {
         StopStageHeartbeat();
-
 
         Publish(
             status: "encoding",

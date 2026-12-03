@@ -108,7 +108,7 @@ public class EventBusProgressObserverTests
             Assert.Equal(42, (int)GetField(progressData, "id")!);
             Assert.Equal("encoding", (string)GetField(progressData, "status")!);
             Assert.Equal("Action Movie", (string)GetField(progressData, "title")!);
-            Assert.Equal("Stage: VideoEncode", (string)GetField(progressData, "message")!);
+            Assert.Equal("VideoEncode", (string)GetField(progressData, "message")!);
         }
         finally
         {

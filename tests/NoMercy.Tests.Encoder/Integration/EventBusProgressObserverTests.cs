@@ -137,4 +137,95 @@ public sealed class EventBusProgressObserverTests : IDisposable
         Action act = () => observer.OnProgress(progress);
         act.Should().NotThrow();
     }
+
+    private static List<string> CaptureMessages(
+        EventBusProgressObserver observer,
+        Action<EventBusProgressObserver> act
+    )
+    {
+        InMemoryEventBus bus = new();
+        List<string> messages = [];
+        bus.Subscribe<EncodingProgressBroadcastedEvent>(
+            (evt, _) =>
+            {
+                string message = (string)(
+                    evt.ProgressData.GetType().GetProperty("message")?.GetValue(evt.ProgressData)
+                    ?? ""
+                );
+                lock (messages)
+                    messages.Add(message);
+                return Task.CompletedTask;
+            }
+        );
+        EventBusProvider.Configure(bus);
+        act(observer);
+        Thread.Sleep(200);
+        lock (messages)
+            return [.. messages];
+    }
+
+    [Theory]
+    [InlineData("Analyze", "Analyzing source")]
+    [InlineData("Validate", "Checking streams")]
+    [InlineData("Plan", "Planning encode")]
+    [InlineData("Build", "Building ffmpeg command")]
+    [InlineData("Finalize", "Finalizing playlists")]
+    [InlineData("Thumbnails", "Generating thumbnail sprites")]
+    public void OnStageStarted_NamedStage_PublishesWhatTheStageDoes(string stage, string expected)
+    {
+        using EventBusProgressObserver observer = new(jobId: 1, title: "T");
+
+        List<string> messages = CaptureMessages(observer, o => o.OnStageStarted(stage));
+
+        messages.Should().Contain(expected);
+        messages.Should().NotContain(m => m.StartsWith("Stage:"));
+    }
+
+    [Fact]
+    public void OnStageStarted_EncodeWithCopiedVideoAndAudioAndSubtitles_NamesEachStream()
+    {
+        using EventBusProgressObserver observer = new(
+            jobId: 1,
+            title: "T",
+            videoStreams: ["0:1920x1080_copy"],
+            audioStreams: ["0:eng_ac3", "1:eng_aac"],
+            subtitleStreams: ["0:eng_WebVtt"]
+        );
+
+        List<string> messages = CaptureMessages(observer, o => o.OnStageStarted("Encode"));
+
+        messages
+            .Should()
+            .Contain(
+                "Copying video 1080p; encoding audio: eng AC3, eng AAC; converting subtitles: eng WebVTT"
+            );
+    }
+
+    [Fact]
+    public void OnStageStarted_EncodeWithTranscodedVideo_NamesResolutionAndCodec()
+    {
+        using EventBusProgressObserver observer = new(
+            jobId: 1,
+            title: "T",
+            videoStreams: ["0:1920x1080_libx265"]
+        );
+
+        List<string> messages = CaptureMessages(observer, o => o.OnStageStarted("Encode"));
+
+        messages.Should().Contain("Encoding video 1080p HEVC");
+    }
+
+    [Fact]
+    public void OnProgress_AudioOnlySlice_PublishesAudioMessageWithLanguageAndCodec()
+    {
+        using EventBusProgressObserver observer = new(
+            jobId: 1,
+            title: "T",
+            audioStreams: ["0:jpn_opus"]
+        );
+
+        List<string> messages = CaptureMessages(observer, o => o.OnProgress(MakeProgress()));
+
+        messages.Should().Contain("Encoding audio: jpn OPUS");
+    }
 }
