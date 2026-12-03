@@ -21,6 +21,7 @@ using NoMercy.Database;
 using NoMercy.Networking.Certificate;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Configuration;
+using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.Security;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Auth;
@@ -349,6 +350,20 @@ public sealed class SetupEndpointsTests : IDisposable
         // server_url lands the user on Swagger. setup.js redirects to app_url.
         Assert.Contains("app_url", body);
         Assert.Contains(ExternalServicesConfig.Current.AppBaseUrl, body);
+    }
+
+    [Fact]
+    public async Task HandleSetupStatus_CarriesServerId_SoTheHandoffOpensThisServerFirst()
+    {
+        SetupEndpoints endpoints = BuildEndpoints();
+        DefaultHttpContext context = BuildContext("GET", "/setup/status");
+
+        await endpoints.HandleRequestAsync(context);
+
+        string body = ReadBody(context);
+
+        Assert.Contains("\"server_id\"", body);
+        Assert.Contains($"\"{Info.DeviceId}\"", body);
     }
 
     [Fact]

@@ -288,6 +288,8 @@ public class SetupEndpoints
             // The server's own origin serves the API (Swagger at /), not the client,
             // so finishing setup has to hand off to the app instead of to ServerUrl.
             app_url = ExternalServicesConfig.Current.AppBaseUrl,
+            // Names this server so the app opens it first, not a server picker.
+            server_id = Info.DeviceId.ToString(),
             lan_blocked_step = LanReach.Step,
         };
     }

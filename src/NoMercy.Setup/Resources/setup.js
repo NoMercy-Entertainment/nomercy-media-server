@@ -319,6 +319,10 @@
             // Hand off to the app, never to server_url: the server's own origin
             // serves the API, so sending the user there ends setup on Swagger.
             var appUrl = data.app_url || el("server-url").href;
+            // Names this server, so the app opens it first and skips its picker.
+            if (data.server_id) {
+                appUrl += (appUrl.indexOf("?") === -1 ? "?" : "&") + "server=" + encodeURIComponent(data.server_id);
+            }
 
             if (data.server_url) {
                 el("server-url-display").textContent = data.server_url;

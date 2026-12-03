@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.NmSystem.Configuration;
+using NoMercy.NmSystem.Information;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 using Configuration = NoMercy.Database.Models.Common.Configuration;
@@ -90,6 +91,18 @@ public class ManagementControllerTests : IClassFixture<NoMercyApiFactory>
             "Expected /manage/status to name the app in app_url"
         );
         Assert.Equal(ExternalServicesConfig.Current.AppBaseUrl, appUrl.GetString());
+    }
+
+    [Fact]
+    public async Task ManageStatus_NamesThisServersId_SoTheAppCanOpenItsOwnServerFirst()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/manage/status");
+
+        string content = await response.Content.ReadAsStringAsync();
+        JsonElement root = JsonDocument.Parse(content).RootElement;
+
+        Assert.True(root.TryGetProperty("server_id", out JsonElement serverId));
+        Assert.Equal(Info.DeviceId.ToString(), serverId.GetString());
     }
 
     [Fact]
