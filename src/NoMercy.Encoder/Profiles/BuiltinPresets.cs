@@ -28,6 +28,9 @@ public static class BuiltinPresets
     /// </summary>
     public const string DefaultPresetName = "Remux (Lossless MKV)";
 
+    /// <summary>The default for a new music folder (the video default does not fit).</summary>
+    public const string DefaultMusicPresetName = "Music FLAC Lossless";
+
     /// <summary>
     /// The H.264 MPEG-TS ladder, an opt-in choice for direct-play streaming.
     /// </summary>

@@ -335,6 +335,15 @@ public class LibrariesController(
             }
 
             await libraryRepository.SyncEncodingPresetFolderAsync(encodingPresetFolders, folders);
+
+            await defaultEncodingPresetLinker.RememberChoiceAsync(
+                library.Type,
+                encodingPresetFolders
+                    .GroupBy(link => link.FolderId)
+                    .LastOrDefault()
+                    ?.Select(link => link.PresetId)
+                    .ToList() ?? []
+            );
         }
         catch (Exception e)
         {
@@ -720,7 +729,10 @@ public class LibrariesController(
 
         if (isNewFolder)
         {
-            await defaultEncodingPresetLinker.AttachDefaultIfMissingAsync(pathAsync.Id);
+            await defaultEncodingPresetLinker.AttachDefaultIfMissingAsync(
+                pathAsync.Id,
+                library.Type
+            );
 
             // A brand-new folder can already contain media on disk (the
             // common "point me at my existing library" flow). Dispatch the
