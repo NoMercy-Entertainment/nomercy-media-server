@@ -59,6 +59,12 @@ public sealed class MoooomIcon : Avalonia.Controls.Shapes.Path
         }
     }
 
+    // The Moooom set has no single-line minus; this one follows the cross's 24-unit, 1.5 stroke style.
+    private static readonly Dictionary<string, string> LauncherOnly = new() { ["minimize"] = "M6 12h12" };
+
     private static Geometry? Shape(string kind) =>
-        MoooomIconData.Paths.TryGetValue(kind, out string? data) ? Geometry.Parse(data) : null;
+        MoooomIconData.Paths.TryGetValue(kind, out string? data)
+        || LauncherOnly.TryGetValue(kind, out data)
+            ? Geometry.Parse(data)
+            : null;
 }

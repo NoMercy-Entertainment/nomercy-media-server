@@ -49,6 +49,8 @@ public class AuthManager
 
     private static readonly TimeSpan TransientRefreshRetryDelay = TimeSpan.FromSeconds(15);
 
+    private readonly SilentUpgradeSettings _upgradeSettings;
+    private readonly Action<string> _openBrowser;
     private readonly IAuthTokenStore _authTokenStore;
     private readonly IUserProvisioningService _owners;
     private readonly OwnerResetAllowance? _ownerReset;
@@ -58,9 +60,13 @@ public class AuthManager
         IStorageDriver driver,
         IAuthTokenStore authTokenStore,
         IUserProvisioningService owners,
-        OwnerResetAllowance? ownerReset = null
+        OwnerResetAllowance? ownerReset = null,
+        SilentUpgradeSettings? upgradeSettings = null,
+        Action<string>? openBrowser = null
     )
     {
+        _upgradeSettings = upgradeSettings ?? SilentUpgradeSettings.Current;
+        _openBrowser = openBrowser ?? OpenBrowser;
         _authTokenStore = authTokenStore;
         _owners = owners;
         _ownerReset = ownerReset;
@@ -293,7 +299,10 @@ public class AuthManager
 
         bool success = await TryRefreshToken(refreshToken);
         if (success)
+        {
+            RetrySilentUpgradeIfDue();
             return;
+        }
 
         // A dead refresh token already cleared the store, so this is a transient failure.
         if (IsUnexpiredAccessToken(_authTokenStore.AccessToken))
@@ -401,6 +410,236 @@ public class AuthManager
             },
             linked
         );
+    }
+
+    // ── Silent upgrade from an online token to an offline one ───────────────
+
+    private readonly object _upgradeLock = new();
+    private string? _upgradeVerifier;
+    private string? _upgradeState;
+    private string? _upgradeRedirectUri;
+    private TaskCompletionSource<bool>? _upgradeDone;
+    private int _upgradeAttempts;
+    private bool _upgradeRunning;
+    private bool _upgradeDisabled;
+
+    // True after a failed attempt while the attempt budget lasts; the next refresh retries.
+    public bool SilentUpgradeRetryPending
+    {
+        get
+        {
+            lock (_upgradeLock)
+                return !_upgradeDisabled
+                    && !_upgradeRunning
+                    && _upgradeRedirectUri is not null
+                    && _upgradeAttempts > 0
+                    && _upgradeAttempts < _upgradeSettings.MaxAttempts;
+        }
+    }
+
+    public static string BuildSilentUpgradeUrl(
+        string authBaseUrl,
+        string clientId,
+        string redirectUri,
+        string codeChallenge,
+        string state
+    )
+    {
+        string baseUrl = authBaseUrl.TrimEnd('/') + "/protocol/openid-connect/auth";
+        List<string> pairs =
+        [
+            $"client_id={Uri.EscapeDataString(clientId)}",
+            $"redirect_uri={Uri.EscapeDataString(redirectUri)}",
+            "response_type=code",
+            $"scope={Uri.EscapeDataString("openid offline_access email profile")}",
+            $"code_challenge={Uri.EscapeDataString(codeChallenge)}",
+            "code_challenge_method=S256",
+            $"state={Uri.EscapeDataString(state)}",
+            "prompt=none",
+        ];
+        return baseUrl + "?" + string.Join('&', pairs);
+    }
+
+    public bool IsSilentUpgradeState(string? state)
+    {
+        lock (_upgradeLock)
+            return !string.IsNullOrEmpty(state) && state == _upgradeState;
+    }
+
+    // Opens the browser on a prompt-less authorize URL. A browser that still holds the
+    // user's SSO session returns a code with no click; anything else keeps the online token.
+    public async Task<bool> StartSilentUpgradeAsync(
+        string redirectUri,
+        CancellationToken ct = default
+    )
+    {
+        TaskCompletionSource<bool> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        string verifier = GenerateCodeVerifier();
+        string state = Guid.NewGuid().ToString("N");
+
+        lock (_upgradeLock)
+        {
+            if (_upgradeRunning || _upgradeDisabled)
+                return false;
+            _upgradeRunning = true;
+            _upgradeAttempts++;
+            _upgradeVerifier = verifier;
+            _upgradeState = state;
+            _upgradeRedirectUri = redirectUri;
+            _upgradeDone = done;
+        }
+
+        bool upgraded = false;
+        try
+        {
+            string url = BuildSilentUpgradeUrl(
+                ExternalServicesConfig.Current.AuthBaseUrl,
+                ExternalServicesConfig.Current.TokenClientId,
+                redirectUri,
+                GenerateCodeChallenge(verifier),
+                state
+            );
+            _openBrowser(url);
+            upgraded = await done.Task.WaitAsync(_upgradeSettings.CallbackWait, ct);
+        }
+        catch (TimeoutException)
+        {
+            Logger.Auth(
+                "Silent offline upgrade: no browser callback in time, keeping the online token",
+                LogEventLevel.Warning
+            );
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Logger.Auth(
+                $"Silent offline upgrade failed to start: {ex.Unwrap()}",
+                LogEventLevel.Warning
+            );
+        }
+        finally
+        {
+            lock (_upgradeLock)
+            {
+                _upgradeRunning = false;
+                _upgradeVerifier = null;
+                _upgradeState = null;
+                _upgradeDone = null;
+                if (upgraded)
+                    _upgradeDisabled = true;
+            }
+        }
+
+        return upgraded;
+    }
+
+    // Called from /sso-callback when the browser returns an error (login_required and so on).
+    public void FailSilentUpgrade(string state, string error)
+    {
+        TaskCompletionSource<bool>? done;
+        lock (_upgradeLock)
+        {
+            if (!IsSilentUpgradeStateLocked(state))
+                return;
+            done = _upgradeDone;
+        }
+
+        Logger.Auth(
+            $"Silent offline upgrade refused ({error}), keeping the online token",
+            LogEventLevel.Warning
+        );
+        done?.TrySetResult(false);
+    }
+
+    // Called from /sso-callback with the code: stores the offline token for the same account.
+    public async Task<bool> CompleteSilentUpgradeAsync(string code, string state)
+    {
+        string verifier;
+        string redirectUri;
+        TaskCompletionSource<bool>? done;
+        lock (_upgradeLock)
+        {
+            if (!IsSilentUpgradeStateLocked(state) || _upgradeVerifier is null)
+                return false;
+            verifier = _upgradeVerifier;
+            redirectUri = _upgradeRedirectUri!;
+            done = _upgradeDone;
+        }
+
+        try
+        {
+            List<KeyValuePair<string, string>> body = BuildAuthorizationCodeBody(
+                ExternalServicesConfig.Current.TokenClientId,
+                code,
+                redirectUri,
+                verifier
+            );
+            string tokenEndpoint =
+                $"{ExternalServicesConfig.Current.AuthBaseUrl}protocol/openid-connect/token";
+
+            using HttpClient httpClient = new();
+            httpClient.WithNoMercyUserAgent();
+            using HttpResponseMessage response = await httpClient.PostAsync(
+                tokenEndpoint,
+                new FormUrlEncodedContent(body)
+            );
+            string content = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(
+                    $"Token exchange failed ({(int)response.StatusCode})"
+                );
+
+            AuthResponse? tokens = JsonConvert.DeserializeObject<AuthResponse>(content);
+            if (tokens?.AccessToken is null || string.IsNullOrEmpty(tokens.RefreshToken))
+                throw new InvalidOperationException("Token response missing tokens");
+
+            Guid? current = ReadSubject(_authTokenStore.AccessToken);
+            if (current is not null && ReadSubject(tokens.AccessToken) != current)
+                throw new InvalidOperationException("Upgrade token is for another account");
+
+            await StoreTokensAsync(tokens);
+            Logger.Auth("Silent offline upgrade done: offline token stored");
+            done?.TrySetResult(true);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Auth(
+                $"Silent offline upgrade exchange failed: {ex.Unwrap()}",
+                LogEventLevel.Warning
+            );
+            done?.TrySetResult(false);
+            return false;
+        }
+    }
+
+    // After a device grant: a new sign-in gets a fresh attempt budget. Desktop only, since the
+    // browser must be the one that holds the user's SSO session.
+    public async Task UpgradeAfterNewSignInAsync(string redirectUri)
+    {
+        if (!IsDesktopEnvironment())
+            return;
+
+        lock (_upgradeLock)
+        {
+            _upgradeAttempts = 0;
+            _upgradeDisabled = false;
+        }
+
+        await StartSilentUpgradeAsync(redirectUri);
+    }
+
+    private bool IsSilentUpgradeStateLocked(string? state) =>
+        !string.IsNullOrEmpty(state) && state == _upgradeState;
+
+    private void RetrySilentUpgradeIfDue()
+    {
+        string? redirectUri;
+        lock (_upgradeLock)
+            redirectUri = _upgradeRedirectUri;
+
+        if (redirectUri is not null && SilentUpgradeRetryPending)
+            _ = StartSilentUpgradeAsync(redirectUri);
     }
 
     // ── Standalone browser PKCE state (for desktop app flow) ────────────────
@@ -775,7 +1014,9 @@ public class AuthManager
         return
         [
             new("client_id", clientId),
-            new("scope", "openid offline_access email profile"),
+            // No offline_access: it makes Keycloak drop the browser's SSO session.
+            // The silent upgrade asks for it afterwards.
+            new("scope", "openid email profile"),
             new("code_challenge", codeChallenge),
             new("code_challenge_method", "S256"),
         ];

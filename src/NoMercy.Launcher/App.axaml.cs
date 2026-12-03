@@ -13,6 +13,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 
 namespace NoMercy.Launcher;
@@ -30,6 +31,7 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        RequestedThemeVariant = Services.LauncherSettings.Load().ColorScheme.Variant();
         _serverConnection = new();
         _processLauncher = new();
 

@@ -176,8 +176,17 @@ public sealed class LocalStorageDriver : IStorageDriver
         if (!Directory.Exists(directory))
             yield break;
 
+        // A folder this process may not read (a plugin's browser profile, say) is skipped instead
+        // of throwing; the rest keeps the old SearchOption semantics (hidden and system files included).
+        EnumerationOptions options = new()
+        {
+            RecurseSubdirectories = option == SearchOption.AllDirectories,
+            IgnoreInaccessible = true,
+            AttributesToSkip = 0,
+            MatchType = MatchType.Win32,
+        };
         DirectoryInfo root = new(directory);
-        foreach (FileSystemInfo info in root.EnumerateFileSystemInfos(searchPattern, option))
+        foreach (FileSystemInfo info in root.EnumerateFileSystemInfos(searchPattern, options))
         {
             bool isDir = info is DirectoryInfo;
             long size = info is FileInfo file ? file.Length : 0L;

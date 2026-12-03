@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.Profiles;
 
 namespace NoMercy.Data.Repositories;
 
@@ -35,13 +36,27 @@ public class EncodingPresetRepository(MediaContext context) : IEncodingPresetRep
         if (pageIndex < 0)
             pageIndex = 0;
 
-        return ApplyTagFilter(context.EncodingPresets.AsNoTracking(), tagFilter)
-            .OrderBy(p => p.IsBuiltIn ? 0 : 1)
-            .ThenBy(p => p.Name)
+        return ListOrderedAsync(pageSize, pageIndex, tagFilter);
+    }
+
+    private async Task<List<EncodingPreset>> ListOrderedAsync(
+        int pageSize,
+        int pageIndex,
+        string? tagFilter
+    )
+    {
+        List<EncodingPreset> all = await ApplyTagFilter(
+                context.EncodingPresets.AsNoTracking(),
+                tagFilter
+            )
+            .ToListAsync();
+
+        return all.OrderBy(p => BuiltinPresets.ListRank(p.Name, p.IsBuiltIn))
+            .ThenBy(p => p.Name, StringComparer.Ordinal)
             .ThenBy(p => p.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .ToList();
     }
 
     public async Task<IReadOnlyList<string>> GetAllTagsAsync()

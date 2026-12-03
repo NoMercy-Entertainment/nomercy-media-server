@@ -1,13 +1,13 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="NoMercy.Launcher.App"
-             RequestedThemeVariant="Dark">
+             RequestedThemeVariant="Default">
     <Application.Styles>
         <FluentTheme />
 
         <!-- Window background -->
         <Style Selector="Window">
-            <Setter Property="Background" Value="#0a0a0f" />
+            <Setter Property="Background" Value="{DynamicResource Nm-Bg-Brush}" />
         </Style>
 
         <!-- Button defaults -->
@@ -17,25 +17,25 @@
 
         <!-- TextBox styling -->
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="#0e0e14" />
-            <Setter Property="BorderBrush" Value="#2a2a3a" />
-            <Setter Property="Foreground" Value="#e0e0e0" />
+            <Setter Property="Background" Value="{DynamicResource Nm-Surface-Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
 
         <!-- NumericUpDown styling -->
         <Style Selector="NumericUpDown">
-            <Setter Property="Background" Value="#0e0e14" />
-            <Setter Property="BorderBrush" Value="#2a2a3a" />
-            <Setter Property="Foreground" Value="#e0e0e0" />
+            <Setter Property="Background" Value="{DynamicResource Nm-Surface-Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
 
         <!-- ComboBox styling -->
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="#0e0e14" />
-            <Setter Property="BorderBrush" Value="#2a2a3a" />
-            <Setter Property="Foreground" Value="#e0e0e0" />
+            <Setter Property="Background" Value="{DynamicResource Nm-Surface-Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Launcher-Ring-Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Nm-Text-Primary-Brush}" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
 
@@ -50,6 +50,15 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
+                    <StaticResource x:Key="SystemAccentColor" ResourceKey="Nm-Accent" />
+                    <StaticResource x:Key="SystemAccentColorDark1" ResourceKey="Nm-Accent-9" />
+                    <StaticResource x:Key="SystemAccentColorDark2" ResourceKey="Nm-Accent-8" />
+                    <StaticResource x:Key="SystemAccentColorDark3" ResourceKey="Nm-Accent-7" />
+                    <StaticResource x:Key="SystemAccentColorLight1" ResourceKey="Nm-Accent-10" />
+                    <StaticResource x:Key="SystemAccentColorLight2" ResourceKey="Nm-Accent-12" />
+                    <StaticResource x:Key="SystemAccentColorLight3" ResourceKey="Nm-Accent-12" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="SystemAccentColor" ResourceKey="Nm-Accent" />
                     <StaticResource x:Key="SystemAccentColorDark1" ResourceKey="Nm-Accent-9" />
                     <StaticResource x:Key="SystemAccentColorDark2" ResourceKey="Nm-Accent-8" />

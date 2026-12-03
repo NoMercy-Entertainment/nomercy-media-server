@@ -48,13 +48,17 @@ public class ServerProcessLauncher
     internal ServerProcessLauncher(
         Func<Task<bool>>? serverAnswers,
         Func<ProcessStartInfo, Task<bool>>? spawnServer,
-        Func<bool>? serverProcessExists = null
+        Func<bool>? serverProcessExists = null,
+        Func<string?, Task<bool>>? launchApp = null
     )
     {
         _serverAnswers = serverAnswers ?? ServerAnswersAsync;
         _spawnServer = spawnServer ?? StartServerProcessAsync;
         _serverProcessExists = serverProcessExists ?? ServerProcessExists;
+        _launchApp = launchApp ?? LaunchAppProcessAsync;
     }
+
+    private readonly Func<string?, Task<bool>> _launchApp;
 
     public async Task<bool> StartServerAsync(string? extraArguments = null)
     {
@@ -137,6 +141,9 @@ public class ServerProcessLauncher
 
     internal Task<bool> StartServerProcessAsync(ProcessStartInfo startInfo)
     {
+        if (RealProcessesDisabled)
+            return Task.FromResult(false);
+
         Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
         _serverProcess = process;
 
@@ -159,7 +166,29 @@ public class ServerProcessLauncher
         return Task.FromResult(false);
     }
 
-    public Task<bool> LaunchAppAsync(string? route = null)
+    public Task<bool> LaunchAppAsync(string? route = null) => _launchApp(route);
+
+    /// <summary>Opens the server's sign-in page in the app, so the app keeps the NoMercy session.</summary>
+    public async Task<bool> LaunchAppSignInAsync(string signInUrl)
+    {
+        _appOpenedForSignIn = await LaunchAppProcessAsync(null, signInUrl);
+        return _appOpenedForSignIn;
+    }
+
+    private bool _appOpenedForSignIn;
+
+    /// <summary>Closes the app window this Launcher opened for sign-in; any other app window stays open.</summary>
+    public bool CloseSignInApp()
+    {
+        if (!_appOpenedForSignIn)
+            return false;
+        _appOpenedForSignIn = false;
+        return _appProcess is { HasExited: false } process && process.CloseMainWindow();
+    }
+
+    private Task<bool> LaunchAppProcessAsync(string? route) => LaunchAppProcessAsync(route, null);
+
+    private Task<bool> LaunchAppProcessAsync(string? route, string? signInUrl)
     {
         if (IsAppProcessRunning)
             return Task.FromResult(false);
@@ -179,11 +208,23 @@ public class ServerProcessLauncher
             startInfo.ArgumentList.Add(route);
         }
 
+        if (!string.IsNullOrEmpty(signInUrl))
+        {
+            startInfo.ArgumentList.Add("--sign-in");
+            startInfo.ArgumentList.Add(signInUrl);
+        }
+
         return StartAppProcessAsync(startInfo);
     }
 
+    /// <summary>Set by the test assembly: a test never starts a real server or app process.</summary>
+    internal static bool RealProcessesDisabled { get; set; }
+
     internal Task<bool> StartAppProcessAsync(ProcessStartInfo startInfo)
     {
+        if (RealProcessesDisabled)
+            return Task.FromResult(false);
+
         Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
         _appProcess = process;
 

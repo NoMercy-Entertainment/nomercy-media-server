@@ -102,6 +102,20 @@ runs:
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false `
           --output ./installer-payload
 
+    - name: Fetch WebView2 bootstrapper
+      shell: pwsh
+      run: |
+        # Microsoft's evergreen bootstrapper; the installer runs it only when the runtime is missing.
+        $target = "./installer-payload/MicrosoftEdgeWebview2Setup.exe"
+        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $target -UseBasicParsing -TimeoutSec 120
+        $signature = Get-AuthenticodeSignature $target
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+          Remove-Item $target -Force
+          Write-Error "WebView2 bootstrapper signature check failed: $($signature.Status) $($signature.SignerCertificate.Subject)"
+          exit 1
+        }
+        Write-Host "WebView2 bootstrapper verified: $($signature.SignerCertificate.Subject)"
+
     - name: Rename crypto DLL to avoid external locks
       shell: pwsh
       run: |

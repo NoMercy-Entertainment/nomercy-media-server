@@ -235,7 +235,19 @@ public class ServerControlViewModel : INotifyPropertyChanged
         _serverConnection = serverConnection;
         _processLauncher = processLauncher;
         _installerUpdater = new(serverConnection);
-        SignIn = SignInViewModel.Create();
+        SignIn = SignInViewModel.Create(url => _ = OpenSignInAsync(url));
+        SignIn.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SignInViewModel.IsSignedIn) && SignIn.IsSignedIn)
+                _processLauncher.CloseSignInApp();
+        };
+    }
+
+    /// <summary>Sign-in opens in the installed app so it keeps the session; the browser is the fallback.</summary>
+    internal async Task OpenSignInAsync(string url)
+    {
+        if (!await _processLauncher.LaunchAppSignInAsync(url))
+            OpenUrl(url);
     }
 
     public SignInViewModel SignIn { get; }
@@ -325,7 +337,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             _ => "#EF4444",
         };
 
-        AutoStartEnabled = status.AutoStart;
+        AutoStartEnabled = UserAutoStart?.IsEnabled() ?? status.AutoStart;
         UpdateAvailable = status.UpdateAvailable;
         RestartNeeded = status.RestartNeeded;
         LatestVersion = status.LatestVersion.OrEmpty();
@@ -397,8 +409,19 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Set when a system service runs the server; null leaves start-at-sign-in to the server.</summary>
+    public IUserAutoStart? UserAutoStart { get; set; }
+
     public async Task ToggleAutoStartAsync(bool enabled)
     {
+        if (UserAutoStart is not null)
+        {
+            bool applied = UserAutoStart.Set(enabled);
+            AutoStartEnabled = UserAutoStart.IsEnabled();
+            ActionStatus = applied ? string.Empty : AutoStartFailedStatus;
+            return;
+        }
+
         if (await _serverConnection.PostAsync("/manage/autostart", new { enabled }))
         {
             if (ActionStatus == AutoStartFailedStatus)
@@ -758,12 +781,12 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
         try
         {
-            bool launched;
+            // Start the app here, in the user's session: the server runs as a service in
+            // session 0, so an app it starts never shows. The server is the fallback only.
+            bool launched = await _processLauncher.LaunchAppAsync();
 
-            if (_serverConnection.IsConnected)
+            if (!launched && _serverConnection.IsConnected && !_processLauncher.IsAppProcessRunning)
                 launched = await _serverConnection.PostAsync("/manage/app/start");
-            else
-                launched = await _processLauncher.LaunchAppAsync();
 
             // No installed app to start: the app's address in the browser is the way in.
             if (!launched && !_processLauncher.IsAppProcessRunning)

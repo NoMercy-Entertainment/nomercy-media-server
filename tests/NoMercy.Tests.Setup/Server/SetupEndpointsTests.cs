@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NoMercy.Database;
 using NoMercy.Networking.Certificate;
 using NoMercy.NmSystem.Auth;
@@ -313,6 +314,79 @@ public sealed class SetupEndpointsTests : IDisposable
     {
         SetupEndpoints endpoints = BuildEndpoints();
         DefaultHttpContext context = BuildContext("POST", "/setup/config");
+
+        await endpoints.HandleRequestAsync(context);
+
+        Assert.Equal(StatusCodes.Status405MethodNotAllowed, context.Response.StatusCode);
+    }
+
+    // ── /setup/boot ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task HandleSetupBoot_ListsTheSameStagesAsTheLauncher()
+    {
+        BootProgress.Shared.ResetForTests();
+        BootProgress.Shared.Begin(BootStep.UpdatingDatabase, "Applying 3 migrations");
+        SetupEndpoints endpoints = BuildEndpoints();
+        DefaultHttpContext context = BuildContext("GET", "/setup/boot");
+
+        await endpoints.HandleRequestAsync(context);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        JObject body = JObject.Parse(ReadBody(context));
+        string[] page = body["steps"]!.Select(s => $"{s["id"]}|{s["label"]}|{s["state"]}").ToArray();
+        string[] launcher = BootChannel
+            .StepsBody(BootProgress.Shared)
+            .Select(s => $"{s.Id}|{s.Label}|{s.State}")
+            .ToArray();
+        Assert.Equal(Enum.GetValues<BootStep>().Length, page.Length);
+        Assert.Equal(launcher, page);
+        Assert.Contains(
+            body["steps"]!,
+            s => (string?)s["state"] == "running" && (string?)s["detail"] == "Applying 3 migrations"
+        );
+        BootProgress.Shared.ResetForTests();
+    }
+
+    [Fact]
+    public async Task HandleSetupBoot_ReportsAFailedStageWithItsError()
+    {
+        BootProgress.Shared.ResetForTests();
+        BootProgress.Shared.Fail(BootStep.Registering, "NoMercy did not answer");
+        SetupEndpoints endpoints = BuildEndpoints();
+        DefaultHttpContext context = BuildContext("GET", "/setup/boot");
+
+        await endpoints.HandleRequestAsync(context);
+
+        JObject body = JObject.Parse(ReadBody(context));
+        JToken failed = body["steps"]!.Single(s => (string?)s["state"] == "failed");
+        Assert.Equal("registering", (string?)failed["id"]);
+        Assert.Equal("NoMercy did not answer", (string?)failed["detail"]);
+        Assert.Equal("NoMercy did not answer", (string?)body["last_error"]);
+        BootProgress.Shared.ResetForTests();
+    }
+
+    [Fact]
+    public async Task HandleSetupBoot_KeepsDetailLinesOffANonLocalAddress()
+    {
+        BootProgress.Shared.ResetForTests();
+        BootProgress.Shared.Fail(BootStep.Registering, "Could not reach 203.0.113.7");
+        SetupEndpoints endpoints = BuildEndpoints();
+        DefaultHttpContext context = BuildContext("GET", "/setup/boot", host: "server.example.test");
+
+        await endpoints.HandleRequestAsync(context);
+
+        string body = ReadBody(context);
+        Assert.DoesNotContain("203.0.113.7", body);
+        Assert.Contains("\"state\": \"failed\"", body);
+        BootProgress.Shared.ResetForTests();
+    }
+
+    [Fact]
+    public async Task HandleSetupBoot_RejectsAWrite()
+    {
+        SetupEndpoints endpoints = BuildEndpoints();
+        DefaultHttpContext context = BuildContext("POST", "/setup/boot");
 
         await endpoints.HandleRequestAsync(context);
 

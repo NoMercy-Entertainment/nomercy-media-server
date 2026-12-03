@@ -365,6 +365,7 @@ public class TrayIconManager
             {
                 SelectedTabIndex = selectedTab,
             };
+            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled() ? new LocalUserAutoStart() : null;
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
             _mainWindow.QuitRequested += OnQuit;

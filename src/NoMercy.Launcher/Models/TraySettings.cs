@@ -39,4 +39,7 @@ public class TraySettings
 
     [JsonProperty("window_y")]
     public int? WindowY { get; set; }
+
+    [JsonProperty("color_scheme")]
+    public ColorScheme ColorScheme { get; set; } = ColorScheme.System;
 }
