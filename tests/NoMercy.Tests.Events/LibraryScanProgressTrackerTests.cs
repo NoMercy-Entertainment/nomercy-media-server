@@ -32,6 +32,25 @@ public class LibraryScanProgressTrackerTests
         );
 
     [Fact]
+    public async Task EveryScanChange_TellsClientsToRefetchTheScanStatus()
+    {
+        List<string[]> keys = [];
+        _bus.Subscribe<LibraryRefreshedEvent>((e, _) =>
+        {
+            keys.Add([.. e.QueryKey.Select(k => k?.ToString() ?? "")]);
+            return Task.CompletedTask;
+        });
+        Ulid id = Ulid.NewUlid();
+
+        await Queue(id);
+        await Start(id, "Movies");
+        await Complete(id, "Movies");
+
+        keys.Should().HaveCount(3);
+        keys.Should().AllBeEquivalentTo(new[] { "libraries", "scan-status" });
+    }
+
+    [Fact]
     public void Snapshot_NothingQueued_IsNotScanning()
     {
         LibraryScanSnapshot snapshot = _tracker.Snapshot();
