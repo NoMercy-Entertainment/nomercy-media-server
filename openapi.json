@@ -9800,6 +9800,18 @@
         }
       }
     },
+    "/api/v1/libraries/scan-status": {
+      "get": {
+        "tags": [
+          "Media Libraries"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/movie/{id}": {
       "get": {
         "tags": [
@@ -16307,6 +16319,10 @@
             "nullable": true
           },
           "app_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "server_id": {
             "type": "string",
             "nullable": true
           },

@@ -91,7 +91,7 @@ public static class WebView2Runtime
         const int IdYes = 6;
         int answer = MessageBoxW(IntPtr.Zero, BuildFailureMessage(reason), "NoMercy App", MbYesNo | MbIconError);
         if (answer == IdYes)
-            Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true })?.Dispose();
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
