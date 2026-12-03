@@ -95,6 +95,9 @@ Filename: "sc.exe"; Parameters: "delete NoMercyMediaServer"; Flags: runhidden; T
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NeedsAddPath(ExpandConstant('{app}'))
 
 [Code]
+var
+  WebView2Cancelled: Boolean;
+
 function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;
@@ -195,10 +198,28 @@ end;
 
 // Microsoft's setup takes about a minute on a new PC. A full bar and a still page look frozen,
 // so the bar moves and the page says what runs. A no-op when the runtime is present.
+function WebView2Installed: Boolean;
+var
+  Version: string;
+begin
+  Result :=
+    (RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
+     RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
+     RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version))
+    and (Version <> '') and (Version <> '0.0.0.0');
+end;
+
+// Cancel during the WebView2 step: stop waiting and leave the runtime to finish by itself.
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  WebView2Cancelled := True;
+end;
+
+// Run without waiting and poll, so the wizard stays responsive and Cancel works.
 procedure InstallWebView2Runtime;
 var
   SetupPath: string;
-  ResultCode: Integer;
+  ResultCode, Waited: Integer;
 begin
   SetupPath := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
   if not FileExists(SetupPath) then
@@ -208,7 +229,14 @@ begin
   WizardForm.FilenameLabel.Caption := 'The NoMercy app window needs it. This can take about a minute.';
   WizardForm.ProgressGauge.Style := npbstMarquee;
   try
-    Exec(SetupPath, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    WebView2Cancelled := False;
+    Exec(SetupPath, '/silent /install', '', SW_HIDE, ewNoWait, ResultCode);
+    Waited := 0;
+    while (Waited < 300000) and not WebView2Cancelled and not WebView2Installed do
+    begin
+      Sleep(250);
+      Waited := Waited + 250;
+    end;
   finally
     WizardForm.ProgressGauge.Style := npbstNormal;
     WizardForm.FilenameLabel.Caption := '';
