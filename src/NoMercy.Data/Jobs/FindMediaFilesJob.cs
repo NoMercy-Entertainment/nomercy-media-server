@@ -144,9 +144,7 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent { QueryKey = ["libraries", library.Id.ToString()] }
             );
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["home"] }
-            );
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent
                 {

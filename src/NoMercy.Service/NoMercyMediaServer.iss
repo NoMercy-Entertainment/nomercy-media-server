@@ -47,10 +47,13 @@ Name: "cli"; Description: "NoMercy CLI (command-line tool)"; Types: full
 ; natives, without which NFS mounts fail with "Unable to load DLL 'nfs'"),
 ; Assets\, BuildHost-*\ and the satellite resource folder for every language.
 ; The optional executables are excluded here so they stay on their own components.
-Source: "..\..\installer-payload\*"; DestDir: "{app}"; Components: server; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "NoMercyApp.exe,NoMercyLauncher.exe,nomercy.exe"
+Source: "..\..\installer-payload\*"; DestDir: "{app}"; Components: server; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "NoMercyApp.exe,NoMercyLauncher.exe,nomercy.exe,MicrosoftEdgeWebview2Setup.exe"
 
 ; Main executables per component
 Source: "..\..\installer-payload\NoMercyApp.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
+; The app draws its window with WebView2. The CI payload step fetches Microsoft's bootstrapper and
+; checks its Authenticode signature; a local build without it skips the install step.
+Source: "..\..\installer-payload\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Components: app; Flags: deleteafterinstall skipifsourcedoesntexist
 Source: "..\..\installer-payload\NoMercyLauncher.exe"; DestDir: "{app}"; Components: service; Flags: ignoreversion
 Source: "..\..\installer-payload\nomercy.exe"; DestDir: "{app}"; Components: cli; Flags: ignoreversion
 
@@ -190,11 +193,36 @@ begin
   end;
 end;
 
+// Microsoft's setup takes about a minute on a new PC. A full bar and a still page look frozen,
+// so the bar moves and the page says what runs. A no-op when the runtime is present.
+procedure InstallWebView2Runtime;
+var
+  SetupPath: string;
+  ResultCode: Integer;
+begin
+  SetupPath := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  if not FileExists(SetupPath) then
+    exit;
+
+  WizardForm.StatusLabel.Caption := 'Installing the Microsoft Edge WebView2 Runtime...';
+  WizardForm.FilenameLabel.Caption := 'The NoMercy app window needs it. This can take about a minute.';
+  WizardForm.ProgressGauge.Style := npbstMarquee;
+  try
+    Exec(SetupPath, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  finally
+    WizardForm.ProgressGauge.Style := npbstNormal;
+    WizardForm.FilenameLabel.Caption := '';
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   InstallerPath, UserSid: string;
   ExecResultCode: Integer;
 begin
+  if CurStep = ssPostInstall then
+    InstallWebView2Runtime;
+
   // Before [Run] starts the service: the desktop user may then reach its management
   // pipe, so the Launcher sees the service and its sign-in instead of "Disconnected".
   if CurStep = ssInstall then

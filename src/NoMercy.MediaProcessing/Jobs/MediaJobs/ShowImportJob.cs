@@ -175,7 +175,6 @@ public class ShowImportJob : AbstractMediaJob
                 .ThenInclude(f => f.Folder)
             .FirstAsync();
 
-        bool wasEmpty = !await context.LibraryTv.AnyAsync(lt => lt.LibraryId == LibraryId);
 
         TmdbTvShowAppends? show = await ImportAndPublishAsync(
             context,
@@ -225,17 +224,10 @@ public class ShowImportJob : AbstractMediaJob
                 new LibraryRefreshedEvent { QueryKey = ["base", "info", Id.ToString()] }
             );
 
-            if (wasEmpty)
-                await EventBusProvider.Current.PublishAsync(
-                    new LibraryRefreshedEvent { QueryKey = ["libraries"] }
-                );
-
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
             );
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["home"] }
-            );
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
         }
 
         return _addedToLibrary ? 1 : 0;

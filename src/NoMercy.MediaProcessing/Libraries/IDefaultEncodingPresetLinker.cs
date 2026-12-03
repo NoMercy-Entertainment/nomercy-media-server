@@ -24,5 +24,16 @@ public interface IDefaultEncodingPresetLinker
     /// invoke this unconditionally without double-linking.
     /// </summary>
     /// <returns><c>true</c> when a new link was created.</returns>
-    Task<bool> AttachDefaultIfMissingAsync(Ulid folderId, CancellationToken ct = default);
+    Task<bool> AttachDefaultIfMissingAsync(
+        Ulid folderId,
+        string? libraryType = null,
+        CancellationToken ct = default
+    );
+
+    /// <summary>Remembers the choice new folders of this type start from; empty is ignored.</summary>
+    Task RememberChoiceAsync(
+        string libraryType,
+        IReadOnlyCollection<Ulid> presetIds,
+        CancellationToken ct = default
+    );
 }

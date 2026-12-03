@@ -32,6 +32,18 @@
                     <TextBlock Grid.Row="4" Grid.Column="1" Classes="fact-value" Text="{Binding Uptime}" />
                 </Grid>
 
+                <StackPanel Orientation="Horizontal" Margin="0,16,0,0" Spacing="{DynamicResource Nm-Space-2}">
+                    <Button x:Name="StartButton" Classes="pill primary" Content="Start server"
+                            IsVisible="{Binding IsServerStopped}" Click="OnStartClick" />
+                    <Button x:Name="OpenAppButton" Classes="pill primary" Content="Open app"
+                            IsVisible="{Binding IsServerRunning}" Click="OnOpenAppClick" />
+                    <Button x:Name="RestartButton" Classes="pill" Content="Restart"
+                            IsVisible="{Binding IsServerRunning}" Click="OnRestartClick" />
+                    <Button x:Name="StopButton" Classes="pill" Content="Stop server"
+                            IsVisible="{Binding IsServerRunning}" Click="OnStopClick" />
+                    <Button x:Name="RefreshButton" Classes="pill" Content="Refresh" Click="OnRefreshClick" />
+                </StackPanel>
+
                 <!-- Update offer -->
                 <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36"
                       ColumnSpacing="{DynamicResource Nm-Space-3}"

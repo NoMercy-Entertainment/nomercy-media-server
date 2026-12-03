@@ -30,6 +30,7 @@ public class TrayIconManager
     private TrayMenu? _menu;
     private ServerState _currentState = ServerState.Disconnected;
     private string? _appUrl;
+    private string? _serverId;
     private MainWindow? _mainWindow;
     private bool _autoStartAttempted;
     private bool _startupWindowOpened;
@@ -242,6 +243,7 @@ public class TrayIconManager
         }
 
         _appUrl = status.AppUrl;
+        _serverId = status.ServerId;
 
         string uptimeText = FormatUptime(status.UptimeSeconds);
         string versionText = string.IsNullOrEmpty(status.Version) ? null! : status.Version;
@@ -365,6 +367,7 @@ public class TrayIconManager
             {
                 SelectedTabIndex = selectedTab,
             };
+            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled() ? new LocalUserAutoStart() : null;
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
             _mainWindow.QuitRequested += OnQuit;
@@ -395,7 +398,7 @@ public class TrayIconManager
 
     private void OnOpenDashboard(object? sender, EventArgs e)
     {
-        OpenUrl(BuildDashboardUrl(_appUrl));
+        OpenUrl(BuildDashboardUrl(_appUrl, _serverId));
     }
 
     /// <summary>
@@ -405,11 +408,15 @@ public class TrayIconManager
     /// setup page hands off to; an older server sends none, so the public app
     /// is the fallback.
     /// </summary>
-    internal static string BuildDashboardUrl(string? appUrl)
+    internal static string BuildDashboardUrl(string? appUrl, string? serverId = null)
     {
         string baseUrl = string.IsNullOrWhiteSpace(appUrl) ? DefaultAppUrl : appUrl;
+        string url = $"{baseUrl.TrimEnd('/')}/dashboard/system";
 
-        return $"{baseUrl.TrimEnd('/')}/dashboard/system";
+        // The app opens this server first and skips its picker; older servers send no id.
+        return string.IsNullOrWhiteSpace(serverId)
+            ? url
+            : $"{url}?server={Uri.EscapeDataString(serverId)}";
     }
 
     internal void OnViewLogs(object? sender, EventArgs e)

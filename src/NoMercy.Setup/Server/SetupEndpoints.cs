@@ -116,6 +116,10 @@ public class SetupEndpoints
                 await HandleSetupStatus(context);
                 break;
 
+            case "/setup/boot":
+                await HandleSetupBoot(context);
+                break;
+
             case "/setup/silent-sso":
                 await HandleSilentSso(context);
                 break;
@@ -223,6 +227,31 @@ public class SetupEndpoints
 
     // ── /setup/status ───────────────────────────────────────────────────────
 
+    private static async Task HandleSetupBoot(HttpContext context)
+    {
+        if (context.Request.Method != HttpMethods.Get)
+        {
+            context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+            return;
+        }
+
+        context.Response.ContentType = "application/json";
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        // Detail lines can name paths and hosts: they go to a local page only, as the device code does.
+        bool local = LocalSetupHost.IsLocal(context.Request.Host);
+        await WriteJsonResponse(
+            context.Response,
+            new
+            {
+                steps = BootChannel
+                    .StepsBody(BootProgress.Shared)
+                    .Select(s => local ? s : s with { Detail = null })
+                    .ToList(),
+                last_error = local ? BootProgress.Shared.LastError : null,
+            }
+        );
+    }
+
     private async Task HandleSetupStatus(HttpContext context)
     {
         if (context.Request.Method != HttpMethods.Get)
@@ -288,6 +317,8 @@ public class SetupEndpoints
             // The server's own origin serves the API (Swagger at /), not the client,
             // so finishing setup has to hand off to the app instead of to ServerUrl.
             app_url = ExternalServicesConfig.Current.AppBaseUrl,
+            // Names this server so the app opens it first, not a server picker.
+            server_id = Info.DeviceId.ToString(),
             lan_blocked_step = LanReach.Step,
         };
     }
@@ -487,6 +518,9 @@ public class SetupEndpoints
             context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
             return;
         }
+
+        if (await TryHandleSilentUpgradeCallback(context))
+            return;
 
         string error = context.Request.Query["error"].ToString();
         if (!string.IsNullOrEmpty(error))
@@ -688,6 +722,36 @@ public class SetupEndpoints
             );
         }
     }
+
+    // The silent offline upgrade returns here too; it must never touch the setup state.
+    private async Task<bool> TryHandleSilentUpgradeCallback(HttpContext context)
+    {
+        string state = context.Request.Query["state"].ToString();
+        if (!_authManager.IsSilentUpgradeState(state))
+            return false;
+
+        string error = context.Request.Query["error"].ToString();
+        string code = context.Request.Query["code"].ToString();
+        bool upgraded = false;
+
+        if (!string.IsNullOrEmpty(error) || string.IsNullOrEmpty(code))
+            _authManager.FailSilentUpgrade(state, string.IsNullOrEmpty(error) ? "no_code" : error);
+        else
+            upgraded = await _authManager.CompleteSilentUpgradeAsync(code, state);
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        await context.Response.WriteAsync(
+            upgraded
+                ? "<!doctype html><title>NoMercy</title><p>Signed in. You can close this tab.</p>"
+                : "<!doctype html><title>NoMercy</title><p>You can close this tab.</p>",
+            Encoding.UTF8
+        );
+        return true;
+    }
+
+    internal static string SilentUpgradeRedirectUri() =>
+        $"http://localhost:{RuntimeServerSettings.Current.InternalServerPort}/sso-callback";
 
     // ── POST /setup/device-code ─────────────────────────────────────────────
 
@@ -1130,6 +1194,7 @@ public class SetupEndpoints
                     _state.TransitionTo(SetupPhase.Authenticating);
                     _state.TransitionTo(SetupPhase.Authenticated);
                     SignInPromptStore.Shared.MarkSignedIn();
+                    _ = _authManager.UpgradeAfterNewSignInAsync(SilentUpgradeRedirectUri());
 
                     _terminalUi?.ShowProgress(SetupPhase.Authenticated, _state.PhaseDetail);
 

@@ -120,6 +120,20 @@ public class LibraryNavigationBuildTests
     }
 
     [Fact]
+    public void AnimeAndShowLibraries_DrawDifferentIcons()
+    {
+        List<LibraryNavigationEntryDto> entries = LibraryNavigation.Build(
+            [Library("anime", 1), Library("tv", 2)],
+            hasAnime: false,
+            [],
+            []
+        );
+
+        entries[0].Icon.Should().NotBe(entries[1].Icon);
+        entries[1].Icon.Should().Be("monitor");
+    }
+
+    [Fact]
     public void UnknownLibraryType_DrawsTheFolderIcon()
     {
         LibraryNavigation.Build([Library("other", 1)], false, [], [])[0].Icon.Should().Be("folder");

@@ -66,6 +66,10 @@ public static class EventHandlerExtensions
             )
         );
 
+        services.AddSingleton<NoMercy.Events.Library.LibraryScanProgressTracker>(sp =>
+            new(sp.GetRequiredService<IEventBus>())
+        );
+
         services.AddSingleton<SignalRLibraryScanEventHandler>(sp =>
         {
             IEventBus eventBus = sp.GetRequiredService<IEventBus>();
@@ -264,6 +268,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<SignalREncodingEventHandler>();
         serviceProvider.GetRequiredService<ActivityEventHandler>();
         serviceProvider.GetRequiredService<SignalRLibraryScanEventHandler>();
+        serviceProvider.GetRequiredService<NoMercy.Events.Library.LibraryScanProgressTracker>();
         serviceProvider.GetRequiredService<SignalRLibraryRefreshEventHandler>();
         serviceProvider.GetRequiredService<FileWatcherEventHandler>();
         serviceProvider.GetRequiredService<FolderPathEventHandler>();

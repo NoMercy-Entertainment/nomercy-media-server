@@ -98,6 +98,8 @@ public class CollectionImportJob : AbstractMediaJob
                 new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
             );
 
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
+
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent { QueryKey = ["collection"] }
             );

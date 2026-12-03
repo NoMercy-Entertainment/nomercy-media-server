@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Encoder.Composition;
+using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Tests.Encoder.Composition;
 
@@ -197,15 +198,12 @@ public class EncoderOptionsTests
     }
 
     [Fact]
-    public void WorkerRegistryPath_DefaultsUnderLocalAppData()
+    public void WorkerRegistryPath_DefaultsUnderTheServerDataFolder()
     {
-        // Fresh install → workers.json lands in LocalApplicationData under
-        // NoMercy/distribution. Anything outside the user's profile would
-        // leak persistence across machine reinstalls.
         EncoderOptions options = new();
 
-        options.WorkerRegistryPath.Should().Contain("NoMercy");
-        options.WorkerRegistryPath.Should().Contain("distribution");
-        options.WorkerRegistryPath.Should().EndWith("workers.json");
+        options
+            .WorkerRegistryPath.Should()
+            .Be(Path.Combine(AppFiles.AppPath, "distribution", "workers.json"));
     }
 }

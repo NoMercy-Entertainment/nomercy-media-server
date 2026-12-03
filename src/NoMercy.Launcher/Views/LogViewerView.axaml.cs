@@ -55,7 +55,7 @@ public partial class LogViewerView : UserControl
             ViewModel.FilteredEntries.CollectionChanged += (_, _) => ScrollToBottom();
     }
 
-    private bool _followTail = true;
+    private readonly LogTailFollower _tail = new();
     private bool _scrollQueued;
 
     protected override void OnLoaded(RoutedEventArgs e)
@@ -65,21 +65,23 @@ public partial class LogViewerView : UserControl
             viewer.ScrollChanged += OnListScrolled;
     }
 
-    // Only a scroll the user made (no new lines) decides whether the view follows the tail.
     private void OnListScrolled(object? sender, ScrollChangedEventArgs e)
     {
-        if (sender is not ScrollViewer viewer || e.ExtentDelta.Y != 0 || e.OffsetDelta.Y == 0)
+        if (sender is not ScrollViewer viewer)
             return;
 
-        _followTail = IsAtBottom(viewer.Offset.Y, viewer.Viewport.Height, viewer.Extent.Height);
+        _tail.OnScrolled(
+            e.OffsetDelta.Y,
+            e.ExtentDelta.Y,
+            viewer.Offset.Y,
+            viewer.Viewport.Height,
+            viewer.Extent.Height
+        );
     }
-
-    internal static bool IsAtBottom(double offset, double viewport, double extent) =>
-        offset + viewport >= extent - 4;
 
     private void ScrollToBottom()
     {
-        if (!_followTail || _scrollQueued)
+        if (!_tail.Following || _scrollQueued)
             return;
 
         _scrollQueued = true;

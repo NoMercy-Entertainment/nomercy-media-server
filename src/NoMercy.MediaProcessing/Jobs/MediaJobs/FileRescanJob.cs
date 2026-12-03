@@ -89,7 +89,7 @@ public class FileRescanJob : AbstractMediaJob
             MediaTypes.MusicMediaType => "music",
             _ => "unknown",
         };
-        
+
         await Task.Delay(1000);
 
         if (EventBusProvider.IsConfigured)
@@ -108,9 +108,7 @@ public class FileRescanJob : AbstractMediaJob
                 new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
             );
 
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["home"] }
-            );
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
 
             await EventBusProvider.Current.PublishAsync(
                 new MediaFilesScannedEvent { MediaId = Id, LibraryId = LibraryId }

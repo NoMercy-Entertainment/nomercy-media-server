@@ -250,6 +250,7 @@ public class FileWatcherEventHandler : IDisposable
                 await EventBusProvider.Current.PublishAsync(
                     new LibraryRefreshedEvent { QueryKey = ["base", "libraries"] }
                 );
+                await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
 
                 // A library-list invalidation doesn't reach an already-open movie/show
                 // page — its query key is scoped to that item's id, so it needs its own
@@ -353,6 +354,7 @@ public class FileWatcherEventHandler : IDisposable
                     await EventBusProvider.Current.PublishAsync(
                         new LibraryRefreshedEvent { QueryKey = ["base", "libraries"] }
                     );
+                    await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
                 }
             }
             else

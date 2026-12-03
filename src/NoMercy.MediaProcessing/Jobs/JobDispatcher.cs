@@ -11,6 +11,8 @@
 
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Events;
+using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Jobs.PaletteJobs;
@@ -146,6 +148,12 @@ public class JobDispatcher : IJobDispatcher
     {
         TJob job = new() { LibraryId = libraryId };
         Dispatcher.Dispatch(job);
+
+        if (job is LibraryScanJob or LibraryRescanJob && EventBusProvider.IsConfigured)
+            EventBusProvider
+                .Current.PublishAsync(new LibraryScanQueuedEvent { LibraryId = libraryId })
+                .GetAwaiter()
+                .GetResult();
     }
 
     public virtual void DispatchJob<TJob>(int id, Library library, int? priority = null)

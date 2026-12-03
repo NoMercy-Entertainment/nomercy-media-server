@@ -262,9 +262,30 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
             return;
 
         ReadFailed = false;
-        LogEntries.AddRange(fresh);
-        FilteredEntries.AddRange(fresh.Where(MatchesFilter));
+        fresh.Sort((a, b) => a.Time.CompareTo(b.Time));
+        AddInTimeOrder(LogEntries, fresh);
+        AddInTimeOrder(FilteredEntries, fresh.Where(MatchesFilter).ToList());
         StatusText = $"{FilteredEntries.Count} entries ({_streamState})";
+    }
+
+    // A live line can land before the history from disk: an older line goes in at its place, newer lines append.
+    private static void AddInTimeOrder(IList<LogEntryResponse> list, List<LogEntryResponse> sorted)
+    {
+        int firstOlder = sorted.FindIndex(e => list.Count > 0 && e.Time < list[^1].Time);
+        if (firstOlder < 0)
+        {
+            foreach (LogEntryResponse entry in sorted)
+                list.Add(entry);
+            return;
+        }
+
+        foreach (LogEntryResponse entry in sorted)
+        {
+            int index = list.Count;
+            while (index > 0 && list[index - 1].Time > entry.Time)
+                index--;
+            list.Insert(index, entry);
+        }
     }
 
     internal void AddStreamedEntry(LogEntryResponse entry) => AddEntries([entry]);

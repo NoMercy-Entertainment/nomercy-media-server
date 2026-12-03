@@ -26,7 +26,28 @@ public static class AppFiles
                 Environment.GetEnvironmentVariable("HOME") ?? "/home/current",
                 ".local/share"
             )
-            : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            : AppDataRoot.ResolveBase(
+                AppDataRoot.IsLocalSystemAccount(),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
+            );
+
+    // Set when the one-time service data move could not finish: the old root stays in use.
+    private static string? _fallbackRoot;
+    private static string? _productionRoot;
+
+    // A normal user process (launcher, CLI) follows an installed service's data in ProgramData.
+    private static string ProductionRoot =>
+        _productionRoot ??=
+            OperatingSystem.IsWindows() && !AppDataRoot.IsLocalSystemAccount()
+                ? AppDataRoot.ResolveUserRoot(
+                    Path.Combine(AppDataPath, "NoMercy"),
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                        "NoMercy"
+                    )
+                )
+                : Path.Combine(AppDataPath, "NoMercy");
 
     // An explicit NOMERCY_APP_PATH override lets each process (notably each
     // parallel test assembly) use a fully isolated app-data root — its own
@@ -35,9 +56,10 @@ public static class AppFiles
     public static string AppPath =>
         Environment.GetEnvironmentVariable("NOMERCY_APP_PATH") is { Length: > 0 } appPathOverride
             ? appPathOverride
+        : _fallbackRoot is not null ? _fallbackRoot
         : Config.IsTest ? Path.Combine(AppDataPath, "NoMercy_test")
         : Config.IsDev ? Path.Combine(AppDataPath, "NoMercy_dev")
-        : Path.Combine(AppDataPath, "NoMercy");
+        : ProductionRoot;
 
     // ── Config ───────────────────────────────────────────────────────────
 
@@ -262,8 +284,43 @@ public static class AppFiles
         ];
     }
 
+    // A service installed before the data moved to ProgramData keeps its data under the
+    // LocalSystem profile. Move it once; on any trouble keep using the old folder.
+    private static void MoveServiceData()
+    {
+        if (
+            !OperatingSystem.IsWindows()
+            || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NOMERCY_APP_PATH"))
+            || !AppDataRoot.IsLocalSystemAccount()
+        )
+            return;
+
+        string legacyBase = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.Equals(legacyBase, AppDataPath, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        string oldRoot = Path.Combine(legacyBase, Path.GetFileName(AppPath));
+        ServiceDataMigrationOutcome outcome = new ServiceDataMigration(
+            message => Logger.Setup(message)
+        ).Run(oldRoot, AppPath);
+
+        if (outcome is ServiceDataMigrationOutcome.Busy or ServiceDataMigrationOutcome.Failed)
+            _fallbackRoot = oldRoot;
+    }
+
+    private static void RestrictSecretFolders()
+    {
+        if (!OperatingSystem.IsWindows() || !AppDataRoot.IsLocalSystemAccount())
+            return;
+
+        foreach (string path in new[] { DataProtectionKeysDir, SecretsPath, CertPath })
+            AppDataRoot.RestrictToAdministrators(path);
+    }
+
     public static Task CreateAppFolders()
     {
+        MoveServiceData();
+
         if (!Directory.Exists(AppPath))
             Directory.CreateDirectory(AppPath);
 
@@ -304,6 +361,8 @@ public static class AppFiles
                 }
             }
         }
+
+        RestrictSecretFolders();
 
         // app.db should have 600 permissions (owner read/write only — contains secrets)
         if (File.Exists(AppDatabase) && (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()))

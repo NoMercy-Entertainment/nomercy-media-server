@@ -25,6 +25,27 @@ namespace NoMercy.Tests.Launcher.Services;
 public sealed class TrayIconManagerDashboardUrlTests
 {
     [Fact]
+    public void DashboardUrl_NamesThisServer_SoTheAppOpensItsOwnServerFirst()
+    {
+        Assert.Equal(
+            "https://app.nomercy.tv/dashboard/system?server=00000000-0000-4000-8000-000000000001",
+            TrayIconManager.BuildDashboardUrl(
+                "https://app.nomercy.tv/",
+                "00000000-0000-4000-8000-000000000001"
+            )
+        );
+    }
+
+    [Fact]
+    public void DashboardUrl_OlderServerWithoutAnId_HasNoServerQuery()
+    {
+        Assert.Equal(
+            "https://app.nomercy.tv/dashboard/system",
+            TrayIconManager.BuildDashboardUrl("https://app.nomercy.tv/", null)
+        );
+    }
+
+    [Fact]
     public void DashboardUrl_IsTheAppsDashboard_NotTheServerAddress()
     {
         string json = """

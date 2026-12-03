@@ -15,8 +15,8 @@
         <!-- One column of stages; the card widens (250 ms) for the sign-in column and shrinks back. -->
         <Border x:Name="BootDialogCard" Height="412" Padding="{DynamicResource Nm-Space-4-Thickness}"
                 Classes.expanded="{Binding SignIn.ShowRightColumn}" ClipToBounds="True"
-                HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="90,0"
-                Background="{DynamicResource Launcher-Surface-Brush}"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="128,0"
+                Background="{DynamicResource Launcher-Surface-Glow-Brush}"
                 BorderBrush="{DynamicResource Launcher-Ring-Brush}" BorderThickness="1"
                 CornerRadius="{DynamicResource Nm-Radius-3Xl-Corner}"
                 BoxShadow="{DynamicResource Launcher-Shadow}">

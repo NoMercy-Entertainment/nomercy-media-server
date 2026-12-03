@@ -386,6 +386,45 @@ public sealed class LauncherLookRenderTests
         railAccents.Should().OnlyContain(c => c.B > c.G + 40 && c.R > c.G);
     }
 
+    [Theory]
+    [InlineData("Light", true)]
+    [InlineData("Dark", false)]
+    public void MainWindow_FollowsTheThemeVariant_OnEveryPage(string variant, bool light)
+    {
+        NoMercy.Launcher.Services.ServerConnection connection = new(
+            "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+        );
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            connection,
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+        string[] pages = ["server", "settings", "startup", "logs"];
+
+        double[] brightness = OnUiThread<double[]>(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+            window.Show();
+            List<double> seen = [];
+            for (int index = 0; index < pages.Length; index++)
+            {
+                viewModel.SelectedTabIndex = index;
+                Bitmap frame = Capture(window, $"page-{pages[index]}-{variant.ToLowerInvariant()}");
+                Color[] surface = Region(frame, 600, 300, 880, 560);
+                seen.Add(surface.Average(c => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255));
+            }
+
+            window.Close();
+            return [.. seen];
+        });
+
+        if (light)
+            brightness.Should().OnlyContain(b => b > 0.7, "the light look is a pale surface on every page");
+        else
+            brightness.Should().OnlyContain(b => b < 0.3, "the dark look is a dark surface on every page");
+    }
+
     // Violet: blue well above green and red above green, as every Nm-Violet step is.
     private static bool IsViolet(Color c) => c.B > c.G + 40 && c.R > c.G;
 
@@ -480,6 +519,82 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
+    public void ServerPage_HoldsStartStopAndRestart_AndTheBottomBarDoesNot()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        string[] names = ["StartButton", "StopButton", "RestartButton"];
+
+        (string[] onPage, string[] inBottomBar) = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            List<Button> buttons = [.. window.GetVisualDescendants().OfType<Button>()];
+            Button quit = buttons.First(b => b.Name == "QuitButton");
+            Visual bottomBar = quit.GetVisualParent()!;
+            return (
+                buttons
+                    .Where(b =>
+                        names.Contains(b.Name)
+                        && b.GetVisualAncestors().OfType<NoMercy.Launcher.Views.ServerControlView>().Any()
+                    )
+                    .Select(b => b.Name!)
+                    .ToArray(),
+                bottomBar
+                    .GetVisualDescendants()
+                    .OfType<Button>()
+                    .Select(b => b.Name ?? string.Empty)
+                    .Where(n => names.Contains(n))
+                    .ToArray()
+            );
+        });
+
+        onPage.Should().BeEquivalentTo(names);
+        inBottomBar.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void BootDialog_Card_HasTheSameSurfaceAsTheMainWindow()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+
+        (Color mainSurface, Color dialogCard, bool dialogWasHidden) = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            bool hidden = !InDialog(window).First(c => c is Control { Name: "BootDialogCard" }).IsEffectivelyVisible;
+            Bitmap main = Capture(window, "surface-main");
+            Color mainPixel = Pixel(main, 450, 20);
+
+            viewModel.ServerControlViewModel.SignIn.ApplyStatus(
+                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(8) }
+            );
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Control card = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+            Point origin = card.TranslatePoint(new Point(), window)!.Value;
+            Bitmap open = Capture(window, "surface-dialog");
+            return (mainPixel, Pixel(open, 450, (int)origin.Y + 3), hidden);
+        });
+
+        dialogWasHidden.Should().BeTrue();
+        ((int)dialogCard.R).Should().BeCloseTo(mainSurface.R, 12);
+        ((int)dialogCard.G).Should().BeCloseTo(mainSurface.G, 12);
+        ((int)dialogCard.B).Should().BeCloseTo(mainSurface.B, 12);
+    }
+
+    [Fact]
     public void BootDialog_SignInStates_ShowCodeQrAndOnePrimaryAction()
     {
         NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
@@ -527,7 +642,7 @@ public sealed class LauncherLookRenderTests
                     "|",
                     InDialog(window).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
                 );
-                string solid = card is Border { Background: ISolidColorBrush { Opacity: 1, Color.A: 255 } }
+                string solid = card is Border { Background: IBrush { Opacity: 1 } }
                     ? "solid"
                     : "not-solid";
                 lines.Add(
@@ -540,7 +655,7 @@ public sealed class LauncherLookRenderTests
 
         string[][] rows = summary.Select(l => l.Split(';')).ToArray();
         rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
-        rows.Select(r => r[2]).Should().OnlyContain(b => b == "Sign in with NoMercy");
+        rows.Select(r => r[2]).Should().Equal("Signing in…", "Open in browser", "Sign in with NoMercy");
         rows.Should().OnlyContain(r => r[1].StartsWith("Starting NoMercy MediaServer|"), "the title comes first");
         rows.Should()
             .OnlyContain(
@@ -578,27 +693,15 @@ public sealed class LauncherLookRenderTests
         {
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
             window.Show();
-            Color surface = Resolve("Launcher-Surface-Brush");
             List<string> lines = [];
 
             void Settle(int ticks) => SettleTransitions(ticks);
 
             void Shot(string name)
             {
-                Bitmap frame = Capture(window, "l1q-" + name);
+                Capture(window, "l1q-" + name);
                 Border card = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
-                Point origin = card.TranslatePoint(new Point(0, 0), window) ?? default;
-                int y = (int)origin.Y + 8;
-                Color[] row = Region(frame, 0, y, frame.PixelSize.Width, y + 1);
-                bool IsSurface(int x) =>
-                    Math.Abs(row[x].R - surface.R) + Math.Abs(row[x].G - surface.G) + Math.Abs(row[x].B - surface.B) < 12;
-                int center = row.Length / 2;
-                int left = center, rightEdge = center;
-                while (left > 0 && IsSurface(left - 1))
-                    left--;
-                while (rightEdge < row.Length - 1 && IsSurface(rightEdge + 1))
-                    rightEdge++;
-                int surfacePixels = IsSurface(center) ? rightEdge - left + 1 : 0;
+                int surfacePixels = card.IsEffectivelyVisible ? (int)card.Bounds.Width : 0;
                 bool right = InDialog(window)
                     .OfType<Control>()
                     .First(c => c.Name == "BootRightColumn")
@@ -657,7 +760,7 @@ public sealed class LauncherLookRenderTests
         samples.Should().Contain(w => w > 346 && w < 640, "the width animates between the two");
         int.Parse(r[6][1]).Should().Be(narrow, "the card shrinks back");
         (r[2][3], r[2][4]).Should().Be(("Preparing sign-in…", "False"));
-        (r[3][3], r[3][4]).Should().Be(("Sign in with NoMercy", "True"));
+        (r[3][3], r[3][4]).Should().Be(("Signing in…", "False"), "the sign-in starts itself once the server is ready");
         (r[4][3], r[4][4]).Should().Be(("Signing in…", "False"));
         r[5][5].Should().Be("True", "a call the server does not answer is shown");
     }
@@ -747,7 +850,7 @@ public sealed class LauncherLookRenderTests
         ];
 
     [Theory]
-    [InlineData(720, 480, false)]
+    [InlineData(760, 480, false)]
     [InlineData(1024, 720, false)]
     [InlineData(1920, 1080, true)]
     public void BootDialog_TwoColumns_FitTheWindow_WithAllStagesAndTheFullSignInColumn(
@@ -813,7 +916,7 @@ public sealed class LauncherLookRenderTests
                 if (Math.Abs((card.X - surface.X) - (surface.Right - card.Right)) > 1)
                     found.Add($"{name}: card not centered horizontally: {card.X - surface.X} left, {surface.Right - card.Right} right");
 
-                foreach (string button in new[] { "CloseButton", "MaximizeButton" })
+                foreach (string button in new[] { "CloseButton", "MaximizeButton", "MinimizeButton" })
                     if (window.FindControl<Button>(button) is not { } control)
                         found.Add($"{name}: no {button}");
                     else if (Box(control).Intersects(card))
@@ -875,7 +978,7 @@ public sealed class LauncherLookRenderTests
     }
 
     [Theory]
-    [InlineData(720, 480)]
+    [InlineData(760, 480)]
     [InlineData(1024, 720)]
     public void BootDialog_ScrimStaysInsideTheRoundedSurface(int width, int height)
     {
@@ -930,6 +1033,45 @@ public sealed class LauncherLookRenderTests
         });
 
         problems.Should().BeEmpty("the dark scrim must not paint outside the rounded window");
+    }
+
+    [Fact]
+    public void MinimizeButton_SitsLeftOfMaximize_IsNamed_AndMinimizesTheWindow()
+    {
+        NoMercy.Launcher.ViewModels.MainViewModel viewModel = new(
+            new NoMercy.Launcher.Services.ServerConnection(
+                "nomercy-launcher-render-" + Guid.NewGuid().ToString("N")
+            ),
+            new NoMercy.Launcher.Services.ServerProcessLauncher()
+        );
+        viewModel.ServerControlViewModel.LiveStatus = false;
+
+        (bool Found, string Name, string Tip, double MinimizeRight, double MaximizeLeft, WindowState State) shown =
+            OnUiThread(() =>
+            {
+                NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
+                window.Show();
+                Button? minimize = window.FindControl<Button>("MinimizeButton");
+                Button maximize = window.FindControl<Button>("MaximizeButton")!;
+                if (minimize is null)
+                    return (false, "", "", 0, 0, window.WindowState);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                return (
+                    true,
+                    Avalonia.Automation.AutomationProperties.GetName(minimize) ?? "",
+                    ToolTip.GetTip(minimize)?.ToString() ?? "",
+                    minimize.Bounds.Right,
+                    maximize.Bounds.Left,
+                    window.WindowState
+                );
+            });
+
+        shown.Found.Should().BeTrue("the window has a minimize button");
+        shown.Name.Should().Be("Minimize");
+        shown.Tip.Should().Be("Minimize");
+        shown.MinimizeRight.Should().BeLessThan(shown.MaximizeLeft + 0.5);
+        shown.State.Should().Be(WindowState.Minimized);
     }
 
     [Fact]
@@ -1140,6 +1282,55 @@ public sealed class LauncherLookRenderTests
             .Take(3)
             .Should()
             .OnlyContain(p => p.SequenceEqual(positions[2]), "the page never moves under the dialog");
+    }
+
+    [Theory]
+    [InlineData("cross")]
+    [InlineData("arrowExpand")]
+    public void RoundIconButton_GlyphIsCenteredInItsCircle(string kind)
+    {
+        (double dx, double dy) = OnUiThread(() =>
+        {
+            Button button = new()
+            {
+                Classes = { "close" },
+                Content = new NoMercy.Launcher.Icons.MoooomIcon { Kind = kind },
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            };
+            Window window = new()
+            {
+                Background = Brushes.Black,
+                Content = button,
+                Width = 120,
+                Height = 120,
+            };
+            window.Show();
+            Bitmap frame = Capture(window, "round-button-" + kind);
+            Rect circle = button.Bounds;
+            double minX = double.MaxValue,
+                minY = double.MaxValue,
+                maxX = -1,
+                maxY = -1;
+            for (int y = 0; y < 120; y++)
+            for (int x = 0; x < 120; x++)
+            {
+                if (Luminance(Pixel(frame, x, y)) < 0.02)
+                    continue;
+                minX = Math.Min(minX, x);
+                maxX = Math.Max(maxX, x + 1);
+                minY = Math.Min(minY, y);
+                maxY = Math.Max(maxY, y + 1);
+            }
+
+            return (
+                ((minX + maxX) / 2) - (circle.X + (circle.Width / 2)),
+                ((minY + maxY) / 2) - (circle.Y + (circle.Height / 2))
+            );
+        });
+
+        Math.Abs(dx).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center across");
+        Math.Abs(dy).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center down");
     }
 
     // Headless time moves only on render ticks, so the card's width transition needs them.

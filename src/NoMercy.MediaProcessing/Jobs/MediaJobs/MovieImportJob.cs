@@ -111,7 +111,6 @@ public class MovieImportJob : AbstractMediaJob
             return 0;
         }
 
-        bool wasEmpty = !await context.LibraryMovie.AnyAsync(lm => lm.LibraryId == LibraryId);
 
         TmdbMovieAppends? movieAppends = await ImportAndPublishAsync(
             context,
@@ -151,17 +150,10 @@ public class MovieImportJob : AbstractMediaJob
                 new LibraryRefreshedEvent { QueryKey = ["base", "info", Id.ToString()] }
             );
 
-            if (wasEmpty)
-                await EventBusProvider.Current.PublishAsync(
-                    new LibraryRefreshedEvent { QueryKey = ["libraries"] }
-                );
-
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent { QueryKey = ["libraries", LibraryId.ToString()] }
             );
-            await EventBusProvider.Current.PublishAsync(
-                new LibraryRefreshedEvent { QueryKey = ["home"] }
-            );
+            await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
         }
 
         return _addedToLibrary ? 1 : 0;

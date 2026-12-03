@@ -56,22 +56,59 @@ public class EncodingPresetRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task ListAsync_PutsBuiltInsFirst()
+    public async Task ListAsync_OrdersDefaultThenUserThenBuiltInsInPickOrderThenMusic()
     {
-        await _repository.CreateAsync(Build(name: "zzz-user", isBuiltIn: false));
-        await _repository.CreateAsync(Build(name: "aaa-builtin", isBuiltIn: true));
+        foreach (EncodingPreset existing in _context.EncodingPresets.ToList())
+            _context.EncodingPresets.Remove(existing);
+        await _context.SaveChangesAsync();
 
-        // Seeded baseline data (e.g. the shared "Default HLS" preset) may add
-        // other non-builtin rows to the page, so assert relative order between
-        // the two rows this test controls rather than absolute page positions.
+        string[] shuffled =
+        [
+            "Music MP3 320k",
+            "DASH Streaming (Universal)",
+            "HEVC Space Saver",
+            "Remux (Lossless MKV)",
+            "H.264 Streaming (Universal)",
+            "Music FLAC Lossless",
+            "AV1 Archive (Maximum Compression)",
+        ];
+        foreach (string name in shuffled)
+            await _repository.CreateAsync(Build(name: name, isBuiltIn: true));
+        await _repository.CreateAsync(Build(name: "zzz-user", isBuiltIn: false));
+        await _repository.CreateAsync(Build(name: "aaa-user", isBuiltIn: false));
+
         List<EncodingPreset> page = await _repository.ListAsync();
 
-        int builtinIndex = page.FindIndex(p => p.Name == "aaa-builtin");
-        int userIndex = page.FindIndex(p => p.Name == "zzz-user");
+        Assert.Equal(
+            [
+                "Remux (Lossless MKV)",
+                "aaa-user",
+                "zzz-user",
+                "H.264 Streaming (Universal)",
+                "HEVC Space Saver",
+                "AV1 Archive (Maximum Compression)",
+                "DASH Streaming (Universal)",
+                "Music FLAC Lossless",
+                "Music MP3 320k",
+            ],
+            page.Select(p => p.Name).ToArray()
+        );
+    }
 
-        Assert.True(builtinIndex >= 0, "aaa-builtin should be present in the page");
-        Assert.True(userIndex >= 0, "zzz-user should be present in the page");
-        Assert.True(builtinIndex < userIndex, "built-in presets must sort before user presets");
+    [Fact]
+    public async Task ListAsync_PagesFollowPickOrder()
+    {
+        foreach (EncodingPreset existing in _context.EncodingPresets.ToList())
+            _context.EncodingPresets.Remove(existing);
+        await _context.SaveChangesAsync();
+
+        await _repository.CreateAsync(Build(name: "HEVC Space Saver", isBuiltIn: true));
+        await _repository.CreateAsync(Build(name: "Remux (Lossless MKV)", isBuiltIn: true));
+        await _repository.CreateAsync(Build(name: "my-own", isBuiltIn: false));
+
+        List<EncodingPreset> second = await _repository.ListAsync(pageSize: 2, pageIndex: 1);
+
+        Assert.Equal(["HEVC Space Saver"], second.Select(p => p.Name).ToArray());
     }
 
     [Fact]

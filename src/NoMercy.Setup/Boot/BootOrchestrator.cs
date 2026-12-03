@@ -615,6 +615,9 @@ public class BootOrchestrator
                         _setupState.TransitionTo(SetupPhase.Authenticating);
                         _setupState.TransitionTo(SetupPhase.Authenticated);
                         SignInPromptStore.Shared.MarkSignedIn();
+                        _ = _authManager.UpgradeAfterNewSignInAsync(
+                            SetupEndpoints.SilentUpgradeRedirectUri()
+                        );
                         Logger.Setup("Device code authentication successful");
                         return DeviceCodeOutcome.Granted;
                     }

@@ -64,6 +64,46 @@ public sealed class SetupPageStatesTests
     }
 
     [Fact]
+    public void BootStages_AreListedOnThePageFromTheServersOwnList()
+    {
+        string html = LoadResource("setup.html");
+        string js = LoadResource("setup.js");
+
+        Assert.Contains("id=\"boot-steps\"", html);
+        Assert.Contains("fetch(\"/setup/boot\")", js);
+        Assert.Contains("renderBootSteps(", js);
+        Assert.DoesNotContain("Waiting for the previous server to stop", html + js);
+    }
+
+    [Fact]
+    public void RoundMarks_AreDrawnAtTheCenterNotTypedAsFontGlyphs()
+    {
+        string html = LoadResource("setup.html");
+        string css = LoadResource("setup.css");
+
+        Assert.DoesNotContain("content: \"\\2713\"", css);
+        Assert.DoesNotContain("content: \"\\00D7\"", css);
+        Assert.DoesNotContain("&#10003;", html);
+        Assert.Matches(
+            @"\.check-icon\s*\{[^}]*position:\s*relative",
+            css
+        );
+        Assert.Contains("top: 50%; left: 50%", css);
+    }
+
+    [Fact]
+    public void BootStages_ShowTheErrorOfAFailedStage()
+    {
+        string js = LoadResource("setup.js");
+        int render = js.IndexOf("function renderBootSteps(", StringComparison.Ordinal);
+        string body = js.Substring(render, 1800);
+
+        Assert.Contains("data-state", body);
+        Assert.Contains("step.detail", body);
+        Assert.Contains("\"failed\"", body);
+    }
+
+    [Fact]
     public void FailedPhase_MarksAStepEvenWhenNoneWasRunning()
     {
         string js = LoadResource("setup.js");

@@ -275,6 +275,62 @@
             .catch(function() { /* network error — keep polling */ });
     }
 
+    /* ── Boot stages ─────────────────────────────────────── */
+
+    // The stage list, labels and errors come from /setup/boot, the launcher's own list;
+    // this page keeps no copy of the words.
+    var bootTimer = null;
+
+    function renderBootSteps(data) {
+        var list = el("boot-steps");
+        var steps = data.steps || [];
+        list.textContent = "";
+        for (var i = 0; i < steps.length; i++) {
+            var step = steps[i];
+            var state = step.state || "waiting";
+            var row = document.createElement("li");
+            row.className = "check-row";
+            row.setAttribute("data-state", state);
+            var icon = document.createElement("span");
+            icon.className = "check-icon";
+            icon.setAttribute("aria-hidden", "true");
+            var text = document.createElement("span");
+            text.className = "check-text";
+            text.textContent = state === "done" && step.done_label ? step.done_label : step.label;
+            row.appendChild(icon);
+            row.appendChild(text);
+            if (state === "failed" && step.detail) {
+                var why = document.createElement("span");
+                why.className = "check-detail";
+                why.textContent = step.detail;
+                text.appendChild(why);
+            } else if (state === "running" && step.detail) {
+                var what = document.createElement("span");
+                what.className = "check-detail";
+                what.textContent = step.detail;
+                text.appendChild(what);
+            }
+            list.appendChild(row);
+        }
+
+        var box = el("boot-error");
+        box.textContent = data.last_error || "";
+        box.classList.toggle("visible", !!data.last_error);
+        el("boot-feedback").classList.toggle("active", steps.length > 0);
+    }
+
+    function pollBoot() {
+        fetch("/setup/boot")
+            .then(function(r) { return r.json(); })
+            .then(renderBootSteps)
+            .catch(function() { /* the server may be restarting: keep polling */ });
+    }
+
+    function startBootFeedback() {
+        pollBoot();
+        bootTimer = setInterval(pollBoot, 1000);
+    }
+
     /* ── Registration timer ──────────────────────────────── */
 
     var timerStartedAt = null;
@@ -314,11 +370,17 @@
         if (data.phase === "Complete") {
             stopStatusStream();
             stopTimer();
+            clearInterval(bootTimer);
+            el("boot-feedback").classList.remove("active");
             show("step-complete");
 
             // Hand off to the app, never to server_url: the server's own origin
             // serves the API, so sending the user there ends setup on Swagger.
             var appUrl = data.app_url || el("server-url").href;
+            // Names this server, so the app opens it first and skips its picker.
+            if (data.server_id) {
+                appUrl += (appUrl.indexOf("?") === -1 ? "?" : "&") + "server=" + encodeURIComponent(data.server_id);
+            }
 
             if (data.server_url) {
                 el("server-url-display").textContent = data.server_url;
@@ -431,6 +493,7 @@
     }
 
     function init() {
+        startBootFeedback();
         fetch("/setup/config")
             .then(function(r) { return r.json(); })
             .then(function(data) {
@@ -438,6 +501,8 @@
                 showLanNotice(data);
 
                 if (data.phase === "Complete") {
+                    clearInterval(bootTimer);
+                    el("boot-feedback").classList.remove("active");
                     show("step-complete");
                     return;
                 }

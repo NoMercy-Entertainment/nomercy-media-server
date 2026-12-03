@@ -333,6 +333,42 @@ public sealed class LocalStorageDriverTests : IDisposable
     }
 
     [Fact]
+    public void EnumerateEntries_skips_a_folder_it_may_not_read_and_keeps_hidden_files()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        IStorageDriver driver = _driver;
+        File.WriteAllBytes(P("a.rollback"), new byte[3]);
+        File.WriteAllBytes(P("h.rollback"), new byte[1]);
+        File.SetAttributes(P("h.rollback"), FileAttributes.Hidden);
+        DirectoryInfo locked = Directory.CreateDirectory(P("locked"));
+        File.WriteAllBytes(P(Path.Combine("locked", "x.rollback")), new byte[1]);
+        System.Security.AccessControl.DirectorySecurity acl = locked.GetAccessControl();
+        System.Security.AccessControl.FileSystemAccessRule deny = new(
+            System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.FileSystemRights.ListDirectory,
+            System.Security.AccessControl.AccessControlType.Deny
+        );
+        acl.AddAccessRule(deny);
+        locked.SetAccessControl(acl);
+
+        try
+        {
+            List<StorageEntryInfo> entries = driver
+                .EnumerateEntries(_root, "*.rollback", SearchOption.AllDirectories)
+                .ToList();
+
+            entries.Select(e => Path.GetFileName(e.Path)).Should().BeEquivalentTo(["a.rollback", "h.rollback"]);
+        }
+        finally
+        {
+            acl.RemoveAccessRule(deny);
+            locked.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
     public void GetFullPath_canonicalizes_relative_segments()
     {
         string result = _driver.GetFullPath(Path.Combine(_root, "a", "..", "b.txt"));

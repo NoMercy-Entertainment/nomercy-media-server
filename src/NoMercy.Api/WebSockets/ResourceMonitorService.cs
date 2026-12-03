@@ -26,6 +26,8 @@ public class ResourceMonitorService(
     private bool _broadcasting;
     private CancellationTokenSource? _cancellationTokenSource;
 
+    public TimeSpan TickTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
     public int ActiveSubscribers => _broadcasting ? 1 : 0;
 
     public void Start()
@@ -52,6 +54,14 @@ public class ResourceMonitorService(
             catch (Exception ex)
             {
                 logger.LogError("Resource monitor broadcast loop crashed: {Message}", ex.Message);
+            }
+            finally
+            {
+                lock (_sync)
+                {
+                    if (_cancellationTokenSource?.Token == token)
+                        _broadcasting = false;
+                }
             }
         });
     }
@@ -86,16 +96,20 @@ public class ResourceMonitorService(
             bool failed = false;
             try
             {
-                Resource resourceData = resourceMonitor.Monitor();
-                await clientMessenger.SendToModerators(
-                    "ResourceUpdate",
-                    "dashboardHub",
-                    resourceData
-                );
+                Resource resourceData = await Task.Run(resourceMonitor.Monitor, cancellationToken)
+                    .WaitAsync(TickTimeout, cancellationToken);
+                await clientMessenger
+                    .SendToModerators("ResourceUpdate", "dashboardHub", resourceData)
+                    .WaitAsync(TickTimeout, cancellationToken);
             }
             catch (OperationCanceledException)
             {
                 return;
+            }
+            catch (TimeoutException)
+            {
+                logger.LogWarning("Resource broadcast tick timed out; skipping it");
+                failed = true;
             }
             catch (Exception e)
             {

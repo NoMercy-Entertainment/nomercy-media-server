@@ -27,12 +27,20 @@ public sealed class SignInViewModel(
 {
     private const string DidNotAnswer = "The server did not answer. Trying again…";
 
+    /// <summary>How often the boot status is read when no sign-in code is on screen.</summary>
+    public static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>How often it is read while a code is open, so the QR leaves soon after the sign-in.</summary>
+    public static readonly TimeSpan OpenCodePollInterval = TimeSpan.FromMilliseconds(500);
+
     private SignInPrompt _prompt = new();
     private bool _busy;
     private string _signInError = string.Empty;
     private CancellationTokenSource? _pollCts;
     private bool _dismissed;
     private bool _channelLost;
+    private bool _autoStarted;
+    private CancellationTokenSource? _autoStart;
     private string? _qrUrl;
     private Bitmap? _qr;
 
@@ -111,10 +119,11 @@ public sealed class SignInViewModel(
 
     public bool IsBusy => _busy;
 
-    public bool SignInButtonEnabled => CanSignIn && !_busy;
+    public bool SignInButtonEnabled => CanSignIn && (!_busy || _prompt.IsOpen);
 
     public string SignInButtonText =>
-        _busy ? "Signing in…"
+        _prompt.IsOpen ? LauncherText.OpenInBrowser()
+        : _busy ? "Signing in…"
         : !CanSignIn ? "Preparing sign-in…"
         : "Sign in with NoMercy";
 
@@ -157,8 +166,8 @@ public sealed class SignInViewModel(
             _ => "Sign in to start using this server.",
         };
 
-    public static SignInViewModel Create() =>
-        new(new(new(BootSignInClient.DefaultEndpoint())), OpenInBrowser);
+    public static SignInViewModel Create(Action<string>? openUrl = null) =>
+        new(new(new(BootSignInClient.DefaultEndpoint())), openUrl ?? OpenInBrowser);
 
     public IReadOnlyList<BootStepItem> Steps { get; private set; } = [];
 
@@ -173,6 +182,9 @@ public sealed class SignInViewModel(
             if (IsBootPending)
             {
                 _channelLost = true;
+                // A code on screen belongs to a channel that is gone: the sign-in ended or the host restarts.
+                if (_prompt.IsOpen)
+                    Set(new() { State = "none", Ready = false }, visible: true);
                 return;
             }
 
@@ -202,6 +214,24 @@ public sealed class SignInViewModel(
     {
         Steps = [.. status.Steps.Select(s => new BootStepItem(s, status.LastError))];
         Apply(status.SignIn);
+
+        if (_prompt.State != "none")
+        {
+            _autoStarted = false;
+            if (_autoStart is { } running)
+            {
+                running.Cancel();
+                _autoStart = null;
+                _busy = false;
+                Notify();
+            }
+        }
+        else if (!_autoStarted && !_busy && _prompt.Ready && ShowSignInColumn)
+        {
+            _autoStarted = true;
+            _autoStart = new();
+            _ = StartAsync(_autoStart.Token);
+        }
     }
 
     /// <summary>Busy at once; a call the server does not answer is shown and tried again until it does.</summary>
@@ -249,6 +279,8 @@ public sealed class SignInViewModel(
             openUrl(url);
     }
 
+    public TimeSpan PollInterval => _prompt.IsOpen ? OpenCodePollInterval : IdlePollInterval;
+
     public void StartPolling()
     {
         StopPolling();
@@ -261,7 +293,7 @@ public sealed class SignInViewModel(
                 while (!token.IsCancellationRequested)
                 {
                     await RefreshAsync(token);
-                    await Task.Delay(TimeSpan.FromSeconds(2), token);
+                    await Task.Delay(PollInterval, token);
                 }
             },
             token

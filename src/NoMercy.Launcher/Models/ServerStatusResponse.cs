@@ -83,6 +83,9 @@ public class ServerStatusResponse
     [JsonProperty("app_url")]
     public string? AppUrl { get; set; }
 
+    [JsonProperty("server_id")]
+    public string? ServerId { get; set; }
+
     [JsonProperty("app_status")]
     public AppStatusInfo? AppStatus { get; set; }
 }

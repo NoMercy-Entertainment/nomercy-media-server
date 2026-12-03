@@ -12,7 +12,6 @@
 using System.Diagnostics;
 using System.Reflection;
 using InfiniFrame;
-using InfiniFrame.Js.MessageHandlers;
 using InfiniFrame.WebServer;
 using NoMercy.App.EmbeddedStaticAssets;
 
@@ -21,10 +20,37 @@ namespace NoMercy.App;
 internal class Program
 {
     [STAThread]
-    private static void Main(string[] args)
+    private static int Main(string[] args)
+    {
+        if (OperatingSystem.IsWindows() && WebView2Runtime.FindInstalledVersion() is null)
+        {
+            WebView2Runtime.ReportFailure("The Microsoft Edge WebView2 Runtime is not installed.");
+            return 1;
+        }
+
+        try
+        {
+            RunApp(args);
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            WebView2Runtime.ReportFailure($"The window could not start: {exception.Message}\n{exception}");
+            return 1;
+        }
+    }
+
+    private static void RunApp(string[] args)
     {
         string windowTitle = "NoMercy TV";
         string iconPath = GetIconPath();
+
+        string? background = WebViewBackground.Resolve(
+            OperatingSystem.IsWindows(),
+            Environment.GetEnvironmentVariable(WebViewBackground.EnvironmentVariable)
+        );
+        if (background is not null)
+            Environment.SetEnvironmentVariable(WebViewBackground.EnvironmentVariable, background);
 
         string browserDataPath = GetBrowserDataPath();
         ClearBrowserDataOnVersionChange(browserDataPath);
@@ -50,17 +76,23 @@ internal class Program
             Environment.GetEnvironmentVariable(BrowserControlParameters.RemoteDebugOptInVariable)
         );
 
+        string? signInUrl = SignInArgument.Parse(args);
+        WindowLayout layout = WindowLayout.For(signInUrl is not null);
+
         IInfiniFrameWindowBuilder window = builder
-            .Window.SetTemporaryFilesPath(browserDataPath)
-            .Center()
+            .WindowBuilder.SetTemporaryFilesPath(browserDataPath)
+            .CenteredOnMainMonitor()
             .SetTitle(windowTitle)
-            .SetMinSize(1280 + 16, 720 + 39)
-            .SetSize(1600 + 16, 900 + 39)
+            .SetMinSize(layout.MinWidth, layout.MinHeight)
+            .SetSize(layout.Width, layout.Height)
             .SetResizable(true)
             .SetIconFile(iconPath)
-            .SetUseOsDefaultSize(false)
-            .SetMediaAutoplayEnabled(true)
-            .SetMediaStreamEnabled(true)
+            .EnableMediaAutoplay(true)
+            .EnableMediaStream(true)
+            .EnableStatusBar(false)
+            .SetUserAgent(AppIdentity.WithToken(
+                AppIdentity.EngineAgent(AppIdentity.CurrentPlatform, OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null),
+                typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"))
             .SetBrowserControlInitParameters(browserControlInitParameters)
             .RegisterFullScreenWebMessageHandler()
             .RegisterOpenExternalTargetWebMessageHandler()
@@ -76,6 +108,10 @@ internal class Program
                     infiniWindow.SendWebMessage(response);
                 }
             );
+
+
+        if (signInUrl is not null)
+            window.SetBackgroundColor(WindowLayout.SignInBackground);
 
         // Parse --route argument
         string route = "";
@@ -95,10 +131,12 @@ internal class Program
         }
 
         // Set start URL with optional route
-        if (Debugger.IsAttached)
-            window.SetStartUrl($"https://app-dev.nomercy.tv{route}");
+        if (signInUrl is not null)
+            window.SetStartPageUrl(signInUrl);
+        else if (Debugger.IsAttached)
+            window.SetStartPageUrl($"https://app-dev.nomercy.tv{route}");
         else if (!string.IsNullOrEmpty(route))
-            window.SetStartUrl($"http://localhost:7625{route}");
+            window.SetStartPageUrl($"http://localhost:7625{route}");
 
         InfiniFrameWebApplication application = builder.Build();
 

@@ -205,11 +205,90 @@ public sealed class SignInViewModelTests
     [Fact]
     public async Task Button_WhenTheServerCanTakeASignIn_IsEnabledWithItsNormalText()
     {
-        string body = $$"""{"sign_in":{"state":"none","ready":true},"steps":[{{SignInStepRunning}}]}""";
+        string body = $$"""{"sign_in":{"state":"expired","ready":true},"steps":[{{SignInStepRunning}}]}""";
         SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, body) : (200, "{}"));
 
         model.SignInButtonEnabled.Should().BeTrue();
         model.SignInButtonText.Should().Be("Sign in with NoMercy");
+    }
+
+    [Fact]
+    public async Task SignInStep_WhenTheServerIsReady_StartsTheSignInItself_AndShowsTheQrWithoutAClick()
+    {
+        int posts = 0;
+        string body = $$"""{"sign_in":{"state":"none","ready":true},"steps":[{{SignInStepRunning}}]}""";
+        await using ScriptedManagementServer server = new(r =>
+        {
+            if (r == "POST /boot/sign-in")
+            {
+                Interlocked.Increment(ref posts);
+                return (200, Open);
+            }
+
+            return r == "GET /boot/status" ? (200, body) : (200, "{}");
+        });
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => model.ShowCode);
+
+        posts.Should().Be(1);
+        model.QrUrl.Should().Be("https://auth.example.test/device?user_code=ABCD-1234");
+        model.UserCode.Should().Be("ABCD-1234");
+    }
+
+    [Fact]
+    public async Task SignInStep_WhenTheServerIsNotReady_DoesNotStartTheSignIn()
+    {
+        int posts = 0;
+        string body = $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
+        await using ScriptedManagementServer server = new(r =>
+        {
+            if (r == "POST /boot/sign-in")
+                Interlocked.Increment(ref posts);
+            return r == "GET /boot/status" ? (200, body) : (200, "{}");
+        });
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(200);
+
+        posts.Should().Be(0);
+        model.ShowCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Button_WithALiveCode_ReadsOpenInBrowser_AndOpensTheSameLink()
+    {
+        List<string> opened = [];
+        SignInViewModel model = await RefreshedAsync(
+            r => r == "GET /boot/status" ? (200, Status(Open)) : (200, "{}"),
+            opened.Add
+        );
+
+        model.SignInButtonText.Should().Be("Open in browser");
+        model.SignInButtonEnabled.Should().BeTrue();
+
+        await model.SignInAsync();
+
+        opened.Should().Equal("https://auth.example.test/device?user_code=ABCD-1234");
+    }
+
+    [Theory]
+    [InlineData("en", "Open in browser")]
+    [InlineData("nl", "Openen in browser")]
+    public void LauncherText_OpenInBrowser_FollowsTheUiCulture(string culture, string expected)
+    {
+        LauncherText.OpenInBrowser(new System.Globalization.CultureInfo(culture)).Should().Be(expected);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition() && DateTime.UtcNow < deadline)
+            await Task.Delay(20);
     }
 
     [Fact]
@@ -380,6 +459,44 @@ public sealed class SignInViewModelTests
         model.ShowDialog.Should().BeTrue();
         model.Steps.Should().HaveCount(3);
         model.Steps[^1].IsWaiting.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Refresh_ChannelGoneWhileACodeIsOpen_DropsTheQrSoItNeverOutlivesTheSignIn()
+    {
+        const string waitingForSignIn = """
+            {"sign_in":{"state":"open","user_code":"ABCD-1234","verification_uri":"https://auth.example.test/device","verification_uri_complete":"https://auth.example.test/device?user_code=ABCD-1234"},"steps":[
+            {"id":"waiting_for_sign_in","label":"Waiting for sign-in","state":"running"},
+            {"id":"web","label":"Starting the secure web server","state":"waiting"}]}
+            """;
+        bool channelUp = true;
+        await using ScriptedManagementServer server = new(r =>
+            r == "GET /boot/status" && channelUp ? (200, waitingForSignIn) : (503, "{}")
+        );
+        using ServerConnection connection = new(server.PipeName);
+        SignInViewModel model = new(new BootSignInClient(connection), _ => { });
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        channelUp = false;
+
+        await model.RefreshAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        model.QrUrl.Should().BeNull();
+        model.ShowCode.Should().BeFalse();
+        model.ShowDialog.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PollInterval_WhileACodeIsOpen_IsShorterThanWhenIdle()
+    {
+        SignInViewModel model = new(
+            new BootSignInClient(new ServerConnection("nomercy-test-no-such-pipe")),
+            _ => { }
+        );
+        TimeSpan idle = model.PollInterval;
+
+        model.Apply(new() { State = "open", UserCode = "ABCD-1234" });
+
+        model.PollInterval.Should().BeLessThan(idle);
     }
 
     [Fact]

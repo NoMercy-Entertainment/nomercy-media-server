@@ -9,7 +9,7 @@
         Classes="launcher"
         Title="NoMercy MediaServer"
         Width="1024" Height="720"
-        MinWidth="720" MinHeight="480"
+        MinWidth="760" MinHeight="480"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen">
@@ -65,7 +65,7 @@
 
                     <DockPanel Grid.Column="1">
                         <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Classes="page-title"
-                                   Margin="24,12,100,16"
+                                   Margin="24,12,140,16"
                                    Text="{Binding #Rail.((ListBoxItem)SelectedItem).Tag}" />
                         <views:PageCarousel x:Name="Pages" SelectedIndex="{Binding SelectedTabIndex}">
                             <views:ServerControlView DataContext="{Binding ServerControlViewModel}" />
@@ -79,10 +79,12 @@
                 <Border Grid.Row="1" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
                         BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Nm-Space-4}">
-                        <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
-                        <views:ServerActionsView x:Name="ServerActions" Grid.Column="1"
-                                                 DataContext="{Binding ServerControlViewModel}"
-                                                 IsVisible="{Binding #ServerRailItem.IsSelected}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Nm-Space-2}">
+                            <Button x:Name="QuitButton" Classes="pill" Content="Quit launcher" Click="OnQuitClick" />
+                            <Button x:Name="SchemeButton" Classes="close scheme" Click="OnSchemeClick">
+                                <icons:MoooomIcon x:Name="SchemeIcon" Kind="contrast" />
+                            </Button>
+                        </StackPanel>
                         <views:SaveFooterView x:Name="SettingsSave" Grid.Column="1"
                                               Status="{Binding SettingsViewModel.ActionStatus}"
                                               CanSave="{Binding SettingsViewModel.CanSave}"
@@ -109,6 +111,11 @@
                 <views:BootDialogView Grid.RowSpan="2" DataContext="{Binding ServerControlViewModel}" />
             </Grid>
         </Border>
+
+        <Button x:Name="MinimizeButton" Classes="close minimize" Click="OnMinimizeClick"
+                ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize">
+            <icons:MoooomIcon Kind="minimize" />
+        </Button>
 
         <Button x:Name="MaximizeButton" Classes="close maximize" Click="OnMaximizeClick"
                 ToolTip.Tip="Maximize" AutomationProperties.Name="Maximize">

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Profiles;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.MediaProcessing.Libraries;
 
@@ -33,7 +34,8 @@ namespace NoMercy.MediaProcessing.Libraries;
 /// </summary>
 public class DefaultEncodingPresetLinker(
     MediaContext context,
-    ILogger<DefaultEncodingPresetLinker> logger
+    ILogger<DefaultEncodingPresetLinker> logger,
+    ILibraryProfileMemory? memory = null
 ) : IDefaultEncodingPresetLinker
 {
     /// <summary>
@@ -44,8 +46,21 @@ public class DefaultEncodingPresetLinker(
     /// </summary>
     private const string DefaultBuiltinPresetName = BuiltinPresets.DefaultPresetName;
 
+    public async Task RememberChoiceAsync(
+        string libraryType,
+        IReadOnlyCollection<Ulid> presetIds,
+        CancellationToken ct = default
+    )
+    {
+        if (memory is null || presetIds.Count == 0)
+            return;
+
+        await memory.RememberAsync(libraryType, [.. presetIds], ct);
+    }
+
     public async Task<bool> AttachDefaultIfMissingAsync(
         Ulid folderId,
+        string? libraryType = null,
         CancellationToken ct = default
     )
     {
@@ -56,11 +71,27 @@ public class DefaultEncodingPresetLinker(
         if (alreadyLinked)
             return false;
 
-        Ulid? presetId = await ResolveDefaultPresetIdAsync(ct);
+        List<Ulid> remembered = await ResolveRememberedPresetIdsAsync(libraryType, ct);
+        if (remembered.Count > 0)
+        {
+            context.EncodingPresetFolders.AddRange(
+                remembered.Select(presetId => new EncodingPresetFolder
+                {
+                    FolderId = folderId,
+                    PresetId = presetId,
+                    IsDefault = true,
+                })
+            );
+            await context.SaveChangesAsync(ct);
+            return true;
+        }
+
+        Ulid? presetId = await ResolveDefaultPresetIdAsync(libraryType, ct);
         if (presetId is null)
         {
             logger.LogWarning(
-                "DefaultEncodingPresetLinker: no default preset available (builtin '{Name}' missing, no existing IsDefault link to fall back to) — folder {FolderId} left without auto-encode", [DefaultBuiltinPresetName, folderId]
+                "DefaultEncodingPresetLinker: no default preset available (builtin '{Name}' missing, no existing IsDefault link to fall back to) — folder {FolderId} left without auto-encode",
+                [DefaultBuiltinPresetName, folderId]
             );
             return false;
         }
@@ -78,11 +109,36 @@ public class DefaultEncodingPresetLinker(
         return true;
     }
 
-    private async Task<Ulid?> ResolveDefaultPresetIdAsync(CancellationToken ct)
+    private async Task<List<Ulid>> ResolveRememberedPresetIdsAsync(
+        string? libraryType,
+        CancellationToken ct
+    )
     {
+        if (memory is null || string.IsNullOrEmpty(libraryType))
+            return [];
+
+        IReadOnlyList<Ulid> recalled = await memory.RecalledAsync(libraryType, ct);
+        if (recalled.Count == 0)
+            return [];
+
+        // A preset deleted since it was remembered must not leave a dangling link.
+        return await context
+            .EncodingPresets.AsNoTracking()
+            .Where(p => recalled.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+    }
+
+    private async Task<Ulid?> ResolveDefaultPresetIdAsync(string? libraryType, CancellationToken ct)
+    {
+        string defaultName =
+            libraryType == MediaTypes.MusicMediaType
+                ? BuiltinPresets.DefaultMusicPresetName
+                : DefaultBuiltinPresetName;
+
         EncodingPreset? standard = await context
             .EncodingPresets.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Name == DefaultBuiltinPresetName && p.IsBuiltIn, ct);
+            .FirstOrDefaultAsync(p => p.Name == defaultName && p.IsBuiltIn, ct);
 
         if (standard is not null)
             return standard.Id;
