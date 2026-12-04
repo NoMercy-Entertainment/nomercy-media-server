@@ -285,6 +285,39 @@ public class CastPanelWakeLauncherTests
         chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, launchData, true), Times.Once);
     }
 
+    // The Cast Connect launch can end the TV's connection; a launch without one is a silent no-op.
+    [Fact]
+    public async Task LaunchIfColdAsync_ReconnectsBeforeTheWebReceiverFallback()
+    {
+        (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) =
+            MakeFastFollowUpLauncher();
+        LaunchCustomData launchData = new() { AccessToken = "token" };
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        int selectsBeforeWebLaunch = 0;
+        TaskCompletionSource webLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, launchData, false))
+            .Callback(() =>
+            {
+                selectsBeforeWebLaunch = chromeCast.Invocations.Count(i =>
+                    i.Method.Name == nameof(IChromeCastService.SelectChromecast)
+                );
+                webLaunch.TrySetResult();
+            })
+            .Returns(Task.CompletedTask);
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(launchData),
+            isAppOnlineNow: () => false
+        );
+        await Task.WhenAny(webLaunch.Task, Task.Delay(5000));
+
+        selectsBeforeWebLaunch.Should().Be(2);
+    }
+
     // The Web Receiver already on the TV shares the app's device id and drops
     // about 1 s after the Cast Connect launch; the first check saw it as the app.
     [Fact]
