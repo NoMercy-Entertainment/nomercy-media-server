@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
+using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Data.Repositories;
 
@@ -57,5 +58,9 @@ public class ServerConfigurationRepository(AppDbContext context) : IServerConfig
                     }
             )
             .RunAsync(ct);
+
+        // The heartbeat sends Info.DeviceName; a stale one overwrites a rename on nomercy-tv.
+        if (key == ServerConfigurationKeys.ServerName)
+            Info.DeviceName = value;
     }
 }
