@@ -56,7 +56,8 @@ public class LibraryRescanDispatchTests
             Mock.Of<NoMercy.MediaProcessing.Shows.IAnimeClassificationAuditService>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
-            new NoMercy.Api.Middleware.ServedFolderRegistry()
+            new NoMercy.Api.Middleware.ServedFolderRegistry(),
+            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
     }
 
@@ -178,7 +179,8 @@ public class LibraryRescanDispatchTests
             Mock.Of<NoMercy.MediaProcessing.Shows.IAnimeClassificationAuditService>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
-            new NoMercy.Api.Middleware.ServedFolderRegistry()
+            new NoMercy.Api.Middleware.ServedFolderRegistry(),
+            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
 
         IActionResult result = await controller.RepairTrackMatches(Ulid.NewUlid());
@@ -220,7 +222,8 @@ public class LibraryRescanDispatchTests
             Mock.Of<NoMercy.MediaProcessing.Shows.IAnimeClassificationAuditService>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
-            new NoMercy.Api.Middleware.ServedFolderRegistry()
+            new NoMercy.Api.Middleware.ServedFolderRegistry(),
+            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
 
         IActionResult result = await controller.RepairTrackMatches(libraryId);
@@ -281,7 +284,8 @@ public class LibraryRescanDispatchTests
             Mock.Of<NoMercy.MediaProcessing.Shows.IAnimeClassificationAuditService>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
-            new NoMercy.Api.Middleware.ServedFolderRegistry()
+            new NoMercy.Api.Middleware.ServedFolderRegistry(),
+            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
 
         await controller.RepairTrackMatches(library.Id);

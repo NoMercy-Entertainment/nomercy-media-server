@@ -16,6 +16,7 @@ using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
+using NoMercy.Storage.Validation;
 using Serilog.Events;
 
 namespace NoMercy.MediaProcessing.Files;
@@ -197,7 +198,18 @@ public partial class LibraryFileWatcher
         // remote backend. FolderWatcher.CreateWatcher supports network (UNC)
         // paths via IsNetworkPath, so this must resolve for NFS / SMB backends
         // too, not just LocalStorage.
-        List<string> paths = ResolvePaths(library);
+        List<string> paths = [];
+        foreach (string path in ResolvePaths(library))
+        {
+            LibraryFolderVerdict verdict = LibraryFolderRules.Evaluate(path);
+            if (verdict.Allowed)
+                paths.Add(path);
+            else
+                Logger.System(
+                    $"Not watching a folder of library '{library.Title}': {verdict.Reason}",
+                    LogEventLevel.Warning
+                );
+        }
 
         List<Action> disposers = [];
 

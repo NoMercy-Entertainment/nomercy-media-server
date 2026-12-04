@@ -18,6 +18,7 @@ using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Storage;
+using NoMercy.Storage.Validation;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 
@@ -29,7 +30,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 public class FolderDriverController(
     IFolderRepository folderRepository,
     IDriverRepository driverRepository,
-    IStorageFactory storageFactory
+    IStorageFactory storageFactory,
+    ILibraryFolderGuard libraryFolderGuard
 ) : BaseController
 {
     // -----------------------------------------------------------------------
@@ -41,7 +43,6 @@ public class FolderDriverController(
     [Route("drivers")]
     public IActionResult GetDriverTypes()
     {
-
         return Ok(DriverTypeMetadata.All);
     }
 
@@ -54,7 +55,6 @@ public class FolderDriverController(
     [Route("{id:ulid}/driver")]
     public async Task<IActionResult> GetDriver(Ulid id)
     {
-
         Folder? folder = await folderRepository.GetFolderByIdAsync(id);
         if (folder is null)
             return NotFoundResponse("Folder not found");
@@ -83,7 +83,6 @@ public class FolderDriverController(
     [Route("{id:ulid}/driver")]
     public async Task<IActionResult> AssignDriver(Ulid id, [FromBody] FolderDriverAssignDto request)
     {
-
         if (string.IsNullOrWhiteSpace(request.DriverId))
             return BadRequestResponse("driver_id is required. Every folder must have a driver.");
 
@@ -97,6 +96,13 @@ public class FolderDriverController(
         bool exists = await driverRepository.DriverExistsAsync(driverId);
         if (!exists)
             return NotFoundResponse($"Driver '{request.DriverId}' not found.");
+
+        LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
+            driverId,
+            request.Path ?? folder.Path
+        );
+        if (!verdict.Allowed)
+            return BadRequestResponse(verdict.Reason ?? "This folder cannot be a library folder.");
 
         folder.DriverId = driverId;
         if (request.Path is not null)

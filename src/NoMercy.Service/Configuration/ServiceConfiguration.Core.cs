@@ -595,6 +595,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<IContentSegmentRepository, ContentSegmentRepository>();
         services.AddScoped<IDeviceRepository, DeviceRepository>();
         services.AddScoped<IDriverRepository, DriverRepository>();
+        services.AddScoped<ILibraryFolderGuard, LibraryFolderGuard>();
         services.AddScoped<IEncodingHistoryRepository, EncodingHistoryRepository>();
         services.AddScoped<IEncodingPresetRepository, EncodingPresetRepository>();
         services.AddScoped<

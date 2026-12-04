@@ -72,7 +72,8 @@ public class LibraryMoveResponseTests
             Mock.Of<IAnimeClassificationAuditService>(),
             Mock.Of<ILogger<LibrariesController>>(),
             Mock.Of<IEventBus>(),
-            new ServedFolderRegistry()
+            new ServedFolderRegistry(),
+            new LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
     }
 
