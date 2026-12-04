@@ -115,6 +115,7 @@ internal class Program
             window.SetBackgroundColor(WindowLayout.SignInBackground);
 
         string hostColor = signInUrl is null ? WebViewBackground.HostWindowColor : WindowLayout.SignInBackground;
+        HostWindowPaint.AttachOnCreate(hostColor);
         window.RegisterWindowCreatedHandler(created => HostWindowPaint.Attach(created.WindowHandle, hostColor));
 
         // Parse --route argument

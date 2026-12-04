@@ -11,6 +11,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace NoMercy.App;
 
@@ -23,11 +24,19 @@ public static class HostWindowPaint
     private const uint WmEraseBackground = 0x0014;
     private const uint WmPaint = 0x000F;
     private const int GwlpWndProc = -4;
+    private const int HookCbt = 5;
+    private const int HookCreateWindow = 3;
+    private const string NativeWindowClass = "InfiniFrame";
 
     private delegate IntPtr WindowProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
-    // Held in a field: Windows calls the procedure for the window's whole life.
+    private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+
+    // Held in fields: Windows calls these for the window's whole life.
     private static WindowProc? _procedure;
+    private static HookProc? _hook;
+    private static IntPtr _hookHandle;
+    private static string _color = WebViewBackground.HostWindowColor;
     private static IntPtr _original;
     private static IntPtr _brush;
 
@@ -38,6 +47,36 @@ public static class HostWindowPaint
     {
         uint rgb = uint.Parse(hex.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+    }
+
+    public static bool AttachesAt(int hookCode, string windowClass) =>
+        hookCode == HookCreateWindow && windowClass == NativeWindowClass;
+
+    /// <summary>InfiniFrame's constructor shows and paints the window before OnWindowCreated runs.</summary>
+    public static void AttachOnCreate(string hexColor)
+    {
+        if (!OperatingSystem.IsWindows() || _hook is not null)
+            return;
+
+        _color = hexColor;
+        _hook = OnHook;
+        _hookHandle = SetWindowsHookEx(HookCbt, _hook, IntPtr.Zero, GetCurrentThreadId());
+    }
+
+    private static IntPtr OnHook(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code == HookCreateWindow)
+        {
+            StringBuilder name = new(64);
+            GetClassName(wParam, name, name.Capacity);
+            if (AttachesAt(code, name.ToString()))
+            {
+                Attach(wParam, _color);
+                UnhookWindowsHookEx(_hookHandle);
+            }
+        }
+
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
     public static void Attach(IntPtr hwnd, string hexColor)
@@ -110,4 +149,19 @@ public static class HostWindowPaint
 
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateSolidBrush(uint color);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowsHookExW")]
+    private static extern IntPtr SetWindowsHookEx(int hookType, HookProc procedure, IntPtr module, uint threadId);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int capacity);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 }
