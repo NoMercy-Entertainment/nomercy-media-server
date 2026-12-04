@@ -263,9 +263,9 @@ public class SpecialResponseItemDtoTests
         Assert.Equal(150, dto.TotalDuration); // 100 (movie) + 0 (episode item, Movie null) + 50
         Assert.Equal(7.0, dto.VoteAverage); // only movieWithRuntime has a non-null VoteAverage
 
-        // movieWithRuntime -> "US", episode item -> null (no Movie), movieWithoutFiles -> null (no certifications).
-        // The two nulls share the same DistinctBy key (null), so distinct count is 2.
-        dto.ContentRatings.Should().HaveCount(2);
+        // movieWithRuntime -> "US"; the episode item and movieWithoutFiles have no rating and add no null entry
+        // (a null entry breaks clients that read content_ratings as a list of ratings).
+        dto.ContentRatings.Should().ContainSingle().Which!.Iso31661.Should().Be("US");
         Assert.False(dto.Favorite);
     }
 

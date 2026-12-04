@@ -34,6 +34,7 @@ using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Storage.Validation;
 using FolderPresetDto = NoMercy.Data.DTOs.Encoder.FolderPresetDto;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
@@ -58,7 +59,8 @@ public class LibrariesController(
     IAnimeClassificationAuditService animeClassificationAuditService,
     ILogger<LibrariesController> logger,
     IEventBus eventBus,
-    IServedFolderRegistry servedFolders
+    IServedFolderRegistry servedFolders,
+    ILibraryFolderGuard libraryFolderGuard
 ) : BaseController
 {
     /// <summary>
@@ -342,7 +344,8 @@ public class LibrariesController(
                     .GroupBy(link => link.FolderId)
                     .LastOrDefault()
                     ?.Select(link => link.PresetId)
-                    .ToList() ?? []
+                    .ToList()
+                    ?? []
             );
         }
         catch (Exception e)
@@ -712,6 +715,13 @@ public class LibrariesController(
         if (request.DriverId == default)
             return BadRequestResponse("driver_id is required. Every folder must have a driver.");
 
+        LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
+            request.DriverId,
+            request.Path
+        );
+        if (!verdict.Allowed)
+            return BadRequestResponse(verdict.Reason ?? "This folder cannot be a library folder.");
+
         (Folder? pathAsync, bool isNewFolder, bool failed) = await ResolveOrCreateFolderAsync(
             id,
             request
@@ -892,6 +902,13 @@ public class LibrariesController(
 
         if (folder is null)
             return NotFoundResponse("Folder not found");
+
+        LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
+            folder.DriverId,
+            request.Path
+        );
+        if (!verdict.Allowed)
+            return BadRequestResponse(verdict.Reason ?? "This folder cannot be a library folder.");
 
         try
         {
