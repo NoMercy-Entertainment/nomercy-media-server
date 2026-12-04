@@ -51,6 +51,10 @@ public class CastPanelWakeLauncher(
     // The web receiver started by the fallback carries the token; a repeat launch would end it.
     private readonly ConcurrentDictionary<string, long> _lastFallbackLaunchAt = new();
 
+    // How long a TV whose app never came online gets the Web Receiver directly.
+    private const long AppMissingWindowMs = 30 * 60_000;
+    private readonly ConcurrentDictionary<string, long> _appMissingAt = new();
+
     /// <summary>Whether the NoMercy receiver app runs on the TV at this address right now.</summary>
     public async Task<bool> IsReceiverRunningAsync(string targetIp)
     {
@@ -104,6 +108,21 @@ public class CastPanelWakeLauncher(
         }
 
         long now = Environment.TickCount64;
+        if (
+            useAndroidReceiver
+            && _appMissingAt.TryGetValue(targetIp, out long missingAt)
+            && now - missingAt < AppMissingWindowMs
+        )
+        {
+            logger.LogInformation(
+                "Cast launch at {TargetIp} goes to the Web Receiver: its app never came online {Seconds}s ago",
+                targetIp,
+                (now - missingAt) / 1000
+            );
+            useAndroidReceiver = false;
+            targetHasApp = false;
+        }
+
         if (
             _lastFallbackLaunchAt.TryGetValue(targetIp, out long fallbackAt)
             && now - fallbackAt < RecentLaunchWindowMs
@@ -250,6 +269,7 @@ public class CastPanelWakeLauncher(
                 "NoMercy app of '{Receiver}' never came online — launching the Web Receiver",
                 receiverName
             );
+            _appMissingAt[targetIp] = Environment.TickCount64;
             // An idle wake's receiver shows only the home page; the video launch after it must go.
             if (launchData is not null && launchData.Intent.Type != CastIntent.Idle().Type)
                 _lastFallbackLaunchAt[targetIp] = Environment.TickCount64;

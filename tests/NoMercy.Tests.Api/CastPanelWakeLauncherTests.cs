@@ -285,6 +285,44 @@ public class CastPanelWakeLauncherTests
         chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, launchData, true), Times.Once);
     }
 
+    // Once the fallback proved the app missing, the next cast must not wait for that app or end the receiver.
+    [Fact]
+    public async Task LaunchIfColdAsync_LaunchesTheWebReceiverDirectly_AfterTheFallbackFoundNoApp()
+    {
+        (CastPanelWakeLauncher launcher, Mock<IChromeCastService> chromeCast) =
+            MakeFastFollowUpLauncher();
+        LaunchCustomData wakeData = new() { AccessToken = "token" };
+        LaunchCustomData castData = new() { AccessToken = "token-2" };
+        chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync(ReceiverName);
+        TaskCompletionSource fallbackLaunch = new();
+        chromeCast
+            .Setup(c => c.LaunchAndroidReceiver(ReceiverName, wakeData, false))
+            .Callback(() => fallbackLaunch.TrySetResult())
+            .Returns(Task.CompletedTask);
+
+        await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(wakeData),
+            isAppOnlineNow: () => false,
+            targetHasApp: true
+        );
+        await Task.WhenAny(fallbackLaunch.Task, Task.Delay(5000));
+        CastLaunchOutcome cast = await launcher.LaunchIfColdAsync(
+            targetIsLive: false,
+            targetIp: TargetIp,
+            useAndroidReceiver: true,
+            resolveLaunchData: () => Task.FromResult<LaunchCustomData?>(castData),
+            isAppOnlineNow: () => true,
+            targetHasApp: true
+        );
+
+        cast.Should().Be(CastLaunchOutcome.Launched);
+        chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, castData, false), Times.Once);
+        chromeCast.Verify(c => c.LaunchAndroidReceiver(ReceiverName, castData, true), Times.Never);
+    }
+
     // The Cast Connect launch can end the TV's connection; a launch without one is a silent no-op.
     [Fact]
     public async Task LaunchIfColdAsync_ReconnectsBeforeTheWebReceiverFallback()
