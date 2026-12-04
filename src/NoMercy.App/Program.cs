@@ -86,6 +86,7 @@ internal class Program
             .SetMinSize(layout.MinWidth, layout.MinHeight)
             .SetSize(layout.Width, layout.Height)
             .SetResizable(true)
+            .SetBackgroundColor(WebViewBackground.HostWindowColor)
             .SetIconFile(iconPath)
             .EnableMediaAutoplay(true)
             .EnableMediaStream(true)
