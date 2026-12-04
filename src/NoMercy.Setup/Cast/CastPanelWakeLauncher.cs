@@ -253,6 +253,8 @@ public class CastPanelWakeLauncher(
             // An idle wake's receiver shows only the home page; the video launch after it must go.
             if (launchData is not null && launchData.Intent.Type != CastIntent.Idle().Type)
                 _lastFallbackLaunchAt[targetIp] = Environment.TickCount64;
+            // The Cast Connect launch can end our connection; a launch without one does nothing.
+            await chromeCast.SelectChromecast(receiverName);
             await chromeCast.LaunchAndroidReceiver(
                 receiverName,
                 launchData,
