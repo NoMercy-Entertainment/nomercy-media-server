@@ -114,6 +114,9 @@ internal class Program
         if (signInUrl is not null)
             window.SetBackgroundColor(WindowLayout.SignInBackground);
 
+        string hostColor = signInUrl is null ? WebViewBackground.HostWindowColor : WindowLayout.SignInBackground;
+        window.RegisterWindowCreatedHandler(created => HostWindowPaint.Attach(created.WindowHandle, hostColor));
+
         // Parse --route argument
         string route = "";
         for (int i = 0; i < args.Length; i++)
