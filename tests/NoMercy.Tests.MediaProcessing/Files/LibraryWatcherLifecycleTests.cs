@@ -34,7 +34,12 @@ public class LibraryWatcherLifecycleTests : IDisposable
 
     private string MakeDir()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "nm-lw-" + Guid.NewGuid().ToString("N"));
+        // Not Path.GetTempPath(): on Windows it sits under AppData, which LibraryFolderRules
+        // refuses as a library folder, so the watcher would skip it.
+        string dir = Path.Combine(
+            AppContext.BaseDirectory,
+            "nm-lw-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(dir);
         _dirs.Add(dir);
         return dir;
