@@ -244,6 +244,7 @@ public class TrayIconManager
 
         _appUrl = status.AppUrl;
         _serverId = status.ServerId;
+        _processLauncher.OwnServerId = status.ServerId;
 
         string uptimeText = FormatUptime(status.UptimeSeconds);
         string versionText = string.IsNullOrEmpty(status.Version) ? null! : status.Version;

@@ -49,12 +49,25 @@ public class AppProcessManager
         }
     }
 
+    public const string SelectServersRoute = "/setup/select-servers";
+
+    /// <summary>The route that opens the app on this machine's own server; null while the id is unknown.</summary>
+    public static string? OwnServerRoute(string? serverId)
+    {
+        if (string.IsNullOrWhiteSpace(serverId) || Guid.TryParse(serverId, out Guid id) && id == Guid.Empty)
+            return null;
+
+        return $"{SelectServersRoute}?server={Uri.EscapeDataString(serverId)}";
+    }
+
     public bool Start(string? route = null)
     {
         lock (_lock)
         {
             if (_appProcess is { HasExited: false })
                 return false;
+
+            route = string.IsNullOrEmpty(route) ? OwnServerRoute(Info.DeviceId.ToString()) : route;
 
             ProcessStartInfo? startInfo =
                 CreateProductionStartInfo(_driver)
