@@ -53,7 +53,8 @@ public class LibraryFolderScanDispatchTests
             Mock.Of<NoMercy.MediaProcessing.Shows.IAnimeClassificationAuditService>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
-            new NoMercy.Api.Middleware.ServedFolderRegistry()
+            new NoMercy.Api.Middleware.ServedFolderRegistry(),
+            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
         );
     }
 
@@ -84,7 +85,8 @@ public class LibraryFolderScanDispatchTests
             .RefreshFolder(library.Id, folderB.Id);
 
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        StatusResponseDto<List<dynamic>> body = ok.Value.Should()
+        StatusResponseDto<List<dynamic>> body = ok
+            .Value.Should()
             .BeOfType<StatusResponseDto<List<dynamic>>>()
             .Subject;
         body.Message.Should().Be("Scanning {0} in {1} library.");

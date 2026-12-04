@@ -240,6 +240,7 @@ public record SpecialResponseItemDto
                     .Movie?.CertificationMovies.Select(certification => certification.Certification)
                     .FirstOrDefault()
             )
+            .Where(rating => rating is not null)
             .DistinctBy(rating => rating?.Iso31661);
     }
 

@@ -16,6 +16,7 @@ using NoMercy.Events;
 using NoMercy.Events.FileWatcher;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Storage;
+using NoMercy.Storage.Validation;
 using Serilog.Events;
 
 namespace NoMercy.MediaProcessing.Files;
@@ -62,7 +63,7 @@ public partial class LibraryFileWatcher
         Fs.OnError += _onError;
 
         RefreshLibraryCache();
-        Parallel.ForEach(_libraries, library => AddLibraryWatcher(library));
+        Parallel.ForEach(_libraries, StartLibraryWatcher);
 
         _tick ??= new(_ => _ = TickSafe(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
     }
@@ -78,6 +79,89 @@ public partial class LibraryFileWatcher
             Logger.System($"FileWatcher tick failed: {ex.Message}", LogEventLevel.Error);
         }
     }
+
+    internal static void BindStorage(IStorageDriver storageDriver, IStorageFactory storageFactory)
+    {
+        _driverStore = storageDriver;
+        _storageFactoryStore = storageFactory;
+    }
+
+    internal static void StartLibraryWatcher(Library library)
+    {
+        List<string> paths = ResolvePaths(library);
+        lock (WatchesLock)
+        {
+            StopWatch(library.Id);
+            Watches[library.Id] = new(library, paths, AddLibraryWatcher(library));
+        }
+    }
+
+    // A folder shared with another library keeps being watched: FolderWatcher keeps one
+    // watcher per folder, so the libraries that share a stopped path re-watch it.
+    internal static void StopLibraryWatcher(Ulid libraryId)
+    {
+        lock (WatchesLock)
+        {
+            _libraries = [.. _libraries.Where(library => library.Id != libraryId)];
+            List<string> stoppedPaths = Watches.TryGetValue(libraryId, out LibraryWatch? watch)
+                ? watch.Paths
+                : [];
+            StopWatch(libraryId);
+
+            List<Library> sharing =
+            [
+                .. Watches
+                    .Values.Where(other =>
+                        other.Paths.Intersect(stoppedPaths, StringComparer.OrdinalIgnoreCase).Any()
+                    )
+                    .Select(other => other.Library),
+            ];
+            foreach (Library library in sharing)
+                StartLibraryWatcher(library);
+        }
+    }
+
+    // Reads the libraries again and makes the watchers match them: removed libraries stop,
+    // new libraries start, and a library whose folders changed is watched again.
+    internal static void SyncLibraryWatchers()
+    {
+        if (_storageFactoryStore is null)
+            return;
+
+        RefreshLibraryCache();
+        lock (WatchesLock)
+        {
+            foreach (
+                Ulid gone in Watches.Keys.Except(_libraries.Select(library => library.Id)).ToList()
+            )
+                StopLibraryWatcher(gone);
+
+            foreach (Library library in _libraries)
+            {
+                if (
+                    Watches.TryGetValue(library.Id, out LibraryWatch? current)
+                    && current.Paths.SequenceEqual(
+                        ResolvePaths(library),
+                        StringComparer.OrdinalIgnoreCase
+                    )
+                )
+                    continue;
+                StartLibraryWatcher(library);
+            }
+        }
+    }
+
+    private static void StopWatch(Ulid libraryId)
+    {
+        if (!Watches.Remove(libraryId, out LibraryWatch? watch))
+            return;
+        watch.Stop();
+    }
+
+    private sealed record LibraryWatch(Library Library, List<string> Paths, Action Stop);
+
+    private static readonly Dictionary<Ulid, LibraryWatch> Watches = [];
+    private static readonly object WatchesLock = new();
 
     public static void RefreshLibraryCache()
     {
@@ -97,6 +181,15 @@ public partial class LibraryFileWatcher
             library.Realtime = realtime;
     }
 
+    private static List<string> ResolvePaths(Library library) =>
+        [
+            .. library.FolderLibraries.Select(folderLibrary =>
+                StorageFactory
+                    .For(folderLibrary.Folder.Id, folderLibrary.Folder.DriverId, string.Empty)
+                    .Driver.GetFullPath(folderLibrary.Folder.Path)
+            ),
+        ];
+
     // ReSharper disable once MemberCanBePrivate.Global
     public static Action AddLibraryWatcher(Library library)
     {
@@ -105,14 +198,18 @@ public partial class LibraryFileWatcher
         // remote backend. FolderWatcher.CreateWatcher supports network (UNC)
         // paths via IsNetworkPath, so this must resolve for NFS / SMB backends
         // too, not just LocalStorage.
-        List<string> paths =
-        [
-            .. library.FolderLibraries.Select(folderLibrary =>
-                StorageFactory
-                    .For(folderLibrary.Folder.Id, folderLibrary.Folder.DriverId, string.Empty)
-                    .Driver.GetFullPath(folderLibrary.Folder.Path)
-            ),
-        ];
+        List<string> paths = [];
+        foreach (string path in ResolvePaths(library))
+        {
+            LibraryFolderVerdict verdict = LibraryFolderRules.Evaluate(path);
+            if (verdict.Allowed)
+                paths.Add(path);
+            else
+                Logger.System(
+                    $"Not watching a folder of library '{library.Title}': {verdict.Reason}",
+                    LogEventLevel.Warning
+                );
+        }
 
         List<Action> disposers = [];
 
