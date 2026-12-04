@@ -19,6 +19,7 @@ using NoMercy.Data.Notifications;
 using NoMercy.Database;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.EventHandlers;
+using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.MediaProcessing.Inbox;
 using NoMercy.MediaProcessing.Shows;
@@ -113,6 +114,10 @@ public static class EventHandlerExtensions
                 sp.GetRequiredService<IServedFolderRegistry>()
             );
         });
+
+        services.AddSingleton<LibraryWatcherEventHandler>(sp =>
+            new(sp.GetRequiredService<IEventBus>())
+        );
 
         services.AddSingleton<MusicLikeEventHandler>(sp =>
         {
@@ -272,6 +277,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<SignalRLibraryRefreshEventHandler>();
         serviceProvider.GetRequiredService<FileWatcherEventHandler>();
         serviceProvider.GetRequiredService<FolderPathEventHandler>();
+        serviceProvider.GetRequiredService<LibraryWatcherEventHandler>();
         serviceProvider.GetRequiredService<MusicLikeEventHandler>();
         serviceProvider.GetRequiredService<SignalRNotificationEventHandler>();
         serviceProvider.GetRequiredService<PushNotificationEventHandler>();
