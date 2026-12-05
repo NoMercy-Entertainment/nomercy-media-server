@@ -97,6 +97,7 @@ public class SignalREncodingEventHandler : EventSubscriber
                 OutputPath = @event.OutputPath,
                 Duration = @event.Duration.TotalSeconds,
                 Timestamp = @event.Timestamp,
+                OcrFailedCount = @event.OcrFailedCount,
             }
         );
         _logger.LogInformation("Encoding completed: Job={JobId}", @event.JobId);

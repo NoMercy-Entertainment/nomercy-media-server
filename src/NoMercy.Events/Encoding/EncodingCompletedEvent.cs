@@ -30,4 +30,8 @@ public sealed class EncodingCompletedEvent : EventBase
     // an episode and a movie can share an id.
     public int? EpisodeId { get; init; }
     public int? MovieId { get; init; }
+
+    // Bitmap subtitle tracks whose OCR failed after the encode itself
+    // succeeded. 0 when none failed or none ran.
+    public int OcrFailedCount { get; init; }
 }

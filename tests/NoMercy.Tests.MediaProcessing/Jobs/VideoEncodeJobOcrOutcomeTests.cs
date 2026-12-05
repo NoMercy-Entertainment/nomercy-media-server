@@ -11,6 +11,7 @@
 
 
 using System.Reflection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
@@ -80,7 +81,7 @@ public class VideoEncodeJobOcrOutcomeTests
                     )
             );
 
-        VideoEncodeJob job = new();
+        VideoEncodeJob job = new() { LoggerFactory = NullLoggerFactory.Instance };
         BindingFlags any = BindingFlags.NonPublic | BindingFlags.Instance;
         typeof(VideoEncodeJob).GetField("_mediaAnalyzer", any)!.SetValue(job, analyzer.Object);
         typeof(VideoEncodeJob).GetField("_subtitleOcrEngine", any)!.SetValue(job, engine.Object);

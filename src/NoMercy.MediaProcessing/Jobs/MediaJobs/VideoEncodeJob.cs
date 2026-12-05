@@ -1363,7 +1363,12 @@ public class VideoEncodeJob
         }
 
         await PublishStageAsync(fileMetadata, "Checking source subtitles");
-        await RunBitmapSubtitleOcrAsync(fileMetadata, InputFile, sourceStorage, destinationStorage);
+        int ocrFailed = await RunBitmapSubtitleOcrAsync(
+            fileMetadata,
+            InputFile,
+            sourceStorage,
+            destinationStorage
+        );
 
         await PublishStageAsync(fileMetadata, "Refreshing library");
         Library library = folder.FolderLibraries.First().Library;
@@ -1394,6 +1399,7 @@ public class VideoEncodeJob
                     EpisodeId = fileMetadata.EpisodeId,
                     MovieId = fileMetadata.MovieId,
                     BackdropPath = fileMetadata.ImgPath,
+                    OcrFailedCount = ocrFailed,
                 }
             );
         }
@@ -1954,7 +1960,7 @@ public class VideoEncodeJob
         await RecordEncodingHistoryAsync(context, preset, result, InputFile, StorageDriver);
 
         await PublishStageAsync(fileMetadata, "Checking source subtitles");
-        await RunBitmapSubtitleOcrAsync(
+        int ocrFailed = await RunBitmapSubtitleOcrAsync(
             fileMetadata,
             InputFile,
             sourceStorage,
@@ -1983,6 +1989,7 @@ public class VideoEncodeJob
                     EpisodeId = fileMetadata.EpisodeId,
                     MovieId = fileMetadata.MovieId,
                     BackdropPath = fileMetadata.ImgPath,
+                    OcrFailedCount = ocrFailed,
                 }
             );
         }
@@ -2582,7 +2589,12 @@ public class VideoEncodeJob
     )
     {
         await PublishStageAsync(fileMetadata, "Converting subtitles");
-        await RunBitmapSubtitleOcrAsync(fileMetadata, InputFile, sourceStorage, destinationStorage);
+        int ocrFailed = await RunBitmapSubtitleOcrAsync(
+            fileMetadata,
+            InputFile,
+            sourceStorage,
+            destinationStorage
+        );
 
         await PublishStageAsync(fileMetadata, "Refreshing library");
         await ScanEncodedOutputWithRetryAsync(
@@ -2605,12 +2617,14 @@ public class VideoEncodeJob
                     EpisodeId = fileMetadata.EpisodeId,
                     MovieId = fileMetadata.MovieId,
                     BackdropPath = fileMetadata.ImgPath,
+                    OcrFailedCount = ocrFailed,
                 }
             );
         }
     }
 
-    private async Task RunBitmapSubtitleOcrAsync(
+    // Returns how many bitmap subtitle tracks failed OCR (0 when none ran).
+    private async Task<int> RunBitmapSubtitleOcrAsync(
         FileMetadata fileMetadata,
         string inputPath,
         IStorage sourceStorage,
@@ -2621,7 +2635,7 @@ public class VideoEncodeJob
         ISubtitleOcrEngine? ocrEngine = _subtitleOcrEngine;
 
         if (analyzer is null || ocrEngine is null)
-            return;
+            return 0;
 
         MediaInfo mediaInfo;
         try
@@ -2639,7 +2653,7 @@ public class VideoEncodeJob
                 inputPath,
                 ex.Message
             );
-            return;
+            return 0;
         }
 
         IReadOnlyList<BitmapSubtitleRef> bitmap = BitmapSubtitleSelector.Select(
@@ -2647,7 +2661,7 @@ public class VideoEncodeJob
         );
 
         if (bitmap.Count == 0)
-            return;
+            return 0;
 
         // The encode's own output directory, addressed against the destination
         // storage rather than resolved to a local path: a remote destination
@@ -2677,6 +2691,7 @@ public class VideoEncodeJob
             );
         }
 
+        int failedCount = 0;
         foreach ((int subtitleIndex, SubtitleStreamInfo stream) in bitmap)
         {
             string language = stream.Language ?? "eng";
@@ -2718,8 +2733,11 @@ public class VideoEncodeJob
                     language,
                     ex.Message
                 );
+                failedCount++;
             }
         }
+
+        return failedCount;
     }
 
     internal async Task<FileMetadata> GetFileMetaData(Folder folder, MediaContext context)
