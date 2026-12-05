@@ -211,6 +211,7 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
     public static readonly Ulid MovieLibraryId = Ulid.NewUlid();
     public static readonly Ulid TvLibraryId = Ulid.NewUlid();
     public static readonly Ulid MusicLibraryId = Ulid.NewUlid();
+    public static readonly Ulid EmptyLibraryId = Ulid.NewUlid();
     public static readonly Ulid MovieFolderId = Ulid.NewUlid();
     public static readonly Ulid TvFolderId = Ulid.NewUlid();
     public static readonly Ulid MusicFolderId = Ulid.NewUlid();
@@ -343,7 +344,14 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
             Type = "tv",
             Order = 2,
         };
-        context.Libraries.AddRange(movieLibrary, tvLibrary);
+        Library emptyLibrary = new()
+        {
+            Id = EmptyLibraryId,
+            Title = "Empty",
+            Type = "tv",
+            Order = 3,
+        };
+        context.Libraries.AddRange(movieLibrary, tvLibrary, emptyLibrary);
 
         Driver systemLocalDriver = new()
         {
@@ -388,7 +396,8 @@ public class NoMercyApiFactory : WebApplicationFactory<Startup>
         // Step 2: Entities with FK to libraries/folders/user
         context.LibraryUser.AddRange(
             new LibraryUser(MovieLibraryId, TestAuthHandler.DefaultUserId),
-            new LibraryUser(TvLibraryId, TestAuthHandler.DefaultUserId)
+            new LibraryUser(TvLibraryId, TestAuthHandler.DefaultUserId),
+            new LibraryUser(EmptyLibraryId, TestAuthHandler.DefaultUserId)
         );
 
         context.FolderLibrary.AddRange(

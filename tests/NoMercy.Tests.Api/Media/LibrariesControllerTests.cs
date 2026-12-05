@@ -164,6 +164,37 @@ public class LibrariesControllerTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task GetLibraryById_FirstPageOfEmptyLibrary_ReturnsOneEmptyStateComponent()
+    {
+        HttpResponseMessage response = await _authed.GetAsync(
+            $"/api/v1/libraries/{NoMercyApiFactory.EmptyLibraryId}?page=0&take=30"
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement data = doc.RootElement.GetProperty("data");
+
+        data.GetArrayLength().Should().Be(1);
+        data[0].GetProperty("component").GetString().Should().Be("NMEmptyState");
+    }
+
+    [Fact]
+    public async Task GetLibraryById_LaterPageOfEmptyLibrary_ReturnsNoComponents()
+    {
+        HttpResponseMessage response = await _authed.GetAsync(
+            $"/api/v1/libraries/{NoMercyApiFactory.EmptyLibraryId}?page=1&take=30"
+        );
+
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement data = doc.RootElement.GetProperty("data");
+
+        data.GetArrayLength().Should().Be(1);
+        data[0].GetProperty("component").GetString().Should().Be("NMGrid");
+        data[0].GetProperty("props").GetProperty("items").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
     public async Task GetLibraryById_ReturnsOkWithComponentEnvelope_WhenAuthenticated()
     {
         HttpResponseMessage response = await _authed.GetAsync(

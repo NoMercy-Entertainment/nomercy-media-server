@@ -513,6 +513,30 @@ public class LibrariesController(
         return carousel;
     }
 
+    private bool IsScanning() =>
+        (
+            HttpContext.RequestServices.GetService(
+                typeof(NoMercy.Events.Library.LibraryScanProgressTracker)
+            ) as NoMercy.Events.Library.LibraryScanProgressTracker
+        )
+            ?.Snapshot()
+            .Scanning ?? false;
+
+    private static ComponentEnvelope EmptyLibraryState(bool scanning) =>
+        Component
+            .EmptyState(
+                new()
+                {
+                    Title = scanning ? "Scanning your libraries" : "This library is empty",
+                    Message = scanning
+                        ? "Content will appear as it's found. This usually takes a few minutes."
+                        : "Add media to the library folders and it will appear here.",
+                    Icon = scanning ? "scanning" : "library",
+                    AutoRefresh = scanning,
+                }
+            )
+            .Build();
+
     [HttpGet]
     [Route("{libraryId:ulid}")]
     public async Task<IActionResult> Library(
@@ -551,6 +575,9 @@ public class LibrariesController(
 
         if (request.Version != "lolomo")
         {
+            if (request.Page == 0 && libraryMovies.Count == 0 && libraryShows.Count == 0)
+                return Ok(ComponentResponse.From(EmptyLibraryState(IsScanning())));
+
             List<CardData> cardItems = libraryMovies
                 .Select(movie => new CardData(movie))
                 .Concat(libraryShows.Select(tv => new CardData(tv)))
