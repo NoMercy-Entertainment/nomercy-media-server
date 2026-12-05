@@ -24,6 +24,9 @@ public class EncoderProfileDto
     [JsonProperty("description")]
     public string? Description { get; set; }
 
+    [JsonProperty("author")]
+    public string? Author { get; set; }
+
     [JsonProperty("tags")]
     public string? Tags { get; set; }
 

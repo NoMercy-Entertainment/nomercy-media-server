@@ -113,6 +113,7 @@ public class EncoderProfilesController(
                 Id = preset.Id,
                 Name = preset.Name,
                 Description = preset.Description,
+                Author = preset.Author,
                 Tags = preset.Tags,
                 ParentPresetId = preset.ParentPresetId,
                 IsBuiltIn = preset.IsBuiltIn,
@@ -352,7 +353,12 @@ public class EncoderProfilesController(
     /// chain intact and compact.
     /// </summary>
     [HttpPut("{id:ulid}")]
-    public async Task<IActionResult> Update(Ulid id, [FromBody] V2EncodingProfile incoming)
+    public async Task<IActionResult> Update(
+        Ulid id,
+        [FromBody] V2EncodingProfile incoming,
+        [FromQuery] string? author = null,
+        [FromQuery] string? tags = null
+    )
     {
         EncodingPreset? row = await presetRepository.GetByIdAsync(id);
         if (row is null)
@@ -376,7 +382,29 @@ public class EncoderProfilesController(
         }
 
         string profileJson = sparseJson.ToString(Formatting.None);
-        await presetRepository.UpdateAsync(id, preset => preset.ProfileJson = profileJson);
+        string? name = string.IsNullOrWhiteSpace(incoming.Name) ? null : incoming.Name.Trim();
+        if (name is not null && name != row.Name)
+        {
+            EncodingPreset? sameName = await presetRepository.GetByNameAsync(name);
+            if (sameName is not null && sameName.Id != id)
+                return ConflictResponse($"A profile named '{name}' already exists.");
+        }
+
+        await presetRepository.UpdateAsync(
+            id,
+            preset =>
+            {
+                preset.ProfileJson = profileJson;
+                if (name is not null)
+                    preset.Name = name;
+                if (incoming.Description is not null)
+                    preset.Description = incoming.Description;
+                if (author is not null)
+                    preset.Author = author;
+                if (tags is not null)
+                    preset.Tags = tags;
+            }
+        );
 
         return NoContent();
     }
