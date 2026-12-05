@@ -163,4 +163,17 @@ public sealed class FinalizeStageTruncationTests : IDisposable
         failure.Error.Message.Should().Contain("truncated");
         failure.Error.Message.Should().Contain("3117.0 s");
     }
+
+    [Fact]
+    public async Task AudioRenditionLongerThanTheVideoStream_Passes()
+    {
+        WritePlaylist("video_1920x1080_SDR", 2831.7);
+        WritePlaylist("audio_eng_aac", 2832.9);
+        WritePlaylist("audio_rus_aac_2", 2862.9);
+
+        StageResult result = await BuildStage()
+            .ExecuteAsync(Input(), Context(2862.9, 2831.7), CancellationToken.None);
+
+        result.Should().BeOfType<StageSuccess<FinalizeOutput>>();
+    }
 }
