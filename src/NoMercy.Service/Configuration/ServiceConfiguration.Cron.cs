@@ -13,6 +13,7 @@ using NoMercy.Api.Services;
 using NoMercy.Database;
 using NoMercy.MediaProcessing.Jobs.ChangesJobs;
 using NoMercy.MediaProcessing.Jobs.SegmentJobs;
+using NoMercy.MediaProcessing.Libraries;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Service.Jobs;
 using NoMercyQueue.Extensions;
@@ -48,5 +49,8 @@ public static partial class ServiceConfiguration
         services.AddCronJob<DatabaseBackupCronJob>("database-backup");
         services.AddCronJob<IpBanExpiryCronJob>("ip-ban-expiry");
         services.AddCronJob<ChapterSegmentSweepCronJob>("chapter-segment-sweep");
+        services.AddSingleton<LibraryAutoRefreshSettings>();
+        services.AddSingleton<LibraryAutoRefreshState>();
+        services.AddCronJob<LibraryAutoRefreshCronJob>("library-auto-refresh");
     }
 }
