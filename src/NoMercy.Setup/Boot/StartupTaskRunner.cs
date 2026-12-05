@@ -21,6 +21,9 @@ public class StartupTaskRunner
     private readonly List<StartupTask> _deferredTasks = [];
     private readonly Dictionary<string, string> _deferredReasons = [];
 
+    /// <summary>Called right after each task completes, so a boot stage can advance without waiting for later tasks.</summary>
+    public Action<string>? TaskCompleted { get; init; }
+
     public IReadOnlyList<StartupTask> DeferredTasks => _deferredTasks;
     public IReadOnlyDictionary<string, string> DeferredReasons => _deferredReasons;
     public IReadOnlySet<string> CompletedTasks => _completedTasks;
@@ -134,6 +137,7 @@ public class StartupTaskRunner
                 {
                     await task.Action.Invoke();
                     _completedTasks.Add(task.Name);
+                    TaskCompleted?.Invoke(task.Name);
                 }
                 catch (Exception ex) when (task.CanDefer)
                 {
