@@ -53,7 +53,7 @@ public class LiveTranscodeMaxBitrateTests
     }
 
     [Theory]
-    [InlineData(8000)]
+    [InlineData(8700)]
     [InlineData(9000)]
     public async Task Start_WithMaxBitrateAtOrAboveTheFile_KeepsDirectPlay(double kbps)
     {

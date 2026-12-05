@@ -17356,6 +17356,11 @@
           "audio_language": {
             "type": "string",
             "nullable": true
+          },
+          "max_bitrate_kbps": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false

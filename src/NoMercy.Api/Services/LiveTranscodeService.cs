@@ -162,7 +162,14 @@ public class LiveTranscodeService(
         // playlist text, without an ffprobe pass that takes seconds on slow storage.
         // Anything the text cannot settle (no readable master, a variant without
         // CODECS, any variant that needs work) falls through to the probe below.
-        if (await CanDirectPlayFromHlsMasterAsync(resolved.File, clientCaps, videoFileId, ct))
+        double? maxKbps = ValidMaxBitrate(request.MaxBitrateKbps, videoFileId);
+
+        // A reported link limit needs the file's bitrate, which the master text
+        // shortcut does not settle, so those starts take the probe path.
+        if (
+            maxKbps is null
+            && await CanDirectPlayFromHlsMasterAsync(resolved.File, clientCaps, videoFileId, ct)
+        )
             return DirectPlayResult(
                 videoFileId,
                 resolved.File,
@@ -205,7 +212,11 @@ public class LiveTranscodeService(
 
         PlaybackDecision playbackDecision = Decide(mediaInfo, clientCaps, videoFileId);
 
-        if (playbackDecision.Action == PlaybackAction.DirectPlay)
+        string? fittingQuality = null;
+        if (playbackDecision.Action == PlaybackAction.DirectPlay && maxKbps is { } limit)
+            fittingQuality = FitRungForLink(mediaInfo, clientCaps, limit, videoFileId);
+
+        if (playbackDecision.Action == PlaybackAction.DirectPlay && fittingQuality is null)
             return DirectPlayResult(
                 videoFileId,
                 resolved.File,
@@ -242,7 +253,7 @@ public class LiveTranscodeService(
             CachedInfo: mediaInfo,
             Client: clientCaps,
             StartPosition: TimeSpan.FromSeconds(Math.Max(0, request.StartTimeSeconds)),
-            PreferredQuality: request.PreferredQuality,
+            PreferredQuality: request.PreferredQuality ?? fittingQuality,
             ExtraInputArgs: resolved.ExtraInputArgs,
             AudioStreamIndex: audioStreamIndex,
             // Video-only whenever audio comes from a separate track set (existing
@@ -416,6 +427,89 @@ public class LiveTranscodeService(
             );
 
         return (storage, storage.CombinePath(file.HostFolder, file.Filename));
+    }
+
+    // Above this a reported link speed is treated as a client bug, not a limit.
+    private const double MaxPlausibleLinkKbps = 1_000_000;
+
+    private double? ValidMaxBitrate(double? reported, Ulid videoFileId)
+    {
+        if (reported is not { } value)
+            return null;
+
+        if (double.IsFinite(value) && value > 0 && value <= MaxPlausibleLinkKbps)
+            return value;
+
+        logger.LogWarning(
+            "Ignoring max_bitrate_kbps {Value} for video file {VideoFileId}: not a usable link speed",
+            value,
+            videoFileId
+        );
+        return null;
+    }
+
+    // The id of a transcode rung that fits the link when the file is too heavy
+    // for it, or null to keep today's decision (direct play).
+    private string? FitRungForLink(
+        EncoderMediaInfo mediaInfo,
+        ClientCapabilities clientCaps,
+        double limitKbps,
+        Ulid videoFileId
+    )
+    {
+        long fileKbps = mediaInfo.OverallBitRateKbps > 0
+            ? mediaInfo.OverallBitRateKbps
+            : mediaInfo.VideoStreams.FirstOrDefault()?.BitRateKbps ?? 0;
+
+        if (fileKbps <= 0)
+        {
+            logger.LogWarning(
+                "No bitrate known for video file {VideoFileId}; max_bitrate_kbps not applied",
+                videoFileId
+            );
+            return null;
+        }
+
+        if (fileKbps <= limitKbps)
+            return null;
+
+        try
+        {
+            LiveQuality[] available = qualitySelector.GetAvailableQualities(
+                mediaInfo,
+                clientCaps,
+                speedIndexProvider.Current,
+                budget
+            );
+            LiveQuality? fit = available.Length == 0
+                ? null
+                : qualitySelector.SelectForBandwidth(
+                    available,
+                    (int)Math.Floor(limitKbps),
+                    1.0,
+                    available[0]
+                );
+
+            if (fit is not null && fit.BitrateKbps <= limitKbps)
+                return fit.Id;
+
+            logger.LogWarning(
+                "No rung fits {Limit} kbps for video file {VideoFileId}; keeping direct play",
+                limitKbps,
+                videoFileId
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Rung selection for {Limit} kbps failed for {VideoFileId}; keeping direct play",
+                limitKbps,
+                videoFileId
+            );
+        }
+
+        return null;
     }
 
     private PlaybackDecision Decide(
