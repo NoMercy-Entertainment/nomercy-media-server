@@ -93,7 +93,9 @@ public class LibrariesController(
     {
         Guid userId = User.UserId();
 
-        string? type = string.IsNullOrWhiteSpace(request?.Type) ? null : request.Type.Trim();
+        string? type = string.IsNullOrWhiteSpace(request?.Type)
+            ? null
+            : request.Type.Trim().ToLowerInvariant();
         if (type is not null && !CreatableTypes.Contains(type))
             return BadRequestResponse("type must be one of: movie, tv, anime, music.");
 
