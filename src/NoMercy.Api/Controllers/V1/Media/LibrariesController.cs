@@ -40,7 +40,8 @@ public class LibrariesController(
     IAnimeDemographicRepository animeDemographicRepository,
     IAnimeSeasonRepository animeSeasonRepository,
     IServerConfigurationRepository serverConfigurationRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    NoMercy.Events.Library.LibraryScanProgressTracker scanProgress
 ) : BaseController
 {
     [HttpGet]
@@ -513,15 +514,6 @@ public class LibrariesController(
         return carousel;
     }
 
-    private bool IsScanning() =>
-        (
-            HttpContext.RequestServices.GetService(
-                typeof(NoMercy.Events.Library.LibraryScanProgressTracker)
-            ) as NoMercy.Events.Library.LibraryScanProgressTracker
-        )
-            ?.Snapshot()
-            .Scanning ?? false;
-
     private static ComponentEnvelope EmptyLibraryState(bool scanning) =>
         Component
             .EmptyState(
@@ -576,7 +568,7 @@ public class LibrariesController(
         if (request.Version != "lolomo")
         {
             if (request.Page == 0 && libraryMovies.Count == 0 && libraryShows.Count == 0)
-                return Ok(ComponentResponse.From(EmptyLibraryState(IsScanning())));
+                return Ok(ComponentResponse.From(EmptyLibraryState(scanProgress.Snapshot().Scanning)));
 
             List<CardData> cardItems = libraryMovies
                 .Select(movie => new CardData(movie))
