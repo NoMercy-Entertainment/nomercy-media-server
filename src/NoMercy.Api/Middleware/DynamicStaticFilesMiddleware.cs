@@ -30,6 +30,7 @@ public class DynamicStaticFilesMiddleware(
 )
 {
     private readonly PlaybackFileCache _playbackCache = playbackCache ?? new PlaybackFileCache();
+    private readonly FontManifestEnricher _fontManifests = new();
 
     // Each read of a file on a network share is a round trip; at 64 KB a 7 MB segment
     // from a NAS took about 4 s, at 1 MB under 0.4 s.
@@ -306,7 +307,9 @@ public class DynamicStaticFilesMiddleware(
     {
         byte[]? cachedBytes = PlaybackFileCache.IsCacheable(relativePath)
             ? _playbackCache.Load(storage, folderId, relativePath)
-            : null;
+            : FontManifestEnricher.IsFontManifest(relativePath)
+                ? _fontManifests.Load(storage, folderId, relativePath)
+                : null;
         long fileLength = cachedBytes?.Length ?? storage.Size(relativePath);
 
         if (

@@ -146,13 +146,22 @@ public class FontExtractor(IStorage storage) : IFontExtractor
             return 0;
         }
 
-        List<AssetEntry> entries =
-        [
-            .. fontFiles.Select(f => new AssetEntry(
-                File: $"fonts/{storage.GetName(f.Path)}",
-                MimeType: GetFontMimeType(storage.GetName(f.Path))
-            )),
-        ];
+        List<FontEntry> entries = [];
+        foreach (StorageEntry fontFile in fontFiles)
+        {
+            string name = storage.GetName(fontFile.Path);
+            string[] family =
+                storage.SizeOrZero(fontFile.Path) <= FontNameReader.MaxFontFileBytes
+                    ? [.. FontNameReader.ReadNames(await storage.ReadAsync(fontFile.Path, ct))]
+                    : [];
+            entries.Add(
+                new(
+                    File: $"fonts/{name}",
+                    MimeType: GetFontMimeType(name),
+                    Family: family.Length > 0 ? family : null
+                )
+            );
+        }
 
         string json = JsonConvert.SerializeObject(entries, Formatting.Indented);
         await storage.WriteAsync(
@@ -271,7 +280,15 @@ public class FontExtractor(IStorage storage) : IFontExtractor
         };
     }
 
-    // FontEntry + LutEntry shared the same shape (file path + mime type) so collapsing
+    // Additive: old clients ignore "family"; old manifests without it still load.
+    private record FontEntry(
+        [property: JsonProperty("file")] string File,
+        [property: JsonProperty("mime_type")] string MimeType,
+        [property: JsonProperty("family", NullValueHandling = NullValueHandling.Ignore)]
+            string[]? Family
+    );
+
+    // LUT entries share the same shape (file path + mime type) so collapsing
     // them avoids two definitions drifting apart over time.
     private record AssetEntry(
         [property: JsonProperty("file")] string File,
