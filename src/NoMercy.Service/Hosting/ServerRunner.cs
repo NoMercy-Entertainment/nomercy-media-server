@@ -187,7 +187,10 @@ public class ServerRunner : IServerRunner
             _logger.LogInformation(
                 "Setup completed but no usable certificate (including self-signed fallback) — continuing on HTTP"
             );
-            BootProgress.Shared.Skip(BootStep.StartingSecureWebServer, "No certificate; staying on HTTP");
+            BootProgress.Shared.Skip(
+                BootStep.StartingSecureWebServer,
+                "No certificate; staying on HTTP"
+            );
             BootProgress.Shared.Complete(BootStep.Ready);
             await httpHost.WaitForShutdownAsync(shutdownCoordinator.Token);
             await httpHost.DisposeAsync();
@@ -262,6 +265,12 @@ public class ServerRunner : IServerRunner
         );
 
         httpsAuthManager.ScheduleBackgroundRefresh(httpsShutdownCoordinator.Token);
+
+        // The setup host's recovery loop stopped with it; failed first-boot downloads retry here.
+        _ = Start.ContinueRecoveryAsync(
+            httpsHost.Services.GetRequiredService<IDegradedModeRecovery>(),
+            httpsShutdownCoordinator.Token
+        );
 
         // Force the DI container to instantiate QueueRunner (it's a lazy singleton).
         // The constructor sets QueueRunner.Current = this.
