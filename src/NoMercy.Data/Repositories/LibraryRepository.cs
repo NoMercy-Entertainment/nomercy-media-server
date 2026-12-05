@@ -1352,6 +1352,28 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
 
     #region CRUD Operations
 
+    public async Task GrantLibraryToUsersAsync(Ulid libraryId, IEnumerable<Guid> userIds)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+        List<Guid> requested = userIds.Distinct().ToList();
+        List<Guid> existing = await context
+            .Users.AsNoTracking()
+            .Where(user => requested.Contains(user.Id))
+            .Select(user => user.Id)
+            .ToListAsync();
+
+        if (existing.Count == 0)
+            return;
+
+        await context
+            .LibraryUser.UpsertRange(
+                existing.Select(id => new LibraryUser { LibraryId = libraryId, UserId = id })
+            )
+            .On(lu => new { lu.LibraryId, lu.UserId })
+            .WhenMatched((lus, lui) => new() { LibraryId = lui.LibraryId, UserId = lui.UserId })
+            .RunAsync();
+    }
+
     public async Task AddLibraryAsync(Library library, Guid userId)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
