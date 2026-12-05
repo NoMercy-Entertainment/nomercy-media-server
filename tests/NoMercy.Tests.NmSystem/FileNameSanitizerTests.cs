@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Moq;
+using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
 
 namespace NoMercy.Tests.NmSystem;
@@ -263,6 +265,50 @@ public class FileNameSanitizerTests
         {
             Directory.Delete(root, true);
         }
+    }
+
+    [Fact]
+    public void FindMatchingDirectory_ChecksOnlyTheEntryWhoseNameMatches()
+    {
+        // On a NAS every DirectoryExists is a network round trip, and a library root
+        // holds thousands of titles; checking every entry held the file queue 14+ minutes.
+        const string root = "/library";
+        string[] entries =
+        [
+            .. Enumerable.Range(0, 1000).Select(i => $"{root}/Title.{i}.(2000)"),
+            $"{root}/Ice.Age.Dawn.of.the.Dinosaurs.(2009)",
+        ];
+        Mock<IStorageDriver> driver = new();
+        driver.Setup(d => d.DirectoryExists(It.IsAny<string>())).Returns(true);
+        driver
+            .Setup(d => d.EnumerateFileSystemEntries(root, "*", SearchOption.TopDirectoryOnly))
+            .Returns(entries);
+
+        string? match = FileNameSanitizer.FindMatchingDirectory(
+            driver.Object,
+            root,
+            "Ice Age Dawn of the Dinosaurs (2009)"
+        );
+
+        match.Should().Be($"{root}/Ice.Age.Dawn.of.the.Dinosaurs.(2009)");
+        driver.Verify(d => d.DirectoryExists(It.IsAny<string>()), Times.AtMost(2));
+    }
+
+    [Fact]
+    public void FindMatchingDirectory_AFileWithTheMatchingName_IsNotReturned()
+    {
+        const string root = "/library";
+        Mock<IStorageDriver> driver = new();
+        driver.Setup(d => d.DirectoryExists(root)).Returns(true);
+        driver.Setup(d => d.DirectoryExists($"{root}/Movie.(2000).mkv")).Returns(false);
+        driver
+            .Setup(d => d.EnumerateFileSystemEntries(root, "*", SearchOption.TopDirectoryOnly))
+            .Returns([$"{root}/Movie.(2000).mkv"]);
+
+        FileNameSanitizer
+            .FindMatchingDirectory(driver.Object, root, "Movie.(2000).mkv")
+            .Should()
+            .BeNull();
     }
 
     [Theory]

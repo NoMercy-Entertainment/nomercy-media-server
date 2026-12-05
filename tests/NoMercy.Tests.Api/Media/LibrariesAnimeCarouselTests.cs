@@ -254,7 +254,8 @@ public class LibrariesAnimeCarouselTests
             _demographics.Object,
             _seasons.Object,
             _config.Object,
-            TimeProvider.System
+            TimeProvider.System,
+            new NoMercy.Events.Library.LibraryScanProgressTracker(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
             ControllerContext = new()

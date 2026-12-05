@@ -382,7 +382,8 @@ public class LolomoPageTests
             Mock.Of<IAnimeDemographicRepository>(),
             Mock.Of<IAnimeSeasonRepository>(),
             Mock.Of<IServerConfigurationRepository>(),
-            TimeProvider.System
+            TimeProvider.System,
+            new NoMercy.Events.Library.LibraryScanProgressTracker(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
             ControllerContext = SignedIn(),

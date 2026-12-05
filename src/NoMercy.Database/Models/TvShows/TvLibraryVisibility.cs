@@ -10,32 +10,17 @@
 // -----------------------------------------------------------------------------
 
 using System.Linq.Expressions;
-using NoMercy.Database.Models.Libraries;
 
 namespace NoMercy.Database.Models.TvShows;
 
 /// <summary>
-/// The one rule for which shows a library lists: a show with a file on disk, or a
-/// show the owner added by hand, with or without a file yet. A show a scan attached
-/// on a guess, with nothing on disk, stays out.
-/// <para>
-/// Every library surface (home carousel, library cards, paginated list and cards)
-/// filters through <see cref="IsListed"/>, so they cannot drift apart again: the
-/// manual-add rule once lived in the carousel alone, and a show the owner had just
-/// added showed on the home screen but not on the library page.
-/// </para>
+/// The one rule for which shows a library lists: a show with a season 1+ episode
+/// that can play. How the show came in (by hand or by a scan) does not matter;
+/// a show with 0 playable episodes stays out of every library surface.
 /// </summary>
 public static class TvLibraryVisibility
 {
-    // A multi-episode file lives on its own (first) episode, so "an episode has a
-    // file" already covers the episodes such a file spans.
-    public static readonly Expression<Func<Tv, bool>> IsListed = tv =>
-        tv.Episodes.Any(episode =>
-            episode.SeasonNumber > 0 && episode.VideoFiles.Any(file => file.Folder != null)
-        )
-        || tv.Library.LibraryTvs.Any(link =>
-            link.TvId == tv.Id && link.AddedBy == LibraryLinkOrigin.Manual
-        );
+    public static readonly Expression<Func<Tv, bool>> IsListed = MediaAvailability.TvIsAvailable;
 
     public static IQueryable<Tv> ListedInLibrary(this IQueryable<Tv> shows) =>
         shows.Where(IsListed);

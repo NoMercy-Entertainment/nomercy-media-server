@@ -236,13 +236,12 @@ public static partial class FileNameSanitizer
             )
         )
         {
-            if (!driver.DirectoryExists(dir))
-                continue;
             string dirName = Path.GetFileName(dir).OrEmpty();
             bool matches = exactOnly
                 ? string.Equals(dirName, expectedFolderName, StringComparison.Ordinal)
                 : dirName.NormalizeForComparison() == normalizedExpected;
-            if (matches)
+            // Name first: on a network share each DirectoryExists is a round trip.
+            if (matches && driver.DirectoryExists(dir))
                 return dir;
         }
 
