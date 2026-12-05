@@ -96,6 +96,8 @@ public record NextUpDto
         Watched? lastFinished = watched
             .Where(item => IsFinished(item.Play))
             .OrderByDescending(item => item.Play.Data.LastPlayedDate, StringComparer.Ordinal)
+            .ThenByDescending(item => item.Episode.SeasonNumber)
+            .ThenByDescending(item => item.Episode.EpisodeNumber)
             .FirstOrDefault();
 
         if (lastFinished is null)
@@ -123,7 +125,7 @@ public record NextUpDto
             Kind = Resume,
             Title = movie.Title,
             Progress = ProgressOf(time, play.Duration),
-            MinutesLeft = MinutesLeft(time, play.Duration),
+            MinutesLeft = MinutesLeftOf(time, play.Duration),
             Link = new($"/movie/{movie.Id}/watch", UriKind.Relative),
         };
     }
@@ -139,7 +141,7 @@ public record NextUpDto
             Episode = episode.EpisodeNumber,
             Title = translated.OrWhenEmpty(episode.Title),
             Progress = ProgressOf(time, duration),
-            MinutesLeft = MinutesLeft(time, duration),
+            MinutesLeft = MinutesLeftOf(time, duration),
             Link = new(
                 $"/tv/{tvId}/watch?season={episode.SeasonNumber}&episode={episode.EpisodeNumber}",
                 UriKind.Relative
@@ -166,6 +168,6 @@ public record NextUpDto
     private static double ProgressOf(int time, int duration) =>
         duration > 0 ? Math.Round(Math.Clamp(time / (double)duration, 0, 1), 4) : 0;
 
-    private static int? MinutesLeft(int time, int duration) =>
+    private static int? MinutesLeftOf(int time, int duration) =>
         duration > 0 ? (int)Math.Ceiling(Math.Max(duration - time, 0) / 60.0) : null;
 }
