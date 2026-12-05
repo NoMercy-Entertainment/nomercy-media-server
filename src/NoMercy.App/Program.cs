@@ -86,6 +86,7 @@ internal class Program
             .SetMinSize(layout.MinWidth, layout.MinHeight)
             .SetSize(layout.Width, layout.Height)
             .SetResizable(true)
+            .SetBackgroundColor(WebViewBackground.HostWindowColor)
             .SetIconFile(iconPath)
             .EnableMediaAutoplay(true)
             .EnableMediaStream(true)
@@ -112,6 +113,10 @@ internal class Program
 
         if (signInUrl is not null)
             window.SetBackgroundColor(WindowLayout.SignInBackground);
+
+        string hostColor = signInUrl is null ? WebViewBackground.HostWindowColor : WindowLayout.SignInBackground;
+        HostWindowPaint.AttachOnCreate(hostColor);
+        window.RegisterWindowCreatedHandler(created => HostWindowPaint.Attach(created.WindowHandle, hostColor));
 
         // Parse --route argument
         string route = "";

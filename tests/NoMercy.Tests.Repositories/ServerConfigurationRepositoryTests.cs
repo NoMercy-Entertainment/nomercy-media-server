@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.NmSystem.Information;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -49,6 +50,22 @@ public sealed class ServerConfigurationRepositoryTests : IDisposable
     public async Task GetValueAsync_UnknownKey_ReturnsNull()
     {
         (await _repository.GetValueAsync(ServerConfigurationKeys.ServerName)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SetValueAsync_ServerName_IsTheNameTheHeartbeatSends()
+    {
+        string before = Info.DeviceName;
+        try
+        {
+            await _repository.SetValueAsync(ServerConfigurationKeys.ServerName, "Sandbox", Admin);
+
+            Info.DeviceName.Should().Be("Sandbox");
+        }
+        finally
+        {
+            Info.DeviceName = before;
+        }
     }
 
     [Fact]

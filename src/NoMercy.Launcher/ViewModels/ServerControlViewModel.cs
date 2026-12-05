@@ -330,6 +330,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
             SignIn.ServerRunning();
         _appUrl = status.AppUrl;
         _serverId = status.ServerId;
+        _processLauncher.OwnServerId = status.ServerId;
         IsServerStopped = false;
 
         StatusColor = status.Status switch

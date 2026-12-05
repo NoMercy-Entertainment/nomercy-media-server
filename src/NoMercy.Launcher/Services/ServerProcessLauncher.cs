@@ -166,7 +166,11 @@ public class ServerProcessLauncher
         return Task.FromResult(false);
     }
 
-    public Task<bool> LaunchAppAsync(string? route = null) => _launchApp(route);
+    /// <summary>The registered id of the server this Launcher manages; set from the status answer.</summary>
+    public string? OwnServerId { get; set; }
+
+    public Task<bool> LaunchAppAsync(string? route = null) =>
+        _launchApp(string.IsNullOrEmpty(route) ? AppProcessManager.OwnServerRoute(OwnServerId) : route);
 
     /// <summary>Opens the server's sign-in page in the app, so the app keeps the NoMercy session.</summary>
     public async Task<bool> LaunchAppSignInAsync(string signInUrl)

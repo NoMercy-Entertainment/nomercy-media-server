@@ -21,6 +21,9 @@ public static class WebViewBackground
 
     public const string DefaultColor = "FF000000";
 
+    /// <summary>The native window's own color: it paints before WebView2 exists, so it must be the same black.</summary>
+    public const string HostWindowColor = "#000000";
+
     public static string? Resolve(bool isWindows, string? existing)
     {
         if (!isWindows || !string.IsNullOrEmpty(existing))

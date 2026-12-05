@@ -33,6 +33,13 @@ public class WebViewBackgroundTests
     }
 
     [Fact]
+    public void HostWindowColor_IsTheSameBlackAsTheWebView()
+    {
+        // The native window paints before WebView2 exists; a white host showed for ~2 s (recording 2026-12-04, 1:41).
+        WebViewBackground.HostWindowColor.Should().Be("#" + WebViewBackground.DefaultColor[2..]);
+    }
+
+    [Fact]
     public void Resolve_ReturnsNull_OffWindows()
     {
         string? result = WebViewBackground.Resolve(false, null);
