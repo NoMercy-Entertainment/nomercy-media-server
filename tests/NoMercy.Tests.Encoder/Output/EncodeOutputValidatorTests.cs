@@ -166,6 +166,54 @@ public sealed class EncodeOutputValidatorTests : IDisposable
         Assert.Empty(EncodeOutputValidator.ValidateDurations(_root, 12.3));
     }
 
+    private void WriteRendition(string folder, double totalSeconds)
+    {
+        string text = string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"#EXTM3U\n#EXTINF:{totalSeconds:F3},\nseg0.ts\n#EXT-X-ENDLIST\n"
+        );
+        Write($"{folder}/{folder}.m3u8", text);
+    }
+
+    [Fact]
+    public void ValidateDurations_AudioRenditionLongerThanTheVideo_HasNoProblems()
+    {
+        WriteRendition("video_1920x1080_SDR", 2831.7);
+        WriteRendition("audio_rus_aac_2", 2862.9);
+        WriteRendition("audio_rus_dts_2", 2862.9);
+
+        IReadOnlyList<string> problems = EncodeOutputValidator.ValidateDurations(_root, 2831.7);
+
+        problems.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ValidateDurations_VideoRenditionShortOfTheSource_IsReported()
+    {
+        WriteRendition("video_1920x1080_SDR", 2678.6);
+        WriteRendition("audio_eng_aac", 2711.2);
+
+        IReadOnlyList<string> problems = EncodeOutputValidator.ValidateDurations(_root, 2711.2);
+
+        problems
+            .Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(
+                "video_1920x1080_SDR/video_1920x1080_SDR.m3u8 lasts 2678.6 s, the source lasts 2711.2 s"
+            );
+    }
+
+    [Fact]
+    public void ValidateDurations_AudioRenditionShortOfTheSource_IsReported()
+    {
+        WriteRendition("audio_eng_aac", 2600.0);
+
+        IReadOnlyList<string> problems = EncodeOutputValidator.ValidateDurations(_root, 2711.2);
+
+        problems.Should().ContainSingle().Which.Should().StartWith("audio_eng_aac/");
+    }
+
     [Fact]
     public async Task Publish_OfCorruptOutput_ThrowsAndMovesNothing()
     {

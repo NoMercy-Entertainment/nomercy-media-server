@@ -52,7 +52,7 @@ public static class EncodeOutputValidator
         return problems;
     }
 
-    /// <summary>Flags video and audio renditions whose length differs from the source.</summary>
+    /// <summary>Flags video and audio renditions that end short of the source video.</summary>
     public static IReadOnlyList<string> ValidateDurations(string directory, double expectedSeconds)
     {
         List<string> problems = [];
@@ -97,7 +97,9 @@ public static class EncodeOutputValidator
                 }
             }
 
-            if (any && Math.Abs(total - expectedSeconds) > tolerance)
+            // One-sided: a source audio track may run past its video (a dub with a longer
+            // tail), and a longer rendition loses nothing. Only a short one is truncated.
+            if (any && expectedSeconds - total > tolerance)
                 problems.Add(
                     string.Create(
                         System.Globalization.CultureInfo.InvariantCulture,
