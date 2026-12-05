@@ -16,7 +16,7 @@ namespace NoMercy.Tests.Launcher;
 
 internal static class TestCulture
 {
-    // The launcher text follows the UI language; the tests read English whatever the machine speaks.
+    // The tests read the same text and formats whatever language the machine speaks.
     [ModuleInitializer]
     internal static void PinEnglish()
     {

@@ -9,17 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
-
 namespace NoMercy.Launcher.Services;
 
-/// <summary>Launcher text that follows the UI language; English is the fallback.</summary>
+/// <summary>Launcher text. English like the installer and the rest of the launcher, never the Windows language.</summary>
 public static class LauncherText
 {
-    public static string OpenInBrowser(CultureInfo? culture = null) =>
-        (culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName switch
-        {
-            "nl" => "Openen in browser",
-            _ => "Open in browser",
-        };
+    public static string OpenInBrowser() => "Open in browser";
 }
