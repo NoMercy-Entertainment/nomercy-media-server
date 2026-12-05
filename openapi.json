@@ -4881,6 +4881,18 @@
         }
       }
     },
+    "/api/v1/dashboard/plugins/entitlements": {
+      "post": {
+        "tags": [
+          "Dashboard Server Plugins"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/dashboard/plugins/{id}/lan-devices": {
       "get": {
         "tags": [
