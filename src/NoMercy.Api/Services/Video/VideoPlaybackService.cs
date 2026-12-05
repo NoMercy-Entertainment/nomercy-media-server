@@ -71,7 +71,7 @@ public class VideoPlaybackService
     /// How close to the end counts as finished. Players report every few seconds, so
     /// the last report always lands short of the exact duration.
     /// </summary>
-    private const int CompletionToleranceMs = 5_000;
+    internal const int CompletionToleranceMs = 5_000;
 
     /// <summary>
     /// Takes the position a player reported and moves the session to match it.

@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
@@ -87,18 +88,44 @@ public class LibrariesController(
 
     [HttpPost]
     [Authorize(Policy = "Moderator")]
-    public async Task<IActionResult> Store()
+    public async Task<IActionResult> Store(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] LibraryCreateRequest? request = null
+    )
     {
         Guid userId = User.UserId();
+
+        string? type = string.IsNullOrWhiteSpace(request?.Type)
+            ? null
+            : request.Type.Trim().ToLowerInvariant();
+        if (type is not null && !CreatableTypes.Contains(type))
+            return BadRequestResponse("type must be one of: movie, tv, anime, music.");
+
+        foreach (FolderRequest folderRequest in request?.Folders ?? [])
+        {
+            if (folderRequest.DriverId == default)
+                return BadRequestResponse(
+                    "driver_id is required. Every folder must have a driver."
+                );
+
+            LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
+                folderRequest.DriverId,
+                folderRequest.Path
+            );
+            if (!verdict.Allowed)
+                return BadRequestResponse(
+                    verdict.Reason ?? "This folder cannot be a library folder."
+                );
+        }
 
         try
         {
             int libraries = await libraryRepository.CountAsync();
+            string? title = string.IsNullOrWhiteSpace(request?.Title) ? null : request.Title.Trim();
 
             Library library = new()
             {
                 Id = Ulid.NewUlid(),
-                Title = $"Library {libraries + 1}",
+                Title = title ?? $"Library {libraries + 1}",
                 AutoRefreshInterval = 30,
                 ChapterImages = true,
                 ExtractChapters = true,
@@ -106,13 +133,35 @@ public class LibrariesController(
                 PerfectSubtitleMatch = true,
                 Realtime = true,
                 SpecialSeasonName = "Specials",
-                Type = MediaTypes.MovieMediaType,
+                Type = type ?? MediaTypes.MovieMediaType,
                 Order = 99,
             };
 
             await libraryRepository.AddLibraryAsync(library, userId);
 
+            if (request?.Access is { Length: > 0 })
+                await libraryRepository.GrantLibraryToUsersAsync(library.Id, request.Access);
+
             await LogLibraryCreatedAsync(userId, library);
+
+            // The library has its final type before any folder is attached, so the
+            // one scan below reads the folders with the right type.
+            bool attachedFolder = false;
+            foreach (FolderRequest folderRequest in request?.Folders ?? [])
+            {
+                (FolderLibrary? link, IActionResult? error) = await AttachFolderAsync(
+                    library,
+                    folderRequest,
+                    dispatchScan: false
+                );
+                if (error is not null)
+                    return error;
+
+                attachedFolder |= link is not null;
+            }
+
+            if (attachedFolder)
+                jobDispatcher.DispatchJob<LibraryScanJob>(library.Id);
 
             return Ok(
                 new StatusResponseDto<Library>
@@ -712,15 +761,58 @@ public class LibrariesController(
         if (library is null)
             return NotFoundResponse("Library not found");
 
+        (FolderLibrary? folderLibrary, IActionResult? error) = await AttachFolderAsync(
+            library,
+            request,
+            dispatchScan: true
+        );
+
+        if (error is not null)
+            return error;
+
+        return Ok(
+            new StatusResponseDto<FolderLibrary>
+            {
+                Status = "ok",
+                Message = "Successfully added folder to {0} library.",
+                Args = [library.Title],
+                Data = folderLibrary!,
+            }
+        );
+    }
+
+    private static readonly string[] CreatableTypes =
+    [
+        MediaTypes.MovieMediaType,
+        MediaTypes.TvMediaType,
+        MediaTypes.AnimeMediaType,
+        MediaTypes.MusicMediaType,
+    ];
+
+    /// <summary>Validates, creates and links one folder; Store scans once itself.</summary>
+    private async Task<(FolderLibrary? Link, IActionResult? Error)> AttachFolderAsync(
+        Library library,
+        FolderRequest request,
+        bool dispatchScan
+    )
+    {
+        Ulid id = library.Id;
+
         if (request.DriverId == default)
-            return BadRequestResponse("driver_id is required. Every folder must have a driver.");
+            return (
+                null,
+                BadRequestResponse("driver_id is required. Every folder must have a driver.")
+            );
 
         LibraryFolderVerdict verdict = await libraryFolderGuard.CheckAsync(
             request.DriverId,
             request.Path
         );
         if (!verdict.Allowed)
-            return BadRequestResponse(verdict.Reason ?? "This folder cannot be a library folder.");
+            return (
+                null,
+                BadRequestResponse(verdict.Reason ?? "This folder cannot be a library folder.")
+            );
 
         (Folder? pathAsync, bool isNewFolder, bool failed) = await ResolveOrCreateFolderAsync(
             id,
@@ -728,10 +820,10 @@ public class LibrariesController(
         );
 
         if (failed)
-            return InternalServerErrorResponse("Something went wrong adding the folder");
+            return (null, InternalServerErrorResponse("Something went wrong adding the folder"));
 
         if (pathAsync is null)
-            return NotFoundResponse("Folder not found");
+            return (null, NotFoundResponse("Folder not found"));
 
         FolderLibrary folderLibrary = new() { LibraryId = library.Id, FolderId = pathAsync.Id };
 
@@ -744,28 +836,15 @@ public class LibrariesController(
                 library.Type
             );
 
-            // A brand-new folder can already contain media on disk (the
-            // common "point me at my existing library" flow). Dispatch the
-            // same scan-new job the scan-new endpoint uses so pre-existing
-            // files get imported without the user having to hit that
-            // endpoint manually. Never runs for a pre-existing folder being
-            // attached to another library — isNewFolder guards that — so
-            // upgrades never trigger a scan for folders that were already
-            // known before this slice shipped.
-            jobDispatcher.DispatchJob<LibraryScanJob>(library.Id);
+            // A new folder may already hold media; scan it now. Never for a folder
+            // that was already known, so upgrades trigger no scans.
+            if (dispatchScan)
+                jobDispatcher.DispatchJob<LibraryScanJob>(library.Id);
         }
 
         await RegisterFolderRuntimeAsync(pathAsync);
 
-        return Ok(
-            new StatusResponseDto<FolderLibrary>
-            {
-                Status = "ok",
-                Message = "Successfully added folder to {0} library.",
-                Args = [library.Title],
-                Data = folderLibrary,
-            }
-        );
+        return (folderLibrary, null);
     }
 
     /// <summary>

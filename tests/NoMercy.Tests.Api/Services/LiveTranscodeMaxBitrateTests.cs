@@ -1,0 +1,258 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NoMercy.Api.Controllers.V1.Streaming.Dtos;
+using NoMercy.Api.Services;
+using NoMercy.Authorization.LiveIngest;
+using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Media;
+using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.Devices;
+using NoMercy.Encoder.Hardware;
+using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Storage;
+using NoMercyQueue.Core.Resources;
+using Xunit;
+
+namespace NoMercy.Tests.Api.Services;
+
+[Trait("Category", "Unit")]
+public class LiveTranscodeMaxBitrateTests
+{
+    [Fact]
+    public async Task Start_WithoutMaxBitrate_KeepsDirectPlay()
+    {
+        Harness harness = new();
+
+        LiveResult result = await harness.StartAsync(null);
+
+        ((StartLiveSessionResponse)result.Payload!).Mode.Should().Be("direct");
+        harness.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Start_WithMaxBitrateBelowTheFile_TranscodesToARungThatFits()
+    {
+        Harness harness = new();
+
+        LiveResult result = await harness.StartAsync(6000);
+
+        ((StartLiveSessionResponse)result.Payload!).Mode.Should().NotBe("direct");
+        harness.Requests.Should().ContainSingle().Which.PreferredQuality.Should().Be("720p");
+    }
+
+    [Theory]
+    [InlineData(8700)]
+    [InlineData(9000)]
+    public async Task Start_WithMaxBitrateAtOrAboveTheFile_KeepsDirectPlay(double kbps)
+    {
+        Harness harness = new();
+
+        LiveResult result = await harness.StartAsync(kbps);
+
+        ((StartLiveSessionResponse)result.Payload!).Mode.Should().Be("direct");
+        harness.Requests.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(5_000_000_000)]
+    public async Task Start_WithAnUnusableMaxBitrate_KeepsDirectPlay(double kbps)
+    {
+        Harness harness = new();
+
+        LiveResult result = await harness.StartAsync(kbps);
+
+        ((StartLiveSessionResponse)result.Payload!).Mode.Should().Be("direct");
+        harness.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Start_WhenNoRungFits_KeepsDirectPlay()
+    {
+        Harness harness = new();
+
+        LiveResult result = await harness.StartAsync(1000);
+
+        ((StartLiveSessionResponse)result.Payload!).Mode.Should().Be("direct");
+        harness.Requests.Should().BeEmpty();
+    }
+
+    private sealed class Harness
+    {
+        private static readonly LiveQuality[] Rungs =
+        [
+            Rung("1080p", 1920, 1080, 9000),
+            Rung("720p", 1280, 720, 5000),
+            Rung("480p", 854, 480, 2000),
+        ];
+
+        private readonly LiveTranscodeService _service;
+        private readonly VideoFile _file = new()
+        {
+            Share = "disc",
+            Folder = "/Show/Ep/",
+            Filename = "Ep.mkv",
+            HostFolder = "disc/Show/Ep",
+        };
+
+        public List<LiveEncodeRequest> Requests { get; } = [];
+
+        public Harness()
+        {
+            MediaInfo info = new(
+                "disc/Show/Ep/Ep.mkv",
+                "matroska,webm",
+                TimeSpan.FromMinutes(20),
+                8700,
+                450_000_000,
+                [
+                    new VideoStreamInfo(
+                        0, "h264", 1920, 1080, 24, 8, "yuv420p", null, null, null, true, 8000
+                    ),
+                ],
+                [],
+                [],
+                []
+            );
+
+            Mock<IStorage> storage = new();
+            storage
+                .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
+                .Returns(info.FilePath);
+
+            Mock<IVideoFileRepository> files = new();
+            files
+                .Setup(r =>
+                    r.GetForUserWithMetadataAsync(
+                        _file.Id,
+                        It.IsAny<Guid>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(_file);
+
+            Mock<IMediaAnalyzer> analyzer = new();
+            analyzer
+                .Setup(a =>
+                    a.AnalyzeAsync(
+                        It.IsAny<string>(),
+                        It.IsAny<string[]?>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(info);
+
+            Mock<IPlaybackDecisionEngine> decisions = new();
+            decisions
+                .Setup(d => d.Decide(It.IsAny<MediaInfo>(), It.IsAny<ClientCapabilities>()))
+                .Returns(new PlaybackDecision(PlaybackAction.DirectPlay, null, null));
+
+            Mock<ILiveQualitySelector> selector = new();
+            selector
+                .Setup(q =>
+                    q.GetAvailableQualities(
+                        It.IsAny<MediaInfo>(),
+                        It.IsAny<ClientCapabilities>(),
+                        It.IsAny<SpeedIndex>(),
+                        It.IsAny<IResourceBudget>()
+                    )
+                )
+                .Returns(Rungs);
+            selector
+                .Setup(q =>
+                    q.SelectForBandwidth(
+                        It.IsAny<LiveQuality[]>(),
+                        It.IsAny<int>(),
+                        It.IsAny<double>(),
+                        It.IsAny<LiveQuality>()
+                    )
+                )
+                .Returns(
+                    (LiveQuality[] available, int kbps, double fraction, LiveQuality current) =>
+                        available.FirstOrDefault(r => r.BitrateKbps <= kbps * fraction)
+                        ?? available[^1]
+                );
+
+            Mock<IDeviceAwareVariantSelector> variants = new();
+            variants
+                .Setup(v => v.ApplyDeviceCaps(It.IsAny<ClientCapabilities>(), null))
+                .Returns((ClientCapabilities caps, DeviceCapabilities? _) => caps);
+
+            LiveSessionLimits limits = new();
+            SessionManager sessions = new(limits);
+            LiveStreamingService streaming = new(
+                NullLogger<LiveStreamingService>.Instance,
+                storage.Object,
+                Mock.Of<ILiveSegmentInventory>(),
+                sessionManager: sessions
+            );
+
+            Mock<ILiveEncoder> encoder = new();
+            encoder
+                .Setup(e =>
+                    e.StartAsync(It.IsAny<LiveEncodeRequest>(), It.IsAny<CancellationToken>())
+                )
+                .Returns(
+                    (LiveEncodeRequest request, CancellationToken _) =>
+                    {
+                        Requests.Add(request);
+                        LiveSession session = new(Ulid.NewUlid().ToString(), Rungs[1]);
+                        streaming.Register(session, TimeSpan.FromSeconds(6));
+                        streaming.StampRequestContext(session.SessionId, info, request.Client);
+                        return Task.FromResult((ILiveSession)session);
+                    }
+                );
+
+            _service = new(
+                encoder.Object,
+                streaming,
+                new LivePlaylistBuilder(),
+                sessions,
+                analyzer.Object,
+                selector.Object,
+                decisions.Object,
+                Mock.Of<ISpeedIndexProvider>(p =>
+                    p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
+                ),
+                Mock.Of<IResourceBudget>(),
+                files.Object,
+                limits,
+                storage.Object,
+                Mock.Of<IDeviceCapabilityRegistry>(),
+                variants.Object,
+                Mock.Of<ILiveIngestKeyStore>(),
+                NullLogger<LiveTranscodeService>.Instance
+            );
+        }
+
+        public Task<LiveResult> StartAsync(double? maxBitrateKbps) =>
+            _service.StartSessionAsync(
+                Guid.NewGuid(),
+                new StartLiveSessionRequest(
+                    _file.Id.ToString(),
+                    new ClientCapabilitiesDto(null, null, ["mp4"], false, 0),
+                    0,
+                    null,
+                    MaxBitrateKbps: maxBitrateKbps
+                ),
+                null,
+                CancellationToken.None
+            );
+
+        private static LiveQuality Rung(string id, int width, int height, int kbps) =>
+            new(id, id, width, height, VideoCodecType.H264, kbps, "libx264", false, 2.0, true);
+    }
+}

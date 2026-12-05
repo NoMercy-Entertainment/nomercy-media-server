@@ -142,6 +142,9 @@ public record InfoResponseItemDto
     [JsonProperty("link")]
     public Uri Link { get; set; } = null!;
 
+    [JsonProperty("next_up")]
+    public NextUpDto? NextUp { get; set; }
+
     [JsonProperty("grouped_watch_providers")]
     public IEnumerable<IGrouping<string, WatchProviderDto>> GroupedWatchProviders { get; set; } =
     [];
@@ -167,6 +170,7 @@ public record InfoResponseItemDto
         MediaType = MediaTypes.MovieMediaType;
         Link = new($"/movie/{Id}", UriKind.Relative);
         Watched = movie.VideoFiles.Any(videoFile => videoFile.UserData.Count != 0);
+        NextUp = NextUpDto.ForMovie(movie);
 
         Favorite = movie.MovieUser.Count != 0;
 
@@ -486,6 +490,8 @@ public record InfoResponseItemDto
         // not get seasons / watch providers / networks / companies populated.
         if (similars is null && recommendations is null)
             return;
+
+        NextUp = NextUpDto.ForShow(tv.Id, tv.Episodes);
 
         Similar = tv
             .SimilarFrom.Select(similar => new RelatedDto(

@@ -25,4 +25,7 @@ public record EncodingCompletedDto
 
     [JsonProperty("timestamp")]
     public DateTime Timestamp { get; set; }
+
+    [JsonProperty("ocr_failed_count")]
+    public int OcrFailedCount { get; set; }
 }

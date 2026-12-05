@@ -1984,6 +1984,30 @@
         "tags": [
           "Dashboard Libraries"
         ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreateRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreateRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -4874,6 +4898,18 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/plugins/entitlements": {
+      "post": {
+        "tags": [
+          "Dashboard Server Plugins"
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -15951,6 +15987,35 @@
         },
         "additionalProperties": false
       },
+      "LibraryCreateRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolderRequest"
+            },
+            "nullable": true
+          },
+          "access": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "LibrarySortRequest": {
         "type": "object",
         "properties": {
@@ -17344,6 +17409,11 @@
           "audio_language": {
             "type": "string",
             "nullable": true
+          },
+          "max_bitrate_kbps": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -17929,6 +17999,10 @@
           },
           "no_transcoding": {
             "type": "boolean"
+          },
+          "all_libraries": {
+            "type": "boolean",
+            "nullable": true
           },
           "libraries": {
             "type": "array",

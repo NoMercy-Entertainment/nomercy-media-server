@@ -216,6 +216,9 @@ public interface ILibraryRepository
 
     Task AddLibraryAsync(Library library, Guid userId);
 
+    /// <summary>Links the library to each listed user that exists; unknown ids are skipped.</summary>
+    Task GrantLibraryToUsersAsync(Ulid libraryId, IEnumerable<Guid> userIds);
+
     Task UpdateLibraryAsync(Library library);
 
     Task SetLibraryLanguagesAsync(Ulid libraryId, IEnumerable<int> languageIds);

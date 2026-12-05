@@ -46,6 +46,9 @@ public sealed class SignalRNotificationTransport(ConnectedClients connectedClien
             Message = notification.Payload.Body,
             Type = notification.Payload.Category ?? string.Empty,
             Route = notification.Payload.Route,
+            TitleKey = notification.Payload.TitleKey,
+            MessageKey = notification.Payload.MessageKey,
+            Args = notification.Payload.Args,
         };
 
         await Task.WhenAll(

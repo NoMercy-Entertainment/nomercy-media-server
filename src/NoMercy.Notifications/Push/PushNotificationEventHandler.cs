@@ -508,7 +508,10 @@ public class PushNotificationEventHandler : EventSubscriber
                 @event.Route,
                 @event.Type,
                 Image: PushArtworkUrl.Build(@event.BackdropPath, PushArtworkUrl.BackdropWidth),
-                Icon: PushArtworkUrl.Build(@event.PosterPath, PushArtworkUrl.PosterWidth)
+                Icon: PushArtworkUrl.Build(@event.PosterPath, PushArtworkUrl.PosterWidth),
+                TitleKey: @event.TitleKey,
+                MessageKey: @event.MessageKey,
+                Args: @event.Args
             ),
             _authTokenStore.AccessToken ?? string.Empty
         );

@@ -17,6 +17,7 @@ using NoMercy.Events;
 using NoMercy.Events.Encoding;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
+using NoMercy.Networking.Dto;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercy.Networking.Messaging.EventHandlers;
@@ -709,6 +710,43 @@ public class PushNotificationEventHandlerJourneyTests
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task UserNotified_WordKeysAndArgs_ReachTheSignalRPayload()
+    {
+        Guid userId = Guid.NewGuid();
+        using UserNotifiedChain chain = BuildUserNotifiedChain(userId, connected: true);
+
+        await chain.Bus.PublishAsync(
+            new UserNotifiedEvent
+            {
+                Title = "Plugin needs your approval",
+                Message = "Example plugin asks for more access.",
+                Type = "warning",
+                UserId = userId,
+                TitleKey = "notifications.plugin_consent.title",
+                MessageKey = "notifications.plugin_consent.message",
+                Args = ["Example plugin"],
+            }
+        );
+        await chain.Settled.Task.WaitAsync(Patience);
+
+        chain.Socket.Verify(
+            s =>
+                s.SendCoreAsync(
+                    "Notify",
+                    It.Is<object?[]>(a =>
+                        a.Length == 1
+                        && a[0] is NotifyDto
+                        && ((NotifyDto)a[0]!).TitleKey == "notifications.plugin_consent.title"
+                        && ((NotifyDto)a[0]!).MessageKey == "notifications.plugin_consent.message"
+                        && ((NotifyDto)a[0]!).Args!.SequenceEqual(new[] { "Example plugin" })
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
         );
     }
 

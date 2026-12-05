@@ -241,7 +241,8 @@ public class UsersController(
             videoTranscoding: request.VideoTranscoding,
             noTranscoding: request.NoTranscoding,
             manage: manage,
-            libraryIds: request.Libraries
+            libraryIds: request.LibraryIds(),
+            allLibraries: request.ResolveAllLibraries()
         );
 
         User? updatedUser = await userRepository.GetByIdWithLibrariesAsync(id);

@@ -44,7 +44,8 @@ public interface IUserRepository
         bool videoTranscoding,
         bool noTranscoding,
         bool? manage,
-        IEnumerable<Ulid> libraryIds
+        IEnumerable<Ulid> libraryIds,
+        bool? allLibraries = null
     );
 
     /// <summary>Users who may use the server: allowed users and owners.</summary>

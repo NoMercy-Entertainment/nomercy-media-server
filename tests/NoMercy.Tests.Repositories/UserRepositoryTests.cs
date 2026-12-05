@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Users;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -74,6 +75,83 @@ public class UserRepositoryTests : IDisposable
 
         Assert.Contains(rows, lu => lu.UserId == SeedConstants.UserId);
         Assert.DoesNotContain(rows, lu => lu.UserId == ActingUserId);
+    }
+
+    private Task SavePermissionsAsync(IEnumerable<Ulid> libraryIds, bool? allLibraries)
+    {
+        return _repository.UpdatePermissionsAsync(
+            targetUserId: SeedConstants.UserId,
+            actingUserId: ActingUserId,
+            allowed: true,
+            opticalAccess: false,
+            audioTranscoding: false,
+            videoTranscoding: false,
+            noTranscoding: false,
+            manage: null,
+            libraryIds: libraryIds,
+            allLibraries: allLibraries
+        );
+    }
+
+    [Fact]
+    public async Task UpdatePermissionsAsync_AllLibrariesTrue_GrantsEveryLibraryAndSetsTheFlag()
+    {
+        await SavePermissionsAsync([], allLibraries: true);
+
+        await using MediaContext verify = _factory.CreateDbContext();
+        List<Ulid> granted = await verify
+            .LibraryUser.Where(lu => lu.UserId == SeedConstants.UserId)
+            .Select(lu => lu.LibraryId)
+            .ToListAsync();
+        List<Ulid> every = await verify.Libraries.Select(l => l.Id).ToListAsync();
+        User stored = await verify.Users.SingleAsync(u => u.Id == SeedConstants.UserId);
+
+        stored.AllLibraries.Should().BeTrue();
+        granted.Should().BeEquivalentTo(every);
+        every.Should().HaveCountGreaterThan(1);
+    }
+
+    [Fact]
+    public async Task UpdatePermissionsAsync_AllLibrariesFalse_StoresOnlyTheListedLibraries()
+    {
+        await SavePermissionsAsync([], allLibraries: true);
+        await SavePermissionsAsync([SeedConstants.MovieLibraryId], allLibraries: false);
+
+        await using MediaContext verify = _factory.CreateDbContext();
+        List<Ulid> granted = await verify
+            .LibraryUser.Where(lu => lu.UserId == SeedConstants.UserId)
+            .Select(lu => lu.LibraryId)
+            .ToListAsync();
+        User stored = await verify.Users.SingleAsync(u => u.Id == SeedConstants.UserId);
+
+        stored.AllLibraries.Should().BeFalse();
+        granted.Should().BeEquivalentTo([SeedConstants.MovieLibraryId]);
+    }
+
+    [Fact]
+    public async Task UpdatePermissionsAsync_NoFlagAndNarrowerList_ClearsTheFlag()
+    {
+        await SavePermissionsAsync([], allLibraries: true);
+        await SavePermissionsAsync([SeedConstants.TvLibraryId], allLibraries: null);
+
+        await using MediaContext verify = _factory.CreateDbContext();
+        User stored = await verify.Users.SingleAsync(u => u.Id == SeedConstants.UserId);
+
+        stored.AllLibraries.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdatePermissionsAsync_NoFlagAndFullList_KeepsTheFlag()
+    {
+        await SavePermissionsAsync([], allLibraries: true);
+        List<Ulid> every = await _context.Libraries.Select(l => l.Id).ToListAsync();
+
+        await SavePermissionsAsync(every, allLibraries: null);
+
+        await using MediaContext verify = _factory.CreateDbContext();
+        User stored = await verify.Users.SingleAsync(u => u.Id == SeedConstants.UserId);
+
+        stored.AllLibraries.Should().BeTrue();
     }
 
     public void Dispose()

@@ -26,4 +26,13 @@ public class NotifyDto
 
     [JsonProperty("route")]
     public string? Route { get; set; }
+
+    [JsonProperty("title_key")]
+    public string? TitleKey { get; set; }
+
+    [JsonProperty("message_key")]
+    public string? MessageKey { get; set; }
+
+    [JsonProperty("args")]
+    public IReadOnlyList<string>? Args { get; set; }
 }

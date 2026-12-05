@@ -132,7 +132,8 @@ public class UserRepository(MediaContext context, IDbContextFactory<MediaContext
         bool videoTranscoding,
         bool noTranscoding,
         bool? manage,
-        IEnumerable<Ulid> libraryIds
+        IEnumerable<Ulid> libraryIds,
+        bool? allLibraries = null
     )
     {
         await using MediaContext permContext = await contextFactory.CreateDbContextAsync();
@@ -153,9 +154,17 @@ public class UserRepository(MediaContext context, IDbContextFactory<MediaContext
         user.VideoTranscoding = videoTranscoding;
         user.NoTranscoding = noTranscoding;
 
+        List<Ulid> requestedIds = libraryIds.Distinct().ToList();
+        List<Ulid> everyLibraryId = await permContext.Libraries.Select(l => l.Id).ToListAsync();
+
+        // No flag sent: a full list keeps the flag as stored, a narrower one clears it.
+        bool grantAll =
+            allLibraries ?? (user.AllLibraries && everyLibraryId.All(requestedIds.Contains));
+        user.AllLibraries = grantAll;
+
         user.LibraryUser.Clear();
 
-        foreach (Ulid libraryId in libraryIds)
+        foreach (Ulid libraryId in grantAll ? everyLibraryId : requestedIds)
             user.LibraryUser.Add(new() { LibraryId = libraryId, UserId = targetUserId });
 
         await permContext.SaveChangesAsync();

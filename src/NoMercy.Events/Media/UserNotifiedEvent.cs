@@ -33,4 +33,9 @@ public sealed class UserNotifiedEvent : EventBase
     // free-text broadcasts/sends and any notice with no natural artwork.
     public string? BackdropPath { get; init; }
     public string? PosterPath { get; init; }
+
+    // Optional word keys plus raw args; clients prefer them over Title/Message.
+    public string? TitleKey { get; init; }
+    public string? MessageKey { get; init; }
+    public IReadOnlyList<string>? Args { get; init; }
 }

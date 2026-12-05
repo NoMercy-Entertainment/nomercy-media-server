@@ -420,6 +420,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "POST api/v{version:apiVersion}/dashboard/plugins/repositories/{pluginId:ulid}/install [PluginRepository.Install]",
         "POST api/v{version:apiVersion}/dashboard/plugins/offline-bundle [PluginOfflineBundle.Import]",
         "POST api/v{version:apiVersion}/dashboard/plugins/offline-mode [PluginOfflineBundle.Store]",
+        "POST api/v{version:apiVersion}/dashboard/plugins/entitlements [PluginEntitlementPush.Receive]",
         "POST api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/capabilities [PluginCapability.Store]",
         "POST api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/lan-devices [PluginLanDevice.Store]",
         "POST api/v{version:apiVersion}/plugins/{id:ulid}/view [PluginUi.Submit]",

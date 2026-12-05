@@ -62,6 +62,10 @@ public class User : Timestamps
     [JsonProperty("no_transcoding")]
     public bool NoTranscoding { get; set; }
 
+    /// <summary>Keeps the LibraryUser rows complete as libraries are added.</summary>
+    [JsonProperty("all_libraries")]
+    public bool AllLibraries { get; set; }
+
     [JsonProperty("library_user")]
     public virtual ICollection<LibraryUser> LibraryUser { get; set; } = [];
 

@@ -40,8 +40,16 @@ public record UserPermissionRequest
     [JsonProperty("no_transcoding")]
     public bool NoTranscoding { get; set; }
 
+    [JsonProperty("all_libraries")]
+    public bool? AllLibraries { get; set; }
+
     [JsonProperty("libraries")]
-    public Ulid[] Libraries { get; set; } = [];
+    public Ulid[]? Libraries { get; set; } = [];
+
+    /// <summary>An explicit flag wins; `libraries: null` (what Android sends) means all.</summary>
+    public bool? ResolveAllLibraries() => AllLibraries ?? (Libraries is null ? true : null);
+
+    public Ulid[] LibraryIds() => Libraries ?? [];
 
     public UserPermissionRequest()
     {
@@ -58,6 +66,7 @@ public record UserPermissionRequest
         AudioTranscoding = user.AudioTranscoding;
         VideoTranscoding = user.VideoTranscoding;
         NoTranscoding = user.NoTranscoding;
+        AllLibraries = user.AllLibraries;
 
         Libraries = [.. user.LibraryUser.Select(libraryUser => libraryUser.LibraryId)];
     }
