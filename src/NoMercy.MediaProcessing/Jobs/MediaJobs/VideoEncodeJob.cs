@@ -1037,11 +1037,9 @@ public class VideoEncodeJob
 
         int failedCount = outcomes.Count(o => !o.Success);
 
-        // Computed once, ahead of the failure branch too: a failed run is
-        // terminal (this method returns rather than throws, so the queue
-        // never retries it), which makes it safe to delete the shared
-        // tempDir here instead of leaving it for the boot-only orphan
-        // sweeper to eventually reclaim.
+        // Computed once, ahead of the failure branch too: a failed run never
+        // encodes again (a retry re-enters this finalize and fails the same
+        // way), so the shared tempDir can go now.
         string tempDir = EncoderTempDirectory.Resolve(fileMetadata.Path);
 
         if (failedCount > 0)
@@ -1091,7 +1089,9 @@ public class VideoEncodeJob
                 }
             }
 
-            return;
+            throw new EncodeNotFinishedException(
+                $"{PlainFailureReason(failedCount, failedDescriptors)} {lastError}"
+            );
         }
 
         IStorage destinationStorage = StorageFactory.For(folder.Id, folder.DriverId, folder.Path);
@@ -1143,7 +1143,7 @@ public class VideoEncodeJob
                 "Shared temp folder missing or empty",
                 "FinalizeOutputMissing"
             );
-            return;
+            throw new EncodeNotFinishedException($"Shared temp folder missing or empty: {tempDir}");
         }
 
         // Coordinator finalize: run the pipeline once over the shared cache
@@ -1211,7 +1211,7 @@ public class VideoEncodeJob
                         "Merged preset could not be resolved",
                         "FinalizePresetMissing"
                     );
-                    return;
+                    throw new EncodeNotFinishedException("Merged preset could not be resolved");
                 }
 
                 OutputPlan? mergedPlan = await orchestrator.PlanMergedAsync(mergeRequests);
@@ -1229,7 +1229,9 @@ public class VideoEncodeJob
                         "Merged finalize plan could not be rebuilt",
                         "FinalizePlanMissing"
                     );
-                    return;
+                    throw new EncodeNotFinishedException(
+                        "Merged finalize plan could not be rebuilt"
+                    );
                 }
 
                 finalizeRequest = mergeRequests[0] with
@@ -1262,7 +1264,9 @@ public class VideoEncodeJob
                         ex.Message,
                         "FinalizePresetMissing"
                     );
-                    return;
+                    throw new EncodeNotFinishedException(
+                        $"Finalize preset could not be resolved: {ex.Message}"
+                    );
                 }
 
                 finalizeRequest = new(
@@ -1344,7 +1348,7 @@ public class VideoEncodeJob
                         fileMetadata.ImgPath
                     );
 
-                    return;
+                    throw new EncodeNotFinishedException(err);
                 }
             }
             catch (Exception ex)
@@ -1434,7 +1438,7 @@ public class VideoEncodeJob
     // Post-encode registration
     // ------------------------------------------------------------------
 
-    private static readonly TimeSpan[] PostEncodeScanRetryDelays =
+    private static readonly TimeSpan[] DefaultPostEncodeScanRetryDelays =
     [
         TimeSpan.Zero,
         TimeSpan.FromSeconds(5),
@@ -1442,6 +1446,8 @@ public class VideoEncodeJob
         TimeSpan.FromSeconds(20),
         TimeSpan.FromSeconds(25),
     ];
+
+    internal TimeSpan[] PostEncodeScanRetryDelays { get; init; } = DefaultPostEncodeScanRetryDelays;
 
     /// <summary>
     /// Registers the just-published encode output, retrying the filtered scan on a
@@ -1465,17 +1471,10 @@ public class VideoEncodeJob
         for (int attempt = 0; attempt < PostEncodeScanRetryDelays.Length; attempt++)
         {
             TimeSpan delay = PostEncodeScanRetryDelays[attempt];
+            // A shutdown during the backoff rethrows so the worker releases the
+            // job for the next boot instead of deleting it unregistered.
             if (delay > TimeSpan.Zero)
-            {
-                try
-                {
-                    await Task.Delay(delay, _shutdownToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-            }
+                await Task.Delay(delay, _shutdownToken);
 
             fileManager.FilterFiles(filterFileName);
             // mediaId is the id this job was dispatched for (fileMetadata.Id — an
@@ -1484,18 +1483,26 @@ public class VideoEncodeJob
             // episode the output filename happens to parse to. See
             // FileManager.DispatchedMediaId for the failure this prevents.
             fileManager.HintDispatchedMediaId(mediaId);
-            bool hasCandidates = await fileManager.FindFiles(mediaId, library);
-            if (hasCandidates)
+            await fileManager.FindFiles(mediaId, library);
+            if (await HasVideoFileAsync(mediaId, library.Type))
                 return;
         }
 
-        Log.LogWarning(
-            "[VideoEncodeJob] Post-encode registration found 0 files for id={Id} '{Title}' (filter='{Filter}') after {Attempts} attempts — a manual rescan will be required; check storage visibility/naming",
-            mediaId,
-            title,
-            filterFileName,
-            PostEncodeScanRetryDelays.Length
+        throw new EncodeNotFinishedException(
+            $"Encode output for id={mediaId} '{title}' is not registered: the post-encode scan "
+                + $"(filter='{filterFileName}') stored no video file after "
+                + $"{PostEncodeScanRetryDelays.Length} attempt(s)."
         );
+    }
+
+    // A parseable candidate is not a registration: a playlist ffprobe cannot read
+    // is listed and then dropped, so only a stored row counts.
+    private static async Task<bool> HasVideoFileAsync(int mediaId, string libraryType)
+    {
+        await using MediaContext context = new();
+        return libraryType == MediaTypes.MovieMediaType
+            ? await context.VideoFiles.AsNoTracking().AnyAsync(file => file.MovieId == mediaId)
+            : await context.VideoFiles.AsNoTracking().AnyAsync(file => file.EpisodeId == mediaId);
     }
 
     // ------------------------------------------------------------------
