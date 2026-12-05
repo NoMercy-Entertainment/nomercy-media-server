@@ -39,6 +39,9 @@ public class SignalRNotificationEventHandler : EventSubscriber
             Message = @event.Message,
             Type = @event.Type,
             Route = @event.Route,
+            TitleKey = @event.TitleKey,
+            MessageKey = @event.MessageKey,
+            Args = @event.Args,
         };
 
         await _clientMessenger.SendToAll("Notify", @event.Hub, payload);

@@ -46,6 +46,9 @@ public class PluginConsentEventHandler : EventSubscriber
                 Title = "Plugin needs your approval",
                 Message =
                     $"{@event.PluginName} now asks for more access than you approved. Review it in the dashboard.",
+                TitleKey = "notifications.plugin_consent.title",
+                MessageKey = "notifications.plugin_consent.message",
+                Args = [@event.PluginName],
                 Type = "warning",
                 UserId = owner.Id,
                 Route = $"/dashboard/plugins/manage/{@event.PluginId}",

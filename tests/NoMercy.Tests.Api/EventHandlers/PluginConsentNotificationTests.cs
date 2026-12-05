@@ -54,4 +54,39 @@ public sealed class PluginConsentNotificationTests
         UserNotifiedEvent sent = Assert.Single(notices);
         Assert.Equal($"/dashboard/plugins/manage/{pluginId}", sent.Route);
     }
+
+    [Fact]
+    public async Task The_consent_notice_carries_word_keys_and_the_plugin_name_as_args()
+    {
+        InMemoryEventBus bus = new();
+        Mock<IUserCache> users = new();
+        users
+            .SetupGet(cache => cache.Users)
+            .Returns([new User { Id = Guid.NewGuid(), Owner = true }]);
+
+        List<UserNotifiedEvent> notices = [];
+        using IDisposable listening = bus.Subscribe<UserNotifiedEvent>(
+            (notice, _) =>
+            {
+                notices.Add(notice);
+                return Task.CompletedTask;
+            }
+        );
+        using PluginConsentEventHandler handler = new(bus, users.Object);
+
+        await bus.PublishAsync(
+            new PluginConsentRequiredEvent
+            {
+                PluginId = Ulid.NewUlid().ToString(),
+                PluginName = "Example plugin",
+                Reason = "capabilities-widened",
+            }
+        );
+
+        UserNotifiedEvent sent = Assert.Single(notices);
+        Assert.Equal("notifications.plugin_consent.title", sent.TitleKey);
+        Assert.Equal("notifications.plugin_consent.message", sent.MessageKey);
+        Assert.Equal(["Example plugin"], sent.Args);
+        Assert.Equal("Plugin needs your approval", sent.Title);
+    }
 }

@@ -20,7 +20,10 @@ public record PushPayload(
     [property: JsonPropertyName("Category")] string? Category = null,
     IReadOnlyList<PushAction>? Actions = null,
     [property: JsonPropertyName("Image")] string? Image = null,
-    [property: JsonPropertyName("Icon")] string? Icon = null
+    [property: JsonPropertyName("Icon")] string? Icon = null,
+    [property: JsonPropertyName("TitleKey")] string? TitleKey = null,
+    [property: JsonPropertyName("MessageKey")] string? MessageKey = null,
+    [property: JsonPropertyName("Args")] IReadOnlyList<string>? Args = null
 )
 {
     [JsonPropertyName("Actions")]
