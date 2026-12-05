@@ -11,6 +11,7 @@
 
 using System.Reflection;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using NoMercy.Events;
 using NoMercy.Networking.Certificate;
 using NoMercy.Setup.Boot;
 
@@ -45,6 +46,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
         SetStaticField(typeof(Start), "_allTasks", new List<StartupTask>());
         SetStaticField(typeof(Start), "_phase1Completed", new HashSet<string>());
         SetStaticField(typeof(Start), "_essentialInitialized", false);
+        SetStaticField(typeof(Start), "_handover", new RecoveryHandover());
         Start.Certificate = null;
         Start.IsDegradedMode = false;
     }
@@ -60,7 +62,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
     /// <summary>A single Phase 2, CanDefer:true task whose Action always throws — forces
     /// StartupTaskRunner to defer it, so InitRemaining's DeferredTasks-building branch runs
     /// without needing a real network/hardware dependency to fail.</summary>
-    private static void InstallSingleDeferringTask()
+    private static void InstallSingleDeferringTask(string name = "AlwaysDefers")
     {
         SetStaticField(
             typeof(Start),
@@ -68,7 +70,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
             new List<StartupTask>
             {
                 new(
-                    "AlwaysDefers",
+                    name,
                     () => throw new InvalidOperationException("simulated transient failure"),
                     CanDefer: true,
                     Phase: 2
@@ -135,6 +137,51 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
         DeferredTasks captured = await recovery.Captured.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(captured.Registered);
+    }
+
+    [Fact]
+    public async Task InitRemaining_SetupHostStoppedForHttps_HttpsHostContinuesRecovery()
+    {
+        // First boot: the setup host runs InitRemaining, then stops for the HTTPS host
+        // and cancels its token. The failed download must still be retried, by the new host.
+        Start.Certificate = new StubCertificateService(hasValidCertificate: true);
+        InstallSingleDeferringTask("Binaries");
+        EventBusProvider.Configure(new InMemoryEventBus());
+        using CancellationTokenSource setupHost = new();
+        await setupHost.CancelAsync();
+        CapturingDegradedModeRecovery httpsHostRecovery = new();
+
+        await Start.InitRemaining(new CapturingDegradedModeRecovery(), "token", setupHost.Token);
+        _ = Start.ContinueRecoveryAsync(httpsHostRecovery, CancellationToken.None);
+        DeferredTasks handedOver = await httpsHostRecovery.Captured.WaitAsync(
+            TimeSpan.FromSeconds(5)
+        );
+
+        Assert.False(handedOver.BinariesReady);
+    }
+
+    [Fact]
+    public async Task ContinueRecovery_FirstHostAlreadyRecovered_StartsNothing()
+    {
+        Start.Certificate = new StubCertificateService(hasValidCertificate: true);
+        InstallSingleDeferringTask();
+        CapturingDegradedModeRecovery httpsHostRecovery = new();
+
+        await Start.InitRemaining(new CompletingDegradedModeRecovery(), "token");
+        await Start.ContinueRecoveryAsync(httpsHostRecovery, CancellationToken.None);
+
+        Assert.False(httpsHostRecovery.Captured.IsCompleted);
+    }
+
+    private sealed class CompletingDegradedModeRecovery : IDegradedModeRecovery
+    {
+        public Task StartRecoveryLoop(DeferredTasks tasks, CancellationToken ct = default)
+        {
+            tasks.AllCompleted = true;
+            return Task.CompletedTask;
+        }
+
+        public RecoveryStatus CurrentStatus { get; } = new();
     }
 
     [Fact]

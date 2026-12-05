@@ -38,6 +38,13 @@ public class Start
     private static List<StartupTask> _allTasks = [];
     private static HashSet<string> _phase1Completed = [];
     private static bool _essentialInitialized;
+    private static RecoveryHandover _handover = new();
+
+    /// <summary>Called by the HTTPS host that replaces the first-boot setup host.</summary>
+    public static Task ContinueRecoveryAsync(
+        IDegradedModeRecovery recovery,
+        CancellationToken ct
+    ) => _handover.ContinueAsync(recovery, ct);
 
     internal static List<StartupTask> BuildStartupTasks()
     {
@@ -189,7 +196,8 @@ public class Start
                             Attempt = 1,
                             NextRetryAtUtc = DateTimeOffset.UtcNow.AddSeconds(30),
                         },
-                        ct
+                        // A first-boot host swap cancels ct; the owner must still hear of it.
+                        CancellationToken.None
                     );
             }
             Logger.Setup(
@@ -214,9 +222,9 @@ public class Start
                 Registered = Certificate?.HasValidCertificate() ?? false,
                 BinariesReady = runner.CompletedTasks.Contains("Binaries"),
             };
-            if (recovery is not null)
-                _ = Task.Run(() => recovery.StartRecoveryLoop(deferred, ct), ct);
+            _handover.StartLoop(deferred, recovery, ct);
         }
+        _handover.InitRemainingFinished();
 
         // Delay heavy initialization tasks to run in the background after server is ready
         _ = Task.Run(async () =>
