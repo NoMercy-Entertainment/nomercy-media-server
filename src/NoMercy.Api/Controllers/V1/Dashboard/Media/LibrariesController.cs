@@ -773,7 +773,7 @@ public class LibrariesController(
                 Status = "ok",
                 Message = "Successfully added folder to {0} library.",
                 Args = [library.Title],
-                Data = folderLibrary,
+                Data = folderLibrary!,
             }
         );
     }

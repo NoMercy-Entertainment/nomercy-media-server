@@ -165,11 +165,12 @@ public class LibraryCreateWithBodyTests
 
         response.Should().BeOfType<OkObjectResult>();
         harness.Calls.Should().Equal("library", "folder", "scan");
-        harness.Created!.Type.Should().Be("tv");
+        Ulid createdId = harness.Created!.Id;
+        harness.Created.Type.Should().Be("tv");
         harness.Folders.Verify(
             repository =>
                 repository.AddFolderLibraryAsync(
-                    It.Is<FolderLibrary>(link => link.LibraryId == harness.Created.Id)
+                    It.Is<FolderLibrary>(link => link.LibraryId == createdId)
                 ),
             Times.Once
         );
