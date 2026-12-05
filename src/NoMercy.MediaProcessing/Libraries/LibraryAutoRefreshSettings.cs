@@ -19,7 +19,9 @@ public class LibraryAutoRefreshSettings(IConfigurationStore configurationStore)
     public const string MinMinutesKey = "library.auto_refresh.min_minutes";
     public const string MaxMinutesKey = "library.auto_refresh.max_minutes";
 
-    public const int DefaultMinMinutes = 5;
+    // Libraries are created with a 30 minute interval, so a low floor would rescan every
+    // NAS-backed library twice an hour. One day is the floor until a client sets it.
+    public const int DefaultMinMinutes = 1440;
     public const int DefaultMaxMinutes = 10080;
 
     public int MinMinutes => ReadInt(MinMinutesKey, DefaultMinMinutes);

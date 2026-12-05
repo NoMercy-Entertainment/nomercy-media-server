@@ -39,6 +39,22 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         _options = new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options;
         using MediaContext context = new(_options);
         context.Database.EnsureCreated();
+        _settings[LibraryAutoRefreshSettings.MinMinutesKey] = "1";
+    }
+
+    [Fact]
+    public async Task Default_floor_is_one_day_so_a_30_minute_library_scans_daily()
+    {
+        _settings.Remove(LibraryAutoRefreshSettings.MinMinutesKey);
+        Ulid id = await AddLibrary(30);
+        LibraryAutoRefreshCronJob job = CreateJob();
+
+        await Tick(job, 0);
+        await Tick(job, 1439);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+
+        await Tick(job, 1);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
     }
 
     public void Dispose() => _connection.Dispose();
