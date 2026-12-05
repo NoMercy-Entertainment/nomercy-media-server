@@ -34,6 +34,7 @@ public class PermissionsResponseItemDto : User
         AudioTranscoding = user.AudioTranscoding;
         VideoTranscoding = user.VideoTranscoding;
         NoTranscoding = user.NoTranscoding;
+        AllLibraries = user.AllLibraries;
         CreatedAt = user.CreatedAt;
 
         LibraryUser =

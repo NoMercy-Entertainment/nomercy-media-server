@@ -1381,6 +1381,22 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .On(lu => new { lu.LibraryId, lu.UserId })
             .WhenMatched((lus, lui) => new() { LibraryId = lui.LibraryId, UserId = lui.UserId })
             .RunAsync();
+
+        List<Guid> flaggedUserIds = await context
+            .Users.AsNoTracking()
+            .Where(user => user.AllLibraries && user.Id != userId)
+            .Select(user => user.Id)
+            .ToListAsync();
+        List<LibraryUser> flaggedUsers = flaggedUserIds
+            .Select(id => new LibraryUser { LibraryId = library.Id, UserId = id })
+            .ToList();
+
+        if (flaggedUsers.Count > 0)
+            await context
+                .LibraryUser.UpsertRange(flaggedUsers)
+                .On(lu => new { lu.LibraryId, lu.UserId })
+                .WhenMatched((lus, lui) => new() { LibraryId = lui.LibraryId, UserId = lui.UserId })
+                .RunAsync();
     }
 
     public async Task UpdateLibraryAsync(Library library)

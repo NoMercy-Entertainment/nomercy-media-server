@@ -4863,6 +4863,9 @@ namespace NoMercy.Database.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("AllLibraries")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Allowed")
                         .HasColumnType("INTEGER");
 
