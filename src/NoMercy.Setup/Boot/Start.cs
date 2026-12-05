@@ -79,6 +79,19 @@ public class Start
                 Phase: 2,
                 DependsOn: ["CreateAppFolders"]
             ),
+            // Before Binaries: the library queue waits on BootStage.Network, and the
+            // Binaries task downloads models for minutes.
+            new(
+                "Networking",
+                async () =>
+                {
+                    if (NetworkDiscovery is not null)
+                        await NetworkDiscovery.DiscoverExternalIpAsync();
+                },
+                CanDefer: true,
+                Phase: 2,
+                DependsOn: ["NetworkProbe"]
+            ),
             // Auth is now handled by AuthManager (DI) via BootOrchestrator — not here.
             new(
                 "Binaries",
@@ -98,17 +111,6 @@ public class Start
                 DependsOn: ["NetworkProbe"]
             ),
             // ── PHASE 3: NETWORK-DEPENDENT (run if possible, degrade if not) ──
-            new(
-                "Networking",
-                async () =>
-                {
-                    if (NetworkDiscovery is not null)
-                        await NetworkDiscovery.DiscoverExternalIpAsync();
-                },
-                CanDefer: true,
-                Phase: 3,
-                DependsOn: ["NetworkProbe"]
-            ),
             new(
                 "ChromeCast",
                 async () =>
@@ -166,7 +168,14 @@ public class Start
     )
     {
         List<StartupTask> remainingTasks = [.. _allTasks.Where(t => t.Phase > 1)];
-        StartupTaskRunner runner = new(remainingTasks, _phase1Completed);
+        StartupTaskRunner runner = new(remainingTasks, _phase1Completed)
+        {
+            TaskCompleted = name =>
+            {
+                if (name == "Networking")
+                    ServerPhaseTracker.Current?.MarkComplete(BootStage.Network);
+            },
+        };
 
         await runner.RunAll();
 
