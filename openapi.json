@@ -18000,6 +18000,10 @@
           "no_transcoding": {
             "type": "boolean"
           },
+          "all_libraries": {
+            "type": "boolean",
+            "nullable": true
+          },
           "libraries": {
             "type": "array",
             "items": {

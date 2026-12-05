@@ -36,9 +36,7 @@ public class UserPermissionAllLibrariesTests
     [Fact]
     public void Request_ExplicitFlagFalse_WinsOverNullLibraries()
     {
-        UserPermissionRequest request = Parse(
-            "{\"all_libraries\":false,\"libraries\":null}"
-        );
+        UserPermissionRequest request = Parse("{\"all_libraries\":false,\"libraries\":null}");
 
         request.ResolveAllLibraries().Should().BeFalse();
     }
@@ -93,7 +91,9 @@ public class UserPermissionAllLibrariesTests
             AllLibraries = true,
         };
 
-        JObject json = JObject.Parse(JsonConvert.SerializeObject(new PermissionsResponseItemDto(user)));
+        JObject json = JObject.Parse(
+            JsonConvert.SerializeObject(new PermissionsResponseItemDto(user))
+        );
 
         json["all_libraries"]!.Value<bool>().Should().BeTrue();
     }
