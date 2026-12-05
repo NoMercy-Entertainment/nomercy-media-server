@@ -424,8 +424,6 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
                 .Tvs.AsNoTracking()
                 .Where(tv => tv.Library.Id == libraryId)
                 .Where(tv => tv.Library.LibraryUsers.Any(u => u.UserId.Equals(userId)))
-                // The carousel shows only what can play; the library listing keeps
-                // the manual-add exception (TvLibraryVisibility.IsListed).
                 .Where(MediaAvailability.TvIsAvailable)
                 .Include(tv =>
                     tv.Episodes.Where(episode =>
@@ -1426,7 +1424,8 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
     public async Task DeleteLibraryAsync(Library library)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        await using IDbContextTransaction transaction = await context.Database.BeginTransactionAsync();
+        await using IDbContextTransaction transaction =
+            await context.Database.BeginTransactionAsync();
         // Rows on a RESTRICT key under the library's cascade (images, translations, links) go first.
         await context.Database.ExecuteSqlRawAsync(
             DeleteLibraryDependentsSql,

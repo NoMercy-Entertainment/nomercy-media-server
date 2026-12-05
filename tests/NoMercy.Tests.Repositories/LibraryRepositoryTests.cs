@@ -377,7 +377,39 @@ public class LibraryRepositoryTests : IDisposable
                     LibraryId = libraryId,
                 }
             );
-            _context.LibraryTv.Add(new(libraryId, id, LibraryLinkOrigin.Manual));
+            _context.Seasons.Add(
+                new Season
+                {
+                    Id = id,
+                    TvId = id,
+                    SeasonNumber = 1,
+                    Title = "Season 1",
+                }
+            );
+            _context.Episodes.Add(
+                new Episode
+                {
+                    Id = id,
+                    TvId = id,
+                    SeasonId = id,
+                    EpisodeNumber = 1,
+                    SeasonNumber = 1,
+                    Title = "One",
+                }
+            );
+            _context.VideoFiles.Add(
+                new VideoFile
+                {
+                    Id = Ulid.NewUlid(),
+                    Filename = $"title.{index:D3}.mkv",
+                    Folder = $"/media/large/title {index:D3}",
+                    HostFolder = $"/media/large/title {index:D3}",
+                    Languages = "en",
+                    Quality = "1080p",
+                    Share = "shows",
+                    EpisodeId = id,
+                }
+            );
         }
         await _context.SaveChangesAsync();
         // The first title is the oldest one, so a newest-first page cuts it.
