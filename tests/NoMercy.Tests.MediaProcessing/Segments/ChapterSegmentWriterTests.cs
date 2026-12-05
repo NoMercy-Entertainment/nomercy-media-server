@@ -50,6 +50,7 @@ public sealed class ChapterSegmentWriterTests : IDisposable
         Chapter(6, 1363824, 1380128, "Preview"),
     ];
 
+    private DateTimeOffset _clock = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<MediaContext> _options;
     private readonly ChapterSegmentRepository _repository;
@@ -369,7 +370,9 @@ public sealed class ChapterSegmentWriterTests : IDisposable
     private void AddFile(int? episodeId = null, int? movieId = null, IChapter[]? chapters = null)
     {
         using MediaContext context = new(_options);
-        Ulid fileId = Ulid.NewUlid();
+        // Each file gets a later timestamp: two ULIDs in one millisecond order randomly.
+        Ulid fileId = Ulid.NewUlid(_clock.AddMilliseconds(1));
+        _clock = _clock.AddMilliseconds(1);
         Metadata metadata = new()
         {
             Filename = $"{fileId}.m3u8",
