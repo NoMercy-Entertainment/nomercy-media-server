@@ -21,6 +21,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Certificate;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Configuration;
@@ -149,6 +150,43 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
 
         outcome.Should().Be(NewSignInOutcome.OwnerCheckFailed);
         AssertNothingStored();
+    }
+
+    [Fact]
+    public async Task StoreNewSignInAsync_TwoAtOnceWithNoOwner_RunOneAtATime()
+    {
+        SlowOwners owners = new();
+        AuthManager authManager = new(_appContext, new LocalStorageDriver(), _tokenStore, owners);
+
+        await Task.WhenAll(
+            Task.Run(() => authManager.StoreNewSignInAsync(Tokens(Guid.NewGuid()))),
+            Task.Run(() => authManager.StoreNewSignInAsync(Tokens(Guid.NewGuid())))
+        );
+
+        owners.MaxInFlight.Should().Be(1);
+    }
+
+    private sealed class SlowOwners : IUserProvisioningService
+    {
+        private int _inFlight;
+        private int _maxInFlight;
+
+        public int MaxInFlight => _maxInFlight;
+
+        public Task ProvisionOwner(User user) => Task.CompletedTask;
+
+        public async Task<List<Guid>> GetOwnerIds()
+        {
+            int now = Interlocked.Increment(ref _inFlight);
+            int seen;
+            while (now > (seen = _maxInFlight))
+                Interlocked.CompareExchange(ref _maxInFlight, now, seen);
+            await Task.Delay(300);
+            Interlocked.Decrement(ref _inFlight);
+            return [];
+        }
+
+        public Task MakeSoleOwner(Guid userId, string? name, string? email) => Task.CompletedTask;
     }
 
     // ── POST /setup/exchange ─────────────────────────────────────────────────

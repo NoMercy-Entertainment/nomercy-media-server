@@ -39,6 +39,7 @@ public class AuthManager
     // refresh timer reading while a PKCE callback stores tokens — throws "a second
     // operation was started on this DbContext". Every access below takes this.
     private readonly SemaphoreSlim _upsertLock = new(1, 1);
+    private readonly SemaphoreSlim _newSignInLock = new(1, 1);
     private readonly IStorageDriver _driver;
 
     private readonly object _authReadyLock = new();
@@ -153,6 +154,20 @@ public class AuthManager
     // The only way to store a new sign-in: once the server has an owner, the token's
     // subject must be that owner. Refresh keeps using StoreTokensAsync.
     public async Task<NewSignInOutcome> StoreNewSignInAsync(AuthResponse tokens)
+    {
+        // One at a time: the owner read and the three token upserts must not interleave.
+        await _newSignInLock.WaitAsync();
+        try
+        {
+            return await StoreNewSignInCoreAsync(tokens);
+        }
+        finally
+        {
+            _newSignInLock.Release();
+        }
+    }
+
+    private async Task<NewSignInOutcome> StoreNewSignInCoreAsync(AuthResponse tokens)
     {
         List<Guid>? ownerIds;
         try

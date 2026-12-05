@@ -12,6 +12,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 using NoMercy.NmSystem.Auth;
@@ -110,7 +111,8 @@ public class PluginInstallStagedNameTests
             bool listedByTheOfficialMarketplace = false,
             HttpMessageHandler? download = null,
             PluginRepositoryInfo? listedBy = null,
-            string? ownerToken = null
+            string? ownerToken = null,
+            ILogger<PluginRepositoryController>? logger = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -154,7 +156,8 @@ public class PluginInstallStagedNameTests
                 new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
                 origin.Object,
                 Installer.Object,
-                tokens.Object
+                tokens.Object,
+                logger
             )
             {
                 ControllerContext = new() { HttpContext = new DefaultHttpContext() },
@@ -464,6 +467,91 @@ public class PluginInstallStagedNameTests
         );
 
         await ShouldRefuseAsNotAPluginFile(harness);
+    }
+
+    private sealed class RecordingLogger : ILogger<PluginRepositoryController>
+    {
+        public List<(LogLevel Level, Exception? Error, string Text)> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => Lines.Add((logLevel, exception, formatter(state, exception)));
+    }
+
+    public static TheoryData<Exception> RefusedInstalls =>
+        new()
+        {
+            new IOException(""),
+            new InvalidOperationException(""),
+            new HttpRequestException(""),
+        };
+
+    [Theory]
+    [MemberData(nameof(RefusedInstalls))]
+    public async Task A_refused_install_with_an_empty_message_names_the_exception_type(
+        Exception failure
+    )
+    {
+        Harness harness = new("Example.Plugin");
+        harness
+            .Installer.Setup(installer =>
+                installer.InstallFromRepositoryAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<PluginIndexSignature?>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<PluginRepositoryInfo?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(failure);
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        string detail = ((ProblemDetails)problem.Value!).Detail!;
+        detail.Should().Contain(failure.GetType().Name);
+        detail.TrimEnd().Should().NotEndWith(":");
+    }
+
+    [Fact]
+    public async Task A_refused_install_is_logged_as_a_warning_with_the_plugin_and_version()
+    {
+        RecordingLogger logger = new();
+        Harness harness = new("Example.Plugin", logger: logger);
+        harness
+            .Installer.Setup(installer =>
+                installer.InstallFromRepositoryAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<PluginIndexSignature?>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<PluginRepositoryInfo?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new IOException("disk full"));
+
+        await harness.Controller.Install(EntryId, version: null, CancellationToken.None);
+
+        (LogLevel Level, Exception? Error, string Text) line = logger.Lines.Should().ContainSingle().Subject;
+        line.Level.Should().Be(LogLevel.Warning);
+        line.Error.Should().BeOfType<IOException>();
+        line.Text.Should().Contain(EntryId.ToString()).And.Contain("1.0.0");
     }
 
     private static async Task ShouldRefuseAsNotAPluginFile(Harness harness)

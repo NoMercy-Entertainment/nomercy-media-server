@@ -271,6 +271,55 @@ public class EncoderProfilesControllerTests
         (await harness.Repository.GetTotalCountAsync()).Should().Be(1);
     }
 
+    // -------------------------------------------------------------------------
+    // Update
+    // -------------------------------------------------------------------------
+
+    private static NoMercy.Encoder.Profiles.EncodingProfile ProfileNamed(string name) =>
+        Newtonsoft.Json.JsonConvert.DeserializeObject<NoMercy.Encoder.Profiles.EncodingProfile>(
+            ValidProfileJson
+        )! with
+        {
+            Name = name,
+            Description = "New description",
+        };
+
+    [Fact]
+    public async Task Update_StoresNameDescriptionAuthorAndTags_AndGetReturnsThem()
+    {
+        using Harness harness = new();
+        EncodingPreset preset = await harness.Repository.CreateAsync(Preset("Old name"));
+
+        IActionResult put = await harness.Controller.Update(
+            preset.Id,
+            ProfileNamed("New name"),
+            author: "example-author",
+            tags: "x,y"
+        );
+
+        put.Should().BeOfType<NoContentResult>();
+        JObject body = BodyOf(await harness.Controller.Get(preset.Id));
+        ((string)body["name"]!).Should().Be("New name");
+        ((string)body["description"]!).Should().Be("New description");
+        ((string)body["author"]!).Should().Be("example-author");
+        ((string)body["tags"]!).Should().Be("x,y");
+    }
+
+    [Fact]
+    public async Task Update_RenameToAnExistingName_Conflicts()
+    {
+        using Harness harness = new();
+        await harness.Repository.CreateAsync(Preset("Taken"));
+        EncodingPreset preset = await harness.Repository.CreateAsync(Preset("Mine"));
+
+        IActionResult put = await harness.Controller.Update(preset.Id, ProfileNamed("Taken"));
+
+        put.Should()
+            .BeAssignableTo<ObjectResult>()
+            .Which.StatusCode.Should()
+            .Be(StatusCodes.Status409Conflict);
+    }
+
     private static string ExportedFileName(EncoderProfilesController controller)
     {
         string header = controller.Response.Headers.ContentDisposition.ToString();
