@@ -135,7 +135,7 @@ public class MediaAvailabilityGateTests : IDisposable
     }
 
     [Fact]
-    public async Task LibraryCards_DropSpecialsOnlyButKeepAManualShowWithNoFile()
+    public async Task LibraryCards_DropSpecialsOnlyAndAManualShowWithNoFile()
     {
         await SeedAsync();
         LibraryRepository repository = new(new Factory(_options));
@@ -144,11 +144,11 @@ public class MediaAvailabilityGateTests : IDisposable
             .Select(card => card.Id)
             .ToList();
 
-        listed.Should().BeEquivalentTo(new[] { SeasonOneShow, ManualShowWithNoFile });
+        listed.Should().BeEquivalentTo(new[] { SeasonOneShow });
     }
 
     [Fact]
-    public async Task LibraryListing_KeepsAManualShowWithNoFile()
+    public async Task LibraryListing_DropsAManualShowWithNoFile()
     {
         await SeedAsync();
         LibraryRepository repository = new(new Factory(_options));
@@ -159,7 +159,7 @@ public class MediaAvailabilityGateTests : IDisposable
             .Select(show => show.Id)
             .ToList();
 
-        listed.Should().Contain(ManualShowWithNoFile).And.NotContain(SpecialsOnlyShow);
+        listed.Should().NotContain(ManualShowWithNoFile).And.NotContain(SpecialsOnlyShow);
     }
 
     [Fact]

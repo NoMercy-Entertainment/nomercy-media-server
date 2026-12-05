@@ -20,15 +20,8 @@ using NoMercy.Database.Models.TvShows;
 namespace NoMercy.Tests.Repositories;
 
 /// <summary>
-/// What the library listing shows, and why.
-///
-/// <para>
-/// The listing filtered on files that exist, which was the only way to keep out
-/// the shows identification attached on a guess. It also hid a show the owner
-/// had just added, so "did my add work?" had no answer in the interface on the
-/// one day it matters most. Provenance is what lets the filter say what it
-/// means.
-/// </para>
+/// What the library listing shows: only shows with something that can play,
+/// whatever brought them in.
 /// </summary>
 public class LibraryListingProvenanceTests : IDisposable
 {
@@ -70,20 +63,17 @@ public class LibraryListingProvenanceTests : IDisposable
     public static TheoryData<string> Surfaces =>
         new() { Carousel, Cards, PaginatedShows, PaginatedCards };
 
-    // The carousel is not a listing: it shows only what can play, so a manual show
-    // with no file stays out of it (MediaAvailabilityGateTests pins that).
-    public static TheoryData<string> ListingSurfaces =>
-        new() { Cards, PaginatedShows, PaginatedCards };
-
+    // A show lists only once something of it can play (Stoney, 2026-12-05: a
+    // hand-added show with 0 of 24 episodes "still not correctly filtered").
     [Theory]
-    [MemberData(nameof(ListingSurfaces))]
-    public async Task AShowTheOwnerAddedIsListedBeforeAnythingHasDownloadedForIt(string surface)
+    [MemberData(nameof(Surfaces))]
+    public async Task AShowTheOwnerAddedIsNotListedBeforeAnythingOfItCanPlay(string surface)
     {
         await SeedAsync();
 
         List<int> listed = await ListedShowIdsAsync(surface);
 
-        listed.Should().Contain(AddedByOwner, "the owner asked for this show");
+        listed.Should().NotContain(AddedByOwner, "nothing of it can play yet");
     }
 
     [Theory]
