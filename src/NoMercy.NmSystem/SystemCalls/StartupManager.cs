@@ -19,6 +19,10 @@ public class StartupManager : IStartupManager
 
     public void Initialize()
     {
+        // A test run never writes the real login entry.
+        if (Config.IsTest)
+            return;
+
         if (Screen.IsDocker)
         {
             Logger.App("Auto-start is managed by Docker restart policy; skipping registration.");
@@ -35,7 +39,7 @@ public class StartupManager : IStartupManager
 
     public void Remove()
     {
-        if (Screen.IsDocker)
+        if (Config.IsTest || Screen.IsDocker)
             return;
 
         if (OperatingSystem.IsWindows())
