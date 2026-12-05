@@ -276,12 +276,22 @@ public sealed class SignInViewModelTests
         opened.Should().Equal("https://auth.example.test/device?user_code=ABCD-1234");
     }
 
+    // The launcher is English like the installer; a Dutch Windows gave one Dutch button (O7, v0.1.725).
     [Theory]
-    [InlineData("en", "Open in browser")]
-    [InlineData("nl", "Openen in browser")]
-    public void LauncherText_OpenInBrowser_FollowsTheUiCulture(string culture, string expected)
+    [InlineData("en")]
+    [InlineData("nl")]
+    public void LauncherText_OpenInBrowser_IsEnglishWhateverTheWindowsLanguage(string culture)
     {
-        LauncherText.OpenInBrowser(new System.Globalization.CultureInfo(culture)).Should().Be(expected);
+        System.Globalization.CultureInfo before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+        try
+        {
+            LauncherText.OpenInBrowser().Should().Be("Open in browser");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
