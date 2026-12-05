@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.NmSystem.Auth;
@@ -55,10 +56,27 @@ public class PluginRepositoryController(
     PluginDependencyResolver dependencies,
     IPluginRepositoryOrigin origin,
     IPluginRepositoryInstaller installer,
-    IAuthTokenStore? authTokenStore = null
+    IAuthTokenStore? authTokenStore = null,
+    ILogger<PluginRepositoryController>? logger = null
 ) : BaseController
 {
-    private const string NotAPluginFile = "The download was not a plugin file";
+    private void LogRefusedInstall(
+        Exception ex,
+        PluginRepositoryEntry entry,
+        PluginVersionEntry target
+    ) =>
+        logger?.LogWarning(
+            ex,
+            "Plugin install refused for {PluginId} {Version}",
+            entry.Id,
+            target.Version
+        );
+
+    // An empty message would leave the response ending in nothing.
+    private static string Describe(Exception ex) =>
+        string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+
+    private const string NotAPluginFile ="The download was not a plugin file";
 
     // "PK\x03\x04", the local file header every zip with an entry starts with.
     private static readonly byte[] ZipMagic = [0x50, 0x4B, 0x03, 0x04];
@@ -330,11 +348,13 @@ public class PluginRepositoryController(
         }
         catch (PluginVerificationException ex)
         {
-            return UnprocessableEntityResponse(ex.Message);
+            LogRefusedInstall(ex, entry, target);
+            return UnprocessableEntityResponse(Describe(ex));
         }
         catch (HttpRequestException ex)
         {
-            return UnprocessableEntityResponse($"The download failed: {ex.Message}");
+            LogRefusedInstall(ex, entry, target);
+            return UnprocessableEntityResponse($"The download failed: {Describe(ex)}");
         }
         // Anything else the filesystem refuses - a permission, a full disk, a
         // second install running at the same time. The installed plugin is
@@ -342,11 +362,15 @@ public class PluginRepositoryController(
         // staged copy is complete.
         catch (IOException ex)
         {
-            return UnprocessableEntityResponse($"The install could not be written: {ex.Message}");
+            LogRefusedInstall(ex, entry, target);
+            return UnprocessableEntityResponse(
+                $"The install could not be written: {Describe(ex)}"
+            );
         }
         catch (InvalidOperationException ex)
         {
-            return UnprocessableEntityResponse(ex.Message);
+            LogRefusedInstall(ex, entry, target);
+            return UnprocessableEntityResponse(Describe(ex));
         }
         finally
         {
