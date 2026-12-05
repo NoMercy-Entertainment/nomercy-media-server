@@ -21,5 +21,7 @@ public record StartLiveSessionRequest(
     // ISO 639 language of the audio track the viewer picked from the episode's
     // own language list. The encoder maps the matching source stream. Null = let
     // the server default (English, then the file's default track).
-    [property: JsonProperty("audio_language")] string? AudioLanguage = null
+    [property: JsonProperty("audio_language")] string? AudioLanguage = null,
+    // Link speed the client measured or reports, in kbit/s. Null = unknown.
+    [property: JsonProperty("max_bitrate_kbps")] double? MaxBitrateKbps = null
 );
