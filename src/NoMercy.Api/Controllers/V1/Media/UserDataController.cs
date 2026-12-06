@@ -93,7 +93,14 @@ public class UserDataController(
             ulidId
         );
 
-        if (userData.Count == 0)
+        int watchListRemoved = await userDataRepository.RemoveWatchListCardAsync(
+            userId,
+            body.Type,
+            intId,
+            ulidId
+        );
+
+        if (userData.Count == 0 && watchListRemoved == 0)
             return NotFoundResponse("Item not found");
 
         logger.LogInformation("{UserData}", userData);

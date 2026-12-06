@@ -53,4 +53,7 @@ public class Special : ColorPaletteTimeStamps
 
     [JsonProperty("special_user")]
     public ICollection<SpecialUser> SpecialUser { get; set; } = [];
+
+    [JsonIgnore]
+    public ICollection<WatchListItem> WatchListItems { get; set; } = [];
 }

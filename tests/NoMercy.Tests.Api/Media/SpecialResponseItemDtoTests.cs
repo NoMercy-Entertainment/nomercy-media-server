@@ -179,13 +179,37 @@ public class SpecialResponseItemDtoTests
 
         Movie movie = new() { Id = 1 };
         SpecialItem specialItem = new() { MovieId = 1, Movie = movie };
-        specialItem.UserData.Add(new() { VideoFileId = Ulid.NewUlid() });
+        specialItem.UserData.Add(new() { VideoFileId = Ulid.NewUlid(), Time = 1200 });
         special.Items.Add(specialItem);
 
         SpecialResponseItemDto dto = new(special, items);
 
         Assert.True(dto.Watched);
         Assert.Equal(0, dto.VoteAverage); // no items have a non-null VoteAverage -> Average() is null -> 0
+    }
+
+    [Fact]
+    public void Ctor_SpecialWithItems_UserDataWithoutTime_IsNotWatched()
+    {
+        SpecialItemsDto movieItem = BuildItem(
+            1,
+            "movie",
+            voteAverage: null,
+            totalDuration: 10,
+            ratingIso: "US"
+        );
+        List<SpecialItemsDto> items = [movieItem];
+
+        Special special = new() { Id = Ulid.NewUlid(), Title = "Listed Special" };
+
+        Movie movie = new() { Id = 1 };
+        SpecialItem specialItem = new() { MovieId = 1, Movie = movie };
+        specialItem.UserData.Add(new() { VideoFileId = Ulid.NewUlid(), Time = 0 });
+        special.Items.Add(specialItem);
+
+        SpecialResponseItemDto dto = new(special, items);
+
+        Assert.False(dto.Watched);
     }
 
     [Fact]

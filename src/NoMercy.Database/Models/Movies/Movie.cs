@@ -159,6 +159,9 @@ public class Movie : ColorPaletteTimeStamps, IHasLibrary
     [JsonProperty("user_data")]
     public ICollection<UserData> UserData { get; set; } = [];
 
+    [JsonIgnore]
+    public ICollection<WatchListItem> WatchListItems { get; set; } = [];
+
     [InverseProperty("MovieFrom")]
     public ICollection<Recommendation> RecommendationFrom { get; set; } = [];
 

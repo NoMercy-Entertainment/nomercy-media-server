@@ -55,6 +55,9 @@ public record InfoResponseItemDto
     [JsonProperty("favorite")]
     public bool Favorite { get; set; }
 
+    [JsonProperty("watchlist")]
+    public bool Watchlist { get; set; }
+
     [JsonProperty("titleSort")]
     public string? TitleSort { get; set; }
 
@@ -169,10 +172,13 @@ public record InfoResponseItemDto
         Type = MediaTypes.MovieMediaType;
         MediaType = MediaTypes.MovieMediaType;
         Link = new($"/movie/{Id}", UriKind.Relative);
-        Watched = movie.VideoFiles.Any(videoFile => videoFile.UserData.Count != 0);
+        Watched = movie.VideoFiles.Any(videoFile =>
+            videoFile.UserData.Any(userData => userData.Time > 0)
+        );
         NextUp = NextUpDto.ForMovie(movie);
 
         Favorite = movie.MovieUser.Count != 0;
+        Watchlist = movie.WatchListItems.Count != 0;
 
         TitleSort = movie.Title.TitleSort(movie.ReleaseDate);
 
@@ -290,6 +296,7 @@ public record InfoResponseItemDto
         Watched = false;
 
         Favorite = false;
+        Watchlist = false;
 
         TitleSort = tmdbMovie.Title.TitleSort(tmdbMovie.ReleaseDate);
 
@@ -388,10 +395,13 @@ public record InfoResponseItemDto
         MediaType = MediaTypes.TvMediaType;
         Link = new($"/tv/{Id}", UriKind.Relative);
         Watched = tv.Episodes.Any(episode =>
-            episode.VideoFiles.Any(videoFile => videoFile.UserData.Count != 0)
+            episode.VideoFiles.Any(videoFile =>
+                videoFile.UserData.Any(userData => userData.Time > 0)
+            )
         );
 
         Favorite = tv.TvUser.Count != 0;
+        Watchlist = tv.WatchListItems.Count != 0;
 
         TitleSort = tv.Title.TitleSort(tv.FirstAirDate);
 
@@ -549,6 +559,7 @@ public record InfoResponseItemDto
         Link = new($"/tv/{Id}", UriKind.Relative);
         Watched = false;
         Favorite = false;
+        Watchlist = false;
 
         TitleSort = tmdbTv.Name.TitleSort(tmdbTv.FirstAirDate);
 
@@ -669,6 +680,7 @@ public record InfoResponseItemDto
         Type = MediaTypes.CollectionMediaType;
         MediaType = MediaTypes.CollectionMediaType;
         Link = new($"/collection/{Id}", UriKind.Relative);
+        Watchlist = collection.WatchListItems.Count != 0;
         TitleSort = collection.Title.TitleSort(
             collection
                 .CollectionMovies.MinBy(collectionMovie => collectionMovie.Movie.ReleaseDate)

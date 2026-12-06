@@ -21,8 +21,7 @@ namespace NoMercy.Tests.Repositories;
 /// <summary>
 /// POST tv/{id}/watch-list is backed by TvShowRepository.AddToWatchListAsync.
 /// The seed has one UserData row for show 1399: season 1 episode 1, Time 2400.
-/// A watch-list entry is that first-episode row; "on the list" means the row
-/// exists and is not hidden from continue watching.
+/// A watch-list entry is a WatchListItems row; the resume rows are never touched.
 /// </summary>
 [Trait("Category", "Characterization")]
 public class TvShowRepositoryWatchListTests : IDisposable
@@ -55,23 +54,17 @@ public class TvShowRepositoryWatchListTests : IDisposable
             .ToListAsync();
     }
 
-    private async Task HideSeededFirstEpisodeRowAsync()
+    private async Task<int> ListedCountAsync()
     {
         await using MediaContext context = await _factory.CreateDbContextAsync();
-        await context
-            .UserData.Where(ud => ud.Id == SeededFirstEpisodeRowId)
-            .ExecuteUpdateAsync(setters =>
-                setters.SetProperty(ud => ud.RemovedFromContinueWatching, true)
-            );
+        return await context.WatchListItems.CountAsync(w =>
+            w.UserId == SeedConstants.UserId && w.TvId == ShowId
+        );
     }
 
-    // Finishing or hiding S1E1 sets RemovedFromContinueWatching on its row. Adding
-    // the show back must make it visible again — and keep the position it had.
     [Fact]
-    public async Task AddToWatchList_Add_UnhidesTheShow_WhenItsFirstEpisodeRowWasHidden()
+    public async Task AddToWatchList_Add_LeavesTheFirstEpisodeRowAsItWas()
     {
-        await HideSeededFirstEpisodeRowAsync();
-
         bool result = await _repository.AddToWatchListAsync(
             ShowId,
             SeedConstants.UserId,
@@ -79,6 +72,7 @@ public class TvShowRepositoryWatchListTests : IDisposable
         );
 
         Assert.True(result);
+        Assert.Equal(1, await ListedCountAsync());
         UserData row = Assert.Single(await ShowRowsAsync());
         Assert.Equal(SeededFirstEpisodeRowId, row.Id);
         Assert.False(row.RemovedFromContinueWatching);
@@ -86,38 +80,22 @@ public class TvShowRepositoryWatchListTests : IDisposable
     }
 
     [Fact]
-    public async Task AddToWatchList_Add_CreatesTheFirstEpisodeRow_WhenTheShowHasNone()
+    public async Task AddToWatchList_Add_ReturnsFalse_WhenTheShowDoesNotExist()
     {
-        await using (MediaContext context = await _factory.CreateDbContextAsync())
-        {
-            await context.UserData.Where(ud => ud.TvId == ShowId).ExecuteDeleteAsync();
-        }
-
         bool result = await _repository.AddToWatchListAsync(
-            ShowId,
+            987_654,
             SeedConstants.UserId,
             add: true
         );
 
-        Assert.True(result);
-        UserData row = Assert.Single(await ShowRowsAsync());
-        Assert.Equal(SeedConstants.TvVideoFile1Id, row.VideoFileId);
-        Assert.Equal(0, row.Time);
-        Assert.False(row.RemovedFromContinueWatching);
+        Assert.False(result);
     }
 
-    // Removing the show from the list used to delete every UserData row it had:
-    // the resume point of each episode, with nothing to restore from. The rows
-    // must stay, hidden, with their positions intact.
     [Fact]
-    public async Task AddToWatchList_Remove_HidesTheShow_AndKeepsEveryEpisodesResumePoint()
+    public async Task AddToWatchList_Remove_KeepsEveryEpisodesResumePoint_AndTheyStayVisible()
     {
         await AddSecondEpisodeRowAsync();
-        Dictionary<Ulid, int?> timesBefore = (await ShowRowsAsync()).ToDictionary(
-            ud => ud.Id,
-            ud => ud.Time
-        );
-        Assert.Equal(2, timesBefore.Count);
+        await _repository.AddToWatchListAsync(ShowId, SeedConstants.UserId, add: true);
 
         bool result = await _repository.AddToWatchListAsync(
             ShowId,
@@ -126,13 +104,12 @@ public class TvShowRepositoryWatchListTests : IDisposable
         );
 
         Assert.True(result);
+        Assert.Equal(0, await ListedCountAsync());
         List<UserData> after = await ShowRowsAsync();
         Assert.Equal(2, after.Count);
-        foreach (UserData row in after)
-        {
-            Assert.True(row.RemovedFromContinueWatching);
-            Assert.Equal(timesBefore[row.Id], row.Time);
-        }
+        Assert.All(after, row => Assert.False(row.RemovedFromContinueWatching));
+        Assert.Contains(after, row => row.Time == 2400);
+        Assert.Contains(after, row => row.Time == 1200);
     }
 
     [Fact]
@@ -147,26 +124,6 @@ public class TvShowRepositoryWatchListTests : IDisposable
             .ToListAsync();
         Assert.Equal(2, movieRows.Count);
         Assert.All(movieRows, row => Assert.False(row.RemovedFromContinueWatching));
-    }
-
-    [Fact]
-    public async Task AddToWatchList_RemoveThenAdd_ListsTheShowAgain_WithItsPositions()
-    {
-        await AddSecondEpisodeRowAsync();
-
-        await _repository.AddToWatchListAsync(ShowId, SeedConstants.UserId, add: false);
-        await _repository.AddToWatchListAsync(ShowId, SeedConstants.UserId, add: true);
-
-        List<UserData> rows = await ShowRowsAsync();
-        Assert.Equal(2, rows.Count);
-        UserData firstEpisode = Assert.Single(rows, ud => ud.Id == SeededFirstEpisodeRowId);
-        Assert.False(firstEpisode.RemovedFromContinueWatching);
-        Assert.Equal(2400, firstEpisode.Time);
-        UserData secondEpisode = Assert.Single(
-            rows,
-            ud => ud.VideoFileId == SeedConstants.TvVideoFile2Id
-        );
-        Assert.Equal(1200, secondEpisode.Time);
     }
 
     private async Task AddSecondEpisodeRowAsync()

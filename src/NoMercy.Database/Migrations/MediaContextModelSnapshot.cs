@@ -5035,6 +5035,66 @@ namespace NoMercy.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NoMercy.Database.Models.Users.WatchListItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CollectionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int?>("MovieId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SpecialId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TvId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectionId");
+
+                    b.HasIndex("MovieId");
+
+                    b.HasIndex("SpecialId");
+
+                    b.HasIndex("TvId");
+
+                    b.HasIndex("UserId", "CollectionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "MovieId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "SpecialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "TvId")
+                        .IsUnique();
+
+                    b.ToTable("WatchListItems", t =>
+                        {
+                            t.HasTrigger("update_WatchListItems_updated_at");
+                        });
+                });
+
             modelBuilder.Entity("NoMercy.Database.Models.Libraries.Folder", b =>
                 {
                     b.HasOne("NoMercy.Database.Models.Storage.Driver", "Driver")
@@ -6792,6 +6852,45 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("VideoFile");
                 });
 
+            modelBuilder.Entity("NoMercy.Database.Models.Users.WatchListItem", b =>
+                {
+                    b.HasOne("NoMercy.Database.Models.Movies.Collection", "Collection")
+                        .WithMany("WatchListItems")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("NoMercy.Database.Models.Movies.Movie", "Movie")
+                        .WithMany("WatchListItems")
+                        .HasForeignKey("MovieId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("NoMercy.Database.Models.TvShows.Special", "Special")
+                        .WithMany("WatchListItems")
+                        .HasForeignKey("SpecialId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("NoMercy.Database.Models.TvShows.Tv", "Tv")
+                        .WithMany("WatchListItems")
+                        .HasForeignKey("TvId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("NoMercy.Database.Models.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Movie");
+
+                    b.Navigation("Special");
+
+                    b.Navigation("Tv");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("NoMercy.Database.Models.Common.AnimeDemographic", b =>
                 {
                     b.Navigation("AnimeDemographicMovies");
@@ -6889,6 +6988,8 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("Translations");
 
                     b.Navigation("UserData");
+
+                    b.Navigation("WatchListItems");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Movies.Movie", b =>
@@ -6936,6 +7037,8 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("UserData");
 
                     b.Navigation("VideoFiles");
+
+                    b.Navigation("WatchListItems");
 
                     b.Navigation("WatchProviderMedia");
                 });
@@ -7093,6 +7196,8 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("SpecialUser");
+
+                    b.Navigation("WatchListItems");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.TvShows.SpecialItem", b =>
@@ -7149,6 +7254,8 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("TvUser");
 
                     b.Navigation("UserData");
+
+                    b.Navigation("WatchListItems");
 
                     b.Navigation("WatchProviderMedia");
                 });

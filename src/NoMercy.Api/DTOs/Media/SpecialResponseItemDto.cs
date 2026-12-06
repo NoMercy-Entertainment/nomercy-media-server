@@ -67,6 +67,9 @@ public record SpecialResponseItemDto
     [JsonProperty("watched")]
     public bool Watched { get; set; }
 
+    [JsonProperty("watchlist")]
+    public bool Watchlist { get; set; }
+
     [JsonProperty("genres")]
     public IEnumerable<GenreDto> Genres { get; set; }
 
@@ -167,9 +170,11 @@ public record SpecialResponseItemDto
         Genres = genres;
 
         Favorite = special.SpecialUser.Count != 0;
+        Watchlist = special.WatchListItems.Count != 0;
         Watched =
-            special.Items.Count(specialItem => specialItem.UserData.Count > 0)
-            == special.Items.Count;
+            special.Items.Count(specialItem =>
+                specialItem.UserData.Any(userData => userData.Time > 0)
+            ) == special.Items.Count;
 
         NumberOfItems = special.Items.Count;
 
@@ -208,6 +213,7 @@ public record SpecialResponseItemDto
         Link = new($"/specials/{Id}", UriKind.Relative);
         ColorPalette = special.ColorPalette;
         Favorite = special.SpecialUser.Count != 0;
+        Watchlist = special.WatchListItems.Count != 0;
         NumberOfItems = special.Items.Count;
 
         int movies = special.Items.Count(item =>
@@ -317,6 +323,7 @@ public record SpecialResponseItemDto
         Genres = genres;
 
         Favorite = detail.Favorite;
+        Watchlist = detail.Watchlist;
 
         NumberOfItems = detail.NumberOfItems;
         HaveItems = detail.HaveMovies + detail.HaveEpisodes;

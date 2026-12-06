@@ -172,6 +172,9 @@ public class Tv : ColorPaletteTimeStamps, IHasLibrary
     [JsonProperty("user_data")]
     public ICollection<UserData> UserData { get; set; } = [];
 
+    [JsonIgnore]
+    public ICollection<WatchListItem> WatchListItems { get; set; } = [];
+
     [JsonProperty("episodes")]
     public ICollection<Episode> Episodes { get; set; } = [];
 

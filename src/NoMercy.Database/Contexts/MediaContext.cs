@@ -358,6 +358,37 @@ public class MediaContext : DbContext
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder
+            .Entity<WatchListItem>()
+            .HasOne(w => w.Movie)
+            .WithMany(m => m.WatchListItems)
+            .HasForeignKey(w => w.MovieId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder
+            .Entity<WatchListItem>()
+            .HasOne(w => w.Tv)
+            .WithMany(t => t.WatchListItems)
+            .HasForeignKey(w => w.TvId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder
+            .Entity<WatchListItem>()
+            .HasOne(w => w.Collection)
+            .WithMany(c => c.WatchListItems)
+            .HasForeignKey(w => w.CollectionId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder
+            .Entity<WatchListItem>()
+            .HasOne(w => w.Special)
+            .WithMany(s => s.WatchListItems)
+            .HasForeignKey(w => w.SpecialId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder
+            .Entity<WatchListItem>()
+            .HasOne(w => w.User)
+            .WithMany()
+            .HasForeignKey(w => w.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
             .Entity<UserData>()
             .HasOne(u => u.Movie)
             .WithMany(m => m.UserData)
@@ -579,6 +610,7 @@ public class MediaContext : DbContext
     public virtual DbSet<Translation> Translations { get; init; }
     public virtual DbSet<Tv> Tvs { get; init; }
     public virtual DbSet<UserData> UserData { get; init; }
+    public virtual DbSet<WatchListItem> WatchListItems { get; init; }
     public virtual DbSet<User> Users { get; init; }
     public virtual DbSet<VideoFile> VideoFiles { get; init; }
     public virtual DbSet<Company> Companies { get; init; }

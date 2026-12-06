@@ -201,6 +201,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
                 Poster = special.Poster,
                 ColorPalette = special._colorPalette.OrEmpty(),
                 Favorite = special.SpecialUser.Any(su => su.UserId == userId),
+                Watchlist = special.WatchListItems.Any(w => w.UserId == userId),
                 NumberOfItems = special.Items.Count,
                 HaveMovies = special.Items.Count(i =>
                     i.Movie != null && i.Movie.VideoFiles.Any(v => v.Folder != null)
@@ -844,6 +845,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             .Specials.AsNoTracking()
             .AsSplitQuery()
             .Include(special => special.SpecialUser.Where(su => su.UserId == userId))
+            .Include(special => special.WatchListItems.Where(w => w.UserId == userId))
             .Include(special => special.Items)
                 .ThenInclude(item => item.Movie)
                     .ThenInclude(m => m!.VideoFiles.Where(v => v.Folder != null))
@@ -1012,42 +1014,24 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             if (videoFile is null)
                 return false;
 
-            // The same file may already carry the viewer's standalone row for the
-            // movie or episode; the special's own entry is keyed on SpecialId too.
-            UserData? existingUserData = await context.UserData.FirstOrDefaultAsync(
-                ud =>
-                    ud.UserId == userId
-                    && ud.VideoFileId == videoFile.Id
-                    && ud.SpecialId == specialId,
+            bool listed = await context.WatchListItems.AnyAsync(
+                w => w.UserId == userId && w.SpecialId == specialId,
                 ct
             );
 
-            if (existingUserData is null)
+            if (!listed)
             {
-                context.UserData.Add(
-                    new()
-                    {
-                        UserId = userId,
-                        VideoFileId = videoFile.Id,
-                        SpecialId = specialId,
-                        Time = 0,
-                        LastPlayedDate = DateTime.UtcNow.ToString("o"),
-                        Type = MediaTypes.SpecialMediaType,
-                    }
-                );
+                context.WatchListItems.Add(new() { UserId = userId, SpecialId = specialId });
+                await context.SaveChangesAsync(ct);
             }
         }
         else
         {
-            // Remove all userdata for this special
-            List<UserData> userDataToRemove = await context
-                .UserData.Where(ud => ud.UserId == userId && ud.SpecialId == specialId)
-                .ToListAsync(ct);
-
-            context.UserData.RemoveRange(userDataToRemove);
+            await context
+                .WatchListItems.Where(w => w.UserId == userId && w.SpecialId == specialId)
+                .ExecuteDeleteAsync(ct);
         }
 
-        await context.SaveChangesAsync(ct);
         return true;
     }
 

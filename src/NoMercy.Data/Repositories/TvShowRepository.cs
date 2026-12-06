@@ -47,6 +47,7 @@ public class TvShowRepository(
             .Where(tv => tv.Id == id)
             .ForUser(userId)
             .Include(tv => tv.TvUser)
+            .Include(tv => tv.WatchListItems.Where(w => w.UserId == userId))
             .Include(tv => tv.Media.Where(media => media.Type == "Trailer"))
             .Include(tv => tv.Translations.Where(translation => translation.Iso6391 == language))
             .Include(tv =>
@@ -407,59 +408,24 @@ public class TvShowRepository(
 
         if (add)
         {
-            // Find season 1, episode 1 with its video file
-            Episode? season1Episode1 = await context
-                .Episodes.Include(e => e.VideoFiles)
-                .FirstOrDefaultAsync(
-                    e => e.TvId == tvId && e.SeasonNumber == 1 && e.EpisodeNumber == 1,
-                    ct
-                );
+            bool listed = await context.WatchListItems.AnyAsync(
+                w => w.UserId == userId && w.TvId == tvId,
+                ct
+            );
 
-            if (season1Episode1 is not null && season1Episode1.VideoFiles.Any())
+            if (!listed)
             {
-                VideoFile videoFile = season1Episode1.VideoFiles.Newest()!;
-
-                // Check if userdata already exists for this video file
-                UserData? existingUserData = await context.UserData.FirstOrDefaultAsync(
-                    ud => ud.UserId == userId && ud.VideoFileId == videoFile.Id,
-                    ct
-                );
-
-                if (existingUserData is null)
-                {
-                    context.UserData.Add(
-                        new()
-                        {
-                            UserId = userId,
-                            VideoFileId = videoFile.Id,
-                            TvId = tvId,
-                            Time = 0,
-                            LastPlayedDate = DateTime.UtcNow.ToString("o"),
-                            Type = "tv",
-                        }
-                    );
-                }
-                else
-                {
-                    // Finishing or hiding the episode leaves the row behind with this
-                    // flag set; adding the show back has to make it visible again.
-                    existingUserData.RemovedFromContinueWatching = false;
-                }
+                context.WatchListItems.Add(new() { UserId = userId, TvId = tvId });
+                await context.SaveChangesAsync(ct);
             }
         }
         else
         {
-            // Hidden, not deleted: every episode keeps its resume point, the same
-            // way UserDataRepository.RemoveForItemAsync takes a show off the list.
             await context
-                .UserData.Where(ud => ud.UserId == userId && ud.TvId == tvId)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(ud => ud.RemovedFromContinueWatching, true),
-                    ct
-                );
+                .WatchListItems.Where(w => w.UserId == userId && w.TvId == tvId)
+                .ExecuteDeleteAsync(ct);
         }
 
-        await context.SaveChangesAsync(ct);
         return true;
     }
 }

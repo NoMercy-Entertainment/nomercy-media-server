@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Extensions;
 using NoMercy.Database;
@@ -309,17 +310,189 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                 ct
             );
 
-        if (uniqueIds.Count == 0)
-            return [];
-
         // Step 2: Hydrate only the unique entries with all includes
-        List<UserData> userData = await context
-            .UserData.AsNoTracking()
-            .AsSplitQuery()
-            .Where(ud => uniqueIds.Contains(ud.Id))
+        List<UserData> userData = uniqueIds.Count == 0 ? [] : await IncludeCardData(
+                context
+                    .UserData.AsNoTracking()
+                    .AsSplitQuery()
+                    .Where(ud => uniqueIds.Contains(ud.Id)),
+                country,
+                ud => ud.Movie,
+                ud => ud.Tv,
+                ud => ud.Collection,
+                ud => ud.Special
+            )
             .Include(ud => ud.VideoFile)
+            .OrderByDescending(ud => ud.LastPlayedDate)
+            .ThenByDescending(ud => ud.Id)
+            .ToListAsync(ct);
+
+        userData.AddRange(await GetWatchListCardsAsync(userId, country, ct));
+
+        return
+        [
+            .. userData
+                .OrderByDescending(ud => ud.LastPlayedDate, StringComparer.Ordinal)
+                .ThenByDescending(ud => ud.Id),
+        ];
+    }
+
+    private async Task<List<UserData>> GetWatchListCardsAsync(
+        Guid userId,
+        string country,
+        CancellationToken ct
+    )
+    {
+        // A title with any progress row, hidden or not, never comes back as a fresh card.
+        List<UserData> visible = await context
+            .UserData.AsNoTracking()
+            .Where(ud => ud.UserId == userId)
+            .ToListAsync(ct);
+        HashSet<int> movies = [.. visible.Where(v => v.MovieId != null).Select(v => v.MovieId!.Value)];
+        HashSet<int> tvs = [.. visible.Where(v => v.TvId != null).Select(v => v.TvId!.Value)];
+        HashSet<int> collections =
+        [
+            .. visible.Where(v => v.CollectionId != null).Select(v => v.CollectionId!.Value),
+        ];
+        HashSet<Ulid> specials =
+        [
+            .. visible.Where(v => v.SpecialId != null).Select(v => v.SpecialId!.Value),
+        ];
+
+        List<WatchListItem> items = await IncludeCardData(
+                context
+                    .WatchListItems.AsNoTracking()
+                    .AsSplitQuery()
+                    .Where(w => w.UserId == userId)
+                    .Where(w =>
+                        (w.Movie != null && w.Movie.VideoFiles.Any(v => v.Folder != null))
+                        || (
+                            w.Tv != null
+                            && w.Tv.Episodes.Any(e =>
+                                e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
+                            )
+                        )
+                        || (
+                            w.Collection != null
+                            && w.Collection.CollectionMovies.Any(cm =>
+                                cm.Movie.VideoFiles.Any(v => v.Folder != null)
+                            )
+                        )
+                        || (
+                            w.Special != null
+                            && w.Special.Items.Any(item =>
+                                (
+                                    item.Movie != null
+                                    && item.Movie.VideoFiles.Any(v => v.Folder != null)
+                                )
+                                || (
+                                    item.Episode != null
+                                    && item.Episode.VideoFiles.Any(v => v.Folder != null)
+                                )
+                            )
+                        )
+                    ),
+                country,
+                w => w.Movie,
+                w => w.Tv,
+                w => w.Collection,
+                w => w.Special
+            )
+            .ToListAsync(ct);
+
+        List<UserData> cards = [];
+        foreach (WatchListItem item in items)
+        {
+            if (
+                (item.MovieId is { } movieId && movies.Contains(movieId))
+                || (item.TvId is { } tvId && tvs.Contains(tvId))
+                || (item.CollectionId is { } collectionId && collections.Contains(collectionId))
+                || (item.SpecialId is { } specialId && specials.Contains(specialId))
+            )
+                continue;
+
+            VideoFile? file = WatchListFile(item);
+            if (file is null)
+                continue;
+
+            cards.Add(
+                new()
+                {
+                    Id = item.Id,
+                    UserId = userId,
+                    Time = 0,
+                    LastPlayedDate = DateTime
+                        .SpecifyKind(item.CreatedAt, DateTimeKind.Utc)
+                        .ToString("o"),
+                    Type =
+                        item.MovieId != null ? MediaTypes.MovieMediaType
+                        : item.TvId != null ? MediaTypes.TvMediaType
+                        : item.CollectionId != null ? MediaTypes.CollectionMediaType
+                        : MediaTypes.SpecialMediaType,
+                    MovieId = item.MovieId,
+                    Movie = item.Movie,
+                    TvId = item.TvId,
+                    Tv = item.Tv,
+                    CollectionId = item.CollectionId,
+                    Collection = item.Collection,
+                    SpecialId = item.SpecialId,
+                    Special = item.Special,
+                    VideoFileId = file.Id,
+                    VideoFile = file,
+                }
+            );
+        }
+
+        return cards;
+    }
+
+    private static VideoFile? WatchListFile(WatchListItem item)
+    {
+        if (item.Movie is not null)
+            return item.Movie.VideoFiles.FirstOrDefault(v => v.Folder != null);
+
+        if (item.Tv is not null)
+        {
+            Episode? first = item.Tv.Episodes.FirstOrDefault(e =>
+                e.SeasonNumber == 1 && e.EpisodeNumber == 1 && e.VideoFiles.Count > 0
+            );
+            return first?.VideoFiles.Newest()
+                ?? item
+                    .Tv.Episodes.OrderBy(e => e.SeasonNumber)
+                    .ThenBy(e => e.EpisodeNumber)
+                    .Select(e => e.VideoFiles.Newest(v => v.Folder != null))
+                    .FirstOrDefault(v => v is not null);
+        }
+
+        if (item.Collection is not null)
+            return item
+                .Collection.CollectionMovies.OrderBy(cm => cm.Movie.TitleSort)
+                .ThenBy(cm => cm.MovieId)
+                .Select(cm => cm.Movie.VideoFiles.Newest(v => v.Folder != null))
+                .FirstOrDefault(v => v is not null);
+
+        return item
+            .Special?.Items.OrderBy(i => i.Order)
+            .Select(i =>
+                i.Movie?.VideoFiles.Newest(v => v.Folder != null)
+                ?? i.Episode?.VideoFiles.Newest(v => v.Folder != null)
+            )
+            .FirstOrDefault(v => v is not null);
+    }
+
+    private static IQueryable<T> IncludeCardData<T>(
+        IQueryable<T> query,
+        string country,
+        Expression<Func<T, Movie?>> movie,
+        Expression<Func<T, Tv?>> tv,
+        Expression<Func<T, Collection?>> collection,
+        Expression<Func<T, Special?>> special
+    )
+        where T : class
+    {
+        return query
             // Movie includes - only what CardData needs
-            .Include(ud => ud.Movie)
+            .Include(movie)
                 .ThenInclude(m =>
                     m!
                         .Images.Where(image => image.Type == "logo" && image.Iso6391 == "en")
@@ -327,9 +500,9 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                         .ThenBy(image => image.Id)
                         .Take(1)
                 )
-            .Include(ud => ud.Movie)
+            .Include(movie)
                 .ThenInclude(m => m!.VideoFiles)
-            .Include(ud => ud.Movie)
+            .Include(movie)
                 .ThenInclude(m =>
                     m!
                         .CertificationMovies.Where(c =>
@@ -340,20 +513,20 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                 )
                     .ThenInclude(c => c.Certification)
             // Tv includes - only what CardData needs
-            .Include(ud => ud.Tv)
-                .ThenInclude(tv =>
-                    tv!
+            .Include(tv)
+                .ThenInclude(t =>
+                    t!
                         .Images.Where(image => image.Type == "logo" && image.Iso6391 == "en")
                         .OrderByDescending(image => image.VoteAverage)
                         .ThenBy(image => image.Id)
                         .Take(1)
                 )
-            .Include(ud => ud.Tv)
-                .ThenInclude(tv => tv!.Episodes.Where(e => e.SeasonNumber > 0))
+            .Include(tv)
+                .ThenInclude(t => t!.Episodes.Where(e => e.SeasonNumber > 0))
                     .ThenInclude(e => e.VideoFiles)
-            .Include(ud => ud.Tv)
-                .ThenInclude(tv =>
-                    tv!
+            .Include(tv)
+                .ThenInclude(t =>
+                    t!
                         .CertificationTvs.Where(c =>
                             c.Certification.Iso31661 == "US" || c.Certification.Iso31661 == country
                         )
@@ -362,7 +535,7 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                 )
                     .ThenInclude(c => c.Certification)
             // Collection includes - only what CardData needs
-            .Include(ud => ud.Collection)
+            .Include(collection)
                 .ThenInclude(c =>
                     c!
                         .Images.Where(image => image.Type == "logo" && image.Iso6391 == "en")
@@ -370,11 +543,11 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                         .ThenBy(image => image.Id)
                         .Take(1)
                 )
-            .Include(ud => ud.Collection)
+            .Include(collection)
                 .ThenInclude(c => c!.CollectionMovies)
                     .ThenInclude(cm => cm.Movie)
                         .ThenInclude(m => m.VideoFiles)
-            .Include(ud => ud.Collection)
+            .Include(collection)
                 .ThenInclude(c => c!.CollectionMovies)
                     .ThenInclude(cm => cm.Movie)
                         .ThenInclude(m =>
@@ -387,11 +560,11 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                         )
                             .ThenInclude(c => c.Certification)
             // Special includes - only what CardData needs
-            .Include(ud => ud.Special)
+            .Include(special)
                 .ThenInclude(s => s!.Items)
                     .ThenInclude(item => item.Movie)
                         .ThenInclude(m => m!.VideoFiles)
-            .Include(ud => ud.Special)
+            .Include(special)
                 .ThenInclude(s => s!.Items)
                     .ThenInclude(item => item.Movie)
                         .ThenInclude(m =>
@@ -404,28 +577,23 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                                 .Take(1)
                         )
                             .ThenInclude(c => c.Certification)
-            .Include(ud => ud.Special)
+            .Include(special)
                 .ThenInclude(s => s!.Items)
                     .ThenInclude(item => item.Episode)
                         .ThenInclude(e => e!.VideoFiles)
-            .Include(ud => ud.Special)
+            .Include(special)
                 .ThenInclude(s => s!.Items)
                     .ThenInclude(item => item.Episode)
                         .ThenInclude(e => e!.Tv)
-                            .ThenInclude(tv =>
-                                tv.CertificationTvs.Where(c =>
+                            .ThenInclude(t =>
+                                t.CertificationTvs.Where(c =>
                                         c.Certification.Iso31661 == "US"
                                         || c.Certification.Iso31661 == country
                                     )
                                     .OrderBy(c => c.CertificationId)
                                     .Take(1)
                             )
-                                .ThenInclude(c => c.Certification)
-            .OrderByDescending(ud => ud.LastPlayedDate)
-            .ThenByDescending(ud => ud.Id)
-            .ToListAsync(ct);
-
-        return [.. userData];
+                                .ThenInclude(c => c.Certification);
     }
 
     /// <summary>
