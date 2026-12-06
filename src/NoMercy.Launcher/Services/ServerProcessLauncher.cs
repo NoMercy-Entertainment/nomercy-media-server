@@ -170,7 +170,9 @@ public class ServerProcessLauncher
     public string? OwnServerId { get; set; }
 
     public Task<bool> LaunchAppAsync(string? route = null) =>
-        _launchApp(string.IsNullOrEmpty(route) ? AppProcessManager.OwnServerRoute(OwnServerId) : route);
+        _launchApp(
+            string.IsNullOrEmpty(route) ? AppProcessManager.OwnServerRoute(OwnServerId) : route
+        );
 
     /// <summary>Opens the server's sign-in page in the app, so the app keeps the NoMercy session.</summary>
     public async Task<bool> LaunchAppSignInAsync(string signInUrl)
@@ -187,7 +189,31 @@ public class ServerProcessLauncher
         if (!_appOpenedForSignIn)
             return false;
         _appOpenedForSignIn = false;
-        return _appProcess is { HasExited: false } process && process.CloseMainWindow();
+        if (_appProcess is not { HasExited: false } process)
+            return false;
+
+        return CloseWindowOrEnd(process.CloseMainWindow, () => EndQuietly(process));
+    }
+
+    // Linux and macOS give a process no main window handle, so CloseMainWindow returns false.
+    // The window exists only for sign-in, so it is ended instead of left open.
+    internal static bool CloseWindowOrEnd(Func<bool> closeMainWindow, Action end)
+    {
+        if (!closeMainWindow())
+            end();
+        return true;
+    }
+
+    private static void EndQuietly(Process process)
+    {
+        try
+        {
+            process.Kill();
+        }
+        catch (InvalidOperationException)
+        {
+            // It exited between the check and the end.
+        }
     }
 
     private Task<bool> LaunchAppProcessAsync(string? route) => LaunchAppProcessAsync(route, null);
