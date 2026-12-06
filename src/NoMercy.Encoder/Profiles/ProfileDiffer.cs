@@ -18,10 +18,7 @@ using Newtonsoft.Json.Serialization;
 public static class ProfileDiffer
 {
     private static readonly JsonSerializer CamelSerializer = JsonSerializer.Create(
-        new()
-        {
-            ContractResolver = new CamelCasePropertyNamesContractResolver(),
-        }
+        new() { ContractResolver = new CamelCasePropertyNamesContractResolver() }
     );
 
     public static JObject Diff(EncodingProfile child, EncodingProfile resolvedParent)

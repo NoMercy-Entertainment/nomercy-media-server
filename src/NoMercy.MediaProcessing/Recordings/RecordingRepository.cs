@@ -69,6 +69,21 @@ public class RecordingRepository(MediaContext context) : IRecordingRepository
             .RunAsync();
     }
 
+    public Task<bool> FileOwnedByOtherTrack(
+        Guid albumId,
+        Guid trackId,
+        string hostFolder,
+        string filename
+    ) =>
+        context
+            .AlbumTrack.AsNoTracking()
+            .AnyAsync(albumTrack =>
+                albumTrack.AlbumId == albumId
+                && albumTrack.TrackId != trackId
+                && albumTrack.Track.HostFolder == hostFolder
+                && albumTrack.Track.Filename == filename
+            );
+
     public Task<int> RepointTrackFile(
         string fromHostFolder,
         string fromFilename,

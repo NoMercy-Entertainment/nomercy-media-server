@@ -315,14 +315,13 @@ public class TasksController(
         // subtitle OCR — reported as itself rather than dressed up as an encode.
         // Hours of this can be queued at once, and a panel that shows none of it
         // is telling the operator the server is idle while it works.
-        List<MaintenanceJob> maintenanceJobs =
-        [
+        List<MaintenanceJob> maintenanceJobs = MergeOcrCards([
             .. parsedJobs
                 .Where(entry => entry.Job is null && !musicRowIds.Contains(entry.Row.Id))
                 .Select(entry => ReadMaintenanceJob(entry.Row))
                 .Where(entry => entry is not null)
                 .Select(entry => entry!),
-        ];
+        ]);
 
         await EnrichMaintenanceJobsAsync(maintenanceJobs);
 
@@ -758,6 +757,8 @@ public class TasksController(
         if (kind.Length == 0)
             return null;
 
+        SegmentAnalysisJob? analysis = job as SegmentAnalysisJob;
+
         QueueJobDto dto = new()
         {
             Id = row.Id,
@@ -769,16 +770,50 @@ public class TasksController(
             Type = job!.GetType().Name,
             Kind = kind,
             Status = row.ReservedAt is not null ? "running" : "pending",
-            InputFile = target,
+            // A season or movie key is for the list, not for a reader.
+            InputFile =
+                analysis is null && job is not SubtitleOcrBackfillJob ? target : string.Empty,
+            Languages = job is SubtitleOcrBackfillJob ocrJob
+                ? [.. ocrJob.PendingTracks().Select(track => track.Language).Distinct()]
+                : null,
         };
 
-        return new(dto, hostFolder);
+        return new(dto, hostFolder, analysis?.SeasonId, analysis?.MovieId);
+    }
+
+    /// <summary>One card per folder for OCR rows; every other row passes through.</summary>
+    internal static List<MaintenanceJob> MergeOcrCards(List<MaintenanceJob> jobs)
+    {
+        List<MaintenanceJob> merged = [];
+
+        foreach (
+            IGrouping<string, MaintenanceJob> folder in jobs.GroupBy(job =>
+                job.Dto.Kind == "subtitles" && job.HostFolder.Length > 0
+                    ? job.HostFolder
+                    : $"#{job.Dto.Id}"
+            )
+        )
+        {
+            List<MaintenanceJob> rows = [.. folder.OrderBy(job => job.Dto.Id)];
+            if (rows.Count == 1)
+            {
+                merged.Add(rows[0]);
+                continue;
+            }
+
+            MaintenanceJob lead =
+                rows.FirstOrDefault(row => row.Dto.Status == "running") ?? rows[0];
+            lead.Dto.Languages = [.. rows.SelectMany(row => row.Dto.Languages ?? []).Distinct()];
+            if (rows.Any(row => row.Dto.Status == "running"))
+                lead.Dto.Status = "running";
+            merged.Add(lead);
+        }
+
+        return merged;
     }
 
     private static string OcrCardTitle(IReadOnlyList<OrphanedBitmapSubtitle> tracks) =>
-        tracks.Count == 0
-            ? string.Empty
-            : $"{tracks[0].MediaTitle} ({string.Join(", ", tracks.Select(track => track.Language).Distinct())})";
+        tracks.Count == 0 ? string.Empty : tracks[0].MediaTitle;
 
     /// <summary>
     /// Gives every maintenance row the title and the still of the file it is
@@ -798,23 +833,83 @@ public class TasksController(
                 .Distinct(),
         ];
 
-        if (hostFolders.Count == 0)
-            return;
-
-        List<VideoFile> files = await queueCardMediaRepository.GetVideoFilesByHostFoldersAsync(
-            hostFolders
-        );
-
-        Dictionary<string, VideoFile> fileByFolder = [];
-        foreach (VideoFile file in files)
-            fileByFolder.TryAdd(file.HostFolder, file);
-
-        foreach (MaintenanceJob entry in maintenanceJobs)
+        if (hostFolders.Count > 0)
         {
-            if (fileByFolder.TryGetValue(entry.HostFolder, out VideoFile? file))
-                ApplyMediaDetails(entry.Dto, file);
+            List<VideoFile> files = await queueCardMediaRepository.GetVideoFilesByHostFoldersAsync(
+                hostFolders
+            );
+
+            Dictionary<string, VideoFile> fileByFolder = [];
+            foreach (VideoFile file in files)
+                fileByFolder.TryAdd(file.HostFolder, file);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (fileByFolder.TryGetValue(entry.HostFolder, out VideoFile? file))
+                    ApplyMediaDetails(entry.Dto, file);
+            }
+        }
+
+        await EnrichSegmentJobsAsync(maintenanceJobs);
+    }
+
+    /// <summary>
+    /// Title and artwork for analysis rows, one query per kind (a backfill queues thousands).
+    /// </summary>
+    private async Task EnrichSegmentJobsAsync(List<MaintenanceJob> maintenanceJobs)
+    {
+        List<int> seasonIds = [.. maintenanceJobs.Select(e => e.SeasonId).OfType<int>().Distinct()];
+        List<int> movieIds = [.. maintenanceJobs.Select(e => e.MovieId).OfType<int>().Distinct()];
+
+        if (seasonIds.Count > 0)
+        {
+            Dictionary<int, Season> seasonById = (
+                await queueCardMediaRepository.GetSeasonsWithShowAsync(seasonIds)
+            ).ToDictionary(season => season.Id);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (
+                    entry.SeasonId is { } id
+                    && seasonById.TryGetValue(id, out Season? season)
+                    && season.Tv is not null
+                )
+                    ApplySeasonDetails(entry.Dto, season);
+            }
+        }
+
+        if (movieIds.Count > 0)
+        {
+            Dictionary<int, Movie> movieById = (
+                await queueCardMediaRepository.GetMoviesAsync(movieIds)
+            ).ToDictionary(movie => movie.Id);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (entry.MovieId is { } id && movieById.TryGetValue(id, out Movie? movie))
+                    ApplyMovieDetails(entry.Dto, movie);
+            }
         }
     }
+
+    internal static void ApplySeasonDetails(QueueJobDto dto, Season season)
+    {
+        dto.Title = $"{season.Tv.Title}, season {season.SeasonNumber}";
+        dto.Backdrop = season.Poster ?? season.Tv.Backdrop;
+    }
+
+    internal static void ApplyMovieDetails(QueueJobDto dto, Movie movie)
+    {
+        dto.Title = QueueCardTitle(movie);
+        dto.Backdrop = movie.Backdrop;
+    }
+
+    /// <summary>CreateTitle without the " NoMercy" tag, which is for file metadata only.</summary>
+    internal static string QueueCardTitle(Movie movie) =>
+        $"{movie.Title} ({movie.ReleaseDate.ParseYear()})";
+
+    internal static string QueueCardTitle(Episode episode) =>
+        $"{episode.Tv.Title} S{episode.SeasonNumber:00}E{episode.EpisodeNumber:00} {episode.Title}";
 
     /// <summary>
     /// Puts the library's own title and still onto a maintenance card. A file with
@@ -825,14 +920,14 @@ public class TasksController(
     {
         if (file.Episode is { Tv: not null })
         {
-            dto.Title = file.Episode.CreateTitle();
+            dto.Title = QueueCardTitle(file.Episode);
             dto.Backdrop = file.Episode.Still;
             return;
         }
 
         if (file.Movie is not null)
         {
-            dto.Title = file.Movie.CreateTitle();
+            dto.Title = QueueCardTitle(file.Movie);
             dto.Backdrop = file.Movie.Backdrop;
         }
     }
@@ -882,10 +977,10 @@ public class TasksController(
         if (intId != 0)
         {
             if (movieById.TryGetValue(intId, out Movie? movie))
-                return movie.CreateTitle();
+                return QueueCardTitle(movie);
 
             if (episodeById.TryGetValue(intId, out Episode? episode))
-                return episode.CreateTitle();
+                return QueueCardTitle(episode);
         }
 
         Guid guidId = j.Id.ToGuid();
@@ -911,7 +1006,34 @@ public class TasksController(
         if (payload is not null && int.TryParse(payload.Id, out int mediaId))
             processRegistry.KillProcesses(mediaId);
 
+        await DeleteSiblingOcrRowsAsync(job);
+
         return Ok(new StatusResponseDto<string> { Message = "Job removed", Status = "success" });
+    }
+
+    /// <summary>
+    /// An OCR card stands for every OCR row of its folder: cancel removes the pending ones.
+    /// </summary>
+    private async Task DeleteSiblingOcrRowsAsync(QueueJobModel removed)
+    {
+        MaintenanceJob? card = ReadMaintenanceJob(removed);
+        if (card is not { Dto.Kind: "subtitles" } || card.HostFolder.Length == 0)
+            return;
+
+        foreach (QueueJobModel row in await queueTaskRepository.GetEncoderQueueJobsAsync())
+        {
+            MaintenanceJob? other = ReadMaintenanceJob(row);
+            if (other is not { Dto.Kind: "subtitles" } || other.HostFolder != card.HostFolder)
+                continue;
+
+            if (row.ReservedAt is not null)
+            {
+                Logger.Encoder($"OCR cancel kept running row {row.Id} of {card.HostFolder}");
+                continue;
+            }
+
+            await queueTaskRepository.DeleteJobAsync(row.Id);
+        }
     }
 
     [HttpPatch]

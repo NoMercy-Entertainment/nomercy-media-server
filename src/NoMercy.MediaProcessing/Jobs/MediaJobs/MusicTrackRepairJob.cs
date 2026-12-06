@@ -132,7 +132,8 @@ public class MusicTrackRepairJob : AbstractMusicFolderJob
 
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = AudioImportJob.ResolveFilesForTracks(
             allTracks,
-            audioFiles
+            audioFiles,
+            AudioImportJob.DiscsByTrackId(release)
         );
 
         RecordingRepository recordingRepository = new(mediaContext);

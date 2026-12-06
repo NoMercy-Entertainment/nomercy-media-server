@@ -41,8 +41,14 @@ public static class AudioPlanBuilder
                 AudioStreamInfo stream = media.AudioStreams[si];
                 string streamLang = stream.Language ?? "und";
 
-                AudioOutput audioProfile = CarryableOrTranscoded(declared, stream, profile.Container);
-                string encoderName = AudioCodecDefinitions.GetEncoder(audioProfile.Codec).FfmpegName;
+                AudioOutput audioProfile = CarryableOrTranscoded(
+                    declared,
+                    stream,
+                    profile.Container
+                );
+                string encoderName = AudioCodecDefinitions
+                    .GetEncoder(audioProfile.Codec)
+                    .FfmpegName;
 
                 if (allowed.Count > 0 && !allowed.Contains(streamLang))
                     continue;

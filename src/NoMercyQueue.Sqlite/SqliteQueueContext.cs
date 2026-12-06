@@ -37,6 +37,7 @@ public class SqliteQueueContext : IQueueContext
                 .Where(j => currentJobId == null)
                 .Where(j => j.Queue == name)
                 .OrderByDescending(j => j.Priority)
+                .ThenByDescending(j => j.Interruptions)
                 .ThenBy(j => j.Id)
                 .FirstOrDefault()
     );

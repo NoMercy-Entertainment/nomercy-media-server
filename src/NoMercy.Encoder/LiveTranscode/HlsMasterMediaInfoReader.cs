@@ -166,7 +166,9 @@ public static class HlsMasterMediaInfoReader
         // CODECS may list only the video; then the audio group names the codec.
         if (audio is null && attributes.TryGetValue("AUDIO", out string? groupId))
         {
-            if (!audioGroupCodecs.TryGetValue(groupId, out string? groupCodec) || groupCodec is null)
+            if (
+                !audioGroupCodecs.TryGetValue(groupId, out string? groupCodec) || groupCodec is null
+            )
                 return null;
 
             audio = new AudioStreamInfo(
@@ -394,8 +396,7 @@ public static class HlsMasterMediaInfoReader
                     attributes.GetValueOrDefault("TYPE"),
                     "AUDIO",
                     StringComparison.Ordinal
-                )
-                || !attributes.TryGetValue("GROUP-ID", out string? groupId)
+                ) || !attributes.TryGetValue("GROUP-ID", out string? groupId)
             )
                 continue;
 

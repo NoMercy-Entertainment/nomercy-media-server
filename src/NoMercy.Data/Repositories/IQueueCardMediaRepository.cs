@@ -32,6 +32,9 @@ public interface IQueueCardMediaRepository
     /// <summary>Episodes with their show, needed to build the episode's display title.</summary>
     Task<List<Episode>> GetEpisodesWithShowAsync(List<int> episodeIds);
 
+    /// <summary>Seasons with their show, for the intro/credits analysis cards.</summary>
+    Task<List<Season>> GetSeasonsWithShowAsync(List<int> seasonIds);
+
     /// <summary>Tracks with their album link, needed to build the track's display name.</summary>
     Task<List<Track>> GetTracksWithAlbumAsync(List<Guid> trackIds);
 

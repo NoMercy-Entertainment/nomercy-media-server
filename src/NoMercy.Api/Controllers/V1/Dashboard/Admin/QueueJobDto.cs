@@ -90,6 +90,10 @@ public class QueueJobDto
     [JsonProperty("progress")]
     public double? Progress { get; set; }
 
+    /// <summary>Raw ISO 639 codes of an OCR card's tracks; null on other kinds.</summary>
+    [JsonProperty("languages")]
+    public string[]? Languages { get; set; }
+
     /// <summary>Jobs of this card already finished. Null when the card is one job.</summary>
     [JsonProperty("completed_items")]
     public int? CompletedItems { get; set; }

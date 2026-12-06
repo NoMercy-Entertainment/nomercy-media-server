@@ -40,6 +40,7 @@ public interface ISubtitleOcrEngine
     /// next to <paramref name="inputPath"/>, for callers spot-checking a file
     /// that is not part of a bundle.
     /// </param>
+    /// <param name="mediaTime">Receives how far into the source ffmpeg has read.</param>
     Task<SubtitleTrack> OcrAsync(
         string inputPath,
         int streamIndex,
@@ -47,7 +48,8 @@ public interface ISubtitleOcrEngine
         SubtitleCodecType outputFormat,
         CancellationToken ct,
         IStorage? sourceStorage = null,
-        OcrSidecarTarget? sidecar = null
+        OcrSidecarTarget? sidecar = null,
+        IProgress<TimeSpan>? mediaTime = null
     );
 }
 

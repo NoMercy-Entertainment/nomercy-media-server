@@ -16,4 +16,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 /// The folder is kept separate from the DTO because it is not part of the
 /// contract — it is the key the title and the still are looked up by.
 /// </summary>
-internal sealed record MaintenanceJob(QueueJobDto Dto, string HostFolder);
+internal sealed record MaintenanceJob(
+    QueueJobDto Dto,
+    string HostFolder,
+    int? SeasonId = null,
+    int? MovieId = null
+);

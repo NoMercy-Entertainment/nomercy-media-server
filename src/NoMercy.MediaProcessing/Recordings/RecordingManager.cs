@@ -791,6 +791,24 @@ public partial class RecordingManager(
                 $"Recording '{trackAppends.Title}' has an ambiguous source path and cannot be registered."
             );
 
+        if (
+            await recordingRepository.FileOwnedByOtherTrack(
+                releaseAppends.Id,
+                trackAppends.Id,
+                trackHostFolder,
+                filename
+            )
+        )
+        {
+            logger.LogWarning(
+                "Not storing {Track}: '{File}' already belongs to another track of {Album}",
+                trackAppends.Title,
+                filename,
+                releaseAppends.Title
+            );
+            return;
+        }
+
         foreach (MusicBrainzArtistAppends artist in artistAppends)
         {
             try

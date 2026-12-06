@@ -164,11 +164,7 @@ public class LadderGenerator : ILadderGenerator
             int nativeBitrate = InterpolateNativeBitrate(reference.Codec, source);
             candidates.Insert(
                 0,
-                new(
-                    Width: source.Width,
-                    Height: source.Height,
-                    H264BitrateKbps: nativeBitrate
-                )
+                new(Width: source.Width, Height: source.Height, H264BitrateKbps: nativeBitrate)
             );
         }
 

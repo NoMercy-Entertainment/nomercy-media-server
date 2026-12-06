@@ -22,6 +22,16 @@ public interface IRecordingRepository
     /// </summary>
     Task<int> RepointTrackFile(string fromHostFolder, string fromFilename, TrackFilePlacement to);
 
+    /// <summary>
+    /// True when another track of the same album already owns the file.
+    /// </summary>
+    Task<bool> FileOwnedByOtherTrack(
+        Guid albumId,
+        Guid trackId,
+        string hostFolder,
+        string filename
+    );
+
     Task LinkToRelease(AlbumTrack trackRelease);
     Task LinkToArtist(ArtistTrack insert);
     Task LinkToLibrary(LibraryTrack libraryTrack);

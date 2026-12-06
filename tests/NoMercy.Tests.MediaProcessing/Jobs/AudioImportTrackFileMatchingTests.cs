@@ -153,4 +153,103 @@ public sealed class AudioImportTrackFileMatchingTests
         Assert.Same(taggedFile, resolved[trackB.Id]);
         Assert.Same(fuzzyFile, resolved[trackA.Id]);
     }
+
+    private static (MediaFile, AudioTagModel) TitledFile(
+        string path,
+        string title,
+        int disc,
+        int trackNumber,
+        double durationSeconds
+    ) =>
+        (
+            File(path, trackNumber, title),
+            new()
+            {
+                MusicBrainz = null,
+                Tags = new TagLib.Id3v2.Tag
+                {
+                    Title = title,
+                    Disc = (uint)disc,
+                    Track = (uint)trackNumber,
+                },
+                Duration = durationSeconds,
+            }
+        );
+
+    [Fact]
+    public void ResolveFilesForTracks_SamePositionAndCloseDurationButOtherTitle_ResolvesNoFile()
+    {
+        (MediaFile, AudioTagModel) howLong = TitledFile(
+            "/1-06 How Long.mp3",
+            "How Long",
+            1,
+            6,
+            235
+        );
+        MusicBrainzTrack myAll = Track("My All", position: 6, durationSeconds: 231);
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
+            [myAll],
+            [howLong],
+            new Dictionary<Guid, int> { [myAll.Id] = 1 }
+        );
+
+        resolved.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ResolveFilesForTracks_TitleMatchesAtAnotherPosition_ResolvesTheFile()
+    {
+        (MediaFile, AudioTagModel) file = TitledFile(
+            "/9 Scar Tissue.mp3",
+            "Scar Tissue",
+            1,
+            9,
+            215
+        );
+        MusicBrainzTrack track = Track("Scar Tissue", position: 2, durationSeconds: 300);
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
+            [track],
+            [file]
+        );
+
+        resolved[track.Id].Should().BeSameAs(file.Item1);
+    }
+
+    [Fact]
+    public void ResolveFilesForTracks_ExactIdWithDifferentTitle_StillResolvesTheFile()
+    {
+        MusicBrainzTrack track = Track("Californication", position: 3, durationSeconds: 329);
+        MediaFile file = File("/x.mp3", 3, "Californication (Remaster)");
+        AudioTagModel audio = new()
+        {
+            MusicBrainz = new() { RecordingId = track.Recording.Id },
+            Tags = null,
+            Duration = 100,
+        };
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
+            [track],
+            [(file, audio)]
+        );
+
+        resolved[track.Id].Should().BeSameAs(file);
+    }
+
+    [Fact]
+    public void ResolveFilesForTracks_TwoFilesWithTheSameTitle_TheOneOnTheTracksDiscWins()
+    {
+        (MediaFile, AudioTagModel) disc1 = TitledFile("/1-01 Intro.mp3", "Intro", 1, 1, 60);
+        (MediaFile, AudioTagModel) disc2 = TitledFile("/2-01 Intro.mp3", "Intro", 2, 1, 60);
+        MusicBrainzTrack track = Track("Intro", position: 1, durationSeconds: 60);
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
+            [track],
+            [disc1, disc2],
+            new Dictionary<Guid, int> { [track.Id] = 2 }
+        );
+
+        resolved[track.Id].Should().BeSameAs(disc2.Item1);
+    }
 }

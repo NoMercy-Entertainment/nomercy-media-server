@@ -116,4 +116,74 @@ public class ReserveJobOrderingTests : IDisposable
 
         Assert.Equal(["high-later", "low-first", "low-second"], dequeued);
     }
+
+    [Fact]
+    public void ReserveJob_InterruptedJobAtEqualPriority_IsTakenBeforeLowerIdJob()
+    {
+        DateTime stamp = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        _jobQueue.Enqueue(
+            new QueueJobModel
+            {
+                Queue = "encoder",
+                Payload = "fresh-lower-id",
+                AvailableAt = stamp,
+                CreatedAt = stamp,
+                Priority = 5,
+            }
+        );
+        _jobQueue.Enqueue(
+            new QueueJobModel
+            {
+                Queue = "encoder",
+                Payload = "interrupted-higher-id",
+                AvailableAt = stamp,
+                CreatedAt = stamp,
+                Priority = 5,
+                Interruptions = 1,
+            }
+        );
+
+        List<string?> dequeued =
+        [
+            _jobQueue.ReserveJob("encoder", null)?.Payload,
+            _jobQueue.ReserveJob("encoder", null)?.Payload,
+        ];
+
+        Assert.Equal(["interrupted-higher-id", "fresh-lower-id"], dequeued);
+    }
+
+    [Fact]
+    public void ReserveJob_InterruptedJobAtLowerPriority_StillWaitsForHigherPriority()
+    {
+        DateTime stamp = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        _jobQueue.Enqueue(
+            new QueueJobModel
+            {
+                Queue = "encoder",
+                Payload = "interrupted-low",
+                AvailableAt = stamp,
+                CreatedAt = stamp,
+                Priority = 4,
+                Interruptions = 3,
+            }
+        );
+        _jobQueue.Enqueue(
+            new QueueJobModel
+            {
+                Queue = "encoder",
+                Payload = "fresh-high",
+                AvailableAt = stamp,
+                CreatedAt = stamp,
+                Priority = 5,
+            }
+        );
+
+        List<string?> dequeued =
+        [
+            _jobQueue.ReserveJob("encoder", null)?.Payload,
+            _jobQueue.ReserveJob("encoder", null)?.Payload,
+        ];
+
+        Assert.Equal(["fresh-high", "interrupted-low"], dequeued);
+    }
 }

@@ -102,6 +102,9 @@ public record EncodingRequest(
 
     /// <summary>Host shutdown token: a cancel from it keeps the working folder.</summary>
     public CancellationToken HostStopping { get; init; }
+
+    /// <summary>Keeps the staged share copy until the caller releases it at job end.</summary>
+    public bool KeepSourceCopy { get; init; }
 }
 
 public record EncodingOptions(
