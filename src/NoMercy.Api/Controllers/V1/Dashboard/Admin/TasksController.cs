@@ -315,14 +315,13 @@ public class TasksController(
         // subtitle OCR — reported as itself rather than dressed up as an encode.
         // Hours of this can be queued at once, and a panel that shows none of it
         // is telling the operator the server is idle while it works.
-        List<MaintenanceJob> maintenanceJobs =
-        [
+        List<MaintenanceJob> maintenanceJobs = MergeOcrCards([
             .. parsedJobs
                 .Where(entry => entry.Job is null && !musicRowIds.Contains(entry.Row.Id))
                 .Select(entry => ReadMaintenanceJob(entry.Row))
                 .Where(entry => entry is not null)
                 .Select(entry => entry!),
-        ];
+        ]);
 
         await EnrichMaintenanceJobsAsync(maintenanceJobs);
 
@@ -772,16 +771,49 @@ public class TasksController(
             Kind = kind,
             Status = row.ReservedAt is not null ? "running" : "pending",
             // A season or movie key is for the list, not for a reader.
-            InputFile = analysis is null ? target : string.Empty,
+            InputFile =
+                analysis is null && job is not SubtitleOcrBackfillJob ? target : string.Empty,
+            Languages = job is SubtitleOcrBackfillJob ocrJob
+                ? [.. ocrJob.PendingTracks().Select(track => track.Language).Distinct()]
+                : null,
         };
 
         return new(dto, hostFolder, analysis?.SeasonId, analysis?.MovieId);
     }
 
+    /// <summary>One card per folder for OCR rows; every other row passes through.</summary>
+    internal static List<MaintenanceJob> MergeOcrCards(List<MaintenanceJob> jobs)
+    {
+        List<MaintenanceJob> merged = [];
+
+        foreach (
+            IGrouping<string, MaintenanceJob> folder in jobs.GroupBy(job =>
+                job.Dto.Kind == "subtitles" && job.HostFolder.Length > 0
+                    ? job.HostFolder
+                    : $"#{job.Dto.Id}"
+            )
+        )
+        {
+            List<MaintenanceJob> rows = [.. folder.OrderBy(job => job.Dto.Id)];
+            if (rows.Count == 1)
+            {
+                merged.Add(rows[0]);
+                continue;
+            }
+
+            MaintenanceJob lead =
+                rows.FirstOrDefault(row => row.Dto.Status == "running") ?? rows[0];
+            lead.Dto.Languages = [.. rows.SelectMany(row => row.Dto.Languages ?? []).Distinct()];
+            if (rows.Any(row => row.Dto.Status == "running"))
+                lead.Dto.Status = "running";
+            merged.Add(lead);
+        }
+
+        return merged;
+    }
+
     private static string OcrCardTitle(IReadOnlyList<OrphanedBitmapSubtitle> tracks) =>
-        tracks.Count == 0
-            ? string.Empty
-            : $"{tracks[0].MediaTitle} ({string.Join(", ", tracks.Select(track => track.Language).Distinct())})";
+        tracks.Count == 0 ? string.Empty : tracks[0].MediaTitle;
 
     /// <summary>
     /// Gives every maintenance row the title and the still of the file it is
@@ -967,7 +999,34 @@ public class TasksController(
         if (payload is not null && int.TryParse(payload.Id, out int mediaId))
             processRegistry.KillProcesses(mediaId);
 
+        await DeleteSiblingOcrRowsAsync(job);
+
         return Ok(new StatusResponseDto<string> { Message = "Job removed", Status = "success" });
+    }
+
+    /// <summary>
+    /// An OCR card stands for every OCR row of its folder: cancel removes the pending ones.
+    /// </summary>
+    private async Task DeleteSiblingOcrRowsAsync(QueueJobModel removed)
+    {
+        MaintenanceJob? card = ReadMaintenanceJob(removed);
+        if (card is not { Dto.Kind: "subtitles" } || card.HostFolder.Length == 0)
+            return;
+
+        foreach (QueueJobModel row in await queueTaskRepository.GetEncoderQueueJobsAsync())
+        {
+            MaintenanceJob? other = ReadMaintenanceJob(row);
+            if (other is not { Dto.Kind: "subtitles" } || other.HostFolder != card.HostFolder)
+                continue;
+
+            if (row.ReservedAt is not null)
+            {
+                Logger.Encoder($"OCR cancel kept running row {row.Id} of {card.HostFolder}");
+                continue;
+            }
+
+            await queueTaskRepository.DeleteJobAsync(row.Id);
+        }
     }
 
     [HttpPatch]
