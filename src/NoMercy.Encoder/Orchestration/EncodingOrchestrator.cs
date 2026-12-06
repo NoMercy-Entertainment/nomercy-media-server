@@ -147,7 +147,8 @@ public class EncodingOrchestrator(
             await using LocalPathLease? localCopy = await _sourceStager.TryStageAsync(
                 localPath: lease.Path,
                 ct: ct,
-                hostStopping: request.HostStopping
+                hostStopping: request.HostStopping,
+                keepAfterDispose: request.KeepSourceCopy
             );
             stagingWatch.Stop();
             string inputForEncode = localCopy?.Path ?? lease.Path;

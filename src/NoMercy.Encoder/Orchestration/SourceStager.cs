@@ -27,11 +27,18 @@ public interface ISourceStager
     /// <param name="hostStopping">
     /// When canceled at disposal the copy is kept, so the resumed run reuses it.
     /// </param>
+    /// <param name="keepAfterDispose">
+    /// The copy outlives the lease; <see cref="Release"/> removes it when the job ends.
+    /// </param>
     Task<LocalPathLease?> TryStageAsync(
         string localPath,
         CancellationToken ct,
-        CancellationToken hostStopping = default
+        CancellationToken hostStopping = default,
+        bool keepAfterDispose = false
     );
+
+    /// <summary>Removes the staged copy of <paramref name="localPath"/>, if one exists.</summary>
+    void Release(string localPath);
 }
 
 // ffmpeg reads a share in 32 KB blocks (0.8 MB/s measured); parallel 4 MB reads
@@ -54,7 +61,8 @@ public sealed class SourceStager(
     public async Task<LocalPathLease?> TryStageAsync(
         string localPath,
         CancellationToken ct,
-        CancellationToken hostStopping = default
+        CancellationToken hostStopping = default,
+        bool keepAfterDispose = false
     )
     {
         if (!options.Enabled || !_isNetworkPath(localPath))
@@ -89,7 +97,7 @@ public sealed class SourceStager(
                 path: stagedPath,
                 onDispose: () =>
                 {
-                    if (!hostStopping.IsCancellationRequested)
+                    if (!keepAfterDispose && !hostStopping.IsCancellationRequested)
                         TryDelete(path: stagedPath);
                     return ValueTask.CompletedTask;
                 }
@@ -169,6 +177,28 @@ public sealed class SourceStager(
         );
 
         return LeaseFor();
+    }
+
+    public void Release(string localPath)
+    {
+        try
+        {
+            FileInfo info = new(fileName: localPath);
+            TryDelete(
+                path: Path.Combine(
+                    _stagingRoot,
+                    $"{StableName(localPath, info.Length, info.LastWriteTimeUtc)}{Path.GetExtension(path: localPath)}"
+                )
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                exception: ex,
+                message: "Could not release the staged copy of {Input}",
+                args: localPath
+            );
+        }
     }
 
     /// <summary>Removes staging entries created longer ago than <paramref name="maxAge"/>.</summary>

@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-
 using System.Reflection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -70,14 +69,20 @@ public class VideoEncodeJobOcrOutcomeTests
                     It.IsAny<SubtitleCodecType>(),
                     It.IsAny<CancellationToken>(),
                     It.IsAny<IStorage?>(),
-                    It.IsAny<OcrSidecarTarget?>()
+                    It.IsAny<OcrSidecarTarget?>(),
+                    It.IsAny<IProgress<TimeSpan>?>()
                 )
             )
             .Returns(
                 ocrFails
                     ? Task.FromException<SubtitleTrack>(new InvalidOperationException("no model"))
                     : Task.FromResult(
-                        new SubtitleTrack("/out/example.eng.vtt", "eng", SubtitleCodecType.WebVtt, 3)
+                        new SubtitleTrack(
+                            "/out/example.eng.vtt",
+                            "eng",
+                            SubtitleCodecType.WebVtt,
+                            3
+                        )
                     )
             );
 
@@ -92,16 +97,19 @@ public class VideoEncodeJobOcrOutcomeTests
             method.Invoke(
                 job,
                 [
-                    new VideoEncodeJob.FileMetadata { Id = 1, Title = "Example", Path = "/out" },
+                    new VideoEncodeJob.FileMetadata
+                    {
+                        Id = 1,
+                        Title = "Example",
+                        Path = "/out",
+                    },
                     "/media/example.mkv",
                     storage.Object,
                     storage.Object,
                 ]
             )!;
         await task;
-        object? result = method.ReturnType == typeof(Task<int>)
-            ? ((Task<int>)task).Result
-            : null;
+        object? result = method.ReturnType == typeof(Task<int>) ? ((Task<int>)task).Result : null;
         return (method, result);
     }
 

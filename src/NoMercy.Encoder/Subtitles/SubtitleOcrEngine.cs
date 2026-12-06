@@ -45,7 +45,8 @@ public partial class SubtitleOcrEngine(
         SubtitleCodecType outputFormat,
         CancellationToken ct,
         IStorage? sourceStorage = null,
-        OcrSidecarTarget? sidecar = null
+        OcrSidecarTarget? sidecar = null,
+        IProgress<TimeSpan>? mediaTime = null
     )
     {
         // Input and sidecar each live wherever their caller says, which is rarely
@@ -120,19 +121,36 @@ public partial class SubtitleOcrEngine(
             string auxThreads = EncodeThreadBudget.AuxiliaryPass.ToString(
                 CultureInfo.InvariantCulture
             );
-            ProcessResult result = await processRunner.RunAsync(
-                options.FfmpegPath,
-                args,
-                new Dictionary<string, string>
-                {
-                    ["TESSDATA_PREFIX"] = modelDirectory,
-                    // libtesseract's own OpenMP pool ignores ffmpeg's -threads flag.
-                    ["OMP_THREAD_LIMIT"] = auxThreads,
-                    ["OMP_NUM_THREADS"] = auxThreads,
-                },
-                workingDirectory: tempDirectory,
-                cancellationToken: ct
-            );
+            Dictionary<string, string> environment = new()
+            {
+                ["TESSDATA_PREFIX"] = modelDirectory,
+                // libtesseract's own OpenMP pool ignores ffmpeg's -threads flag.
+                ["OMP_THREAD_LIMIT"] = auxThreads,
+                ["OMP_NUM_THREADS"] = auxThreads,
+            };
+            ProcessResult result = mediaTime is null
+                ? await processRunner.RunAsync(
+                    options.FfmpegPath,
+                    args,
+                    environment,
+                    workingDirectory: tempDirectory,
+                    cancellationToken: ct
+                )
+                : await processRunner.RunAsync(
+                    options.FfmpegPath,
+                    args,
+                    environment,
+                    line =>
+                    {
+                        Match stamp = FfmpegTimeRegex().Match(line);
+                        if (stamp.Success)
+                            mediaTime.Report(
+                                TimeSpan.Parse(stamp.Groups[1].Value, CultureInfo.InvariantCulture)
+                            );
+                    },
+                    tempDirectory,
+                    ct
+                );
 
             if (!result.IsSuccess)
             {
@@ -383,6 +401,13 @@ public partial class SubtitleOcrEngine(
         matchTimeoutMilliseconds: 1000
     )]
     private static partial Regex PtsTimeRegex();
+
+    [GeneratedRegex(
+        @"\btime=(\d{1,3}:\d{2}:\d{2}(?:\.\d+)?)",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex FfmpegTimeRegex();
 
     public record SubtitleCue(double StartSeconds, double EndSeconds, string Text);
 }

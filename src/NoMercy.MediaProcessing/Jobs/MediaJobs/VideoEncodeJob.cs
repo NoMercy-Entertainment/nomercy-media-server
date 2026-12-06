@@ -97,6 +97,7 @@ public class VideoEncodeJob
     private IFilenameParserPipeline? _filenameParser;
     private ISubtitleOcrEngine? _subtitleOcrEngine;
     private IEncodeReconciler? _encodeReconciler;
+    private ISourceStager? _sourceStager;
 
     // Host shutdown signal for the post-encode scan retry backoff — falls back to
     // CancellationToken.None when the DI scope has no IHostApplicationLifetime
@@ -115,6 +116,7 @@ public class VideoEncodeJob
         _filenameParser = serviceProvider.GetRequiredService<IFilenameParserPipeline>();
         _subtitleOcrEngine = serviceProvider.GetRequiredService<ISubtitleOcrEngine>();
         _encodeReconciler = serviceProvider.GetRequiredService<IEncodeReconciler>();
+        _sourceStager = serviceProvider.GetService<ISourceStager>();
         _shutdownToken =
             serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
             ?? CancellationToken.None;
@@ -397,7 +399,10 @@ public class VideoEncodeJob
 
         List<PlannedPreset> needsWork = planned.Except(ocrOnly).ToList();
         if (needsWork.Count == 0)
+        {
+            await ReleaseStagedSourceAsync(sourceStorage, InputFile);
             return;
+        }
 
         // A merged run needs one consistent reconciliation verdict across
         // every preset it covers: a Partial top-up must not rewrite the
@@ -1313,6 +1318,7 @@ public class VideoEncodeJob
                     finalizeRequest with
                     {
                         HostStopping = _shutdownToken,
+                        KeepSourceCopy = true,
                     },
                     ct: _shutdownToken
                 );
@@ -1403,6 +1409,8 @@ public class VideoEncodeJob
                 }
             );
         }
+
+        await ReleaseStagedSourceAsync(sourceStorage, InputFile);
 
         Log.LogInformation(
             "[VideoEncodeJob] Finalize complete for GroupTag={GroupTag}",
@@ -1936,6 +1944,7 @@ public class VideoEncodeJob
             request with
             {
                 HostStopping = _shutdownToken,
+                KeepSourceCopy = true,
             },
             progressObserver,
             _shutdownToken
@@ -1993,6 +2002,8 @@ public class VideoEncodeJob
                 }
             );
         }
+
+        await ReleaseStagedSourceAsync(sourceStorage, InputFile);
     }
 
     // ------------------------------------------------------------------
@@ -2189,6 +2200,7 @@ public class VideoEncodeJob
                 request with
                 {
                     HostStopping = hostStopping,
+                    KeepSourceCopy = true,
                 },
                 task,
                 progressObserver,
@@ -2691,26 +2703,47 @@ public class VideoEncodeJob
             );
         }
 
+        // The copy the encode passes read stays until the job ends (kept by KeepSourceCopy), so
+        // OCR reads it rather than the share a second time.
+        ISourceStager? stager = _sourceStager;
+        await using LocalPathLease? sourceLease = stager is null
+            ? null
+            : await sourceStorage.AcquireLocalPathAsync(inputPath, _shutdownToken);
+        await using LocalPathLease? stagedCopy = stager is null
+            ? null
+            : await stager.TryStageAsync(
+                sourceLease!.Path,
+                _shutdownToken,
+                _shutdownToken,
+                keepAfterDispose: true
+            );
+        string ocrInputPath = stagedCopy?.Path ?? inputPath;
+        IStorage? ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
+
         int failedCount = 0;
         foreach ((int subtitleIndex, SubtitleStreamInfo stream) in bitmap)
         {
             string language = stream.Language ?? "eng";
+            DelegateProgress<TimeSpan> mediaTime = new(position =>
+                PublishStepProgress(fileMetadata, "Reading subtitles (OCR)", position, mediaInfo)
+            );
 
             try
             {
                 SubtitleTrack track = await ocrEngine.OcrAsync(
-                    inputPath,
+                    ocrInputPath,
                     subtitleIndex,
                     language,
                     SubtitleCodecType.WebVtt,
                     CancellationToken.None,
-                    sourceStorage,
+                    ocrSourceStorage,
                     new OcrSidecarTarget(
                         Storage: destinationStorage,
                         OutputDirectory: ocrOutputDirectory,
                         MediaTitle: fileMetadata.FileName,
                         Variant: variants[subtitleIndex]
-                    )
+                    ),
+                    mediaTime
                 );
                 Log.LogInformation(
                     "OCR {Language} → {FilePath} ({CueCount} cues)",
@@ -2826,6 +2859,60 @@ public class VideoEncodeJob
         /// <summary>The movie this job encodes, or null for an episode.</summary>
         public int? MovieId =>
             MediaItem?.Type == NoMercy.Encoder.Naming.MediaType.Movie ? Id : null;
+    }
+
+    private sealed class DelegateProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
+    // Same fields the encode progress event carries, so the running card updates in place.
+    private static void PublishStepProgress(
+        FileMetadata fileMetadata,
+        string message,
+        TimeSpan position,
+        MediaInfo mediaInfo
+    )
+    {
+        if (!EventBusProvider.IsConfigured)
+            return;
+
+        double duration = mediaInfo.Duration.TotalSeconds;
+        double percent = duration > 0 ? Math.Min(100, position.TotalSeconds / duration * 100) : 0;
+
+        EventBusFireAndForget.Publish(
+            new()
+            {
+                ProgressData = new
+                {
+                    id = fileMetadata.Id,
+                    process_id = fileMetadata.Id,
+                    title = fileMetadata.Title,
+                    status = "running",
+                    message,
+                    progress = percent,
+                    speed = 0,
+                    current_time = position.TotalSeconds,
+                    duration,
+                    thumbnails = "",
+                    backdrop = fileMetadata.ImgPath,
+                },
+            }
+        );
+    }
+
+    // The staged copy is kept across the job's passes; the job's last step removes it.
+    private async Task ReleaseStagedSourceAsync(IStorage sourceStorage, string inputPath)
+    {
+        ISourceStager? stager = _sourceStager;
+        if (stager is null)
+            return;
+
+        await using LocalPathLease sourceLease = await sourceStorage.AcquireLocalPathAsync(
+            inputPath,
+            CancellationToken.None
+        );
+        stager.Release(sourceLease.Path);
     }
 
     private static async Task PublishStageAsync(FileMetadata fileMetadata, string message)

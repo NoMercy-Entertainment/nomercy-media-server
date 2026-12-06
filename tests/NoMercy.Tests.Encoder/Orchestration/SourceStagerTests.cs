@@ -303,6 +303,163 @@ public sealed class SourceStagerTests : IDisposable
     }
 
     [Fact]
+    public async Task TryStageAsync_KeepAfterDispose_LeavesTheCopyUntilReleased()
+    {
+        string source = WriteSource(length: 3 * 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+
+        string stagedPath;
+        await using (
+            LocalPathLease? staged = await stager.TryStageAsync(
+                source,
+                CancellationToken.None,
+                keepAfterDispose: true
+            )
+        )
+        {
+            stagedPath = staged!.Path;
+        }
+
+        File.Exists(stagedPath).Should().BeTrue();
+
+        stager.Release(source);
+
+        File.Exists(stagedPath).Should().BeFalse();
+        File.Exists(source).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TryStageAsync_KeptCopyThenSecondStage_ReusesTheCopyWithoutCopyingAgain()
+    {
+        string source = WriteSource(length: 3 * 4096);
+        CapturingLogger logger = new();
+        SourceStager stager = BuildStager(
+            logger,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+
+        await using (
+            await stager.TryStageAsync(source, CancellationToken.None, keepAfterDispose: true)
+        ) { }
+        await using (
+            LocalPathLease? second = await stager.TryStageAsync(
+                source,
+                CancellationToken.None,
+                keepAfterDispose: true
+            )
+        )
+        {
+            second.Should().NotBeNull();
+        }
+
+        logger.Lines.Count(l => l.Contains("Staged source for encoding")).Should().Be(1);
+        logger.Lines.Count(l => l.Contains("Reusing staged source copy")).Should().Be(1);
+        stager.Release(source);
+    }
+
+    [Fact]
+    public void Release_SourceWithoutCopy_LeavesTheSourceAlone()
+    {
+        string source = WriteSource(length: 100);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+
+        stager.Release(source);
+
+        File.Exists(source).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task EncodeAsync_KeepSourceCopyRequested_AsksTheStagerToKeepTheCopy()
+    {
+        string share = WriteSource(length: 5_000);
+        Mock<ISourceStager> stager = new();
+        stager
+            .Setup(s =>
+                s.TryStageAsync(
+                    share,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<bool>()
+                )
+            )
+            .ReturnsAsync((LocalPathLease?)null);
+        Mock<IStorage> storage = new();
+        storage
+            .Setup(s => s.AcquireLocalPathAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, CancellationToken _) => new LocalPathLease(share));
+        storage.Setup(s => s.Driver).Returns(new LocalStorageDriver());
+        Mock<IEncodingStrategy> strategy = new();
+        strategy.Setup(s => s.Format).Returns(OutputFormat.Hls);
+        strategy.Setup(s => s.EncodeMode).Returns(EncodeMode.SinglePass);
+        strategy
+            .Setup(s =>
+                s.EncodeAsync(
+                    It.IsAny<EncodingRequest>(),
+                    It.IsAny<IProgressObserver?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new EncodingResult(
+                    Success: true,
+                    OutputPath: "/out",
+                    Duration: TimeSpan.Zero,
+                    Error: null,
+                    Metrics: new(0, 0, 0, "test", null)
+                )
+            );
+        Mock<IStrategyResolver> resolver = new();
+        resolver
+            .Setup(r => r.Resolve(OutputFormat.Hls, EncodeMode.SinglePass))
+            .Returns(strategy.Object);
+        EncodingOrchestrator orchestrator = new(
+            resolver.Object,
+            storage.Object,
+            new Mock<IEncoder>().Object,
+            NullLogger<EncodingOrchestrator>.Instance,
+            sourceStager: stager.Object
+        );
+        EncodingRequest request = new(
+            InputPath: share,
+            OutputDirectory: $"nm-orch-{Guid.NewGuid():N}",
+            Profile: new(
+                Id: Ulid.NewUlid(),
+                Name: "Test",
+                Container: Container.HlsTs,
+                Video: null,
+                Audio: [],
+                Subtitles: [],
+                EncodeMode: EncodeMode.SinglePass
+            )
+        )
+        {
+            KeepSourceCopy = true,
+        };
+
+        await orchestrator.EncodeAsync(request);
+
+        stager.Verify(
+            s =>
+                s.TryStageAsync(
+                    share,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    true
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
     public async Task EncodeAsync_StagedShareSource_StrategyReadsStagedPathAndCopyIsRemoved()
     {
         string share = WriteSource(length: 5_000);
@@ -312,7 +469,12 @@ public sealed class SourceStagerTests : IDisposable
         Mock<ISourceStager> stager = new();
         stager
             .Setup(s =>
-                s.TryStageAsync(share, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>())
+                s.TryStageAsync(
+                    share,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<bool>()
+                )
             )
             .ReturnsAsync(
                 new LocalPathLease(

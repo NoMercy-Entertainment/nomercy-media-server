@@ -69,6 +69,16 @@ public interface IProcessRunner
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>The environment overload, with every stderr line handed to <paramref name="onStdErr"/>.</summary>
+    Task<ProcessResult> RunAsync(
+        string executable,
+        string[] arguments,
+        IReadOnlyDictionary<string, string>? extraEnv,
+        Action<string>? onStdErr,
+        string? workingDirectory,
+        CancellationToken cancellationToken
+    ) => RunAsync(executable, arguments, extraEnv, workingDirectory, cancellationToken);
+
     /// <summary>
     /// Runs a process under a wall-clock <paramref name="timeout"/>. When the
     /// clock runs out before the process exits, the whole process tree is

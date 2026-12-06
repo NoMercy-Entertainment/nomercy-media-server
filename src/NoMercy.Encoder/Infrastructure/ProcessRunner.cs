@@ -67,7 +67,14 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
         CancellationToken cancellationToken = default
     )
     {
-        return RunAsync(executable, arguments, null, null, workingDirectory, cancellationToken);
+        return RunAsync(
+            executable,
+            arguments,
+            onStdOut: null,
+            onStdErr: null,
+            workingDirectory,
+            cancellationToken
+        );
     }
 
     public Task<ProcessResult> RunAsync(
@@ -126,6 +133,28 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
             arguments,
             onStdOut: null,
             onStdErr: null,
+            workingDirectory,
+            cancellationToken,
+            killSignal: default,
+            onProcessStarted: null,
+            extraEnv: extraEnv
+        );
+    }
+
+    public Task<ProcessResult> RunAsync(
+        string executable,
+        string[] arguments,
+        IReadOnlyDictionary<string, string>? extraEnv,
+        Action<string>? onStdErr,
+        string? workingDirectory,
+        CancellationToken cancellationToken
+    )
+    {
+        return RunCoreAsync(
+            executable,
+            arguments,
+            onStdOut: null,
+            onStdErr: onStdErr,
             workingDirectory,
             cancellationToken,
             killSignal: default,
