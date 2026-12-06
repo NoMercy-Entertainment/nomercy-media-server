@@ -436,6 +436,78 @@ public class MusicHubActiveDeviceDisconnectTests : IClassFixture<NoMercyApiFacto
         }
     }
 
+    // nomercy-media-server#700: a sleeping TV the user owns is listed in the picker, but it holds
+    // no connection, so it must not keep the session alive after the last real device leaves.
+    [Fact]
+    public async Task LastConnection_Disconnects_WithASleepingOwnedTv_EndsTheSession()
+    {
+        Guid userId = Guid.NewGuid();
+        User user = SeedTestUser(userId);
+        string phoneConnectionId = Guid.NewGuid().ToString();
+        string phoneDeviceId = $"phone-{Guid.NewGuid()}";
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        Client phoneClient = MakeClient(userId, phoneDeviceId);
+        connectedClients.Clients[phoneConnectionId] = phoneClient;
+
+        IDbContextFactory<MediaContext> contextFactory = _factory.Services.GetRequiredService<
+            IDbContextFactory<MediaContext>
+        >();
+        Device sleepingTv = new()
+        {
+            Id = Ulid.NewUlid(),
+            DeviceId = $"sleeping-tv-{Guid.NewGuid():N}",
+            Name = "Sleeping TV",
+            Type = "tv",
+            LanIp = "192.0.2.80",
+            Fingerprint = $"fp-{Guid.NewGuid()}",
+            OwnerUserId = userId,
+        };
+        await using (MediaContext seed = await contextFactory.CreateDbContextAsync())
+        {
+            seed.Users.Add(user);
+            seed.Devices.Add(sleepingTv);
+            await seed.SaveChangesAsync();
+        }
+
+        MusicPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<MusicPlayerStateManager>();
+        MusicActiveDeviceRegistry registry =
+            _factory.Services.GetRequiredService<MusicActiveDeviceRegistry>();
+        stateManager.UpdateState(
+            userId,
+            new()
+            {
+                DeviceId = phoneDeviceId,
+                PlayState = true,
+                CurrentItem = MakeTrack(),
+                Playlist = [MakeTrack()],
+                CurrentList = new("/music/albums/test", UriKind.Relative),
+            }
+        );
+        registry.Set(userId, phoneClient);
+
+        try
+        {
+            MusicHub hub = CreateHub(phoneConnectionId, userId);
+
+            await hub.OnDisconnectedAsync(null);
+
+            stateManager.TryGetValue(userId, out MusicPlayerState? after).Should().BeFalse();
+            after.Should().BeNull();
+            registry.TryGet(userId, out Device? _).Should().BeFalse();
+        }
+        finally
+        {
+            connectedClients.Clients.TryRemove(phoneConnectionId, out _);
+            stateManager.RemoveState(userId);
+            registry.Remove(userId);
+            UserCache.Current.RemoveUser(user);
+            await using MediaContext cleanup = await contextFactory.CreateDbContextAsync();
+            await cleanup.Devices.Where(d => d.Id == sleepingTv.Id).ExecuteDeleteAsync();
+            await cleanup.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
+        }
+    }
+
     [Fact]
     public async Task LastConnectionOfActiveDevice_Disconnects_WhilePlaying_ReleasesActive_ButSessionSurvives()
     {

@@ -637,19 +637,11 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     [InlineData(Kind.Video, 4)]
     [InlineData(Kind.Music, 1)]
     [InlineData(Kind.Music, 2)]
-    // CI 2026-11-30 under load: a passive start took the session from the active device.
-    [InlineData(
-        Kind.Music,
-        3,
-        Skip = "nomercy-media-server#700: a passive start steals the music session under load"
-    )]
+    // nomercy-media-server#700 (CI 2026-11-30): a passive start took the session from the active device.
+    [InlineData(Kind.Music, 3)]
     [InlineData(Kind.Music, 4)]
-    // Found by the fresh-seed run in CI 2026-11-28: the music item outlived the last disconnect.
-    [InlineData(
-        Kind.Music,
-        631085202,
-        Skip = "nomercy-media-server#700: under load the music item outlives the last disconnect"
-    )]
+    // nomercy-media-server#700 (CI 2026-11-28): the music item outlived the last disconnect.
+    [InlineData(Kind.Music, 631085202)]
     // nomercy-media-server#701: a passive device's time report moved the clock with no active device.
     [InlineData(Kind.Video, 701689361)]
     public async Task RandomOrder_FixedSeed_FollowsTheSessionModel(Kind kind, int seed)
