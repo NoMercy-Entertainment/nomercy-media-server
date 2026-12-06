@@ -47,21 +47,25 @@ public static class UserSettings
                 bool isExistingInstall = configuration.Any(c =>
                     c.Key == "ssl_certificate" && !string.IsNullOrEmpty(c.SecureValue)
                 );
+                // A fresh install pins LocalOnly now: it gets a certificate on this first boot,
+                // and without the row its next boot would read it as a legacy install (#724).
+                Configuration backfillRow = new()
+                {
+                    Key = "connectivityMode",
+                    Value = isExistingInstall
+                        ? nameof(ConnectivityMode.Auto)
+                        : nameof(ConnectivityMode.LocalOnly),
+                };
+                appContext
+                    .Configuration.Upsert(
+                        new() { Key = backfillRow.Key, Value = backfillRow.Value }
+                    )
+                    .On(c => c.Key)
+                    .Run();
+                configuration.Add(backfillRow);
+
                 if (isExistingInstall)
                 {
-                    Configuration backfillRow = new()
-                    {
-                        Key = "connectivityMode",
-                        Value = nameof(ConnectivityMode.Auto),
-                    };
-                    appContext
-                        .Configuration.Upsert(
-                            new() { Key = backfillRow.Key, Value = backfillRow.Value }
-                        )
-                        .On(c => c.Key)
-                        .Run();
-                    configuration.Add(backfillRow);
-
                     Logger.App(
                         "UserSettings: legacy install detected (SSL certificate on file, no "
                             + "connectivityMode row) — backfilling connectivityMode=Auto to "
