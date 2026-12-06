@@ -89,6 +89,10 @@ public record ManagementStatusDto
     [JsonProperty("server_id")]
     public string? ServerId { get; set; }
 
+    /// <summary>Provider keys are only the on-disk cache, not yet confirmed by the API. Additive.</summary>
+    [JsonProperty("api_keys_stale")]
+    public bool ApiKeysStale { get; set; }
+
     [JsonProperty("connectivity")]
     public ConnectivityStatusDto? Connectivity { get; set; }
 
