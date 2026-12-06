@@ -243,6 +243,82 @@ public class EncoderQueueLivenessTests
     }
 
     [Fact]
+    public void ASegmentAnalysis_CarriesNoRawKeyAsItsFile()
+    {
+        MaintenanceJob? entry = TasksController.ReadMaintenanceJob(
+            new()
+            {
+                Id = 46,
+                Priority = 1,
+                Queue = "encoder",
+                Payload = SerializationHelper.Serialize(
+                    SegmentAnalysisJob.ForSeason(3065, "Ah! My Goddess, season 1")
+                ),
+            }
+        );
+
+        entry!.Dto.InputFile.Should().BeEmpty();
+        entry.SeasonId.Should().Be(3065);
+        entry.MovieId.Should().BeNull();
+    }
+
+    [Fact]
+    public void ASegmentCardForASeason_TakesTheShowTitleAndSeasonPoster()
+    {
+        QueueJobDto dto = new() { Title = "Season 3065", Kind = "segments" };
+
+        TasksController.ApplySeasonDetails(
+            dto,
+            new()
+            {
+                SeasonNumber = 1,
+                Poster = "/season.jpg",
+                Tv = new() { Title = "Ah! My Goddess", Backdrop = "/show.jpg" },
+            }
+        );
+
+        dto.Title.Should().Be("Ah! My Goddess, season 1");
+        dto.Backdrop.Should().Be("/season.jpg");
+    }
+
+    [Fact]
+    public void ASegmentCardForASeasonWithoutAPoster_TakesTheShowBackdrop()
+    {
+        QueueJobDto dto = new() { Kind = "segments" };
+
+        TasksController.ApplySeasonDetails(
+            dto,
+            new()
+            {
+                SeasonNumber = 2,
+                Tv = new() { Title = "Hellsing", Backdrop = "/show.jpg" },
+            }
+        );
+
+        dto.Title.Should().Be("Hellsing, season 2");
+        dto.Backdrop.Should().Be("/show.jpg");
+    }
+
+    [Fact]
+    public void ASegmentCardForAMovie_TakesTheMovieTitleAndBackdrop()
+    {
+        QueueJobDto dto = new() { Title = "Movie 129", Kind = "segments" };
+
+        TasksController.ApplyMovieDetails(
+            dto,
+            new()
+            {
+                Title = "Hellsing Ultimate",
+                ReleaseDate = new(2006, 1, 1),
+                Backdrop = "/movie.jpg",
+            }
+        );
+
+        dto.Title.Should().Be("Hellsing Ultimate (2006) NoMercy");
+        dto.Backdrop.Should().Be("/movie.jpg");
+    }
+
+    [Fact]
     public void ASegmentAnalysisWithoutATitle_IsNamedByItsItem()
     {
         MaintenanceJob? entry = TasksController.ReadMaintenanceJob(

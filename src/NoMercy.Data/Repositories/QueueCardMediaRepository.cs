@@ -49,6 +49,15 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
             .ToListAsync();
     }
 
+    public Task<List<Season>> GetSeasonsWithShowAsync(List<int> seasonIds)
+    {
+        return context
+            .Seasons.AsNoTracking()
+            .Where(season => seasonIds.Contains(season.Id))
+            .Include(season => season.Tv)
+            .ToListAsync();
+    }
+
     public Task<List<Track>> GetTracksWithAlbumAsync(List<Guid> trackIds)
     {
         return context

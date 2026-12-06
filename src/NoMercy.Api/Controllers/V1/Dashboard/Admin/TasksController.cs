@@ -758,6 +758,8 @@ public class TasksController(
         if (kind.Length == 0)
             return null;
 
+        SegmentAnalysisJob? analysis = job as SegmentAnalysisJob;
+
         QueueJobDto dto = new()
         {
             Id = row.Id,
@@ -769,10 +771,11 @@ public class TasksController(
             Type = job!.GetType().Name,
             Kind = kind,
             Status = row.ReservedAt is not null ? "running" : "pending",
-            InputFile = target,
+            // A season or movie key is for the list, not for a reader.
+            InputFile = analysis is null ? target : string.Empty,
         };
 
-        return new(dto, hostFolder);
+        return new(dto, hostFolder, analysis?.SeasonId, analysis?.MovieId);
     }
 
     private static string OcrCardTitle(IReadOnlyList<OrphanedBitmapSubtitle> tracks) =>
@@ -798,22 +801,75 @@ public class TasksController(
                 .Distinct(),
         ];
 
-        if (hostFolders.Count == 0)
-            return;
-
-        List<VideoFile> files = await queueCardMediaRepository.GetVideoFilesByHostFoldersAsync(
-            hostFolders
-        );
-
-        Dictionary<string, VideoFile> fileByFolder = [];
-        foreach (VideoFile file in files)
-            fileByFolder.TryAdd(file.HostFolder, file);
-
-        foreach (MaintenanceJob entry in maintenanceJobs)
+        if (hostFolders.Count > 0)
         {
-            if (fileByFolder.TryGetValue(entry.HostFolder, out VideoFile? file))
-                ApplyMediaDetails(entry.Dto, file);
+            List<VideoFile> files = await queueCardMediaRepository.GetVideoFilesByHostFoldersAsync(
+                hostFolders
+            );
+
+            Dictionary<string, VideoFile> fileByFolder = [];
+            foreach (VideoFile file in files)
+                fileByFolder.TryAdd(file.HostFolder, file);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (fileByFolder.TryGetValue(entry.HostFolder, out VideoFile? file))
+                    ApplyMediaDetails(entry.Dto, file);
+            }
         }
+
+        await EnrichSegmentJobsAsync(maintenanceJobs);
+    }
+
+    /// <summary>
+    /// Title and artwork for analysis rows, one query per kind (a backfill queues thousands).
+    /// </summary>
+    private async Task EnrichSegmentJobsAsync(List<MaintenanceJob> maintenanceJobs)
+    {
+        List<int> seasonIds = [.. maintenanceJobs.Select(e => e.SeasonId).OfType<int>().Distinct()];
+        List<int> movieIds = [.. maintenanceJobs.Select(e => e.MovieId).OfType<int>().Distinct()];
+
+        if (seasonIds.Count > 0)
+        {
+            Dictionary<int, Season> seasonById = (
+                await queueCardMediaRepository.GetSeasonsWithShowAsync(seasonIds)
+            ).ToDictionary(season => season.Id);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (
+                    entry.SeasonId is { } id
+                    && seasonById.TryGetValue(id, out Season? season)
+                    && season.Tv is not null
+                )
+                    ApplySeasonDetails(entry.Dto, season);
+            }
+        }
+
+        if (movieIds.Count > 0)
+        {
+            Dictionary<int, Movie> movieById = (
+                await queueCardMediaRepository.GetMoviesAsync(movieIds)
+            ).ToDictionary(movie => movie.Id);
+
+            foreach (MaintenanceJob entry in maintenanceJobs)
+            {
+                if (entry.MovieId is { } id && movieById.TryGetValue(id, out Movie? movie))
+                    ApplyMovieDetails(entry.Dto, movie);
+            }
+        }
+    }
+
+    internal static void ApplySeasonDetails(QueueJobDto dto, Season season)
+    {
+        dto.Title = $"{season.Tv.Title}, season {season.SeasonNumber}";
+        dto.Backdrop = season.Poster ?? season.Tv.Backdrop;
+    }
+
+    internal static void ApplyMovieDetails(QueueJobDto dto, Movie movie)
+    {
+        dto.Title = movie.CreateTitle();
+        dto.Backdrop = movie.Backdrop;
     }
 
     /// <summary>
