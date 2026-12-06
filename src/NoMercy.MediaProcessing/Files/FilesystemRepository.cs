@@ -84,6 +84,9 @@ public class FilesystemRepository(IStorageDriver driver)
                 )
                 .AsParallel()
                 .Select(BuildRoot)
+                .ToList()
+                // Sorted after the parallel part: a PLINQ OrderBy waits at a barrier for
+                // pool threads, and a starved pool left it waiting forever (#723).
                 .Where(entry => entry is not null)
                 .Select(entry => entry!)
                 .OrderBy(e => e.FullPath, StringComparer.OrdinalIgnoreCase)
