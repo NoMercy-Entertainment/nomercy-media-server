@@ -38,6 +38,15 @@ public interface IUserDataRepository
         CancellationToken ct = default
     );
 
+    // Deletes the WatchListItem when the viewer has no progress row for the title.
+    Task<int> RemoveWatchListCardAsync(
+        Guid userId,
+        string type,
+        int? intId,
+        Ulid? ulidId,
+        CancellationToken ct = default
+    );
+
     Task<int> RemoveForItemAsync(
         Guid userId,
         string type,

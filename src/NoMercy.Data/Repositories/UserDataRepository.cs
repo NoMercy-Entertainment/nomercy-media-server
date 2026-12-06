@@ -111,6 +111,41 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
             );
     }
 
+    public async Task<int> RemoveWatchListCardAsync(
+        Guid userId,
+        string type,
+        int? intId,
+        Ulid? ulidId,
+        CancellationToken ct = default
+    )
+    {
+        bool hasId = type switch
+        {
+            MediaTypes.MovieMediaType or MediaTypes.TvMediaType or MediaTypes.CollectionMediaType =>
+                intId is not null,
+            MediaTypes.SpecialMediaType => ulidId is not null,
+            _ => false,
+        };
+        if (!hasId)
+            return 0;
+
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        IQueryable<UserData>? progress = BuildQuery(context, userId, type, intId, ulidId);
+        if (progress is null || await progress.AnyAsync(ct))
+            return 0;
+
+        IQueryable<WatchListItem> items = context.WatchListItems.Where(w => w.UserId == userId);
+        items = type switch
+        {
+            MediaTypes.MovieMediaType => items.Where(w => w.MovieId == intId),
+            MediaTypes.TvMediaType => items.Where(w => w.TvId == intId),
+            MediaTypes.SpecialMediaType => items.Where(w => w.SpecialId == ulidId),
+            _ => items.Where(w => w.CollectionId == intId),
+        };
+        return await items.ExecuteDeleteAsync(ct);
+    }
+
     private IQueryable<UserData>? BuildQuery(
         MediaContext context,
         Guid userId,
