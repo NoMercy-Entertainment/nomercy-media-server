@@ -35,7 +35,9 @@ internal class Program
         }
         catch (Exception exception)
         {
-            WebView2Runtime.ReportFailure($"The window could not start: {exception.Message}\n{exception}");
+            WebView2Runtime.ReportFailure(
+                $"The window could not start: {exception.Message}\n{exception}"
+            );
             return 1;
         }
     }
@@ -91,9 +93,15 @@ internal class Program
             .EnableMediaAutoplay(true)
             .EnableMediaStream(true)
             .EnableStatusBar(false)
-            .SetUserAgent(AppIdentity.WithToken(
-                AppIdentity.EngineAgent(AppIdentity.CurrentPlatform, OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null),
-                typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"))
+            .SetUserAgent(
+                AppIdentity.WithToken(
+                    AppIdentity.EngineAgent(
+                        AppIdentity.CurrentPlatform,
+                        OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null
+                    ),
+                    typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"
+                )
+            )
             .SetBrowserControlInitParameters(browserControlInitParameters)
             .RegisterFullScreenWebMessageHandler()
             .RegisterOpenExternalTargetWebMessageHandler()
@@ -110,13 +118,19 @@ internal class Program
                 }
             );
 
-
         if (signInUrl is not null)
             window.SetBackgroundColor(WindowLayout.SignInBackground);
 
-        string hostColor = signInUrl is null ? WebViewBackground.HostWindowColor : WindowLayout.SignInBackground;
+        string hostColor = signInUrl is null
+            ? WebViewBackground.HostWindowColor
+            : WindowLayout.SignInBackground;
         HostWindowPaint.AttachOnCreate(hostColor);
-        window.RegisterWindowCreatedHandler(created => HostWindowPaint.Attach(created.WindowHandle, hostColor));
+        window.RegisterWindowCreatedHandler(created =>
+            HostWindowPaint.Attach(created.WindowHandle, hostColor)
+        );
+        window.RegisterWindowCreatedHandler(created =>
+            LinuxCookieStore.Persist(created.WindowHandle, browserDataPath)
+        );
 
         // Parse --route argument
         string route = "";
