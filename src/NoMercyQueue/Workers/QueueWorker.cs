@@ -111,7 +111,7 @@ public class QueueWorker(
             // gate or dequeue ordering below.
             if (activityGate is not null && activityGate.ShouldDefer(name))
             {
-                if (stopToken.WaitHandle.WaitOne(activityGate.DeferInterval))
+                if (await WaitOrStopAsync(activityGate.DeferInterval, stopToken))
                     break;
 
                 continue;
@@ -164,9 +164,9 @@ public class QueueWorker(
                         // here would let an unrelated Enqueue wake us up early
                         // and immediately re-probe the budget, which spins
                         // through deferred jobs at DB-query rate when many
-                        // are stacked up under headroom denial. WaitHandle on
-                        // the stop token keeps the sleep cancellation-aware.
-                        if (stopToken.WaitHandle.WaitOne(BudgetRetryDelay))
+                        // are stacked up under headroom denial. The wait stays
+                        // cancellation-aware without holding a pool thread (#723).
+                        if (await WaitOrStopAsync(BudgetRetryDelay, stopToken))
                             break;
 
                         continue;
@@ -181,7 +181,7 @@ public class QueueWorker(
 
                     if (jobWithArguments is IShouldQueue classInstance)
                     {
-                        IShouldQueue executed = ExecuteWithTransientRetry(classInstance, job);
+                        IShouldQueue executed = await ExecuteWithTransientRetry(classInstance, job);
 
                         // A coordinator that rewrote its own row is still queued —
                         // deleting it here would drop the encode mid-flight.
@@ -280,7 +280,9 @@ public class QueueWorker(
 
                 try
                 {
-                    queue.WorkAvailable.Wait(TimeSpan.FromSeconds(5), stopToken);
+                    // A synchronous wait here held one pool thread per idle worker
+                    // and starved the server's request handling (#723).
+                    await queue.WorkAvailable.WaitAsync(TimeSpan.FromSeconds(5), stopToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -514,7 +516,24 @@ public class QueueWorker(
         }
     }
 
-    private IShouldQueue ExecuteWithTransientRetry(IShouldQueue job, QueueJobModel queueJob)
+    /// <summary>True when the stop token fired before <paramref name="delay"/> passed.</summary>
+    private static async Task<bool> WaitOrStopAsync(TimeSpan delay, CancellationToken stopToken)
+    {
+        try
+        {
+            await Task.Delay(delay, stopToken);
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            return true;
+        }
+    }
+
+    private async Task<IShouldQueue> ExecuteWithTransientRetry(
+        IShouldQueue job,
+        QueueJobModel queueJob
+    )
     {
         IServiceScope? scope = null;
 
@@ -549,7 +568,7 @@ public class QueueWorker(
             {
                 try
                 {
-                    job.Handle().GetAwaiter().GetResult();
+                    await job.Handle();
                     return job;
                 }
                 catch (Exception ex)
@@ -562,7 +581,7 @@ public class QueueWorker(
                         [name, CurrentIndex, queueJob.Id, attempt + 1, MaxTransientRetries, delay]
                     );
 
-                    Thread.Sleep(delay);
+                    await Task.Delay(delay);
                 }
             }
         }

@@ -236,7 +236,8 @@ public partial class MusicHub : ConnectionHub
                 connectedDevices
             );
 
-            if (connectedDevices.Count == 0)
+            // The device list also names sleeping owned TVs; only a live connection keeps the session.
+            if (ConnectedClients.ConnectionsFor(user.Id, "musicHub").Count == 0)
             {
                 _activeDeviceRegistry.Remove(user.Id);
 
@@ -252,8 +253,8 @@ public partial class MusicHub : ConnectionHub
                 }
 
                 // Graceful release regardless of whether the vanished device was mid-play
-                // or already paused: this branch only runs when connectedDevices.Count > 0
-                // (the connectedDevices.Count == 0 branch above owns genuine session-end),
+                // or already paused: this branch only runs while a music connection remains
+                // (the no-connection branch above owns genuine session-end),
                 // so another device is still around and may want to resume the exact spot
                 // this one left off. Ending the session outright here — as a prior revision
                 // did for the "already paused" case — wiped CurrentItem/Backlog/Playlist on

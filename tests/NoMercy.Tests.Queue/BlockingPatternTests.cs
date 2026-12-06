@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Reflection;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
@@ -18,6 +19,7 @@ using NoMercy.Tests.Queue.TestHelpers;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Workers;
 using Xunit;
 
 namespace NoMercy.Tests.Queue;
@@ -260,5 +262,84 @@ public class BlockingPatternTests : IDisposable
     private static string FindSourceFile(string relativePath)
     {
         return RepoPaths.At(relativePath);
+    }
+
+    // #723: every idle worker blocked a thread-pool thread in a synchronous wait. About 19 of them
+    // starved the pool, and the next request that needed pool threads hung the whole server.
+    // A worker that never blocks returns its running task to the caller at once.
+    [Fact]
+    public async Task QueueWorker_IdleOnAnEmptyQueue_DoesNotBlockTheCallingThread()
+    {
+        JobQueue queue = new(_adapter);
+        QueueWorker worker = new(queue, name: "library");
+
+        await AssertStartReturnsAtOnce(worker);
+    }
+
+    [Fact]
+    public async Task QueueWorker_DeferredByTheActivityGate_DoesNotBlockTheCallingThread()
+    {
+        JobQueue queue = new(_adapter);
+        QueueWorker worker = new(queue, name: "library", activityGate: new AlwaysDeferGate());
+
+        await AssertStartReturnsAtOnce(worker);
+    }
+
+    [Fact]
+    public async Task QueueWorker_RunningAnAsyncJob_DoesNotBlockTheCallingThread()
+    {
+        _context.QueueJobs.Add(
+            new QueueJob
+            {
+                Queue = "library",
+                Payload = SerializationHelper.Serialize(new SlowJob()),
+                AvailableAt = DateTime.UtcNow,
+                Attempts = 0,
+            }
+        );
+        await _context.SaveChangesAsync();
+        JobQueue queue = new(_adapter);
+        QueueWorker worker = new(queue, name: "library");
+
+        await AssertStartReturnsAtOnce(worker);
+    }
+
+    private static async Task AssertStartReturnsAtOnce(QueueWorker worker)
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(3));
+        Stopwatch clock = Stopwatch.StartNew();
+
+        Task run = worker.StartAsync(cts.Token);
+        TimeSpan returnedAfter = clock.Elapsed;
+
+        await cts.CancelAsync();
+        try
+        {
+            await run;
+        }
+        catch (OperationCanceledException)
+        {
+            // The loop ends on the canceled token.
+        }
+
+        Assert.True(
+            returnedAfter < TimeSpan.FromSeconds(1),
+            $"StartAsync held the calling thread for {returnedAfter.TotalMilliseconds:F0} ms"
+        );
+    }
+
+    private sealed class AlwaysDeferGate : IWorkerActivityGate
+    {
+        public TimeSpan DeferInterval => TimeSpan.FromSeconds(1);
+
+        public bool ShouldDefer(string queueName) => true;
+    }
+
+    public sealed class SlowJob : IShouldQueue
+    {
+        public string QueueName => "library";
+        public int Priority => 5;
+
+        public Task Handle() => Task.Delay(TimeSpan.FromSeconds(2));
     }
 }

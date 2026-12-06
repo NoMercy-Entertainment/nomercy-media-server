@@ -105,15 +105,31 @@ public class WindowsServiceHostTests
     }
 
     [Fact]
-    public void InstallerAlwaysRunsTheWebView2Setup_NotOnlyWhenTheRegistrySaysItIsMissing()
+    public void InstallerSkipsTheWebView2Setup_OnlyWhenTheRuntimeFileIsReallyThere()
     {
-        string[] lines = File.ReadAllLines(
+        // A registry version alone once said "installed" while WebView2 could not start (b023383f0),
+        // and a setup run over a working runtime kept running while the app opened its sign-in window.
+        string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string[] webView2 = lines.Where(l => l.Contains("MicrosoftEdgeWebview2Setup.exe") && !l.Contains("Excludes:")).ToArray();
+        string usable = iss[iss.IndexOf("function WebView2Usable", StringComparison.Ordinal)..iss.IndexOf("procedure CancelButtonClick", StringComparison.Ordinal)];
+        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
 
-        Assert.Equal(2, webView2.Length);
-        Assert.All(webView2, l => Assert.DoesNotContain("WebView2Missing", l, StringComparison.Ordinal));
+        Assert.Contains("msedgewebview2.exe", usable, StringComparison.Ordinal);
+        Assert.Contains("FileExists", usable, StringComparison.Ordinal);
+        Assert.Contains("if WebView2Usable then", proc, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InstallerWaitsUntilTheWebView2SetupHasExited_BeforeTheAppCanOpen()
+    {
+        string iss = File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
+        );
+        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+
+        Assert.Contains("WebView2SetupRunning", proc, StringComparison.Ordinal);
+        Assert.DoesNotContain("not WebView2Installed", proc, StringComparison.Ordinal);
     }
 
     [Fact]
