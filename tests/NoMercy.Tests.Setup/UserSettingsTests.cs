@@ -86,7 +86,8 @@ public class UserSettingsTests : IDisposable
         bool success = UserSettings.TryGetUserSettings(out Dictionary<string, string> settings);
 
         success.Should().BeTrue();
-        settings.Should().HaveCount(2);
+        settings.Should().HaveCount(3);
+        settings["connectivityMode"].Should().Be(nameof(ConnectivityMode.LocalOnly));
         settings["cronRunners"].Should().Be("2");
         settings["imageRunners"].Should().Be("5");
     }
@@ -360,19 +361,38 @@ public class UserSettingsTests : IDisposable
     }
 
     [Fact]
-    public void TryGetUserSettings_FreshInstallNoCertNoConnectivityModeRow_DoesNotBackfill()
+    public void TryGetUserSettings_FreshInstall_StaysLocalOnlyAfterItsFirstCertificate()
     {
-        // A genuinely fresh install has neither row — the new safe LocalOnly default
-        // applies with no backfill, since there is no prior behavior to preserve.
-        bool success = UserSettings.TryGetUserSettings(out Dictionary<string, string> settings);
+        // #724: the certificate a fresh install gets on its first boot made the second boot
+        // read it as a legacy install and switch it to Auto, without anyone opting in.
+        bool firstBoot = UserSettings.TryGetUserSettings(out Dictionary<string, string> first);
+        first.Should().ContainKey("connectivityMode");
+        first["connectivityMode"].Should().Be(nameof(ConnectivityMode.LocalOnly));
 
-        success.Should().BeTrue();
-        settings.Should().NotContainKey("connectivityMode");
+        using (AppDbContext firstBootWrites = new())
+        {
+            firstBootWrites.Configuration.Add(
+                new()
+                {
+                    Key = "ssl_certificate",
+                    Value = string.Empty,
+                    SecureValue = "-----BEGIN CERTIFICATE-----fake-----END CERTIFICATE-----",
+                }
+            );
+            firstBootWrites.SaveChanges();
+        }
+
+        bool secondBoot = UserSettings.TryGetUserSettings(out Dictionary<string, string> second);
+
+        firstBoot.Should().BeTrue();
+        secondBoot.Should().BeTrue();
+        second["connectivityMode"].Should().Be(nameof(ConnectivityMode.LocalOnly));
 
         using AppDbContext verify = new();
-        verify.Configuration.Any(c => c.Key == "connectivityMode").Should().BeFalse();
-
-        RuntimeServerSettings.Current.ConnectivityMode.Should().Be(ConnectivityMode.LocalOnly);
+        verify
+            .Configuration.Single(c => c.Key == "connectivityMode")
+            .Value.Should()
+            .Be(nameof(ConnectivityMode.LocalOnly));
     }
 
     [Fact]
