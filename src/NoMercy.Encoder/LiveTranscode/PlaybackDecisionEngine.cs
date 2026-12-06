@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 
@@ -85,8 +86,10 @@ public class PlaybackDecisionEngine : IPlaybackDecisionEngine
                 reason =
                     $"Client's {video.Codec} decoder tops out at {capability!.MaxBitDepth}-bit (source is {video.BitDepth}-bit)";
             else if (!framerateOk)
-                reason =
-                    $"Framerate {video.FrameRate}fps exceeds client's {video.Codec} decoder max {capability!.MaxFramerate}fps";
+                reason = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Framerate {video.FrameRate}fps exceeds client's {video.Codec} decoder max {capability!.MaxFramerate}fps"
+                );
             else if (!profileOk)
                 reason = $"Client's {video.Codec} decoder doesn't support the source's profile";
             else

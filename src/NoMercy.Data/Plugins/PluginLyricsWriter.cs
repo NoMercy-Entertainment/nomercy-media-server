@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -252,13 +253,19 @@ public class PluginLyricsWriter(
             PluginLyricLine line = lines[i];
 
             if (line.Start < 0)
-                return $"line {i} starts before the track ({line.Start} s)";
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"line {i} starts before the track ({line.Start} s)"
+                );
 
             // The stored duration is whole seconds with the fraction cut off,
             // so the track really ends somewhere inside the next second. A
             // line that starts in that fraction is still inside the track.
             if (durationSeconds > 0 && line.Start >= durationSeconds + 1)
-                return $"line {i} starts after the track ends ({line.Start} s of {durationSeconds} s)";
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"line {i} starts after the track ends ({line.Start} s of {durationSeconds} s)"
+                );
 
             if (i > 0 && line.Start < lines[i - 1].Start)
                 return $"line {i} starts before line {i - 1}; lines must be in order of start";
@@ -277,7 +284,10 @@ public class PluginLyricsWriter(
             return null;
 
         if (Math.Abs(line.Words[0].Start - line.Start) > TimeTolerance)
-            return $"line {index} starts at {line.Start} s but its first word at {line.Words[0].Start} s";
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"line {index} starts at {line.Start} s but its first word at {line.Words[0].Start} s"
+            );
 
         for (int j = 0; j < line.Words.Count; j++)
         {
