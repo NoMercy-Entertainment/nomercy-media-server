@@ -65,6 +65,11 @@ public interface IQueueContext : IDisposable
     void UpdateJobPayload(int jobId, string newPayload, DateTime availableAt);
 
     /// <summary>
+    /// Sets the hard-stop count of one job to zero after a run made progress.
+    /// </summary>
+    void ClearInterruptions(int jobId) { }
+
+    /// <summary>
     /// Releases every reservation in the queue, called once as the runner comes
     /// up. Nothing is executing at that moment, so a row still marked reserved
     /// is one whose worker died with the last process.
