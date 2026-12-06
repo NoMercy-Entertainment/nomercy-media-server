@@ -943,7 +943,8 @@ public class VideoEncodeJob
                 current,
                 state.PresetId,
                 state.PresetIds,
-                state.OutputDirectory
+                state.OutputDirectory,
+                new(state.CurrentBundleIndex, bundles.Length)
             );
 
             string? previousError = currentOutcomes
@@ -978,6 +979,8 @@ public class VideoEncodeJob
                 );
             }
         }
+
+        ClearInterruptions();
 
         int nextIndex = state.CurrentBundleIndex + 1;
         if (nextIndex < bundles.Length)
@@ -1760,6 +1763,14 @@ public class VideoEncodeJob
     /// row fixes both, and it stops the next thing that reaches for a job ID from
     /// finding a value that will not hold still.</para>
     /// </summary>
+    // A run that encoded new frames or finished a bundle is not a crash loop: the
+    // hard-stop count of this row starts over.
+    private void ClearInterruptions()
+    {
+        if (_selfJobId > 0)
+            QueueRunner.Current?.Queue.ClearInterruptions(_selfJobId);
+    }
+
     private void ReEnqueueSelf(CoordinatorState newState, TimeSpan availableAfter = default)
     {
         // Bump WakeSequence so the serialized payload differs from the row this
@@ -2026,7 +2037,8 @@ public class VideoEncodeJob
         DecomposedTask task,
         Ulid presetId,
         Ulid[]? presetIds,
-        string? outputDirectory
+        string? outputDirectory,
+        EncodeProgressSpan span
     )
     {
         await using MediaContext context = new();
@@ -2164,7 +2176,9 @@ public class VideoEncodeJob
             baseFolder: fileMetadata.Path,
             sharePath: fileMetadata.Path,
             registry: processRegistry,
-            backdrop: fileMetadata.ImgPath
+            backdrop: fileMetadata.ImgPath,
+            span: span,
+            onFirstEncodeProgress: ClearInterruptions
         );
 
         return await EncodeBundleAsync(
@@ -2972,7 +2986,8 @@ public class VideoEncodeJob
                     title = fileMetadata.Title,
                     status = "running",
                     message,
-                    progress = percent,
+                    progress = EncodeProgressSpan.Finalize(percent),
+                    step_progress = percent,
                     speed = 0,
                     current_time = position.TotalSeconds,
                     duration,

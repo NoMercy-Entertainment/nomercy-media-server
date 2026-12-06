@@ -227,7 +227,8 @@ public sealed class VideoEncodeJobPostEncodeSourceReadTests : IDisposable
         T Field<T>(string name) => (T)data.GetType().GetProperty(name)!.GetValue(data)!;
         Field<string>("message").Should().Be("Reading subtitles (OCR)");
         Field<int>("id").Should().Be(1);
-        Field<double>("progress").Should().BeApproximately(50, 0.01);
+        Field<double>("step_progress").Should().BeApproximately(50, 0.01);
+        Field<double>("progress").Should().BeApproximately(97.5, 0.01);
         Field<string>("status").Should().Be("running");
     }
 }

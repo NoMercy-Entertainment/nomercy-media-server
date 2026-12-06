@@ -191,6 +191,16 @@ public class SqliteQueueContext : IQueueContext
         SaveAndClear();
     }
 
+    public void ClearInterruptions(int jobId)
+    {
+        QueueJobEntity? entity = _context.QueueJobs.Find(jobId);
+        if (entity == null)
+            return;
+
+        entity.Interruptions = 0;
+        SaveAndClear();
+    }
+
     public void ResetAllReservedJobs()
     {
         foreach (QueueJobEntity job in _context.QueueJobs.Where(j => j.ReservedAt != null))

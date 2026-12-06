@@ -325,6 +325,20 @@ public class EfQueueContextAdapter : IQueueContext
         });
     }
 
+    public void ClearInterruptions(int jobId)
+    {
+        Execute(context =>
+        {
+            QueueJob? entity = context.QueueJobs.Find(jobId);
+            if (entity == null)
+                return;
+
+            entity.Interruptions = 0;
+            context.SaveChanges();
+            context.ChangeTracker.Clear();
+        });
+    }
+
     public void ResetAllReservedJobs()
     {
         Execute(context =>
