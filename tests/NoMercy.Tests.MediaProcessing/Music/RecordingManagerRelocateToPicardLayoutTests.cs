@@ -76,6 +76,16 @@ public sealed class RecordingManagerRelocateToPicardLayoutTests : IDisposable
                 )
             )
             .ReturnsAsync(0);
+        _recordings
+            .Setup(repository =>
+                repository.FileOwnedByOtherTrack(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>()
+                )
+            )
+            .ReturnsAsync(false);
 
         Mock<IStorageFactory> factory = new();
         factory
@@ -181,6 +191,40 @@ public sealed class RecordingManagerRelocateToPicardLayoutTests : IDisposable
         stored.Should().NotBeNull();
         stored!.Duration.Should().Be("00:00");
         File.ReadAllText(source).Should().Be("existing");
+    }
+
+    [Fact]
+    public async Task A_file_owned_by_another_track_of_the_album_is_not_stored_for_a_second_track()
+    {
+        string source = WriteFile(Path.Combine(_driveRoot, "Music", "owned.mp3"), "owned");
+        _recordings
+            .Setup(repository =>
+                repository.FileOwnedByOtherTrack(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>()
+                )
+            )
+            .ReturnsAsync(true);
+
+        await _manager.Store(
+            Release(),
+            Track(),
+            [],
+            new MediaFile { Path = source },
+            _libraryFolder,
+            null
+        );
+
+        _recordings.Verify(
+            repository => repository.Store(It.IsAny<Track>(), It.IsAny<bool>()),
+            Times.Never
+        );
+        _recordings.Verify(
+            repository => repository.LinkToRelease(It.IsAny<AlbumTrack>()),
+            Times.Never
+        );
     }
 
     [Fact]

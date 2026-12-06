@@ -555,7 +555,8 @@ public class AudioImportJob : AbstractMusicFolderJob
         List<MusicBrainzTrack> allTracks = release.Media.SelectMany(m => m.Tracks).ToList();
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = ResolveFilesForTracks(
             allTracks,
-            audioFiles
+            audioFiles,
+            DiscsByTrackId(release)
         );
 
         foreach (MusicBrainzTrack musicBrainzTrack in allTracks)
@@ -667,7 +668,8 @@ public class AudioImportJob : AbstractMusicFolderJob
     /// </summary>
     internal static Dictionary<Guid, MediaFile> ResolveFilesForTracks(
         List<MusicBrainzTrack> allTracks,
-        List<(MediaFile MediaFile, AudioTagModel AudioTag)> audioFiles
+        List<(MediaFile MediaFile, AudioTagModel AudioTag)> audioFiles,
+        IReadOnlyDictionary<Guid, int>? discByTrackId = null
     )
     {
         HashSet<MediaFile> claimedFiles = [];
@@ -700,27 +702,68 @@ public class AudioImportJob : AbstractMusicFolderJob
             if (resolvedFileByTrackId.ContainsKey(musicBrainzTrack.Id))
                 continue;
 
+            int? trackDisc = null;
+            if (discByTrackId?.TryGetValue(musicBrainzTrack.Id, out int disc) == true)
+                trackDisc = disc;
+
+            MediaFile? best = null;
+            int bestScore = -1;
             foreach ((MediaFile file, AudioTagModel tag) in audioFiles)
             {
                 if (claimedFiles.Contains(file))
                     continue;
 
-                bool fuzzyMatch =
-                    musicBrainzTrack.Title.ContainsSanitized(tag.Tags?.Title ?? file.Parsed?.Title)
-                    || Math.Abs(tag.Duration - musicBrainzTrack.Duration) < 5
-                    || musicBrainzTrack.Position == tag.Tags?.Track
-                    || musicBrainzTrack.Position == file.Parsed?.TrackNumber;
-
-                if (!fuzzyMatch)
+                int score = FuzzyScore(musicBrainzTrack, trackDisc, file, tag);
+                if (score <= bestScore)
                     continue;
 
-                resolvedFileByTrackId[musicBrainzTrack.Id] = file;
-                claimedFiles.Add(file);
-                break;
+                best = file;
+                bestScore = score;
             }
+
+            if (best is null)
+                continue;
+
+            resolvedFileByTrackId[musicBrainzTrack.Id] = best;
+            claimedFiles.Add(best);
         }
 
         return resolvedFileByTrackId;
+    }
+
+    internal static Dictionary<Guid, int> DiscsByTrackId(MusicBrainzReleaseAppends release) =>
+        release
+            .Media.SelectMany(media => media.Tracks.Select(track => (track.Id, media.Position)))
+            .GroupBy(pair => pair.Id)
+            .ToDictionary(group => group.Key, group => group.First().Position);
+
+    // -1 = not this file. A titled file must match the track's title; position, disc and
+    // duration only rank the title matches. An untitled file needs position AND duration.
+    private static int FuzzyScore(
+        MusicBrainzTrack track,
+        int? trackDisc,
+        MediaFile file,
+        AudioTagModel tag
+    )
+    {
+        string? fileTitle = tag.Tags?.Title ?? file.Parsed?.Title;
+        int filePosition = (int)(tag.Tags?.Track ?? 0);
+        if (filePosition == 0)
+            filePosition = file.Parsed?.TrackNumber ?? 0;
+
+        bool positionMatches = track.Position == filePosition;
+        bool durationMatches = Math.Abs(tag.Duration - track.Duration) < 5;
+
+        if (string.IsNullOrWhiteSpace(fileTitle))
+            return positionMatches && durationMatches ? 1 : -1;
+
+        if (!track.Title.ContainsSanitized(fileTitle))
+            return -1;
+
+        int fileDisc = (int)(tag.Tags?.Disc ?? 0);
+        bool discMatches = trackDisc is null || fileDisc == 0 || fileDisc == trackDisc;
+
+        return (discMatches ? 4 : 0) + (positionMatches ? 2 : 0) + (durationMatches ? 1 : 0);
     }
 
     private static async Task AddGenres(
