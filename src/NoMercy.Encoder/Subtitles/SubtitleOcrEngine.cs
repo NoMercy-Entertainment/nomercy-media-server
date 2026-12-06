@@ -311,9 +311,7 @@ public partial class SubtitleOcrEngine(
         // subtitles/{filename}.{lang}.{type} — the extraction pass's template
         // (BuiltinPresets), which is what makes this the .mks/.sup's sibling and
         // therefore a track the library scan pairs and the player lists.
-        // Forward slashes: this is a storage key, not a local path.
-        return $"{sidecar.OutputDirectory.TrimEnd('/')}/subtitles/"
-            + $"{sidecar.MediaTitle}.{safeLanguage}.{sidecar.Variant}{extension}";
+        return sidecar.SidecarKey(language, extension);
     }
 
     private static async Task WriteWebVttAsync(

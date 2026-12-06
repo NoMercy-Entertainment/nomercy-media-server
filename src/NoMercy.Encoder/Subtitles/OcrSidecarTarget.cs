@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Encoder.Output;
 using NoMercy.Storage;
 
 namespace NoMercy.Encoder.Subtitles;
@@ -34,4 +35,10 @@ public record OcrSidecarTarget(
     string OutputDirectory,
     string MediaTitle,
     string Variant
-);
+)
+{
+    /// <summary>Storage key of the track's file in <c>subtitles/</c> (".vtt", ".mks", ".idx").</summary>
+    public string SidecarKey(string language, string extension) =>
+        $"{OutputDirectory.TrimEnd('/')}/subtitles/"
+        + $"{MediaTitle}.{LanguagePathSegment.From(language)}.{Variant}{extension}";
+}

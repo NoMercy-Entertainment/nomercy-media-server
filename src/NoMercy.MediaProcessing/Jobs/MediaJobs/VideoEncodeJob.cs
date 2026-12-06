@@ -2703,71 +2703,138 @@ public class VideoEncodeJob
             );
         }
 
-        // The copy the encode passes read stays until the job ends (kept by KeepSourceCopy), so
-        // OCR reads it rather than the share a second time.
+        // Fallback only: the staged copy (kept by KeepSourceCopy until the job ends) is
+        // acquired on the first track whose extracted file is missing.
         ISourceStager? stager = _sourceStager;
-        await using LocalPathLease? sourceLease = stager is null
-            ? null
-            : await sourceStorage.AcquireLocalPathAsync(inputPath, _shutdownToken);
-        await using LocalPathLease? stagedCopy = stager is null
-            ? null
-            : await stager.TryStageAsync(
-                sourceLease!.Path,
-                _shutdownToken,
-                _shutdownToken,
-                keepAfterDispose: true
-            );
-        string ocrInputPath = stagedCopy?.Path ?? inputPath;
-        IStorage? ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
+        LocalPathLease? sourceLease = null;
+        LocalPathLease? stagedCopy = null;
+        bool stagingTried = false;
 
         int failedCount = 0;
-        foreach ((int subtitleIndex, SubtitleStreamInfo stream) in bitmap)
+        try
         {
-            string language = stream.Language ?? "eng";
-            DelegateProgress<TimeSpan> mediaTime = new(position =>
-                PublishStepProgress(fileMetadata, "Reading subtitles (OCR)", position, mediaInfo)
-            );
+            foreach ((int subtitleIndex, SubtitleStreamInfo stream) in bitmap)
+            {
+                string language = stream.Language ?? "eng";
+                OcrSidecarTarget target = new(
+                    Storage: destinationStorage,
+                    OutputDirectory: ocrOutputDirectory,
+                    MediaTitle: fileMetadata.FileName,
+                    Variant: variants[subtitleIndex]
+                );
 
-            try
-            {
-                SubtitleTrack track = await ocrEngine.OcrAsync(
-                    ocrInputPath,
-                    subtitleIndex,
-                    language,
-                    SubtitleCodecType.WebVtt,
-                    CancellationToken.None,
-                    ocrSourceStorage,
-                    new OcrSidecarTarget(
-                        Storage: destinationStorage,
-                        OutputDirectory: ocrOutputDirectory,
-                        MediaTitle: fileMetadata.FileName,
-                        Variant: variants[subtitleIndex]
-                    ),
-                    mediaTime
+                if (destinationStorage.Exists(target.SidecarKey(language, ".vtt")))
+                {
+                    Log.LogInformation(
+                        "OCR skipped for {Language} subtitle {SubtitleIndex}: sidecar already exists",
+                        language,
+                        subtitleIndex
+                    );
+                    continue;
+                }
+
+                string extractedExtension = stream.Codec.Equals(
+                    "dvd_subtitle",
+                    StringComparison.OrdinalIgnoreCase
+                )
+                    ? ".idx"
+                    : ".mks";
+                string extractedPath = target.SidecarKey(language, extractedExtension);
+                bool useExtracted = destinationStorage.Exists(extractedPath);
+
+                DelegateProgress<TimeSpan> mediaTime = new(position =>
+                    PublishStepProgress(
+                        fileMetadata,
+                        "Reading subtitles (OCR)",
+                        position,
+                        mediaInfo
+                    )
                 );
-                Log.LogInformation(
-                    "OCR {Language} → {FilePath} ({CueCount} cues)",
-                    language,
-                    track.FilePath,
-                    track.CueCount
-                );
+
+                try
+                {
+                    string ocrInputPath;
+                    int ocrStreamIndex;
+                    IStorage? ocrSourceStorage;
+                    if (useExtracted)
+                    {
+                        ocrInputPath = extractedPath;
+                        ocrStreamIndex = 0;
+                        ocrSourceStorage = destinationStorage;
+                    }
+                    else
+                    {
+                        if (!stagingTried)
+                        {
+                            stagingTried = true;
+                            if (stager is not null)
+                            {
+                                sourceLease = await sourceStorage.AcquireLocalPathAsync(
+                                    inputPath,
+                                    _shutdownToken
+                                );
+                                stagedCopy = await stager.TryStageAsync(
+                                    sourceLease.Path,
+                                    _shutdownToken,
+                                    _shutdownToken,
+                                    keepAfterDispose: true
+                                );
+                            }
+                        }
+
+                        ocrInputPath = stagedCopy?.Path ?? inputPath;
+                        ocrStreamIndex = subtitleIndex;
+                        ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
+                    }
+
+                    Log.LogInformation(
+                        "OCR {Language} subtitle {SubtitleIndex} reads {Input}",
+                        language,
+                        subtitleIndex,
+                        useExtracted ? "the extracted file" : "the source (extracted file missing)"
+                    );
+
+                    SubtitleTrack track = await ocrEngine.OcrAsync(
+                        ocrInputPath,
+                        ocrStreamIndex,
+                        language,
+                        SubtitleCodecType.WebVtt,
+                        CancellationToken.None,
+                        ocrSourceStorage,
+                        target,
+                        mediaTime
+                    );
+                    Log.LogInformation(
+                        "OCR {Language} → {FilePath} ({CueCount} cues)",
+                        language,
+                        track.FilePath,
+                        track.CueCount
+                    );
+                }
+                catch (Exception ex)
+                {
+                    // Best-effort: OCR is a nice-to-have sidecar, never allowed to
+                    // fail an already-completed encode. ex.Message already carries
+                    // the real ffmpeg stderr tail (SubtitleOcrEngine embeds it), so
+                    // this warning stays actionable instead of a bare "OCR failed".
+                    Log.LogWarning(
+                        "OCR failed for {InputPath} subtitle {SubtitleIndex} / abs stream {Index} ({Language}): {Message}",
+                        inputPath,
+                        subtitleIndex,
+                        stream.Index,
+                        language,
+                        ex.Message
+                    );
+                    failedCount++;
+                }
             }
-            catch (Exception ex)
-            {
-                // Best-effort: OCR is a nice-to-have sidecar, never allowed to
-                // fail an already-completed encode. ex.Message already carries
-                // the real ffmpeg stderr tail (SubtitleOcrEngine embeds it), so
-                // this warning stays actionable instead of a bare "OCR failed".
-                Log.LogWarning(
-                    "OCR failed for {InputPath} subtitle {SubtitleIndex} / abs stream {Index} ({Language}): {Message}",
-                    inputPath,
-                    subtitleIndex,
-                    stream.Index,
-                    language,
-                    ex.Message
-                );
-                failedCount++;
-            }
+        }
+        finally
+        {
+            if (stagedCopy is not null)
+                await stagedCopy.DisposeAsync();
+            if (sourceLease is not null)
+                await sourceLease.DisposeAsync();
         }
 
         return failedCount;
