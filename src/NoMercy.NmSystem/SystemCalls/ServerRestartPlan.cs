@@ -53,8 +53,12 @@ public static class ServerRestartPlan
         if (launchdJob?.StartsWith(LaunchdJobLabel, StringComparison.Ordinal) == true)
             return true;
 
-        return getEnvironmentVariable(SupervisorVariable) == LauncherSupervisor;
+        return IsLauncherStarted(getEnvironmentVariable);
     }
+
+    /// <summary>True when the Launcher started this process; it then owns the desktop sign-in.</summary>
+    public static bool IsLauncherStarted(Func<string, string?> getEnvironmentVariable) =>
+        getEnvironmentVariable(SupervisorVariable) == LauncherSupervisor;
 
     /// <summary>
     /// Start info for a copy of this process: same arguments, working folder and

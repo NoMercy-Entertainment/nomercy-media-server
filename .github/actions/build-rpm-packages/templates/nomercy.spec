@@ -8,11 +8,12 @@ BugURL: https://github.com/NoMercy-Entertainment/nomercy-media-server/issues
 Vendor: NoMercy Entertainment
 Packager: NoMercy Entertainment <support@nomercy.tv>
 Source0: nomercy-payload.tar.gz
-Source1: NoMercy-MediaServer.desktop
+Source1: NoMercy-MediaServer-Service.desktop
 Source2: icon.png
 Source3: nomercymediaserver.service
 Source4: nomercylauncher.service
 Source5: README
+Source6: NoMercy-App.desktop
 BuildArch: x86_64
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
 
@@ -59,7 +60,7 @@ ln -s /opt/nomercy/nomercy %{buildroot}/usr/bin/nomercy
 
 # Desktop files
 mkdir -p %{buildroot}/usr/share/applications
-install -m 644 %{SOURCE1} %{buildroot}/usr/share/applications/ 2>/dev/null || true
+install -m 644 %{SOURCE1} %{SOURCE6} %{buildroot}/usr/share/applications/
 
 # Icon
 mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
