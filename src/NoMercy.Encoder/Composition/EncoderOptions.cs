@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text;
+using NoMercy.Encoder.Orchestration;
 using NoMercy.NmSystem.Information;
 using NoMercy.Storage;
 
@@ -17,6 +18,8 @@ namespace NoMercy.Encoder.Composition;
 
 public class EncoderOptions
 {
+    public SourceStagingOptions SourceStaging { get; } = new();
+
     public string? FfmpegPathOverride { get; set; }
     public string? FfprobePathOverride { get; set; }
 

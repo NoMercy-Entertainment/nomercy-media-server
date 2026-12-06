@@ -24,6 +24,9 @@ public sealed class LocalPathLease : IDisposable, IAsyncDisposable
 
     public string Path { get; }
 
+    /// <summary>True when this lease owns a temporary copy that disposal removes.</summary>
+    public bool IsStaged => _onDispose is not null;
+
     public LocalPathLease(string path, Func<ValueTask>? onDispose = null)
     {
         Path = path ?? throw new ArgumentNullException(nameof(path));

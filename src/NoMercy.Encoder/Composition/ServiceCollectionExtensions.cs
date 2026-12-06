@@ -396,6 +396,10 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IEncodingStrategy, OggStrategy>();
         services.AddTransient<IEncodingStrategy, AudioHlsStrategy>();
         services.AddTransient<IStrategyResolver, StrategyResolver>();
+        services.AddSingleton<ISourceStager>(sp => new SourceStager(
+            options: sp.GetRequiredService<EncoderOptions>().SourceStaging,
+            logger: sp.GetRequiredService<ILoggerFactory>().CreateLogger<SourceStager>()
+        ));
         services.AddTransient<IEncodingOrchestrator, EncodingOrchestrator>();
 
         // Device capability negotiation

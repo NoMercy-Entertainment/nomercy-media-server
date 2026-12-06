@@ -32,9 +32,13 @@ public class EncodingOrchestrator(
     IStorage storage,
     IEncoder encoder,
     ILogger<EncodingOrchestrator> logger,
-    INvencSessionCap? nvencCap = null
+    INvencSessionCap? nvencCap = null,
+    ISourceStager? sourceStager = null
 ) : IEncodingOrchestrator
 {
+    private readonly ISourceStager _sourceStager =
+        sourceStager ?? new SourceStager(options: new(), logger: logger);
+
     public async Task<EncodingResult> EncodeAsync(
         EncodingRequest request,
         IProgressObserver? progress = null,
@@ -136,8 +140,16 @@ public class EncodingOrchestrator(
                 inputPath: request.InputPath,
                 sourceStorage: sourceStorage,
                 leasePath: lease.Path,
-                elapsed: stagingWatch.Elapsed
+                elapsed: stagingWatch.Elapsed,
+                staged: lease.IsStaged
             );
+
+            await using LocalPathLease? localCopy = await _sourceStager.TryStageAsync(
+                localPath: lease.Path,
+                ct: ct
+            );
+            stagingWatch.Stop();
+            string inputForEncode = localCopy?.Path ?? lease.Path;
 
             EncodingResult result;
 
@@ -211,7 +223,7 @@ public class EncodingOrchestrator(
                 // publish loop moves or copies artifacts to the real destination.
                 EncodingRequest stagedRequest = request with
                 {
-                    InputPath = lease.Path,
+                    InputPath = inputForEncode,
                     OutputDirectory = tempDir,
                     SourceStorage = storage,
                     DestinationStorage = storage,
@@ -440,24 +452,17 @@ public class EncodingOrchestrator(
         }
     }
 
-    // Logs how long staging the source to a local temp file took, and the
-    // effective throughput. A LocalStorage source returns its own path unchanged
-    // (no download) — detected by the lease path matching the input — so nothing
-    // is logged for the local case. For remote sources this is the transfer that
-    // currently blocks the encoding from starting; the number here is what a
-    // streaming (overlapped) input would reclaim.
+    // Logs the transfer of a remote-backend source to a local temp file. Only a
+    // lease that owns a temp copy counts; a LocalStorage lease returns the
+    // source's own path and logs nothing.
     private void LogStaging(
         string inputPath,
         IStorage sourceStorage,
         string leasePath,
-        TimeSpan elapsed
+        TimeSpan elapsed,
+        bool staged
     )
     {
-        bool staged = !string.Equals(
-            a: Path.GetFullPath(path: leasePath),
-            b: SafeFullPath(path: inputPath),
-            comparisonType: StringComparison.OrdinalIgnoreCase
-        );
         if (!staged)
             return;
 
@@ -525,18 +530,6 @@ public class EncodingOrchestrator(
         }
 
         return normalizedTempDir;
-    }
-
-    private static string SafeFullPath(string path)
-    {
-        try
-        {
-            return Path.GetFullPath(path: path);
-        }
-        catch
-        {
-            return path;
-        }
     }
 
     /// <summary>

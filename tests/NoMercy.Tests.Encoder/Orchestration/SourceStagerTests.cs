@@ -1,0 +1,269 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.Orchestration;
+using NoMercy.Encoder.Pipeline;
+using NoMercy.Encoder.Progress;
+using NoMercy.Encoder.Strategies;
+using NoMercy.Storage;
+using NoMercy.Storage.Drivers.Local;
+using Container = NoMercy.Encoder.Profiles.Container;
+
+namespace NoMercy.Tests.Encoder.Orchestration;
+
+public sealed class SourceStagerTests : IDisposable
+{
+    private readonly string _root = Path.Combine(
+        Path.GetTempPath(),
+        $"nm-stager-{Guid.NewGuid():N}"
+    );
+
+    public SourceStagerTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
+
+    public void Dispose()
+    {
+        Directory.Delete(_root, recursive: true);
+    }
+
+    private string WriteSource(int length)
+    {
+        byte[] bytes = new byte[length];
+        new Random(7).NextBytes(bytes);
+        string path = Path.Combine(_root, $"source-{Guid.NewGuid():N}.mkv");
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    private SourceStager BuildStager(
+        ILogger logger,
+        Func<string, bool> isNetworkPath,
+        long freeBytes,
+        SourceStagingOptions? options = null
+    ) =>
+        new(
+            options: options ?? new() { BlockSizeBytes = 4096, ParallelReaders = 4 },
+            logger: logger,
+            stagingRoot: Path.Combine(_root, "staging"),
+            isNetworkPath: isNetworkPath,
+            freeBytes: _ => freeBytes
+        );
+
+    [Fact]
+    public async Task TryStageAsync_NetworkSourceWithRoom_CopiesIdenticalBytesAndRemovesCopyOnDispose()
+    {
+        string source = WriteSource(length: 3 * 4096 + 123);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+
+        string stagedPath;
+        await using (
+            LocalPathLease? staged = await stager.TryStageAsync(source, CancellationToken.None)
+        )
+        {
+            staged.Should().NotBeNull();
+            stagedPath = staged!.Path;
+            stagedPath.Should().NotBe(source);
+            File.ReadAllBytes(stagedPath).Should().Equal(File.ReadAllBytes(source));
+            staged.IsStaged.Should().BeTrue();
+        }
+
+        File.Exists(stagedPath).Should().BeFalse();
+        File.Exists(source).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TryStageAsync_NotEnoughRoom_DoesNotCopyAndLogsReason()
+    {
+        string source = WriteSource(length: 10_000);
+        CapturingLogger logger = new();
+        SourceStagingOptions options = new() { FreeSpaceMarginBytes = 5_000 };
+        SourceStager stager = BuildStager(
+            logger,
+            isNetworkPath: _ => true,
+            freeBytes: 14_999,
+            options: options
+        );
+
+        LocalPathLease? staged = await stager.TryStageAsync(source, CancellationToken.None);
+
+        staged.Should().BeNull();
+        Directory.Exists(Path.Combine(_root, "staging")).Should().BeFalse();
+        logger.Lines.Should().ContainSingle(l => l.Contains("not enough free space"));
+    }
+
+    [Fact]
+    public async Task TryStageAsync_LocalSource_ReturnsNullWithoutLogging()
+    {
+        string source = WriteSource(length: 100);
+        CapturingLogger logger = new();
+        SourceStager stager = BuildStager(
+            logger,
+            isNetworkPath: _ => false,
+            freeBytes: long.MaxValue
+        );
+
+        LocalPathLease? staged = await stager.TryStageAsync(source, CancellationToken.None);
+
+        staged.Should().BeNull();
+        logger.Lines.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TryStageAsync_Disabled_ReturnsNull()
+    {
+        string source = WriteSource(length: 100);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue,
+            options: new() { Enabled = false }
+        );
+
+        LocalPathLease? staged = await stager.TryStageAsync(source, CancellationToken.None);
+
+        staged.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TryStageAsync_SingleReaderSetting_StillCopiesIdenticalBytes()
+    {
+        string source = WriteSource(length: 10 * 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue,
+            options: new() { BlockSizeBytes = 4096, ParallelReaders = 1 }
+        );
+
+        await using LocalPathLease? staged = await stager.TryStageAsync(
+            source,
+            CancellationToken.None
+        );
+
+        File.ReadAllBytes(staged!.Path).Should().Equal(File.ReadAllBytes(source));
+    }
+
+    [Fact]
+    public async Task EncodeAsync_StagedShareSource_StrategyReadsStagedPathAndCopyIsRemoved()
+    {
+        string share = WriteSource(length: 5_000);
+        string stagedFile = Path.Combine(_root, "staged-copy.mkv");
+        File.WriteAllBytes(stagedFile, File.ReadAllBytes(share));
+
+        Mock<ISourceStager> stager = new();
+        stager
+            .Setup(s => s.TryStageAsync(share, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new LocalPathLease(
+                    stagedFile,
+                    () =>
+                    {
+                        File.Delete(stagedFile);
+                        return ValueTask.CompletedTask;
+                    }
+                )
+            );
+
+        Mock<IStorage> storage = new();
+        storage
+            .Setup(s => s.AcquireLocalPathAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, CancellationToken _) => new LocalPathLease(share));
+        storage.Setup(s => s.Driver).Returns(new LocalStorageDriver());
+
+        List<string> seenInputs = [];
+        Mock<IEncodingStrategy> strategy = new();
+        strategy.Setup(s => s.Format).Returns(OutputFormat.Hls);
+        strategy.Setup(s => s.EncodeMode).Returns(EncodeMode.SinglePass);
+        strategy
+            .Setup(s =>
+                s.EncodeAsync(
+                    It.IsAny<EncodingRequest>(),
+                    It.IsAny<IProgressObserver?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<EncodingRequest, IProgressObserver?, CancellationToken>(
+                (r, _, _) =>
+                {
+                    seenInputs.Add(r.InputPath);
+                    File.Exists(r.InputPath).Should().BeTrue();
+                }
+            )
+            .ReturnsAsync(
+                new EncodingResult(
+                    Success: true,
+                    OutputPath: "/out",
+                    Duration: TimeSpan.Zero,
+                    Error: null,
+                    Metrics: new(0, 0, 0, "test", null)
+                )
+            );
+        Mock<IStrategyResolver> resolver = new();
+        resolver
+            .Setup(r => r.Resolve(OutputFormat.Hls, EncodeMode.SinglePass))
+            .Returns(strategy.Object);
+
+        EncodingOrchestrator orchestrator = new(
+            resolver.Object,
+            storage.Object,
+            new Mock<IEncoder>().Object,
+            NullLogger<EncodingOrchestrator>.Instance,
+            sourceStager: stager.Object
+        );
+        EncodingRequest request = new(
+            InputPath: share,
+            OutputDirectory: $"nm-orch-{Guid.NewGuid():N}",
+            Profile: new(
+                Id: Ulid.NewUlid(),
+                Name: "Test",
+                Container: Container.HlsTs,
+                Video: null,
+                Audio: [],
+                Subtitles: [],
+                EncodeMode: EncodeMode.SinglePass
+            )
+        );
+
+        EncodingResult result = await orchestrator.EncodeAsync(request);
+
+        result.Success.Should().BeTrue();
+        seenInputs.Should().Equal(stagedFile);
+        File.Exists(stagedFile).Should().BeFalse();
+    }
+
+    private sealed class CapturingLogger : ILogger
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => Lines.Add(formatter(state, exception));
+    }
+}
