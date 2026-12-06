@@ -113,6 +113,34 @@ public class LibraryScanProgressTrackerTests
         snapshot.Libraries.Single().LibraryId.Should().Be(fresh);
     }
 
+    // Stoney, 2026-12-06: the scan message was for onboarding ("why is that message showing up
+    // every time i open the app now?"). A background scan nobody announced stays out of the status.
+    [Fact]
+    public async Task Snapshot_UnannouncedBackgroundScan_IsNotScanning()
+    {
+        Ulid id = Ulid.NewUlid();
+
+        await Start(id, "Movies");
+
+        _tracker.Snapshot().Scanning.Should().BeFalse();
+        _tracker.Snapshot().Total.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Snapshot_BackgroundScanDuringAnAnnouncedOne_CountsOnlyTheAnnounced()
+    {
+        Ulid announced = Ulid.NewUlid();
+        Ulid background = Ulid.NewUlid();
+        await Queue(announced);
+
+        await Start(background, "Music");
+        await Complete(background, "Music");
+
+        LibraryScanSnapshot snapshot = _tracker.Snapshot();
+        snapshot.Total.Should().Be(1);
+        snapshot.Libraries.Single().LibraryId.Should().Be(announced);
+    }
+
     [Fact]
     public async Task Snapshot_QueuedAgainWhileScanning_KeepsScanningState()
     {

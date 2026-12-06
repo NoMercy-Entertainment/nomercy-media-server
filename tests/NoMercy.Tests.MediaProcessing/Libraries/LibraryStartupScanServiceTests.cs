@@ -89,9 +89,10 @@ public sealed class LibraryStartupScanServiceTests : IDisposable
 
         await service.DispatchScansAsync(CancellationToken.None);
 
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(music.Id), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(movies.Id), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(tv.Id), Times.Once);
-        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(anime.Id), Times.Once);
+        // A startup scan is a background scan: it runs, but is never announced to clients.
+        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(music.Id, false), Times.Once);
+        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(movies.Id, false), Times.Once);
+        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(tv.Id, false), Times.Once);
+        dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(anime.Id, false), Times.Once);
     }
 }
