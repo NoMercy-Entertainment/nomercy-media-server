@@ -30,19 +30,21 @@ public static class TrayIconFactory
     private const int IconSize = 64;
     private const int MenuIconSize = 32;
 
-    // The launcher surface (Nm-Violet-1), so the mark reads on a light and on a dark taskbar.
-    // The tray draws before any window exists, so the token values are written out here.
-    private static readonly IBrush Tile = new SolidColorBrush(Color.Parse("#14121F"));
-
     // The mark as on the sign-in page: the back shape the accent (Nm-Violet-9), the front the
-    // lightest violet (Nm-Violet-12).
+    // lightest violet (Nm-Violet-12). The tray draws before any window exists, so the token
+    // values are written out here.
     private static readonly IBrush MarkAccent = new SolidColorBrush(Color.Parse("#6E56CF"));
     private static readonly IBrush MarkLight = new SolidColorBrush(Color.Parse("#E2DDFE"));
     private static readonly IBrush MenuStroke = new SolidColorBrush(Color.Parse("#B4B4B4"));
 
+    private static readonly Point DotCenter = new(51, 51);
+
+    /// <summary>macOS tints a template icon to the menu bar, like an Android themed icon.</summary>
+    public static bool UsesTemplateIcon => OperatingSystem.IsMacOS();
+
     public static WindowIcon CreateIcon(ServerState state)
     {
-        using RenderTargetBitmap bitmap = Draw(state);
+        using RenderTargetBitmap bitmap = UsesTemplateIcon ? DrawMonochrome() : Draw(state);
         using MemoryStream stream = new();
         bitmap.Save(stream);
         stream.Position = 0;
@@ -55,12 +57,31 @@ public static class TrayIconFactory
         RenderTargetBitmap bitmap = new(new PixelSize(IconSize, IconSize));
         using DrawingContext context = bitmap.CreateDrawingContext();
 
-        context.DrawRectangle(Tile, null, new RoundedRect(new Rect(0, 0, IconSize, IconSize), 14));
-        DrawMark(context);
+        // No tile: the taskbar shows through. A clear ring keeps the dot apart from the mark.
+        Geometry aroundDot = new CombinedGeometry(
+            GeometryCombineMode.Exclude,
+            new RectangleGeometry(new Rect(0, 0, IconSize, IconSize)),
+            new EllipseGeometry(new Rect(DotCenter.X - 13, DotCenter.Y - 13, 26, 26))
+        );
+        using (context.PushGeometryClip(aroundDot))
+            DrawMark(context);
 
-        // A dark ring keeps the dot apart from the mark under it.
-        context.DrawEllipse(Tile, null, new Point(51, 51), 13, 13);
-        context.DrawEllipse(Dot(state), null, new Point(51, 51), 10, 10);
+        context.DrawEllipse(Dot(state), null, DotCenter, 10, 10);
+
+        return bitmap;
+    }
+
+    /// <summary>The Android themed-icon glyph in black; the system tints it.</summary>
+    internal static RenderTargetBitmap DrawMonochrome()
+    {
+        RenderTargetBitmap bitmap = new(new PixelSize(IconSize, IconSize));
+        using DrawingContext context = bitmap.CreateDrawingContext();
+        using DrawingContext.PushedState scaled = context.PushTransform(
+            Matrix.CreateScale(IconSize / 24.0, IconSize / 24.0)
+        );
+
+        foreach (Geometry path in NoMercyMonochromeMarkData.Paths)
+            context.DrawGeometry(Brushes.Black, null, path);
 
         return bitmap;
     }

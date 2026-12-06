@@ -420,9 +420,13 @@ public sealed class LauncherLookRenderTests
         });
 
         if (light)
-            brightness.Should().OnlyContain(b => b > 0.7, "the light look is a pale surface on every page");
+            brightness
+                .Should()
+                .OnlyContain(b => b > 0.7, "the light look is a pale surface on every page");
         else
-            brightness.Should().OnlyContain(b => b < 0.3, "the dark look is a dark surface on every page");
+            brightness
+                .Should()
+                .OnlyContain(b => b < 0.3, "the dark look is a dark surface on every page");
     }
 
     // Violet: blue well above green and red above green, as every Nm-Violet step is.
@@ -450,7 +454,38 @@ public sealed class LauncherLookRenderTests
     }
 
     [Fact]
-    public void TrayIcon_IsTheVioletMarkOnTheVioletTile()
+    public void TrayIcon_IsTheVioletMarkWithoutATile()
+    {
+        Color[] corners = OnUiThread<Color[]>(() =>
+        {
+            Bitmap icon = NoMercy.Launcher.Services.TrayIconFactory.Draw(
+                NoMercy.Launcher.Services.ServerState.Running
+            );
+            // The straight left and bottom edges, clear of the mark and the dot.
+            return [.. Region(icon, 0, 28, 3, 36), .. Region(icon, 20, 61, 30, 64)];
+        });
+
+        // The taskbar shows through: no backdrop behind the mark (Stoney, 2026-12-06).
+        corners.Should().OnlyContain(c => c.A == 0, "the tray icon has no tile");
+    }
+
+    [Fact]
+    public void TrayIcon_Monochrome_IsTheAndroidGlyphInOneColor()
+    {
+        Color[] pixels = OnUiThread<Color[]>(() =>
+        {
+            Bitmap icon = NoMercy.Launcher.Services.TrayIconFactory.DrawMonochrome();
+            return Region(icon, 0, 0, 64, 64);
+        });
+
+        Color[] ink = pixels.Where(c => c.A > 200).ToArray();
+        ink.Should().NotBeEmpty("the glyph is drawn");
+        ink.Should()
+            .OnlyContain(c => c.R < 20 && c.G < 20 && c.B < 20, "the system tints one color");
+    }
+
+    [Fact]
+    public void TrayIcon_IsTheVioletMark()
     {
         Color[] pixels = OnUiThread<Color[]>(() =>
         {
@@ -505,16 +540,25 @@ public sealed class LauncherLookRenderTests
             );
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Capture(window, "dialog-signin-long-link");
-            TextBlock text = InDialog(window).OfType<TextBlock>().First(t => t.Name == "SignInLink");
-            Control dialogCard = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+            TextBlock text = InDialog(window)
+                .OfType<TextBlock>()
+                .First(t => t.Name == "SignInLink");
+            Control dialogCard = InDialog(window)
+                .OfType<Control>()
+                .First(c => c.Name == "BootDialogCard");
             Rect linkBox = text.TranslatePoint(new Point(0, 0), window) is { } origin
                 ? new Rect(origin, text.Bounds.Size)
                 : default;
-            Rect cardBox = new(dialogCard.TranslatePoint(new Point(0, 0), window)!.Value, dialogCard.Bounds.Size);
+            Rect cardBox = new(
+                dialogCard.TranslatePoint(new Point(0, 0), window)!.Value,
+                dialogCard.Bounds.Size
+            );
             return (linkBox, cardBox, (int)Math.Round(text.Bounds.Height / text.FontSize));
         });
 
-        card.Contains(link).Should().BeTrue("the link stays inside the card: link {0}, card {1}", link, card);
+        card.Contains(link)
+            .Should()
+            .BeTrue("the link stays inside the card: link {0}, card {1}", link, card);
         lines.Should().BeGreaterThan(1, "a link wider than the card wraps onto more lines");
     }
 
@@ -541,7 +585,9 @@ public sealed class LauncherLookRenderTests
                 buttons
                     .Where(b =>
                         names.Contains(b.Name)
-                        && b.GetVisualAncestors().OfType<NoMercy.Launcher.Views.ServerControlView>().Any()
+                        && b.GetVisualAncestors()
+                            .OfType<NoMercy.Launcher.Views.ServerControlView>()
+                            .Any()
                     )
                     .Select(b => b.Name!)
                     .ToArray(),
@@ -574,15 +620,23 @@ public sealed class LauncherLookRenderTests
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
             window.Show();
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            bool hidden = !InDialog(window).First(c => c is Control { Name: "BootDialogCard" }).IsEffectivelyVisible;
+            bool hidden = !InDialog(window)
+                .First(c => c is Control { Name: "BootDialogCard" })
+                .IsEffectivelyVisible;
             Bitmap main = Capture(window, "surface-main");
             Color mainPixel = Pixel(main, 450, 20);
 
             viewModel.ServerControlViewModel.SignIn.ApplyStatus(
-                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(8) }
+                new()
+                {
+                    SignIn = new() { State = "none" },
+                    Steps = RealBootStages.Upto(8),
+                }
             );
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Control card = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
+            Control card = InDialog(window)
+                .OfType<Control>()
+                .First(c => c.Name == "BootDialogCard");
             Point origin = card.TranslatePoint(new Point(), window)!.Value;
             Bitmap open = Capture(window, "surface-dialog");
             return (mainPixel, Pixel(open, 450, (int)origin.Y + 3), hidden);
@@ -625,7 +679,9 @@ public sealed class LauncherLookRenderTests
                         {
                             State = state,
                             UserCode = code,
-                            VerificationUri = code is null ? null : "https://auth.example.test/device",
+                            VerificationUri = code is null
+                                ? null
+                                : "https://auth.example.test/device",
                             VerificationUriComplete = code is null
                                 ? null
                                 : "https://auth.example.test/device?user_code=" + code,
@@ -635,12 +691,22 @@ public sealed class LauncherLookRenderTests
                 );
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Capture(window, "dialog-signin-" + state);
-                Control card = InDialog(window).OfType<Control>().First(c => c.Name == "BootDialogCard");
-                bool qr = InDialog(window).OfType<Image>().Any(i => i.Name == "SignInQr" && i.IsEffectivelyVisible);
-                List<Button> buttons = [.. InDialog(window).OfType<Button>().Where(b => b.IsEffectivelyVisible)];
+                Control card = InDialog(window)
+                    .OfType<Control>()
+                    .First(c => c.Name == "BootDialogCard");
+                bool qr = InDialog(window)
+                    .OfType<Image>()
+                    .Any(i => i.Name == "SignInQr" && i.IsEffectivelyVisible);
+                List<Button> buttons =
+                [
+                    .. InDialog(window).OfType<Button>().Where(b => b.IsEffectivelyVisible),
+                ];
                 string texts = string.Join(
                     "|",
-                    InDialog(window).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
+                    InDialog(window)
+                        .OfType<TextBlock>()
+                        .Where(t => t.IsEffectivelyVisible)
+                        .Select(t => t.Text)
                 );
                 string solid = card is Border { Background: IBrush { Opacity: 1 } }
                     ? "solid"
@@ -654,9 +720,16 @@ public sealed class LauncherLookRenderTests
         });
 
         string[][] rows = summary.Select(l => l.Split(';')).ToArray();
-        rows.Should().OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
-        rows.Select(r => r[2]).Should().Equal("Signing in…", "Open in browser", "Sign in with NoMercy");
-        rows.Should().OnlyContain(r => r[1].StartsWith("Starting NoMercy MediaServer|"), "the title comes first");
+        rows.Should()
+            .OnlyContain(r => r[3] == "1" && r[5] == "solid", "one primary action, solid card");
+        rows.Select(r => r[2])
+            .Should()
+            .Equal("Signing in…", "Open in browser", "Sign in with NoMercy");
+        rows.Should()
+            .OnlyContain(
+                r => r[1].StartsWith("Starting NoMercy MediaServer|"),
+                "the title comes first"
+            );
         rows.Should()
             .OnlyContain(
                 r => r[1].Contains("Database updated") && r[1].Contains("Sign-in checked"),
@@ -666,7 +739,8 @@ public sealed class LauncherLookRenderTests
         rows.Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one width");
         rows[0][1].Should().Contain("Sign in to start using this server.");
         rows[0][4].Should().Be("False");
-        rows[1][1]
+        rows[1]
+            [1]
             .Should()
             .Contain("ABCD-1234")
             .And.Contain("or use your phone")
@@ -686,7 +760,9 @@ public sealed class LauncherLookRenderTests
             new NoMercy.Launcher.Services.ServerProcessLauncher()
         );
         viewModel.ServerControlViewModel.LiveStatus = false;
-        NoMercy.Launcher.ViewModels.SignInViewModel signIn = viewModel.ServerControlViewModel.SignIn;
+        NoMercy.Launcher.ViewModels.SignInViewModel signIn = viewModel
+            .ServerControlViewModel
+            .SignIn;
         using CancellationTokenSource stop = new();
 
         List<string> rows = OnUiThread(() =>
@@ -700,19 +776,32 @@ public sealed class LauncherLookRenderTests
             void Shot(string name)
             {
                 Capture(window, "l1q-" + name);
-                Border card = InDialog(window).OfType<Border>().First(c => c.Name == "BootDialogCard");
+                Border card = InDialog(window)
+                    .OfType<Border>()
+                    .First(c => c.Name == "BootDialogCard");
                 int surfacePixels = card.IsEffectivelyVisible ? (int)card.Bounds.Width : 0;
                 bool right = InDialog(window)
                     .OfType<Control>()
                     .First(c => c.Name == "BootRightColumn")
                     .IsEffectivelyVisible;
-                Button button = InDialog(window).OfType<Button>().First(b => b.Name == "SignInButton");
-                bool error = InDialog(window).OfType<TextBlock>().First(t => t.Name == "SignInError").IsEffectivelyVisible;
-                lines.Add($"{name};{surfacePixels};{right};{button.Content};{button.IsEnabled};{error}");
+                Button button = InDialog(window)
+                    .OfType<Button>()
+                    .First(b => b.Name == "SignInButton");
+                bool error = InDialog(window)
+                    .OfType<TextBlock>()
+                    .First(t => t.Name == "SignInError")
+                    .IsEffectivelyVisible;
+                lines.Add(
+                    $"{name};{surfacePixels};{right};{button.Content};{button.IsEnabled};{error}"
+                );
             }
 
             NoMercy.Launcher.Models.BootStatus Status(string state, int done, bool ready) =>
-                new() { SignIn = new() { State = state, Ready = ready }, Steps = RealBootStages.Upto(done) };
+                new()
+                {
+                    SignIn = new() { State = state, Ready = ready },
+                    Steps = RealBootStages.Upto(done),
+                };
 
             signIn.ApplyStatus(Status("none", 4, false));
             Settle(40);
@@ -754,13 +843,17 @@ public sealed class LauncherLookRenderTests
         string[][] r = [.. rows.Where(l => !l.StartsWith("maxwidth;")).Select(l => l.Split(';'))];
         int narrow = int.Parse(r[0][1]);
         int wide = int.Parse(r[2][1]);
-        (r[0][2], r[2][2], r[6][2]).Should().Be(("False", "True", "False"), "one, two, then one column");
+        (r[0][2], r[2][2], r[6][2])
+            .Should()
+            .Be(("False", "True", "False"), "one, two, then one column");
         wide.Should().BeGreaterThan(narrow + 200, "the card widens for sign-in");
         samples[0].Should().Be(346, "the widen starts from the one-column width");
         samples.Should().Contain(w => w > 346 && w < 640, "the width animates between the two");
         int.Parse(r[6][1]).Should().Be(narrow, "the card shrinks back");
         (r[2][3], r[2][4]).Should().Be(("Preparing sign-in…", "False"));
-        (r[3][3], r[3][4]).Should().Be(("Signing in…", "False"), "the sign-in starts itself once the server is ready");
+        (r[3][3], r[3][4])
+            .Should()
+            .Be(("Signing in…", "False"), "the sign-in starts itself once the server is ready");
         (r[4][3], r[4][4]).Should().Be(("Signing in…", "False"));
         r[5][5].Should().Be("True", "a call the server does not answer is shown");
     }
@@ -818,13 +911,19 @@ public sealed class LauncherLookRenderTests
 
         shown.Outer.Should().Be(shown.Inner + shown.Padding, "the radii are concentric");
         using QRCoder.QRCodeGenerator generator = new();
-        using QRCoder.QRCodeData expected = generator.CreateQrCode(url, QRCoder.QRCodeGenerator.ECCLevel.L);
+        using QRCoder.QRCodeData expected = generator.CreateQrCode(
+            url,
+            QRCoder.QRCodeGenerator.ECCLevel.L
+        );
         // The matrix carries a 4-module quiet zone on each side; the grid read from the PNG does not.
         int size = expected.ModuleMatrix.Count - 8;
         shown.Grid.GetLength(0).Should().Be(size);
         for (int row = 0; row < size; row++)
         for (int column = 0; column < size; column++)
-            shown.Grid[row, column].Should().Be(expected.ModuleMatrix[row + 4][column + 4], $"module {row},{column}");
+            shown
+                .Grid[row, column]
+                .Should()
+                .Be(expected.ModuleMatrix[row + 4][column + 4], $"module {row},{column}");
     }
 
     private const int QrPixelsPerModule = 8;
@@ -872,20 +971,28 @@ public sealed class LauncherLookRenderTests
                 State = state,
                 UserCode = state == "open" ? "ABCD-1234" : null,
                 VerificationUri = state == "open" ? "https://auth.example.test/device" : null,
-                VerificationUriComplete = state == "open" ? "https://auth.example.test/device?user_code=ABCD-1234" : null,
+                VerificationUriComplete =
+                    state == "open" ? "https://auth.example.test/device?user_code=ABCD-1234" : null,
             };
         (string Name, NoMercy.Launcher.Models.BootStatus Status)[] cases =
         [
             ("signin-open", new() { SignIn = Prompt("open"), Steps = RealBootStages.Upto(8) }),
             ("signin-none", new() { SignIn = Prompt("none"), Steps = RealBootStages.Upto(8) }),
-            ("signin-expired", new() { SignIn = Prompt("expired"), Steps = RealBootStages.Upto(8) }),
+            (
+                "signin-expired",
+                new() { SignIn = Prompt("expired"), Steps = RealBootStages.Upto(8) }
+            ),
             ("running", new() { SignIn = Prompt("signed_in"), Steps = RealBootStages.Upto(11) }),
             (
                 "failed",
                 new()
                 {
                     SignIn = Prompt("signed_in"),
-                    Steps = RealBootStages.Upto(2, "failed", "Database is locked by another process"),
+                    Steps = RealBootStages.Upto(
+                        2,
+                        "failed",
+                        "Database is locked by another process"
+                    ),
                     LastError = "Database is locked by another process",
                 }
             ),
@@ -893,7 +1000,11 @@ public sealed class LauncherLookRenderTests
 
         List<string> problems = OnUiThread(() =>
         {
-            NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = width, Height = height };
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
+            {
+                Width = width,
+                Height = height,
+            };
             window.Show();
             if (maximized)
                 window.ToggleMaximized();
@@ -904,7 +1015,8 @@ public sealed class LauncherLookRenderTests
                 SettleTransitions(40);
                 Capture(window, $"boot-{name}-{width}x{height}{(maximized ? "-maximized" : "")}");
                 List<Visual> dialog = [.. InDialog(window)];
-                Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
+                Rect Box(Control c) =>
+                    new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
                 Rect windowBox = new(0, 0, window.Bounds.Width, window.Bounds.Height);
                 Rect card = Box(dialog.OfType<Border>().First(c => c.Name == "BootDialogCard"));
                 if (!windowBox.Contains(card))
@@ -912,49 +1024,88 @@ public sealed class LauncherLookRenderTests
 
                 Rect surface = Box(window.FindControl<Border>("Surface")!).Deflate(1);
                 if (Math.Abs((card.Y - surface.Y) - (surface.Bottom - card.Bottom)) > 1)
-                    found.Add($"{name}: card not centered vertically: {card.Y - surface.Y} above, {surface.Bottom - card.Bottom} below");
+                    found.Add(
+                        $"{name}: card not centered vertically: {card.Y - surface.Y} above, {surface.Bottom - card.Bottom} below"
+                    );
                 if (Math.Abs((card.X - surface.X) - (surface.Right - card.Right)) > 1)
-                    found.Add($"{name}: card not centered horizontally: {card.X - surface.X} left, {surface.Right - card.Right} right");
+                    found.Add(
+                        $"{name}: card not centered horizontally: {card.X - surface.X} left, {surface.Right - card.Right} right"
+                    );
 
-                foreach (string button in new[] { "CloseButton", "MaximizeButton", "MinimizeButton" })
+                foreach (
+                    string button in new[] { "CloseButton", "MaximizeButton", "MinimizeButton" }
+                )
                     if (window.FindControl<Button>(button) is not { } control)
                         found.Add($"{name}: no {button}");
                     else if (Box(control).Intersects(card))
                         found.Add($"{name}: {button} {Box(control)} overlaps the card {card}");
 
-                foreach (Control c in dialog.OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBlock or Button or Image))
+                foreach (
+                    Control c in dialog
+                        .OfType<Control>()
+                        .Where(c => c.IsEffectivelyVisible && c is TextBlock or Button or Image)
+                )
                     if (!card.Contains(Box(c)))
-                        found.Add($"{name}: {c.GetType().Name} {(c as TextBlock)?.Text} {Box(c)} outside the card {card}");
+                        found.Add(
+                            $"{name}: {c.GetType().Name} {(c as TextBlock)?.Text} {Box(c)} outside the card {card}"
+                        );
 
                 if (dialog.OfType<ScrollViewer>().Any())
                     found.Add($"{name}: the dialog scrolls");
 
-                ItemsControl steps = dialog.OfType<ItemsControl>().First(c => c.Name == "BootSteps");
+                ItemsControl steps = dialog
+                    .OfType<ItemsControl>()
+                    .First(c => c.Name == "BootSteps");
                 if (steps.Items.Count != RealBootStages.All.Length)
-                    found.Add($"{name}: {steps.Items.Count} stages listed, {RealBootStages.All.Length} expected");
+                    found.Add(
+                        $"{name}: {steps.Items.Count} stages listed, {RealBootStages.All.Length} expected"
+                    );
 
-                Control stepsColumn = dialog.OfType<Control>().First(c => c.Name == "BootStepsColumn");
-                Control rightColumn = dialog.OfType<Control>().First(c => c.Name == "BootRightColumn");
+                Control stepsColumn = dialog
+                    .OfType<Control>()
+                    .First(c => c.Name == "BootStepsColumn");
+                Control rightColumn = dialog
+                    .OfType<Control>()
+                    .First(c => c.Name == "BootRightColumn");
                 if (rightColumn.IsEffectivelyVisible && Box(stepsColumn).Right > Box(rightColumn).X)
                     found.Add($"{name}: the step list is not left of the right column");
 
                 if (name == "signin-open")
                 {
-                    foreach (string id in new[] { "SignInCode", "SignInLink", "SignInQr", "SignInButton" })
-                        if (dialog.OfType<Control>().FirstOrDefault(c => c.Name == id) is not { IsEffectivelyVisible: true } part)
+                    foreach (
+                        string id in new[]
+                        {
+                            "SignInCode",
+                            "SignInLink",
+                            "SignInQr",
+                            "SignInButton",
+                        }
+                    )
+                        if (
+                            dialog.OfType<Control>().FirstOrDefault(c => c.Name == id)
+                            is not { IsEffectivelyVisible: true } part
+                        )
                             found.Add($"{name}: {id} not visible");
                         else if (!card.Contains(Box(part)))
                             found.Add($"{name}: {id} cut off");
 
-                    Rect group = Box(dialog.OfType<Control>().First(c => c.Name == "SignInCodeGroup"));
-                    Rect button = Box(dialog.OfType<Control>().First(c => c.Name == "SignInButton"));
+                    Rect group = Box(
+                        dialog.OfType<Control>().First(c => c.Name == "SignInCodeGroup")
+                    );
+                    Rect button = Box(
+                        dialog.OfType<Control>().First(c => c.Name == "SignInButton")
+                    );
                     Rect column = Box(rightColumn);
                     double above = group.Y - button.Bottom;
                     double below = column.Bottom - group.Bottom;
                     if (Math.Abs(above - below) > 1)
-                        found.Add($"{name}: QR group not centered vertically: {above} above, {below} below");
+                        found.Add(
+                            $"{name}: QR group not centered vertically: {above} above, {below} below"
+                        );
                     if (Math.Abs((group.X - column.X) - (column.Right - group.Right)) > 1)
-                        found.Add($"{name}: QR group not centered horizontally: {group.X - column.X} left, {column.Right - group.Right} right");
+                        found.Add(
+                            $"{name}: QR group not centered horizontally: {group.X - column.X} left, {column.Right - group.Right} right"
+                        );
                 }
 
                 List<string> kinds =
@@ -965,7 +1116,10 @@ public sealed class LauncherLookRenderTests
                         .Where(i => i.IsEffectivelyVisible)
                         .Select(i => i.Kind),
                 ];
-                if (name == "failed" && (kinds.Count(k => k == "check") != 2 || kinds.Count(k => k == "cross") != 1))
+                if (
+                    name == "failed"
+                    && (kinds.Count(k => k == "check") != 2 || kinds.Count(k => k == "cross") != 1)
+                )
                     found.Add($"{name}: icons {string.Join(",", kinds)}");
                 if (name == "running" && kinds.Count(k => k == "check") != 11)
                     found.Add($"{name}: icons {string.Join(",", kinds)}");
@@ -1000,9 +1154,13 @@ public sealed class LauncherLookRenderTests
                 Background = Brushes.White,
             };
             window.Show();
-            Bitmap without =Capture(window, $"scrim-off-{width}x{height}");
+            Bitmap without = Capture(window, $"scrim-off-{width}x{height}");
             viewModel.ServerControlViewModel.SignIn.ApplyStatus(
-                new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(8) }
+                new()
+                {
+                    SignIn = new() { State = "none" },
+                    Steps = RealBootStages.Upto(8),
+                }
             );
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Bitmap with = Capture(window, $"scrim-on-{width}x{height}");
@@ -1025,7 +1183,12 @@ public sealed class LauncherLookRenderTests
             {
                 Color a = Pixel(without, x, y);
                 Color b = Pixel(with, x, y);
-                if (Math.Abs(a.A - b.A) > 2 || Math.Abs(a.R - b.R) > 2 || Math.Abs(a.G - b.G) > 2 || Math.Abs(a.B - b.B) > 2)
+                if (
+                    Math.Abs(a.A - b.A) > 2
+                    || Math.Abs(a.R - b.R) > 2
+                    || Math.Abs(a.G - b.G) > 2
+                    || Math.Abs(a.B - b.B) > 2
+                )
                     found.Add($"({x},{y}) is {a} without the dialog and {b} with it");
             }
 
@@ -1046,26 +1209,36 @@ public sealed class LauncherLookRenderTests
         );
         viewModel.ServerControlViewModel.LiveStatus = false;
 
-        (bool Found, string Name, string Tip, double MinimizeRight, double MaximizeLeft, WindowState State) shown =
-            OnUiThread(() =>
+        (
+            bool Found,
+            string Name,
+            string Tip,
+            double MinimizeRight,
+            double MaximizeLeft,
+            WindowState State
+        ) shown = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
             {
-                NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
-                window.Show();
-                Button? minimize = window.FindControl<Button>("MinimizeButton");
-                Button maximize = window.FindControl<Button>("MaximizeButton")!;
-                if (minimize is null)
-                    return (false, "", "", 0, 0, window.WindowState);
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                return (
-                    true,
-                    Avalonia.Automation.AutomationProperties.GetName(minimize) ?? "",
-                    ToolTip.GetTip(minimize)?.ToString() ?? "",
-                    minimize.Bounds.Right,
-                    maximize.Bounds.Left,
-                    window.WindowState
-                );
-            });
+                Width = 1024,
+                Height = 720,
+            };
+            window.Show();
+            Button? minimize = window.FindControl<Button>("MinimizeButton");
+            Button maximize = window.FindControl<Button>("MaximizeButton")!;
+            if (minimize is null)
+                return (false, "", "", 0, 0, window.WindowState);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            return (
+                true,
+                Avalonia.Automation.AutomationProperties.GetName(minimize) ?? "",
+                ToolTip.GetTip(minimize)?.ToString() ?? "",
+                minimize.Bounds.Right,
+                maximize.Bounds.Left,
+                window.WindowState
+            );
+        });
 
         shown.Found.Should().BeTrue("the window has a minimize button");
         shown.Name.Should().Be("Minimize");
@@ -1085,31 +1258,42 @@ public sealed class LauncherLookRenderTests
         );
         viewModel.ServerControlViewModel.LiveStatus = false;
 
-        (bool First, bool FirstOpaque, Thickness FirstMargin, string FirstTip, bool Second, bool SecondOpaque, string SecondTip) shown =
-            OnUiThread(() =>
+        (
+            bool First,
+            bool FirstOpaque,
+            Thickness FirstMargin,
+            string FirstTip,
+            bool Second,
+            bool SecondOpaque,
+            string SecondTip
+        ) shown = OnUiThread(() =>
+        {
+            NoMercy.Launcher.Views.MainWindow window = new(viewModel)
             {
-                NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 1024, Height = 720 };
-                window.Show();
-                Border surface = window.FindControl<Border>("Surface")!;
-                Button maximize = window.FindControl<Button>("MaximizeButton")!;
-                window.ToggleMaximized();
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                bool first = window.IsFilled;
-                bool firstOpaque = window.Classes.Contains("opaque");
-                Thickness firstMargin = surface.Margin;
-                string firstTip = Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? "";
-                window.ToggleMaximized();
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                return (
-                    first,
-                    firstOpaque,
-                    firstMargin,
-                    firstTip,
-                    window.IsFilled,
-                    window.Classes.Contains("opaque"),
-                    Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? ""
-                );
-            });
+                Width = 1024,
+                Height = 720,
+            };
+            window.Show();
+            Border surface = window.FindControl<Border>("Surface")!;
+            Button maximize = window.FindControl<Button>("MaximizeButton")!;
+            window.ToggleMaximized();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            bool first = window.IsFilled;
+            bool firstOpaque = window.Classes.Contains("opaque");
+            Thickness firstMargin = surface.Margin;
+            string firstTip = Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? "";
+            window.ToggleMaximized();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            return (
+                first,
+                firstOpaque,
+                firstMargin,
+                firstTip,
+                window.IsFilled,
+                window.Classes.Contains("opaque"),
+                Avalonia.Controls.ToolTip.GetTip(maximize)?.ToString() ?? ""
+            );
+        });
 
         shown.First.Should().BeTrue("maximize fills the work area");
         shown.FirstOpaque.Should().BeTrue("maximized drops the rounded corners");
@@ -1123,26 +1307,40 @@ public sealed class LauncherLookRenderTests
     [Fact]
     public void SplashWindow_ShowsTheLogoTheTitleAndAQuietProgressBar()
     {
-        (string? Title, bool Progress, bool Indeterminate, Rect Surface, Rect Content) shown = OnUiThread(() =>
-        {
-            NoMercy.Launcher.Views.SplashWindow window = new();
-            window.Show();
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Capture(window, "splash");
-            Rect Box(Control c) => new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
-            ProgressBar bar = window.FindControl<ProgressBar>("SplashProgress")!;
-            TextBlock title = window.FindControl<TextBlock>("SplashTitle")!;
-            Control mark = window.GetVisualDescendants().OfType<NoMercy.Launcher.NoMercyMark>().First();
-            Rect content = Box(title).Union(Box(bar)).Union(Box(mark));
-            return (title.Text, bar.IsVisible, bar.IsIndeterminate, Box(window.FindControl<Border>("Surface")!).Deflate(1), content);
-        });
+        (string? Title, bool Progress, bool Indeterminate, Rect Surface, Rect Content) shown =
+            OnUiThread(() =>
+            {
+                NoMercy.Launcher.Views.SplashWindow window = new();
+                window.Show();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Capture(window, "splash");
+                Rect Box(Control c) =>
+                    new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
+                ProgressBar bar = window.FindControl<ProgressBar>("SplashProgress")!;
+                TextBlock title = window.FindControl<TextBlock>("SplashTitle")!;
+                Control mark = window
+                    .GetVisualDescendants()
+                    .OfType<NoMercy.Launcher.NoMercyMark>()
+                    .First();
+                Rect content = Box(title).Union(Box(bar)).Union(Box(mark));
+                return (
+                    title.Text,
+                    bar.IsVisible,
+                    bar.IsIndeterminate,
+                    Box(window.FindControl<Border>("Surface")!).Deflate(1),
+                    content
+                );
+            });
 
         shown.Title.Should().Be("Starting NoMercy MediaServer");
         shown.Progress.Should().BeTrue();
         shown.Indeterminate.Should().BeTrue();
         shown.Surface.Contains(shown.Content).Should().BeTrue("nothing is cut off");
-        Math.Abs((shown.Content.Y - shown.Surface.Y) - (shown.Surface.Bottom - shown.Content.Bottom))
-            .Should().BeLessThanOrEqualTo(1, "the splash content is centered");
+        Math.Abs(
+                (shown.Content.Y - shown.Surface.Y) - (shown.Surface.Bottom - shown.Content.Bottom)
+            )
+            .Should()
+            .BeLessThanOrEqualTo(1, "the splash content is centered");
     }
 
     [Fact]
@@ -1205,7 +1403,9 @@ public sealed class LauncherLookRenderTests
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
                 viewModel.ServerControlViewModel.IsServerRunning = apiUp;
-                viewModel.ServerControlViewModel.ServerStatus = apiUp ? "Connected" : "Disconnected";
+                viewModel.ServerControlViewModel.ServerStatus = apiUp
+                    ? "Connected"
+                    : "Disconnected";
                 viewModel.ServerControlViewModel.ServerName = apiUp ? "Living room" : "--";
                 viewModel.ServerControlViewModel.StatusColor = apiUp ? "#22C55E" : "#EF4444";
                 viewModel.ServerControlViewModel.Version = apiUp ? "0.1.560" : "--";
@@ -1222,16 +1422,24 @@ public sealed class LauncherLookRenderTests
                 string dialogButtons = dialogShown
                     ? string.Join(
                         "|",
-                        dialog.OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content)
+                        dialog
+                            .OfType<Button>()
+                            .Where(b => b.IsEffectivelyVisible)
+                            .Select(b => b.Content)
                     )
                     : "";
                 int primaries = dialogShown
-                    ? dialog.OfType<Button>().Count(b => b.IsEffectivelyVisible && b.Classes.Contains("primary"))
+                    ? dialog
+                        .OfType<Button>()
+                        .Count(b => b.IsEffectivelyVisible && b.Classes.Contains("primary"))
                     : 0;
                 string dialogTexts = dialogShown
                     ? string.Join(
                         "|",
-                        dialog.OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
+                        dialog
+                            .OfType<TextBlock>()
+                            .Where(t => t.IsEffectivelyVisible)
+                            .Select(t => t.Text)
                     )
                     : "";
                 string pageTexts = string.Join(
@@ -1254,7 +1462,9 @@ public sealed class LauncherLookRenderTests
                 double top = dialogShown
                     ? dialog.OfType<Border>().First(c => c.Name == "BootDialogCard").Bounds.Y
                     : 0;
-                lines.Add($"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons};{top}");
+                lines.Add(
+                    $"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons};{top}"
+                );
             }
 
             return lines;
@@ -1263,9 +1473,12 @@ public sealed class LauncherLookRenderTests
         string[][] rows = shown.Select(l => l.Split(';')).ToArray();
         rows[0][1].Should().Be("True");
         rows.Take(2).Select(r => r[7]).Distinct().Should().HaveCount(1, "the card keeps one top");
-        rows.Take(2).Should().OnlyContain(r => r[2].StartsWith("Starting NoMercy MediaServer|"), "title first");
+        rows.Take(2)
+            .Should()
+            .OnlyContain(r => r[2].StartsWith("Starting NoMercy MediaServer|"), "title first");
         rows[1][2].Should().NotContain("Signed in", "no bare Signed in line");
-        rows[0][2]
+        rows[0]
+            [2]
             .Should()
             .Contain("Backup restored")
             .And.Contain("Updating the database")
@@ -1274,14 +1487,20 @@ public sealed class LauncherLookRenderTests
         rows[1][2].Should().Contain("Updating the database").And.Contain("Database is locked");
         rows[1][3].Should().Be("View logs|Retry", "the primary sits last, on the right");
         rows[1][4].Should().Be("1");
-        rows[3][1].Should().Be("False", "the dialog closes when the API is up and the user is signed in");
+        rows[3]
+            [1]
+            .Should()
+            .Be("False", "the dialog closes when the API is up and the user is signed in");
         rows[3][5].Should().Contain("|Connected|").And.NotContain("Disconnected");
         rows[3][5].Should().Contain("0.1.560").And.Contain("2h 14m").And.NotContain("|--|");
         rows[3][6].Should().Contain("Open app").And.NotContain("Start server");
         positions
             .Take(3)
             .Should()
-            .OnlyContain(p => p.SequenceEqual(positions[2]), "the page never moves under the dialog");
+            .OnlyContain(
+                p => p.SequenceEqual(positions[2]),
+                "the page never moves under the dialog"
+            );
     }
 
     [Theory]
@@ -1329,8 +1548,12 @@ public sealed class LauncherLookRenderTests
             );
         });
 
-        Math.Abs(dx).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center across");
-        Math.Abs(dy).Should().BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center down");
+        Math.Abs(dx)
+            .Should()
+            .BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center across");
+        Math.Abs(dy)
+            .Should()
+            .BeLessThanOrEqualTo(1, "the glyph's center sits on the circle's center down");
     }
 
     // Headless time moves only on render ticks, so the card's width transition needs them.
