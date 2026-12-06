@@ -2270,38 +2270,29 @@ public class VideoEncodeJob
         EncodingResult result
     )
     {
-        try
-        {
-            long inputBytes = result.Stats?.SourceBytes ?? 0;
-            long outputBytes = result.Stats?.OutputBytes ?? 0;
+        long inputBytes = result.Stats?.SourceBytes ?? 0;
+        long outputBytes = result.Stats?.OutputBytes ?? 0;
 
-            context.EncodingHistory.Add(
-                new()
-                {
-                    InputPath = inputPath,
-                    OutputPath = result.OutputPath,
-                    ProfileId = profile.Id,
-                    ProfileName = profile.Name,
-                    EncoderUsed = result.Metrics?.EncoderUsed ?? string.Empty,
-                    GpuUsed = result.Metrics?.GpuUsed,
-                    DurationSeconds = result.Stats?.DurationSeconds ?? 0,
-                    InputSizeBytes = inputBytes,
-                    OutputSizeBytes = outputBytes,
-                    CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
-                    AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
-                    AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
-                }
-            );
-            await context.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.LogWarning(
-                "[VideoEncodeJob] Could not record encoding history for bundle '{Label}': {Message}",
-                label,
-                ex.Message
-            );
-        }
+        await EncodingHistoryRecorder.TryRecordAsync(
+            context,
+            new()
+            {
+                InputPath = inputPath,
+                OutputPath = result.OutputPath,
+                ProfileId = profile.Id,
+                ProfileName = profile.Name,
+                EncoderUsed = result.Metrics?.EncoderUsed ?? string.Empty,
+                GpuUsed = result.Metrics?.GpuUsed,
+                DurationSeconds = result.Stats?.DurationSeconds ?? 0,
+                InputSizeBytes = inputBytes,
+                OutputSizeBytes = outputBytes,
+                CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
+                AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
+                AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
+            },
+            _selfJobId.ToString(),
+            Log
+        );
     }
 
     /// <summary>
@@ -2414,7 +2405,7 @@ public class VideoEncodeJob
         return summary;
     }
 
-    private static async Task RecordEncodingHistoryAsync(
+    private async Task RecordEncodingHistoryAsync(
         MediaContext context,
         EncodingPreset preset,
         EncodingResult result,
@@ -2422,53 +2413,45 @@ public class VideoEncodeJob
         IStorageDriver storageDriver
     )
     {
+        long inputSize = 0;
         try
         {
-            long inputSize = 0;
-            try
-            {
-                if (storageDriver.FileExists(inputPath))
-                    inputSize = storageDriver.GetFileSize(inputPath);
-            }
-            catch
-            {
-                // keep inputSize = 0 when the file is inaccessible
-            }
-
-            if (result.Metrics is null)
-                return;
-
-            double ratio =
-                inputSize > 0 && result.Metrics.OutputSizeBytes > 0
-                    ? (double)result.Metrics.OutputSizeBytes / inputSize
-                    : 0;
-
-            context.EncodingHistory.Add(
-                new()
-                {
-                    InputPath = inputPath,
-                    OutputPath = result.OutputPath,
-                    ProfileId = preset.Id,
-                    ProfileName = preset.Name,
-                    EncoderUsed = result.Metrics.EncoderUsed,
-                    GpuUsed = result.Metrics.GpuUsed,
-                    DurationSeconds = result.Duration.TotalSeconds,
-                    InputSizeBytes = inputSize,
-                    OutputSizeBytes = result.Metrics.OutputSizeBytes,
-                    CompressionRatio = ratio,
-                    AverageSpeed = result.Metrics.AverageSpeed,
-                    AverageFps = result.Metrics.AverageFps,
-                }
-            );
-            await context.SaveChangesAsync();
+            if (storageDriver.FileExists(inputPath))
+                inputSize = storageDriver.GetFileSize(inputPath);
         }
-        catch (Exception ex)
+        catch
         {
-            Logger.Encoder(
-                $"Could not write encoding history: {ex.Message}",
-                LogEventLevel.Warning
-            );
+            // keep inputSize = 0 when the file is inaccessible
         }
+
+        if (result.Metrics is null)
+            return;
+
+        double ratio =
+            inputSize > 0 && result.Metrics.OutputSizeBytes > 0
+                ? (double)result.Metrics.OutputSizeBytes / inputSize
+                : 0;
+
+        await EncodingHistoryRecorder.TryRecordAsync(
+            context,
+            new()
+            {
+                InputPath = inputPath,
+                OutputPath = result.OutputPath,
+                ProfileId = preset.Id,
+                ProfileName = preset.Name,
+                EncoderUsed = result.Metrics.EncoderUsed,
+                GpuUsed = result.Metrics.GpuUsed,
+                DurationSeconds = result.Duration.TotalSeconds,
+                InputSizeBytes = inputSize,
+                OutputSizeBytes = result.Metrics.OutputSizeBytes,
+                CompressionRatio = ratio,
+                AverageSpeed = result.Metrics.AverageSpeed,
+                AverageFps = result.Metrics.AverageFps,
+            },
+            _selfJobId.ToString(),
+            Log
+        );
     }
 
     // ------------------------------------------------------------------
