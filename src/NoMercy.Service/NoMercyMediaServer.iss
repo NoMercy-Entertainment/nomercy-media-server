@@ -196,17 +196,44 @@ begin
   end;
 end;
 
-// Microsoft's setup takes about a minute on a new PC. A full bar and a still page look frozen,
-// so the bar moves and the page says what runs. A no-op when the runtime is present.
-function WebView2Installed: Boolean;
+// The runtime's registered version, or '' when none is registered.
+function WebView2Version: string;
 var
   Version: string;
 begin
-  Result :=
-    (RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
-     RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
-     RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version))
-    and (Version <> '') and (Version <> '0.0.0.0');
+  Result := '';
+  if (RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
+      RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) or
+      RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version))
+     and (Version <> '0.0.0.0') then
+    Result := Version;
+end;
+
+// Usable = a registered version whose msedgewebview2.exe is on disk. A registry value alone once said
+// "installed" while WebView2 could not start; a setup run over a working runtime disturbs the app's window.
+function WebView2Usable: Boolean;
+var
+  Version: string;
+begin
+  Version := WebView2Version;
+  Result := (Version <> '') and
+    (FileExists(ExpandConstant('{commonpf32}\Microsoft\EdgeWebView\Application\') + Version + '\msedgewebview2.exe') or
+     FileExists(ExpandConstant('{localappdata}\Microsoft\EdgeWebView\Application\') + Version + '\msedgewebview2.exe'));
+end;
+
+// The bootstrapper exits when its install is done; until then the app must not open.
+function WebView2SetupRunning: Boolean;
+var
+  Locator, Service, Found: Variant;
+begin
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''MicrosoftEdgeWebview2Setup.exe''');
+    Result := Found.Count > 0;
+  except
+    Result := False;
+  end;
 end;
 
 // Cancel during the WebView2 step: stop waiting and leave the runtime to finish by itself.
@@ -222,6 +249,8 @@ var
   ResultCode, Waited: Integer;
 begin
   SetupPath := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  if WebView2Usable then
+    exit;
   if not FileExists(SetupPath) then
     exit;
 
@@ -232,10 +261,11 @@ begin
     WebView2Cancelled := False;
     Exec(SetupPath, '/silent /install', '', SW_HIDE, ewNoWait, ResultCode);
     Waited := 0;
-    while (Waited < 300000) and not WebView2Cancelled and not WebView2Installed do
+    // Microsoft's setup takes about a minute on a new PC; the moving bar shows it still runs.
+    while (Waited < 300000) and not WebView2Cancelled and WebView2SetupRunning do
     begin
-      Sleep(250);
-      Waited := Waited + 250;
+      Sleep(500);
+      Waited := Waited + 500;
     end;
   finally
     WizardForm.ProgressGauge.Style := npbstNormal;
