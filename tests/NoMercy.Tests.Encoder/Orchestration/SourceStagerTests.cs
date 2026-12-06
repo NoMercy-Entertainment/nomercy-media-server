@@ -13,8 +13,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Encoder.Codecs;
+using NoMercy.Encoder.Commands;
 using NoMercy.Encoder.Orchestration;
 using NoMercy.Encoder.Pipeline;
+using NoMercy.Encoder.Pipeline.Resume;
 using NoMercy.Encoder.Progress;
 using NoMercy.Encoder.Strategies;
 using NoMercy.Storage;
@@ -162,6 +164,145 @@ public sealed class SourceStagerTests : IDisposable
     }
 
     [Fact]
+    public async Task TryStageAsync_SameSourceTwice_GivesSamePathAndWriteTimeSoTheResumeHashMatches()
+    {
+        string source = WriteSource(length: 3 * 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+
+        string first;
+        string second;
+        await using (LocalPathLease? a = await stager.TryStageAsync(source, CancellationToken.None))
+        {
+            first = a!.Path;
+        }
+        await using (LocalPathLease? b = await stager.TryStageAsync(source, CancellationToken.None))
+        {
+            second = b!.Path;
+            File.GetLastWriteTimeUtc(second).Should().Be(File.GetLastWriteTimeUtc(source));
+        }
+
+        second.Should().Be(first);
+        EncodeResumeMarker
+            .HashArguments([new FfmpegCommand("ffmpeg", ["-i", first], null)])
+            .Should()
+            .Be(
+                EncodeResumeMarker.HashArguments([
+                    new FfmpegCommand("ffmpeg", ["-i", second], null),
+                ])
+            );
+    }
+
+    [Fact]
+    public async Task TryStageAsync_CompleteCopyExists_IsReusedWithoutCopying()
+    {
+        string source = WriteSource(length: 3 * 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+        using CancellationTokenSource stopping = new();
+        await stopping.CancelAsync();
+        string stagedPath;
+        await using (
+            LocalPathLease? first = await stager.TryStageAsync(
+                source,
+                CancellationToken.None,
+                stopping.Token
+            )
+        )
+        {
+            stagedPath = first!.Path;
+        }
+        File.Exists(stagedPath).Should().BeTrue();
+        DateTime stamp = File.GetLastWriteTimeUtc(stagedPath);
+        byte[] marker = new byte[3 * 4096];
+        Array.Fill(marker, (byte)42);
+        File.WriteAllBytes(stagedPath, marker);
+        File.SetLastWriteTimeUtc(stagedPath, stamp);
+
+        await using LocalPathLease? second = await stager.TryStageAsync(
+            source,
+            CancellationToken.None
+        );
+
+        File.ReadAllBytes(second!.Path).Should().Equal(marker);
+    }
+
+    [Fact]
+    public async Task TryStageAsync_PartialFileLyingAround_IsNeverUsedAsInput()
+    {
+        string source = WriteSource(length: 3 * 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+        string probe;
+        await using (LocalPathLease? p = await stager.TryStageAsync(source, CancellationToken.None))
+        {
+            probe = p!.Path;
+        }
+        File.WriteAllBytes(probe + ".partial", new byte[3 * 4096]);
+
+        await using LocalPathLease? staged = await stager.TryStageAsync(
+            source,
+            CancellationToken.None
+        );
+
+        staged!.Path.EndsWith(".partial").Should().BeFalse();
+        File.ReadAllBytes(staged.Path).Should().Equal(File.ReadAllBytes(source));
+        File.Exists(probe + ".partial").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TryStageAsync_HostStopping_KeepsTheCopyForTheResumedRun()
+    {
+        string source = WriteSource(length: 4096);
+        SourceStager stager = BuildStager(
+            NullLogger.Instance,
+            isNetworkPath: _ => true,
+            freeBytes: long.MaxValue
+        );
+        using CancellationTokenSource stopping = new();
+        string stagedPath;
+        await using (
+            LocalPathLease? lease = await stager.TryStageAsync(
+                source,
+                CancellationToken.None,
+                stopping.Token
+            )
+        )
+        {
+            stagedPath = lease!.Path;
+            await stopping.CancelAsync();
+        }
+
+        File.Exists(stagedPath).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SweepStale_RemovesOnlyEntriesOlderThanTheSetting()
+    {
+        string root = Path.Combine(_root, "staging");
+        Directory.CreateDirectory(root);
+        string old = Path.Combine(root, "old.mkv");
+        string fresh = Path.Combine(root, "fresh.mkv");
+        File.WriteAllBytes(old, [1]);
+        File.WriteAllBytes(fresh, [1]);
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddHours(-49));
+
+        SourceStager.SweepStale(root, TimeSpan.FromHours(48), NullLogger.Instance);
+
+        File.Exists(old).Should().BeFalse();
+        File.Exists(fresh).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task EncodeAsync_StagedShareSource_StrategyReadsStagedPathAndCopyIsRemoved()
     {
         string share = WriteSource(length: 5_000);
@@ -170,7 +311,9 @@ public sealed class SourceStagerTests : IDisposable
 
         Mock<ISourceStager> stager = new();
         stager
-            .Setup(s => s.TryStageAsync(share, It.IsAny<CancellationToken>()))
+            .Setup(s =>
+                s.TryStageAsync(share, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(
                 new LocalPathLease(
                     stagedFile,

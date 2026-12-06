@@ -37,17 +37,19 @@ public static class HdrPolicy
     public static (bool EmitHdr, bool EmitSdrFallback) Resolve(
         bool sourceIsHdr,
         VideoCodecType codec,
-        EncodingProfile baseProfile)
+        EncodingProfile baseProfile
+    )
     {
         bool codecSupportsHdr = codec switch
         {
             VideoCodecType.H265 => true,
-            VideoCodecType.Av1  => true,
-            VideoCodecType.Vp9  => true,
-            _ => false
+            VideoCodecType.Av1 => true,
+            VideoCodecType.Vp9 => true,
+            _ => false,
         };
 
-        if (!sourceIsHdr) return (false, false);
+        if (!sourceIsHdr)
+            return (false, false);
 
         if (codecSupportsHdr)
         {
@@ -63,6 +65,6 @@ public static class HdrPolicy
             Container.Mkv => true,
             Container.Mp4 => true,
             Container.HlsFmp4 => true,
-            _ => false
+            _ => false,
         };
 }

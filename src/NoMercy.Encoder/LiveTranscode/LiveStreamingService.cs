@@ -149,7 +149,11 @@ public class LiveStreamingService(
                     }
                     catch (Exception ex)
                     {
-                        logger.LogWarning(ex, "End observer failed for live session {SessionId}", sessionId);
+                        logger.LogWarning(
+                            ex,
+                            "End observer failed for live session {SessionId}",
+                            sessionId
+                        );
                     }
                 }
 
@@ -179,7 +183,8 @@ public class LiveStreamingService(
                 finally
                 {
                     if (!string.IsNullOrWhiteSpace(runtime.ScratchDirectory))
-                        await TryDeleteScratchAsync(runtime.ScratchDirectory, sessionId).ConfigureAwait(false);
+                        await TryDeleteScratchAsync(runtime.ScratchDirectory, sessionId)
+                            .ConfigureAwait(false);
                 }
             }
         }

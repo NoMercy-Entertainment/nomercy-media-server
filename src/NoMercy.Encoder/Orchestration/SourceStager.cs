@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using NoMercy.Storage;
 
@@ -22,7 +24,14 @@ public interface ISourceStager
     /// on a network share and the disk has room. Returns null when nothing was
     /// copied; the caller then reads the original path.
     /// </summary>
-    Task<LocalPathLease?> TryStageAsync(string localPath, CancellationToken ct);
+    /// <param name="hostStopping">
+    /// When canceled at disposal the copy is kept, so the resumed run reuses it.
+    /// </param>
+    Task<LocalPathLease?> TryStageAsync(
+        string localPath,
+        CancellationToken ct,
+        CancellationToken hostStopping = default
+    );
 }
 
 // ffmpeg reads a share in 32 KB blocks (0.8 MB/s measured); parallel 4 MB reads
@@ -35,20 +44,29 @@ public sealed class SourceStager(
     Func<string, long>? freeBytes = null
 ) : ISourceStager
 {
+    public const string StagingDirectoryName = "source-staging";
+
     private readonly string _stagingRoot =
-        stagingRoot ?? Path.Combine(StoragePaths.TranscodeRoot, "source-staging");
+        stagingRoot ?? Path.Combine(StoragePaths.TranscodeRoot, StagingDirectoryName);
     private readonly Func<string, bool> _isNetworkPath = isNetworkPath ?? IsOnNetwork;
     private readonly Func<string, long> _freeBytes = freeBytes ?? FreeBytesOf;
 
-    public async Task<LocalPathLease?> TryStageAsync(string localPath, CancellationToken ct)
+    public async Task<LocalPathLease?> TryStageAsync(
+        string localPath,
+        CancellationToken ct,
+        CancellationToken hostStopping = default
+    )
     {
         if (!options.Enabled || !_isNetworkPath(localPath))
             return null;
 
         long size;
+        DateTime writeTimeUtc;
         try
         {
-            size = new FileInfo(fileName: localPath).Length;
+            FileInfo info = new(fileName: localPath);
+            size = info.Length;
+            writeTimeUtc = info.LastWriteTimeUtc;
         }
         catch (Exception ex)
         {
@@ -58,6 +76,33 @@ public sealed class SourceStager(
                 args: localPath
             );
             return null;
+        }
+
+        // Same path, length and write time on every run: the resume marker hashes
+        // the -i path and stamp, so a resumed encode must see the identical copy.
+        string stagedPath = Path.Combine(
+            _stagingRoot,
+            $"{StableName(localPath, size, writeTimeUtc)}{Path.GetExtension(path: localPath)}"
+        );
+        LocalPathLease LeaseFor() =>
+            new(
+                path: stagedPath,
+                onDispose: () =>
+                {
+                    if (!hostStopping.IsCancellationRequested)
+                        TryDelete(path: stagedPath);
+                    return ValueTask.CompletedTask;
+                }
+            );
+
+        FileInfo existing = new(fileName: stagedPath);
+        if (existing.Exists && existing.Length == size && existing.LastWriteTimeUtc == writeTimeUtc)
+        {
+            logger.LogInformation(
+                message: "Reusing staged source copy from an earlier run [{Input}]",
+                args: localPath
+            );
+            return LeaseFor();
         }
 
         long free = _freeBytes(_stagingRoot);
@@ -80,24 +125,25 @@ public sealed class SourceStager(
         }
 
         Directory.CreateDirectory(path: _stagingRoot);
-        string stagedPath = Path.Combine(
-            _stagingRoot,
-            $"{Ulid.NewUlid()}{Path.GetExtension(path: localPath)}"
-        );
+        string partialPath = stagedPath + ".partial";
+        TryDelete(path: partialPath);
+        TryDelete(path: stagedPath);
 
         Stopwatch watch = Stopwatch.StartNew();
         try
         {
-            await CopyParallelAsync(source: localPath, target: stagedPath, size: size, ct: ct);
+            await CopyParallelAsync(source: localPath, target: partialPath, size: size, ct: ct);
+            File.SetLastWriteTimeUtc(path: partialPath, lastWriteTimeUtc: writeTimeUtc);
+            File.Move(sourceFileName: partialPath, destFileName: stagedPath);
         }
         catch (OperationCanceledException)
         {
-            TryDelete(path: stagedPath);
+            TryDelete(path: partialPath);
             throw;
         }
         catch (Exception ex)
         {
-            TryDelete(path: stagedPath);
+            TryDelete(path: partialPath);
             logger.LogWarning(
                 exception: ex,
                 message: "Source not staged locally, the copy failed; encoding reads the share: {Input}",
@@ -122,14 +168,28 @@ public sealed class SourceStager(
             ]
         );
 
-        return new(
-            path: stagedPath,
-            onDispose: () =>
-            {
-                TryDelete(path: stagedPath);
-                return ValueTask.CompletedTask;
-            }
-        );
+        return LeaseFor();
+    }
+
+    /// <summary>Removes staging entries created longer ago than <paramref name="maxAge"/>.</summary>
+    public static void SweepStale(string stagingRoot, TimeSpan maxAge, ILogger logger)
+    {
+        if (!Directory.Exists(path: stagingRoot))
+            return;
+        DateTime cutoff = DateTime.UtcNow - maxAge;
+        foreach (string file in Directory.EnumerateFiles(path: stagingRoot))
+        {
+            if (File.GetCreationTimeUtc(path: file) >= cutoff)
+                continue;
+            TryDelete(path: file);
+            logger.LogInformation(message: "Removed stale staged source copy {File}", args: file);
+        }
+    }
+
+    private static string StableName(string path, long size, DateTime writeTimeUtc)
+    {
+        string key = $"{Path.GetFullPath(path: path)}|{size}|{writeTimeUtc.Ticks}";
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32];
     }
 
     private async Task CopyParallelAsync(

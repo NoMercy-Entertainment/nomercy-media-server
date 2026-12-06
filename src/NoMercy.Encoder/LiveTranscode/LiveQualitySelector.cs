@@ -176,7 +176,11 @@ public class LiveQualitySelector(ICodecResolver codecResolver, IHardwareCapabili
         return optimal;
     }
 
-    private static bool FitsClientDimensions(LiveQuality quality, int? clientMaxWidth, int? clientMaxHeight)
+    private static bool FitsClientDimensions(
+        LiveQuality quality,
+        int? clientMaxWidth,
+        int? clientMaxHeight
+    )
     {
         if (clientMaxWidth is int maxWidth && clientMaxHeight is int maxHeight)
             return Math.Max(quality.Width, quality.Height) <= Math.Max(maxWidth, maxHeight)

@@ -39,9 +39,7 @@ internal static class PlanStageHelpers
     /// </summary>
     internal static VideoOutput[] EnumerateVideo(EncodingProfile profile)
     {
-        if (
-            profile.Ladder is { Mode: LadderMode.Manual, Rungs: { Length: > 0 } rungs }
-        )
+        if (profile.Ladder is { Mode: LadderMode.Manual, Rungs: { Length: > 0 } rungs })
         {
             VideoOutput reference = profile.Video ?? BuildSyntheticReference(rungs[0]);
             return rungs.Select(r => RungToVideoOutput(r, reference)).ToArray();

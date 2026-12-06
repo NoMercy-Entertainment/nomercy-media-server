@@ -24,5 +24,8 @@ public sealed class SourceStagingOptions
     public int BlockSizeBytes { get; set; } = 4 * 1024 * 1024;
 
     /// <summary>Free space that must remain on the transcode disk after the copy.</summary>
+    /// <summary>Copies kept after a server stop are removed at start once older than this.</summary>
+    public TimeSpan StaleCopyAge { get; set; } = TimeSpan.FromHours(48);
+
     public long FreeSpaceMarginBytes { get; set; } = 25L * 1024 * 1024 * 1024;
 }

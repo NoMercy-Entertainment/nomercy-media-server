@@ -63,11 +63,13 @@ public class TranscodeRootOrphanSweeper : IHostedService
     private readonly bool _sweepAllChildren;
     private readonly TimeSpan _minOrphanAge;
     private readonly IEncoderTempDirectoryOwners? _owners;
+    private readonly SourceStagingOptions _stagingOptions;
 
     public TranscodeRootOrphanSweeper(
         ILogger<TranscodeRootOrphanSweeper> logger,
         IStorage storage,
-        IEncoderTempDirectoryOwners? owners = null
+        IEncoderTempDirectoryOwners? owners = null,
+        SourceStagingOptions? stagingOptions = null
     )
         : this(
             logger,
@@ -75,7 +77,8 @@ public class TranscodeRootOrphanSweeper : IHostedService
             StoragePaths.TranscodeRoot,
             IsDedicatedEncoderCache(StoragePaths.TranscodeRoot),
             MinOrphanAge,
-            owners
+            owners,
+            stagingOptions
         ) { }
 
     internal TranscodeRootOrphanSweeper(
@@ -84,9 +87,11 @@ public class TranscodeRootOrphanSweeper : IHostedService
         string root,
         bool sweepAllChildren,
         TimeSpan minOrphanAge,
-        IEncoderTempDirectoryOwners? owners = null
+        IEncoderTempDirectoryOwners? owners = null,
+        SourceStagingOptions? stagingOptions = null
     )
     {
+        _stagingOptions = stagingOptions ?? new();
         _logger = logger;
         _storage = storage;
         _root = root;
@@ -97,6 +102,12 @@ public class TranscodeRootOrphanSweeper : IHostedService
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        SourceStager.SweepStale(
+            stagingRoot: Path.Combine(_root, SourceStager.StagingDirectoryName),
+            maxAge: _stagingOptions.StaleCopyAge,
+            logger: _logger
+        );
+
         if (!_storage.Exists(_root))
         {
             _logger.LogDebug(
@@ -131,7 +142,11 @@ public class TranscodeRootOrphanSweeper : IHostedService
         {
             orphans = _storage
                 .List(_root, pattern, recursive: false)
-                .Where(entry => entry.IsDirectory)
+                .Where(entry =>
+                    entry.IsDirectory
+                    && Path.GetFileName(entry.Path.TrimEnd('/', '\\'))
+                        != SourceStager.StagingDirectoryName
+                )
                 .ToList();
         }
         catch (Exception ex)
