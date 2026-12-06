@@ -2548,14 +2548,14 @@ public class VideoEncodeJob
             MediaInfo mediaInfo = await analyzer.AnalyzeAsync(
                 InputFile,
                 sourceStorage,
-                CancellationToken.None
+                _shutdownToken
             );
             return new(
                 mediaInfo.SubtitleStreams.Count(subtitle => !subtitle.IsTextBased),
                 mediaInfo.Chapters.Count
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!IsHostStop(ex, _shutdownToken))
         {
             // Assuming none leaves reconciliation expecting nothing extra, which
             // degrades to "the output as it stands is complete" rather than to a
@@ -2655,10 +2655,10 @@ public class VideoEncodeJob
             mediaInfo = await analyzer.AnalyzeAsync(
                 inputPath,
                 sourceStorage,
-                CancellationToken.None
+                _shutdownToken
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!IsHostStop(ex, _shutdownToken))
         {
             Log.LogWarning(
                 "Could not analyze {InputPath} for OCR: {Message}",
@@ -2802,7 +2802,7 @@ public class VideoEncodeJob
                             ocrStreamIndex,
                             language,
                             SubtitleCodecType.WebVtt,
-                            CancellationToken.None,
+                            _shutdownToken,
                             ocrSourceStorage,
                             target,
                             mediaTime
@@ -2815,7 +2815,7 @@ public class VideoEncodeJob
                         );
                         break;
                     }
-                    catch (Exception ex) when (fromExtracted)
+                    catch (Exception ex) when (fromExtracted && !IsHostStop(ex, _shutdownToken))
                     {
                         Log.LogWarning(
                             "OCR of extracted {Language} subtitle {SubtitleIndex} failed, retrying from the source: {Message}",
@@ -2824,7 +2824,7 @@ public class VideoEncodeJob
                             ex.Message
                         );
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!IsHostStop(ex, _shutdownToken))
                     {
                         // Best-effort: OCR is a nice-to-have sidecar, never allowed to
                         // fail an already-completed encode. ex.Message already carries

@@ -131,6 +131,131 @@ public class VideoEncodeJobOcrOutcomeTests
         failed.Should().Be(0);
     }
 
+    private static Task<int> InvokeOcr(
+        CancellationToken shutdown,
+        Mock<IMediaAnalyzer> analyzer,
+        Mock<ISubtitleOcrEngine> engine
+    )
+    {
+        VideoEncodeJob job = new() { LoggerFactory = NullLoggerFactory.Instance };
+        BindingFlags any = BindingFlags.NonPublic | BindingFlags.Instance;
+        typeof(VideoEncodeJob).GetField("_mediaAnalyzer", any)!.SetValue(job, analyzer.Object);
+        typeof(VideoEncodeJob).GetField("_subtitleOcrEngine", any)!.SetValue(job, engine.Object);
+        typeof(VideoEncodeJob).GetField("_shutdownToken", any)!.SetValue(job, shutdown);
+
+        Mock<IStorage> storage = new();
+        return (Task<int>)
+            typeof(VideoEncodeJob)
+                .GetMethod("RunBitmapSubtitleOcrAsync", any)!
+                .Invoke(
+                    job,
+                    [
+                        new VideoEncodeJob.FileMetadata
+                        {
+                            Id = 1,
+                            Title = "Example",
+                            Path = "/out",
+                        },
+                        "/media/example.mkv",
+                        storage.Object,
+                        storage.Object,
+                    ]
+                )!;
+    }
+
+    [Fact]
+    public async Task RunBitmapSubtitleOcr_ThreadsTheShutdownTokenIntoAnalysisAndOcr()
+    {
+        using CancellationTokenSource shutdown = new();
+        CancellationToken analyzeToken = default;
+        CancellationToken ocrToken = default;
+
+        Mock<IMediaAnalyzer> analyzer = new();
+        analyzer
+            .Setup(a =>
+                a.AnalyzeAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<IStorage>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<string, IStorage, CancellationToken>((_, _, ct) => analyzeToken = ct)
+            .ReturnsAsync(InfoWithOnePgsTrack());
+
+        Mock<ISubtitleOcrEngine> engine = new();
+        engine
+            .Setup(e =>
+                e.OcrAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<string>(),
+                    It.IsAny<SubtitleCodecType>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<IStorage?>(),
+                    It.IsAny<OcrSidecarTarget?>(),
+                    It.IsAny<IProgress<TimeSpan>?>()
+                )
+            )
+            .Callback<
+                string,
+                int,
+                string,
+                SubtitleCodecType,
+                CancellationToken,
+                IStorage?,
+                OcrSidecarTarget?,
+                IProgress<TimeSpan>?
+            >((_, _, _, _, ct, _, _, _) => ocrToken = ct)
+            .ReturnsAsync(
+                new SubtitleTrack("/out/example.eng.vtt", "eng", SubtitleCodecType.WebVtt, 3)
+            );
+
+        await InvokeOcr(shutdown.Token, analyzer, engine);
+
+        analyzeToken.Should().Be(shutdown.Token);
+        ocrToken.Should().Be(shutdown.Token);
+    }
+
+    [Fact]
+    public async Task RunBitmapSubtitleOcr_HostStopDuringOcr_RethrowsInsteadOfCountingAFailure()
+    {
+        using CancellationTokenSource shutdown = new();
+        Mock<IMediaAnalyzer> analyzer = new();
+        analyzer
+            .Setup(a =>
+                a.AnalyzeAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<IStorage>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(InfoWithOnePgsTrack());
+
+        Mock<ISubtitleOcrEngine> engine = new();
+        engine
+            .Setup(e =>
+                e.OcrAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<string>(),
+                    It.IsAny<SubtitleCodecType>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<IStorage?>(),
+                    It.IsAny<OcrSidecarTarget?>(),
+                    It.IsAny<IProgress<TimeSpan>?>()
+                )
+            )
+            .Returns(() =>
+            {
+                shutdown.Cancel();
+                return Task.FromException<SubtitleTrack>(new OperationCanceledException());
+            });
+
+        Func<Task> act = () => InvokeOcr(shutdown.Token, analyzer, engine);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
     [Fact]
     public void EncodingCompletedEvent_CarriesAnOptionalOcrFailedCount()
     {
