@@ -2751,81 +2751,96 @@ public class VideoEncodeJob
                     )
                 );
 
-                try
+                for (int attempt = 0; attempt < 2; attempt++)
                 {
-                    string ocrInputPath;
-                    int ocrStreamIndex;
-                    IStorage? ocrSourceStorage;
-                    if (useExtracted)
+                    bool fromExtracted = useExtracted && attempt == 0;
+                    try
                     {
-                        ocrInputPath = extractedPath;
-                        ocrStreamIndex = 0;
-                        ocrSourceStorage = destinationStorage;
-                    }
-                    else
-                    {
-                        if (!stagingTried)
+                        string ocrInputPath;
+                        int ocrStreamIndex;
+                        IStorage? ocrSourceStorage;
+                        if (fromExtracted)
                         {
-                            stagingTried = true;
-                            if (stager is not null)
+                            ocrInputPath = extractedPath;
+                            ocrStreamIndex = 0;
+                            ocrSourceStorage = destinationStorage;
+                        }
+                        else
+                        {
+                            if (!stagingTried)
                             {
-                                sourceLease = await sourceStorage.AcquireLocalPathAsync(
-                                    inputPath,
-                                    _shutdownToken
-                                );
-                                stagedCopy = await stager.TryStageAsync(
-                                    sourceLease.Path,
-                                    _shutdownToken,
-                                    _shutdownToken,
-                                    keepAfterDispose: true
-                                );
+                                stagingTried = true;
+                                if (stager is not null)
+                                {
+                                    sourceLease = await sourceStorage.AcquireLocalPathAsync(
+                                        inputPath,
+                                        _shutdownToken
+                                    );
+                                    stagedCopy = await stager.TryStageAsync(
+                                        sourceLease.Path,
+                                        _shutdownToken,
+                                        _shutdownToken,
+                                        keepAfterDispose: true
+                                    );
+                                }
                             }
+
+                            ocrInputPath = stagedCopy?.Path ?? inputPath;
+                            ocrStreamIndex = subtitleIndex;
+                            ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
                         }
 
-                        ocrInputPath = stagedCopy?.Path ?? inputPath;
-                        ocrStreamIndex = subtitleIndex;
-                        ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
+                        Log.LogInformation(
+                            "OCR {Language} subtitle {SubtitleIndex} reads {Input}",
+                            language,
+                            subtitleIndex,
+                            fromExtracted ? "the extracted file" : "the source"
+                        );
+
+                        SubtitleTrack track = await ocrEngine.OcrAsync(
+                            ocrInputPath,
+                            ocrStreamIndex,
+                            language,
+                            SubtitleCodecType.WebVtt,
+                            CancellationToken.None,
+                            ocrSourceStorage,
+                            target,
+                            mediaTime
+                        );
+                        Log.LogInformation(
+                            "OCR {Language} → {FilePath} ({CueCount} cues)",
+                            language,
+                            track.FilePath,
+                            track.CueCount
+                        );
+                        break;
                     }
-
-                    Log.LogInformation(
-                        "OCR {Language} subtitle {SubtitleIndex} reads {Input}",
-                        language,
-                        subtitleIndex,
-                        useExtracted ? "the extracted file" : "the source (extracted file missing)"
-                    );
-
-                    SubtitleTrack track = await ocrEngine.OcrAsync(
-                        ocrInputPath,
-                        ocrStreamIndex,
-                        language,
-                        SubtitleCodecType.WebVtt,
-                        CancellationToken.None,
-                        ocrSourceStorage,
-                        target,
-                        mediaTime
-                    );
-                    Log.LogInformation(
-                        "OCR {Language} → {FilePath} ({CueCount} cues)",
-                        language,
-                        track.FilePath,
-                        track.CueCount
-                    );
-                }
-                catch (Exception ex)
-                {
-                    // Best-effort: OCR is a nice-to-have sidecar, never allowed to
-                    // fail an already-completed encode. ex.Message already carries
-                    // the real ffmpeg stderr tail (SubtitleOcrEngine embeds it), so
-                    // this warning stays actionable instead of a bare "OCR failed".
-                    Log.LogWarning(
-                        "OCR failed for {InputPath} subtitle {SubtitleIndex} / abs stream {Index} ({Language}): {Message}",
-                        inputPath,
-                        subtitleIndex,
-                        stream.Index,
-                        language,
-                        ex.Message
-                    );
-                    failedCount++;
+                    catch (Exception ex) when (fromExtracted)
+                    {
+                        Log.LogWarning(
+                            "OCR of extracted {Language} subtitle {SubtitleIndex} failed, retrying from the source: {Message}",
+                            language,
+                            subtitleIndex,
+                            ex.Message
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        // Best-effort: OCR is a nice-to-have sidecar, never allowed to
+                        // fail an already-completed encode. ex.Message already carries
+                        // the real ffmpeg stderr tail (SubtitleOcrEngine embeds it), so
+                        // this warning stays actionable instead of a bare "OCR failed".
+                        Log.LogWarning(
+                            "OCR failed for {InputPath} subtitle {SubtitleIndex} / abs stream {Index} ({Language}): {Message}",
+                            inputPath,
+                            subtitleIndex,
+                            stream.Index,
+                            language,
+                            ex.Message
+                        );
+                        failedCount++;
+                        break;
+                    }
                 }
             }
         }

@@ -70,7 +70,14 @@ public sealed class VideoEncodeJobOcrReadsExtractedSubtitleTests : IDisposable
         public required string Stem { get; init; }
     }
 
-    private Harness Build(string codec, params string[] existingExtensions)
+    private Harness Build(string codec, params string[] existingExtensions) =>
+        Build(codec, _ => false, existingExtensions);
+
+    private Harness Build(
+        string codec,
+        Func<string, bool> throwFor,
+        params string[] existingExtensions
+    )
     {
         string share = Path.Combine(_root, $"share-{Guid.NewGuid():N}.mkv");
         File.WriteAllBytes(share, new byte[8192]);
@@ -127,7 +134,14 @@ public sealed class VideoEncodeJobOcrReadsExtractedSubtitleTests : IDisposable
                 IStorage?,
                 OcrSidecarTarget?,
                 IProgress<TimeSpan>?
-            >((path, index, _, _, _, source, _, _) => calls.Add(new(path, index, source)))
+            >(
+                (path, index, _, _, _, source, _, _) =>
+                {
+                    calls.Add(new(path, index, source));
+                    if (throwFor(path))
+                        throw new InvalidOperationException("OCR ffmpeg exited with code 1");
+                }
+            )
             .ReturnsAsync(new SubtitleTrack("/out/x.eng.vtt", "eng", SubtitleCodecType.WebVtt, 3));
 
         SourceStager stager = new(
@@ -211,6 +225,31 @@ public sealed class VideoEncodeJobOcrReadsExtractedSubtitleTests : IDisposable
 
         failed.Should().Be(0);
         harness.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RunBitmapSubtitleOcrAsync_ExtractedFileOcrThrows_RetriesOnceFromTheStagedCopy()
+    {
+        Harness harness = Build("hdmv_pgs_subtitle", path => path.EndsWith(".mks"), ".mks");
+
+        int failed = await RunOcr(harness);
+
+        failed.Should().Be(0);
+        harness.Calls.Should().HaveCount(2);
+        harness.Calls[0].Path.Should().Be($"{harness.Stem}.mks");
+        harness.Calls[1].Path.Should().StartWith(Path.Combine(_root, "staging"));
+        harness.Calls[1].Storage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RunBitmapSubtitleOcrAsync_ExtractedAndFallbackBothThrow_CountsTheTrackFailedOnce()
+    {
+        Harness harness = Build("hdmv_pgs_subtitle", _ => true, ".mks");
+
+        int failed = await RunOcr(harness);
+
+        failed.Should().Be(1);
+        harness.Calls.Should().HaveCount(2);
     }
 
     [Fact]
