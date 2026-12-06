@@ -76,7 +76,7 @@ public class PluginRepositoryController(
     private static string Describe(Exception ex) =>
         string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
 
-    private const string NotAPluginFile ="The download was not a plugin file";
+    private const string NotAPluginFile = "The download was not a plugin file";
 
     // "PK\x03\x04", the local file header every zip with an entry starts with.
     private static readonly byte[] ZipMagic = [0x50, 0x4B, 0x03, 0x04];
