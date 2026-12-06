@@ -40,6 +40,7 @@ public class SpecialDetailDto
     public string? Poster { get; set; }
     public string ColorPalette { get; set; } = string.Empty;
     public bool Favorite { get; set; }
+    public bool Watchlist { get; set; }
     public int NumberOfItems { get; set; }
     public int HaveMovies { get; set; }
     public int HaveEpisodes { get; set; }

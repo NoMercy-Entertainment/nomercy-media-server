@@ -42,6 +42,7 @@ public class MovieRepository(
             .Where(movie => movie.Id == id)
             .ForUser(userId)
             .Include(movie => movie.MovieUser.Where(mu => mu.UserId == userId))
+            .Include(movie => movie.WatchListItems.Where(w => w.UserId == userId))
             .Include(movie => movie.Translations.Where(t => t.Iso6391 == language))
             .Include(movie =>
                 movie
@@ -82,6 +83,7 @@ public class MovieRepository(
                 .Include(movie =>
                     movie.MovieUser.Where(movieUser => movieUser.UserId.Equals(userId))
                 )
+                .Include(movie => movie.WatchListItems.Where(w => w.UserId.Equals(userId)))
                 .Include(movie => movie.Cast)
                     .ThenInclude(castMovie => castMovie.Person)
                 .Include(movie => movie.Cast)
@@ -304,46 +306,24 @@ public class MovieRepository(
 
         if (add)
         {
-            // Find the movie's video file
-            VideoFile? videoFile = await context
-                .VideoFiles.Where(vf => vf.MovieId == movieId && vf.Folder != null)
-                .FirstOrDefaultAsync(ct);
+            bool listed = await context.WatchListItems.AnyAsync(
+                w => w.UserId == userId && w.MovieId == movieId,
+                ct
+            );
 
-            if (videoFile is not null)
+            if (!listed)
             {
-                // Check if userdata already exists for this video file
-                UserData? existingUserData = await context.UserData.FirstOrDefaultAsync(
-                    ud => ud.UserId == userId && ud.VideoFileId == videoFile.Id,
-                    ct
-                );
-
-                if (existingUserData is null)
-                {
-                    context.UserData.Add(
-                        new()
-                        {
-                            UserId = userId,
-                            VideoFileId = videoFile.Id,
-                            MovieId = movieId,
-                            Time = 0,
-                            LastPlayedDate = DateTime.UtcNow.ToString("o"),
-                            Type = MediaTypes.MovieMediaType,
-                        }
-                    );
-                }
+                context.WatchListItems.Add(new() { UserId = userId, MovieId = movieId });
+                await context.SaveChangesAsync(ct);
             }
         }
         else
         {
-            // Remove all userdata for this movie
-            List<UserData> userDataToRemove = await context
-                .UserData.Where(ud => ud.UserId == userId && ud.MovieId == movieId)
-                .ToListAsync(ct);
-
-            context.UserData.RemoveRange(userDataToRemove);
+            await context
+                .WatchListItems.Where(w => w.UserId == userId && w.MovieId == movieId)
+                .ExecuteDeleteAsync(ct);
         }
 
-        await context.SaveChangesAsync(ct);
         return true;
     }
 

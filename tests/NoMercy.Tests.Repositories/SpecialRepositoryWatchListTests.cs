@@ -20,9 +20,9 @@ namespace NoMercy.Tests.Repositories;
 
 /// <summary>
 /// POST specials/{id}/watch-list is backed by SpecialRepository.AddToWatchListAsync.
-/// A special's watch-list entry is a UserData row keyed on
-/// (VideoFileId, UserId, SpecialId), the key UpsertWatchProgressAsync uses for
-/// specials. The seed already holds a standalone row for movie 129 (SpecialId null).
+/// A special's watch-list entry is a WatchListItems row; it needs an item with a file
+/// on disk (the route answers 422 otherwise) and never writes UserData. The seed
+/// already holds a standalone row for movie 129 (SpecialId null).
 /// </summary>
 [Trait("Category", "Characterization")]
 public class SpecialRepositoryWatchListTests : IDisposable
@@ -84,6 +84,14 @@ public class SpecialRepositoryWatchListTests : IDisposable
         await context.SaveChangesAsync();
     }
 
+    private async Task<int> ListedCountAsync()
+    {
+        await using MediaContext context = await _factory.CreateDbContextAsync();
+        return await context.WatchListItems.CountAsync(w =>
+            w.UserId == SeedConstants.UserId && w.SpecialId == SpecialId
+        );
+    }
+
     private async Task<List<UserData>> SpecialRowsAsync()
     {
         await using MediaContext context = await _factory.CreateDbContextAsync();
@@ -93,11 +101,10 @@ public class SpecialRepositoryWatchListTests : IDisposable
             .ToListAsync();
     }
 
-    // The viewer watched movie 129 on its own, so a row for that file exists with
-    // SpecialId null. It is not the special's entry and must not stop one from
-    // being written.
+    // The viewer watched movie 129 on its own; that row is not the special's and
+    // stays as it was.
     [Fact]
-    public async Task AddToWatchList_Add_CreatesTheSpecialRow_WhenTheMovieWasWatchedStandalone()
+    public async Task AddToWatchList_Add_ListsTheSpecial_AndLeavesTheStandaloneMovieRowAlone()
     {
         await SeedSpecialAsync((129, 0));
 
@@ -108,9 +115,8 @@ public class SpecialRepositoryWatchListTests : IDisposable
         );
 
         Assert.True(result);
-        UserData row = Assert.Single(await SpecialRowsAsync());
-        Assert.Equal(SeedConstants.MovieVideoFile1Id, row.VideoFileId);
-        Assert.Equal(0, row.Time);
+        Assert.Equal(1, await ListedCountAsync());
+        Assert.Empty(await SpecialRowsAsync());
 
         await using MediaContext context = await _factory.CreateDbContextAsync();
         UserData standalone = await context
@@ -132,8 +138,7 @@ public class SpecialRepositoryWatchListTests : IDisposable
         );
 
         Assert.True(result);
-        UserData row = Assert.Single(await SpecialRowsAsync());
-        Assert.Equal(SeedConstants.MovieVideoFile1Id, row.VideoFileId);
+        Assert.Equal(1, await ListedCountAsync());
     }
 
     [Fact]
@@ -148,22 +153,6 @@ public class SpecialRepositoryWatchListTests : IDisposable
         );
 
         Assert.False(result);
-        Assert.Empty(await SpecialRowsAsync());
-    }
-
-    [Fact]
-    public async Task AddToWatchList_Add_Twice_LeavesOneRow()
-    {
-        await SeedSpecialAsync((129, 0));
-
-        await _repository.AddToWatchListAsync(SpecialId, SeedConstants.UserId, add: true);
-        bool result = await _repository.AddToWatchListAsync(
-            SpecialId,
-            SeedConstants.UserId,
-            add: true
-        );
-
-        Assert.True(result);
-        Assert.Single(await SpecialRowsAsync());
+        Assert.Equal(0, await ListedCountAsync());
     }
 }

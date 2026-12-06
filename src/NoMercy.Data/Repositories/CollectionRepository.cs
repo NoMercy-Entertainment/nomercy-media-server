@@ -212,6 +212,7 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
             .Where(collection => collection.Id == id)
             .ForUser(userId)
             .Include(collection => collection.CollectionUser.Where(x => x.UserId.Equals(userId)))
+            .Include(collection => collection.WatchListItems.Where(w => w.UserId == userId))
             .Include(collection => collection.CollectionMovies)
                 .ThenInclude(movie => movie.Movie)
                     .ThenInclude(movie =>
@@ -619,53 +620,24 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
 
         if (add)
         {
-            // Find the first movie in the collection with a video file
-            CollectionMovie? firstMovieWithVideo = await context
-                .CollectionMovie.Where(cm => cm.CollectionId == collectionId)
-                .Include(cm => cm.Movie)
-                    .ThenInclude(m => m.VideoFiles)
-                .OrderBy(cm => cm.Movie.TitleSort)
-                .ThenBy(cm => cm.MovieId)
-                .FirstOrDefaultAsync(ct);
+            bool listed = await context.WatchListItems.AnyAsync(
+                w => w.UserId == userId && w.CollectionId == collectionId,
+                ct
+            );
 
-            if (
-                firstMovieWithVideo?.Movie.VideoFiles.Newest(vf => vf.Folder != null) is
-                { } videoFile
-            )
+            if (!listed)
             {
-                // Check if userdata already exists for this video file
-                UserData? existingUserData = await context.UserData.FirstOrDefaultAsync(
-                    ud => ud.UserId == userId && ud.VideoFileId == videoFile.Id,
-                    ct
-                );
-
-                if (existingUserData is null)
-                {
-                    context.UserData.Add(
-                        new()
-                        {
-                            UserId = userId,
-                            VideoFileId = videoFile.Id,
-                            CollectionId = collectionId,
-                            Time = 0,
-                            LastPlayedDate = DateTime.UtcNow.ToString("o"),
-                            Type = MediaTypes.CollectionMediaType,
-                        }
-                    );
-                }
+                context.WatchListItems.Add(new() { UserId = userId, CollectionId = collectionId });
+                await context.SaveChangesAsync(ct);
             }
         }
         else
         {
-            // Remove all userdata for this collection
-            List<UserData> userDataToRemove = await context
-                .UserData.Where(ud => ud.UserId == userId && ud.CollectionId == collectionId)
-                .ToListAsync(ct);
-
-            context.UserData.RemoveRange(userDataToRemove);
+            await context
+                .WatchListItems.Where(w => w.UserId == userId && w.CollectionId == collectionId)
+                .ExecuteDeleteAsync(ct);
         }
 
-        await context.SaveChangesAsync(ct);
         return true;
     }
 
