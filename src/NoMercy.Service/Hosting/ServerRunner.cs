@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Status;
+using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Auth;
 using NoMercy.Setup.Boot;
 using NoMercy.Setup.Server;
@@ -80,8 +81,13 @@ public class ServerRunner : IServerRunner
                 _logger.LogWarning("{LanBlockedStep}", LanReach.MacOsStep);
         });
 
-        // Try to open the browser automatically if running interactively.
-        if (!options.RunAsService && AuthManager.IsDesktopEnvironment())
+        SetupSignInRoute signIn = SetupSignInRoute.For(
+            options.RunAsService,
+            AuthManager.IsDesktopEnvironment(),
+            ServerRestartPlan.IsLauncherStarted(Environment.GetEnvironmentVariable)
+        );
+
+        if (signIn.OpenSetupBrowser)
         {
             try
             {
@@ -100,9 +106,8 @@ public class ServerRunner : IServerRunner
             }
         }
 
-        // Headless environments (Docker, NAS, systemd) cannot open a browser — start
-        // the device code flow so the user can authenticate from another device.
-        if (options.RunAsService || !AuthManager.IsDesktopEnvironment())
+        // A service, a headless box or the Launcher's window signs in with the device code.
+        if (signIn.StartDeviceCode)
         {
             _ = Task.Run(
                 async () =>

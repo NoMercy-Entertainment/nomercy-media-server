@@ -167,4 +167,22 @@ public sealed class SilentOfflineUpgradeTests : IDisposable
 
         manager.IsSilentUpgradeState("not-the-state").Should().BeFalse();
     }
+
+    // The Launcher signed the user in through its own window; a browser tab after that
+    // is a second sign-in surface (nomercy-media-server#727).
+    [Fact]
+    public async Task UpgradeAfterNewSignIn_InAServerTheLauncherStarted_OpensNoBrowser()
+    {
+        List<string> opened = [];
+        SilentUpgradeSettings settings = new()
+        {
+            CallbackWait = TimeSpan.FromMilliseconds(20),
+            LauncherOwnsSignIn = true,
+        };
+        AuthManager manager = CreateManager(settings, opened.Add);
+
+        await manager.UpgradeAfterNewSignInAsync(RedirectUri);
+
+        opened.Should().BeEmpty();
+    }
 }

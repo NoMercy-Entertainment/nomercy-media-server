@@ -632,7 +632,7 @@ public class AuthManager
     // browser must be the one that holds the user's SSO session.
     public async Task UpgradeAfterNewSignInAsync(string redirectUri)
     {
-        if (!IsDesktopEnvironment())
+        if (!IsDesktopEnvironment() || _upgradeSettings.LauncherOwnsSignIn)
             return;
 
         lock (_upgradeLock)

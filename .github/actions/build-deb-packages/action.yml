@@ -68,7 +68,7 @@ runs:
         ln -s "${INSTALL_DIR}/nomercy" "${PACKAGE_ROOT}/usr/bin/nomercy"
 
         # Copy desktop files
-        for df in NoMercy-MediaServer.desktop NoMercy-MediaServer-Service.desktop NoMercy-App.desktop; do
+        for df in NoMercy-MediaServer-Service.desktop NoMercy-App.desktop; do
           if [ -f "./assets/linux/${df}" ]; then
             install -Dm644 "./assets/linux/${df}" "${PACKAGE_ROOT}/usr/share/applications/"
           fi
@@ -144,6 +144,10 @@ runs:
     - name: Test the postinst and prerm scripts
       shell: bash
       run: bash "${{ github.action_path }}/tests/deb-scripts.test.sh"
+
+    - name: Test the Linux menu entries of every package
+      shell: bash
+      run: bash ./.github/scripts/linux-menu-entries.test.sh
 
     - name: Verify DEB installs on Ubuntu and Debian
       shell: bash
