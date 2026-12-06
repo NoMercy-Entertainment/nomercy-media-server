@@ -28,6 +28,9 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
 
 Requires: glibc
 Requires: libicu
+# The app window's web view, named by library so it resolves on Fedora and openSUSE alike.
+# A weak dependency: installed by default, skipped on a headless server that lacks it.
+Recommends: libwebkit2gtk-4.1.so.0()(64bit)
 Recommends: systemd
 
 %description
