@@ -177,7 +177,7 @@ public class EncoderQueueLivenessTests
             }
         );
 
-        dto.Title.Should().Be("BLUE LOCK S01E01 Dream NoMercy");
+        dto.Title.Should().Be("BLUE LOCK S01E01 Dream");
         dto.Backdrop.Should()
             .Be("/still.jpg", "an empty frame is what the card looked like before");
     }
@@ -201,7 +201,7 @@ public class EncoderQueueLivenessTests
             }
         );
 
-        dto.Title.Should().Be("The Punisher: One Last Kill (2026) NoMercy");
+        dto.Title.Should().Be("The Punisher: One Last Kill (2026)");
         dto.Backdrop.Should().Be("/backdrop.jpg");
     }
 
@@ -314,7 +314,7 @@ public class EncoderQueueLivenessTests
             }
         );
 
-        dto.Title.Should().Be("Hellsing Ultimate (2006) NoMercy");
+        dto.Title.Should().Be("Hellsing Ultimate (2006)");
         dto.Backdrop.Should().Be("/movie.jpg");
     }
 

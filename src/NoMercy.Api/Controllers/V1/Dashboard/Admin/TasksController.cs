@@ -900,9 +900,16 @@ public class TasksController(
 
     internal static void ApplyMovieDetails(QueueJobDto dto, Movie movie)
     {
-        dto.Title = movie.CreateTitle();
+        dto.Title = QueueCardTitle(movie);
         dto.Backdrop = movie.Backdrop;
     }
+
+    /// <summary>CreateTitle without the " NoMercy" tag, which is for file metadata only.</summary>
+    internal static string QueueCardTitle(Movie movie) =>
+        $"{movie.Title} ({movie.ReleaseDate.ParseYear()})";
+
+    internal static string QueueCardTitle(Episode episode) =>
+        $"{episode.Tv.Title} S{episode.SeasonNumber:00}E{episode.EpisodeNumber:00} {episode.Title}";
 
     /// <summary>
     /// Puts the library's own title and still onto a maintenance card. A file with
@@ -913,14 +920,14 @@ public class TasksController(
     {
         if (file.Episode is { Tv: not null })
         {
-            dto.Title = file.Episode.CreateTitle();
+            dto.Title = QueueCardTitle(file.Episode);
             dto.Backdrop = file.Episode.Still;
             return;
         }
 
         if (file.Movie is not null)
         {
-            dto.Title = file.Movie.CreateTitle();
+            dto.Title = QueueCardTitle(file.Movie);
             dto.Backdrop = file.Movie.Backdrop;
         }
     }
@@ -970,10 +977,10 @@ public class TasksController(
         if (intId != 0)
         {
             if (movieById.TryGetValue(intId, out Movie? movie))
-                return movie.CreateTitle();
+                return QueueCardTitle(movie);
 
             if (episodeById.TryGetValue(intId, out Episode? episode))
-                return episode.CreateTitle();
+                return QueueCardTitle(episode);
         }
 
         Guid guidId = j.Id.ToGuid();
