@@ -98,7 +98,7 @@ public class LibraryAutoRefreshCronJob(
             state.MarkQueued(id, now);
             try
             {
-                jobDispatcher.DispatchJob<LibraryScanJob>(id);
+                jobDispatcher.DispatchJob<LibraryScanJob>(id, announce: false);
             }
             catch (Exception ex)
             {
