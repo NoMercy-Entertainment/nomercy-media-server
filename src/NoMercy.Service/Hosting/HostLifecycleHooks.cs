@@ -12,6 +12,7 @@
 using System.Diagnostics;
 using NoMercy.NmSystem.Status;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Providers.Helpers;
 using NoMercy.Setup.Boot;
 using NoMercy.Setup.Server;
 
@@ -34,6 +35,8 @@ public static class HostLifecycleHooks
             ?.ApplicationStopping.Register(() =>
             {
                 Logger.App("Application is shutting down...");
+                if (secure)
+                    ProviderQueues.ShutdownAll();
             });
     }
 
