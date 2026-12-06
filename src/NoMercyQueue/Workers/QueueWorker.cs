@@ -32,7 +32,8 @@ public class QueueWorker(
     IReadOnlySet<string>? resourceAwareQueues = null,
     IWorkerActivityGate? activityGate = null,
     BootStage readyStage = BootStage.All,
-    CancellationToken hostStopping = default
+    CancellationToken hostStopping = default,
+    TimeSpan? jobTimeout = null
 )
 {
     private static readonly TimeSpan BudgetRetryDelay = TimeSpan.FromSeconds(5);
@@ -181,7 +182,7 @@ public class QueueWorker(
 
                     if (jobWithArguments is IShouldQueue classInstance)
                     {
-                        IShouldQueue executed = await ExecuteWithTransientRetry(classInstance, job);
+                        IShouldQueue executed = await ExecuteWithinTimeoutAsync(classInstance, job);
 
                         // A coordinator that rewrote its own row is still queued —
                         // deleting it here would drop the encode mid-flight.
@@ -527,6 +528,39 @@ public class QueueWorker(
         catch (OperationCanceledException)
         {
             return true;
+        }
+    }
+
+    /// <summary>Gives up a job past <c>jobTimeout</c>; the job itself cannot be cancelled and is left running.</summary>
+    private async Task<IShouldQueue> ExecuteWithinTimeoutAsync(
+        IShouldQueue job,
+        QueueJobModel queueJob
+    )
+    {
+        if (jobTimeout is not { } limit)
+            return await ExecuteWithTransientRetry(job, queueJob);
+
+        // Task.Run: a job that blocks its thread before its first await never hands back a task.
+        Task<IShouldQueue> run = Task.Run(() => ExecuteWithTransientRetry(job, queueJob));
+        try
+        {
+            return await run.WaitAsync(limit);
+        }
+        catch (TimeoutException) when (!run.IsCompleted)
+        {
+            _ = run.ContinueWith(
+                abandoned => abandoned.Exception,
+                TaskContinuationOptions.OnlyOnFaulted
+            );
+
+            logger?.LogWarning(
+                "QueueWorker {Name} - {CurrentIndex}: Job {JobId} ({JobType}) ran longer than {Limit} — abandoned, the worker takes the next job",
+                [name, CurrentIndex, queueJob.Id, job.GetType().Name, limit]
+            );
+
+            throw new TimeoutException(
+                $"Job {queueJob.Id} ({job.GetType().Name}) ran longer than {limit} and was abandoned by its worker"
+            );
         }
     }
 

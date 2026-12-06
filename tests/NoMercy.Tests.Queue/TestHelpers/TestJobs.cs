@@ -143,3 +143,23 @@ public class ConcurrencyProbeJob : IShouldQueue
         return Task.CompletedTask;
     }
 }
+
+/// <summary>Blocks its thread until the test sets its gate, like a storage call that never returns.</summary>
+public class HangingProbeJob : IShouldQueue
+{
+    public static readonly ConcurrentDictionary<string, ManualResetEventSlim> Gates = new();
+    public static readonly ConcurrentQueue<string> Runs = new();
+
+    public string QueueName => "hanging";
+    public int Priority => 0;
+
+    public string GateKey { get; set; } = string.Empty;
+    public string InstanceId { get; set; } = Guid.NewGuid().ToString();
+
+    public Task Handle()
+    {
+        Runs.Enqueue(InstanceId);
+        Gates[GateKey].Wait(TimeSpan.FromSeconds(60));
+        return Task.CompletedTask;
+    }
+}
