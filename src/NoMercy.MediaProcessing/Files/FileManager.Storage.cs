@@ -655,9 +655,8 @@ public partial class FileManager
     /// so the caller skips the per-rendition ffprobe + master rewrite. A missing
     /// master or any on-disk rendition the master does not list returns false so
     /// the rebuild runs — the multi-bundle self-heal, where a later bundle
-    /// publishes a rung the current master never advertised. Only checks disk ⊆
-    /// master: a rendition deleted after finalize leaves a stale over-reference the
-    /// next real finalize prunes — not a scan concern.
+    /// publishes a rung the current master never advertised. A master that lists a
+    /// <c>video_*</c> or <c>audio_*</c> folder no longer on disk is stale too (#720).
     /// </summary>
     internal static bool MasterCoversDiskOutput(
         IStorage storage,
@@ -683,9 +682,12 @@ public partial class FileManager
             return false;
         }
 
+        HashSet<string> renditionDirsOnDisk = new(StringComparer.OrdinalIgnoreCase);
+
         foreach (IVideo entry in video)
         {
             string renditionDir = entry.FileName.TrimStart('/').Split('/')[0];
+            renditionDirsOnDisk.Add(renditionDir);
             if (!master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase))
                 return false;
         }
@@ -697,9 +699,21 @@ public partial class FileManager
         )
         {
             string renditionDir = storage.GetName(dir.Path);
+            renditionDirsOnDisk.Add(renditionDir);
             if (!master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase))
                 return false;
         }
+
+        foreach (
+            StorageEntry dir in storage
+                .List(hostFolder, "video_*", recursive: false)
+                .Where(entry => entry.IsDirectory)
+        )
+            renditionDirsOnDisk.Add(storage.GetName(dir.Path));
+
+        foreach (string listedDir in RenditionDirsListedIn(master))
+            if (!renditionDirsOnDisk.Contains(listedDir))
+                return false;
 
         string subtitleFolder = storage.CombinePath(hostFolder, "subtitles");
         if (!storage.Exists(subtitleFolder))
@@ -732,5 +746,35 @@ public partial class FileManager
         }
 
         return true;
+    }
+
+    /// <summary>The <c>video_*</c> and <c>audio_*</c> folders a master's URIs point into.</summary>
+    private static IEnumerable<string> RenditionDirsListedIn(string master)
+    {
+        foreach (string rawLine in master.Split('\n'))
+        {
+            string line = rawLine.Trim();
+            string uri = line;
+            if (line.StartsWith('#'))
+            {
+                int start = line.IndexOf("URI=\"", StringComparison.Ordinal);
+                if (start < 0)
+                    continue;
+                start += "URI=\"".Length;
+                int end = line.IndexOf('"', start);
+                uri = end < 0 ? line[start..] : line[start..end];
+            }
+
+            int slash = uri.IndexOf('/');
+            if (slash <= 0)
+                continue;
+
+            string dir = uri[..slash];
+            if (
+                dir.StartsWith("video_", StringComparison.OrdinalIgnoreCase)
+                || dir.StartsWith("audio_", StringComparison.OrdinalIgnoreCase)
+            )
+                yield return dir;
+        }
     }
 }

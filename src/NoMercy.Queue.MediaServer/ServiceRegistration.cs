@@ -77,6 +77,10 @@ public static class ServiceRegistration
                     [rs.MusicWorkers.Key] = rs.MusicWorkers.Value,
                     [rs.PaletteWorkers.Key] = rs.PaletteWorkers.Value,
                 },
+                JobTimeouts = StuckReservationReaperHostedService.AllowedQueues.ToDictionary(
+                    queueName => queueName,
+                    _ => StuckReservationReaperHostedService.WorkerJobTimeout
+                ),
             };
             // "encoder" carries its own resource requirement now — the SAME row
             // that decomposes also runs each bundle's ffmpeg inline, so the one

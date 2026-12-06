@@ -25,6 +25,9 @@ public class QueueRunner
     {
         public int Count { get; set; }
         public List<QueueWorker> WorkerInstances { get; } = [];
+
+        // Lowered away while busy: they finish their job, take no new one, and no longer count.
+        public List<QueueWorker> RetiredInstances { get; } = [];
         public CancellationTokenSource Cts { get; set; } = new();
         public bool IsUpdating { get; set; }
 
@@ -59,6 +62,7 @@ public class QueueRunner
     private readonly IReadOnlySet<string> _resourceAwareQueues;
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
+    private readonly IReadOnlyDictionary<string, TimeSpan> _jobTimeouts;
     private readonly IReadOnlyDictionary<
         string,
         NoMercy.NmSystem.Lifecycle.BootStage
@@ -92,6 +96,7 @@ public class QueueRunner
     )
     {
         _hostStopping = hostStopping;
+        _jobTimeouts = configuration.JobTimeouts;
         _loggerFactory = loggerFactory;
         _configurationStore = configurationStore;
         _scopeFactory = scopeFactory;
@@ -233,7 +238,8 @@ public class QueueRunner
                 name,
                 NoMercy.NmSystem.Lifecycle.BootStage.All
             ),
-            hostStopping: _hostStopping
+            hostStopping: _hostStopping,
+            jobTimeout: _jobTimeouts.TryGetValue(name, out TimeSpan limit) ? limit : null
         );
 
         queueWorkerInstance.WorkCompleted += QueueWorkerCompleted(name, queueWorkerInstance);
@@ -517,6 +523,7 @@ public class QueueRunner
             entry.Count = max;
             entry.Cts = new();
             token = entry.Cts.Token;
+            RetireExcessWorkers(entry);
         }
 
         await Task.Run(
@@ -532,6 +539,29 @@ public class QueueRunner
         );
 
         return true;
+    }
+
+    /// <summary>Stops the workers above the new count at once, idle ones first, so a stuck one stops counting.</summary>
+    private static void RetireExcessWorkers(WorkerEntry entry)
+    {
+        entry.RetiredInstances.RemoveAll(worker => !worker.IsProcessingJob);
+
+        int excess = entry.WorkerInstances.Count - entry.Count;
+        if (excess <= 0)
+            return;
+
+        List<QueueWorker> retired =
+        [
+            .. entry.WorkerInstances.OrderBy(worker => worker.IsProcessingJob).Take(excess),
+        ];
+
+        foreach (QueueWorker worker in retired)
+        {
+            entry.WorkerInstances.Remove(worker);
+            if (worker.IsProcessingJob)
+                entry.RetiredInstances.Add(worker);
+            worker.Stop();
+        }
     }
 
     public int GetWorkerIndex(string name, QueueWorker queueWorker)
@@ -568,6 +598,9 @@ public class QueueRunner
                 if (!namePredicate(entry.Key))
                     continue;
                 foreach (QueueWorker worker in entry.Value.WorkerInstances)
+                    if (worker.IsProcessingJob)
+                        count++;
+                foreach (QueueWorker worker in entry.Value.RetiredInstances)
                     if (worker.IsProcessingJob)
                         count++;
             }

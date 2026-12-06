@@ -70,6 +70,8 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
     private bool _hasGpu;
     private bool _isHdr;
     private int _lastRegisteredPid;
+    private readonly EncodeProgressSpan? _span;
+    private Action? _onFirstEncodeProgress;
 
     public EventBusProgressObserver(
         int jobId,
@@ -82,9 +84,13 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
         bool hasGpu = false,
         bool isHdr = false,
         IEncoderProcessRegistry? registry = null,
-        string? backdrop = null
+        string? backdrop = null,
+        EncodeProgressSpan? span = null,
+        Action? onFirstEncodeProgress = null
     )
     {
+        _span = span;
+        _onFirstEncodeProgress = onFirstEncodeProgress;
         _jobId = jobId;
         _title = title;
         _baseFolder = baseFolder;
@@ -197,9 +203,16 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
             _lastRegisteredPid = progress.ProcessId;
         }
 
+        if (progress.CurrentTimeSeconds > 0)
+        {
+            Action? first = Interlocked.Exchange(ref _onFirstEncodeProgress, null);
+            first?.Invoke();
+        }
+
         if (!EventBusProvider.IsConfigured)
             return;
 
+        double jobProgress = _span?.Overall(progress.PercentComplete) ?? progress.PercentComplete;
         TimeSpan remaining = progress.EstimatedRemaining ?? TimeSpan.Zero;
 
         EventBusFireAndForget.Publish(
@@ -212,7 +225,10 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
                     title = _title,
                     status = "running",
                     message = EncodeActivityMessage(),
-                    progress = progress.PercentComplete,
+                    progress = jobProgress,
+                    bundle_progress = progress.PercentComplete,
+                    bundle_index = (_span?.BundleIndex ?? 0) + 1,
+                    bundle_count = _span?.BundleCount ?? 1,
                     speed = progress.CurrentSpeed ?? 0,
                     fps = progress.CurrentFps ?? 0,
                     frame = 0,
@@ -300,7 +316,7 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
                     // message above stays a clean stage/phase label instead of
                     // carrying a baked-in "(18s)" that grew every heartbeat.
                     elapsed_seconds = elapsedSeconds,
-                    progress = 0,
+                    progress = _span?.Overall(0) ?? 0,
                     speed = 0,
                     has_gpu = _hasGpu,
                     is_hdr = _isHdr,

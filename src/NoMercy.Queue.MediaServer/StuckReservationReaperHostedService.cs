@@ -83,6 +83,9 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
     /// </summary>
     internal static readonly TimeSpan DefaultCutoff = TimeSpan.FromMinutes(20);
 
+    // Below the cutoff: the worker gives up its own hung job before this reaper frees the row.
+    internal static readonly TimeSpan WorkerJobTimeout = TimeSpan.FromMinutes(15);
+
     /// <summary>
     /// The only queues the periodic reaper ever reclaims. Deliberately an
     /// allow-list, not "everything except encoder" — see the class doc for why

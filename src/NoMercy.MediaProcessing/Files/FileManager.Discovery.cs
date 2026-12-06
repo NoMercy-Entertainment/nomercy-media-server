@@ -16,6 +16,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.NmSystem.Domain;
@@ -225,18 +226,88 @@ public partial class FileManager
     /// A rescan resolving nothing is a claim about the SCAN; this is the check that
     /// turns it into a claim about the MEDIA, and only that justifies a delete.
     /// </summary>
-    private async Task<bool> RecordedMediaStillReadable(Library library)
-    {
-        List<RecordedVideoFileLocation> recorded = library.Type switch
+    private async Task<bool> RecordedMediaStillReadable(Library library) =>
+        AnyRecordedPathReads(await RecordedLocationsAsync(library));
+
+    private async Task<List<RecordedVideoFileLocation>> RecordedLocationsAsync(Library library) =>
+        library.Type switch
         {
             MediaTypes.MovieMediaType =>
                 await fileRepository.GetRecordedVideoFileLocationsByMovieIdAsync(Id),
             MediaTypes.TvMediaType or MediaTypes.AnimeMediaType =>
                 await fileRepository.GetRecordedVideoFileLocationsByTvIdAsync(Show?.Id ?? Id),
             _ => [],
-        };
+        } ?? [];
 
-        return AnyRecordedPathReads(recorded);
+    /// <summary>Rebuilds a lost master whose HLS output is still on disk, so it never reads as lost media.</summary>
+    private async Task<bool> RebuildMissingHlsMastersAsync(Library library)
+    {
+        HashSet<string> scannedNames = new(
+            Files
+                .SelectMany(folder => folder.Files ?? [])
+                .Select(file => Path.GetFileName(file.Path)),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        bool rebuilt = false;
+        foreach (RecordedVideoFileLocation location in await RecordedLocationsAsync(library))
+        {
+            string masterName = location.Filename.TrimStart('/');
+            if (
+                !masterName.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
+                || scannedNames.Contains(masterName)
+            )
+                continue;
+
+            Folder? folder = ResolveRecordedFolder(location.Share);
+            if (folder is null)
+                continue;
+
+            IStorage storage = StorageFor(folder);
+            string masterPath = storage.CombinePath(location.HostFolder, location.Filename);
+            if (TryExists(storage, masterPath) || !TryExists(storage, location.HostFolder))
+                continue;
+
+            List<IVideo> video;
+            try
+            {
+                video = GetVideoHashList(storage, location.HostFolder);
+            }
+            catch (Exception ex)
+            {
+                Logger.App(
+                    $"[FindFiles] {Type} id={Id}: could not list HLS output in '{location.HostFolder}': {ex.Message}",
+                    LogEventLevel.Warning
+                );
+                continue;
+            }
+
+            if (video.Count == 0)
+                continue;
+
+            await RebuildHlsMasterFromDiskAsync(
+                storage,
+                location.HostFolder,
+                location.Filename,
+                video
+            );
+            rebuilt |= TryExists(storage, masterPath);
+        }
+
+        return rebuilt;
+    }
+
+    /// <summary>Whether a folder a removed record pointed at is still on disk.</summary>
+    private async Task<bool> AnyRecordedHostFolderExists(Library library)
+    {
+        foreach (RecordedVideoFileLocation location in await RecordedLocationsAsync(library))
+        {
+            Folder? folder = ResolveRecordedFolder(location.Share);
+            if (folder is not null && TryExists(StorageFor(folder), location.HostFolder))
+                return true;
+        }
+
+        return false;
     }
 
     private bool AnyRecordedPathReads(IEnumerable<RecordedVideoFileLocation> recorded)

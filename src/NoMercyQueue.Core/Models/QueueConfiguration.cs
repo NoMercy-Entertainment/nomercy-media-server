@@ -15,6 +15,9 @@ public record QueueConfiguration
 {
     public Dictionary<string, int> WorkerCounts { get; init; } = new();
 
+    /// <summary>Per queue: how long one job may run before its worker gives it up. Absent = no limit.</summary>
+    public Dictionary<string, TimeSpan> JobTimeouts { get; init; } = new();
+
     public byte MaxAttempts { get; init; } = 3;
     public int PollingIntervalMs { get; init; } = 1000;
 }

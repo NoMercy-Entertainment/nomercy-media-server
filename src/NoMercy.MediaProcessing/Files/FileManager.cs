@@ -66,33 +66,33 @@ public partial class FileManager(
             return;
 
         foreach (MediaFolderExtend folder in Files)
-            foreach (MediaFile file in folder.Files ?? [])
+        foreach (MediaFile file in folder.Files ?? [])
+        {
+            if (file.Parsed is null)
+                continue;
+
+            MovieFile resolved = _resolver
+                .Resolve(
+                    Path.GetFileName(file.Path),
+                    Path.GetDirectoryName(file.Path),
+                    file.Path,
+                    libraryType
+                )
+                .Parsed;
+
+            file.Parsed = new()
             {
-                if (file.Parsed is null)
-                    continue;
-
-                MovieFile resolved = _resolver
-                    .Resolve(
-                        Path.GetFileName(file.Path),
-                        Path.GetDirectoryName(file.Path),
-                        file.Path,
-                        libraryType
-                    )
-                    .Parsed;
-
-                file.Parsed = new()
-                {
-                    Title = resolved.Title,
-                    Year = resolved.Year,
-                    Season = resolved.Season,
-                    Episode = resolved.Episode,
-                    IsSeries = resolved.IsSeries,
-                    IsSuccess = resolved.IsSuccess,
-                    FilePath = file.Parsed.FilePath,
-                    DiscNumber = file.Parsed.DiscNumber,
-                    TrackNumber = file.Parsed.TrackNumber,
-                };
-            }
+                Title = resolved.Title,
+                Year = resolved.Year,
+                Season = resolved.Season,
+                Episode = resolved.Episode,
+                IsSeries = resolved.IsSeries,
+                IsSuccess = resolved.IsSuccess,
+                FilePath = file.Parsed.FilePath,
+                DiscNumber = file.Parsed.DiscNumber,
+                TrackNumber = file.Parsed.TrackNumber,
+            };
+        }
     }
 
     private int Id { get; set; }
@@ -170,8 +170,8 @@ public partial class FileManager(
     private void RecordItemOrigins(IEnumerable<MediaFolderExtend> scannedFolders, Folder origin)
     {
         foreach (MediaFolderExtend scannedFolder in scannedFolders)
-            foreach (MediaFile file in scannedFolder.Files ?? [])
-                _itemOriginFolder[file] = origin;
+        foreach (MediaFile file in scannedFolder.Files ?? [])
+            _itemOriginFolder[file] = origin;
     }
 
     /// <summary>
@@ -227,24 +227,8 @@ public partial class FileManager(
         }
     }
 
-    public async Task<bool> FindFiles(int id, Library library)
+    private async Task ScanFoldersAsync(Library library)
     {
-        // An inbox file belongs to the classifier (InboxClassifierEventHandler), never to a title.
-        if (library.Type == MediaTypes.InboxMediaType)
-            return false;
-
-        Id = id;
-        _itemOriginFolder.Clear();
-        _storedVideoFileKeys.Clear();
-        _sharesWithSkippedItems.Clear();
-        _audioTrackBackfillQueued = false;
-
-        await MediaType(id, library);
-
-        Folders = Paths(library, Movie, Show);
-        if (Folders.Count == 0)
-            Folders = await PathsUnderAnotherKnownTitle(library);
-
         foreach (Folder folder in Folders)
         {
             // Pass the whole folder so GetFiles can resolve the right driver
@@ -272,6 +256,34 @@ public partial class FileManager(
                 Files.AddRange(fromPlugins);
                 RecordItemOrigins(fromPlugins, folder);
             }
+        }
+    }
+
+    public async Task<bool> FindFiles(int id, Library library)
+    {
+        // An inbox file belongs to the classifier (InboxClassifierEventHandler), never to a title.
+        if (library.Type == MediaTypes.InboxMediaType)
+            return false;
+
+        Id = id;
+        _itemOriginFolder.Clear();
+        _storedVideoFileKeys.Clear();
+        _sharesWithSkippedItems.Clear();
+        _audioTrackBackfillQueued = false;
+
+        await MediaType(id, library);
+
+        Folders = Paths(library, Movie, Show);
+        if (Folders.Count == 0)
+            Folders = await PathsUnderAnotherKnownTitle(library);
+
+        await ScanFoldersAsync(library);
+
+        if (Filter is null && await RebuildMissingHlsMastersAsync(library))
+        {
+            Files.Clear();
+            _itemOriginFolder.Clear();
+            await ScanFoldersAsync(library);
         }
 
         ReResolveNames(library.Type);
@@ -325,6 +337,8 @@ public partial class FileManager(
             }
             else
             {
+                // Asked before the delete: the rows that name the folders go with it.
+                bool folderRemains = await AnyRecordedHostFolderExists(library);
                 int removed = library.Type switch
                 {
                     MediaTypes.MovieMediaType =>
@@ -337,11 +351,14 @@ public partial class FileManager(
                 // A title with no recorded file has nothing to remove: stay silent, so the
                 // line never reads as a record that keeps coming back on every rescan.
                 if (removed > 0)
+                {
                     Logger.App(
                         $"[FindFiles] {Type} id={id}: library root readable, nothing resolved and "
-                            + $"the registered media is gone — removed {removed} video file record(s)",
-                        LogEventLevel.Information
+                            + $"the registered media is gone — removed {removed} video file record(s)"
+                            + (folderRemains ? " although its folder is still on disk" : ""),
+                        folderRemains ? LogEventLevel.Warning : LogEventLevel.Information
                     );
+                }
             }
         }
         else if (Filter is null && !hasCandidates)

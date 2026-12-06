@@ -415,6 +415,21 @@ public class JobQueue(
         }
     }
 
+    public void ClearInterruptions(int jobId)
+    {
+        try
+        {
+            lock (_writeLock)
+            {
+                context.ClearInterruptions(jobId);
+            }
+        }
+        catch (Exception e)
+        {
+            logger?.LogDebug(e, "Could not clear the interruption count of job {JobId}", jobId);
+        }
+    }
+
     /// <summary>
     /// Rounds a self-reschedule up to the next shared wall-clock boundary of
     /// <paramref name="interval"/> instead of stamping <c>UtcNow + interval</c>.
