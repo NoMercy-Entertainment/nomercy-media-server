@@ -54,8 +54,8 @@ runs:
         tar -czf "${RPM_TOP}/SOURCES/nomercy-payload.tar.gz" -C "${PAYLOAD_PATH}" .
 
         # Copy desktop files and icon
-        cp ./assets/linux/NoMercy-MediaServer.desktop "${RPM_TOP}/SOURCES/" 2>/dev/null || true
-        cp ./assets/linux/NoMercy-MediaServer-Service.desktop "${RPM_TOP}/SOURCES/" 2>/dev/null || true
+        cp ./assets/linux/NoMercy-MediaServer-Service.desktop "${RPM_TOP}/SOURCES/"
+        cp ./assets/linux/NoMercy-App.desktop "${RPM_TOP}/SOURCES/"
         cp ./assets/icons/icon.png "${RPM_TOP}/SOURCES/"
 
         # Systemd service files + README are real checked-in templates,

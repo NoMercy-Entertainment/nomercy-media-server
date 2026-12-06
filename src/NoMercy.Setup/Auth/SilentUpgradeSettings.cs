@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.NmSystem.SystemCalls;
+
 namespace NoMercy.Setup.Auth;
 
 // Policy values for the silent upgrade from an online sign-in to an offline token.
@@ -21,4 +23,8 @@ public sealed class SilentUpgradeSettings
 
     // How many attempts one sign-in gets; each token refresh retries until this is reached.
     public int MaxAttempts { get; set; } = 3;
+
+    // The Launcher signed the user in through its own window: no browser tab after that.
+    public bool LauncherOwnsSignIn { get; set; } =
+        ServerRestartPlan.IsLauncherStarted(Environment.GetEnvironmentVariable);
 }

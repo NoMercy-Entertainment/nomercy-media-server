@@ -13,7 +13,7 @@ docker run --rm -v "${here}/templates:/templates:ro" "${IMAGE}" bash -c '
   mkdir -p ~/rpmbuild/{SOURCES,SPECS} /tmp/payload
   for f in NoMercyMediaServer NoMercyApp NoMercyLauncher nomercy; do printf "#!/bin/sh\n" > /tmp/payload/$f; done
   tar -czf ~/rpmbuild/SOURCES/nomercy-payload.tar.gz -C /tmp/payload .
-  touch ~/rpmbuild/SOURCES/NoMercy-MediaServer.desktop ~/rpmbuild/SOURCES/icon.png
+  touch ~/rpmbuild/SOURCES/NoMercy-MediaServer-Service.desktop ~/rpmbuild/SOURCES/NoMercy-App.desktop ~/rpmbuild/SOURCES/icon.png
   cp /templates/*.service /templates/README ~/rpmbuild/SOURCES/
   sed -e "s/{{VERSION}}/1.2.3/g" -e "s/{{CHANGELOG_DATE}}/Mon Jan 01 2024/g" /templates/nomercy.spec > ~/rpmbuild/SPECS/nomercy.spec
   # The fake payload has no ELF files, so rpm finds no debug info: skip the debug subpackages.
