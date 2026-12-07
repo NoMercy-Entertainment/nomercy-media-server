@@ -97,12 +97,14 @@ runs:
         # The uid/gid are evaluated on the host and passed as explicit env values
         # (the value-less `-e HOST_UID` form only forwards an already-exported var,
         # which these are not — that left them unbound under the container's set -u).
+        # --nodeps: the package repacks built files; its runtime dependencies
+        # (webkit2gtk-4.1) are checked when verify-install.sh installs it.
         docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "${BUILD_DIR}:/build" -w /build archlinux:base-devel bash -c '
           set -euo pipefail
           pacman -Sy --noconfirm
           useradd -m builder
           chown -R builder:builder /build
-          su builder -c "cd /build && makepkg -f --noconfirm"
+          su builder -c "cd /build && makepkg -f --noconfirm --nodeps"
           chown -R "${HOST_UID}:${HOST_GID}" /build
         '
 

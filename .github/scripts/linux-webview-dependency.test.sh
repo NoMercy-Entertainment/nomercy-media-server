@@ -17,5 +17,10 @@ need .github/actions/build-deb-packages/templates/DEBIAN/control '^Recommends:.*
 need .github/actions/build-rpm-packages/templates/nomercy.spec '^Recommends: libwebkit2gtk-4\.1\.so\.0\(\)\(64bit\)'
 need .github/actions/build-arch-packages/templates/PKGBUILD "^depends=\(.*'webkit2gtk-4\.1'"
 
+# makepkg checks runtime dependencies in its build container, which has no WebKitGTK (CI run
+# 47714449371: "Missing dependencies: webkit2gtk-4.1"). The package only repacks built files.
+grep -Eq 'makepkg [^"]*--nodeps' .github/actions/build-arch-packages/action.yml \
+  || { echo "FAIL build-arch-packages runs makepkg without --nodeps, so the WebKitGTK dependency breaks the build"; fail=1; }
+
 [ "$fail" = 0 ] && echo "linux-webview-dependency: PASS"
 exit "$fail"
