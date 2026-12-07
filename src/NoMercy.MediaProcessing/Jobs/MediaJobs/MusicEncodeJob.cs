@@ -162,7 +162,7 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
                     DestinationStorage: folderStorage
                 );
 
-                EventBusProgressObserver progressObserver = new(
+                using EventBusProgressObserver progressObserver = new(
                     track.Id.GetHashCode(),
                     FoundTrack.Title
                 );

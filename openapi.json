@@ -16405,6 +16405,9 @@
             "type": "string",
             "nullable": true
           },
+          "api_keys_stale": {
+            "type": "boolean"
+          },
           "connectivity": {
             "$ref": "#/components/schemas/ConnectivityStatusDto"
           },

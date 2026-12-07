@@ -21,15 +21,18 @@ public class QueueShutdownTests
     public async Task Shutdown_WorkWaitingForASlot_FailsWithoutRunning()
     {
         ProviderQueue queue = new(new() { Concurrent = 1, Interval = 1 });
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new();
         Task<int> running = queue.Enqueue(
             async () =>
             {
+                started.SetResult();
                 await release.Task;
                 return 1;
             },
             "running"
         );
+        await started.Task.WaitAsync(Bound);
         bool waitingRan = false;
         Task<int> waiting = queue.Enqueue(
             () =>
