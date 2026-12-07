@@ -51,10 +51,10 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
 
         await Tick(job, 0);
         await Tick(job, 1439);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
 
         await Tick(job, 1);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 
     public void Dispose() => _connection.Dispose();
@@ -116,13 +116,13 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
 
         await Tick(job, 0);
         await Tick(job, 29);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
 
         await Tick(job, 1);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
 
         await Tick(job, 1);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 
     [Theory]
@@ -136,7 +136,7 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         await Tick(job, 0);
         await Tick(job, 100000);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
     }
 
     [Fact]
@@ -148,10 +148,10 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
 
         await Tick(job, 0);
         await Tick(job, 9);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
 
         await Tick(job, 1);
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         await Tick(job, 0);
         await Tick(job, 60);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         await SetInterval(id, 0);
         await Tick(job, 120);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
         Assert.False(_state.IsTracked(id));
     }
 
@@ -191,7 +191,7 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         await SetInterval(id, 10);
         await Tick(job, 10);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Once);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
             await context.Libraries.Where(l => l.Id == id).ExecuteDeleteAsync();
         await Tick(job, 60);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id), Times.Never);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(id, false), Times.Never);
         Assert.False(_state.IsTracked(id));
     }
 
@@ -215,13 +215,13 @@ public sealed class LibraryAutoRefreshCronJobTests : IDisposable
         Ulid bad = await AddLibrary(30);
         Ulid good = await AddLibrary(30);
         _dispatcher
-            .Setup(d => d.DispatchJob<LibraryScanJob>(bad))
+            .Setup(d => d.DispatchJob<LibraryScanJob>(bad, false))
             .Throws(new InvalidOperationException("queue unavailable"));
         LibraryAutoRefreshCronJob job = CreateJob();
 
         await Tick(job, 0);
         await Tick(job, 30);
 
-        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(good), Times.Once);
+        _dispatcher.Verify(d => d.DispatchJob<LibraryScanJob>(good, false), Times.Once);
     }
 }

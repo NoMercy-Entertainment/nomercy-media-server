@@ -144,12 +144,17 @@ public class JobDispatcher : IJobDispatcher
     }
 
     public virtual void DispatchJob<TJob>(Ulid libraryId)
+        where TJob : AbstractMediaJob, new() => DispatchJob<TJob>(libraryId, announce: true);
+
+    /// <summary><paramref name="announce"/> false = a background scan (startup, auto-refresh):
+    /// it runs, but clients never show it as "scanning".</summary>
+    public virtual void DispatchJob<TJob>(Ulid libraryId, bool announce)
         where TJob : AbstractMediaJob, new()
     {
         TJob job = new() { LibraryId = libraryId };
         Dispatcher.Dispatch(job);
 
-        if (job is LibraryScanJob or LibraryRescanJob && EventBusProvider.IsConfigured)
+        if (announce && job is LibraryScanJob or LibraryRescanJob && EventBusProvider.IsConfigured)
             EventBusProvider
                 .Current.PublishAsync(new LibraryScanQueuedEvent { LibraryId = libraryId })
                 .GetAwaiter()

@@ -58,7 +58,7 @@ public sealed class LibraryStartupScanService(
             .ToListAsync(cancellationToken);
 
         foreach (Ulid libraryId in libraryIds)
-            jobDispatcher.DispatchJob<LibraryScanJob>(libraryId);
+            jobDispatcher.DispatchJob<LibraryScanJob>(libraryId, announce: false);
 
         logger.LogInformation("Queued a startup scan for {Count} library(ies)", libraryIds.Count);
     }

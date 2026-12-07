@@ -52,16 +52,28 @@ public sealed class LibraryScanProgressTracker : EventSubscriber
         return TellClients(ct);
     }
 
-    internal Task OnStarted(LibraryScanStartedEvent @event, CancellationToken ct)
-    {
-        Set(@event.LibraryId, @event.LibraryName, LibraryScanState.Scanning);
-        return TellClients(ct);
-    }
+    // Only announced (queued) scans count: a background scan (startup, auto-refresh) never shows
+    // in the status (Stoney, 2026-12-06: the scan message is for onboarding, not every app open).
+    internal Task OnStarted(LibraryScanStartedEvent @event, CancellationToken ct) =>
+        Advance(@event.LibraryId, @event.LibraryName, LibraryScanState.Scanning)
+            ? TellClients(ct)
+            : Task.CompletedTask;
 
-    internal Task OnCompleted(LibraryScanCompletedEvent @event, CancellationToken ct)
+    internal Task OnCompleted(LibraryScanCompletedEvent @event, CancellationToken ct) =>
+        Advance(@event.LibraryId, @event.LibraryName, LibraryScanState.Done)
+            ? TellClients(ct)
+            : Task.CompletedTask;
+
+    private bool Advance(Ulid id, string? name, LibraryScanState state)
     {
-        Set(@event.LibraryId, @event.LibraryName, LibraryScanState.Done);
-        return TellClients(ct);
+        lock (_gate)
+        {
+            if (!_entries.TryGetValue(id, out LibraryScanEntry? previous) || previous.State == LibraryScanState.Done)
+                return false;
+
+            _entries[id] = new(id, name ?? previous.Name, state);
+            return true;
+        }
     }
 
     // Clients refetch the scan status on this key instead of polling.

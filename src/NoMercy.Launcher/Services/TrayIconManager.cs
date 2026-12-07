@@ -138,6 +138,7 @@ public class TrayIconManager
             Menu = _menu.Menu,
             IsVisible = true,
         };
+        MacOSProperties.SetIsTemplateIcon(_trayIcon, TrayIconFactory.UsesTemplateIcon);
 
         _trayIcon.Clicked += OnTrayIconClicked;
 
@@ -162,7 +163,8 @@ public class TrayIconManager
     }
 
     /// <summary>Tells whether the server's boot channel answers. Tests replace it.</summary>
-    internal Func<CancellationToken, Task<bool>> BootChannelAnswers { get; init; } = DefaultBootChannelAnswers;
+    internal Func<CancellationToken, Task<bool>> BootChannelAnswers { get; init; } =
+        DefaultBootChannelAnswers;
 
     private static async Task<bool> DefaultBootChannelAnswers(CancellationToken ct)
     {
@@ -368,7 +370,9 @@ public class TrayIconManager
             {
                 SelectedTabIndex = selectedTab,
             };
-            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled() ? new LocalUserAutoStart() : null;
+            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled()
+                ? new LocalUserAutoStart()
+                : null;
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
             _mainWindow.QuitRequested += OnQuit;
