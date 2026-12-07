@@ -425,8 +425,10 @@ public sealed class CertificateServiceValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task RenewSslCertificate_Retries_On202_UpToMaxRetries()
+    public async Task RenewSslCertificate_KeepsWaiting_On202_UntilThePendingBudget()
     {
+        // 202 means nomercy.tv is still issuing (new DNS record + ACME: up to ~14 min on a
+        // fresh server); a Fedora first boot gave up after 30 tries while it was still pending.
         int callCount = 0;
         StubHttpClientFactory factory = new(_ =>
         {
@@ -437,7 +439,45 @@ public sealed class CertificateServiceValidationTests : IDisposable
 
         await service.RenewSslCertificate("test-token", maxRetries: 2);
 
-        Assert.Equal(2, callCount);
+        Assert.Equal(CertificateService.CertPendingAttempts, callCount);
+    }
+
+    [Fact]
+    public async Task RenewSslCertificate_GetsTheCertificate_WhenIssuanceOutlastsMaxRetries()
+    {
+        int callCount = 0;
+        StubHttpClientFactory factory = new(_ =>
+        {
+            callCount++;
+            return new(
+                callCount <= 40 ? HttpStatusCode.Accepted : HttpStatusCode.InternalServerError
+            );
+        });
+        CertificateService service = BuildFastRetryService(factory);
+
+        await Record.ExceptionAsync(() =>
+            service.RenewSslCertificate("test-token", maxRetries: 30)
+        );
+
+        Assert.True(callCount > 40, $"gave up after {callCount} requests, while still pending");
+    }
+
+    [Fact]
+    public async Task RenewSslCertificate_StopsOnErrors_AtMaxRetries()
+    {
+        int callCount = 0;
+        StubHttpClientFactory factory = new(_ =>
+        {
+            callCount++;
+            throw new HttpRequestException("network down");
+        });
+        CertificateService service = BuildFastRetryService(factory);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            service.RenewSslCertificate("test-token", maxRetries: 3)
+        );
+
+        Assert.Equal(3, callCount);
     }
 
     [Fact]

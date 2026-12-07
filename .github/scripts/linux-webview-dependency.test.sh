@@ -17,6 +17,15 @@ need .github/actions/build-deb-packages/templates/DEBIAN/control '^Recommends:.*
 need .github/actions/build-rpm-packages/templates/nomercy.spec '^Recommends: libwebkit2gtk-4\.1\.so\.0\(\)\(64bit\)'
 need .github/actions/build-arch-packages/templates/PKGBUILD "^depends=\(.*'webkit2gtk-4\.1'"
 
+# The window library (InfiniFrame.Native.so) also links libnotify.so.4, which WebKitGTK does not
+# pull (Arch KDE: "libnotify.so.4: cannot open shared object file", 2026-12-07).
+notify() {
+  grep -Eq "$2" "$1" || { echo "FAIL $1 declares no libnotify dependency"; fail=1; }
+}
+notify .github/actions/build-deb-packages/templates/DEBIAN/control '^Recommends:.*libnotify4'
+notify .github/actions/build-rpm-packages/templates/nomercy.spec '^Recommends: libnotify\.so\.4\(\)\(64bit\)'
+notify .github/actions/build-arch-packages/templates/PKGBUILD "^depends=\(.*'libnotify'"
+
 # makepkg checks runtime dependencies in its build container, which has no WebKitGTK (CI run
 # 47714449371: "Missing dependencies: webkit2gtk-4.1"). The package only repacks built files.
 grep -Eq 'makepkg [^"]*--nodeps' .github/actions/build-arch-packages/action.yml \

@@ -599,6 +599,9 @@ public class CertificateService : ICertificateService
 
     private const int CertRetryDelaySeconds = 10;
 
+    // 15 minutes of 202 answers: a fresh server waits for its DNS record and the ACME order.
+    public const int CertPendingAttempts = 90;
+
     // Per-request, not per-operation. The loop already retries maxRetries times with
     // CertRetryDelaySeconds between attempts, and the API answers 202 immediately while
     // issuance is still running, so a single request has no reason to take minutes. The old
@@ -638,7 +641,10 @@ public class CertificateService : ICertificateService
             if (hasExistingCert)
                 serverUrl = $"renew-certificate?id={Info.DeviceId}";
 
-            for (int attempt = 1; attempt <= maxRetries; attempt++)
+            // A 202 is progress, not a failure: it has its own budget, so only errors count to maxRetries.
+            int errors = 0;
+            int pending = 0;
+            while (true)
                 try
                 {
                     CertificateDto? result = await FetchCertificate(
@@ -649,10 +655,19 @@ public class CertificateService : ICertificateService
                     if (result != null)
                         return;
 
-                    // null means 202 — cert not ready yet, wait and retry
+                    pending++;
+                    if (pending >= CertPendingAttempts)
+                    {
+                        _logger.LogWarning(
+                            "Certificate still pending after {Pending} checks; giving up for now",
+                            pending
+                        );
+                        return;
+                    }
+
                     _logger.LogInformation(
-                        "Certificate not ready, waiting {CertRetryDelaySeconds}s (attempt {Attempt}/{MaxRetries})",
-                        [CertRetryDelaySeconds, attempt, maxRetries]
+                        "Certificate not ready, waiting {CertRetryDelaySeconds}s (check {Pending}/{CertPendingAttempts})",
+                        [CertRetryDelaySeconds, pending, CertPendingAttempts]
                     );
                     await DelayBetweenAttemptsAsync(
                         TimeSpan.FromSeconds(CertRetryDelaySeconds),
@@ -693,7 +708,7 @@ public class CertificateService : ICertificateService
                     return;
                 }
                 catch (Exception ex)
-                    when (attempt < maxRetries
+                    when (errors + 1 < maxRetries
                         // An HttpClient timeout surfaces as TaskCanceledException wrapping a
                         // TimeoutException, which this filter did not match — so the single
                         // most likely transient failure was the one thing that escaped the
@@ -706,9 +721,10 @@ public class CertificateService : ICertificateService
                                 or TimeoutException
                     )
                 {
+                    errors++;
                     _logger.LogInformation(
                         "Certificate attempt failed: {Message}, retrying in {CertRetryDelaySeconds}s (attempt {Attempt}/{MaxRetries})",
-                        [ex.Message, CertRetryDelaySeconds, attempt, maxRetries]
+                        [ex.Message, CertRetryDelaySeconds, errors, maxRetries]
                     );
                     await DelayBetweenAttemptsAsync(
                         TimeSpan.FromSeconds(CertRetryDelaySeconds),
