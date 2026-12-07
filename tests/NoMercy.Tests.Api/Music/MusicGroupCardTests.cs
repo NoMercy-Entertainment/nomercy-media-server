@@ -145,8 +145,13 @@ public class MusicGroupCardTests
     {
         List<ComponentEnvelope> playlists = RowItems(await StartPage(null), "playlists");
 
-        Assert.Equal(["NMGroupCard", "NMMusicCard"], playlists.Select(card => card.Component));
-        JObject data = (JObject)Json(playlists[0])["props"]!["data"]!;
+        // The start page shuffles the cards in a row, so compare without order.
+        Assert.Equal(
+            ["NMGroupCard", "NMMusicCard"],
+            playlists.Select(card => card.Component).Order()
+        );
+        ComponentEnvelope group = playlists.Single(card => card.Component == "NMGroupCard");
+        JObject data = (JObject)Json(group)["props"]!["data"]!;
         Assert.Equal("square", (string?)data["item_shape"]);
         Assert.Equal("Road trip", (string?)data["title"]);
         Assert.Equal($"/music/playlists/{MixId}", (string?)data["link"]);
