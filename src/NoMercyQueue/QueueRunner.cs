@@ -31,9 +31,16 @@ public class QueueRunner
         public CancellationTokenSource Cts { get; set; } = new();
         public bool IsUpdating { get; set; }
 
-        public WorkerEntry(int count)
+        public SemaphoreSlim DetachSlots { get; }
+        public int DetachedRuns => _maxDetachedJobs - DetachSlots.CurrentCount;
+
+        private readonly int _maxDetachedJobs;
+
+        public WorkerEntry(int count, int maxDetachedJobs)
         {
             Count = count;
+            _maxDetachedJobs = maxDetachedJobs;
+            DetachSlots = new(maxDetachedJobs);
         }
     }
 
@@ -63,6 +70,7 @@ public class QueueRunner
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
     private readonly IReadOnlyDictionary<string, TimeSpan> _jobTimeouts;
+    private readonly TimeSpan? _detachedJobTimeout;
     private readonly IReadOnlyDictionary<
         string,
         NoMercy.NmSystem.Lifecycle.BootStage
@@ -97,6 +105,7 @@ public class QueueRunner
     {
         _hostStopping = hostStopping;
         _jobTimeouts = configuration.JobTimeouts;
+        _detachedJobTimeout = configuration.DetachedJobTimeout;
         _loggerFactory = loggerFactory;
         _configurationStore = configurationStore;
         _scopeFactory = scopeFactory;
@@ -117,7 +126,7 @@ public class QueueRunner
         _workers = new();
         foreach (KeyValuePair<string, int> entry in configuration.WorkerCounts)
         {
-            _workers[entry.Key] = new(entry.Value);
+            _workers[entry.Key] = new(entry.Value, configuration.MaxDetachedJobs);
         }
 
         _logger.LogInformation(
@@ -239,7 +248,9 @@ public class QueueRunner
                 NoMercy.NmSystem.Lifecycle.BootStage.All
             ),
             hostStopping: _hostStopping,
-            jobTimeout: _jobTimeouts.TryGetValue(name, out TimeSpan limit) ? limit : null
+            runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
+                ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
+                : null
         );
 
         queueWorkerInstance.WorkCompleted += QueueWorkerCompleted(name, queueWorkerInstance);
@@ -580,7 +591,8 @@ public class QueueRunner
     /// <summary>
     /// Counts worker instances that are *currently processing a job*
     /// (i.e. <see cref="QueueWorker.IsProcessingJob"/> is true) under
-    /// queue names matched by <paramref name="namePredicate"/>.
+    /// queue names matched by <paramref name="namePredicate"/>, plus the jobs
+    /// that run on without their worker.
     ///
     /// <para>This is what callers asking "is the queue busy?" actually
     /// want — <see cref="GetActiveWorkerThreads"/> reports every spawned
@@ -597,6 +609,7 @@ public class QueueRunner
             {
                 if (!namePredicate(entry.Key))
                     continue;
+                count += entry.Value.DetachedRuns;
                 foreach (QueueWorker worker in entry.Value.WorkerInstances)
                     if (worker.IsProcessingJob)
                         count++;

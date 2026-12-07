@@ -33,7 +33,7 @@ public class QueueWorker(
     IWorkerActivityGate? activityGate = null,
     BootStage readyStage = BootStage.All,
     CancellationToken hostStopping = default,
-    TimeSpan? jobTimeout = null
+    JobRunLimits? runLimits = null
 )
 {
     private static readonly TimeSpan BudgetRetryDelay = TimeSpan.FromSeconds(5);
@@ -73,9 +73,9 @@ public class QueueWorker(
 
     /// <summary>
     /// True while this worker holds a reserved job (between
-    /// <c>queue.ReserveJob</c> and <c>queue.DeleteJob</c>). False when
-    /// the worker thread is alive but waiting for the next job — a
-    /// spawned worker is not the same as a busy worker.
+    /// <c>queue.ReserveJob</c> and <c>queue.DeleteJob</c>, or the moment the
+    /// job is detached). False when the worker thread is alive but waiting for
+    /// the next job — a spawned worker is not the same as a busy worker.
     ///
     /// <para>Consumed by the encoder's hardware-benchmark deferral
     /// (see <c>EncoderActivityProbe</c>) so calibration runs only when
@@ -176,104 +176,14 @@ public class QueueWorker(
 
                 _currentJobId = job.Id;
 
-                try
-                {
-                    object jobWithArguments = SerializationHelper.Deserialize<object>(job.Payload);
+                JobRunOutcome? runOutcome = await RunJobAsync(new(job, lease), stopToken);
+                _currentJobId = null;
 
-                    if (jobWithArguments is IShouldQueue classInstance)
-                    {
-                        IShouldQueue executed = await ExecuteWithinTimeoutAsync(classInstance, job);
+                if (runOutcome == JobRunOutcome.Succeeded)
+                    OnWorkCompleted(EventArgs.Empty);
 
-                        // A coordinator that rewrote its own row is still queued —
-                        // deleting it here would drop the encode mid-flight.
-                        if (executed is not ISelfRescheduling { RescheduledInPlace: true })
-                            queue.DeleteJob(job);
-
-                        _currentJobId = null;
-                        OnWorkCompleted(EventArgs.Empty);
-
-                        logger?.LogTrace(
-                            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {ClassInstance} processed successfully",
-                            [name, CurrentIndex, job.Id, classInstance]
-                        );
-                    }
-                    else
-                    {
-                        string typeName = jobWithArguments.GetType().FullName ?? "null";
-                        logger?.LogError(
-                            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} deserialized to {TypeName} which does not implement IShouldQueue — rejecting",
-                            [name, CurrentIndex, job.Id, typeName]
-                        );
-
-                        queue.FailJob(
-                            job,
-                            new InvalidOperationException(
-                                $"Job payload deserialized to {typeName} which does not implement IShouldQueue"
-                            )
-                        );
-                        _currentJobId = null;
-                    }
-                }
-                catch (OperationCanceledException) when (IsShuttingDown(stopToken))
-                {
-                    // Shutdown interrupted the job (e.g. an encode whose ffmpeg
-                    // child was torn down via the host-stopping token). This is
-                    // NOT a failure: return the reservation to the pool, which
-                    // also undoes the attempt increment from GetNextJob, so the
-                    // job resumes cleanly on next boot instead of burning a retry
-                    // or dead-lettering after a few restarts. Then exit the loop.
-                    queue.ReleaseReservation(job, TimeSpan.Zero);
-                    _currentJobId = null;
-
-                    logger?.LogInformation(
-                        "QueueWorker {Name} - {CurrentIndex}: Job {JobId} interrupted by shutdown — released for retry",
-                        [name, CurrentIndex, job.Id]
-                    );
+                if (runOutcome == JobRunOutcome.Interrupted)
                     break;
-                }
-                catch (ObjectDisposedException)
-                    when (IsShuttingDown(stopToken) || CannotRunAnotherJob())
-                {
-                    // The service provider this worker scopes jobs against is gone
-                    // (ExecuteWithTransientRetry → IServiceScopeFactory.CreateScope).
-                    // Whatever disposed it, this worker can never run another job, so
-                    // the job is not at fault: release the reservation so a live worker
-                    // or the next boot picks it up, and leave the loop.
-                    //
-                    // Two ways to be sure of that, and both are needed. Shutdown
-                    // signals it directly. The HTTPS restart does not: it disposes the
-                    // setup host's container while its workers are still polling and
-                    // were never signalled, so the cancellation-only form dead-lettered
-                    // every one of those jobs — 367 on a first boot, including the scan
-                    // for a library added after the restart. Asking the provider itself
-                    // covers that. Neither condition holding means the provider is
-                    // alive and the job threw this on its own, which must spend an
-                    // attempt: no condition at all released such a job forever.
-                    queue.ReleaseReservation(job, TimeSpan.Zero);
-                    _currentJobId = null;
-
-                    logger?.LogInformation(
-                        "QueueWorker {Name} - {CurrentIndex}: Job {JobId} scope disposed — released for retry",
-                        [name, CurrentIndex, job.Id]
-                    );
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    queue.FailJob(job, ex);
-
-                    _currentJobId = null;
-
-                    logger?.LogError(
-                        "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {Payload} failed with error: {Error}",
-                        [name, CurrentIndex, job.Id, job.Payload, ex]
-                    );
-                }
-                finally
-                {
-                    if (lease is not null)
-                        resourceBudget?.Release(lease);
-                }
             }
             else
             {
@@ -531,37 +441,246 @@ public class QueueWorker(
         }
     }
 
-    /// <summary>Gives up a job past <c>jobTimeout</c>; the job itself cannot be cancelled and is left running.</summary>
-    private async Task<IShouldQueue> ExecuteWithinTimeoutAsync(
-        IShouldQueue job,
-        QueueJobModel queueJob
-    )
+    /// <summary>Runs a job and records its result. Null = detached: it keeps its row and lease and records its result later.</summary>
+    private async Task<JobRunOutcome?> RunJobAsync(JobRun run, CancellationToken stopToken)
     {
-        if (jobTimeout is not { } limit)
-            return await ExecuteWithTransientRetry(job, queueJob);
+        queue.RunStarted(run);
+
+        if (runLimits is null)
+            return await ExecuteAndRecordAsync(run, stopToken);
 
         // Task.Run: a job that blocks its thread before its first await never hands back a task.
-        Task<IShouldQueue> run = Task.Run(() => ExecuteWithTransientRetry(job, queueJob));
+        Task<JobRunOutcome> execution = Task.Run(() => ExecuteAndRecordAsync(run, stopToken));
+        if (await EndsWithinAsync(execution, runLimits.DetachAfter))
+            return await execution;
+
+        Task<JobRunOutcome> result = FailPastTotalLimitAsync(run, execution);
+        if (!await TryTakeDetachSlotAsync(run, result))
+            return await result;
+
+        logger?.LogWarning(
+            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} ({JobType}) ran longer than {Limit} — it runs on alone, the worker takes the next job",
+            [name, CurrentIndex, run.Job.Id, run.JobType, runLimits.DetachAfter]
+        );
+
+        _ = FollowDetachedAsync(run, result, runLimits.DetachSlots);
+        return null;
+    }
+
+    private async Task<JobRunOutcome> ExecuteAndRecordAsync(JobRun run, CancellationToken stopToken)
+    {
+        IShouldQueue? executed = null;
+        Exception? failure = null;
+
         try
         {
-            return await run.WaitAsync(limit);
+            object payload = SerializationHelper.Deserialize<object>(run.Job.Payload);
+            if (payload is not IShouldQueue job)
+                throw new InvalidOperationException(
+                    $"Job payload deserialized to {payload.GetType().FullName} which does not implement IShouldQueue"
+                );
+
+            run.JobType = job.GetType().Name;
+            executed = await ExecuteWithTransientRetry(job, run.Job);
         }
-        catch (TimeoutException) when (!run.IsCompleted)
+        catch (Exception ex)
         {
-            _ = run.ContinueWith(
-                abandoned => abandoned.Exception,
-                TaskContinuationOptions.OnlyOnFaulted
+            failure = ex;
+        }
+
+        if (!run.TrySettle())
+        {
+            logger?.LogInformation(
+                failure,
+                "QueueWorker {Name} - {CurrentIndex}: Job {JobId} ended after it was failed for running too long — its result is ignored",
+                [name, CurrentIndex, run.Job.Id]
+            );
+            return JobRunOutcome.Failed;
+        }
+
+        try
+        {
+            return failure is null
+                ? RecordSuccess(run.Job, executed)
+                : RecordFailure(run.Job, failure, stopToken);
+        }
+        finally
+        {
+            EndRun(run);
+        }
+    }
+
+    private JobRunOutcome RecordSuccess(QueueJobModel job, IShouldQueue? executed)
+    {
+        // A coordinator that rewrote its own row is still queued —
+        // deleting it here would drop the encode mid-flight.
+        if (executed is not ISelfRescheduling { RescheduledInPlace: true })
+            queue.DeleteJob(job);
+
+        logger?.LogTrace(
+            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {ClassInstance} processed successfully",
+            [name, CurrentIndex, job.Id, executed]
+        );
+        return JobRunOutcome.Succeeded;
+    }
+
+    private JobRunOutcome RecordFailure(
+        QueueJobModel job,
+        Exception failure,
+        CancellationToken stopToken
+    )
+    {
+        // Shutdown interrupted the job (e.g. its ffmpeg child was torn down). Not a failure:
+        // releasing also refunds the attempt, so restarts never dead-letter a healthy job.
+        if (failure is OperationCanceledException && IsShuttingDown(stopToken))
+        {
+            queue.ReleaseReservation(job, TimeSpan.Zero);
+
+            logger?.LogInformation(
+                "QueueWorker {Name} - {CurrentIndex}: Job {JobId} interrupted by shutdown — released for retry",
+                [name, CurrentIndex, job.Id]
+            );
+            return JobRunOutcome.Interrupted;
+        }
+
+        // The provider this worker scopes jobs against is gone, so the job is not at fault.
+        // Both checks are needed: the HTTPS restart disposes the setup host without a stop signal.
+        // With a live provider the job threw this itself and must spend an attempt.
+        if (
+            failure is ObjectDisposedException
+            && (IsShuttingDown(stopToken) || CannotRunAnotherJob())
+        )
+        {
+            queue.ReleaseReservation(job, TimeSpan.Zero);
+
+            logger?.LogInformation(
+                "QueueWorker {Name} - {CurrentIndex}: Job {JobId} scope disposed — released for retry",
+                [name, CurrentIndex, job.Id]
+            );
+            return JobRunOutcome.Interrupted;
+        }
+
+        queue.FailJob(job, failure);
+
+        logger?.LogError(
+            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {Payload} failed with error: {Error}",
+            [name, CurrentIndex, job.Id, job.Payload, failure]
+        );
+        return JobRunOutcome.Failed;
+    }
+
+    /// <summary>The run's own result, or a failed job when the run is still going at its total limit.</summary>
+    private async Task<JobRunOutcome> FailPastTotalLimitAsync(
+        JobRun run,
+        Task<JobRunOutcome> execution
+    )
+    {
+        if (runLimits?.FailAfter is not { } failAfter)
+            return await execution;
+
+        TimeSpan remaining = failAfter - runLimits.DetachAfter;
+        if (
+            await EndsWithinAsync(execution, remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero)
+            || !run.TrySettle()
+        )
+            return await execution;
+
+        try
+        {
+            // The row now belongs to the next boot or to the host that replaced this one.
+            if (hostStopping.IsCancellationRequested || CannotRunAnotherJob())
+                return JobRunOutcome.Interrupted;
+
+            string message =
+                $"Job {run.Job.Id} ({run.JobType}) was still running after {failAfter}";
+            logger?.LogError(
+                "QueueWorker {Name} - {CurrentIndex}: {Message} — failed as hung",
+                [name, CurrentIndex, message]
             );
 
-            logger?.LogWarning(
-                "QueueWorker {Name} - {CurrentIndex}: Job {JobId} ({JobType}) ran longer than {Limit} — abandoned, the worker takes the next job",
-                [name, CurrentIndex, queueJob.Id, job.GetType().Name, limit]
+            // No retry: the hung run is still alive, so a retry would be a second copy.
+            run.Job.Attempts = queue.MaxAttempts;
+            queue.FailJob(run.Job, new TimeoutException(message));
+            return JobRunOutcome.Failed;
+        }
+        finally
+        {
+            EndRun(run);
+        }
+    }
+
+    /// <summary>Waits for a free detach slot. False when the run ended first.</summary>
+    private async Task<bool> TryTakeDetachSlotAsync(JobRun run, Task<JobRunOutcome> result)
+    {
+        SemaphoreSlim slots = runLimits!.DetachSlots;
+        if (slots.Wait(TimeSpan.Zero))
+            return true;
+
+        logger?.LogWarning(
+            "QueueWorker {Name} - {CurrentIndex}: Job {JobId} ({JobType}) ran longer than {Limit}, but too many jobs already run on alone — the worker stays with it",
+            [name, CurrentIndex, run.Job.Id, run.JobType, runLimits.DetachAfter]
+        );
+
+        using CancellationTokenSource runEnded = new();
+        Task slot = slots.WaitAsync(runEnded.Token);
+        if (await Task.WhenAny(slot, result) == result)
+            await runEnded.CancelAsync();
+
+        try
+        {
+            await slot;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task FollowDetachedAsync(
+        JobRun run,
+        Task<JobRunOutcome> result,
+        SemaphoreSlim slots
+    )
+    {
+        try
+        {
+            JobRunOutcome outcome = await result;
+            logger?.LogInformation(
+                "QueueWorker {Name}: detached job {JobId} ended: {Outcome}",
+                [name, run.Job.Id, outcome]
             );
 
-            throw new TimeoutException(
-                $"Job {queueJob.Id} ({job.GetType().Name}) ran longer than {limit} and was abandoned by its worker"
+            if (outcome == JobRunOutcome.Succeeded)
+                OnWorkCompleted(EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            logger?.LogError(
+                ex,
+                "QueueWorker {Name}: could not record the result of detached job {JobId}",
+                [name, run.Job.Id]
             );
         }
+        finally
+        {
+            slots.Release();
+        }
+    }
+
+    private void EndRun(JobRun run)
+    {
+        queue.RunEnded(run);
+        if (run.Lease is not null)
+            resourceBudget?.Release(run.Lease);
+    }
+
+    private static async Task<bool> EndsWithinAsync(Task task, TimeSpan limit)
+    {
+        using CancellationTokenSource taskEnded = new();
+        Task first = await Task.WhenAny(task, Task.Delay(limit, taskEnded.Token));
+        await taskEnded.CancelAsync();
+        return first == task;
     }
 
     private async Task<IShouldQueue> ExecuteWithTransientRetry(

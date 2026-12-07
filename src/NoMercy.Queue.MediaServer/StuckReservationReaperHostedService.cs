@@ -83,8 +83,14 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
     /// </summary>
     internal static readonly TimeSpan DefaultCutoff = TimeSpan.FromMinutes(20);
 
-    // Below the cutoff: the worker gives up its own hung job before this reaper frees the row.
+    /// <summary>How long a worker stays with one job. After this the job runs on alone and keeps its row.</summary>
     internal static readonly TimeSpan WorkerJobTimeout = TimeSpan.FromMinutes(15);
+
+    /// <summary>How long one run may take in total before it counts as hung and its job is failed.</summary>
+    internal static readonly TimeSpan DetachedJobTimeout = TimeSpan.FromHours(2);
+
+    /// <summary>How many jobs per queue may run on without their worker, so slow jobs cannot pile up on the NAS.</summary>
+    internal const int MaxDetachedJobs = 4;
 
     /// <summary>
     /// The only queues the periodic reaper ever reclaims. Deliberately an
@@ -150,10 +156,21 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             using IServiceScope scope = _scopeFactory.CreateScope();
             IQueueContext context = scope.ServiceProvider.GetRequiredService<IQueueContext>();
 
+            // Read before the rows: a run that ends in between must not look like nobody runs it.
+            IReadOnlySet<int> running =
+                QueueRunner.Current?.Queue.GetRunningJobIds() ?? new HashSet<int>();
+
             DateTime cutoffUtc = DateTime.UtcNow.Subtract(_cutoff);
             IReadOnlyList<QueueJobModel> reserved = context.GetReservedJobsOlderThan(cutoffUtc);
 
-            List<QueueJobModel> candidates = [.. reserved.Where(IsReclaimable)];
+            // MusicEncodeJob's queue has no worker limit, so only this ends its hung run's hold on the row.
+            DateTime hungUtc = cutoffUtc.Subtract(DetachedJobTimeout);
+            List<QueueJobModel> candidates =
+            [
+                .. reserved.Where(job =>
+                    IsReclaimable(job) && (!running.Contains(job.Id) || job.ReservedAt < hungUtc)
+                ),
+            ];
 
             if (candidates.Count == 0)
                 return;
