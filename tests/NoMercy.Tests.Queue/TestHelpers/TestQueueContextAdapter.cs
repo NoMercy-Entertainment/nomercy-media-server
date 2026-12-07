@@ -21,6 +21,9 @@ public class TestQueueContextAdapter : IQueueContext
     public List<FailedJobModel> FailedJobs { get; } = [];
     public List<CronJobModel> CronJobs { get; } = [];
 
+    public event Action<QueueJobModel>? JobRemoved;
+    public event Action<QueueJobModel>? JobUpdated;
+
     private int _nextJobId = 1;
     private int _nextFailedJobId = 1;
 
@@ -33,6 +36,7 @@ public class TestQueueContextAdapter : IQueueContext
     public void RemoveJob(QueueJobModel job)
     {
         Jobs.RemoveAll(j => j.Id == job.Id);
+        JobRemoved?.Invoke(job);
     }
 
     public QueueJobModel? GetNextJob(
@@ -76,6 +80,7 @@ public class TestQueueContextAdapter : IQueueContext
         int index = Jobs.FindIndex(j => j.Id == job.Id);
         if (index >= 0)
             Jobs[index] = job;
+        JobUpdated?.Invoke(job);
     }
 
     public void UpdateJobPayload(int jobId, string newPayload, DateTime availableAt)

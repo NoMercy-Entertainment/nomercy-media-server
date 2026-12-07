@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Workers;
 
 namespace NoMercyQueue;
 
@@ -36,6 +38,15 @@ public class JobQueue(
     /// immediately instead of waiting out a fixed poll interval.
     /// </summary>
     internal readonly SemaphoreSlim WorkAvailable = new(0);
+
+    private readonly ConcurrentDictionary<JobRun, int> _liveRuns = new();
+
+    /// <summary>The rows whose job is executing in this process right now, detached runs included.</summary>
+    public IReadOnlySet<int> GetRunningJobIds() => _liveRuns.Values.ToHashSet();
+
+    internal void RunStarted(JobRun run) => _liveRuns[run] = run.Job.Id;
+
+    internal void RunEnded(JobRun run) => _liveRuns.TryRemove(run, out _);
 
     public void ResetAllReservedJobs()
     {
