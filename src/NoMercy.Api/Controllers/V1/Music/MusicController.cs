@@ -154,14 +154,29 @@ public class MusicController : BaseController
         string? nextId,
         string? moreLink,
         IEnumerable<ComponentEnvelope> cards
-    ) =>
-        Component
+    ) => MusicCarousel(id, title, previousId, nextId, moreLink, cards, Random.Shared);
+
+    internal static ContainerComponentBuilder MusicCarousel(
+        string id,
+        string title,
+        string previousId,
+        string? nextId,
+        string? moreLink,
+        IEnumerable<ComponentEnvelope> cards,
+        Random random
+    )
+    {
+        // The rows keep their order; the cards inside each row come in a new order per load.
+        ComponentEnvelope[] shuffled = cards.ToArray();
+        random.Shuffle(shuffled);
+        return Component
             .Carousel()
             .WithId(id)
             .WithTitle(title)
             .WithMoreLink(moreLink)
             .WithNavigation(previousId, nextId)
-            .WithItems(cards);
+            .WithItems(shuffled);
+    }
 
     [HttpPost]
     [Route("start/favorites")]
