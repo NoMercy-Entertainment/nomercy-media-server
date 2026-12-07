@@ -149,6 +149,10 @@ runs:
       shell: bash
       run: bash ./.github/scripts/linux-menu-entries.test.sh
 
+    - name: Test every package pulls the app window's web view
+      shell: bash
+      run: bash ./.github/scripts/linux-webview-dependency.test.sh
+
     - name: Verify DEB installs on Ubuntu and Debian
       shell: bash
       run: bash "${{ github.action_path }}/verify-install.sh" packages/apt/pool/main/n/nomercy
