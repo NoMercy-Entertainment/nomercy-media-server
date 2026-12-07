@@ -25,6 +25,9 @@ public interface IApiKeyStore
     string TmdbToken { get; }
     string TvdbKey { get; }
     bool KeysLoaded { get; }
+
+    /// <summary>Keys are only the on-disk cache; the API has not confirmed them in this process.</summary>
+    bool KeysStale { get; }
     string[] Colors { get; }
     string Quote { get; }
 }

@@ -71,7 +71,7 @@ public class EncodeProgressSpanTests
         try
         {
             EventBusProvider.Configure(bus.Object);
-            EventBusProgressObserver observer = new(jobId: 1, title: "Made Up", span: span);
+            using EventBusProgressObserver observer = new(jobId: 1, title: "Made Up", span: span);
             act(observer);
         }
         finally

@@ -10,9 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.MediaProcessing.Files;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
@@ -54,6 +56,7 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
 
     private ISubtitleOcrEngine? _ocrEngine;
     private IStorageFactory? _storageFactory;
+    private CancellationToken _shutdownToken;
 
     public SubtitleOcrBackfillJob() { }
 
@@ -77,14 +80,19 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
 
     public void InjectStorageServices(IServiceProvider serviceProvider)
     {
-        _ocrEngine = serviceProvider.GetService<ISubtitleOcrEngine>();
+        _ocrEngine = serviceProvider.GetRequiredService<ISubtitleOcrEngine>();
         _storageFactory = serviceProvider.GetRequiredService<IStorageFactory>();
+        _shutdownToken =
+            serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
+            ?? CancellationToken.None;
     }
 
     public async Task Handle()
     {
         if (_ocrEngine is null || _storageFactory is null)
-            return;
+            throw new InvalidOperationException(
+                "SubtitleOcrBackfillJob ran without its OCR engine or storage factory."
+            );
         if (!Ulid.TryParse(FolderId, out Ulid folderId))
             return;
         if (!Ulid.TryParse(DriverId, out Ulid driverId))
@@ -100,7 +108,7 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
             {
                 await OcrOneAsync(_ocrEngine, storage, subtitleFolder, orphan);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!VideoEncodeJob.IsHostStop(ex, _shutdownToken))
             {
                 // One unreadable track must not cost the others their OCR. The job
                 // still fails afterwards, so the queue retries; done tracks then skip.
@@ -144,7 +152,7 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
             0,
             orphan.Language,
             SubtitleCodecType.WebVtt,
-            CancellationToken.None,
+            _shutdownToken,
             storage,
             new OcrSidecarTarget(storage, HostFolder, orphan.MediaTitle, orphan.Variant)
         );

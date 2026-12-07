@@ -13,7 +13,7 @@ namespace NoMercy.Encoder.Subtitles;
 
 public interface ISubtitleAcquisitionService
 {
-    Task<IReadOnlyList<AcquiredSubtitle>> AcquireAsync(
+    Task<SubtitleAcquisitionResult> AcquireAsync(
         AcquisitionRequest request,
         CancellationToken ct
     );

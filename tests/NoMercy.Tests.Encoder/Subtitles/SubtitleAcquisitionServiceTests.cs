@@ -104,7 +104,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
         );
         AcquisitionRequest request = MakeRequest(new() { Enabled = false });
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -122,7 +123,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
         );
         AcquisitionRequest request = MakeRequest(new() { Enabled = true, Languages = [] });
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -170,7 +172,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             languagesAlreadyInSource: ["eng"]
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -222,7 +225,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -260,11 +264,11 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        Func<Task<IReadOnlyList<AcquiredSubtitle>>> act = () =>
-            subject.AcquireAsync(request, CancellationToken.None);
-
-        IReadOnlyList<AcquiredSubtitle> result = await act();
-        result.Should().BeEmpty();
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            request,
+            CancellationToken.None
+        );
+        result.Subtitles.Should().BeEmpty();
     }
 
     [Fact]
@@ -296,7 +300,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -460,7 +465,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             ),
         };
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -517,7 +523,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -642,7 +649,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -693,7 +701,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             sourceFps: 24.0
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -739,7 +748,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -790,7 +800,8 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
@@ -843,13 +854,177 @@ public class SubtitleAcquisitionServiceTests : IDisposable
             }
         );
 
-        IReadOnlyList<AcquiredSubtitle> result = await subject.AcquireAsync(
+        IReadOnlyList<AcquiredSubtitle> result = await AcquiredAsync(
+            subject,
             request,
             CancellationToken.None
         );
 
         result.Should().ContainSingle();
         result[0].Language.Should().Be("eng");
+    }
+
+    private static async Task<IReadOnlyList<AcquiredSubtitle>> AcquiredAsync(
+        SubtitleAcquisitionService subject,
+        AcquisitionRequest request,
+        CancellationToken ct
+    ) => (await subject.AcquireAsync(request, ct)).Subtitles;
+
+    private static Moq.Language.Flow.ISetup<
+        IOpenSubtitlesAdapter,
+        Task<IReadOnlyList<SubtitleCandidate>>
+    > HashSearch(Mock<IOpenSubtitlesAdapter> adapter) =>
+        adapter.Setup(a =>
+            a.SearchByHashAsync(
+                It.IsAny<string>(),
+                It.IsAny<long>(),
+                It.IsAny<string[]>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<bool>()
+            )
+        );
+
+    private SubtitleAcquisitionConfig HashOnlyConfig() =>
+        new()
+        {
+            Enabled = true,
+            Languages = ["eng"],
+            Strategy = SubtitleMatchStrategy.HashOnly,
+        };
+
+    [Fact]
+    public async Task AcquireAsync_Disabled_ReportsDisabled()
+    {
+        SubtitleAcquisitionService subject = BuildService(out _, out _);
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(new() { Enabled = false }),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.Disabled);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_EveryWantedLanguageAlreadyInSource_ReportsNoLanguagesWanted()
+    {
+        SubtitleAcquisitionService subject = BuildService(out _, out _);
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(
+                new()
+                {
+                    Enabled = true,
+                    Languages = ["eng"],
+                    FillMissingOnly = true,
+                },
+                languagesAlreadyInSource: ["eng"]
+            ),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.NoLanguagesWanted);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_SearchFindsNothing_ReportsNoCandidates()
+    {
+        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        HashSearch(adapter).ReturnsAsync([]);
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.NoCandidates);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_EveryDownloadFails_ReportsDownloadFailed()
+    {
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out Mock<IStorage> storage
+        );
+        StubStorage(storage);
+        SubtitleCandidate only = Candidate();
+        HashSearch(adapter).ReturnsAsync([only]);
+        adapter
+            .Setup(a => a.DownloadAsync(only, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("ECONNRESET"));
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.DownloadFailed);
+        result.Subtitles.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AcquireAsync_DownloadSucceeds_ReportsAcquiredWithTheSubtitle()
+    {
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out Mock<IStorage> storage
+        );
+        StubStorage(storage);
+        SubtitleCandidate only = Candidate();
+        HashSearch(adapter).ReturnsAsync([only]);
+        adapter.Setup(a => a.DownloadAsync(only, It.IsAny<CancellationToken>())).ReturnsAsync([1, 2, 3]);
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.Acquired);
+        result.Subtitles.Should().ContainSingle().Which.Language.Should().Be("eng");
+    }
+
+    [Fact]
+    public async Task AcquireAsync_RateLimited_ReportsRateLimited()
+    {
+        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        HashSearch(adapter).ThrowsAsync(new OpenSubtitlesRateLimitException("429"));
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.RateLimited);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_Cancelled_ReportsCancelled()
+    {
+        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        HashSearch(adapter).ThrowsAsync(new OperationCanceledException());
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.Cancelled);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_AdapterThrows_ReportsFailed()
+    {
+        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        HashSearch(adapter).ThrowsAsync(new HttpRequestException("DNS fail"));
+
+        SubtitleAcquisitionResult result = await subject.AcquireAsync(
+            MakeRequest(HashOnlyConfig()),
+            CancellationToken.None
+        );
+
+        result.Outcome.Should().Be(SubtitleAcquisitionOutcome.Failed);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────

@@ -10,7 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Storage;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.SubtitleJobs;
 using NoMercyQueue;
@@ -43,6 +46,35 @@ public sealed class SubtitleOcrBackfillBatchTests
         job.Should().NotBeNull();
         job!.HostFolder.Should().Be("/Films/Movie.(2008)");
         job.Tracks.Should().Equal(Orphans);
+    }
+
+    [Fact]
+    public async Task Handle_WithoutInjectedDependencies_ThrowsInsteadOfReturningQuietly()
+    {
+        SubtitleOcrBackfillJob job = new(
+            Ulid.NewUlid().ToString(),
+            Ulid.NewUlid().ToString(),
+            "/Films/Movie.(2008)",
+            Orphans
+        );
+
+        Func<Task> act = job.Handle;
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void InjectStorageServices_WithoutAnOcrEngine_Throws()
+    {
+        Mock<IStorageFactory> storageFactory = new();
+        IServiceProvider provider = new ServiceCollection()
+            .AddSingleton(storageFactory.Object)
+            .BuildServiceProvider();
+        SubtitleOcrBackfillJob job = new();
+
+        Action act = () => job.InjectStorageServices(provider);
+
+        act.Should().Throw<InvalidOperationException>();
     }
 
     [Fact]

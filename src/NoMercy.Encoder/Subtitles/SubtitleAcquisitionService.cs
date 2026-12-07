@@ -26,19 +26,20 @@ public class SubtitleAcquisitionService(
 {
     private const double FpsTolerance = 0.1;
 
-    public async Task<IReadOnlyList<AcquiredSubtitle>> AcquireAsync(
+    public async Task<SubtitleAcquisitionResult> AcquireAsync(
         AcquisitionRequest request,
         CancellationToken ct
     )
     {
         if (!request.Config.Enabled)
-            return [];
+            return SubtitleAcquisitionResult.Without(SubtitleAcquisitionOutcome.Disabled);
 
         string[] languages = ResolveLanguages(request);
         if (languages.Length == 0)
-            return [];
+            return SubtitleAcquisitionResult.Without(SubtitleAcquisitionOutcome.NoLanguagesWanted);
 
         List<AcquiredSubtitle> acquired = [];
+        int selectedCount = 0;
 
         try
         {
@@ -54,6 +55,8 @@ public class SubtitleAcquisitionService(
                 filtered,
                 request.Config.MaxPerLanguage
             );
+
+            selectedCount = selected.Count;
 
             foreach (SubtitleCandidate candidate in selected)
             {
@@ -72,20 +75,27 @@ public class SubtitleAcquisitionService(
         catch (OpenSubtitlesRateLimitException ex)
         {
             logger.LogWarning(ex, "OpenSubtitles rate-limited — subtitle acquisition skipped");
-            return [];
+            return SubtitleAcquisitionResult.Without(SubtitleAcquisitionOutcome.RateLimited);
         }
         catch (OperationCanceledException)
         {
             logger.LogInformation("Subtitle acquisition cancelled");
-            return [];
+            return SubtitleAcquisitionResult.Without(SubtitleAcquisitionOutcome.Cancelled);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Subtitle acquisition failed — encoding continues without subs");
-            return [];
+            return SubtitleAcquisitionResult.Without(SubtitleAcquisitionOutcome.Failed);
         }
 
-        return acquired;
+        if (acquired.Count > 0)
+            return new(SubtitleAcquisitionOutcome.Acquired, acquired);
+
+        return SubtitleAcquisitionResult.Without(
+            selectedCount > 0
+                ? SubtitleAcquisitionOutcome.DownloadFailed
+                : SubtitleAcquisitionOutcome.NoCandidates
+        );
     }
 
     private static string[] ResolveLanguages(AcquisitionRequest request)

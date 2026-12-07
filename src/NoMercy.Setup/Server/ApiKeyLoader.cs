@@ -39,6 +39,7 @@ public sealed class ApiKeyLoader : IApiKeyLoader, IDisposable, IAsyncDisposable
     private readonly Lock _backgroundRefreshLock = new();
     private readonly CancellationTokenSource _lifetime = new();
     private Task? _backgroundRefresh;
+    private Task? _inFlightLoad;
     private bool _disposed;
 
     public ApiKeyLoader(
@@ -76,6 +77,42 @@ public sealed class ApiKeyLoader : IApiKeyLoader, IDisposable, IAsyncDisposable
         // ServerBootstrapper and BootOrchestrator both call this unconditionally on the
         // same singleton — without reading the flag ApplyKeys already sets, the second
         // call always tried the network again for no reason.
+        if (KeysFromNetwork)
+            return;
+
+        // Callers that overlap share the fetch of the first; each stops waiting on its
+        // own token without cancelling the fetch the others wait for.
+        Task load;
+        lock (_backgroundRefreshLock)
+        {
+            _inFlightLoad ??= RunSharedLoad(ct);
+            load = _inFlightLoad;
+        }
+
+        try
+        {
+            await load.WaitAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+    }
+
+    private async Task RunSharedLoad(CancellationToken ct)
+    {
+        // Yield so the caller stores this task before the finally below can clear it.
+        await Task.Yield();
+        try
+        {
+            await LoadKeysOnce(ct);
+        }
+        finally
+        {
+            lock (_backgroundRefreshLock)
+                _inFlightLoad = null;
+        }
+    }
+
+    private async Task LoadKeysOnce(CancellationToken ct)
+    {
         if (KeysFromNetwork)
             return;
 

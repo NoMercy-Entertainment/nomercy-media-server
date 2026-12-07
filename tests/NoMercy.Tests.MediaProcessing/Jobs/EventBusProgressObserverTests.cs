@@ -92,7 +92,7 @@ public class EventBusProgressObserverTests
 
             EventBusProvider.Configure(mockBus.Object);
 
-            EventBusProgressObserver observer = new(jobId: 42, title: "Action Movie");
+            using EventBusProgressObserver observer = new(jobId: 42, title: "Action Movie");
             observer.OnStageStarted("VideoEncode");
 
             mockBus.Verify(

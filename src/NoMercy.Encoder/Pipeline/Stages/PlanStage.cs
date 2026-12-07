@@ -840,7 +840,10 @@ public class PlanStage(
                 Config: acq
             );
 
-            return await subtitleAcquisitionService.AcquireAsync(request, ct).ConfigureAwait(false);
+            SubtitleAcquisitionResult acquisition = await subtitleAcquisitionService
+                .AcquireAsync(request, ct)
+                .ConfigureAwait(false);
+            return acquisition.Subtitles;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

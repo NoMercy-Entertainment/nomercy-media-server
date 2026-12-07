@@ -12,8 +12,12 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
+using NoMercy.Setup.Server;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.NmSystem.Configuration;
@@ -103,6 +107,30 @@ public class ManagementControllerTests : IClassFixture<NoMercyApiFactory>
 
         Assert.True(root.TryGetProperty("server_id", out JsonElement serverId));
         Assert.Equal(Info.DeviceId.ToString(), serverId.GetString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ManageStatus_NamesWhetherTheProviderKeysAreStale(bool stale)
+    {
+        Mock<IApiKeyStore> keys = new();
+        keys.Setup(k => k.KeysStale).Returns(stale);
+        using HttpClient client = _factory
+            .WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IApiKeyStore>();
+                    services.AddSingleton(keys.Object);
+                })
+            )
+            .CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync("/manage/status");
+
+        JsonElement root = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        Assert.True(root.TryGetProperty("api_keys_stale", out JsonElement value));
+        Assert.Equal(stale, value.GetBoolean());
     }
 
     [Fact]
