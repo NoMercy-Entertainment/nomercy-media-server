@@ -47,6 +47,12 @@ public static class ProviderQueues
     public static Queue For(string name, QueueOptions? options = null) =>
         Queues.GetOrAdd(Family(name), family => new(options ?? OptionsFor(family)));
 
+    public static void ShutdownAll()
+    {
+        foreach (Queue queue in Queues.Values)
+            queue.Shutdown();
+    }
+
     private static string Family(string name) =>
         name switch
         {

@@ -71,7 +71,7 @@ public class PlanStageAcquisitionTests
         svc.Setup(s =>
                 s.AcquireAsync(It.IsAny<AcquisitionRequest>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync([acquired]);
+            .ReturnsAsync(new SubtitleAcquisitionResult(SubtitleAcquisitionOutcome.Acquired, [acquired]));
 
         PlanStage stage = BuildStage(acquisitionService: svc.Object);
         EncodingProfile profile = BuildProfile(

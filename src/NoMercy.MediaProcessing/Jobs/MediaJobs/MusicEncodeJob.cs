@@ -262,34 +262,29 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
         EncodingResult result
     )
     {
-        try
-        {
-            long inputBytes = result.Stats?.SourceBytes ?? 0;
-            long outputBytes = result.Stats?.OutputBytes ?? 0;
+        long inputBytes = result.Stats?.SourceBytes ?? 0;
+        long outputBytes = result.Stats?.OutputBytes ?? 0;
 
-            context.EncodingHistory.Add(
-                new()
-                {
-                    InputPath = inputPath,
-                    OutputPath = result.OutputPath,
-                    ProfileId = profile.Id,
-                    ProfileName = profile.Name,
-                    EncoderUsed = result.Metrics?.EncoderUsed ?? string.Empty,
-                    GpuUsed = result.Metrics?.GpuUsed,
-                    DurationSeconds = result.Stats?.DurationSeconds ?? 0,
-                    InputSizeBytes = inputBytes,
-                    OutputSizeBytes = outputBytes,
-                    CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
-                    AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
-                    AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
-                }
-            );
-            await context.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.LogWarning(ex, "Could not record encoding history for {Path}", inputPath);
-        }
+        await EncodingHistoryRecorder.TryRecordAsync(
+            context,
+            new()
+            {
+                InputPath = inputPath,
+                OutputPath = result.OutputPath,
+                ProfileId = profile.Id,
+                ProfileName = profile.Name,
+                EncoderUsed = result.Metrics?.EncoderUsed ?? string.Empty,
+                GpuUsed = result.Metrics?.GpuUsed,
+                DurationSeconds = result.Stats?.DurationSeconds ?? 0,
+                InputSizeBytes = inputBytes,
+                OutputSizeBytes = outputBytes,
+                CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
+                AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
+                AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
+            },
+            Id.ToString(),
+            Log
+        );
     }
 
     /// <summary>

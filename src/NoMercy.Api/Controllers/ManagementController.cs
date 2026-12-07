@@ -64,7 +64,8 @@ public class ManagementController(
     IConnectivityStatus connectivityStatus,
     RuntimeServerSettings runtimeSettings,
     IServerRestarter serverRestarter,
-    OwnerResetAllowance ownerReset
+    OwnerResetAllowance ownerReset,
+    IApiKeyStore apiKeyStore
 ) : BaseController
 {
     [HttpPost("owner/reset")]
@@ -117,6 +118,7 @@ public class ManagementController(
                 // must land in the app, not on this server's API origin.
                 AppUrl = ExternalServicesConfig.Current.AppBaseUrl,
                 ServerId = Info.DeviceId.ToString(),
+                ApiKeysStale = apiKeyStore.KeysStale,
                 // Connectivity was decided every boot and reported to nobody, so a server
                 // sitting local-only looked identical to a reachable one from every surface
                 // a user can actually see.

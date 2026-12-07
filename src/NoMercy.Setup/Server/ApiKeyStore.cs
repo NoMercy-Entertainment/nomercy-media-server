@@ -49,6 +49,8 @@ public class ApiKeyStore : IApiKeyStore
     /// </summary>
     internal bool KeysFromNetwork { get; set; }
 
+    public bool KeysStale => KeysLoaded && !KeysFromNetwork;
+
     public string[] Colors { get; } =
     [
         "#CBAFFF",

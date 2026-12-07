@@ -143,9 +143,14 @@ public class Queue(QueueOptions options)
 
     private Task Dequeue() => Execute();
 
+    private readonly CancellationTokenSource _shutdown = new();
+
+    /// <summary>Waiting and new work fails with OperationCanceledException; work on the wire finishes.</summary>
+    public void Shutdown() => _shutdown.Cancel();
+
     public async Task<T> Enqueue<T>(Func<Task<T>> task, string? url, bool? priority = false)
     {
-        await Semaphore.WaitAsync();
+        await Semaphore.WaitAsync(_shutdown.Token);
 
         TaskCompletionSource<T> tcs = new();
 
@@ -237,9 +242,11 @@ public class Queue(QueueOptions options)
 
         while (true)
         {
+            _shutdown.Token.ThrowIfCancellationRequested();
+
             TimeSpan wait = slot - DateTimeOffset.UtcNow;
             if (wait > TimeSpan.Zero)
-                await Task.Delay(wait);
+                await Task.Delay(wait, _shutdown.Token);
 
             lock (_rateLock)
             {
