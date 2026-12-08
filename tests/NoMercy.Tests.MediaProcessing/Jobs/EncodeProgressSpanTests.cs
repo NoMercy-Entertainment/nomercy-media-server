@@ -152,6 +152,46 @@ public class EncodeProgressSpanTests
     }
 
     [Fact]
+    public void StageAfterTheEncode_KeepsTheProgressTheEncodeReached()
+    {
+        EncodeProgressSpan span = new(BundleIndex: 0, BundleCount: 2);
+
+        List<object> published = Capture(
+            observer =>
+            {
+                observer.OnProgress(ProgressAt(98));
+                observer.OnStageStarted("Publish");
+                observer.OnStageCompleted("Publish", TimeSpan.FromSeconds(1));
+                observer.OnCompleted();
+            },
+            span
+        );
+
+        published
+            .Select(data => (double)Field(data, "progress")!)
+            .Should()
+            .Equal(span.Overall(98), span.Overall(98), span.Overall(98), span.Overall(100));
+    }
+
+    [Fact]
+    public void OnProgress_SecondPassStartsOver_DoesNotMoveTheJobProgressBack()
+    {
+        EncodeProgressSpan span = new(BundleIndex: 0, BundleCount: 2);
+
+        List<object> published = Capture(
+            observer =>
+            {
+                observer.OnProgress(ProgressAt(60));
+                observer.OnProgress(ProgressAt(5));
+            },
+            span
+        );
+
+        ((double)Field(published[1], "progress")!).Should().Be(span.Overall(60));
+        ((double)Field(published[1], "bundle_progress")!).Should().Be(5);
+    }
+
+    [Fact]
     public void OnProgress_WithoutASpan_ReportsThePercentAsBefore()
     {
         List<object> published = Capture(observer => observer.OnProgress(ProgressAt(37)), null);

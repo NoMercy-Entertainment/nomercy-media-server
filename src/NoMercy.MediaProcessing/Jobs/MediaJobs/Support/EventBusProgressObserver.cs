@@ -73,6 +73,9 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
     private readonly EncodeProgressSpan? _span;
     private Action? _onFirstEncodeProgress;
 
+    // The furthest this bundle got: a later stage or pass never moves the job's bar back.
+    private double _reachedPercent;
+
     public EventBusProgressObserver(
         int jobId,
         string title,
@@ -212,7 +215,8 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
         if (!EventBusProvider.IsConfigured)
             return;
 
-        double jobProgress = _span?.Overall(progress.PercentComplete) ?? progress.PercentComplete;
+        _reachedPercent = Math.Max(_reachedPercent, progress.PercentComplete);
+        double jobProgress = _span?.Overall(_reachedPercent) ?? progress.PercentComplete;
         TimeSpan remaining = progress.EstimatedRemaining ?? TimeSpan.Zero;
 
         EventBusFireAndForget.Publish(
@@ -277,6 +281,7 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
         // visible while VideoEncodeJob runs the post-processing phases
         // (history insert, OCR, library refresh). The card is removed by
         // the EncodingCompletedEvent emitted at the very end of the job.
+        _reachedPercent = 100;
         Publish(status: "encoding", message: "Finalizing");
     }
 
@@ -316,7 +321,7 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
                     // message above stays a clean stage/phase label instead of
                     // carrying a baked-in "(18s)" that grew every heartbeat.
                     elapsed_seconds = elapsedSeconds,
-                    progress = _span?.Overall(0) ?? 0,
+                    progress = _span?.Overall(_reachedPercent) ?? 0,
                     speed = 0,
                     has_gpu = _hasGpu,
                     is_hdr = _isHdr,
