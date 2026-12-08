@@ -214,36 +214,31 @@ public static class PluginShelves
         string? nextId
     )
     {
-        Dictionary<string, object?> props = new() { ["id"] = shelf.Id };
+        // Index is the row's place on the page: a plugin's row has no renderer to add it.
+        NMCarouselProps row = Nm.Carousel(shelf.Id).Title(shelf.Title).Index(index);
 
         if (nextId is not null)
-            props["next_id"] = nextId;
+            row.NextId = nextId;
 
         if (previousId is not null)
-            props["previous_id"] = previousId;
-
-        props["title"] = shelf.Title;
+            row.PreviousId = previousId;
 
         if (shelf.MoreLink is not null)
         {
-            props["more_link"] = shelf.MoreLink;
+            row.MoreLink = shelf.MoreLink;
             // Always beside the link, as the server's own rows write it.
-            props["more_link_text"] = shelf.MoreLinkText ?? DefaultMoreLinkText;
+            row.MoreLinkText = shelf.MoreLinkText ?? DefaultMoreLinkText;
         }
 
-        // The row's place on the page. The app's row takes it to lay itself
-        // out; the home page's renderer adds it, and a plugin's row has no
-        // renderer to do that.
-        props["index"] = index;
-        props["items"] = Array.Empty<PluginComponent>();
-
-        AddLoadMore(props, shelf.Id, request, shelf.NextCursor);
+        Dictionary<string, object?> extra = [];
+        AddLoadMore(extra, shelf.Id, request, shelf.NextCursor);
 
         return new()
         {
             Id = shelf.Id,
             Component = NmAppComponents.Carousel,
-            Props = props,
+            Props = extra,
+            Design = row,
             Items = [.. shelf.Items.Take(PluginPaging.MaximumRowCards)],
         };
     }
