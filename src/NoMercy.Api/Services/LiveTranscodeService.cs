@@ -164,12 +164,15 @@ public class LiveTranscodeService(
         // CODECS, any variant that needs work) falls through to the probe below.
         double? maxKbps = ValidMaxBitrate(request.MaxBitrateKbps, videoFileId);
 
-        // A reported link limit needs the file's bitrate, which the master text
-        // shortcut does not settle, so those starts take the probe path.
-        if (
-            maxKbps is null
-            && await CanDirectPlayFromHlsMasterAsync(resolved.File, clientCaps, videoFileId, ct)
-        )
+        // Kbps of the lightest variant the client can play; 0 = not stated, null = none.
+        // A player switches down by itself, so one variant that fits the link is enough.
+        long? masterKbps = await LightestPlayableKbpsAsync(
+            resolved.File,
+            clientCaps,
+            videoFileId,
+            ct
+        );
+        if (masterKbps is { } lightest && (maxKbps is null || (lightest > 0 && lightest <= maxKbps)))
             return DirectPlayResult(
                 videoFileId,
                 resolved.File,
@@ -216,7 +219,7 @@ public class LiveTranscodeService(
         if (maxKbps is { } limit)
             fittingQuality =
                 playbackDecision.Action == PlaybackAction.DirectPlay
-                    ? FitRungForLink(mediaInfo, clientCaps, limit, videoFileId)
+                    ? FitRungForLink(mediaInfo, clientCaps, limit, masterKbps ?? 0, videoFileId)
                     : StepDownForLink(mediaInfo, clientCaps, limit, videoFileId);
 
         if (playbackDecision.Action == PlaybackAction.DirectPlay && fittingQuality is null)
@@ -372,7 +375,7 @@ public class LiveTranscodeService(
         return clientCaps;
     }
 
-    private async Task<bool> CanDirectPlayFromHlsMasterAsync(
+    private async Task<long?> LightestPlayableKbpsAsync(
         VideoFile file,
         ClientCapabilities clientCaps,
         Ulid videoFileId,
@@ -380,11 +383,11 @@ public class LiveTranscodeService(
     )
     {
         if (!file.Filename.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
-            return false;
+            return null;
 
         (IStorage masterStorage, string masterPath) = ResolveMasterStorage(file);
         if (string.IsNullOrEmpty(masterPath))
-            return false;
+            return null;
 
         string? masterText;
         try
@@ -398,20 +401,20 @@ public class LiveTranscodeService(
                 "HLS master for {VideoFileId} could not be read; probing the source",
                 videoFileId
             );
-            return false;
+            return null;
         }
 
         IReadOnlyList<EncoderMediaInfo>? variants = HlsMasterMediaInfoReader.TryRead(
             masterText,
             masterPath
         );
-        if (variants is null)
-            return false;
 
         // Players drop variants they cannot decode, so one playable variant is enough.
-        return variants.Any(variant =>
-            Decide(variant, clientCaps, videoFileId).Action == PlaybackAction.DirectPlay
-        );
+        return variants
+            ?.Where(variant =>
+                Decide(variant, clientCaps, videoFileId).Action == PlaybackAction.DirectPlay
+            )
+            .Min(variant => (long?)variant.OverallBitRateKbps);
     }
 
     // A library file's HostFolder is a driver-scope key, not a path the plain local
@@ -504,12 +507,16 @@ public class LiveTranscodeService(
         EncoderMediaInfo mediaInfo,
         ClientCapabilities clientCaps,
         double limitKbps,
+        long masterKbps,
         Ulid videoFileId
     )
     {
-        long fileKbps = mediaInfo.OverallBitRateKbps > 0
-            ? mediaInfo.OverallBitRateKbps
-            : mediaInfo.VideoStreams.FirstOrDefault()?.BitRateKbps ?? 0;
+        // ffprobe states no bitrate for an HLS master; its own text does.
+        long fileKbps = masterKbps;
+        if (fileKbps <= 0)
+            fileKbps = mediaInfo.OverallBitRateKbps;
+        if (fileKbps <= 0)
+            fileKbps = mediaInfo.VideoStreams.FirstOrDefault()?.BitRateKbps ?? 0;
 
         if (fileKbps <= 0)
         {
@@ -540,11 +547,12 @@ public class LiveTranscodeService(
                     available[0]
                 );
 
-            if (fit is not null && fit.BitrateKbps <= limitKbps)
+            // The lightest rung comes back when none fits; it still beats a heavier file.
+            if (fit is not null && fit.BitrateKbps < fileKbps)
                 return fit.Id;
 
             logger.LogWarning(
-                "No rung fits {Limit} kbps for video file {VideoFileId}; keeping direct play",
+                "At {Limit} kbps no rung is lighter than video file {VideoFileId}; keeping direct play",
                 limitKbps,
                 videoFileId
             );
