@@ -19,9 +19,9 @@
       mistake: the contract adds members in a minor, so every additive change
       would make every plugin in the world re-pin before it could restore.
     -->
-    <PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="13.*" />
-    <PackageReference Include="NoMercy.PluginSdk.Mvc" Version="13.*" />
-    <PackageReference Include="NoMercy.PluginSdk.Analyzers" Version="13.*" PrivateAssets="all" />
+    <PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="14.*" />
+    <PackageReference Include="NoMercy.PluginSdk.Mvc" Version="14.*" />
+    <PackageReference Include="NoMercy.PluginSdk.Analyzers" Version="14.*" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

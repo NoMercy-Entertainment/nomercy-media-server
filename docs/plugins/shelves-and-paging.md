@@ -22,8 +22,9 @@ named.
 | The next page | action `loadPage` | `PluginActionIntent.LoadPage` |
 
 For a plugin, `NMCarousel` is the app's home-page row: a title, "See more",
-and the links to the row before and after it. It is not the design system's
-carousel. `NMLolomo` is the exact shape the server already sends to the TV app.
+and the links to the row before and after it. `PluginShelves.Row` builds it
+with `Nm.Carousel()`, the carousel of the app's own component set. The design
+system's older carousel (`NMCarouselProps`) is gone. `NMLolomo` is the exact shape the server already sends to the TV app.
 
 ## The rules in short
 
@@ -111,7 +112,8 @@ The numbers are in `PluginPaging`. They are the home page's own caps
 ```
 
 - These are the keys the server's own home rows carry (`ContainerProps`), in
-  the same snake case. A test compares the two.
+  the same snake case. A test compares the two. The order of the keys is not
+  part of the contract.
 - `next_id` and `previous_id` are left out when there is no row there, as the
   server leaves them out. A row on its own has neither.
 - `more_link` and `more_link_text` are written together, or not at all.

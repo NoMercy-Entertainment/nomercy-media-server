@@ -36,7 +36,8 @@ public class OwnComponentGoldenTests
         JToken built = JToken.Parse(JsonConvert.SerializeObject(builder, ApiSettings));
         JToken sent = JToken.Parse(JsonConvert.SerializeObject(today, ApiSettings));
 
-        JToken.DeepEquals(built, sent)
+        JToken
+            .DeepEquals(built, sent)
             .Should()
             .BeTrue("builder:\n{0}\ntoday:\n{1}", built.ToString(), sent.ToString());
     }
@@ -175,7 +176,16 @@ public class OwnComponentGoldenTests
             HaveItems = 1,
             NumberOfItems = 2,
             MediaType = "movie",
-            Videos = [new() { Id = "abc", Name = "Trailer", Site = "YouTube", Type = "Trailer" }],
+            Videos =
+            [
+                new()
+                {
+                    Id = "abc",
+                    Name = "Trailer",
+                    Site = "YouTube",
+                    Type = "Trailer",
+                },
+            ],
             VideoId = "abc",
         };
         ComponentEnvelope today = Component
@@ -203,7 +213,15 @@ public class OwnComponentGoldenTests
             .HaveItems(1)
             .NumberOfItems(2)
             .MediaType("movie")
-            .Videos([new() { Id = "abc", Name = "Trailer", Site = "YouTube", Type = "Trailer" }])
+            .Videos([
+                new()
+                {
+                    Id = "abc",
+                    Name = "Trailer",
+                    Site = "YouTube",
+                    Type = "Trailer",
+                },
+            ])
             .VideoId("abc");
 
         ShouldEqualToday(built, today);

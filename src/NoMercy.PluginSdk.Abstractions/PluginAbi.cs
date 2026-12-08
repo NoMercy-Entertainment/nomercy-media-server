@@ -96,7 +96,10 @@ public static class PluginAbi
     // PluginMusicAnalysisCompleted, PluginCuePoint, PluginChord, PluginStemCoverage,
     // PluginStemSet, PluginStemPolicy). A major because members a plugin may call are gone.
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
-    public static Version Current { get; } = new(13, 0);
+    // 14.0 removed the design system's carousel (NMCarouselProps members, NMCarouselExtensions,
+    // NmComponents.Carousel); Nm.Carousel() is now the own set's row, with Nm.Container(),
+    // Nm.HomeCard() and Nm.Hero() new. Oldest stays 12.0.
+    public static Version Current { get; } = new(14, 0);
 
     /// <summary>
     /// The oldest major this server can load at all.

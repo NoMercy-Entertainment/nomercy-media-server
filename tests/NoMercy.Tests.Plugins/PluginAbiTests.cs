@@ -81,9 +81,10 @@ public class PluginAbiTests
     [InlineData("12.10")]
     [InlineData("12.15")]
     [InlineData("13.0")]
-    public void APluginBuiltAgainstTwelveStillLoadsOnThirteen(string targetAbi)
+    [InlineData("14.0")]
+    public void APluginBuiltAgainstTwelveStillLoadsOnFourteen(string targetAbi)
     {
-        PluginAbi.Current.Major.Should().Be(13);
+        PluginAbi.Current.Major.Should().Be(14);
         PluginAbi.IsCompatible(targetAbi).Should().BeTrue();
     }
 
