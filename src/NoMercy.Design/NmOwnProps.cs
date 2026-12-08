@@ -31,8 +31,8 @@ public abstract record NmOwnProps
     [JsonIgnore]
     public abstract string Component { get; }
 
-    [JsonProperty("id", NullValueHandling = NullValueHandling.Ignore)]
-    public string? Id { get; set; }
+    /// <summary>The id of the component; each record writes it first, as the DTOs do.</summary>
+    public abstract string? Id { get; set; }
 
     /// <summary>Lets a built-up component stand in wherever a component is expected.</summary>
     public static implicit operator NmComponent(NmOwnProps props) =>
@@ -92,10 +92,14 @@ public record NmOwnVideo
 /// Carousel. A titled row of cards that scrolls sideways, with a see-all
 /// link, previous and next buttons, and skip links to the rows around it
 /// </summary>
-public record NMCarouselProps : NmOwnProps
+public record NmOwnCarouselProps : NmOwnProps
 {
     /// <inheritdoc />
     public override string Component => NmOwnComponents.Carousel;
+
+    /// <inheritdoc />
+    [JsonProperty("id", NullValueHandling = NullValueHandling.Ignore)]
+    public override string? Id { get; set; }
 
     /// <summary>
     /// The id of the row below; the skip link to it is drawn only when it is
@@ -131,6 +135,12 @@ public record NMCarouselProps : NmOwnProps
     public string? MoreLinkText { get; set; }
 
     /// <summary>
+    /// The place of the row on the page
+    /// </summary>
+    [JsonProperty("index", NullValueHandling = NullValueHandling.Ignore)]
+    public int? Index { get; set; }
+
+    /// <summary>
     /// The cards of the row, any component the server sends; one that is
     /// unknown is drawn as the fallback
     /// </summary>
@@ -156,12 +166,6 @@ public record NMCarouselProps : NmOwnProps
     public object? Properties { get; set; }
 
     /// <summary>
-    /// The place of the row on the page
-    /// </summary>
-    [JsonProperty("index", NullValueHandling = NullValueHandling.Ignore)]
-    public int? Index { get; set; }
-
-    /// <summary>
     /// The action that appends the next page of cards
     /// </summary>
     [JsonProperty("loadMore", NullValueHandling = NullValueHandling.Ignore)]
@@ -174,10 +178,20 @@ public record NMCarouselProps : NmOwnProps
 /// a phone, side by side from a wider screen. It tells its children how
 /// much it pads so a row can reach the container's edge
 /// </summary>
-public record NMContainerProps : NmOwnProps
+public record NmOwnContainerProps : NmOwnProps
 {
     /// <inheritdoc />
     public override string Component => NmOwnComponents.Container;
+
+    /// <summary>
+    /// Sent by the server; no client reads it today
+    /// </summary>
+    [JsonProperty("layout", NullValueHandling = NullValueHandling.Ignore)]
+    public string? Layout { get; set; }
+
+    /// <inheritdoc />
+    [JsonProperty("id", NullValueHandling = NullValueHandling.Ignore)]
+    public override string? Id { get; set; }
 
     /// <summary>
     /// The id of the component below
@@ -196,19 +210,6 @@ public record NMContainerProps : NmOwnProps
     /// </summary>
     [JsonProperty("title")]
     public string Title { get; set; } = "";
-
-    /// <summary>
-    /// Sent by the server; no client reads it today
-    /// </summary>
-    [JsonProperty("layout", NullValueHandling = NullValueHandling.Ignore)]
-    public string? Layout { get; set; }
-
-    /// <summary>
-    /// Keys the apps read: horizontalPadding, verticalPadding and spacing, each
-    /// a number or numeric text
-    /// </summary>
-    [JsonProperty("properties", NullValueHandling = NullValueHandling.Ignore)]
-    public object? Properties { get; set; }
 
     /// <summary>
     /// The address of the page that lists the whole container
@@ -241,6 +242,13 @@ public record NMContainerProps : NmOwnProps
     [JsonProperty("url", NullValueHandling = NullValueHandling.Ignore)]
     public string? Url { get; set; }
 
+    /// <summary>
+    /// Keys the apps read: horizontalPadding, verticalPadding and spacing, each
+    /// a number or numeric text
+    /// </summary>
+    [JsonProperty("properties", NullValueHandling = NullValueHandling.Ignore)]
+    public object? Properties { get; set; }
+
 }
 
 /// <summary>
@@ -248,10 +256,14 @@ public record NMContainerProps : NmOwnProps
 /// whole screen, its logo or name and its overview, and the rows
 /// underneath. It has no buttons and takes no focus
 /// </summary>
-public record NMHeroProps : NmOwnProps
+public record NmOwnHeroProps : NmOwnProps
 {
     /// <inheritdoc />
     public override string Component => NmOwnComponents.Hero;
+
+    /// <inheritdoc />
+    [JsonProperty("id", NullValueHandling = NullValueHandling.Ignore)]
+    public override string? Id { get; set; }
 
     /// <summary>
     /// The name of the title; the part after a colon or dash is drawn smaller.
@@ -329,10 +341,14 @@ public record NMHeroProps : NmOwnProps
 /// title with its logo or name, its overview and the actions to watch it
 /// and to open its details
 /// </summary>
-public record NMHomeCardProps : NmOwnProps
+public record NmOwnHomeCardProps : NmOwnProps
 {
     /// <inheritdoc />
     public override string Component => NmOwnComponents.HomeCard;
+
+    /// <inheritdoc />
+    [JsonProperty("id", NullValueHandling = NullValueHandling.Ignore)]
+    public override string? Id { get; set; }
 
     /// <summary>
     /// The id of the row below
@@ -345,6 +361,13 @@ public record NMHomeCardProps : NmOwnProps
     /// </summary>
     [JsonProperty("previous_id", NullValueHandling = NullValueHandling.Ignore)]
     public string? PreviousId { get; set; }
+
+    /// <summary>The title again, outside data, as the app reads it.</summary>
+    [JsonProperty("title")]
+    public string Title => Data.Title ?? "";
+
+    [JsonProperty("data")]
+    public NMHomeCardData Data { get; set; } = new();
 
     /// <summary>
     /// Whether the card starts playing when it is opened
@@ -376,13 +399,6 @@ public record NMHomeCardProps : NmOwnProps
     /// </summary>
     [JsonProperty("extra", NullValueHandling = NullValueHandling.Ignore)]
     public List<NmComponent>? Extra { get; set; }
-
-    [JsonProperty("data")]
-    public NMHomeCardData Data { get; set; } = new();
-
-    /// <summary>The title again, outside data, as the app reads it.</summary>
-    [JsonProperty("title")]
-    public string Title => Data.Title ?? "";
 
 }
 

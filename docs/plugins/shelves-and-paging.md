@@ -112,9 +112,7 @@ The numbers are in `PluginPaging`. They are the home page's own caps
 ```
 
 - These are the keys the server's own home rows carry (`ContainerProps`), in
-  the same snake case. A test compares the two. The order of the keys is not
-  part of the contract.
-- `next_id` and `previous_id` are left out when there is no row there, as the
+  the same snake case. A test compares the two.- `next_id` and `previous_id` are left out when there is no row there, as the
   server leaves them out. A row on its own has neither.
 - `more_link` and `more_link_text` are written together, or not at all.
   `more_link_text` is drawn as written. The SDK default is `See more`.

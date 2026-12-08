@@ -57,4 +57,26 @@ public static class PluginDesign
 
     /// <summary>The component a props record belongs to, as the record states it.</summary>
     public static string ComponentOf(NmProps props) => props.Component;
+
+    /// <summary>A node drawing a component of the app's own set: a row, a container, a home card or a hero.</summary>
+    public static PluginComponent Node(string id, NmOwnProps props) =>
+        new()
+        {
+            Id = id,
+            Component = ComponentOf(props),
+            Design = props,
+        };
+
+    /// <inheritdoc cref="Node(string, NmOwnProps)"/>
+    public static PluginComponent Node(string id, NmOwnProps props, PluginActionIntent action) =>
+        new()
+        {
+            Id = id,
+            Component = ComponentOf(props),
+            Design = props,
+            Action = action,
+        };
+
+    /// <summary>The component a props record of the own set belongs to.</summary>
+    public static string ComponentOf(NmOwnProps props) => props.Component;
 }
