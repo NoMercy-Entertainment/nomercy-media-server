@@ -38,7 +38,11 @@ public class OwnComponentGoldenTests
 
         (built.ToString() == sent.ToString())
             .Should()
-            .BeTrue("the keys and their order are today's.\nbuilder:\n{0}\ntoday:\n{1}", built.ToString(), sent.ToString());
+            .BeTrue(
+                "the keys and their order are today's.\nbuilder:\n{0}\ntoday:\n{1}",
+                built.ToString(),
+                sent.ToString()
+            );
     }
 
     private static ComponentEnvelope TodayCard(Ulid id, string title) =>
