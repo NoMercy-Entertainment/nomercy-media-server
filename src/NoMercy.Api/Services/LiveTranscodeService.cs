@@ -213,8 +213,11 @@ public class LiveTranscodeService(
         PlaybackDecision playbackDecision = Decide(mediaInfo, clientCaps, videoFileId);
 
         string? fittingQuality = null;
-        if (playbackDecision.Action == PlaybackAction.DirectPlay && maxKbps is { } limit)
-            fittingQuality = FitRungForLink(mediaInfo, clientCaps, limit, videoFileId);
+        if (maxKbps is { } limit)
+            fittingQuality =
+                playbackDecision.Action == PlaybackAction.DirectPlay
+                    ? FitRungForLink(mediaInfo, clientCaps, limit, videoFileId)
+                    : StepDownForLink(mediaInfo, clientCaps, limit, videoFileId);
 
         if (playbackDecision.Action == PlaybackAction.DirectPlay && fittingQuality is null)
             return DirectPlayResult(
@@ -446,6 +449,53 @@ public class LiveTranscodeService(
             videoFileId
         );
         return null;
+    }
+
+    // For a file that is transcoded anyway: a lighter rung when the normal one is too
+    // heavy for the link, else null. Never a heavier rung, as the normal one already
+    // is the best this server can encode in time.
+    private string? StepDownForLink(
+        EncoderMediaInfo mediaInfo,
+        ClientCapabilities clientCaps,
+        double limitKbps,
+        Ulid videoFileId
+    )
+    {
+        try
+        {
+            LiveQuality normal = qualitySelector.SelectOptimal(
+                mediaInfo,
+                clientCaps,
+                speedIndexProvider.Current,
+                budget
+            );
+            if (normal.BitrateKbps <= limitKbps)
+                return null;
+
+            LiveQuality[] available = qualitySelector.GetAvailableQualities(
+                mediaInfo,
+                clientCaps,
+                speedIndexProvider.Current,
+                budget
+            );
+            LiveQuality fit = qualitySelector.SelectForBandwidth(
+                available,
+                (int)Math.Floor(limitKbps),
+                1.0,
+                normal
+            );
+            return fit.BitrateKbps < normal.BitrateKbps ? fit.Id : null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Rung selection for {Limit} kbps failed for {VideoFileId}; keeping the normal rung",
+                limitKbps,
+                videoFileId
+            );
+            return null;
+        }
     }
 
     // The id of a transcode rung that fits the link when the file is too heavy
