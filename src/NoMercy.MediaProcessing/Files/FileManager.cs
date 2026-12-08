@@ -43,6 +43,23 @@ public partial class FileManager(
     private IStorage StorageFor(Folder folder) =>
         storageFactory.For(folder.Id, folder.DriverId, string.Empty);
 
+    private ScanStorageCache? _scanStorage;
+    private (Ulid Share, Ulid Driver, string HostFolder) _scanStorageKey;
+
+    // Remembers reads while one title folder is stored, so the same listing or stat is
+    // not asked of the share again. A new folder starts empty, which bounds the memory.
+    private IStorage ScanStorageFor(Folder folder, string hostFolder)
+    {
+        (Ulid, Ulid, string) key = (folder.Id, folder.DriverId, hostFolder);
+        if (_scanStorage is null || _scanStorageKey != key)
+        {
+            _scanStorage = new(StorageFor(folder));
+            _scanStorageKey = key;
+        }
+
+        return _scanStorage;
+    }
+
     /// <summary>
     /// Re-reads what every scanned name MEANS through the same resolver the file
     /// list uses.
@@ -270,6 +287,7 @@ public partial class FileManager(
         _storedVideoFileKeys.Clear();
         _sharesWithSkippedItems.Clear();
         _audioTrackBackfillQueued = false;
+        _scanStorage = null;
 
         await MediaType(id, library);
 
