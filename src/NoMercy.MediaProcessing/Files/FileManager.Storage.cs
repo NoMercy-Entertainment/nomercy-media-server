@@ -92,11 +92,13 @@ public partial class FileManager
         foreach (MediaFile item in items)
         {
             idx++;
-            Logger.App(
-                $"[StoreVideoItem] {idx}/{items.Count} {Path.GetFileName(item.Path)}",
-                LogEventLevel.Information
-            );
             await StoreVideoItem(item);
+
+            if (idx % RescanProgressSettings.FilesPerProgressLine == 0 || idx == items.Count)
+                Logger.App(
+                    $"[StoreTvShow] {Show?.Title} ({Show?.Id}): storing files, {idx} of {items.Count} files",
+                    LogEventLevel.Information
+                );
         }
 
         Logger.App($"Found {items.Count} files for {Show?.Title}");
@@ -146,9 +148,9 @@ public partial class FileManager
         // stored HostFolder/Folder, and the served URLs are all backend-neutral.
         itemPath = StoragePathHelpers.RebaseToFolderRoot(itemPath, folder.Path);
 
-        IStorage storage = StorageFor(folder);
-        string fileName = "/" + storage.GetName(itemPath);
+        string fileName = "/" + StorageFor(folder).GetName(itemPath);
         string hostFolder = itemPath.Replace(fileName, "");
+        IStorage storage = ScanStorageFor(folder, hostFolder);
 
         // Folder is served as /{Share}{Folder}{Filename}, so it is measured from the
         // library root. The scan folder is already narrowed to the title's own
