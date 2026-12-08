@@ -180,7 +180,7 @@ public sealed class FileManagerRescanStorageCallTests : IDisposable
 
         counter
             .Calls.Count(call =>
-                call.StartsWith("List ", StringComparison.Ordinal) && call.EndsWith("/S01E01")
+                call.StartsWith("List ", StringComparison.Ordinal) && call.EndsWith("/Placeholder.Show.S01E01", StringComparison.Ordinal)
             )
             .Should()
             .Be(1, string.Join(" ; ", counter.Calls));
