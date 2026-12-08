@@ -28,7 +28,8 @@ namespace NoMercy.Notifications.Push;
 /// </summary>
 public class PushDispatchQueue(
     IPushDispatcher dispatcher,
-    NotificationDispatcher notificationDispatcher
+    NotificationDispatcher notificationDispatcher,
+    PushHealth? health = null
 ) : IPushDispatchQueue
 {
     private const int Capacity = 256;
@@ -37,14 +38,29 @@ public class PushDispatchQueue(
         Channel.CreateBounded<PushDispatchRequest>(
             new BoundedChannelOptions(Capacity)
             {
-                FullMode = BoundedChannelFullMode.DropWrite,
+                FullMode = BoundedChannelFullMode.Wait,
                 SingleReader = true,
             }
         );
 
+    private int _dropped;
+
+    // TryWrite never waits: on a full queue it answers false and the message is dropped.
     public void Enqueue(PushDispatchRequest request)
     {
-        _queue.Writer.TryWrite(request);
+        if (!_queue.Writer.TryWrite(request))
+            Interlocked.Increment(ref _dropped);
+    }
+
+    // Once per burst, when the queue is empty again.
+    private async Task ReportDroppedAsync()
+    {
+        if (health is null || _queue.Reader.Count > 0)
+            return;
+
+        int dropped = Interlocked.Exchange(ref _dropped, 0);
+        if (dropped > 0)
+            await health.DroppedAsync(dropped);
     }
 
     public async Task DrainAsync(CancellationToken cancellationToken)
@@ -68,6 +84,8 @@ public class PushDispatchQueue(
                     $"Push dispatch to channel {request.Channel} failed: {exception.Message}"
                 );
             }
+
+            await ReportDroppedAsync();
         }
     }
 
