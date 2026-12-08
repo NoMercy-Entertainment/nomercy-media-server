@@ -49,6 +49,8 @@ public static class NmAppComponents
 
     public const string HomeCard = "NMHomeCard";
 
+    public const string Hero = "NMHero";
+
     public const string GenreCard = "NMGenreCard";
 
     /// <summary>
@@ -82,6 +84,7 @@ public static class NmAppComponents
         Lolomo,
         Card,
         HomeCard,
+        Hero,
         GenreCard,
         GroupCard,
         MusicCard,

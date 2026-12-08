@@ -798,21 +798,6 @@ internal static class DocumentedSnippets
         _ = node;
     }
 
-    private static void carousel()
-    {
-        NMCarouselProps props = new()
-        {
-            Id = "carousel-1",
-            Size = "full",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
-        };
-        
-        // In a plugin, the record becomes a node the client draws:
-        PluginComponent node = PluginDesign.Node("carousel-1", props);
-
-        _ = node;
-    }
-
     private static void fileupload()
     {
         NMFileUploadProps props = new()

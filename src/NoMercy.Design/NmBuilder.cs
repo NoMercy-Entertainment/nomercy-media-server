@@ -16,7 +16,7 @@ namespace NoMercy.Design;
 /// <summary>
 /// Starts a component. Chain from here.
 /// </summary>
-public static class Nm
+public static partial class Nm
 {
     /// <summary>Starts a NMAvatar.</summary>
     public static NMAvatarProps Avatar(string? id = null) => new() { Id = id };
@@ -167,9 +167,6 @@ public static class Nm
 
     /// <summary>Starts a NMAccordion.</summary>
     public static NMAccordionProps Accordion(string? id = null) => new() { Id = id };
-
-    /// <summary>Starts a NMCarousel.</summary>
-    public static NMCarouselProps Carousel(string? id = null) => new() { Id = id };
 
     /// <summary>Starts a NMFileUpload.</summary>
     public static NMFileUploadProps FileUpload(string? id = null) => new() { Id = id };
@@ -2505,55 +2502,6 @@ public static class NMAccordionExtensions
     public static NMAccordionProps Variant(this NMAccordionProps props, string value)
     {
         props.Variant = value;
-        return props;
-    }
-}
-
-/// <summary>The setters a NMCarousel adds of its own.</summary>
-public static class NMCarouselExtensions
-{
-    /// <summary>
-    /// Position nav arrows outside viewport
-    /// </summary>
-    public static NMCarouselProps NavOutside(this NMCarouselProps props, bool value)
-    {
-        props.NavOutside = value;
-        return props;
-    }
-
-    /// <summary>
-    /// Show dot pagination
-    /// </summary>
-    public static NMCarouselProps ShowDots(this NMCarouselProps props, bool value)
-    {
-        props.ShowDots = value;
-        return props;
-    }
-
-    /// <summary>
-    /// Show navigation arrows
-    /// </summary>
-    public static NMCarouselProps ShowNav(this NMCarouselProps props, bool value)
-    {
-        props.ShowNav = value;
-        return props;
-    }
-
-    /// <summary>
-    /// Carousel size
-    /// </summary>
-    public static NMCarouselProps Size(this NMCarouselProps props, string value)
-    {
-        props.Size = value;
-        return props;
-    }
-
-    /// <summary>
-    /// Enable scroll snap
-    /// </summary>
-    public static NMCarouselProps Snap(this NMCarouselProps props, bool value)
-    {
-        props.Snap = value;
         return props;
     }
 }
