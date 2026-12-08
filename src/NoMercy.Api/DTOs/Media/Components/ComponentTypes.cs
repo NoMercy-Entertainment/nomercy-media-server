@@ -29,6 +29,7 @@ public static class ComponentTypes
     // Leaf components - cannot hold children
     public const string Card = NmAppComponents.Card;
     public const string HomeCard = NmAppComponents.HomeCard;
+    public const string Hero = NmAppComponents.Hero;
     public const string GenreCard = NmAppComponents.GenreCard;
     public const string GroupCard = NmAppComponents.GroupCard;
     public const string MusicCard = NmAppComponents.MusicCard;

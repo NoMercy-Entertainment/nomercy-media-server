@@ -38,8 +38,11 @@ server ABI the plugin can run on. The server checks it at install and at load
 The usual grace is one major: a plugin built against the previous major keeps
 loading, because a major mostly removes members it may never have called.
 
-ABI 13 keeps that grace: `PluginAbi.Oldest` is 12.0, so a plugin built against
-12 loads on a 13 server. ABI 13 removed the server's own music analysis and
+ABI 14 keeps that grace: `PluginAbi.Oldest` is 12.0, so a plugin built against
+12 or 13 loads on a 14 server. ABI 14 removed the design system's own carousel
+(`Nm.Carousel` with its setters, `NMCarouselProps`, `NmComponents.Carousel`): the
+app's own `Nm.Carousel()` replaces it. A plugin that called one of them has to
+be rebuilt. ABI 13 removed the server's own music analysis and
 the SDK members that existed only for it; a plugin that called one of them
 has to be rebuilt, and [audio-tools.md](audio-tools.md) lists what went and
 what to use now.
@@ -75,7 +78,7 @@ Fix it one of two ways:
 Reference the SDK by major only:
 
 ```xml
-<PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="13.*" />
+<PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="14.*" />
 ```
 
 A minor only adds, so pinning one makes every plugin re-pin on a release that

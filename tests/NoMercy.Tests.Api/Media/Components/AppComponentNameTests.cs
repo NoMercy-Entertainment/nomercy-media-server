@@ -40,6 +40,7 @@ public class AppComponentNameTests
             ComponentTypes.Lolomo,
             ComponentTypes.Card,
             ComponentTypes.HomeCard,
+            ComponentTypes.Hero,
             ComponentTypes.GenreCard,
             ComponentTypes.MusicCard,
             ComponentTypes.MusicHomeCard,
