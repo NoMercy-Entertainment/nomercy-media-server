@@ -98,9 +98,9 @@ public static class PluginAbi
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
     // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
     // owner to grant in the one approval. Additive: an optional manifest field.
-    // 14.0 removed the design system's carousel (NMCarouselProps members, NMCarouselExtensions,
-    // NmComponents.Carousel); Nm.Carousel() is now the own set's row, with Nm.Container(),
-    // Nm.HomeCard() and Nm.Hero() new. Oldest stays 12.0.
+    // 14.0 removed NMCarouselProps, NMCarouselExtensions and NmComponents.Carousel; Nm.Carousel()
+    // returns the own set's NmOwnCarouselProps, with Nm.Container(), HomeCard() and Hero() new.
+    // PluginDesign gained Node(id, NmOwnProps[, action]) and ComponentOf(NmOwnProps). Oldest 12.0.
     public static Version Current { get; } = new(14, 0);
 
     /// <summary>

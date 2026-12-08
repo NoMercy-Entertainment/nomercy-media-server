@@ -19,31 +19,31 @@ namespace NoMercy.Design;
 public static partial class Nm
 {
     /// <summary>Starts a NMCarousel.</summary>
-    public static NMCarouselProps Carousel(string? id = null) =>
+    public static NmOwnCarouselProps Carousel(string? id = null) =>
         new() { Id = id };
 
     /// <summary>Starts a NMContainer.</summary>
-    public static NMContainerProps Container(string? id = null) =>
+    public static NmOwnContainerProps Container(string? id = null) =>
         new() { Id = id };
 
     /// <summary>Starts a NMHero.</summary>
-    public static NMHeroProps Hero(string? id = null) =>
+    public static NmOwnHeroProps Hero(string? id = null) =>
         new() { Id = id };
 
     /// <summary>Starts a NMHomeCard.</summary>
-    public static NMHomeCardProps HomeCard(string? id = null) =>
+    public static NmOwnHomeCardProps HomeCard(string? id = null) =>
         new() { Id = id };
 
 }
 
 /// <summary>The setters a NMCarousel adds of its own.</summary>
-public static class NMCarouselExtensions
+public static class NmOwnCarouselExtensions
 {
     /// <summary>
     /// The id of the row below; the skip link to it is drawn only when it is
     /// given
     /// </summary>
-    public static NMCarouselProps NextId(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps NextId(this NmOwnCarouselProps props, string value)
     {
         props.NextId = value;
         return props;
@@ -53,7 +53,7 @@ public static class NMCarouselExtensions
     /// The id of the row above; the skip link to it is drawn only when it is
     /// given
     /// </summary>
-    public static NMCarouselProps PreviousId(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps PreviousId(this NmOwnCarouselProps props, string value)
     {
         props.PreviousId = value;
         return props;
@@ -62,7 +62,7 @@ public static class NMCarouselExtensions
     /// <summary>
     /// The title of the row, which also names the row for a screen reader
     /// </summary>
-    public static NMCarouselProps Title(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps Title(this NmOwnCarouselProps props, string value)
     {
         props.Title = value;
         return props;
@@ -72,7 +72,7 @@ public static class NMCarouselExtensions
     /// The address of the page that lists the whole row; the see-all link is
     /// drawn only when it is given
     /// </summary>
-    public static NMCarouselProps MoreLink(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps MoreLink(this NmOwnCarouselProps props, string value)
     {
         props.MoreLink = value;
         return props;
@@ -81,14 +81,23 @@ public static class NMCarouselExtensions
     /// <summary>
     /// The words of the see-all link
     /// </summary>
-    public static NMCarouselProps MoreLinkText(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps MoreLinkText(this NmOwnCarouselProps props, string value)
     {
         props.MoreLinkText = value;
         return props;
     }
 
+    /// <summary>
+    /// The place of the row on the page
+    /// </summary>
+    public static NmOwnCarouselProps Index(this NmOwnCarouselProps props, int value)
+    {
+        props.Index = value;
+        return props;
+    }
+
     /// <summary>Appends components to items, after what is there.</summary>
-    public static NMCarouselProps Add(this NMCarouselProps props, params NmComponent[] children)
+    public static NmOwnCarouselProps Add(this NmOwnCarouselProps props, params NmComponent[] children)
     {
         props.Items = [.. props.Items, .. children];
         return props;
@@ -97,7 +106,7 @@ public static class NMCarouselExtensions
     /// <summary>
     /// The entries of the menu the row opens
     /// </summary>
-    public static NMCarouselProps ContextMenuItems(this NMCarouselProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnCarouselProps ContextMenuItems(this NmOwnCarouselProps props, IReadOnlyList<NmOwnContextMenuItem> value)
     {
         props.ContextMenuItems = value;
         return props;
@@ -106,7 +115,7 @@ public static class NMCarouselExtensions
     /// <summary>
     /// The address the row stands for
     /// </summary>
-    public static NMCarouselProps Url(this NMCarouselProps props, string value)
+    public static NmOwnCarouselProps Url(this NmOwnCarouselProps props, string value)
     {
         props.Url = value;
         return props;
@@ -115,25 +124,16 @@ public static class NMCarouselExtensions
     /// <summary>
     /// Extra values for the app's own use
     /// </summary>
-    public static NMCarouselProps Properties(this NMCarouselProps props, object value)
+    public static NmOwnCarouselProps Properties(this NmOwnCarouselProps props, object value)
     {
         props.Properties = value;
         return props;
     }
 
     /// <summary>
-    /// The place of the row on the page
-    /// </summary>
-    public static NMCarouselProps Index(this NMCarouselProps props, int value)
-    {
-        props.Index = value;
-        return props;
-    }
-
-    /// <summary>
     /// The action that appends the next page of cards
     /// </summary>
-    public static NMCarouselProps LoadMore(this NMCarouselProps props, object value)
+    public static NmOwnCarouselProps LoadMore(this NmOwnCarouselProps props, object value)
     {
         props.LoadMore = value;
         return props;
@@ -142,12 +142,21 @@ public static class NMCarouselExtensions
 }
 
 /// <summary>The setters a NMContainer adds of its own.</summary>
-public static class NMContainerExtensions
+public static class NmOwnContainerExtensions
 {
+    /// <summary>
+    /// Sent by the server; no client reads it today
+    /// </summary>
+    public static NmOwnContainerProps Layout(this NmOwnContainerProps props, string value)
+    {
+        props.Layout = value;
+        return props;
+    }
+
     /// <summary>
     /// The id of the component below
     /// </summary>
-    public static NMContainerProps NextId(this NMContainerProps props, string value)
+    public static NmOwnContainerProps NextId(this NmOwnContainerProps props, string value)
     {
         props.NextId = value;
         return props;
@@ -156,7 +165,7 @@ public static class NMContainerExtensions
     /// <summary>
     /// The id of the component above
     /// </summary>
-    public static NMContainerProps PreviousId(this NMContainerProps props, string value)
+    public static NmOwnContainerProps PreviousId(this NmOwnContainerProps props, string value)
     {
         props.PreviousId = value;
         return props;
@@ -165,35 +174,16 @@ public static class NMContainerExtensions
     /// <summary>
     /// Sent by the server; no client draws it today
     /// </summary>
-    public static NMContainerProps Title(this NMContainerProps props, string value)
+    public static NmOwnContainerProps Title(this NmOwnContainerProps props, string value)
     {
         props.Title = value;
         return props;
     }
 
     /// <summary>
-    /// Sent by the server; no client reads it today
-    /// </summary>
-    public static NMContainerProps Layout(this NMContainerProps props, string value)
-    {
-        props.Layout = value;
-        return props;
-    }
-
-    /// <summary>
-    /// Keys the apps read: horizontalPadding, verticalPadding and spacing, each
-    /// a number or numeric text
-    /// </summary>
-    public static NMContainerProps Properties(this NMContainerProps props, object value)
-    {
-        props.Properties = value;
-        return props;
-    }
-
-    /// <summary>
     /// The address of the page that lists the whole container
     /// </summary>
-    public static NMContainerProps MoreLink(this NMContainerProps props, string value)
+    public static NmOwnContainerProps MoreLink(this NmOwnContainerProps props, string value)
     {
         props.MoreLink = value;
         return props;
@@ -202,14 +192,14 @@ public static class NMContainerExtensions
     /// <summary>
     /// The words of the see-all link
     /// </summary>
-    public static NMContainerProps MoreLinkText(this NMContainerProps props, string value)
+    public static NmOwnContainerProps MoreLinkText(this NmOwnContainerProps props, string value)
     {
         props.MoreLinkText = value;
         return props;
     }
 
     /// <summary>Appends components to items, after what is there.</summary>
-    public static NMContainerProps Add(this NMContainerProps props, params NmComponent[] children)
+    public static NmOwnContainerProps Add(this NmOwnContainerProps props, params NmComponent[] children)
     {
         props.Items = [.. props.Items, .. children];
         return props;
@@ -218,7 +208,7 @@ public static class NMContainerExtensions
     /// <summary>
     /// The entries of the menu the container opens
     /// </summary>
-    public static NMContainerProps ContextMenuItems(this NMContainerProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnContainerProps ContextMenuItems(this NmOwnContainerProps props, IReadOnlyList<NmOwnContextMenuItem> value)
     {
         props.ContextMenuItems = value;
         return props;
@@ -227,22 +217,32 @@ public static class NMContainerExtensions
     /// <summary>
     /// The address the container stands for
     /// </summary>
-    public static NMContainerProps Url(this NMContainerProps props, string value)
+    public static NmOwnContainerProps Url(this NmOwnContainerProps props, string value)
     {
         props.Url = value;
+        return props;
+    }
+
+    /// <summary>
+    /// Keys the apps read: horizontalPadding, verticalPadding and spacing, each
+    /// a number or numeric text
+    /// </summary>
+    public static NmOwnContainerProps Properties(this NmOwnContainerProps props, object value)
+    {
+        props.Properties = value;
         return props;
     }
 
 }
 
 /// <summary>The setters a NMHero adds of its own.</summary>
-public static class NMHeroExtensions
+public static class NmOwnHeroExtensions
 {
     /// <summary>
     /// The name of the title; the part after a colon or dash is drawn smaller.
     /// It also names the hero for a screen reader
     /// </summary>
-    public static NMHeroProps Title(this NMHeroProps props, string value)
+    public static NmOwnHeroProps Title(this NmOwnHeroProps props, string value)
     {
         props.Title = value;
         return props;
@@ -252,7 +252,7 @@ public static class NMHeroExtensions
     /// The artist of a music title, drawn on the first line of the overview in
     /// a quieter color
     /// </summary>
-    public static NMHeroProps Byline(this NMHeroProps props, string value)
+    public static NmOwnHeroProps Byline(this NmOwnHeroProps props, string value)
     {
         props.Byline = value;
         return props;
@@ -261,7 +261,7 @@ public static class NMHeroExtensions
     /// <summary>
     /// The summary of the title, five lines at most
     /// </summary>
-    public static NMHeroProps Overview(this NMHeroProps props, string value)
+    public static NmOwnHeroProps Overview(this NmOwnHeroProps props, string value)
     {
         props.Overview = value;
         return props;
@@ -270,7 +270,7 @@ public static class NMHeroExtensions
     /// <summary>
     /// The address of the title's logo, written in place of the name
     /// </summary>
-    public static NMHeroProps Logo(this NMHeroProps props, string value)
+    public static NmOwnHeroProps Logo(this NmOwnHeroProps props, string value)
     {
         props.Logo = value;
         return props;
@@ -279,7 +279,7 @@ public static class NMHeroExtensions
     /// <summary>
     /// The address of the wide picture drawn over the whole screen
     /// </summary>
-    public static NMHeroProps Backdrop(this NMHeroProps props, string value)
+    public static NmOwnHeroProps Backdrop(this NmOwnHeroProps props, string value)
     {
         props.Backdrop = value;
         return props;
@@ -289,7 +289,7 @@ public static class NMHeroExtensions
     /// Whether the picture is a square music cover: it then takes 83 percent of
     /// the width at the end side, cropped from the top
     /// </summary>
-    public static NMHeroProps BackdropIsCover(this NMHeroProps props, bool value)
+    public static NmOwnHeroProps BackdropIsCover(this NmOwnHeroProps props, bool value)
     {
         props.BackdropIsCover = value;
         return props;
@@ -299,7 +299,7 @@ public static class NMHeroExtensions
     /// The color of the band that leads a wipe; without it the band takes the
     /// first color of the palette in the light range, else the theme's accent
     /// </summary>
-    public static NMHeroProps BandColor(this NMHeroProps props, string value)
+    public static NmOwnHeroProps BandColor(this NmOwnHeroProps props, string value)
     {
         props.BandColor = value;
         return props;
@@ -310,7 +310,7 @@ public static class NMHeroExtensions
     /// darkVibrant, primary, dominant, lightVibrant, darkMuted and lightMuted
     /// as text colors; the first one in the light range leads the wipe
     /// </summary>
-    public static NMHeroProps ColorPalette(this NMHeroProps props, object value)
+    public static NmOwnHeroProps ColorPalette(this NmOwnHeroProps props, object value)
     {
         props.ColorPalette = value;
         return props;
@@ -321,7 +321,7 @@ public static class NMHeroExtensions
     /// cover style; any other value draws as fan. A card that is not a group
     /// always changes as fan
     /// </summary>
-    public static NMHeroProps SlideStyle(this NMHeroProps props, string value)
+    public static NmOwnHeroProps SlideStyle(this NmOwnHeroProps props, string value)
     {
         props.SlideStyle = value;
         return props;
@@ -331,7 +331,7 @@ public static class NMHeroExtensions
     /// The pictures of a group, shown one after the other while the group is in
     /// focus; with one picture or none the backdrop is shown
     /// </summary>
-    public static NMHeroProps Slides(this NMHeroProps props, IReadOnlyList<string> value)
+    public static NmOwnHeroProps Slides(this NmOwnHeroProps props, IReadOnlyList<string> value)
     {
         props.Slides = value;
         return props;
@@ -340,12 +340,12 @@ public static class NMHeroExtensions
 }
 
 /// <summary>The setters a NMHomeCard adds of its own.</summary>
-public static class NMHomeCardExtensions
+public static class NmOwnHomeCardExtensions
 {
     /// <summary>
     /// The id of the row below
     /// </summary>
-    public static NMHomeCardProps NextId(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps NextId(this NmOwnHomeCardProps props, string value)
     {
         props.NextId = value;
         return props;
@@ -354,7 +354,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The id of the row above
     /// </summary>
-    public static NMHomeCardProps PreviousId(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps PreviousId(this NmOwnHomeCardProps props, string value)
     {
         props.PreviousId = value;
         return props;
@@ -363,7 +363,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// Whether the card starts playing when it is opened
     /// </summary>
-    public static NMHomeCardProps Watch(this NMHomeCardProps props, bool value)
+    public static NmOwnHomeCardProps Watch(this NmOwnHomeCardProps props, bool value)
     {
         props.Watch = value;
         return props;
@@ -372,7 +372,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The entries of the menu the card opens
     /// </summary>
-    public static NMHomeCardProps ContextMenuItems(this NMHomeCardProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnHomeCardProps ContextMenuItems(this NmOwnHomeCardProps props, IReadOnlyList<NmOwnContextMenuItem> value)
     {
         props.ContextMenuItems = value;
         return props;
@@ -381,7 +381,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The address the card stands for
     /// </summary>
-    public static NMHomeCardProps Url(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Url(this NmOwnHomeCardProps props, string value)
     {
         props.Url = value;
         return props;
@@ -390,14 +390,14 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// Extra values for the app's own use
     /// </summary>
-    public static NMHomeCardProps Properties(this NMHomeCardProps props, object value)
+    public static NmOwnHomeCardProps Properties(this NmOwnHomeCardProps props, object value)
     {
         props.Properties = value;
         return props;
     }
 
     /// <summary>Appends components to extra, after what is there.</summary>
-    public static NMHomeCardProps AddExtra(this NMHomeCardProps props, params NmComponent[] children)
+    public static NmOwnHomeCardProps AddExtra(this NmOwnHomeCardProps props, params NmComponent[] children)
     {
         props.Extra = [.. (props.Extra ?? []), .. children];
         return props;
@@ -406,7 +406,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The id of the title, a number the server sends as it is
     /// </summary>
-    public static NMHomeCardProps TitleId(this NMHomeCardProps props, object value)
+    public static NmOwnHomeCardProps TitleId(this NmOwnHomeCardProps props, object value)
     {
         props.Data.TitleId = value;
         return props;
@@ -415,7 +415,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The name of the title; it also names the card for a screen reader
     /// </summary>
-    public static NMHomeCardProps Title(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Title(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Title = value;
         return props;
@@ -424,7 +424,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The summary of the title; the phone does not draw it
     /// </summary>
-    public static NMHomeCardProps Overview(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Overview(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Overview = value;
         return props;
@@ -434,7 +434,7 @@ public static class NMHomeCardExtensions
     /// The address of the title's page; watch goes to this address with /watch
     /// added, details to the address itself. Without it no action is drawn
     /// </summary>
-    public static NMHomeCardProps Link(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Link(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Link = value;
         return props;
@@ -443,7 +443,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The age rating shown for the title
     /// </summary>
-    public static NMHomeCardProps Rating(this NMHomeCardProps props, object value)
+    public static NmOwnHomeCardProps Rating(this NmOwnHomeCardProps props, object value)
     {
         props.Data.Rating = value;
         return props;
@@ -452,7 +452,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The year the title came out
     /// </summary>
-    public static NMHomeCardProps Year(this NMHomeCardProps props, int value)
+    public static NmOwnHomeCardProps Year(this NmOwnHomeCardProps props, int value)
     {
         props.Data.Year = value;
         return props;
@@ -461,7 +461,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The length of the title in minutes
     /// </summary>
-    public static NMHomeCardProps Duration(this NMHomeCardProps props, int value)
+    public static NmOwnHomeCardProps Duration(this NmOwnHomeCardProps props, int value)
     {
         props.Data.Duration = value;
         return props;
@@ -470,7 +470,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The address of the wide picture, drawn on the desktop and the tv
     /// </summary>
-    public static NMHomeCardProps Backdrop(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Backdrop(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Backdrop = value;
         return props;
@@ -479,7 +479,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The address of the tall picture, drawn on the phone and the tablet
     /// </summary>
-    public static NMHomeCardProps Poster(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Poster(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Poster = value;
         return props;
@@ -489,7 +489,7 @@ public static class NMHomeCardExtensions
     /// Whether the poster carries no lettering of its own, so a logo may be
     /// written over it
     /// </summary>
-    public static NMHomeCardProps PosterIsTextless(this NMHomeCardProps props, bool value)
+    public static NmOwnHomeCardProps PosterIsTextless(this NmOwnHomeCardProps props, bool value)
     {
         props.Data.PosterIsTextless = value;
         return props;
@@ -499,7 +499,7 @@ public static class NMHomeCardExtensions
     /// The address of the title's logo, written over the artwork in place of
     /// the name where the surface shows it
     /// </summary>
-    public static NMHomeCardProps Logo(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps Logo(this NmOwnHomeCardProps props, string value)
     {
         props.Data.Logo = value;
         return props;
@@ -510,7 +510,7 @@ public static class NMHomeCardExtensions
     /// primary, dominant, lightVibrant, darkMuted and lightMuted as text
     /// colors; the first one in the light range tints the frame
     /// </summary>
-    public static NMHomeCardProps ColorPalette(this NMHomeCardProps props, object value)
+    public static NmOwnHomeCardProps ColorPalette(this NmOwnHomeCardProps props, object value)
     {
         props.Data.ColorPalette = value;
         return props;
@@ -519,7 +519,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// How many of the title's items the library holds
     /// </summary>
-    public static NMHomeCardProps HaveItems(this NMHomeCardProps props, int value)
+    public static NmOwnHomeCardProps HaveItems(this NmOwnHomeCardProps props, int value)
     {
         props.Data.HaveItems = value;
         return props;
@@ -528,7 +528,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// How many items the title has
     /// </summary>
-    public static NMHomeCardProps NumberOfItems(this NMHomeCardProps props, int value)
+    public static NmOwnHomeCardProps NumberOfItems(this NmOwnHomeCardProps props, int value)
     {
         props.Data.NumberOfItems = value;
         return props;
@@ -537,7 +537,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// movie or tv
     /// </summary>
-    public static NMHomeCardProps MediaType(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps MediaType(this NmOwnHomeCardProps props, string value)
     {
         props.Data.MediaType = value;
         return props;
@@ -546,7 +546,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The trailers of the title
     /// </summary>
-    public static NMHomeCardProps Videos(this NMHomeCardProps props, IReadOnlyList<NmOwnVideo> value)
+    public static NmOwnHomeCardProps Videos(this NmOwnHomeCardProps props, IReadOnlyList<NmOwnVideo> value)
     {
         props.Data.Videos = value;
         return props;
@@ -555,7 +555,7 @@ public static class NMHomeCardExtensions
     /// <summary>
     /// The first trailer's id
     /// </summary>
-    public static NMHomeCardProps VideoId(this NMHomeCardProps props, string value)
+    public static NmOwnHomeCardProps VideoId(this NmOwnHomeCardProps props, string value)
     {
         props.Data.VideoId = value;
         return props;

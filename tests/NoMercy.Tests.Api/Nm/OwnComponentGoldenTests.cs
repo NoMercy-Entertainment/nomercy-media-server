@@ -36,10 +36,9 @@ public class OwnComponentGoldenTests
         JToken built = JToken.Parse(JsonConvert.SerializeObject(builder, ApiSettings));
         JToken sent = JToken.Parse(JsonConvert.SerializeObject(today, ApiSettings));
 
-        JToken
-            .DeepEquals(built, sent)
+        (built.ToString() == sent.ToString())
             .Should()
-            .BeTrue("builder:\n{0}\ntoday:\n{1}", built.ToString(), sent.ToString());
+            .BeTrue("the keys and their order are today's.\nbuilder:\n{0}\ntoday:\n{1}", built.ToString(), sent.ToString());
     }
 
     private static ComponentEnvelope TodayCard(Ulid id, string title) =>

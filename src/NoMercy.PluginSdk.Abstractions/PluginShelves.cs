@@ -215,7 +215,7 @@ public static class PluginShelves
     )
     {
         // Index is the row's place on the page: a plugin's row has no renderer to add it.
-        NMCarouselProps row = Nm.Carousel(shelf.Id).Title(shelf.Title).Index(index);
+        NmOwnCarouselProps row = Nm.Carousel(shelf.Id).Title(shelf.Title).Index(index);
 
         if (nextId is not null)
             row.NextId = nextId;
