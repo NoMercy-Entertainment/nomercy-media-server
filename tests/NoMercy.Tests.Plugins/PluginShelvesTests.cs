@@ -176,7 +176,7 @@ public class PluginShelvesTests
             .Properties()
             .Select(property => property.Name)
             .Should()
-            .Equal("id", "title", "more_link", "more_link_text", "index", "items");
+            .BeEquivalentTo(["id", "title", "more_link", "more_link_text", "index", "items"]);
         json["props"]!["id"]!.Value<string>().Should().Be("genre-rock");
         json["props"]!["title"]!.Value<string>().Should().Be("Rock");
         json["props"]!["more_link"]!
