@@ -72,7 +72,6 @@ public static class NmComponents
     public const string Toast = "NMToast";
     public const string Tooltip = "NMTooltip";
     public const string Accordion = "NMAccordion";
-    public const string Carousel = "NMCarousel";
     public const string FileUpload = "NMFileUpload";
     public const string Navigation = "NMNavigation";
     public const string Stepper = "NMStepper";
@@ -1981,45 +1980,6 @@ public record NMAccordionProps : NmProps
     /// </summary>
     [JsonProperty("variant", NullValueHandling = NullValueHandling.Ignore)]
     public string? Variant { get; set; }
-}
-
-/// <summary>
-/// Carousel.
-/// </summary>
-public record NMCarouselProps : NmProps
-{
-    /// <inheritdoc />
-    public override string Component => NmComponents.Carousel;
-
-    /// <summary>
-    /// Position nav arrows outside viewport
-    /// </summary>
-    [JsonProperty("navOutside", NullValueHandling = NullValueHandling.Ignore)]
-    public bool? NavOutside { get; set; }
-
-    /// <summary>
-    /// Show dot pagination
-    /// </summary>
-    [JsonProperty("showDots", NullValueHandling = NullValueHandling.Ignore)]
-    public bool? ShowDots { get; set; }
-
-    /// <summary>
-    /// Show navigation arrows
-    /// </summary>
-    [JsonProperty("showNav", NullValueHandling = NullValueHandling.Ignore)]
-    public bool? ShowNav { get; set; }
-
-    /// <summary>
-    /// Carousel size
-    /// </summary>
-    [JsonProperty("size", NullValueHandling = NullValueHandling.Ignore)]
-    public string? Size { get; set; }
-
-    /// <summary>
-    /// Enable scroll snap
-    /// </summary>
-    [JsonProperty("snap", NullValueHandling = NullValueHandling.Ignore)]
-    public bool? Snap { get; set; }
 }
 
 /// <summary>
