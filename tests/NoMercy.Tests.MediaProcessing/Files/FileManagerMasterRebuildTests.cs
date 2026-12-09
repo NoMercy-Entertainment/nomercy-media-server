@@ -404,6 +404,163 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
             );
     }
 
+    private async Task<string?> ScanAsync(string hostDir, string fileName)
+    {
+        LocalStorageDriver driver = new();
+        LocalStorage storage = new(driver, new StoragePathGuard([], driver));
+        FileManager manager = BuildFileManager();
+        List<IVideo> video = InvokeGetVideoHashList(manager, storage, hostDir);
+        await InvokeRebuildHlsMasterFromDiskAsync(manager, storage, hostDir, fileName, video);
+
+        string masterPath = Path.Combine(
+            hostDir,
+            fileName.EndsWith(".m3u8") ? fileName.TrimStart('/') : fileName.TrimStart('/') + ".m3u8"
+        );
+        return File.Exists(masterPath) ? await File.ReadAllTextAsync(masterPath) : null;
+    }
+
+    private string OldEpisode(string name)
+    {
+        string hostDir = Path.Combine(_tempRoot, name);
+        WriteVariant(hostDir, "video_640x480", segmentBytes: 300_000, extension: ".ts");
+        WriteVariant(hostDir, "audio_eng", segmentBytes: 60_000, extension: ".ts");
+        SetupProbe("video_640x480", "h264", 640, 480, bitDepth: 8, colorTransfer: null);
+        return hostDir;
+    }
+
+    [Theory]
+    [InlineData("audio_jpn", false)]
+    [InlineData("video_1920x1080", false)]
+    [InlineData("audio_jpn", true)]
+    public async Task Scan_RenditionFolderWithoutSegments_IsNotRebuiltOnEveryScan(
+        string emptyDir,
+        bool interruptedCopy
+    )
+    {
+        string hostDir = OldEpisode("Empty.Folder.S01E01");
+        string empty = Directory.CreateDirectory(Path.Combine(hostDir, emptyDir)).FullName;
+        if (interruptedCopy)
+        {
+            File.WriteAllText(
+                Path.Combine(empty, $"{emptyDir}.m3u8"),
+                $"#EXTM3U\n#EXTINF:6.0,\n{emptyDir}_00000.m4s\n"
+            );
+            File.WriteAllBytes(Path.Combine(empty, $"{emptyDir}_00000.m4s.ab.nmpart"), []);
+            File.WriteAllBytes(Path.Combine(empty, "init.mp4"), new byte[512]);
+        }
+
+        await ScanAsync(hostDir, "/Empty.Folder.S01E01.m3u8");
+        _mediaAnalyzer.Invocations.Clear();
+        await ScanAsync(hostDir, "/Empty.Folder.S01E01.m3u8");
+
+        _mediaAnalyzer.Invocations.Should().BeEmpty("the first scan already listed all there is");
+    }
+
+    [Fact]
+    public async Task Scan_PlaylistNamedOtherThanItsFolder_StaysInTheMaster()
+    {
+        string hostDir = OldEpisode("Renamed.Folder.S01E01");
+        string videoDir = Path.Combine(hostDir, "video_640x480");
+        File.Move(
+            Path.Combine(videoDir, "video_640x480.m3u8"),
+            Path.Combine(videoDir, "video_1440x1080.m3u8")
+        );
+
+        string? master = await ScanAsync(hostDir, "/Renamed.Folder.S01E01.m3u8");
+
+        master.Should().Contain("\nvideo_640x480/video_1440x1080.m3u8");
+    }
+
+    [Fact]
+    public async Task Scan_NoVideoSegmentsOnDisk_KeepsTheMaster()
+    {
+        string hostDir = OldEpisode("Lost.Video.S01E01");
+        File.Delete(Path.Combine(hostDir, "video_640x480", "video_640x480_00000.ts"));
+        const string before = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nvideo_640x480/a.m3u8\n";
+        await File.WriteAllTextAsync(Path.Combine(hostDir, "Lost.Video.S01E01.m3u8"), before);
+
+        string? master = await ScanAsync(hostDir, "/Lost.Video.S01E01.m3u8");
+
+        master.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Scan_Mp4BesideAnHlsEncode_GetsNoPlaylist()
+    {
+        string hostDir = OldEpisode("Both.Kinds.S01E01");
+
+        string? master = await ScanAsync(hostDir, "/Both.Kinds.S01E01.mp4");
+
+        master.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Scan_UntaggedEightBitVideo_IsSdr()
+    {
+        string hostDir = OldEpisode("Untagged.S01E01");
+
+        string? master = await ScanAsync(hostDir, "/Untagged.S01E01.m3u8");
+
+        master.Should().Contain("VIDEO-RANGE=SDR").And.NotContain("VIDEO-RANGE=PQ");
+    }
+
+    private const string H264MarkedHdr =
+        "#EXTM3U\n"
+        + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio_aac\",URI=\"audio_eng/audio_eng.m3u8\",NAME=\"English\"\n"
+        + "#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS=\"avc1.640028,mp4a.40.2\",VIDEO-RANGE=PQ,AUDIO=\"audio_aac\"\n"
+        + "video_640x480/video_640x480.m3u8\n";
+
+    [Theory]
+    [InlineData("h264", 8, null, "\"avc1.", "VIDEO-RANGE=SDR")]
+    [InlineData("h264", 10, null, "\"avc1.", "VIDEO-RANGE=SDR")]
+    [InlineData("h264", 8, "smpte2084", "\"avc1.", "VIDEO-RANGE=SDR")]
+    [InlineData("hevc", 10, "smpte2084", "\"hvc1.", "VIDEO-RANGE=PQ")]
+    public async Task Scan_MasterMarksH264AsHdr_IsRebuiltOnceFromTheRealVideo(
+        string codec,
+        int bitDepth,
+        string? colorTransfer,
+        string expectedCodec,
+        string expectedRange
+    )
+    {
+        string hostDir = OldEpisode("Wrong.Range.S01E01");
+        SetupProbe("video_640x480", codec, 640, 480, bitDepth, colorTransfer);
+        await File.WriteAllTextAsync(
+            Path.Combine(hostDir, "Wrong.Range.S01E01.m3u8"),
+            H264MarkedHdr
+        );
+
+        string? master = await ScanAsync(hostDir, "/Wrong.Range.S01E01.m3u8");
+        master.Should().Contain(expectedCodec).And.Contain(expectedRange);
+
+        _mediaAnalyzer.Invocations.Clear();
+        await ScanAsync(hostDir, "/Wrong.Range.S01E01.m3u8");
+        _mediaAnalyzer.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Scan_VideoCannotBeRead_KeepsTheMaster()
+    {
+        string hostDir = OldEpisode("Unreadable.S01E01");
+        _mediaAnalyzer
+            .Setup(analyzer =>
+                analyzer.AnalyzeAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<IStorage>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new IOException("share is gone"));
+        await File.WriteAllTextAsync(
+            Path.Combine(hostDir, "Unreadable.S01E01.m3u8"),
+            H264MarkedHdr
+        );
+
+        string? master = await ScanAsync(hostDir, "/Unreadable.S01E01.m3u8");
+
+        master.Should().Be(H264MarkedHdr);
+    }
+
     [Fact]
     public async Task Scan_CompleteMasterWithDanglingSubtitleGroup_DropsTheReference()
     {
@@ -574,7 +731,7 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
         int width,
         int height,
         int bitDepth,
-        string colorTransfer
+        string? colorTransfer
     )
     {
         MediaInfo info = new(
