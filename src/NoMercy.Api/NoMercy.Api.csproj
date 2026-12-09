@@ -32,6 +32,8 @@
     <ProjectReference Include="..\NoMercy.OpticalMedia\NoMercy.OpticalMedia.csproj" />
     <ProjectReference Include="..\NoMercy.Events\NoMercy.Events.csproj" />
     <ProjectReference Include="..\NoMercy.Design\NoMercy.Design.csproj" />
+    <ProjectReference Include="$(NmComponentsRoot)/engine/server/NoMercy.Rune/NoMercy.Rune.csproj" />
+    <ProjectReference Include="$(NmComponentsRoot)/kits/server/NoMercy.Kit/NoMercy.Kit.csproj" />
     <ProjectReference Include="..\NoMercy.PluginSdk.Abstractions\NoMercy.PluginSdk.Abstractions.csproj" />
     <!--
       The host has to load this one for a plugin's controller base to keep a
