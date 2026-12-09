@@ -127,4 +127,7 @@ public interface IHomeRepository
         string language,
         CancellationToken ct = default
     );
+
+    /// <summary>Whether the user likes this movie or show.</summary>
+    Task<bool> IsLikedAsync(Guid userId, int id, string mediaType, CancellationToken ct = default);
 }

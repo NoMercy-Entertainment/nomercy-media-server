@@ -33,14 +33,22 @@ public class HomePageSlotTests
         bool empty = false,
         bool manager = false,
         IReadOnlyList<Library>? libraries = null,
-        string language = "en"
+        string language = "en",
+        bool liked = false
     )
     {
         HomeParallelData parallel = empty
             ? new([], [], libraries?.ToList() ?? [], 0, 0, 0)
             : new(
                 [],
-                [new() { Id = 28, Name = "Action", MovieIds = [11] }],
+                [
+                    new()
+                    {
+                        Id = 28,
+                        Name = "Action",
+                        MovieIds = [11],
+                    },
+                ],
                 [HomeGoldenTests.TestLibrary()],
                 0,
                 1,
@@ -50,7 +58,8 @@ public class HomePageSlotTests
         HomeService service = HomeGoldenTests.ServiceWith(
             parallel,
             HomeGoldenTests.TestLibrary(),
-            withMovie: !empty
+            withMovie: !empty,
+            liked
         );
 
         HashSet<Permission> permissions = manager ? [Permission.Moderator] : [];
@@ -66,7 +75,13 @@ public class HomePageSlotTests
 
         return new(service)
         {
-            ControllerContext = new() { HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() } },
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    RequestServices = services.BuildServiceProvider(),
+                },
+            },
         };
     }
 
@@ -82,7 +97,8 @@ public class HomePageSlotTests
     [Fact]
     public async Task NothingToShow_NoLibrariesForAManager_OffersToCreateOne()
     {
-        NMEmptyState? state = await PageFor(Screen.Phone, empty: true, manager: true).NothingToShow();
+        NMEmptyState? state = await PageFor(Screen.Phone, empty: true, manager: true)
+            .NothingToShow();
 
         Assert.Equal("Create your first library to get started.", state?.Message?.Key);
     }
@@ -90,7 +106,11 @@ public class HomePageSlotTests
     [Fact]
     public async Task NothingToShow_ScanningLibrary_SaysItIsScanning()
     {
-        NMEmptyState? state = await PageFor(Screen.Phone, empty: true, libraries: [HomeGoldenTests.TestLibrary()])
+        NMEmptyState? state = await PageFor(
+                Screen.Phone,
+                empty: true,
+                libraries: [HomeGoldenTests.TestLibrary()]
+            )
             .NothingToShow();
 
         Assert.Equal("Scanning your libraries", state?.Title?.Key);
@@ -108,6 +128,54 @@ public class HomePageSlotTests
         Assert.Equal("Test Film", card?.Title);
         Assert.Equal("/movie/11", card?.Link);
     }
+
+    // Today's desktop home card has toggle seen and like between play and info; the page declares them.
+    [Fact]
+    public async Task HomeCard_OnADesktop_DeclaresSeenAndLike()
+    {
+        NMHomeCard? card = await PageFor(Screen.Desktop).HomeCard();
+
+        Assert.Equal(["seen", "like"], card?.Actions?.Select(action => action.Id));
+
+        UiAction seen = card!.Actions![0];
+        Assert.Equal(
+            ("check", "Toggle seen", false, true),
+            (seen.Icon, seen.Title?.Key, seen.IsOn, seen.IsDisabled)
+        );
+
+        UiAction like = card.Actions[1];
+        Assert.Equal(
+            ("heart", "Favorite", false, null),
+            (like.Icon, like.Title?.Key, like.IsOn, like.IsDisabled)
+        );
+        Assert.Equal(
+            ("request", "POST", "/movie/11/like"),
+            (like.Action.Kind, like.Action.Method, like.Action.Target)
+        );
+        Assert.Equal(
+            ("request", "POST", "/movie/11/like"),
+            (like.Undo?.Kind, like.Undo?.Method, like.Undo?.Target)
+        );
+        Assert.True(JObject.FromObject(like.Action.Body!)["value"]?.Value<bool>());
+        Assert.False(JObject.FromObject(like.Undo!.Body!)["value"]?.Value<bool>());
+        Assert.Contains("Toggle seen", HomePageController.Words);
+        Assert.Contains("Favorite", HomePageController.Words);
+    }
+
+    [Fact]
+    public async Task HomeCard_OnADesktop_ALikedTitleHasItsLikeOn()
+    {
+        NMHomeCard? card = await PageFor(Screen.Desktop, liked: true).HomeCard();
+
+        Assert.True(card?.Actions?.Single(action => action.Id == "like").IsOn);
+    }
+
+    // The phone and tablet homes have no such buttons today.
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public async Task HomeCard_OnAPhoneOrTablet_DeclaresNoAction(Screen screen) =>
+        Assert.Null((await PageFor(screen, liked: true).HomeCard())?.Actions);
 
     [Fact]
     public async Task Hero_WithATitle_IsTheHeroOfThatTitle()
@@ -132,7 +200,12 @@ public class HomePageSlotTests
                 .GetCustomAttributes(typeof(ShowForAttribute), false)
                 .Cast<ShowForAttribute>()
                 .Single();
-            ClientInfo client = new(new(Guid.NewGuid(), new HashSet<Permission>()), new(screen, Input.Touch, new HashSet<string>()), "en", "US");
+            ClientInfo client = new(
+                new(Guid.NewGuid(), new HashSet<Permission>()),
+                new(screen, Input.Touch, new HashSet<string>()),
+                "en",
+                "US"
+            );
 
             Assert.Equal(name == slotName, fits.Fits(client));
         }

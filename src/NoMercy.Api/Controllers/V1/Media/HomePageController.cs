@@ -61,6 +61,8 @@ public class HomePageController(HomeService home) : PageController
         "Latest in {library}",
         "See all",
         "Show All",
+        "Toggle seen",
+        "Favorite",
     ];
 
     // The words above in the language of the request. English has an empty table: the key is the text.
@@ -102,10 +104,14 @@ public class HomePageController(HomeService home) : PageController
                     .WithMessage("Ask the server owner to add a library."),
             HomeContent.Scanning => new NMEmptyState()
                 .WithTitle("Scanning your libraries")
-                .WithMessage("Content will appear as it's found. This usually takes a few minutes."),
+                .WithMessage(
+                    "Content will appear as it's found. This usually takes a few minutes."
+                ),
             HomeContent.MusicOnly => new NMEmptyState()
                 .WithTitle("Your music is in Music")
-                .WithMessage("This server has music libraries only. Open Music to start listening."),
+                .WithMessage(
+                    "This server has music libraries only. Open Music to start listening."
+                ),
             _ => null,
         };
     }
@@ -117,19 +123,53 @@ public class HomePageController(HomeService home) : PageController
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
     {
-        HomeCardData? hero = (await Data()).Hero;
+        HomePageData data = await Data();
+        HomeCardData? hero = data.Hero;
 
-        return hero is null
-            ? null
-            : new NMHomeCard()
-                .WithTitle(hero.Title ?? string.Empty)
-                .WithOverview(hero.Overview ?? string.Empty)
-                .WithBackdrop(hero.Backdrop ?? string.Empty)
-                .WithPoster(hero.Poster ?? string.Empty)
-                .WithPosterIsTextless(hero.PosterIsTextless)
-                .WithLogo(hero.Logo ?? string.Empty)
-                .WithColorPalette(hero.ColorPalette)
-                .WithLink(hero.Link?.OriginalString ?? string.Empty);
+        if (hero is null)
+            return null;
+
+        NMHomeCard card = new NMHomeCard()
+            .WithTitle(hero.Title ?? string.Empty)
+            .WithOverview(hero.Overview ?? string.Empty)
+            .WithBackdrop(hero.Backdrop ?? string.Empty)
+            .WithPoster(hero.Poster ?? string.Empty)
+            .WithPosterIsTextless(hero.PosterIsTextless)
+            .WithLogo(hero.Logo ?? string.Empty)
+            .WithColorPalette(hero.ColorPalette)
+            .WithLink(hero.Link?.OriginalString ?? string.Empty);
+
+        // Today only the desktop home card has these two buttons, between play and info.
+        return ClientInfo.Device.Screen == Screen.Desktop && hero.Link is { } link
+            ? card.WithActions(Seen(link), Like(link, data.HeroIsLiked))
+            : card;
+    }
+
+    // Today's button writes nothing (issue: toggle seen has no write), so it is drawn and cannot be pressed.
+    private static UiAction Seen(Uri link) =>
+        new UiAction
+        {
+            Id = "seen",
+            Action = new() { Kind = "none", Target = link.OriginalString },
+        }
+            .WithTitle("Toggle seen")
+            .WithIcon("check")
+            .AsToggle(false)
+            .Disabled();
+
+    // The like address is the title's own address plus /like, as today's web client builds it.
+    private static UiAction Like(Uri link, bool isLiked)
+    {
+        Uri address = new($"{link.OriginalString}/like", UriKind.Relative);
+
+        return UiActions
+            .Request("like", HttpMethod.Post, address, new { value = true })
+            .WithTitle("Favorite")
+            .WithIcon("heart")
+            .AsToggle(
+                isLiked,
+                UiActions.Request("like", HttpMethod.Post, address, new { value = false })
+            );
     }
 
     // The hero of a TV.
@@ -179,7 +219,9 @@ public class HomePageController(HomeService home) : PageController
             .WithId(row.Id)
             .WithTitle(row.Title)
             .WithMoreLink(row.MoreLink.OriginalString)
-            .WithMoreLinkText(ClientInfo.Device.Screen is Screen.Tv or Screen.Cast ? "Show All" : "See all")
+            .WithMoreLinkText(
+                ClientInfo.Device.Screen is Screen.Tv or Screen.Cast ? "Show All" : "See all"
+            )
             .WithItems(row.Items.Select(Card));
 
     private static NMCard Card(CardData data)

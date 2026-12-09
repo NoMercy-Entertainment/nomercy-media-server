@@ -41,10 +41,16 @@ public partial class HomeGoldenTests
     internal static HomeService ServiceWith(
         HomeParallelData parallel,
         Library library,
-        bool withMovie
+        bool withMovie,
+        bool liked = false
     )
     {
         Mock<IHomeRepository> homeRepository = new();
+        homeRepository
+            .Setup(r =>
+                r.IsLikedAsync(It.IsAny<Guid>(), 11, "movie", It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(liked);
         homeRepository
             .Setup(r =>
                 r.GetHomeParallelDataAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>())
@@ -177,19 +183,24 @@ public partial class HomeGoldenTests
     {
         Dictionary<string, string> numbers = [];
 
-        return UlidText().Replace(
-            json,
-            match =>
-            {
-                if (!numbers.TryGetValue(match.Value, out string? number))
-                    numbers[match.Value] = number = $"\"ulid-{numbers.Count + 1}\"";
+        return UlidText()
+            .Replace(
+                json,
+                match =>
+                {
+                    if (!numbers.TryGetValue(match.Value, out string? number))
+                        numbers[match.Value] = number = $"\"ulid-{numbers.Count + 1}\"";
 
-                return number;
-            }
-        );
+                    return number;
+                }
+            );
     }
 
-    [GeneratedRegex("\"[0-9A-HJKMNP-TV-Z]{26}\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        "\"[0-9A-HJKMNP-TV-Z]{26}\"",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex UlidText();
 
     private static void MatchesGolden(string name, string actual)
