@@ -160,6 +160,17 @@ public class HomePageSlotTests
         Assert.Single(row.Items);
     }
 
+    // Today's web home writes "See all" next to a row title; the page sends the words as a key the app translates.
+    [Fact]
+    public async Task Genres_WithATitle_ItsRowCarriesTheSeeAllWordsAsAKey()
+    {
+        NMCarousel row = Assert.Single(await PageFor(Screen.Desktop).Genres());
+
+        Assert.Equal("See all", row.MoreLinkText?.Key);
+        Assert.True(row.MoreLinkText?.Translate);
+        Assert.Contains("See all", HomePageController.Words);
+    }
+
     [Fact]
     public async Task Genres_WithATitle_ItsCardCarriesTheOverviewForTheHero()
     {
