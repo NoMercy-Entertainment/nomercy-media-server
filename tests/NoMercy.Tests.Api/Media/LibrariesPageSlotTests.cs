@@ -207,6 +207,42 @@ public class LibrariesPageSlotTests
     public void Letters_AreForTheScreensThatAskRowsToday(Screen screen, bool shown) =>
         Assert.Equal(shown, Fits(typeof(LibraryPageController), "Letters", screen));
 
+    // Today's TV rows page has a hero that follows the focus; the page gives it the first card to start on.
+    [Fact]
+    public async Task Hero_OfTheOverviewOnATv_StartsOnTheFirstCardOfTheFirstRow()
+    {
+        NMHero? hero = await Overview(Screen.Tv).Hero();
+
+        Assert.Equal("Alpha Film", hero?.Title);
+        Assert.Equal("A made-up film.", hero?.Overview);
+        Assert.Equal("/backdrop.jpg", hero?.Backdrop);
+    }
+
+    [Fact]
+    public async Task Hero_OfOneLibraryOnATv_StartsOnItsFirstTitle()
+    {
+        NMHero? hero = await OneLibrary(Screen.Tv).Hero(LibrariesGoldenTests.FilmsId);
+
+        Assert.Equal("Alpha Film", hero?.Title);
+        Assert.Equal("/backdrop.jpg", hero?.Backdrop);
+    }
+
+    [Fact]
+    public async Task Hero_OfAnEmptyLibrary_IsEmpty() =>
+        Assert.Null(await OneLibrary(Screen.Tv, empty: true).Hero(LibrariesGoldenTests.FilmsId));
+
+    [Theory]
+    [InlineData(Screen.Phone, false)]
+    [InlineData(Screen.Tablet, false)]
+    [InlineData(Screen.Desktop, false)]
+    [InlineData(Screen.Tv, true)]
+    [InlineData(Screen.Cast, true)]
+    public void Hero_IsForATvAndACastScreen(Screen screen, bool shown)
+    {
+        Assert.Equal(shown, Fits(typeof(LibrariesPageController), "Hero", screen));
+        Assert.Equal(shown, Fits(typeof(LibraryPageController), "Hero", screen));
+    }
+
     [Fact]
     public async Task NothingToShow_ALibraryWithNoTitle_SaysItIsEmpty()
     {

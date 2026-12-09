@@ -65,7 +65,25 @@ public class LibraryPageController(
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
     [HttpGet]
-    public Task<PageAnswer> Index(Ulid libraryId) => Page(NothingToShow, Letters);
+    public Task<PageAnswer> Index(Ulid libraryId) => Page(NothingToShow, Hero, Letters);
+
+    // The hero of a TV and a cast screen. It starts on the first title; the kit view follows the focus.
+    [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero(Ulid libraryId)
+    {
+        LibraryTitles titles = await Titles(libraryId);
+        NmCardDto? first = titles
+            .Movies.Select(movie => (movie.TitleSort, Card: new NmCardDto(movie)))
+            .Concat(titles.Shows.Select(show => (show.TitleSort, Card: new NmCardDto(show))))
+            .OrderBy(title => title.TitleSort)
+            .Select(title => title.Card)
+            .FirstOrDefault();
+
+        return first is null ? null : KitCards.Hero(new(first));
+    }
 
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
