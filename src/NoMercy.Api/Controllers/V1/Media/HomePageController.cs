@@ -59,6 +59,7 @@ public class HomePageController(HomeService home) : PageController
         "This server has music libraries only. Open Music to start listening.",
         "Continue watching",
         "Latest in {library}",
+        "See all",
     ];
 
     // The words above in the language of the request. English has an empty table: the key is the text.
@@ -176,6 +177,7 @@ public class HomePageController(HomeService home) : PageController
             .WithId(row.Id)
             .WithTitle(row.Title)
             .WithMoreLink(row.MoreLink.OriginalString)
+            .WithMoreLinkText("See all")
             .WithItems(row.Items.Select(Card));
 
     private static NMCard Card(CardData data)
