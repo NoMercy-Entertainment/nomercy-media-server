@@ -268,6 +268,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET api/v{version:apiVersion}/pages/home/LatestInLibraries [HomePage.LatestInLibraries]",
         "GET api/v{version:apiVersion}/pages/home/NothingToShow [HomePage.NothingToShow]",
         "GET api/v{version:apiVersion}/pages/home/continue [HomePage.ContinueWatching]",
+        "GET api/v{version:apiVersion}/pages/home/translations [HomePage.Translations]",
         "GET api/v{version:apiVersion}/person [People.Index]",
         "GET api/v{version:apiVersion}/person/{id:int} [People.Show]",
         "GET api/v{version:apiVersion}/playlists [UserPlaylists.Index]",

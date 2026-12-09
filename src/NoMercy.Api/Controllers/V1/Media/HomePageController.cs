@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Asp.Versioning;
+using I18N.DotNet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +46,36 @@ public class HomePageController(HomeService home) : PageController
             ClientInfo.Country,
             ClientInfo.Device.Screen == Screen.Desktop
         );
+
+    // Every key this page sends as a Text. A genre name is data and is not in the list.
+    internal static readonly string[] Words =
+    [
+        "No libraries yet",
+        "Create your first library to get started.",
+        "Ask the server owner to add a library.",
+        "Scanning your libraries",
+        "Content will appear as it's found. This usually takes a few minutes.",
+        "Your music is in Music",
+        "This server has music libraries only. Open Music to start listening.",
+        "Continue watching",
+        "Latest in {library}",
+    ];
+
+    // The words above in the language of the request. English has an empty table: the key is the text.
+    [HttpGet("translations")]
+    public Translations Translations()
+    {
+        ILocalizer localizer = LocalizationHelper.CurrentLocalizer;
+
+        return new()
+        {
+            Language = ClientInfo.Language,
+            Texts = Words
+                .Select(key => (key, text: localizer.Localize(key)))
+                .Where(word => word.text != word.key)
+                .ToDictionary(word => word.key, word => word.text),
+        };
+    }
 
     [HttpGet]
     public Task<PageAnswer> Index() =>

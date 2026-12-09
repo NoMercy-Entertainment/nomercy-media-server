@@ -1049,6 +1049,38 @@
     <Value lang="nl">Nieuw in {0}</Value>
   </Entry>
   <Entry>
+    <Key>Latest in {library}</Key>
+    <Value lang="nl">Nieuw in {library}</Value>
+  </Entry>
+  <Entry>
+    <Key>No libraries yet</Key>
+    <Value lang="nl">Nog geen bibliotheken</Value>
+  </Entry>
+  <Entry>
+    <Key>Create your first library to get started.</Key>
+    <Value lang="nl">Maak je eerste bibliotheek aan om te beginnen.</Value>
+  </Entry>
+  <Entry>
+    <Key>Ask the server owner to add a library.</Key>
+    <Value lang="nl">Vraag de servereigenaar om een bibliotheek toe te voegen.</Value>
+  </Entry>
+  <Entry>
+    <Key>Scanning your libraries</Key>
+    <Value lang="nl">Je bibliotheken worden gescand</Value>
+  </Entry>
+  <Entry>
+    <Key>Content will appear as it's found. This usually takes a few minutes.</Key>
+    <Value lang="nl">Inhoud verschijnt zodra die gevonden wordt. Dit duurt meestal een paar minuten.</Value>
+  </Entry>
+  <Entry>
+    <Key>Your music is in Music</Key>
+    <Value lang="nl">Je muziek staat bij Muziek</Value>
+  </Entry>
+  <Entry>
+    <Key>This server has music libraries only. Open Music to start listening.</Key>
+    <Value lang="nl">Deze server heeft alleen muziekbibliotheken. Open Muziek om te gaan luisteren.</Value>
+  </Entry>
+  <Entry>
     <Key>Start</Key>
     <Value lang="nl">Start</Value>
   </Entry>
