@@ -124,7 +124,7 @@ public class HomePageController(HomeService home) : PageController
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
-            .WithTitle("Continue watching".Localize())
+            .WithTitle("Continue watching")
             .WithItems((await Data()).ContinueWatching.Select(Card));
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
