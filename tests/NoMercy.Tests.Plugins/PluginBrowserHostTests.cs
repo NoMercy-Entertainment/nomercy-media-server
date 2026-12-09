@@ -89,6 +89,20 @@ public class PluginBrowserHostTests
     }
 
     [Fact]
+    public async Task AGrantOfEveryHostLetsTheBrowserOpenAHostWithDotsInItsName()
+    {
+        await using PluginBrowser browser = new(
+            Ulid.NewUlid(),
+            new FakeCapabilities(null),
+            null,
+            () => [PluginGrant.Everything],
+            new PluginResourceLedger()
+        );
+
+        browser.Allows(new Uri("https://radio.example.org/")).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task StoppingAnIdlePluginReplacesItsBrowserFacade()
     {
         PluginBrowserRegistry registry = new();

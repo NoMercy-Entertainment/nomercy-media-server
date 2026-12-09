@@ -136,9 +136,16 @@ public static class EventHandlerExtensions
         services.AddSingleton<IWebPushEnvelope, WebPushEnvelope>();
         services.AddSingleton<PushKeyClient>();
         services.AddSingleton<IPushKeyClient>(sp => new CachingPushKeyClient(
-            sp.GetRequiredService<PushKeyClient>()
+            sp.GetRequiredService<PushKeyClient>(),
+            health: sp.GetRequiredService<PushHealth>()
         ));
-        services.AddSingleton<IPushRelayClient, PushRelayClient>();
+        services.AddSingleton<IPushFailureLog, NoMercy.Api.Services.PushFailureActivityLog>();
+        services.AddSingleton<PushHealth>();
+        services.AddSingleton<PushRelayClient>();
+        services.AddSingleton<IPushRelayClient>(sp => new RetryingPushRelayClient(
+            sp.GetRequiredService<PushRelayClient>(),
+            sp.GetRequiredService<PushHealth>()
+        ));
         services.AddSingleton<IPushDispatcher, PushDispatcher>();
         services.AddSingleton<IPushDispatchQueue, PushDispatchQueue>();
         services.AddSingleton<INotificationTransport, SignalRNotificationTransport>();

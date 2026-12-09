@@ -38,7 +38,8 @@ public class CachingPushKeyClient(
     IPushKeyClient inner,
     TimeSpan? ttl = null,
     TimeProvider? timeProvider = null,
-    TimeSpan? failureTtl = null
+    TimeSpan? failureTtl = null,
+    PushHealth? health = null
 ) : IPushKeyClient
 {
     private static readonly TimeSpan DefaultTtl = TimeSpan.FromMinutes(15);
@@ -76,10 +77,13 @@ public class CachingPushKeyClient(
                 keys = await inner.GetKeysAsync(accessToken, cancellationToken);
                 expiresAt = _timeProvider.GetUtcNow() + _ttl;
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                keys = [];
+                // A failed fetch says nothing about the devices this account already had.
+                keys = _entry is { } known && known.Token == accessToken ? known.Keys : [];
                 expiresAt = _timeProvider.GetUtcNow() + _failureTtl;
+                if (health is not null)
+                    await health.FailedAsync("keys", exception);
             }
 
             _entry = new(accessToken, keys, expiresAt);

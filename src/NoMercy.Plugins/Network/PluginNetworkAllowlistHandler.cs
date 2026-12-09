@@ -66,7 +66,7 @@ public class PluginNetworkAllowlistHandler : DelegatingHandler
             return true;
 
         IReadOnlyList<string> granted = _grantedHosts?.Invoke() ?? [];
-        return PluginScopeGlob.AnyMatches(granted, host);
+        return PluginScopeGlob.AnyGrantCovers(granted, host);
     }
 
     private const int MaxRedirects = 10;
