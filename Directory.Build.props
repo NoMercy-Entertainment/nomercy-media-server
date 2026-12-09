@@ -26,6 +26,9 @@
       whichever one nobody is looking at.
     -->
     <PluginPackageVersion>14.0.0</PluginPackageVersion>
+
+    <!-- Dev only: Rune and NoMercy.Kit come from an nm-components checkout. At merge time they become packages. -->
+    <NmComponentsRoot Condition="'$(NmComponentsRoot)' == ''">$(MSBuildThisFileDirectory)../nm-states-2</NmComponentsRoot>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
   </PropertyGroup>
