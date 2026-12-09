@@ -1,0 +1,167 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.Components;
+using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Services;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
+using UserData = NoMercy.Database.Models.Users.UserData;
+
+namespace NoMercy.Api.Controllers.V1.Media;
+
+/// <summary>
+/// The home page as a Rune page, beside today's GET /home, which the Play app keeps reading.
+/// A client that sends the Rune-Device header asks this one.
+/// </summary>
+[ApiVersion(1.0)]
+[Tags("Media")]
+[Authorize]
+[Authorize(Policy = "MediaAccess")]
+[Page("pages/home", Title = "Home")]
+public class HomePageController(HomeService home) : PageController
+{
+    private Task<HomePageData>? _data;
+
+    // Every slot of one request reads the same load.
+    private Task<HomePageData> Data() =>
+        _data ??= home.GetHomePageData(
+            ClientInfo.Account.Id,
+            ClientInfo.Language,
+            ClientInfo.Country,
+            ClientInfo.Device.Screen == Screen.Desktop
+        );
+
+    [HttpGet]
+    public Task<PageAnswer> Index() =>
+        Page(NothingToShow, HomeCard, Hero, ContinueWatching, LatestInLibraries, Genres);
+
+    // Words for a server with nothing to show yet; empty when there are titles.
+    [Slot]
+    [UpdateOn<Library>]
+    public async Task<NMEmptyState?> NothingToShow()
+    {
+        HomePageData data = await Data();
+
+        return data.Content switch
+        {
+            HomeContent.NoLibraries => ClientInfo.Account.Can(Permission.Moderator)
+                ? new NMEmptyState()
+                    .WithTitle("No libraries yet")
+                    .WithMessage("Create your first library to get started.")
+                : new NMEmptyState()
+                    .WithTitle("No libraries yet")
+                    .WithMessage("Ask the server owner to add a library."),
+            HomeContent.Scanning => new NMEmptyState()
+                .WithTitle("Scanning your libraries")
+                .WithMessage("Content will appear as it's found. This usually takes a few minutes."),
+            HomeContent.MusicOnly => new NMEmptyState()
+                .WithTitle("Your music is in Music")
+                .WithMessage("This server has music libraries only. Open Music to start listening."),
+            _ => null,
+        };
+    }
+
+    // The home card of a phone, a tablet and a desktop.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHomeCard?> HomeCard()
+    {
+        HomeCardData? hero = (await Data()).Hero;
+
+        return hero is null
+            ? null
+            : new NMHomeCard()
+                .WithTitle(hero.Title ?? string.Empty)
+                .WithOverview(hero.Overview ?? string.Empty)
+                .WithBackdrop(hero.Backdrop ?? string.Empty)
+                .WithPoster(hero.Poster ?? string.Empty)
+                .WithPosterIsTextless(hero.PosterIsTextless)
+                .WithLogo(hero.Logo ?? string.Empty)
+                .WithColorPalette(hero.ColorPalette)
+                .WithLink(hero.Link?.OriginalString ?? string.Empty);
+    }
+
+    // The hero of a TV.
+    [Slot]
+    [ShowFor(Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero()
+    {
+        HomeCardData? hero = (await Data()).Hero;
+
+        return hero is null
+            ? null
+            : new NMHero()
+                .WithTitle(hero.Title ?? string.Empty)
+                .WithOverview(hero.Overview ?? string.Empty)
+                .WithBackdrop(hero.Backdrop ?? string.Empty)
+                .WithLogo(hero.Logo ?? string.Empty)
+                .WithColorPalette(hero.ColorPalette);
+    }
+
+    // Empty for a new user. The slot is there all the same.
+    [Slot("continue")]
+    [UpdateOn(When.PageLoad), UpdateOn<UserData>]
+    public async Task<NMCarousel> ContinueWatching() =>
+        new NMCarousel()
+            .WithTitle("Continue watching".Localize())
+            .WithItems((await Data()).ContinueWatching.Select(Card));
+
+    // Desktop only: the phone and TV clients lay their library rows out themselves.
+    [Slot]
+    [ShowFor(Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
+        (await Data()).LibraryRows.Select(Row);
+
+    [Slot]
+    [UpdateOn<Library>]
+    public async Task<IEnumerable<NMCarousel>> Genres() => (await Data()).GenreRows.Select(Row);
+
+    private static NMCarousel Row(HomeRow row) =>
+        new NMCarousel()
+            .WithId(row.Id)
+            .WithTitle(row.Title)
+            .WithMoreLink(row.MoreLink.OriginalString)
+            .WithItems(row.Items.Select(Card));
+
+    private static NMCard Card(CardData data)
+    {
+        NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Type);
+
+        if (data.Link is not null)
+            card = card.WithLink(data.Link.OriginalString);
+        if (data.Poster is not null)
+            card = card.WithPoster(data.Poster);
+        if (data.Backdrop is not null)
+            card = card.WithBackdrop(data.Backdrop);
+        if (data.Logo is not null)
+            card = card.WithLogo(data.Logo);
+        if (data.ColorPalette is not null)
+            card = card.WithColorPalette(data.ColorPalette);
+        if (data.HaveItems is { } have)
+            card = card.WithHaveItems(have);
+        if (data.NumberOfItems is { } number)
+            card = card.WithNumberOfItems(number);
+        if (data.Subtitle is not null)
+            card = card.WithSubtitle(data.Subtitle);
+
+        return card;
+    }
+}

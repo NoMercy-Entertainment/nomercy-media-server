@@ -38,7 +38,7 @@ public partial class HomeGoldenTests
     private static string GoldenPath(string name, [CallerFilePath] string source = "") =>
         Path.Combine(Path.GetDirectoryName(source)!, "..", "Golden", name);
 
-    private static HomeService ServiceWith(
+    internal static HomeService ServiceWith(
         HomeParallelData parallel,
         Library library,
         bool withMovie
@@ -135,7 +135,7 @@ public partial class HomeGoldenTests
         );
     }
 
-    private static Library TestLibrary() =>
+    internal static Library TestLibrary() =>
         new()
         {
             Id = Ulid.Parse("01JZ0000000000000000000001"),
