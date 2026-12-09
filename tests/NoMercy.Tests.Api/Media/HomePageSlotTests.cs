@@ -171,6 +171,18 @@ public class HomePageSlotTests
         Assert.Contains("See all", HomePageController.Words);
     }
 
+    // Today's TV and cast homes end a row with a "Show All" card.
+    [Theory]
+    [InlineData(Screen.Tv)]
+    [InlineData(Screen.Cast)]
+    public async Task Genres_OnATvScreen_ItsRowCarriesTheShowAllWords(Screen screen)
+    {
+        NMCarousel row = Assert.Single(await PageFor(screen).Genres());
+
+        Assert.Equal("Show All", row.MoreLinkText?.Key);
+        Assert.Contains("Show All", HomePageController.Words);
+    }
+
     [Fact]
     public async Task Genres_WithATitle_ItsCardCarriesTheOverviewForTheHero()
     {
