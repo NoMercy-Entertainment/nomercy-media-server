@@ -374,16 +374,21 @@ public class LolomoPageTests
             ]);
         LibrariesController controller = new(
             repository.Object,
-            Mock.Of<ICollectionRepository>(),
-            Mock.Of<ISpecialRepository>(),
-            Mock.Of<IHomeRepository>(),
-            Mock.Of<IUserPlaylistRepository>(),
+            new(
+                repository.Object,
+                Mock.Of<ICollectionRepository>(),
+                Mock.Of<ISpecialRepository>(),
+                Mock.Of<IHomeRepository>(),
+                Mock.Of<IUserPlaylistRepository>()
+            ),
             Mock.Of<IAnimeThemeRepository>(),
             Mock.Of<IAnimeDemographicRepository>(),
             Mock.Of<IAnimeSeasonRepository>(),
             Mock.Of<IServerConfigurationRepository>(),
             TimeProvider.System,
-            new NoMercy.Events.Library.LibraryScanProgressTracker(Mock.Of<NoMercy.Events.IEventBus>())
+            new NoMercy.Events.Library.LibraryScanProgressTracker(
+                Mock.Of<NoMercy.Events.IEventBus>()
+            )
         )
         {
             ControllerContext = SignedIn(),

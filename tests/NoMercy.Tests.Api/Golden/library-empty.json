@@ -1,0 +1,20 @@
+{
+  "id": "ulid-1",
+  "data": [
+    {
+      "id": "ulid-2",
+      "component": "NMEmptyState",
+      "props": {
+        "id": "ulid-3",
+        "title": "",
+        "data": {
+          "title": "This library is empty",
+          "message": "Add media to the library folders and it will appear here.",
+          "icon": "library",
+          "auto_refresh": false
+        },
+        "watch": false
+      }
+    }
+  ]
+}

@@ -659,6 +659,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<ISegmentAnalysisState, SegmentAnalysisState>();
         services.AddSingleton<ISegmentAnalysisLocks, SegmentAnalysisLocks>();
         services.AddScoped<HomeService>();
+        services.AddScoped<LibraryPagesService>();
         services.AddScoped<RecommendationService>();
         // Singleton: the ingest-key registry is shared across the scoped
         // LiveTranscodeService (mint/revoke) and the FolderAccessMiddleware

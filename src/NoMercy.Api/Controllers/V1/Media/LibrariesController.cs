@@ -32,10 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Route("api/v{version:apiVersion}/libraries")]
 public class LibrariesController(
     ILibraryRepository libraryRepository,
-    ICollectionRepository collectionRepository,
-    ISpecialRepository specialRepository,
-    IHomeRepository homeRepository,
-    IUserPlaylistRepository userPlaylistRepository,
+    LibraryPagesService pages,
     IAnimeThemeRepository animeThemeRepository,
     IAnimeDemographicRepository animeDemographicRepository,
     IAnimeSeasonRepository animeSeasonRepository,
@@ -69,7 +66,7 @@ public class LibrariesController(
         string country = Country();
 
         // Every repository call opens its own context, so all of these run in parallel.
-        Task<LibraryOverview> overviewTask = LoadOverviewAsync(
+        Task<LibraryOverview> overviewTask = pages.LoadOverviewAsync(
             userId,
             language,
             country,
@@ -81,20 +78,9 @@ public class LibrariesController(
             userId,
             ct
         );
-        Task<HomeTvCardDto?> randomTvTask = libraryRepository.GetRandomTvCardAsync(
-            userId,
-            language,
-            country,
-            ct
-        );
-        Task<HomeMovieCardDto?> randomMovieTask = libraryRepository.GetRandomMovieCardAsync(
-            userId,
-            language,
-            country,
-            ct
-        );
+        Task<NmCardDto?> randomTask = pages.RandomCardAsync(userId, language, country, ct);
 
-        await Task.WhenAll(overviewTask, countsTask, randomTvTask, randomMovieTask);
+        await Task.WhenAll(overviewTask, countsTask, randomTask);
 
         LibraryOverview overview = overviewTask.Result;
         Dictionary<Ulid, int> itemCounts = countsTask.Result;
@@ -117,19 +103,12 @@ public class LibrariesController(
                 )
             ),
             .. await AnimeCarouselsAsync(userId, language, overview, take: 10, ct),
-            .. SectionCarousels(overview, withIds: false).Select(section => CardRow(section, null)),
+            .. LibraryPagesService
+                .SectionCarousels(overview, withIds: false)
+                .Select(section => CardRow(section, null)),
         ];
 
-        List<NmCardDto> genres = [];
-        if (randomTvTask.Result is { } tv)
-            genres.Add(new(tv));
-        if (randomMovieTask.Result is { } movie)
-            genres.Add(new(movie));
-
-        NmCardDto? homeCardItem = genres
-            .Where(g => !string.IsNullOrWhiteSpace(g.Title))
-            .Randomize()
-            .FirstOrDefault();
+        NmCardDto? homeCardItem = randomTask.Result;
 
         List<ComponentEnvelope> components = [];
 
@@ -159,7 +138,7 @@ public class LibrariesController(
         Guid userId = User.UserId();
         string language = Language();
 
-        LibraryOverview overview = await LoadOverviewAsync(
+        LibraryOverview overview = await pages.LoadOverviewAsync(
             userId,
             language,
             Country(),
@@ -183,7 +162,9 @@ public class LibrariesController(
                 )
             ),
             .. await AnimeCarouselsAsync(userId, language, overview, take: 6, ct),
-            .. SectionCarousels(overview, withIds: true).Select(section => CardRow(section, 6)),
+            .. LibraryPagesService
+                .SectionCarousels(overview, withIds: true)
+                .Select(section => CardRow(section, 6)),
         ];
 
         return Ok(ComponentResponse.From(LolomoPage("libraries", Chain(rows))));
@@ -348,172 +329,6 @@ public class LibrariesController(
             kind
         );
 
-    private sealed record LibraryCards(Library Library, List<NmCardDto> Cards);
-
-    private sealed record LibraryOverview(
-        LibraryCards[] Libraries,
-        List<NmCardDto> Favorites,
-        List<NmCardDto> MyLists,
-        List<NmCardDto> Collections,
-        List<NmCardDto> Specials
-    );
-
-    /// <summary>
-    /// The cards the library overview shows: <paramref name="take"/> titles per library,
-    /// then favorites, the user's lists, collections and specials.
-    /// </summary>
-    private async Task<LibraryOverview> LoadOverviewAsync(
-        Guid userId,
-        string language,
-        string country,
-        int take,
-        Func<Library, bool> includeLibrary,
-        CancellationToken ct
-    )
-    {
-        Task<List<Library>> librariesTask = libraryRepository.GetLibrariesLite(userId, ct);
-        Task<List<CollectionListDto>> collectionsTask =
-            collectionRepository.GetCollectionItemCardsAsync(
-                userId,
-                language,
-                country,
-                take,
-                0,
-                ct
-            );
-        Task<List<SpecialCardDto>> specialsTask = specialRepository.GetSpecialItemCardsAsync(
-            userId,
-            language,
-            country,
-            take,
-            0,
-            ct
-        );
-        Task<FavoritesData> favoritesTask = homeRepository.GetFavoritesAsync(
-            userId,
-            language,
-            country,
-            ct
-        );
-        Task<List<UserPlaylistSummary>> myListsTask = userPlaylistRepository.GetUserPlaylistsAsync(
-            userId,
-            ct
-        );
-
-        await Task.WhenAll(
-            librariesTask,
-            collectionsTask,
-            specialsTask,
-            favoritesTask,
-            myListsTask
-        );
-
-        LibraryCards[] libraries = await Task.WhenAll(
-            librariesTask
-                .Result.Where(includeLibrary)
-                .Select(async library =>
-                {
-                    List<MovieCardDto> movies = await libraryRepository.GetLibraryMovieCardsAsync(
-                        userId,
-                        library.Id,
-                        country,
-                        take,
-                        0,
-                        ct
-                    );
-                    List<TvCardDto> shows = await libraryRepository.GetLibraryTvCardsAsync(
-                        userId,
-                        library.Id,
-                        country,
-                        take,
-                        0,
-                        ct
-                    );
-                    return new LibraryCards(
-                        library,
-                        [
-                            .. movies.Select(m => new NmCardDto(m)),
-                            .. shows.Select(t => new NmCardDto(t)),
-                        ]
-                    );
-                })
-        );
-
-        FavoritesData favorites = favoritesTask.Result;
-        List<NmCardDto> favoriteCards =
-        [
-            .. favorites.Movies.Select(favoriteMovie => new NmCardDto(favoriteMovie, country)),
-            .. favorites.TvShows.Select(favoriteTv => new NmCardDto(favoriteTv, country)),
-            .. favorites.Collections.Select(favoriteCollection => new NmCardDto(
-                favoriteCollection,
-                country
-            )),
-            .. favorites.Specials.Select(favoriteSpecial => new NmCardDto(
-                favoriteSpecial,
-                country
-            )),
-        ];
-
-        return new(
-            libraries,
-            [
-                .. favoriteCards
-                    .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
-                    .DistinctBy(card => card.Link),
-            ],
-            [
-                .. myListsTask.Result.Select(summary => new NmCardDto
-                {
-                    Id = summary.Id,
-                    Title = summary.Name,
-                    Poster = summary.Cover,
-                    Link = new($"/lists/{summary.Id}", UriKind.Relative),
-                    Type = "playlist",
-                    NumberOfItems = summary.ItemCount,
-                    HaveItems = summary.ItemCount,
-                }),
-            ],
-            [.. collectionsTask.Result.Select(collection => new NmCardDto(collection))],
-            [.. specialsTask.Result.Select(special => new NmCardDto(special))]
-        );
-    }
-
-    private static IEnumerable<NmCarouselDto<NmCardDto>> SectionCarousels(
-        LibraryOverview overview,
-        bool withIds
-    )
-    {
-        yield return Section("favorites", "Favorites", "/favorites", overview.Favorites, withIds);
-        yield return Section("lists", "My Lists", "/lists", overview.MyLists, withIds);
-        yield return Section(
-            "collections",
-            "Collections",
-            "/collection",
-            overview.Collections,
-            withIds
-        );
-        yield return Section("specials", "Specials", "/specials", overview.Specials, withIds);
-    }
-
-    private static NmCarouselDto<NmCardDto> Section(
-        string key,
-        string title,
-        string link,
-        List<NmCardDto> items,
-        bool withId
-    )
-    {
-        NmCarouselDto<NmCardDto> carousel = new()
-        {
-            Title = title,
-            MoreLink = new(link, UriKind.Relative),
-            Items = items,
-        };
-        if (withId)
-            carousel.Id = "library_" + key;
-        return carousel;
-    }
-
     private static ComponentEnvelope EmptyLibraryState(bool scanning) =>
         Component
             .EmptyState(
@@ -542,16 +357,7 @@ public class LibrariesController(
         string language = Language();
         string country = Country();
 
-        // Fetch movies and shows in parallel; each repository call opens its own context.
-        Task<List<MovieCardDto>> moviesTask = libraryRepository.GetLibraryMovieCardsByTitleAsync(
-            userId,
-            libraryId,
-            country,
-            request.Take,
-            request.Page * request.Take,
-            ct
-        );
-        Task<List<TvCardDto>> showsTask = libraryRepository.GetLibraryTvCardsByTitleAsync(
+        LibraryTitles titles = await pages.LoadTitlesAsync(
             userId,
             libraryId,
             country,
@@ -560,15 +366,15 @@ public class LibrariesController(
             ct
         );
 
-        await Task.WhenAll([moviesTask, showsTask]);
-
-        List<MovieCardDto> libraryMovies = moviesTask.Result;
-        List<TvCardDto> libraryShows = showsTask.Result;
+        List<MovieCardDto> libraryMovies = titles.Movies;
+        List<TvCardDto> libraryShows = titles.Shows;
 
         if (request.Version != "lolomo")
         {
             if (request.Page == 0 && libraryMovies.Count == 0 && libraryShows.Count == 0)
-                return Ok(ComponentResponse.From(EmptyLibraryState(scanProgress.Snapshot().Scanning)));
+                return Ok(
+                    ComponentResponse.From(EmptyLibraryState(scanProgress.Snapshot().Scanning))
+                );
 
             List<CardData> cardItems = libraryMovies
                 .Select(movie => new CardData(movie))
