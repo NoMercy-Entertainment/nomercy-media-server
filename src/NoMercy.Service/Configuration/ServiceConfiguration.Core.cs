@@ -356,6 +356,7 @@ public static partial class ServiceConfiguration
 
         // Update checker + periodic background check
         services.AddSingleton<IUpdateChecker, UpdateChecker>();
+        services.AddSingleton<NoMercy.Api.Plugins.IUpdateAnnouncer, UpdateAnnouncer>();
         services.AddHostedService<PeriodicUpdateCheckService>();
         services.AddHostedService<JwksRefreshService>();
         services.AddSingleton<SqliteWalCheckpointer>();

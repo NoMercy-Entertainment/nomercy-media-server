@@ -23,7 +23,7 @@ using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Dependencies;
 using NoMercy.PluginSdk.Verification;
 using NoMercy.Storage;
-using SemanticVersion = System.Version;
+using NoMercy.Api.Plugins;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 
@@ -57,7 +57,8 @@ public class PluginRepositoryController(
     IPluginRepositoryOrigin origin,
     IPluginRepositoryInstaller installer,
     IAuthTokenStore? authTokenStore = null,
-    ILogger<PluginRepositoryController>? logger = null
+    ILogger<PluginRepositoryController>? logger = null,
+    IUpdateAnnouncer? updateAnnouncer = null
 ) : BaseController
 {
     private void LogRefusedInstall(
@@ -177,6 +178,9 @@ public class PluginRepositoryController(
     public async Task<IActionResult> Refresh(CancellationToken ct)
     {
         await repository.RefreshAsync(ct);
+
+        if (updateAnnouncer is not null)
+            await updateAnnouncer.AnnounceAsync(ct);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Message = "Repositories refreshed" }
@@ -422,7 +426,7 @@ public class PluginRepositoryController(
     }
 
     private static PluginVersionEntry? Newest(PluginRepositoryEntry entry) =>
-        entry.Versions.OrderByDescending(Sortable).FirstOrDefault();
+        PluginVersionRules.Newest(entry);
 
     // The path decides, so a signed link with a query string still counts.
     private static bool IsZipPackage(string downloadUrl) =>
@@ -500,21 +504,6 @@ public class PluginRepositoryController(
             && header.SequenceEqual(ZipMagic);
     }
 
-    /// <summary>
-    /// A version that does not parse sorts below every one that does, rather
-    /// than throwing. One malformed entry in someone else's index must not take
-    /// the whole catalogue down.
-    /// </summary>
-    private static SemanticVersion Sortable(PluginVersionEntry entry) =>
-        SemanticVersion.TryParse(entry.Version, out SemanticVersion? parsed) ? parsed : new(0, 0);
-
-    private static bool IsNewer(string? candidate, string? installed)
-    {
-        if (string.IsNullOrWhiteSpace(candidate) || string.IsNullOrWhiteSpace(installed))
-            return false;
-
-        return SemanticVersion.TryParse(candidate, out SemanticVersion? offered)
-            && SemanticVersion.TryParse(installed, out SemanticVersion? present)
-            && offered > present;
-    }
+    private static bool IsNewer(string? candidate, string? installed) =>
+        PluginVersionRules.IsNewer(candidate, installed);
 }

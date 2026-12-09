@@ -46,7 +46,12 @@ public sealed class PeriodicUpdateCheckServiceTests
     public async Task ExecuteAsync_CancelledDuringInitialDelay_NeverCallsCheckerAndExitsCleanly()
     {
         CountingUpdateChecker checker = new();
-        PeriodicUpdateCheckService service = new(checker);
+        PeriodicUpdateCheckService service = new(
+            checker,
+            Moq.Mock.Of<NoMercy.PluginSdk.Abstractions.IPluginRepository>(),
+            Moq.Mock.Of<NoMercy.Api.Plugins.IUpdateAnnouncer>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<PeriodicUpdateCheckService>.Instance
+        );
         using CancellationTokenSource cts = new();
         cts.CancelAfter(TimeSpan.FromMilliseconds(20));
 
