@@ -79,15 +79,19 @@ public partial class HlsOnDiskPlanReconstructor(
         "arib-std-b67",
     };
 
+    /// <param name="requireProbe">Return no video at all when a video on disk cannot be read,
+    /// so the caller keeps the master it has instead of writing a guess.</param>
     public async Task<OutputPlan> ReconstructAsync(
         IStorage storage,
         string outputDirectory,
-        CancellationToken ct
+        CancellationToken ct,
+        bool requireProbe = false
     )
     {
         (VideoOutputPlan[] videoOutputs, bool anyFmp4) = await ReconstructVideoAsync(
             storage,
             outputDirectory,
+            requireProbe,
             ct
         );
 
@@ -130,6 +134,7 @@ public partial class HlsOnDiskPlanReconstructor(
     private async Task<(VideoOutputPlan[] Outputs, bool AnyFmp4)> ReconstructVideoAsync(
         IStorage storage,
         string outputDirectory,
+        bool requireProbe,
         CancellationToken ct
     )
     {
@@ -171,9 +176,17 @@ public partial class HlsOnDiskPlanReconstructor(
             // probe falls back to the directory name alone rather than
             // defaulting to SDR — a probe hiccup must never mislabel a real
             // HDR rendition and strip its PQ signaling from the master.
+            // HLS has no HDR H.264, and old encodes carry no transfer tag at all.
             bool isHdrOutput = colorTransfer is not null
                 ? !isSdrByName && HdrColorTransfers.Contains(colorTransfer)
-                : !isSdrByName;
+                : !isSdrByName && (codec is null || tenBit);
+            if (codec == "h264")
+                isHdrOutput = false;
+
+            // Old encodes can hold a playlist that is not named after its folder.
+            string? playlistName = PlayablePlaylistName(storage, dir);
+            if (requireProbe && codec is null && playlistName is not null)
+                return ([], anyFmp4);
 
             outputs.Add(
                 new VideoOutputPlan(
@@ -194,7 +207,7 @@ public partial class HlsOnDiskPlanReconstructor(
                     ExtraFlags: [],
                     FrameRate: frameRate > 0 ? frameRate : 23.976,
                     SegmentNameTemplate: $"{dirName}/{dirName}",
-                    PlaylistNameTemplate: $"{dirName}/{dirName}",
+                    PlaylistNameTemplate: $"{dirName}/{playlistName ?? dirName}",
                     VideoRange: isHdrOutput
                         ? VideoRangeMapping.ForHdrTransfer(colorTransfer)
                         : VideoRange.Sdr
@@ -323,7 +336,7 @@ public partial class HlsOnDiskPlanReconstructor(
                     Language: language,
                     MapLabel: "0:a:0",
                     SegmentNameTemplate: $"{dirName}/{dirName}",
-                    PlaylistNameTemplate: $"{dirName}/{dirName}",
+                    PlaylistNameTemplate: $"{dirName}/{PlayablePlaylistName(storage, storage.CombinePath(outputDirectory, dirName)) ?? dirName}",
                     SourceCodecName: codec
                 )
             );
@@ -390,6 +403,35 @@ public partial class HlsOnDiskPlanReconstructor(
 
         return (null, string.Empty);
     }
+
+    /// <summary>The folder's playlist name without extension; null when it holds no media segments.</summary>
+    public static string? PlayablePlaylistName(IStorage storage, string renditionDir)
+    {
+        List<(string Name, long Size)> files =
+        [
+            .. storage
+                .List(renditionDir, null, recursive: false)
+                .Where(entry => !entry.IsDirectory)
+                .Select(entry => (storage.GetName(entry.Path), entry.SizeBytes)),
+        ];
+
+        if (!files.Any(file => file.Size > 0 && IsMediaSegment(file.Name)))
+            return null;
+
+        string ownName = storage.GetName(renditionDir) + ".m3u8";
+        return files
+            .Select(file => file.Name)
+            .Where(name => name.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(name => name.Equals(ownName, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(name => name, StringComparer.Ordinal)
+            .Select(name => name[..^".m3u8".Length])
+            .FirstOrDefault();
+    }
+
+    private static bool IsMediaSegment(string name) =>
+        !name.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
+        && !name.EndsWith(".nmpart", StringComparison.OrdinalIgnoreCase)
+        && !name.Equals("init.mp4", StringComparison.OrdinalIgnoreCase);
 
     private static IEnumerable<string> ListRenditionDirs(
         IStorage storage,
