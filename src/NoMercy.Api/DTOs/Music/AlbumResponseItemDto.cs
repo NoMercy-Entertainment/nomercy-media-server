@@ -89,6 +89,9 @@ public record AlbumResponseItemDto
 
         Images = album.Images.Select(image => new ImageDto(image));
 
-        Tracks = album.AlbumTrack.Select(albumTrack => new AlbumTrackDto(albumTrack, country!));
+        Tracks = album
+            .AlbumTrack.OrderBy(albumTrack => albumTrack.Track.DiscNumber)
+            .ThenBy(albumTrack => albumTrack.Track.TrackNumber)
+            .Select(albumTrack => new AlbumTrackDto(albumTrack, country!));
     }
 }
