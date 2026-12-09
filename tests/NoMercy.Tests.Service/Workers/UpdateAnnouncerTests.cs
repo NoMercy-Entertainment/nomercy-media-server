@@ -145,6 +145,23 @@ public sealed class UpdateAnnouncerTests
     }
 
     [Fact]
+    public async Task AnnounceAsync_TwoChecksAtOnce_SendOnlyOnce()
+    {
+        Rig rig = new();
+        rig.WithOwner();
+        rig.AddPlugin("1.0.0", "1.2.0");
+        rig.Bus.Subscribe<UserNotifiedEvent>((_, ct) => Task.Delay(50, ct));
+        UpdateAnnouncer announcer = rig.Build();
+
+        await Task.WhenAll(
+            announcer.AnnounceAsync(CancellationToken.None),
+            announcer.AnnounceAsync(CancellationToken.None)
+        );
+
+        Assert.Single(rig.Notices);
+    }
+
+    [Fact]
     public async Task AnnounceAsync_LaterVersionAfterAnAnnouncedOne_SendsAgain()
     {
         Rig rig = new();

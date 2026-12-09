@@ -38,14 +38,25 @@ public sealed class UpdateAnnouncer(
     IUpdateStatus updateStatus
 ) : IUpdateAnnouncer
 {
+    // The start refresh, the periodic check and a manual refresh can overlap.
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+
     public async Task AnnounceAsync(CancellationToken ct)
     {
         User? owner = userCache.Users.FirstOrDefault(u => u.Owner);
         if (owner is null)
             return;
 
-        await AnnouncePluginsAsync(owner, ct);
-        await AnnounceServerAsync(owner, ct);
+        await _oneAtATime.WaitAsync(ct);
+        try
+        {
+            await AnnouncePluginsAsync(owner, ct);
+            await AnnounceServerAsync(owner, ct);
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
     }
 
     private async Task AnnouncePluginsAsync(User owner, CancellationToken ct)
