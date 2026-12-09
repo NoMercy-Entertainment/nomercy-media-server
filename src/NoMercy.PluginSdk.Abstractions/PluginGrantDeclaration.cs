@@ -81,6 +81,7 @@ public static class PluginGrantDeclarations
 
         string name = kind[CapabilityPrefix.Length..];
 
-        return PluginCapabilityVocabulary.ByName(name) is not null || PluginCapability.IsKnown(name);
+        return PluginCapabilityVocabulary.ByName(name) is not null
+            || PluginCapability.IsKnown(name);
     }
 }

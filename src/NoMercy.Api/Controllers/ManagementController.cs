@@ -237,10 +237,7 @@ public class ManagementController(
         try
         {
             // Send backfill of recent log entries
-            List<LogEntry> recentLogs = await Logger.GetLogs(
-                backfill,
-                ct: cancellationToken
-            );
+            List<LogEntry> recentLogs = await Logger.GetLogs(backfill, ct: cancellationToken);
             foreach (LogEntry entry in recentLogs)
             {
                 string json = JsonConvert.SerializeObject(entry);

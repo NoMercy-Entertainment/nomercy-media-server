@@ -91,9 +91,7 @@ public sealed class LogReaderNewestTests : IDisposable
             [
                 Line(Start, "first é needle"),
                 Line(Start.AddSeconds(1), huge),
-                .. Enumerable
-                    .Range(2, 5_000)
-                    .Select(n => Line(Start.AddSeconds(n), $"filler {n}")),
+                .. Enumerable.Range(2, 5_000).Select(n => Line(Start.AddSeconds(n), $"filler {n}")),
             ],
             new UTF8Encoding(true)
         );

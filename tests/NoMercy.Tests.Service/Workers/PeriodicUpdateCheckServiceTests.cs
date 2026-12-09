@@ -50,7 +50,12 @@ public sealed class PeriodicUpdateCheckServiceTests
             checker,
             Moq.Mock.Of<NoMercy.PluginSdk.Abstractions.IPluginRepository>(),
             Moq.Mock.Of<NoMercy.Api.Plugins.IUpdateAnnouncer>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<PeriodicUpdateCheckService>.Instance
+            Microsoft
+                .Extensions
+                .Logging
+                .Abstractions
+                .NullLogger<PeriodicUpdateCheckService>
+                .Instance
         );
         using CancellationTokenSource cts = new();
         cts.CancelAfter(TimeSpan.FromMilliseconds(20));

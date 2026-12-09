@@ -110,10 +110,7 @@ public class PluginOneApprovalTests
 
         await controller.Consent(
             PluginId,
-            new()
-            {
-                Grants = [new() { Kind = "player.source", Value = "radio.example" }],
-            }
+            new() { Grants = [new() { Kind = "player.source", Value = "radio.example" }] }
         );
 
         _grantStore.Verify(

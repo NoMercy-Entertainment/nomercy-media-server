@@ -140,7 +140,8 @@ public record PluginInfoDto
             }),
         ];
         Capabilities = info.Capabilities;
-        RequestedGrants = [
+        RequestedGrants =
+        [
             .. (info.Capabilities?.Grants ?? []).Select(PluginRequestedGrantDto.From),
         ];
         AwaitingConsent = awaitingConsent;

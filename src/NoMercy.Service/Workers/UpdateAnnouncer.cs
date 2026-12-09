@@ -73,7 +73,10 @@ public sealed class UpdateAnnouncer(
                 continue;
 
             string key = entry.Id.ToString();
-            if (record.Plugins.TryGetValue(key, out string? told) && !PluginVersionRules.IsNewer(newest, told))
+            if (
+                record.Plugins.TryGetValue(key, out string? told)
+                && !PluginVersionRules.IsNewer(newest, told)
+            )
                 continue;
 
             await eventBus.PublishAsync(

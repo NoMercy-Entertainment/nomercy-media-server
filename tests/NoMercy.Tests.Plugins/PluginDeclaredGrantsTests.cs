@@ -27,16 +27,16 @@ public class PluginDeclaredGrantsTests
 {
     private static string ManifestWith(string grantsJson) =>
         $$"""
-        {
-          "id": "01J9ZK5V8Y0000000000000020",
-          "name": "Example",
-          "description": "Example.",
-          "version": "1.0.0",
-          "targetAbi": "13.1",
-          "assembly": "Example.dll",
-          "capabilities": { "rest": true, "grants": {{grantsJson}} }
-        }
-        """;
+            {
+              "id": "01J9ZK5V8Y0000000000000020",
+              "name": "Example",
+              "description": "Example.",
+              "version": "1.0.0",
+              "targetAbi": "13.1",
+              "assembly": "Example.dll",
+              "capabilities": { "rest": true, "grants": {{grantsJson}} }
+            }
+            """;
 
     [Fact]
     public void Parse_ListedGrants_KeepKindValueAndReason()
@@ -47,7 +47,10 @@ public class PluginDeclaredGrantsTests
             )
         );
 
-        PluginGrantDeclaration listed = manifest.Capabilities!.Grants.Should().ContainSingle().Which;
+        PluginGrantDeclaration listed = manifest
+            .Capabilities!.Grants.Should()
+            .ContainSingle()
+            .Which;
         listed.Kind.Should().Be("capability.media.proxy");
         listed.Value.Should().Be("*");
         listed.Reason.Should().Be("Plays radio streams.");
@@ -116,7 +119,10 @@ public class PluginDeclaredGrantsTests
     [Fact]
     public void HasWidened_AnUpdateListingLess_IsFalse()
     {
-        PluginCapabilities consented = Listing(("network.host", "a.example"), ("player.source", "*"));
+        PluginCapabilities consented = Listing(
+            ("network.host", "a.example"),
+            ("player.source", "*")
+        );
 
         PluginCapabilityGuard
             .HasWidened(consented, Listing(("network.host", "a.example")))
@@ -156,9 +162,11 @@ public class PluginDeclaredGrantsTests
             .BeFalse();
     }
 
-    private static (PluginGrants Grants, IPluginGrantStore Store, List<PluginGrantRequestedEvent> Sent) Build(
-        Ulid pluginId
-    )
+    private static (
+        PluginGrants Grants,
+        IPluginGrantStore Store,
+        List<PluginGrantRequestedEvent> Sent
+    ) Build(Ulid pluginId)
     {
         IPluginGrantStore store = TestPluginPlatform.GrantStore();
         InMemoryEventBus bus = new();
@@ -178,7 +186,8 @@ public class PluginDeclaredGrantsTests
     public async Task RequestAsync_ANewRequest_IsStoredAndAnnouncedOnce()
     {
         Ulid pluginId = Ulid.NewUlid();
-        (PluginGrants grants, IPluginGrantStore store, List<PluginGrantRequestedEvent> sent) = Build(pluginId);
+        (PluginGrants grants, IPluginGrantStore store, List<PluginGrantRequestedEvent> sent) =
+            Build(pluginId);
 
         await grants.RequestAsync("player.source", "radio.example", "Plays radio.");
 
@@ -205,7 +214,8 @@ public class PluginDeclaredGrantsTests
     public async Task RequestAsync_SomethingAlreadyApproved_AddsNoPendingRequestAndAnnouncesNothing()
     {
         Ulid pluginId = Ulid.NewUlid();
-        (PluginGrants grants, IPluginGrantStore store, List<PluginGrantRequestedEvent> sent) = Build(pluginId);
+        (PluginGrants grants, IPluginGrantStore store, List<PluginGrantRequestedEvent> sent) =
+            Build(pluginId);
         store.Grant(pluginId, "capability.media.proxy", PluginGrant.Everything);
 
         await grants.RequestAsync("capability.media.proxy", "stream.example", "Plays radio.");

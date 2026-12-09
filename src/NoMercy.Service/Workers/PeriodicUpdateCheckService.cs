@@ -69,7 +69,11 @@ public sealed class PeriodicUpdateCheckService(
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, "The periodic {Step} failed; it runs again next time.", name);
+            logger.LogWarning(
+                exception,
+                "The periodic {Step} failed; it runs again next time.",
+                name
+            );
         }
     }
 }
