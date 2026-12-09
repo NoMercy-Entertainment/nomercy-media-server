@@ -28,11 +28,12 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Home")]
 public class HomePageSlotTests
 {
-    private static HomePageController PageFor(
+    internal static HomePageController PageFor(
         Screen screen,
         bool empty = false,
         bool manager = false,
-        IReadOnlyList<Library>? libraries = null
+        IReadOnlyList<Library>? libraries = null,
+        string language = "en"
     )
     {
         HomeParallelData parallel = empty
@@ -56,7 +57,7 @@ public class HomePageSlotTests
         ClientInfo client = new(
             new(Guid.Parse("00000000-0000-4000-8000-000000000001"), permissions),
             new(screen, Input.Touch, new HashSet<string>()),
-            "en",
+            language,
             "US"
         );
 
