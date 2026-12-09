@@ -13,6 +13,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using FluentAssertions;
 using NoMercy.NmSystem.Configuration;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Network;
 using Xunit;
 
@@ -100,6 +101,27 @@ public class PluginNetworkGlobAndGrantTests
         HttpResponseMessage response = await client.GetAsync("https://indexer.example.org/api");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_grant_of_every_host_reaches_a_host_with_dots_in_its_name()
+    {
+        // What a radio plugin asks for: nobody can list its servers in advance.
+        HttpClient client = ClientFor([], () => [PluginGrant.Everything]);
+
+        HttpResponseMessage response = await client.GetAsync("https://radio.example.org/live");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_lone_star_in_the_manifest_still_means_one_label()
+    {
+        HttpClient client = ClientFor([PluginGrant.Everything]);
+
+        Func<Task> act = () => client.GetAsync("https://radio.example.org/live");
+
+        await act.Should().ThrowAsync<PluginNetworkDeniedException>();
     }
 
     [Fact]

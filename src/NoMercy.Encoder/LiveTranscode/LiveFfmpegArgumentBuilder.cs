@@ -282,7 +282,13 @@ internal static class LiveFfmpegArgumentBuilder
         bool needsTonemap =
             input.Client is { SupportsHdr: false } && (input.SourceInfo?.IsHdr ?? false);
 
-        string vfChain = $"scale={input.Quality.Width}:{input.Quality.Height}";
+        // Fit inside the rung and keep the display shape in square pixels: a
+        // player that applies a pixel ratio twice squashed a 2.4:1 film.
+        int width = input.Quality.Width;
+        int height = input.Quality.Height;
+        string vfChain =
+            $"scale=w='2*round(min({width},{height}*dar)/2)'"
+            + $":h='2*round(min({height},{width}/dar)/2)',setsar=1";
 
         // Browser-safe 8-bit: a browser's software/H.264 decode path cannot
         // play High-10/Main10. Force yuv420p on EVERY transcoded output, not

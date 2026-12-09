@@ -145,6 +145,15 @@ public static class PluginManifestParser
         {
             throw new InvalidOperationException($"Plugin manifest: {lanProblems[0]}");
         }
+
+        IReadOnlyList<string> grantProblems = PluginGrantDeclarations.Problems(
+            manifest.Capabilities
+        );
+
+        if (grantProblems.Count > 0)
+        {
+            throw new InvalidOperationException($"Plugin manifest: {grantProblems[0]}");
+        }
     }
 
     // The assembly names the plugin's folder and its file, so it may not name a path.

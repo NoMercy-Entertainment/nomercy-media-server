@@ -178,7 +178,7 @@ public class LiveFfmpegRunnerTests
     }
 
     [Fact]
-    public void BuildArguments_UsesScaleFilterFromQualityDimensions()
+    public void BuildArguments_FitsThePictureInTheQualityBox_WithSquarePixels()
     {
         LiveRunInput input = new(
             InputPath: "/media/in.mkv",
@@ -191,7 +191,11 @@ public class LiveFfmpegRunnerTests
         string[] args = LiveFfmpegRunner.BuildArguments(input);
 
         int vfIdx = Array.IndexOf(args, "-vf");
-        args[vfIdx + 1].Should().Be("scale=1280:720,format=yuv420p");
+        args[vfIdx + 1]
+            .Should()
+            .Be(
+                "scale=w='2*round(min(1280,720*dar)/2)':h='2*round(min(720,1280/dar)/2)',setsar=1,format=yuv420p"
+            );
     }
 
     [Fact]

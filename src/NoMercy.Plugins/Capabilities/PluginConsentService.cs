@@ -41,7 +41,12 @@ public class PluginConsentService(
         if (capabilities is null)
             return true;
 
-        if (capabilities.Rest || capabilities.Ws || capabilities.Network is not null)
+        if (
+            capabilities.Rest
+            || capabilities.Ws
+            || capabilities.Network is not null
+            || capabilities.Grants.Count > 0
+        )
             return false;
 
         return capabilities.Hooks.All(PluginHookCapability.Baseline.Contains);

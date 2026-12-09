@@ -97,9 +97,11 @@ public class PluginController(
 
         consentService.GrantConsent(id, plugin.Capabilities, plugin.Version);
 
-        // Grants named in the same call, so consenting to a plugin that needs a
-        // library or a host is one decision for the owner rather than three
-        // prompts they learn to click through.
+        // The manifest's own list is recorded here, so a client that sends no
+        // grants gives the same result as one that does.
+        foreach (PluginGrantDeclaration listed in plugin.Capabilities?.Grants ?? [])
+            grantStore.Grant(id, listed.Kind, listed.Value);
+
         foreach (PluginGrantDto grant in request?.Grants ?? [])
         {
             if (string.IsNullOrWhiteSpace(grant.Kind) || string.IsNullOrWhiteSpace(grant.Value))

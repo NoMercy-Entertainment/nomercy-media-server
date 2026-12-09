@@ -96,6 +96,8 @@ public static class PluginAbi
     // PluginMusicAnalysisCompleted, PluginCuePoint, PluginChord, PluginStemCoverage,
     // PluginStemSet, PluginStemPolicy). A major because members a plugin may call are gone.
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
+    // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
+    // owner to grant in the one approval. Additive: an optional manifest field.
     // 14.0 removed NMCarouselProps, NMCarouselExtensions and NmComponents.Carousel; Nm.Carousel()
     // returns the own set's NmOwnCarouselProps, with Nm.Container(), HomeCard() and Hero() new.
     // PluginDesign gained Node(id, NmOwnProps[, action]) and ComponentOf(NmOwnProps). Oldest 12.0.

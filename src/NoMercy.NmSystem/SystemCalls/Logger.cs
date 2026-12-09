@@ -588,22 +588,14 @@ public static class Logger
 
     public static async Task<List<LogEntry>> GetLogs(
         int limit = 10,
-        Func<LogEntry, bool>? filter = null
+        Func<LogEntry, bool>? filter = null,
+        CancellationToken ct = default
     )
     {
-        string logDirectoryPath = AppFiles.LogPath;
         // LOCAL-ONLY: Logger is a static class in NmSystem; no reference to NoMercy.Providers.
         IStorageDriver driver = new LocalStorageDriver();
         IStorage storage = new LocalStorage(driver, new([], driver));
-        List<LogEntry> logs = await LogReader.GetLogsAsync(
-            storage,
-            logDirectoryPath,
-            filter: filter
-        );
 
-        return logs.OrderByDescending(entry => entry.Time)
-            .Take(limit)
-            .OrderBy(entry => entry.Time)
-            .ToList();
+        return await LogReader.GetNewestLogsAsync(storage, AppFiles.LogPath, limit, filter, ct);
     }
 }

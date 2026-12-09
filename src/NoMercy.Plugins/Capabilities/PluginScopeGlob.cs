@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.PluginSdk.Capabilities;
 
@@ -56,4 +57,8 @@ public static class PluginScopeGlob
     /// <summary>Whether any declared scope covers one value.</summary>
     public static bool AnyMatches(IEnumerable<string> scopes, string value, char separator = '.') =>
         scopes.Any(scope => Matches(scope, value, separator));
+
+    /// <summary>A granted "*" is every value, not one segment.</summary>
+    internal static bool AnyGrantCovers(IEnumerable<string> grants, string value) =>
+        grants.Any(grant => grant == PluginGrant.Everything || Matches(grant, value));
 }

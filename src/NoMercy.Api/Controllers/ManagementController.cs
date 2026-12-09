@@ -168,7 +168,8 @@ public class ManagementController(
     public async Task<IActionResult> GetLogs(
         [FromQuery] int tail = 100,
         [FromQuery] string? types = null,
-        [FromQuery] string? levels = null
+        [FromQuery] string? levels = null,
+        CancellationToken ct = default
     )
     {
         string[]? typeFilter = types?.Split(
@@ -199,7 +200,8 @@ public class ManagementController(
                     );
 
                 return typeMatch && levelMatch;
-            }
+            },
+            ct
         );
 
         return Ok(logs);
@@ -235,7 +237,7 @@ public class ManagementController(
         try
         {
             // Send backfill of recent log entries
-            List<LogEntry> recentLogs = await Logger.GetLogs(backfill);
+            List<LogEntry> recentLogs = await Logger.GetLogs(backfill, ct: cancellationToken);
             foreach (LogEntry entry in recentLogs)
             {
                 string json = JsonConvert.SerializeObject(entry);

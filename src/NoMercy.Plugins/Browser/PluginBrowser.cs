@@ -110,7 +110,7 @@ internal sealed class PluginBrowser(
         && url.Scheme is "http" or "https"
         && (
             PluginScopeGlob.AnyMatches(capabilities?.Network?.Hosts ?? [], url.Host)
-            || PluginScopeGlob.AnyMatches(grantedHosts(), url.Host)
+            || PluginScopeGlob.AnyGrantCovers(grantedHosts(), url.Host)
         )
         && broker.Check(pluginId, PluginCapabilityNames.NetworkFetch, url.Host) is null;
 

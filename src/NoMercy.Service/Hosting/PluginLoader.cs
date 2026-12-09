@@ -25,6 +25,7 @@ public class PluginLoader : IPluginLoader
     private readonly IPluginRepository _repository;
     private readonly PluginRevocationStartupRefresh _revocations;
     private readonly IPluginRevocationEnforcer _enforcer;
+    private readonly IUpdateAnnouncer? _announcer;
 
     public PluginLoader(
         ILogger<PluginLoader> logger,
@@ -33,9 +34,11 @@ public class PluginLoader : IPluginLoader
         PluginApplicationPartRegistrar partRegistrar,
         IPluginRepository repository,
         PluginRevocationStartupRefresh revocations,
-        IPluginRevocationEnforcer enforcer
+        IPluginRevocationEnforcer enforcer,
+        IUpdateAnnouncer? announcer = null
     )
     {
+        _announcer = announcer;
         _enforcer = enforcer;
         _revocations = revocations;
         _logger = logger;
@@ -89,6 +92,9 @@ public class PluginLoader : IPluginLoader
         try
         {
             await _repository.RefreshAsync(ct);
+
+            if (_announcer is not null)
+                await _announcer.AnnounceAsync(ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
