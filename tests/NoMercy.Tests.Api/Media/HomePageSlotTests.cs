@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Services;
@@ -141,7 +142,8 @@ public class HomePageSlotTests
     {
         NMCarousel row = await PageFor(Screen.Phone).ContinueWatching();
 
-        Assert.Equal("Continue watching", row.Title);
+        Assert.Equal("Continue watching", row.Title?.Key);
+        Assert.True(row.Title?.Translate);
         Assert.Empty(row.Items);
     }
 
@@ -151,7 +153,8 @@ public class HomePageSlotTests
         IEnumerable<NMCarousel> rows = await PageFor(Screen.Phone).Genres();
 
         NMCarousel row = Assert.Single(rows);
-        Assert.Equal("Action", row.Title);
+        Assert.Equal("Action", row.Title?.Key);
+        Assert.False(row.Title?.Translate);
         Assert.Equal("/genres/28", row.MoreLink);
         Assert.Single(row.Items);
     }
@@ -162,7 +165,8 @@ public class HomePageSlotTests
         IEnumerable<NMCarousel> rows = await PageFor(Screen.Desktop).LatestInLibraries();
 
         NMCarousel row = Assert.Single(rows);
-        Assert.Equal("Latest in Films", row.Title);
+        Assert.Equal("Latest in {library}", row.Title?.Key);
+        Assert.Equal("Films", JObject.FromObject(row.Title!.Values!)["library"]?.Value<string>());
         Assert.Single(row.Items);
     }
 }

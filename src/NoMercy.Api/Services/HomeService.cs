@@ -23,6 +23,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
 
 namespace NoMercy.Api.Services;
 
@@ -930,7 +931,7 @@ public class HomeService(
             [
                 .. carousels.Libraries.Select(library => new HomeRow(
                     $"library_{library.Id}",
-                    LatestInTitle(library.Title),
+                    new Text("Latest in {library}", new { library = library.Title }),
                     library.MoreLink,
                     library.Items
                 )),
@@ -938,7 +939,7 @@ public class HomeService(
             [
                 .. carousels.Genres.Select(genre => new HomeRow(
                     $"genre_{genre.Id}",
-                    genre.Title,
+                    Words.Verbatim(genre.Title),
                     genre.MoreLink,
                     genre.Items
                 )),
@@ -981,7 +982,7 @@ public enum HomeContent
     MusicOnly,
 }
 
-public sealed record HomeRow(string Id, string Title, Uri MoreLink, IReadOnlyList<CardData> Items);
+public sealed record HomeRow(string Id, Text Title, Uri MoreLink, IReadOnlyList<CardData> Items);
 
 public sealed record HomePageData(
     HomeContent Content,
