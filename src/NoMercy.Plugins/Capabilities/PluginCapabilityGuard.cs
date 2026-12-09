@@ -97,6 +97,18 @@ public static class PluginCapabilityGuard
         )
             return true;
 
+        // A listed grant is part of what the owner approved, so a new one asks again.
+        List<PluginGrantDeclaration> consentedGrants = consented?.Grants ?? [];
+        if (
+            current.Grants.Any(grant =>
+                !consentedGrants.Any(known =>
+                    string.Equals(known.Kind, grant.Kind, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(known.Value, grant.Value, StringComparison.OrdinalIgnoreCase)
+                )
+            )
+        )
+            return true;
+
         List<string> consentedHosts = consented?.Network?.Hosts ?? [];
         List<string> currentHosts = current.Network?.Hosts ?? [];
         if (

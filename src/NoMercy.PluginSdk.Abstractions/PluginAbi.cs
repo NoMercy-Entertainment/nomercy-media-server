@@ -96,7 +96,9 @@ public static class PluginAbi
     // PluginMusicAnalysisCompleted, PluginCuePoint, PluginChord, PluginStemCoverage,
     // PluginStemSet, PluginStemPolicy). A major because members a plugin may call are gone.
     // Oldest stays 12.0: a plugin built against 12 that calls none of them keeps loading.
-    public static Version Current { get; } = new(13, 0);
+    // 13.1 added PluginCapabilities.Grants (PluginGrantDeclaration): what a manifest asks the
+    // owner to grant in the one approval. Additive: an optional manifest field.
+    public static Version Current { get; } = new(13, 1);
 
     /// <summary>
     /// The oldest major this server can load at all.

@@ -221,6 +221,14 @@ public static class EventHandlerExtensions
             return new(eventBus, userCache);
         });
 
+        services.AddSingleton<PluginGrantRequestEventHandler>(sp =>
+            new(
+                sp.GetRequiredService<IEventBus>(),
+                sp.GetRequiredService<IUserCache>(),
+                sp.GetRequiredService<NoMercy.PluginSdk.Capabilities.IPluginManifestSource>()
+            )
+        );
+
         services.AddSingleton<IInboxMetadataProbe, TmdbMusicBrainzMetadataProbe>();
         services.AddSingleton<IInboxAudioTagReader>(sp =>
         {
@@ -294,6 +302,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<CastEventHandler>();
         serviceProvider.GetRequiredService<UserPermissionsEventHandler>();
         serviceProvider.GetRequiredService<PluginConsentEventHandler>();
+        serviceProvider.GetRequiredService<PluginGrantRequestEventHandler>();
         serviceProvider.GetRequiredService<InboxClassifierEventHandler>();
         serviceProvider.GetRequiredService<SignalRInboxEventHandler>();
 
