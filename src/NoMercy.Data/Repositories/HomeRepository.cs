@@ -311,21 +311,24 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
             );
 
         // Step 2: Hydrate only the unique entries with all includes
-        List<UserData> userData = uniqueIds.Count == 0 ? [] : await IncludeCardData(
-                context
-                    .UserData.AsNoTracking()
-                    .AsSplitQuery()
-                    .Where(ud => uniqueIds.Contains(ud.Id)),
-                country,
-                ud => ud.Movie,
-                ud => ud.Tv,
-                ud => ud.Collection,
-                ud => ud.Special
-            )
-            .Include(ud => ud.VideoFile)
-            .OrderByDescending(ud => ud.LastPlayedDate)
-            .ThenByDescending(ud => ud.Id)
-            .ToListAsync(ct);
+        List<UserData> userData =
+            uniqueIds.Count == 0
+                ? []
+                : await IncludeCardData(
+                        context
+                            .UserData.AsNoTracking()
+                            .AsSplitQuery()
+                            .Where(ud => uniqueIds.Contains(ud.Id)),
+                        country,
+                        ud => ud.Movie,
+                        ud => ud.Tv,
+                        ud => ud.Collection,
+                        ud => ud.Special
+                    )
+                    .Include(ud => ud.VideoFile)
+                    .OrderByDescending(ud => ud.LastPlayedDate)
+                    .ThenByDescending(ud => ud.Id)
+                    .ToListAsync(ct);
 
         userData.AddRange(await GetWatchListCardsAsync(userId, country, ct));
 
@@ -348,7 +351,10 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
             .UserData.AsNoTracking()
             .Where(ud => ud.UserId == userId)
             .ToListAsync(ct);
-        HashSet<int> movies = [.. visible.Where(v => v.MovieId != null).Select(v => v.MovieId!.Value)];
+        HashSet<int> movies =
+        [
+            .. visible.Where(v => v.MovieId != null).Select(v => v.MovieId!.Value),
+        ];
         HashSet<int> tvs = [.. visible.Where(v => v.TvId != null).Select(v => v.TvId!.Value)];
         HashSet<int> collections =
         [
@@ -457,8 +463,7 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                 e.SeasonNumber == 1 && e.EpisodeNumber == 1 && e.VideoFiles.Count > 0
             );
             return first?.VideoFiles.Newest()
-                ?? item
-                    .Tv.Episodes.OrderBy(e => e.SeasonNumber)
+                ?? item.Tv.Episodes.OrderBy(e => e.SeasonNumber)
                     .ThenBy(e => e.EpisodeNumber)
                     .Select(e => e.VideoFiles.Newest(v => v.Folder != null))
                     .FirstOrDefault(v => v is not null);
@@ -1011,6 +1016,20 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
 
         return new(await PickForLanguageAsync(images, "poster", language, ct), false, logo);
     }
+
+    public Task<bool> IsLikedAsync(
+        Guid userId,
+        int id,
+        string mediaType,
+        CancellationToken ct = default
+    ) =>
+        mediaType == MediaTypes.TvMediaType
+            ? context
+                .TvUser.AsNoTracking()
+                .AnyAsync(row => row.TvId == id && row.UserId == userId, ct)
+            : context
+                .MovieUser.AsNoTracking()
+                .AnyAsync(row => row.MovieId == id && row.UserId == userId, ct);
 
     /// <summary>
     /// The best-voted image of a type in the caller's language, falling back to English.

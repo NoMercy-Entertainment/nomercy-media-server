@@ -41,6 +41,14 @@
     <Value lang="nl">Alles weergeven</Value>
   </Entry>
   <Entry>
+    <Key>Toggle seen</Key>
+    <Value lang="nl">Bekeken-status omschakelen</Value>
+  </Entry>
+  <Entry>
+    <Key>Favorite</Key>
+    <Value lang="nl">Favoriet</Value>
+  </Entry>
+  <Entry>
     <Key>Tv show not found</Key>
     <Value lang="nl">Tv-show niet gevonden</Value>
   </Entry>

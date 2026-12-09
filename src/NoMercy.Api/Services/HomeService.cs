@@ -903,7 +903,7 @@ public class HomeService(
         );
 
         if (parallelData is { MovieCount: 0, TvCount: 0, AnimeCount: 0 })
-            return new(EmptyContent(parallelData.Libraries), null, [], [], []);
+            return new(EmptyContent(parallelData.Libraries), null, false, [], [], []);
 
         HomeCarousels carousels = await LoadHomeCarouselsAsync(
             userId,
@@ -914,10 +914,14 @@ public class HomeService(
         );
 
         CardData? heroItem = PickHeroItem(carousels);
+        object? heroId = heroItem?.Id;
 
         return new(
             HomeContent.Titles,
             heroItem is null ? null : await BuildHeroAsync(heroItem, language),
+            heroItem is not null
+                && heroId is int id
+                && await homeRepository.IsLikedAsync(userId, id, heroItem.Type),
             [
                 .. parallelData
                     .ContinueWatching.Select(item => new CardData(item, country))
@@ -982,6 +986,7 @@ public sealed record HomeRow(string Id, Text Title, Uri MoreLink, IReadOnlyList<
 public sealed record HomePageData(
     HomeContent Content,
     HomeCardData? Hero,
+    bool HeroIsLiked,
     IReadOnlyList<CardData> ContinueWatching,
     IReadOnlyList<HomeRow> LibraryRows,
     IReadOnlyList<HomeRow> GenreRows
