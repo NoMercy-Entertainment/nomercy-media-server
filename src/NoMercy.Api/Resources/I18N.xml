@@ -49,6 +49,22 @@
     <Value lang="nl">Favoriet</Value>
   </Entry>
   <Entry>
+    <Key>Favorites</Key>
+    <Value lang="nl">Favorieten</Value>
+  </Entry>
+  <Entry>
+    <Key>My Lists</Key>
+    <Value lang="nl">Mijn lijsten</Value>
+  </Entry>
+  <Entry>
+    <Key>This library is empty</Key>
+    <Value lang="nl">Deze bibliotheek is leeg</Value>
+  </Entry>
+  <Entry>
+    <Key>Add media to the library folders and it will appear here.</Key>
+    <Value lang="nl">Voeg media toe aan de bibliotheekmappen en ze verschijnen hier.</Value>
+  </Entry>
+  <Entry>
     <Key>Tv show not found</Key>
     <Value lang="nl">Tv-show niet gevonden</Value>
   </Entry>

@@ -67,19 +67,7 @@ public class HomePageController(HomeService home) : PageController
 
     // The words above in the language of the request. English has an empty table: the key is the text.
     [HttpGet("translations")]
-    public Translations Translations()
-    {
-        ILocalizer localizer = LocalizationHelper.CurrentLocalizer;
-
-        return new()
-        {
-            Language = ClientInfo.Language,
-            Texts = Words
-                .Select(key => (key, text: localizer.Localize(key)))
-                .Where(word => word.text != word.key)
-                .ToDictionary(word => word.key, word => word.text),
-        };
-    }
+    public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
     [HttpGet]
     public Task<PageAnswer> Index() =>
@@ -129,15 +117,7 @@ public class HomePageController(HomeService home) : PageController
         if (hero is null)
             return null;
 
-        NMHomeCard card = new NMHomeCard()
-            .WithTitle(hero.Title ?? string.Empty)
-            .WithOverview(hero.Overview ?? string.Empty)
-            .WithBackdrop(hero.Backdrop ?? string.Empty)
-            .WithPoster(hero.Poster ?? string.Empty)
-            .WithPosterIsTextless(hero.PosterIsTextless)
-            .WithLogo(hero.Logo ?? string.Empty)
-            .WithColorPalette(hero.ColorPalette)
-            .WithLink(hero.Link?.OriginalString ?? string.Empty);
+        NMHomeCard card = KitCards.HomeCard(hero);
 
         // Today only the desktop home card has these two buttons, between play and info.
         return ClientInfo.Device.Screen == Screen.Desktop && hero.Link is { } link
@@ -198,7 +178,7 @@ public class HomePageController(HomeService home) : PageController
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
             .WithTitle("Continue watching")
-            .WithItems((await Data()).ContinueWatching.Select(Card));
+            .WithItems((await Data()).ContinueWatching.Select(KitCards.Card));
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
@@ -222,31 +202,5 @@ public class HomePageController(HomeService home) : PageController
             .WithMoreLinkText(
                 ClientInfo.Device.Screen is Screen.Tv or Screen.Cast ? "Show All" : "See all"
             )
-            .WithItems(row.Items.Select(Card));
-
-    private static NMCard Card(CardData data)
-    {
-        NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Type);
-
-        if (data.Link is not null)
-            card = card.WithLink(data.Link.OriginalString);
-        if (data.Poster is not null)
-            card = card.WithPoster(data.Poster);
-        if (data.Backdrop is not null)
-            card = card.WithBackdrop(data.Backdrop);
-        if (data.Logo is not null)
-            card = card.WithLogo(data.Logo);
-        if (data.ColorPalette is not null)
-            card = card.WithColorPalette(data.ColorPalette);
-        if (data.HaveItems is { } have)
-            card = card.WithHaveItems(have);
-        if (data.NumberOfItems is { } number)
-            card = card.WithNumberOfItems(number);
-        if (data.Subtitle is not null)
-            card = card.WithSubtitle(data.Subtitle);
-        if (!string.IsNullOrEmpty(data.Overview))
-            card = card.WithOverview(data.Overview);
-
-        return card;
-    }
+            .WithItems(row.Items.Select(KitCards.Card));
 }
