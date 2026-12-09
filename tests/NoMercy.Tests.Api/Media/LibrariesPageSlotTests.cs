@@ -1,0 +1,253 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Reflection;
+using I18N.DotNet;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NoMercy.Api.Components;
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.Rune;
+using Xunit;
+
+namespace NoMercy.Tests.Api.Media;
+
+/// <summary>Each slot of the two Rune library pages, from the same data as today's /libraries routes.</summary>
+[Trait("Category", "Libraries")]
+public class LibrariesPageSlotTests
+{
+    private const string Films = "01JZ0000000000000000000001";
+
+    private static Microsoft.AspNetCore.Mvc.ControllerContext ContextFor(
+        Screen screen,
+        string language = "en"
+    )
+    {
+        ClientInfo client = new(
+            new(LibrariesGoldenTests.Caller, new HashSet<Permission>()),
+            new(screen, Input.Touch, new HashSet<string>()),
+            language,
+            "US"
+        );
+
+        ServiceCollection services = new();
+        services.AddSingleton(client);
+
+        return new()
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                RequestServices = services.BuildServiceProvider(),
+            },
+        };
+    }
+
+    private static LibrariesPageController Overview(Screen screen, int titlesInFilms = 2)
+    {
+        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
+        fakes
+            .Libraries.Setup(r =>
+                r.GetLibraryItemCountsAsync(
+                    LibrariesGoldenTests.Caller,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new Dictionary<Ulid, int> { [LibrariesGoldenTests.FilmsId] = titlesInFilms }
+            );
+
+        return new(LibrariesGoldenTests.ServiceWith(fakes), fakes.Libraries.Object)
+        {
+            ControllerContext = ContextFor(screen),
+        };
+    }
+
+    private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
+        new(
+            LibrariesGoldenTests.ServiceWith(LibrariesGoldenTests.FakeData(empty)),
+            new(Mock.Of<NoMercy.Events.IEventBus>())
+        )
+        {
+            ControllerContext = ContextFor(screen),
+        };
+
+    private static bool Fits(Type page, string slot, Screen screen) =>
+        page.GetMethod(slot)!
+            .GetCustomAttribute<ShowForAttribute>()!
+            .Fits(
+                new(
+                    new(Guid.NewGuid(), new HashSet<Permission>()),
+                    new(screen, Input.Touch, new HashSet<string>()),
+                    "en",
+                    "US"
+                )
+            );
+
+    // Today's /libraries/mobile leaves the music libraries out and links a row to its library.
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    [InlineData(Screen.Desktop)]
+    public async Task Libraries_OnATouchOrDesktopScreen_IsOneRowPerVideoLibrary(Screen screen)
+    {
+        NMCarousel row = Assert.Single(await Overview(screen).Libraries());
+
+        Assert.Equal("Films", row.Title?.Key);
+        Assert.False(row.Title?.Translate);
+        Assert.Equal($"/libraries/{Films}", row.MoreLink);
+        Assert.Equal("See all", row.MoreLinkText?.Key);
+        Assert.True(row.MoreLinkText?.Translate);
+        Assert.Equal(
+            ["Alpha Film", "Beta Show"],
+            row.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
+        );
+    }
+
+    // Today's /libraries/mobile sends a library of more than 500 titles to its letter page.
+    [Fact]
+    public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
+    {
+        NMCarousel row = Assert.Single(
+            await Overview(Screen.Phone, titlesInFilms: 501).Libraries()
+        );
+
+        Assert.Equal($"/libraries/{Films}/letter/A", row.MoreLink);
+    }
+
+    // Today's /libraries/tv has every library and ends a row with a "Show All" card.
+    [Theory]
+    [InlineData(Screen.Tv)]
+    [InlineData(Screen.Cast)]
+    public async Task Libraries_OnATvScreen_HasEveryLibrary(Screen screen)
+    {
+        List<NMCarousel> rows = [.. await Overview(screen, titlesInFilms: 501).Libraries()];
+
+        Assert.Equal(["Films", "Songs"], rows.Select(row => row.Title?.Key));
+        Assert.Equal($"/libraries/{Films}", rows[0].MoreLink);
+        Assert.Equal("Show All", rows[0].MoreLinkText?.Key);
+    }
+
+    [Fact]
+    public async Task Sections_OnAPhone_AreTheFourRowsOfTodayInOrder()
+    {
+        List<NMCarousel> rows = [.. await Overview(Screen.Phone).Sections()];
+
+        Assert.Equal(
+            ["Favorites", "My Lists", "Collections", "Specials"],
+            rows.Select(row => row.Title?.Key)
+        );
+        Assert.All(rows, row => Assert.True(row.Title?.Translate));
+        Assert.Equal(
+            ["/favorites", "/lists", "/collection", "/specials"],
+            rows.Select(row => row.MoreLink)
+        );
+        Assert.Equal("Weekend", Assert.IsType<NMCard>(Assert.Single(rows[1].Items).Props).Title);
+    }
+
+    // Today's /libraries/tv leaves a row with no card out.
+    [Fact]
+    public async Task Sections_OnATv_LeavesAnEmptyRowOut()
+    {
+        NMCarousel row = Assert.Single(await Overview(Screen.Tv).Sections());
+
+        Assert.Equal("My Lists", row.Title?.Key);
+    }
+
+    [Fact]
+    public async Task HomeCard_WithATitle_IsTheHomeCardOfThatTitle()
+    {
+        NMHomeCard? card = await Overview(Screen.Phone).HomeCard();
+
+        Assert.Equal("Alpha Film", card?.Title);
+        Assert.Equal("/movie/11", card?.Link);
+    }
+
+    // Today's /libraries/tv has no home card.
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, true)]
+    [InlineData(Screen.Desktop, true)]
+    [InlineData(Screen.Tv, false)]
+    [InlineData(Screen.Cast, false)]
+    public void HomeCard_IsChosenByTheScreen(Screen screen, bool shown) =>
+        Assert.Equal(shown, Fits(typeof(LibrariesPageController), "HomeCard", screen));
+
+    // Today a TV asks one library as rows by letter (version=lolomo).
+    [Fact]
+    public async Task Letters_OnATv_IsOneRowPerLetterWithATitle()
+    {
+        List<NMCarousel> rows =
+        [
+            .. await OneLibrary(Screen.Tv).Letters(LibrariesGoldenTests.FilmsId),
+        ];
+
+        Assert.Equal(["A", "B"], rows.Select(row => row.Title?.Key));
+        Assert.All(rows, row => Assert.False(row.Title?.Translate));
+        Assert.Equal("Alpha Film", Assert.IsType<NMCard>(Assert.Single(rows[0].Items).Props).Title);
+        Assert.Equal("Beta Show", Assert.IsType<NMCard>(Assert.Single(rows[1].Items).Props).Title);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, false)]
+    [InlineData(Screen.Tablet, false)]
+    [InlineData(Screen.Desktop, false)]
+    [InlineData(Screen.Tv, true)]
+    [InlineData(Screen.Cast, true)]
+    public void Letters_AreForTheScreensThatAskRowsToday(Screen screen, bool shown) =>
+        Assert.Equal(shown, Fits(typeof(LibraryPageController), "Letters", screen));
+
+    [Fact]
+    public async Task NothingToShow_ALibraryWithNoTitle_SaysItIsEmpty()
+    {
+        NMEmptyState? state = await OneLibrary(Screen.Phone, empty: true)
+            .NothingToShow(LibrariesGoldenTests.FilmsId);
+
+        Assert.Equal("This library is empty", state?.Title?.Key);
+        Assert.Equal(
+            "Add media to the library folders and it will appear here.",
+            state?.Message?.Key
+        );
+        Assert.Equal("library", state?.Icon);
+    }
+
+    [Fact]
+    public async Task NothingToShow_ALibraryWithTitles_IsEmpty() =>
+        Assert.Null(await OneLibrary(Screen.Phone).NothingToShow(LibrariesGoldenTests.FilmsId));
+
+    [Fact]
+    public void Dutch_AnswersEveryWordOfBothPagesInDutch()
+    {
+        Localizer localizer = new();
+        localizer.LoadXML(typeof(LibrariesPageController).Assembly, "Resources.I18N.xml", "nl");
+        LocalizationHelper.UseForCurrentRequest(localizer);
+
+        LibrariesPageController overview = Overview(Screen.Phone);
+        overview.ControllerContext = ContextFor(Screen.Phone, "nl");
+        LibraryPageController library = OneLibrary(Screen.Phone);
+        library.ControllerContext = ContextFor(Screen.Phone, "nl");
+
+        Translations first = overview.Translations();
+        Translations second = library.Translations();
+
+        Assert.Equal("Mijn lijsten", first.Texts["My Lists"]);
+        Assert.Equal("Deze bibliotheek is leeg", second.Texts["This library is empty"]);
+        Assert.Equal(6, LibrariesPageController.Words.Length);
+        Assert.Equal(4, LibraryPageController.Words.Length);
+        // "Specials" is the same word in Dutch, and a word equal to its key is not sent.
+        foreach (string key in LibrariesPageController.Words.Except(["Specials"]))
+            Assert.True(first.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
+        foreach (string key in LibraryPageController.Words)
+            Assert.True(second.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
+    }
+}
