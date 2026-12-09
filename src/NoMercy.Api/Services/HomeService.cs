@@ -885,6 +885,76 @@ public class HomeService(
         };
     }
 
+    /// <summary>
+    /// What the Rune home page shows. Library rows load only for a client that draws them.
+    /// </summary>
+    public async Task<HomePageData> GetHomePageData(
+        Guid userId,
+        string language,
+        string country,
+        bool withLibraryRows
+    )
+    {
+        HomeParallelData parallelData = await homeRepository.GetHomeParallelDataAsync(
+            userId,
+            language,
+            country
+        );
+
+        if (parallelData is { MovieCount: 0, TvCount: 0, AnimeCount: 0 })
+            return new(EmptyContent(parallelData.Libraries), null, [], [], []);
+
+        HomeCarousels carousels = await LoadHomeCarouselsAsync(
+            userId,
+            language,
+            country,
+            withLibraryRows ? null : LolomoVersion,
+            parallelData
+        );
+
+        CardData? heroItem = PickHeroItem(carousels);
+
+        return new(
+            HomeContent.Titles,
+            heroItem is null ? null : await BuildHeroAsync(heroItem, language),
+            [
+                .. parallelData
+                    .ContinueWatching.Select(item => new CardData(item, country))
+                    .DistinctBy(card => card.Link),
+            ],
+            [
+                .. carousels.Libraries.Select(library => new HomeRow(
+                    $"library_{library.Id}",
+                    LatestInTitle(library.Title),
+                    library.MoreLink,
+                    library.Items
+                )),
+            ],
+            [
+                .. carousels.Genres.Select(genre => new HomeRow(
+                    $"genre_{genre.Id}",
+                    genre.Title,
+                    genre.MoreLink,
+                    genre.Items
+                )),
+            ]
+        );
+    }
+
+    private static HomeContent EmptyContent(List<Library> libraries) =>
+        libraries.Count == 0 ? HomeContent.NoLibraries
+        : libraries.All(library => library.Type == MediaTypes.MusicMediaType)
+            ? HomeContent.MusicOnly
+        : HomeContent.Scanning;
+
+    private static CardData? PickHeroItem(HomeCarousels carousels) =>
+        carousels
+            .Genres.Where(g => !string.IsNullOrEmpty(g.Title))
+            .SelectMany(g => g.Items)
+            .Where(c => !string.IsNullOrWhiteSpace(c.Title))
+            .Randomize()
+            .FirstOrDefault();
+
     // Helper records for intermediate data
     private record GenreSourceData(
         string Id,
@@ -897,3 +967,21 @@ public class HomeService(
 
     private record HomeCarousels(List<GenreCarouselData> Libraries, List<GenreCarouselData> Genres);
 }
+
+public enum HomeContent
+{
+    Titles,
+    NoLibraries,
+    Scanning,
+    MusicOnly,
+}
+
+public sealed record HomeRow(string Id, string Title, Uri MoreLink, IReadOnlyList<CardData> Items);
+
+public sealed record HomePageData(
+    HomeContent Content,
+    HomeCardData? Hero,
+    IReadOnlyList<CardData> ContinueWatching,
+    IReadOnlyList<HomeRow> LibraryRows,
+    IReadOnlyList<HomeRow> GenreRows
+);

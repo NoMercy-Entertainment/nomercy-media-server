@@ -43,6 +43,7 @@ public static partial class ServiceConfiguration
             });
 
         ConfigurePluginMvc(services, mvc);
+        ConfigureRune(mvc);
 
         services.Configure<HmacValidationOptions>(_ => { });
         services.Configure<RouteOptions>(options =>
