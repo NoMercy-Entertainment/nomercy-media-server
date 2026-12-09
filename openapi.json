@@ -9122,6 +9122,45 @@
         }
       }
     },
+    "/api/v{version}/pages/home": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAnswer"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAnswer"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/collection": {
       "get": {
         "tags": [
@@ -14642,6 +14681,23 @@
         "type": "integer",
         "format": "int32"
       },
+      "ComponentData": {
+        "required": [
+          "component",
+          "props"
+        ],
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "nullable": true
+          },
+          "props": {
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ComponentStatus": {
         "required": [
           "authentication",
@@ -16509,6 +16565,76 @@
         "type": "integer",
         "format": "int32"
       },
+      "PageAnswer": {
+        "required": [
+          "key",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "title": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageSlot"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageSlot": {
+        "required": [
+          "components",
+          "key",
+          "link"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "link": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "nullable": true
+          },
+          "update": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateRule"
+            },
+            "nullable": true
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentData"
+            },
+            "nullable": true
+          },
+          "plugin": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PatchLyricsOffsetDto": {
         "type": "object",
         "properties": {
@@ -17847,6 +17973,22 @@
         },
         "additionalProperties": false
       },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "values": {
+            "nullable": true
+          },
+          "translate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ThumbnailOutput": {
         "type": "object",
         "properties": {
@@ -17951,6 +18093,28 @@
             "nullable": true
           },
           "parentPresetId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateRule": {
+        "required": [
+          "when"
+        ],
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string",
+            "nullable": true
+          },
+          "intervalMs": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "data": {
             "type": "string",
             "nullable": true
           }

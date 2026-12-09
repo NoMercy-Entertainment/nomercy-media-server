@@ -51,7 +51,7 @@ public class SwaggerDefaultValues : IOperationFilter
             if (description is null)
                 continue;
 
-            parameter.Description ??= description.ModelMetadata.Description;
+            parameter.Description ??= description.ModelMetadata?.Description;
 
             if (
                 parameter.Schema is OpenApiSchema { Default: null } schema

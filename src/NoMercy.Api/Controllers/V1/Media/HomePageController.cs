@@ -52,6 +52,7 @@ public class HomePageController(HomeService home) : PageController
 
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
     public async Task<NMEmptyState?> NothingToShow()
     {
@@ -78,6 +79,7 @@ public class HomePageController(HomeService home) : PageController
 
     // The home card of a phone, a tablet and a desktop.
     [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
@@ -99,6 +101,7 @@ public class HomePageController(HomeService home) : PageController
 
     // The hero of a TV.
     [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHero?> Hero()
@@ -117,6 +120,7 @@ public class HomePageController(HomeService home) : PageController
 
     // Empty for a new user. The slot is there all the same.
     [Slot("continue")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
@@ -125,12 +129,14 @@ public class HomePageController(HomeService home) : PageController
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
         (await Data()).LibraryRows.Select(Row);
 
     [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Genres() => (await Data()).GenreRows.Select(Row);
 
