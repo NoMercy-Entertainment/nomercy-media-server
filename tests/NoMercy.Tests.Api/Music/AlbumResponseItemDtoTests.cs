@@ -220,4 +220,28 @@ public class AlbumResponseItemDtoTests
 
         dto.Tracks.Should().HaveCount(2);
     }
+
+    [Fact]
+    public void Ctor_TracksOrderedByDiscThenTrackNumber()
+    {
+        Album album = BuildAlbum();
+        AlbumTrack discTwoFirst = BuildAlbumTrack(album);
+        discTwoFirst.Track.DiscNumber = 2;
+        discTwoFirst.Track.TrackNumber = 1;
+        AlbumTrack discOneThird = BuildAlbumTrack(album);
+        discOneThird.Track.DiscNumber = 1;
+        discOneThird.Track.TrackNumber = 3;
+        AlbumTrack discOneFirst = BuildAlbumTrack(album);
+        discOneFirst.Track.DiscNumber = 1;
+        discOneFirst.Track.TrackNumber = 1;
+        album.AlbumTrack.Add(discTwoFirst);
+        album.AlbumTrack.Add(discOneThird);
+        album.AlbumTrack.Add(discOneFirst);
+
+        AlbumResponseItemDto dto = new(album);
+
+        dto.Tracks.Select(track => (track.Disc, track.Track))
+            .Should()
+            .Equal((1, 1), (1, 3), (2, 1));
+    }
 }

@@ -66,7 +66,7 @@ public class PluginContextFactory(
     )
     {
         PluginSecretStore secrets = new(pluginId, protectionProvider, platformConfiguration);
-        PluginGrants grants = new(pluginId, grantStore);
+        PluginGrants grants = new(pluginId, grantStore, eventBus);
 
         // A writer only exists when the plugin asked for the capability AND the
         // owner granted at least one library. Declaring it is not holding it —

@@ -113,6 +113,10 @@ public record PluginInfoDto
     [JsonProperty("grants")]
     public IReadOnlyList<PluginGrantDto> Grants { get; init; } = [];
 
+    /// <summary>What the manifest lists for the one approval, with a reason each.</summary>
+    [JsonProperty("requested_grants")]
+    public IReadOnlyList<PluginRequestedGrantDto> RequestedGrants { get; init; } = [];
+
     public PluginInfoDto() { }
 
     public PluginInfoDto(
@@ -136,6 +140,10 @@ public record PluginInfoDto
             }),
         ];
         Capabilities = info.Capabilities;
+        RequestedGrants =
+        [
+            .. (info.Capabilities?.Grants ?? []).Select(PluginRequestedGrantDto.From),
+        ];
         AwaitingConsent = awaitingConsent;
         AwaitingApproval = info.ApprovalReason is not null;
         ApprovalReason = info.ApprovalReason;

@@ -49,6 +49,10 @@ public class PluginCapabilities
 
     [JsonPropertyName("ws")]
     public bool Ws { get; init; }
+
+    /// <summary>What the plugin needs granted in the one approval. Absent means none (ABI 13.1).</summary>
+    [JsonPropertyName("grants")]
+    public List<PluginGrantDeclaration> Grants { get; init; } = [];
 }
 
 public class PluginNetworkCapability

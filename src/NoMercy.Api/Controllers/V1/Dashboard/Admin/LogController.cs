@@ -32,7 +32,8 @@ public class LogController : BaseController
         [FromQuery] int limit = 50,
         [FromQuery] string[]? types = null,
         [FromQuery] string[]? levels = null,
-        [FromQuery] string? filter = null
+        [FromQuery] string? filter = null,
+        CancellationToken ct = default
     )
     {
         List<LogEntry> logs = await Logger.GetLogs(
@@ -58,7 +59,8 @@ public class LogController : BaseController
                 }
 
                 return typeMatch && levelMatch;
-            }
+            },
+            ct
         );
 
         return Ok(new DataResponseDto<List<LogEntry>> { Data = logs });

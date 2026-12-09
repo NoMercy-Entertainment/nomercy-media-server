@@ -9,17 +9,25 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Api.Plugins;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.Service.Workers;
 
-// Replaces the static UpdateChecker.StartPeriodicUpdateCheck boot task: runs the
-// update check on a fixed cadence so IUpdateStatus stays fresh for the dashboard.
-public sealed class PeriodicUpdateCheckService(IUpdateChecker updateChecker) : BackgroundService
+// Runs the server update check and the plugin catalog refresh on a fixed cadence,
+// then tells the owner about anything newer, so IUpdateStatus stays fresh and
+// an update is never silent.
+public sealed class PeriodicUpdateCheckService(
+    IUpdateChecker updateChecker,
+    IPluginRepository pluginRepository,
+    IUpdateAnnouncer updateAnnouncer,
+    ILogger<PeriodicUpdateCheckService> logger
+) : BackgroundService
 {
     private static readonly TimeSpan InitialDelay = TimeSpan.FromSeconds(10);
 
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,7 +38,7 @@ public sealed class PeriodicUpdateCheckService(IUpdateChecker updateChecker) : B
 
             while (!stoppingToken.IsCancellationRequested)
             {
-                await updateChecker.IsUpdateAvailableAsync();
+                await RunOnceAsync(stoppingToken);
 
                 await Task.Delay(CheckInterval, stoppingToken);
             }
@@ -38,6 +46,34 @@ public sealed class PeriodicUpdateCheckService(IUpdateChecker updateChecker) : B
         catch (OperationCanceledException)
         {
             // Host is shutting down — exit cleanly.
+        }
+    }
+
+    // Each step stands alone: one failing check stops neither the others nor the loop.
+    internal async Task RunOnceAsync(CancellationToken ct)
+    {
+        await RunStepAsync("plugin catalog refresh", () => pluginRepository.RefreshAsync(ct), ct);
+        await RunStepAsync("server update check", () => updateChecker.IsUpdateAvailableAsync(), ct);
+        await RunStepAsync("update announcement", () => updateAnnouncer.AnnounceAsync(ct), ct);
+    }
+
+    private async Task RunStepAsync(string name, Func<Task> step, CancellationToken ct)
+    {
+        try
+        {
+            await step();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(
+                exception,
+                "The periodic {Step} failed; it runs again next time.",
+                name
+            );
         }
     }
 }
