@@ -1,0 +1,89 @@
+{
+  "id": "ulid-1",
+  "data": [
+    {
+      "id": "ulid-2",
+      "component": "NMLolomo",
+      "props": {
+        "id": "library-01JZ0000000000000000000001",
+        "hero": "focus",
+        "items": [
+          {
+            "id": "ulid-3",
+            "component": "NMCarousel",
+            "props": {
+              "id": "A",
+              "next_id": "B",
+              "title": "A",
+              "items": [
+                {
+                  "id": "ulid-4",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-5",
+                    "title": "",
+                    "data": {
+                      "id": 11,
+                      "title": "Alpha Film",
+                      "titleSort": "alpha film",
+                      "overview": "A made-up film.",
+                      "link": "/movie/11",
+                      "year": 0,
+                      "duration": null,
+                      "type": "movie",
+                      "created_at": "2026-01-02T03:04:05Z",
+                      "backdrop": "/backdrop.jpg",
+                      "poster": "/poster.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 1,
+                      "number_of_items": 1
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "ulid-6",
+            "component": "NMCarousel",
+            "props": {
+              "id": "B",
+              "previous_id": "A",
+              "title": "B",
+              "items": [
+                {
+                  "id": "ulid-7",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-8",
+                    "title": "",
+                    "data": {
+                      "id": 21,
+                      "title": "Beta Show",
+                      "titleSort": "beta show",
+                      "overview": null,
+                      "link": "/tv/21",
+                      "year": 0,
+                      "duration": null,
+                      "type": "tv",
+                      "created_at": "2026-01-02T03:04:05Z",
+                      "backdrop": null,
+                      "poster": "/show.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 3,
+                      "number_of_items": 10
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

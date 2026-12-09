@@ -179,7 +179,7 @@ public partial class HomeGoldenTests
     }
 
     // Component ids are fresh ULIDs per request: the same id keeps the same number in the saved text.
-    private static string NumberTheUlids(string json)
+    internal static string NumberTheUlids(string json)
     {
         Dictionary<string, string> numbers = [];
 
@@ -203,7 +203,7 @@ public partial class HomeGoldenTests
     )]
     private static partial Regex UlidText();
 
-    private static void MatchesGolden(string name, string actual)
+    internal static void MatchesGolden(string name, string actual)
     {
         string path = GoldenPath(name);
 

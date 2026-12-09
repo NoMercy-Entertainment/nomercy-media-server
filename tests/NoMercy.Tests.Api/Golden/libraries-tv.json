@@ -1,0 +1,185 @@
+{
+  "id": "ulid-1",
+  "data": [
+    {
+      "id": "ulid-2",
+      "component": "NMLolomo",
+      "props": {
+        "id": "libraries",
+        "hero": "focus",
+        "items": [
+          {
+            "id": "ulid-3",
+            "component": "NMCarousel",
+            "props": {
+              "id": "library_01JZ0000000000000000000001",
+              "next_id": "library_01JZ0000000000000000000002",
+              "title": "Films",
+              "more_link": "/libraries/01JZ0000000000000000000001",
+              "more_link_text": "See all",
+              "items": [
+                {
+                  "id": "ulid-4",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-5",
+                    "title": "",
+                    "data": {
+                      "id": 11,
+                      "title": "Alpha Film",
+                      "titleSort": "alpha film",
+                      "overview": "A made-up film.",
+                      "link": "/movie/11",
+                      "year": 0,
+                      "duration": null,
+                      "type": "movie",
+                      "created_at": "0001-01-01T00:00:00",
+                      "backdrop": "/backdrop.jpg",
+                      "poster": "/poster.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 1,
+                      "number_of_items": 1
+                    },
+                    "watch": false
+                  }
+                },
+                {
+                  "id": "ulid-6",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-7",
+                    "title": "",
+                    "data": {
+                      "id": 21,
+                      "title": "Beta Show",
+                      "titleSort": "beta show",
+                      "overview": null,
+                      "link": "/tv/21",
+                      "year": 0,
+                      "duration": null,
+                      "type": "tv",
+                      "created_at": "0001-01-01T00:00:00",
+                      "backdrop": null,
+                      "poster": "/show.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 3,
+                      "number_of_items": 10
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "ulid-8",
+            "component": "NMCarousel",
+            "props": {
+              "id": "library_01JZ0000000000000000000002",
+              "next_id": "library_lists",
+              "previous_id": "library_01JZ0000000000000000000001",
+              "title": "Songs",
+              "more_link": "/libraries/01JZ0000000000000000000002",
+              "more_link_text": "See all",
+              "items": [
+                {
+                  "id": "ulid-9",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-10",
+                    "title": "",
+                    "data": {
+                      "id": 11,
+                      "title": "Alpha Film",
+                      "titleSort": "alpha film",
+                      "overview": "A made-up film.",
+                      "link": "/movie/11",
+                      "year": 0,
+                      "duration": null,
+                      "type": "movie",
+                      "created_at": "0001-01-01T00:00:00",
+                      "backdrop": "/backdrop.jpg",
+                      "poster": "/poster.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 1,
+                      "number_of_items": 1
+                    },
+                    "watch": false
+                  }
+                },
+                {
+                  "id": "ulid-11",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-12",
+                    "title": "",
+                    "data": {
+                      "id": 21,
+                      "title": "Beta Show",
+                      "titleSort": "beta show",
+                      "overview": null,
+                      "link": "/tv/21",
+                      "year": 0,
+                      "duration": null,
+                      "type": "tv",
+                      "created_at": "0001-01-01T00:00:00",
+                      "backdrop": null,
+                      "poster": "/show.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 3,
+                      "number_of_items": 10
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "ulid-13",
+            "component": "NMCarousel",
+            "props": {
+              "id": "library_lists",
+              "previous_id": "library_01JZ0000000000000000000002",
+              "title": "My Lists",
+              "more_link": "/lists",
+              "more_link_text": "See all",
+              "items": [
+                {
+                  "id": "ulid-14",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-15",
+                    "title": "",
+                    "data": {
+                      "id": "00000000-0000-4000-8000-000000000002",
+                      "title": "Weekend",
+                      "titleSort": "",
+                      "overview": null,
+                      "link": "/lists/00000000-0000-4000-8000-000000000002",
+                      "year": null,
+                      "duration": null,
+                      "type": "playlist",
+                      "created_at": "0001-01-01T00:00:00",
+                      "backdrop": null,
+                      "poster": "/cover.jpg",
+                      "logo": null,
+                      "color_palette": null,
+                      "have_items": 4,
+                      "number_of_items": 4
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

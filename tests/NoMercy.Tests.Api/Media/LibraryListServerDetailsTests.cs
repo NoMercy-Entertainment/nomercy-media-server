@@ -118,10 +118,13 @@ public class LibraryListServerDetailsTests
             }.Libraries(),
             _ => await new MediaLibrariesController(
                 libraries.Object,
-                Mock.Of<ICollectionRepository>(),
-                Mock.Of<ISpecialRepository>(),
-                Mock.Of<IHomeRepository>(),
-                Mock.Of<IUserPlaylistRepository>(),
+                new(
+                    libraries.Object,
+                    Mock.Of<ICollectionRepository>(),
+                    Mock.Of<ISpecialRepository>(),
+                    Mock.Of<IHomeRepository>(),
+                    Mock.Of<IUserPlaylistRepository>()
+                ),
                 Mock.Of<IAnimeThemeRepository>(),
                 Mock.Of<IAnimeDemographicRepository>(),
                 Mock.Of<IAnimeSeasonRepository>(),

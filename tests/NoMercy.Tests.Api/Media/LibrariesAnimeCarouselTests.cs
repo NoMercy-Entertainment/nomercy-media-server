@@ -246,16 +246,21 @@ public class LibrariesAnimeCarouselTests
     private LibrariesController Controller() =>
         new(
             _libraries.Object,
-            _collections.Object,
-            _specials.Object,
-            _home.Object,
-            _playlists.Object,
+            new(
+                _libraries.Object,
+                _collections.Object,
+                _specials.Object,
+                _home.Object,
+                _playlists.Object
+            ),
             _themes.Object,
             _demographics.Object,
             _seasons.Object,
             _config.Object,
             TimeProvider.System,
-            new NoMercy.Events.Library.LibraryScanProgressTracker(Mock.Of<NoMercy.Events.IEventBus>())
+            new NoMercy.Events.Library.LibraryScanProgressTracker(
+                Mock.Of<NoMercy.Events.IEventBus>()
+            )
         )
         {
             ControllerContext = new()

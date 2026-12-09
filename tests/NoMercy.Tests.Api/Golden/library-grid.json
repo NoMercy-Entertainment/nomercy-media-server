@@ -1,0 +1,67 @@
+{
+  "id": "ulid-1",
+  "data": [
+    {
+      "id": "ulid-2",
+      "component": "NMGrid",
+      "props": {
+        "id": "library-01JZ0000000000000000000001",
+        "title": "",
+        "items": [
+          {
+            "id": "ulid-3",
+            "component": "NMCard",
+            "props": {
+              "id": "ulid-4",
+              "title": "",
+              "data": {
+                "id": 11,
+                "title": "Alpha Film",
+                "titleSort": "alpha film",
+                "overview": "A made-up film.",
+                "link": "/movie/11",
+                "year": 0,
+                "duration": null,
+                "type": "movie",
+                "created_at": "2026-01-02T03:04:05Z",
+                "backdrop": "/backdrop.jpg",
+                "poster": "/poster.jpg",
+                "logo": null,
+                "color_palette": null,
+                "have_items": 1,
+                "number_of_items": 1
+              },
+              "watch": false
+            }
+          },
+          {
+            "id": "ulid-5",
+            "component": "NMCard",
+            "props": {
+              "id": "ulid-6",
+              "title": "",
+              "data": {
+                "id": 21,
+                "title": "Beta Show",
+                "titleSort": "beta show",
+                "overview": null,
+                "link": "/tv/21",
+                "year": 0,
+                "duration": null,
+                "type": "tv",
+                "created_at": "2026-01-02T03:04:05Z",
+                "backdrop": null,
+                "poster": "/show.jpg",
+                "logo": null,
+                "color_palette": null,
+                "have_items": 3,
+                "number_of_items": 10
+              },
+              "watch": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
