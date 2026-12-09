@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Events;
+using NoMercy.Events.Plugins;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
 
@@ -21,9 +23,12 @@ namespace NoMercy.PluginSdk;
 /// cannot read or request against another plugin's id by supplying one.
 /// </para>
 /// </summary>
-public class PluginGrants(Ulid pluginId, IPluginGrantStore store) : IPluginGrants
+public class PluginGrants(Ulid pluginId, IPluginGrantStore store, IEventBus? events = null)
+    : IPluginGrants
 {
     private const int MaxReasonLength = 500;
+
+    private readonly IEventBus? _events = events;
 
     public Task<bool> HasAsync(string kind, string value, CancellationToken ct = default) =>
         Task.FromResult(store.Holds(pluginId, kind, value));
@@ -31,7 +36,7 @@ public class PluginGrants(Ulid pluginId, IPluginGrantStore store) : IPluginGrant
     public Task<IReadOnlyList<string>> GetAsync(string kind, CancellationToken ct = default) =>
         Task.FromResult(store.Granted(pluginId, kind));
 
-    public Task RequestAsync(
+    public async Task RequestAsync(
         string kind,
         string value,
         string reason,
@@ -39,13 +44,33 @@ public class PluginGrants(Ulid pluginId, IPluginGrantStore store) : IPluginGrant
     )
     {
         if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(value))
-            return Task.CompletedTask;
+            return;
 
         // The reason is shown to the owner, so it is plugin-authored text on a
         // trusted surface. Bounded here; escaped where it is rendered.
         string trimmed = reason.Length > MaxReasonLength ? reason[..MaxReasonLength] : reason;
 
+        bool known =
+            store.Holds(pluginId, kind, value)
+            || store
+                .PendingRequests()
+                .Any(request =>
+                    request.PluginId == pluginId
+                    && string.Equals(request.Kind, kind, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(request.Value, value, StringComparison.OrdinalIgnoreCase)
+                );
+
         store.Request(pluginId, kind, value, trimmed);
-        return Task.CompletedTask;
+
+        if (!known && _events is not null)
+            await _events.PublishAsync(
+                new PluginGrantRequestedEvent
+                {
+                    PluginId = pluginId.ToString(),
+                    Kind = kind,
+                    Value = value,
+                },
+                ct
+            );
     }
 }

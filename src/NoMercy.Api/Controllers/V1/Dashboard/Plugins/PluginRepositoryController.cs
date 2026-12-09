@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Api.Plugins;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk;
@@ -23,7 +24,6 @@ using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Dependencies;
 using NoMercy.PluginSdk.Verification;
 using NoMercy.Storage;
-using SemanticVersion = System.Version;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 
@@ -57,7 +57,8 @@ public class PluginRepositoryController(
     IPluginRepositoryOrigin origin,
     IPluginRepositoryInstaller installer,
     IAuthTokenStore? authTokenStore = null,
-    ILogger<PluginRepositoryController>? logger = null
+    ILogger<PluginRepositoryController>? logger = null,
+    IUpdateAnnouncer? updateAnnouncer = null
 ) : BaseController
 {
     private void LogRefusedInstall(
@@ -177,6 +178,9 @@ public class PluginRepositoryController(
     public async Task<IActionResult> Refresh(CancellationToken ct)
     {
         await repository.RefreshAsync(ct);
+
+        if (updateAnnouncer is not null)
+            await updateAnnouncer.AnnounceAsync(ct);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Message = "Repositories refreshed" }
@@ -363,9 +367,7 @@ public class PluginRepositoryController(
         catch (IOException ex)
         {
             LogRefusedInstall(ex, entry, target);
-            return UnprocessableEntityResponse(
-                $"The install could not be written: {Describe(ex)}"
-            );
+            return UnprocessableEntityResponse($"The install could not be written: {Describe(ex)}");
         }
         catch (InvalidOperationException ex)
         {
@@ -422,7 +424,7 @@ public class PluginRepositoryController(
     }
 
     private static PluginVersionEntry? Newest(PluginRepositoryEntry entry) =>
-        entry.Versions.OrderByDescending(Sortable).FirstOrDefault();
+        PluginVersionRules.Newest(entry);
 
     // The path decides, so a signed link with a query string still counts.
     private static bool IsZipPackage(string downloadUrl) =>
@@ -431,7 +433,10 @@ public class PluginRepositoryController(
 
     private static bool IsMarketplaceDownloadRoute(string downloadUrl) =>
         Uri.TryCreate(downloadUrl, UriKind.Absolute, out Uri? uri)
-        && uri.AbsolutePath.EndsWith("/server/plugins/download", StringComparison.OrdinalIgnoreCase);
+        && uri.AbsolutePath.EndsWith(
+            "/server/plugins/download",
+            StringComparison.OrdinalIgnoreCase
+        );
 
     // The owner token goes to the route only, never to the artifact host.
     private async Task<(Uri? Artifact, IActionResult? Refusal)> ResolveArtifactAsync(
@@ -448,8 +453,7 @@ public class PluginRepositoryController(
 
         UriBuilder builder = new(route)
         {
-            Query =
-                $"id={Info.DeviceId}&plugin={pluginId}&version={Uri.EscapeDataString(version)}",
+            Query = $"id={Info.DeviceId}&plugin={pluginId}&version={Uri.EscapeDataString(version)}",
         };
 
         using HttpRequestMessage request = new(HttpMethod.Get, builder.Uri);
@@ -467,10 +471,11 @@ public class PluginRepositoryController(
         string? link = null;
         try
         {
-            using System.Text.Json.JsonDocument json = await System.Text.Json.JsonDocument.ParseAsync(
-                await response.Content.ReadAsStreamAsync(ct),
-                cancellationToken: ct
-            );
+            using System.Text.Json.JsonDocument json =
+                await System.Text.Json.JsonDocument.ParseAsync(
+                    await response.Content.ReadAsStreamAsync(ct),
+                    cancellationToken: ct
+                );
             if (json.RootElement.TryGetProperty("url", out System.Text.Json.JsonElement url))
                 link = url.GetString();
         }
@@ -500,21 +505,6 @@ public class PluginRepositoryController(
             && header.SequenceEqual(ZipMagic);
     }
 
-    /// <summary>
-    /// A version that does not parse sorts below every one that does, rather
-    /// than throwing. One malformed entry in someone else's index must not take
-    /// the whole catalogue down.
-    /// </summary>
-    private static SemanticVersion Sortable(PluginVersionEntry entry) =>
-        SemanticVersion.TryParse(entry.Version, out SemanticVersion? parsed) ? parsed : new(0, 0);
-
-    private static bool IsNewer(string? candidate, string? installed)
-    {
-        if (string.IsNullOrWhiteSpace(candidate) || string.IsNullOrWhiteSpace(installed))
-            return false;
-
-        return SemanticVersion.TryParse(candidate, out SemanticVersion? offered)
-            && SemanticVersion.TryParse(installed, out SemanticVersion? present)
-            && offered > present;
-    }
+    private static bool IsNewer(string? candidate, string? installed) =>
+        PluginVersionRules.IsNewer(candidate, installed);
 }
