@@ -19,6 +19,136 @@ namespace NoMercy.NmSystem.Logging;
 
 public static class LogReader
 {
+    /// <summary>The most lines one request can hold in memory.</summary>
+    public const int MaxNewestLines = 10_000;
+
+    private static readonly byte[] ByteOrderMark = [0xEF, 0xBB, 0xBF];
+
+    /// <summary>The newest matching lines, oldest first, read from the end of each file.</summary>
+    public static async Task<List<LogEntry>> GetNewestLogsAsync(
+        IStorage storage,
+        string logDirectoryPath,
+        int limit,
+        Func<LogEntry, bool>? filter = null,
+        CancellationToken ct = default
+    )
+    {
+        if (!await storage.ExistsAsync(logDirectoryPath, ct))
+            throw new DirectoryNotFoundException($"Log directory not found: {logDirectoryPath}");
+
+        limit = Math.Clamp(limit, 0, MaxNewestLines);
+        if (limit == 0)
+            return [];
+
+        List<LogEntry> runLines = await NewestOfAsync("run-*.jsonl");
+        List<LogEntry> textLines = await NewestOfAsync("*.txt");
+
+        return
+        [
+            .. runLines
+                .Concat(WithoutRunFileTwins(textLines, runLines))
+                .OrderByDescending(entry => entry.Time)
+                .DistinctBy(Identity)
+                .Take(limit)
+                .Reverse(),
+        ];
+
+        async Task<List<LogEntry>> NewestOfAsync(string pattern)
+        {
+            List<LogEntry> newest = [];
+            // The dates in the names sort the files; the newest one sets the bar for the rest.
+            foreach (
+                StorageEntry file in storage
+                    .List(logDirectoryPath, pattern, false)
+                    .OrderByDescending(entry => entry.Path, StringComparer.Ordinal)
+            )
+            {
+                DateTime oldestWanted =
+                    newest.Count < limit ? DateTime.MinValue : newest[^1].Time - TwinWindow;
+                List<LogEntry> lines = await ReadNewestAsync(
+                    file.Path,
+                    limit,
+                    oldestWanted,
+                    filter,
+                    ct
+                );
+                newest =
+                [
+                    .. newest
+                        .Concat(lines)
+                        .OrderByDescending(entry => entry.Time)
+                        .DistinctBy(Identity)
+                        .Take(limit),
+                ];
+            }
+
+            return newest;
+        }
+    }
+
+    private static (string, string, string, long) Identity(LogEntry entry) =>
+        (entry.Type, entry.Level, entry.Message, entry.Time.Ticks / TimeSpan.TicksPerSecond);
+
+    private static async Task<List<LogEntry>> ReadNewestAsync(
+        string path,
+        int limit,
+        DateTime oldestWanted,
+        Func<LogEntry, bool>? filter,
+        CancellationToken ct
+    )
+    {
+        Dictionary<(string, string, string, long), LogEntry> found = [];
+        try
+        {
+            // Serilog keeps the live file open for writing, so share it.
+            await using FileStream stream = new(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete
+            );
+
+            await foreach (ReadOnlyMemory<byte> line in ReverseLineReader.ReadAsync(stream, ct))
+            {
+                if (Parse(line.Span) is not { } entry)
+                    continue;
+
+                Unquoted(entry);
+                if (entry.Time < oldestWanted)
+                    break;
+
+                if (filter is not null && !filter(entry))
+                    continue;
+
+                if (found.TryAdd(Identity(entry), entry) && found.Count == limit)
+                    break;
+            }
+        }
+        catch (IOException exception)
+        {
+            Logger.App($"Error reading {path}: {exception.Message}", LogEventLevel.Error);
+        }
+
+        return [.. found.Values];
+    }
+
+    private static LogEntry? Parse(ReadOnlySpan<byte> line)
+    {
+        if (line.StartsWith(ByteOrderMark))
+            line = line[ByteOrderMark.Length..];
+        if (line.Length < 2)
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<LogEntry>(line);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Reads every entry across both log formats the server writes: the legacy
     /// rolling <c>log*.txt</c> files (still the only sink for the static
