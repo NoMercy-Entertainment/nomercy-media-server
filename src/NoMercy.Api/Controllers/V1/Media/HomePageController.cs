@@ -60,6 +60,7 @@ public class HomePageController(HomeService home) : PageController
         "Continue watching",
         "Latest in {library}",
         "See all",
+        "Show All",
     ];
 
     // The words above in the language of the request. English has an empty table: the key is the text.
@@ -172,12 +173,13 @@ public class HomePageController(HomeService home) : PageController
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Genres() => (await Data()).GenreRows.Select(Row);
 
-    private static NMCarousel Row(HomeRow row) =>
+    // A TV or cast row ends with a "Show All" card; the other screens write "See all" next to the title.
+    private NMCarousel Row(HomeRow row) =>
         new NMCarousel()
             .WithId(row.Id)
             .WithTitle(row.Title)
             .WithMoreLink(row.MoreLink.OriginalString)
-            .WithMoreLinkText("See all")
+            .WithMoreLinkText(ClientInfo.Device.Screen is Screen.Tv or Screen.Cast ? "Show All" : "See all")
             .WithItems(row.Items.Select(Card));
 
     private static NMCard Card(CardData data)

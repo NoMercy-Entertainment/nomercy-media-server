@@ -37,6 +37,10 @@
     <Value lang="nl">Alles bekijken</Value>
   </Entry>
   <Entry>
+    <Key>Show All</Key>
+    <Value lang="nl">Alles weergeven</Value>
+  </Entry>
+  <Entry>
     <Key>Tv show not found</Key>
     <Value lang="nl">Tv-show niet gevonden</Value>
   </Entry>
