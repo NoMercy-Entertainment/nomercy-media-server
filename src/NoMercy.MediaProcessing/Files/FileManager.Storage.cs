@@ -554,9 +554,11 @@ public partial class FileManager
         if (video.Count == 0)
             return;
 
-        string masterTitle = fileName.TrimStart('/');
-        if (masterTitle.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
-            masterTitle = masterTitle[..^".m3u8".Length];
+        // An .mp4 or .mkv beside an HLS encode has no master of its own.
+        if (!fileName.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        string masterTitle = fileName.TrimStart('/')[..^".m3u8".Length];
 
         // The rebuild ffprobes every video rendition over the network (a remote
         // backend copies each probe segment off first) and rewrites the master —
@@ -572,6 +574,10 @@ public partial class FileManager
             return;
         }
 
+        // Without video on disk a rebuild would replace the master with an audio-only one.
+        if (!video.Any(entry => IsPlayable(storage, hostFolder, RenditionDirOf(entry))))
+            return;
+
         // Only logged when the rebuild actually runs (a missing or incomplete
         // master), so it stays quiet on the common already-complete rescan.
         Logger.App(
@@ -585,7 +591,8 @@ public partial class FileManager
             OutputPlan plan = await reconstructor.ReconstructAsync(
                 storage,
                 hostFolder,
-                CancellationToken.None
+                CancellationToken.None,
+                requireProbe: await MasterListsVideoAsync(storage, hostFolder, masterTitle)
             );
 
             if (plan.VideoOutputs.Length == 0)
@@ -684,13 +691,19 @@ public partial class FileManager
             return false;
         }
 
+        if (MarksH264AsHdr(master))
+            return false;
+
         HashSet<string> renditionDirsOnDisk = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (IVideo entry in video)
         {
-            string renditionDir = entry.FileName.TrimStart('/').Split('/')[0];
+            string renditionDir = RenditionDirOf(entry);
             renditionDirsOnDisk.Add(renditionDir);
-            if (!master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase))
+            if (
+                !master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase)
+                && IsPlayable(storage, hostFolder, renditionDir)
+            )
                 return false;
         }
 
@@ -702,7 +715,10 @@ public partial class FileManager
         {
             string renditionDir = storage.GetName(dir.Path);
             renditionDirsOnDisk.Add(renditionDir);
-            if (!master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase))
+            if (
+                !master.Contains(renditionDir + "/", StringComparison.OrdinalIgnoreCase)
+                && IsPlayable(storage, hostFolder, renditionDir)
+            )
                 return false;
         }
 
@@ -749,6 +765,43 @@ public partial class FileManager
 
         return true;
     }
+
+    /// <summary>Older builds wrote this for untagged H.264 and for HEVC under a wrong codec name.</summary>
+    private static bool MarksH264AsHdr(string master) =>
+        master
+            .Split('\n')
+            .Any(line =>
+                line.StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal)
+                && line.Contains("\"avc1.", StringComparison.OrdinalIgnoreCase)
+                && (
+                    line.Contains("VIDEO-RANGE=PQ", StringComparison.Ordinal)
+                    || line.Contains("VIDEO-RANGE=HLG", StringComparison.Ordinal)
+                )
+            );
+
+    private static async Task<bool> MasterListsVideoAsync(
+        IStorage storage,
+        string hostFolder,
+        string masterTitle
+    )
+    {
+        string masterPath = storage.CombinePath(hostFolder, masterTitle + ".m3u8");
+        return storage.Exists(masterPath)
+            && (await storage.ReadAllTextAsync(masterPath, CancellationToken.None)).Contains(
+                "#EXT-X-STREAM-INF:",
+                StringComparison.Ordinal
+            );
+    }
+
+    private static string RenditionDirOf(IVideo entry) =>
+        entry.FileName.TrimStart('/').Split('/')[0];
+
+    private static bool IsPlayable(IStorage storage, string hostFolder, string renditionDir) =>
+        HlsOnDiskPlanReconstructor.PlayablePlaylistName(
+            storage,
+            storage.CombinePath(hostFolder, renditionDir)
+        )
+            is not null;
 
     /// <summary>The <c>video_*</c> and <c>audio_*</c> folders a master's URIs point into.</summary>
     private static IEnumerable<string> RenditionDirsListedIn(string master)

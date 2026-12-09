@@ -40,6 +40,13 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
         string playlistDir = lastSlash > 0 ? playlistPath[..lastSlash] : string.Empty;
         string[] lines = Encoding.UTF8.GetString(storage.Read(playlistPath)).Split('\n');
 
+        // One listing instead of two network calls per segment.
+        Dictionary<string, long> sizes = [];
+        if (playlistDir.Length > 0)
+            foreach (StorageEntry entry in storage.List(playlistDir, null, recursive: false))
+                if (!entry.IsDirectory)
+                    sizes[storage.GetName(entry.Path)] = entry.SizeBytes;
+
         long totalBytes = 0;
         double totalDuration = 0;
         double peakBitrate = 0;
@@ -65,13 +72,17 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
             if (segmentFile.StartsWith('#'))
                 continue;
 
-            string segmentPath = string.IsNullOrEmpty(playlistDir)
-                ? segmentFile
-                : storage.CombinePath(playlistDir, segmentFile);
-            if (!storage.Exists(segmentPath))
-                continue;
+            if (!sizes.TryGetValue(segmentFile, out long segmentBytes))
+            {
+                string segmentPath = string.IsNullOrEmpty(playlistDir)
+                    ? segmentFile
+                    : storage.CombinePath(playlistDir, segmentFile);
+                if (!storage.Exists(segmentPath))
+                    continue;
 
-            long segmentBytes = storage.Size(segmentPath);
+                segmentBytes = storage.Size(segmentPath);
+            }
+
             totalBytes += segmentBytes;
             totalDuration += segDuration;
 
