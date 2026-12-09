@@ -198,6 +198,8 @@ public class HomePageController(HomeService home) : PageController
             card = card.WithNumberOfItems(number);
         if (data.Subtitle is not null)
             card = card.WithSubtitle(data.Subtitle);
+        if (!string.IsNullOrEmpty(data.Overview))
+            card = card.WithOverview(data.Overview);
 
         return card;
     }

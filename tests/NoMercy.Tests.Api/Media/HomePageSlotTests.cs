@@ -161,6 +161,15 @@ public class HomePageSlotTests
     }
 
     [Fact]
+    public async Task Genres_WithATitle_ItsCardCarriesTheOverviewForTheHero()
+    {
+        IEnumerable<NMCarousel> rows = await PageFor(Screen.Tv).Genres();
+
+        NMCard card = Assert.IsType<NMCard>(Assert.Single(Assert.Single(rows).Items).Props);
+        Assert.Equal("A made-up film.", card.Overview);
+    }
+
+    [Fact]
     public async Task LatestInLibraries_OnADesktop_IsOneRowPerLibrary()
     {
         IEnumerable<NMCarousel> rows = await PageFor(Screen.Desktop).LatestInLibraries();
