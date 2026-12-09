@@ -57,6 +57,15 @@ public static class KitCards
             .WithColorPalette(hero.ColorPalette)
             .WithLink(hero.Link?.OriginalString ?? string.Empty);
 
+    /// <summary>The hero of a TV page on the title it starts on; the kit view follows the focus after that.</summary>
+    public static NMHero Hero(HomeCardData hero) =>
+        new NMHero()
+            .WithTitle(hero.Title ?? string.Empty)
+            .WithOverview(hero.Overview ?? string.Empty)
+            .WithBackdrop(hero.Backdrop ?? string.Empty)
+            .WithLogo(hero.Logo ?? string.Empty)
+            .WithColorPalette(hero.ColorPalette);
+
     /// <summary>The words of a page in a language. English has an empty table: the key is the text.</summary>
     public static Translations Translations(string language, IEnumerable<string> words)
     {

@@ -161,14 +161,7 @@ public class HomePageController(HomeService home) : PageController
     {
         HomeCardData? hero = (await Data()).Hero;
 
-        return hero is null
-            ? null
-            : new NMHero()
-                .WithTitle(hero.Title ?? string.Empty)
-                .WithOverview(hero.Overview ?? string.Empty)
-                .WithBackdrop(hero.Backdrop ?? string.Empty)
-                .WithLogo(hero.Logo ?? string.Empty)
-                .WithColorPalette(hero.ColorPalette);
+        return hero is null ? null : KitCards.Hero(hero);
     }
 
     // Empty for a new user. The slot is there all the same.

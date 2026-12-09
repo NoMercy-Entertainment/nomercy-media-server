@@ -73,7 +73,7 @@ public class LibrariesPageController(LibraryPagesService pages, ILibraryReposito
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
     [HttpGet]
-    public Task<PageAnswer> Index() => Page(HomeCard, Libraries, Sections);
+    public Task<PageAnswer> Index() => Page(HomeCard, Hero, Libraries, Sections);
 
     // A random title above the rows, as on today's /libraries/mobile. A TV has none.
     [Slot]
@@ -90,6 +90,24 @@ public class LibrariesPageController(LibraryPagesService pages, ILibraryReposito
         );
 
         return card is null ? null : KitCards.HomeCard(new(card));
+    }
+
+    // The hero of a TV and a cast screen. It starts on the first card; the kit view follows the focus.
+    [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero()
+    {
+        LibraryOverview overview = await Overview();
+        NmCardDto? first = overview
+            .Libraries.SelectMany(entry => entry.Cards)
+            .Concat(overview.Favorites)
+            .Concat(overview.Collections)
+            .Concat(overview.Specials)
+            .FirstOrDefault();
+
+        return first is null ? null : KitCards.Hero(new(first));
     }
 
     [Slot]
