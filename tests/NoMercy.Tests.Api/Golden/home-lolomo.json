@@ -1,0 +1,87 @@
+{
+  "id": "ulid-1",
+  "data": [
+    {
+      "id": "ulid-2",
+      "component": "NMHomeCard",
+      "props": {
+        "id": "ulid-3",
+        "title": "",
+        "data": {
+          "id": 11,
+          "title": "Test Film",
+          "overview": "A made-up film.",
+          "link": "/movie/11",
+          "year": 2025,
+          "duration": null,
+          "backdrop": "/backdrop.jpg",
+          "poster": "/poster.jpg",
+          "poster_is_textless": false,
+          "logo": "/logo.png",
+          "color_palette": null,
+          "have_items": null,
+          "number_of_items": null,
+          "media_type": "movie",
+          "videos": [],
+          "videoID": null
+        },
+        "watch": false
+      },
+      "update": {
+        "when": "pageLoad",
+        "link": "/home/card",
+        "body": {
+          "replace_id": "ulid-2"
+        }
+      }
+    },
+    {
+      "id": "ulid-4",
+      "component": "NMLolomo",
+      "props": {
+        "id": "home",
+        "hero": "focus",
+        "items": [
+          {
+            "id": "ulid-5",
+            "component": "NMCarousel",
+            "props": {
+              "id": "genre_28",
+              "title": "Action",
+              "more_link": "/genres/28",
+              "more_link_text": "See all",
+              "items": [
+                {
+                  "id": "ulid-6",
+                  "component": "NMCard",
+                  "props": {
+                    "id": "ulid-7",
+                    "title": "",
+                    "data": {
+                      "id": 11,
+                      "title": "Test Film",
+                      "titleSort": "test film",
+                      "overview": "A made-up film.",
+                      "link": "/movie/11",
+                      "year": 2025,
+                      "duration": null,
+                      "type": "movie",
+                      "created_at": "2026-01-02T03:04:05Z",
+                      "backdrop": "/backdrop.jpg",
+                      "poster": "/poster.jpg",
+                      "logo": "/logo.png",
+                      "color_palette": null,
+                      "have_items": 1,
+                      "number_of_items": 1
+                    },
+                    "watch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
