@@ -123,7 +123,23 @@ internal sealed class TernaryToSwitchRewriter(
                 return TernaryTest.ForBoolean((ExpressionSyntax)Visit(negation.Operand)!, true);
         }
 
-        return TernaryTest.ForBoolean((ExpressionSyntax)Visit(condition)!, false);
+        ExpressionSyntax visited = (ExpressionSyntax)Visit(condition)!;
+
+        return DeclaresVariable(condition)
+            ? TernaryTest.ForGuard(visited)
+            : TernaryTest.ForBoolean(visited, false);
+    }
+
+    // A variable declared in the condition is only definitely assigned in a `when` guard.
+    private static bool DeclaresVariable(ExpressionSyntax condition)
+    {
+        foreach (SyntaxNode node in condition.DescendantNodesAndSelf())
+        {
+            if (node is SingleVariableDesignationSyntax or DeclarationExpressionSyntax)
+                return true;
+        }
+
+        return false;
     }
 
     private TernaryTest Pattern(ExpressionSyntax subject, ExpressionSyntax constant, bool negated)
@@ -180,6 +196,19 @@ internal sealed class TernaryToSwitchRewriter(
         ExpressionSyntax whenFalse
     )
     {
+        if (test.IsGuard)
+        {
+            return Switch(
+                SyntaxFactory.LiteralExpression(SyntaxKind.TrueLiteralExpression),
+                SyntaxFactory.SwitchExpressionArm(
+                    SyntaxFactory.DiscardPattern(),
+                    SyntaxFactory.WhenClause(test.AsCondition()),
+                    whenTrue.WithoutTrivia()
+                ),
+                Arm(SyntaxFactory.DiscardPattern(), whenFalse)
+            );
+        }
+
         if (test.Pattern is null)
         {
             ExpressionSyntax first = test.Negated ? whenFalse : whenTrue;
@@ -284,6 +313,11 @@ internal sealed class TernaryToSwitchRewriter(
         public PatternSyntax? Pattern { get; } = pattern;
 
         public bool Negated { get; } = negated;
+
+        public bool IsGuard { get; private set; }
+
+        public static TernaryTest ForGuard(ExpressionSyntax condition) =>
+            new(condition, null, false) { IsGuard = true };
 
         public static TernaryTest ForPattern(ExpressionSyntax subject, PatternSyntax pattern) =>
             new(subject, pattern, false);

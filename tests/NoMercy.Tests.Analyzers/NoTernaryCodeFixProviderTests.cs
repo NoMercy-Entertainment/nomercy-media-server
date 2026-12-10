@@ -293,6 +293,26 @@ public sealed class NoTernaryCodeFixProviderTests
     }
 
     [Fact]
+    public async Task ConditionDeclaringAnOutVariable_UsesAWhenGuardSoTheVariableIsAssigned()
+    {
+        string before = """
+            public class Service
+            {
+                public int Go(string text) => {|#0:text.Length > 0 && int.TryParse(text, out int number) ? number : 0|};
+            }
+            """;
+
+        string after = """
+            public class Service
+            {
+                public int Go(string text) => true switch { _ when text.Length > 0 && int.TryParse(text, out int number) => number, _ => 0 };
+            }
+            """;
+
+        await VerifyFixAsync(before, after, 1);
+    }
+
+    [Fact]
     public async Task TernaryInsideAnArm_IsRewrittenToo()
     {
         string before = """
