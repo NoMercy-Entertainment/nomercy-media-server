@@ -50,7 +50,11 @@ public sealed class VersionStore(RealtimeOptions options)
     {
         lock (_lock)
         {
-            long last = _rooms.TryGetValue(topic, out Room? room) ? room.Last : 0;
+            long last = _rooms.TryGetValue(topic, out Room? room) switch
+            {
+                true => room!.Last,
+                false => 0,
+            };
 
             // Ahead of the server means the server started again: its versions began anew.
             if (seen > last)
