@@ -197,6 +197,17 @@ public class ActivityPageTests : IDisposable
             .Equal(Enum.GetNames<ActivityCategory>());
     }
 
+    [Fact]
+    public async Task Filters_Owner_EachFilterAsksTheFeedSlotAgain()
+    {
+        IEnumerable<NMActivityFilter> filters = await Page(owner: true).Filters(null);
+
+        filters
+            .Select(filter => (filter.Action?.Kind, filter.Action?.Method, filter.Action?.Target))
+            .Should()
+            .AllBeEquivalentTo(("request", "QUERY", "/pages/dashboard/activity/Feed"));
+    }
+
     private async Task<List<NMActivityItem>> Feed(
         bool owner,
         ActivityFeedRequest? filter,
