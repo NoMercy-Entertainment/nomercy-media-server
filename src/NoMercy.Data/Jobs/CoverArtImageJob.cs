@@ -22,12 +22,17 @@ using NoMercy.Providers.CoverArt.Models;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
 [Serializable]
-public class CoverArtImageJob : IShouldQueue, IJobStorageInjector
+public class CoverArtImageJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    private IJobProgress? _progress;
+
+    public void UseProgress(IJobProgress progress) => _progress = progress;
+
     [JsonIgnore]
     public ILoggerFactory LoggerFactory { get; set; } = null!;
 
@@ -115,6 +120,9 @@ public class CoverArtImageJob : IShouldQueue, IJobStorageInjector
 
     public async Task StoreCovers(MediaContext mediaContext, CoverArtCovers covers)
     {
+        // Fetching the list is the first half of the job; downloading and storing is the second.
+        _progress?.Report(50);
+
         string? cover = await CoverFiles.StoreFirstCoverArtAsync(
             covers
                 .Images.Where(image => image.Types.Contains("Front"))

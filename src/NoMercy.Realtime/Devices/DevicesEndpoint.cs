@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -28,13 +29,25 @@ public static class DevicesEndpoint
         return endpoints;
     }
 
-    private static async Task<IResult> List(HttpContext http, DeviceRegistry devices, IMediaAuthorizationPolicy policy, string? @for)
+    /// <summary>Set to "unavailable" when the list holds this server's devices only because the account did not answer.</summary>
+    public const string RemoteHeader = "Remote-Devices";
+
+    private static async Task<IResult> List(HttpContext http, AccountDeviceList devices, IMediaAuthorizationPolicy policy, string? @for)
     {
         Guid userId = http.User.UserId();
         if (userId == Guid.Empty || !policy.IsAllowed(http.User))
             return Results.Forbid();
 
-        IReadOnlyList<DeviceRegistry.ListedDevice> listed = await devices.For(userId, @for);
-        return Results.Content(RuneJson.Write(listed), "application/json");
+        AccountDeviceList.Answer answer = await devices.For(userId, BearerOf(http.Request), @for);
+        if (answer.RemoteUnavailable)
+            http.Response.Headers[RemoteHeader] = "unavailable";
+
+        return Results.Content(RuneJson.Write(answer.Devices), "application/json");
     }
+
+    private static string? BearerOf(HttpRequest request) =>
+        AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out AuthenticationHeaderValue? header)
+        && header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
+            ? header.Parameter
+            : null;
 }

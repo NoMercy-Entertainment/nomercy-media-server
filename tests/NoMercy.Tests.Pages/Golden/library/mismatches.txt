@@ -23,6 +23,7 @@ library.movies.json | page lacks | slot Titles update [{"when":"changed","data":
 library.movies.json | only page | NMCard props.backdrop: string
 library.movies.json | only page | NMCard props.haveItems: integer
 library.movies.json | only page | NMCard props.kind: string
+library.movies.json | only page | NMCard props.logo: string
 library.movies.json | only page | NMCard props.numberOfItems: integer
 library.movies.json | only page | slot Grid has NMGrid
 library.movies.json | only page | slot Grid link /pages/libraries/01JZ0000000000000000000001/Grid
@@ -58,6 +59,7 @@ library.movies.tv.json | page lacks | slot Titles update [{"when":"changed","dat
 library.movies.tv.json | only page | NMCard props.backdrop: string
 library.movies.tv.json | only page | NMCard props.haveItems: integer
 library.movies.tv.json | only page | NMCard props.kind: string
+library.movies.tv.json | only page | NMCard props.logo: string
 library.movies.tv.json | only page | NMCard props.numberOfItems: integer
 library.movies.tv.json | only page | NMCarousel props: object
 library.movies.tv.json | only page | NMCarousel props.id: string

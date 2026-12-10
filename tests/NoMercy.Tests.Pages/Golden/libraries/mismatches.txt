@@ -13,7 +13,6 @@ libraries.latest.json | page lacks | NMCard props.colorPalette.poster.lightVibra
 libraries.latest.json | page lacks | NMCard props.colorPalette.poster.primary: string
 libraries.latest.json | page lacks | NMCard props.createdAt: date
 libraries.latest.json | page lacks | NMCard props.duration: integer
-libraries.latest.json | page lacks | NMCard props.logo: string
 libraries.latest.json | page lacks | NMCard props.mediaId: string
 libraries.latest.json | page lacks | NMCard props.mediaType: string
 libraries.latest.json | page lacks | NMCard props.menu: list
@@ -74,6 +73,7 @@ libraries.latest.tv.json | only page | NMCard props.haveItems: integer
 libraries.latest.tv.json | only page | NMCard props.id: string
 libraries.latest.tv.json | only page | NMCard props.kind: string
 libraries.latest.tv.json | only page | NMCard props.link: string
+libraries.latest.tv.json | only page | NMCard props.logo: string
 libraries.latest.tv.json | only page | NMCard props.numberOfItems: integer
 libraries.latest.tv.json | only page | NMCard props.overview: string
 libraries.latest.tv.json | only page | NMCard props.poster: string

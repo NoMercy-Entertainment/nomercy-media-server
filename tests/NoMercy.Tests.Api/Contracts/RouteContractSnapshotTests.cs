@@ -97,6 +97,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "DELETE api/v{version:apiVersion}/userData/continue [UserData.RemoveContinue]",
         "DELETE api/v{version:apiVersion}/userData/seen [UserData.ClearSeen]",
         "DELETE images/{type}/{path} [Image.DeleteCache]",
+        "GET /api/v1/devices [(hub/other)]",
         "GET Health [Health.GetLiveness]",
         "GET Health/detailed [Health.GetDetailed]",
         "GET Health/ready [Health.GetReadiness]",

@@ -29,15 +29,24 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
     public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
         hub.Clients.Client(connectionId).SendAsync(RealtimeHub.Message, Text(topic, @event, payload));
 
+    public async Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload)
+    {
+        Envelope stamped = Stamped(room, @event, payload);
+        await hub.Clients.GroupExcept(room, [connectionId]).SendAsync(RealtimeHub.Message, RuneJson.Write(stamped));
+        return stamped;
+    }
+
     // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
-    private string Text(string topic, string @event, object? payload)
+    private string Text(string topic, string @event, object? payload) => RuneJson.Write(Stamped(topic, @event, payload));
+
+    private Envelope Stamped(string topic, string @event, object? payload)
     {
         JToken? body = payload switch
         {
             null => null,
             _ => JToken.FromObject(payload, Rune),
         };
-        return RuneJson.Write(versions.Stamp(new() { Topic = topic, Event = @event, Payload = body }));
+        return versions.Stamp(new() { Topic = topic, Event = @event, Payload = body });
     }
 
     public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);

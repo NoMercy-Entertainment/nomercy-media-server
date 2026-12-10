@@ -1,0 +1,68 @@
+{
+  "vendor": 4,
+  "scope": "server",
+  "families": [
+    {
+      "name": "auth",
+      "category": 1,
+      "codes": [
+        { "event": 1, "name": "unauthenticated", "severity": "error", "status": 401, "title": "Sign in first", "suggestion": "Sign in again and try once more." },
+        { "event": 2, "name": "forbidden", "severity": "error", "status": 403, "title": "Not allowed", "suggestion": "Ask the server owner for access." }
+      ]
+    },
+    {
+      "name": "request",
+      "category": 2,
+      "codes": [
+        { "event": 1, "name": "malformed", "severity": "error", "status": 400, "title": "The request cannot be read", "suggestion": "Update the app and try again." },
+        { "event": 2, "name": "invalid", "severity": "warning", "status": 422, "title": "Some fields are not right", "suggestion": "Check the marked fields." }
+      ]
+    },
+    {
+      "name": "content",
+      "category": 3,
+      "codes": [
+        { "event": 1, "name": "not-found", "severity": "error", "status": 404, "title": "Not found", "suggestion": "Go back and pick another item." },
+        { "event": 2, "name": "conflict", "severity": "warning", "status": 409, "title": "It changed in the meantime", "suggestion": "Reload the page and try again." }
+      ]
+    },
+    {
+      "name": "realtime",
+      "category": 4,
+      "codes": [
+        { "event": 1, "name": "room-refused", "severity": "error", "status": 403, "title": "Not allowed in this room", "suggestion": "Ask the server owner for access." },
+        { "event": 2, "name": "no-feature", "severity": "error", "status": 404, "title": "No feature for this room", "suggestion": "Update the app and try again." }
+      ]
+    },
+    {
+      "name": "job",
+      "category": 5,
+      "codes": [
+        { "event": 1, "name": "failed", "severity": "error", "status": 500, "title": "The task failed", "suggestion": "Open the task list and run the task again." },
+        { "event": 2, "name": "busy", "severity": "warning", "status": 409, "title": "The task is already running", "suggestion": "Wait until the task is done." }
+      ]
+    },
+    {
+      "name": "picture",
+      "category": 6,
+      "codes": [
+        { "event": 1, "name": "not-found", "severity": "warning", "status": 404, "title": "Picture not found", "suggestion": "Refresh the pictures of this item." },
+        { "event": 2, "name": "screen-unknown", "severity": "error", "status": 400, "title": "Unknown screen class", "suggestion": "Update the app and try again." }
+      ]
+    },
+    {
+      "name": "server",
+      "category": 7,
+      "codes": [
+        { "event": 1, "name": "unavailable", "severity": "fatal", "status": 503, "title": "The server is not ready", "suggestion": "Wait a moment and try again." }
+      ]
+    },
+    {
+      "name": "plugin",
+      "category": 8,
+      "codes": [
+        { "event": 1, "name": "failed", "severity": "error", "status": 502, "title": "A plugin failed", "suggestion": "Turn the plugin off or update it." }
+      ]
+    }
+  ]
+}

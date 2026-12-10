@@ -20,6 +20,7 @@ using NoMercy.Events;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.MediaProcessing.Libraries;
 using NoMercy.Storage;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -27,8 +28,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public class LibraryScanJob : AbstractMediaJob
+public class LibraryScanJob : AbstractMediaJob, IReportsProgress
 {
+    private IJobProgress? _progress;
+
+    public void UseProgress(IJobProgress progress) => _progress = progress;
+
     public LibraryScanJob() { }
 
     public LibraryScanJob(
@@ -77,6 +82,6 @@ public class LibraryScanJob : AbstractMediaJob
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId);
+        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, _progress);
     }
 }

@@ -25,6 +25,7 @@ public static partial class ServiceConfiguration
     private static void ConfigureCronJobs(IServiceCollection services)
     {
         services.AddCronJob<CertificateRenewalCronJob>("certificate-renewal");
+        services.AddSingleton<ActivityLogSettings>();
         services.AddCronJob<ActivityLogRetentionCronJob>("activity-log-retention");
         services.AddSingleton<MaintenanceGate>();
         services.AddScoped<IMaintenancePass<DatabaseMaintenanceResult>>(provider =>

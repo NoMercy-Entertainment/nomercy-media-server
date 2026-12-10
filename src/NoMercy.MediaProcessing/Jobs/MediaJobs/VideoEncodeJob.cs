@@ -1950,7 +1950,8 @@ public class VideoEncodeJob
             hasGpu: false,
             isHdr: false,
             registry: processRegistry,
-            backdrop: fileMetadata.ImgPath
+            backdrop: fileMetadata.ImgPath,
+            jobProgress: JobProgress
         );
 
         EncodingResult result = await orchestrator.EncodeAsync(
@@ -2181,7 +2182,8 @@ public class VideoEncodeJob
             registry: processRegistry,
             backdrop: fileMetadata.ImgPath,
             span: span,
-            onFirstEncodeProgress: ClearInterruptions
+            onFirstEncodeProgress: ClearInterruptions,
+            jobProgress: JobProgress
         );
 
         return await EncodeBundleAsync(
