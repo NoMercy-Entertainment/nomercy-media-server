@@ -11,8 +11,11 @@
 
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
+using NoMercy.Api.Hubs;
 using NoMercy.Pages.Setup;
+using NoMercy.Realtime.Features;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
@@ -28,6 +31,15 @@ public static partial class ServiceConfiguration
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
+
+        // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
+        mvc.Services.AddSingleton<RuneChangePublisher>();
+        mvc.Services.Replace(
+            ServiceDescriptor.Singleton<IChangePublisher>(services => new FanOutChangePublisher(
+                ActivatorUtilities.CreateInstance<RuneChangeRealtime>(services),
+                services.GetRequiredService<RuneChangePublisher>()
+            ))
+        );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
     }
 
