@@ -17,6 +17,7 @@ using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Queue.MediaServer.Jobs;
+using NoMercyQueue.Core.Interfaces;
 using Xunit;
 
 namespace NoMercy.Tests.Queue;
@@ -97,7 +98,7 @@ public class ActivityLogRetentionCronJobTests : IDisposable
         ActivityLogRetentionCronJob job = new(
             factory,
             NullLogger<ActivityLogRetentionCronJob>.Instance,
-            retentionDays: 30
+            SettingsWith(null)
         );
         await job.ExecuteAsync(parameters: string.Empty);
 
@@ -136,7 +137,7 @@ public class ActivityLogRetentionCronJobTests : IDisposable
         ActivityLogRetentionCronJob job = new(
             factory,
             NullLogger<ActivityLogRetentionCronJob>.Instance,
-            retentionDays: 7
+            SettingsWith("7")
         );
         await job.ExecuteAsync(parameters: string.Empty);
 
@@ -149,10 +150,31 @@ public class ActivityLogRetentionCronJobTests : IDisposable
     {
         ActivityLogRetentionCronJob job = new(
             CreateFactory(),
-            NullLogger<ActivityLogRetentionCronJob>.Instance
+            NullLogger<ActivityLogRetentionCronJob>.Instance,
+            SettingsWith(null)
         );
 
         job.CronExpression.Should().Be("0 3 * * *");
         job.JobName.Should().Be("Activity Log Retention");
+    }
+
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("not a number", 30)]
+    [InlineData("0", 30)]
+    [InlineData("90", 90)]
+    public void Retention_ReadsTheNamedSetting_AndFallsBackToTheDefault(
+        string? stored,
+        int expectedDays
+    )
+    {
+        SettingsWith(stored).Retention.Should().Be(TimeSpan.FromDays(expectedDays));
+    }
+
+    private static ActivityLogSettings SettingsWith(string? retentionDays)
+    {
+        Mock<IConfigurationStore> store = new();
+        store.Setup(s => s.GetValue(ActivityLogSettings.RetentionDaysKey)).Returns(retentionDays);
+        return new(store.Object);
     }
 }
