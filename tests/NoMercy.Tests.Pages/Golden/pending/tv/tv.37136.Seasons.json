@@ -1,0 +1,145 @@
+{
+  "key": [
+    "tv",
+    "37136",
+    "Seasons"
+  ],
+  "link": "/tv/37136/Seasons",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    },
+    {
+      "when": "changed",
+      "data": "UserData"
+    }
+  ],
+  "components": [
+    {
+      "component": "NMCarousel",
+      "props": {
+        "title": {
+          "key": "Season {number}",
+          "values": {
+            "number": 1
+          }
+        },
+        "items": [
+          {
+            "component": "NMCard",
+            "props": {
+              "mediaId": "501",
+              "mediaType": "episode",
+              "title": "Test Episode One",
+              "link": "/tv/37136",
+              "shows": "episode/501",
+              "overview": "A made-up episode.",
+              "duration": 1420,
+              "backdrop": "/still-501.jpg",
+              "percentage": 100.0,
+              "subtitle": {
+                "key": "Episode {number}",
+                "values": {
+                  "number": 1
+                }
+              },
+              "id": "/tv/37136/Seasons#season/1/NMCard:episode/501",
+              "actions": [
+                {
+                  "id": "play",
+                  "title": {
+                    "key": "Play"
+                  },
+                  "icon": "mooooom-play",
+                  "isPrimary": true,
+                  "action": {
+                    "kind": "play",
+                    "target": "tv/37136",
+                    "body": {
+                      "startAt": "episode/501"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "component": "NMCard",
+            "props": {
+              "mediaId": "502",
+              "mediaType": "episode",
+              "title": "Test Episode Two",
+              "link": "/tv/37136",
+              "shows": "episode/502",
+              "overview": "A made-up episode.",
+              "duration": 1420,
+              "backdrop": "/still-502.jpg",
+              "percentage": 50.0,
+              "subtitle": {
+                "key": "Episode {number}",
+                "values": {
+                  "number": 2
+                }
+              },
+              "id": "/tv/37136/Seasons#season/1/NMCard:episode/502",
+              "actions": [
+                {
+                  "id": "play",
+                  "title": {
+                    "key": "Play"
+                  },
+                  "icon": "mooooom-play",
+                  "isPrimary": true,
+                  "action": {
+                    "kind": "play",
+                    "target": "tv/37136",
+                    "body": {
+                      "startAt": "episode/502"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "component": "NMCard",
+            "props": {
+              "mediaId": "503",
+              "mediaType": "episode",
+              "title": "Test Episode Three",
+              "link": "/tv/37136",
+              "shows": "episode/503",
+              "duration": 1420,
+              "subtitle": {
+                "key": "Episode {number}",
+                "values": {
+                  "number": 3
+                }
+              },
+              "id": "/tv/37136/Seasons#season/1/NMCard:episode/503",
+              "actions": [
+                {
+                  "id": "play",
+                  "title": {
+                    "key": "Play"
+                  },
+                  "icon": "mooooom-play",
+                  "isPrimary": true,
+                  "action": {
+                    "kind": "play",
+                    "target": "tv/37136",
+                    "body": {
+                      "startAt": "episode/503"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "id": "/tv/37136/Seasons#season/1"
+      }
+    }
+  ]
+}
