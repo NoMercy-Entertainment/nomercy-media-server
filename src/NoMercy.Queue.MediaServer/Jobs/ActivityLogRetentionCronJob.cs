@@ -21,7 +21,7 @@ public class ActivityLogRetentionCronJob : ICronJobExecutor
 {
     private readonly IDbContextFactory<MediaContext> _contextFactory;
     private readonly ILogger<ActivityLogRetentionCronJob> _logger;
-    private readonly int _retentionDays;
+    private readonly ActivityLogSettings _settings;
 
     public string CronExpression => new CronExpressionBuilder().Daily(3);
     public string JobName => "Activity Log Retention";
@@ -29,17 +29,17 @@ public class ActivityLogRetentionCronJob : ICronJobExecutor
     public ActivityLogRetentionCronJob(
         IDbContextFactory<MediaContext> contextFactory,
         ILogger<ActivityLogRetentionCronJob> logger,
-        int retentionDays = 30
+        ActivityLogSettings settings
     )
     {
         _contextFactory = contextFactory;
         _logger = logger;
-        _retentionDays = retentionDays;
+        _settings = settings;
     }
 
     public async Task ExecuteAsync(string parameters, CancellationToken cancellationToken = default)
     {
-        DateTime cutoff = DateTime.UtcNow.AddDays(-_retentionDays);
+        DateTime cutoff = DateTime.UtcNow - _settings.Retention;
         _logger.LogInformation(
             "Activity retention sweep starting; deleting rows older than {Cutoff}",
             cutoff
