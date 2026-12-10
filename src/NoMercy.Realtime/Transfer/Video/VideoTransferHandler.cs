@@ -21,13 +21,14 @@ public interface IVideoSessions
     void StopOn(Guid ownerId, string deviceId);
 }
 
-public sealed record VideoSession(VideoItem Item, double PositionSeconds);
+/// <summary>A playing video. Setup is the player setup the device plays with, as the server sent it; null for an old client.</summary>
+public sealed record VideoSession(VideoItem Item, double PositionSeconds, object? Setup = null);
 
 /// <summary>What plays: "movie" or "tv" with its id, and the season and episode of a show.</summary>
 public sealed record VideoItem(string Type, string Id, int? Season, int? Episode);
 
-/// <summary>The video state a target receives, as the kmp app reads it: item and position in seconds.</summary>
-public sealed record VideoTransferState(VideoItem Item, double Position);
+/// <summary>The video state a target receives: item, position in seconds, and the player setup to build (SPEC 12.6).</summary>
+public sealed record VideoTransferState(VideoItem Item, double Position, object? Setup = null);
 
 public sealed class VideoTransferHandler(IVideoSessions sessions) : ITransferHandler
 {
@@ -42,7 +43,7 @@ public sealed class VideoTransferHandler(IVideoSessions sessions) : ITransferHan
                 null => null,
                 { } session => new TransferSnapshot(
                     $"{SessionKind}:{ownerId}",
-                    new VideoTransferState(session.Item, session.PositionSeconds)
+                    new VideoTransferState(session.Item, session.PositionSeconds, session.Setup)
                 ),
             }
         );

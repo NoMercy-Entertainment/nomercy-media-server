@@ -100,6 +100,32 @@ public sealed class TransferHandlerTests
         state["item"]!["episode"]!.Value<int>().Should().Be(3);
     }
 
+    // SPEC 12.6: the target builds the same player the source played with.
+    [Fact]
+    public async Task The_video_state_carries_the_player_setup_as_sent()
+    {
+        object setup = new { name = "default-video", plugins = new[] { new { id = "volume-memory" } } };
+        VideoSession playing = new(new("movie", "1", null, null), 10.0, setup);
+
+        TransferSnapshot snapshot = (await new VideoTransferHandler(new Video(playing)).Read(Me, "phone"))!;
+        JObject state = JObject.FromObject(snapshot.State, Rune);
+
+        state["setup"]!["name"]!.Value<string>().Should().Be("default-video");
+        state["setup"]!["plugins"]![0]!["id"]!.Value<string>().Should().Be("volume-memory");
+    }
+
+    // An old client reports no setup; the target then uses its own default (SPEC 12.3).
+    [Fact]
+    public async Task A_video_session_without_a_setup_sends_none()
+    {
+        VideoSession playing = new(new("movie", "1", null, null), 10.0);
+
+        TransferSnapshot snapshot = (await new VideoTransferHandler(new Video(playing)).Read(Me, "phone"))!;
+        JObject state = JObject.FromObject(snapshot.State, Rune);
+
+        (state["setup"]?.Type ?? JTokenType.Null).Should().Be(JTokenType.Null);
+    }
+
     [Fact]
     public async Task A_device_without_a_session_reads_nothing()
     {
