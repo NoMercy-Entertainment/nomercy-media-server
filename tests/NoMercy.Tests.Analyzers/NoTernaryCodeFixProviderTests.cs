@@ -32,14 +32,18 @@ public sealed class NoTernaryCodeFixProviderTests
         string? fixAllAfter = null
     )
     {
-        CSharpCodeFixTest<NoTernaryAnalyzer, NoTernaryCodeFixProvider, DefaultVerifier> test =
-            new() { ReferenceAssemblies = ReferenceAssemblies.Net.Net80 };
+        CSharpCodeFixTest<NoTernaryAnalyzer, NoTernaryCodeFixProvider, DefaultVerifier> test = new()
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
+        };
 
         for (int location = 0; location < diagnostics; location++)
         {
             test.ExpectedDiagnostics.Add(
-                new DiagnosticResult(DiagnosticIds.NoTernary, DiagnosticSeverity.Warning)
-                    .WithLocation(location)
+                new DiagnosticResult(
+                    DiagnosticIds.NoTernary,
+                    DiagnosticSeverity.Error
+                ).WithLocation(location)
             );
         }
 

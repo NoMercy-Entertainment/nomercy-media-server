@@ -29,7 +29,7 @@ public static class DiagnosticDescriptors
         title: "Use a switch expression instead of a ternary",
         messageFormat: "Use a switch expression instead of the ?: operator",
         category: "Style",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A switch expression reads better than ?: and a chain of ?: becomes one switch with all arms."
     );

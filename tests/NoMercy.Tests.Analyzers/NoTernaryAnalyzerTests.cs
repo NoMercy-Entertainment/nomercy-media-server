@@ -39,7 +39,7 @@ public sealed class NoTernaryAnalyzerTests
     }
 
     private static DiagnosticResult Expected(int location) =>
-        new DiagnosticResult(DiagnosticIds.NoTernary, DiagnosticSeverity.Warning).WithLocation(
+        new DiagnosticResult(DiagnosticIds.NoTernary, DiagnosticSeverity.Error).WithLocation(
             location
         );
 

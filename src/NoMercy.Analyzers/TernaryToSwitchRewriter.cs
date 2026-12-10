@@ -237,7 +237,10 @@ internal sealed class TernaryToSwitchRewriter(
         bool sameSubject = true;
         foreach (TernaryTest test in tests)
         {
-            if (test.Pattern is null || !SyntaxFactory.AreEquivalent(test.Subject, tests[0].Subject))
+            if (
+                test.Pattern is null
+                || !SyntaxFactory.AreEquivalent(test.Subject, tests[0].Subject)
+            )
                 sameSubject = false;
         }
 
@@ -262,10 +265,7 @@ internal sealed class TernaryToSwitchRewriter(
             ? Governing(tests[0].Subject)
             : SyntaxFactory.LiteralExpression(SyntaxKind.TrueLiteralExpression);
 
-        return SyntaxFactory.SwitchExpression(
-            governing,
-            SyntaxFactory.SeparatedList(arms)
-        );
+        return SyntaxFactory.SwitchExpression(governing, SyntaxFactory.SeparatedList(arms));
     }
 
     private static SwitchExpressionSyntax Switch(
