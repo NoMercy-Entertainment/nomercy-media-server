@@ -15,6 +15,9 @@ using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.Services;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -27,8 +30,11 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries", Title = "Libraries")]
-public class LibrariesPageController(LibraryPagesService pages, AnimeGroupRowsService animeRows)
-    : MediaPage
+public class LibrariesPageController(
+    LibraryPagesService pages,
+    LibraryQueries queries,
+    AnimeGroupRowsService animeRows
+) : MediaPage
 {
     // Today's /libraries/mobile sends a library with more titles than this to its letter page.
     private const int TitlesBeforeLetterPage = 500;
@@ -62,19 +68,36 @@ public class LibrariesPageController(LibraryPagesService pages, AnimeGroupRowsSe
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Libraries()
     {
-        LibraryOverview overview = await pages.Overview(Aborted);
-        Dictionary<Ulid, int> titles = await pages.TitleCounts(Aborted);
+        bool onATv = ClientInfo.Device.Screen is Screen.Tv or Screen.Cast;
+        Guid userId = ClientInfo.Account.Id;
+        List<LibraryRow> libraries = [
+            .. (await queries.Libraries(userId, Aborted))
+                .Where(library => onATv || library.Type != MediaTypes.MusicMediaType),
+        ];
+        Dictionary<Ulid, List<TitleCardRow>> cards = [];
+        foreach (LibraryRow library in libraries)
+            cards[library.Id] = await queries.NewestInLibrary(
+                userId,
+                library.Id,
+                ClientInfo.Language,
+                NMCarousel.MostItems(ClientInfo.Device.Screen),
+                Aborted
+            );
 
-        return overview.Libraries.Select(entry =>
-            Row(
-                $"library_{entry.Library.Id}",
-                NoMercy.Rune.Words.Verbatim(entry.Library.Title),
-                titles.GetValueOrDefault(entry.Library.Id) > TitlesBeforeLetterPage
-                    ? $"/libraries/{entry.Library.Id}/letter/A"
-                    : $"/libraries/{entry.Library.Id}",
-                entry.Cards
-            )
-        );
+        return libraries
+            .Select(library =>
+                new NMCarousel()
+                    .WithId($"library_{library.Id}")
+                    .WithTitle(NoMercy.Rune.Words.Verbatim(library.Title))
+                    .WithMoreLink(
+                        (!onATv && library.Titles > TitlesBeforeLetterPage) switch
+                        {
+                            true => $"/libraries/{library.Id}/letter/A",
+                            false => $"/libraries/{library.Id}",
+                        }
+                    )
+                    .WithItems(cards[library.Id].Select(card => KitCards.Card(new(card))))
+            );
     }
 
     // The anime themes, demographics and seasons, each a row of the kit's group cards, after the libraries as today.
