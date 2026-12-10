@@ -18,7 +18,13 @@ public sealed class RuneChangeRealtime(IRealtimePublisher publisher) : IChangePu
 {
     public const string Event = "RuneChange";
 
-    public Task ToUser(Guid userId, Change change) => publisher.ToUser(userId, Event, change);
+    public Task ToUser(string userId, Change change)
+    {
+        if (!Guid.TryParse(userId, out Guid user))
+            return Task.CompletedTask;
+
+        return publisher.ToUser(user, Event, change);
+    }
 
     public Task ToEveryone(Change change) => publisher.ToEveryone(Event, change);
 }
