@@ -13,6 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NoMercy.Authorization\NoMercy.Authorization.csproj" />
-    <ProjectReference Include="$(NmComponentsRoot)/engine/server/NoMercy.Rune/NoMercy.Rune.csproj" />
+    <PackageReference Include="NoMercy.Rune" />
   </ItemGroup>
 </Project>

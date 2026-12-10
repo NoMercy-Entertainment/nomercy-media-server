@@ -9,11 +9,21 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Rune;
+
 namespace NoMercy.Tests.Repositories.Infrastructure;
 
 public static class SeedConstants
 {
     public static readonly Guid UserId = Guid.Parse("37d03e60-7b0a-4246-a85b-a5618966a383");
+
+    /// <summary>The seeded user on a desktop, asking in English from the US.</summary>
+    public static readonly ClientInfo Client = new(
+        new Account(UserId, new HashSet<Permission>()),
+        new Device(Screen.Desktop, Input.Pointer, new HashSet<string>()),
+        "en",
+        "US"
+    );
     public static readonly Guid OtherUserId = Guid.Parse("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
     public static readonly Ulid MovieLibraryId = Ulid.NewUlid();
     public static readonly Ulid TvLibraryId = Ulid.NewUlid();

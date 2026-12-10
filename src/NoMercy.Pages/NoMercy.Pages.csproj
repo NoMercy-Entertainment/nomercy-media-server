@@ -9,7 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NoMercy.Realtime\NoMercy.Realtime.csproj" />
-    <ProjectReference Include="$(NmComponentsRoot)/engine/server/NoMercy.Rune/NoMercy.Rune.csproj" />
-    <ProjectReference Include="$(NmComponentsRoot)/kits/server/NoMercy.Kit/NoMercy.Kit.csproj" />
+    <PackageReference Include="NoMercy.Rune" />
+    <PackageReference Include="NoMercy.Kit" />
   </ItemGroup>
 </Project>
