@@ -662,6 +662,9 @@ public static partial class ServiceConfiguration
         services.AddScoped<LibraryPagesService>();
         services.AddScoped<AnimeGroupRowsService>();
         services.AddScoped<RecommendationService>();
+        services.AddScoped<NoMercy.Database.Queries.Music.MusicQueries>();
+        // The music start page shuffles its rows; tests pass a seeded one.
+        services.AddSingleton(Random.Shared);
         // Singleton: the ingest-key registry is shared across the scoped
         // LiveTranscodeService (mint/revoke) and the FolderAccessMiddleware
         // (validate), so its state must outlive any request scope.
