@@ -13,7 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Controllers.V1.Media;
+namespace NoMercy.Pages.Media;
 
 /// <summary>
 /// The base of every Rune page that shows media: version 1 of the API, for a signed-in user

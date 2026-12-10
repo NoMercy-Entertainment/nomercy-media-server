@@ -8,7 +8,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\NoMercy.Database\NoMercy.Database.csproj" />
+    <ProjectReference Include="..\NoMercy.Events\NoMercy.Events.csproj" />
     <ProjectReference Include="..\NoMercy.Realtime\NoMercy.Realtime.csproj" />
+    <PackageReference Include="Asp.Versioning.Mvc" />
     <PackageReference Include="NoMercy.Rune" />
     <PackageReference Include="NoMercy.Kit" />
   </ItemGroup>
