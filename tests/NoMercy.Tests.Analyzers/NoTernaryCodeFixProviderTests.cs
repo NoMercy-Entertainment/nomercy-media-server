@@ -28,7 +28,8 @@ public sealed class NoTernaryCodeFixProviderTests
         string before,
         string after,
         int diagnostics,
-        int incrementalIterations = 1
+        int incrementalIterations = 1,
+        string? fixAllAfter = null
     )
     {
         CSharpCodeFixTest<NoTernaryAnalyzer, NoTernaryCodeFixProvider, DefaultVerifier> test =
@@ -44,6 +45,9 @@ public sealed class NoTernaryCodeFixProviderTests
 
         test.TestState.Sources.Add(("Consumer.cs", before));
         test.FixedState.Sources.Add(("Consumer.cs", after));
+        if (fixAllAfter is not null)
+            test.BatchFixedState.Sources.Add(("Consumer.cs", fixAllAfter));
+
         test.NumberOfFixAllIterations = 1;
         test.NumberOfIncrementalIterations = incrementalIterations;
 
@@ -305,6 +309,18 @@ public sealed class NoTernaryCodeFixProviderTests
                 public string Go(bool outer, bool inner) =>
                     outer switch
                     {
+                        true => (inner switch { true => "a", false => "b" }),
+                        false => "c"
+                    };
+            }
+            """;
+
+        string fixAllAfter = """
+            public class Service
+            {
+                public string Go(bool outer, bool inner) =>
+                    outer switch
+                    {
                         true => (inner switch
                         {
                             true => "a",
@@ -315,6 +331,6 @@ public sealed class NoTernaryCodeFixProviderTests
             }
             """;
 
-        await VerifyFixAsync(before, after, 2, incrementalIterations: 2);
+        await VerifyFixAsync(before, after, 2, incrementalIterations: 2, fixAllAfter: fixAllAfter);
     }
 }
