@@ -10109,6 +10109,68 @@
         }
       }
     },
+    "/api/v{version}/pages/libraries/{libraryId}/letter/{letter}/translations": {
+      "get": {
+        "tags": [
+          "Media Libraries"
+        ],
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "letter",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Translations"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Translations"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Translations"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v{version}/pages/libraries/{libraryId}": {
       "get": {
         "tags": [
@@ -10170,7 +10232,7 @@
         ],
         "parameters": [
           {
-            "name": "version",
+            "name": "libraryId",
             "in": "path",
             "required": true,
             "schema": {
@@ -10178,7 +10240,14 @@
             }
           },
           {
-            "name": "libraryId",
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
             "in": "path",
             "required": true,
             "schema": {

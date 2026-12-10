@@ -45,21 +45,15 @@ public class LibraryPageController(
     internal static string? AfterOf(int skip, int take, int movies, int shows) =>
         movies >= take || shows >= take ? (skip + take).ToString() : null;
 
-    // Every key this page sends as a Text. A title and a letter are data and are not in the list.
-    internal static readonly string[] Words =
-    [
-        "Scanning your libraries",
-        "Content will appear as it's found. This usually takes a few minutes.",
-        "This library is empty",
-        "Add media to the library folders and it will appear here.",
-    ];
-
-    [HttpGet("translations")]
-    public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
-
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
     [UpdateOn<Library>]
+    [Words(
+        "Scanning your libraries",
+        "Content will appear as it's found. This usually takes a few minutes.",
+        "This library is empty",
+        "Add media to the library folders and it will appear here."
+    )]
     public async Task<NMEmptyState?> NothingToShow(Ulid libraryId)
     {
         if (!(await Titles(libraryId)).IsEmpty)

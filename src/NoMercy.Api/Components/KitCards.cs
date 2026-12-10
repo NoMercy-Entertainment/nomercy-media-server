@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using I18N.DotNet;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
@@ -77,11 +76,16 @@ public static class KitCards
         string
     >
     {
-        ["group.season.winter"] = "Winter {year}",
-        ["group.season.spring"] = "Spring {year}",
-        ["group.season.summer"] = "Summer {year}",
-        ["group.season.fall"] = "Fall {year}",
+        ["group.season.winter"] = Winter,
+        ["group.season.spring"] = Spring,
+        ["group.season.summer"] = Summer,
+        ["group.season.fall"] = Fall,
     };
+
+    public const string Winter = "Winter {year}";
+    public const string Spring = "Spring {year}";
+    public const string Summer = "Summer {year}";
+    public const string Fall = "Fall {year}";
 
     public static NMHomeCard HomeCard(HomeCardData hero) =>
         new NMHomeCard()
@@ -102,19 +106,4 @@ public static class KitCards
             .WithBackdrop(hero.Backdrop ?? string.Empty)
             .WithLogo(hero.Logo ?? string.Empty)
             .WithColorPalette(hero.ColorPalette);
-
-    /// <summary>The words of a page in a language. English has an empty table: the key is the text.</summary>
-    public static Translations Translations(string language, IEnumerable<string> words)
-    {
-        ILocalizer localizer = LocalizationHelper.CurrentLocalizer;
-
-        return new()
-        {
-            Language = language,
-            Texts = words
-                .Select(key => (key, text: localizer.Localize(key)))
-                .Where(word => word.text != word.key)
-                .ToDictionary(word => word.key, word => word.text),
-        };
-    }
 }

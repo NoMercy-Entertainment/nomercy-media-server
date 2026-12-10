@@ -31,31 +31,18 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Page("pages/home", Title = "Home")]
 public class HomePageController(HomeService home) : MediaPage
 {
-    // Every key this page sends as a Text. A genre name is data and is not in the list.
-    internal static readonly string[] Words =
-    [
+    // Words for a server with nothing to show yet; empty when there are titles.
+    [Slot]
+    [UpdateOn<Library>]
+    [Words(
         "No libraries yet",
         "Create your first library to get started.",
         "Ask the server owner to add a library.",
         "Scanning your libraries",
         "Content will appear as it's found. This usually takes a few minutes.",
         "Your music is in Music",
-        "This server has music libraries only. Open Music to start listening.",
-        "Continue watching",
-        "Latest in {library}",
-        "See all",
-        "Show All",
-        "Toggle seen",
-        "Favorite",
-    ];
-
-    // The words above in the language of the request. English has an empty table: the key is the text.
-    [HttpGet("translations")]
-    public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
-
-    // Words for a server with nothing to show yet; empty when there are titles.
-    [Slot]
-    [UpdateOn<Library>]
+        "This server has music libraries only. Open Music to start listening."
+    )]
     public async Task<NMEmptyState?> NothingToShow()
     {
         HomePageData data = await home.PageData();
@@ -87,6 +74,7 @@ public class HomePageController(HomeService home) : MediaPage
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [Words("Toggle seen", "Favorite")]
     public async Task<NMHomeCard?> HomeCard()
     {
         HomePageData data = await home.PageData();
@@ -142,7 +130,9 @@ public class HomePageController(HomeService home) : MediaPage
     }
 
     // Empty for a new user. The slot is there all the same.
+    // A TV leaves the row out while it is empty; its title must be in the words all the same.
     [Slot("continue")]
+    [Words("Continue watching")]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
@@ -153,6 +143,7 @@ public class HomePageController(HomeService home) : MediaPage
     [Slot]
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
+    [Words("Latest in {library}")]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
         (await home.PageData()).LibraryRows.Select(Row);
 
