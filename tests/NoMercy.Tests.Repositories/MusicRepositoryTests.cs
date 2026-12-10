@@ -45,7 +45,7 @@ public class MusicRepositoryTests : IDisposable
         _repository = new(_factory);
     }
 
-    private static void SeedMusicData(MediaContext context)
+    internal static void SeedMusicData(MediaContext context)
     {
         // Phase 1: Base entities (no FK dependencies between each other)
         User testUser = new()

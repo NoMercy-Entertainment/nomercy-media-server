@@ -11,6 +11,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Providers.FanArt.Client;
 
 namespace NoMercy.Data.Repositories;
