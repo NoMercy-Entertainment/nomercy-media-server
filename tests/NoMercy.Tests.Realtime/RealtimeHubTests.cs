@@ -44,7 +44,7 @@ public sealed class RealtimeHubTests
 
         public string Kind { get; init; } = "music-session";
 
-        public Task<RealtimeReply> Handle(RealtimeCaller caller, Envelope envelope)
+        public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope)
         {
             Got.Add(envelope);
             return Task.FromResult(RealtimeReply.Accepted());

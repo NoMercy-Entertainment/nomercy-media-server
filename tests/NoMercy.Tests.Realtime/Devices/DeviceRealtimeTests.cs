@@ -134,7 +134,7 @@ public sealed class DeviceRealtimeTests
         );
 
     private Task<RealtimeReply> Hello(JObject payload) =>
-        _feature.Handle(OnTv, new Envelope { Topic = RoomNames.Device(Tv), Event = DeviceEvents.Hello, Payload = payload, Version = 0 });
+        _feature.Handle(OnTv, "connection-tv", new Envelope { Topic = RoomNames.Device(Tv), Event = DeviceEvents.Hello, Payload = payload, Version = 0 });
 
     [Fact]
     public async Task A_valid_hello_is_accepted_and_the_device_is_described()
@@ -222,7 +222,7 @@ public sealed class DeviceRealtimeTests
     [Fact]
     public async Task An_unknown_device_event_is_refused()
     {
-        RealtimeReply reply = await _feature.Handle(OnTv, new Envelope { Topic = RoomNames.Device(Tv), Event = "device.nope" });
+        RealtimeReply reply = await _feature.Handle(OnTv, "connection-tv", new Envelope { Topic = RoomNames.Device(Tv), Event = "device.nope" });
 
         reply.Problem!.Status.Should().Be(404);
     }

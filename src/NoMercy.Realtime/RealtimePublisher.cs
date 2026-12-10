@@ -29,6 +29,9 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
     public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
         hub.Clients.Client(connectionId).SendAsync(RealtimeHub.Message, Text(topic, @event, payload));
 
+    public Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload) =>
+        throw new NotImplementedException();
+
     // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
     private string Text(string topic, string @event, object? payload)
     {
