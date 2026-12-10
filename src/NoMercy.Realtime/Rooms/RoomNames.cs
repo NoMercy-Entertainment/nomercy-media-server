@@ -19,6 +19,9 @@ public static class RoomNames
     public const string Ripper = "ripper";
     public const string Drives = "drives";
 
+    /// <summary>The owner's live activity log: every row the server records, as it is written.</summary>
+    public const string Activity = "activity";
+
     public const string UserKind = "user";
     public const string DeviceKind = "device";
     public const string PageKind = "page";

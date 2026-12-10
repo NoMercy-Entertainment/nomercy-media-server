@@ -18,6 +18,7 @@ using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Activity;
+using NoMercy.Data.EventHandlers;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
@@ -28,10 +29,11 @@ using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Events;
+using NoMercy.Events.Playback;
 using NoMercy.Storage;
 using NoMercyQueue.Core.Resources;
 using Xunit;
-using DatabaseActivity = NoMercy.Database.Activity;
 
 namespace NoMercy.Tests.Api.Services;
 
@@ -57,14 +59,15 @@ public class LiveTranscodeActivityTests : IDisposable
         string sessionId = ((StartLiveSessionResponse)result.Payload!).SessionId;
         ActivityLog row = harness.Logs().Should().ContainSingle().Subject;
         row.Category.Should().Be(ActivityCategory.Playback);
-        row.Type.Should().Be("playback.transcode_started");
+        row.Type.Should().Be("playback.stream_resumed");
         row.UserId.Should().Be(harness.Owner);
         row.DeviceId.Should().Be(harness.DeviceUlid);
         row.MediaId.Should().Be(harness.File.Id);
         JObject meta = JObject.Parse(row.Metadata!);
         meta.Value<string>("session_id").Should().Be(sessionId);
         meta.Value<string>("title").Should().Be("Made Up Movie");
-        meta.Value<string>("mode").Should().Be("transcode");
+        meta.Value<string>("method").Should().Be("transcode");
+        meta.Value<string>("reason").Should().Be("test fixture");
         meta.Value<string>("device_name").Should().Be("Test Browser");
         meta.Value<string>("device_type").Should().Be("web");
         meta.Value<string>("quality").Should().Be("1080p");
@@ -85,7 +88,7 @@ public class LiveTranscodeActivityTests : IDisposable
         List<ActivityLog> rows = harness.Logs();
         rows.Select(r => r.Type)
             .Should()
-            .Equal("playback.transcode_started", "playback.transcode_ended");
+            .Equal("playback.stream_resumed", "playback.stream_stopped");
         ActivityLog ended = rows[1];
         ended.UserId.Should().Be(harness.Owner);
         ended.DeviceId.Should().Be(harness.DeviceUlid);
@@ -103,18 +106,35 @@ public class LiveTranscodeActivityTests : IDisposable
         await harness.Streaming.RemoveAsync(sessionId);
         await harness.Streaming.RemoveAsync(sessionId);
 
-        harness.Logs().Count(r => r.Type == "playback.transcode_ended").Should().Be(1);
+        harness.Logs().Count(r => r.Type == "playback.stream_stopped").Should().Be(1);
     }
 
     [Fact]
-    public async Task DirectPlay_WritesNoTranscodeEntry()
+    public async Task DirectPlay_WritesOneEntryWithTheDirectPlayMethodAndReason()
     {
         using Harness harness = new(PlaybackAction.DirectPlay);
 
         LiveResult result = await harness.StartAsync();
 
         result.Kind.Should().Be(LiveResultKind.Ok);
-        harness.Logs().Should().BeEmpty();
+        ActivityLog row = harness.Logs().Should().ContainSingle().Subject;
+        row.Type.Should().Be("playback.stream_resumed");
+        row.UserId.Should().Be(harness.Owner);
+        row.DeviceId.Should().Be(harness.DeviceUlid);
+        JObject meta = JObject.Parse(row.Metadata!);
+        meta.Value<string>("method").Should().Be("direct_play");
+        meta.Value<string>("reason").Should().Be("File is compatible with client capabilities");
+    }
+
+    [Fact]
+    public async Task RemuxDecision_IsRecordedAsADirectStream()
+    {
+        using Harness harness = new(PlaybackAction.Remux);
+
+        await harness.StartAsync();
+
+        ActivityLog row = harness.Logs().Should().ContainSingle().Subject;
+        JObject.Parse(row.Metadata!).Value<string>("method").Should().Be("direct_stream");
     }
 
     [Fact]
@@ -184,6 +204,7 @@ public class LiveTranscodeActivityTests : IDisposable
         private readonly DbContextOptions<MediaContext> _options;
         private readonly RecordingIngestKeyStore _keys = new();
         private readonly LiveTranscodeService _service;
+        private readonly ActivityEventHandler _handler;
 
         public Guid Owner { get; } = Guid.NewGuid();
         public Ulid DeviceUlid { get; } = Ulid.NewUlid();
@@ -238,15 +259,17 @@ public class LiveTranscodeActivityTests : IDisposable
                 .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(() => new(_options));
 
-            DatabaseActivity.IActivityLogger logger = logWriteFails
-                ? ThrowingLogger()
-                : new ActivityLogger(
-                    factory.Object,
-                    NullLogger<ActivityLogger>.Instance,
-                    hubBroadcaster: null
-                );
+            InMemoryEventBus bus = new();
+            _handler = new(
+                NullLogger<ActivityEventHandler>.Instance,
+                bus,
+                new ActivityLogWriter(factory.Object, NullLogger<ActivityLogWriter>.Instance, [])
+            );
+            IEventBus recorderBus = bus;
+            if (logWriteFails)
+                recorderBus = ThrowingBus();
             LiveSessionActivityRecorder recorder = new(
-                logger,
+                recorderBus,
                 factory.Object,
                 NullLogger<LiveSessionActivityRecorder>.Instance
             );
@@ -258,7 +281,20 @@ public class LiveTranscodeActivityTests : IDisposable
                 3000,
                 450_000_000,
                 [
-                    new VideoStreamInfo(0, "h264", 1920, 1080, 24, 8, "yuv420p", null, null, null, true, 2800),
+                    new VideoStreamInfo(
+                        0,
+                        "h264",
+                        1920,
+                        1080,
+                        24,
+                        8,
+                        "yuv420p",
+                        null,
+                        null,
+                        null,
+                        true,
+                        2800
+                    ),
                 ],
                 [],
                 [],
@@ -300,7 +336,12 @@ public class LiveTranscodeActivityTests : IDisposable
 
             Mock<IDeviceAwareVariantSelector> variants = new();
             variants
-                .Setup(v => v.ApplyDeviceCaps(It.IsAny<ClientCapabilities>(), It.IsAny<DeviceCapabilities?>()))
+                .Setup(v =>
+                    v.ApplyDeviceCaps(
+                        It.IsAny<ClientCapabilities>(),
+                        It.IsAny<DeviceCapabilities?>()
+                    )
+                )
                 .Returns((ClientCapabilities caps, DeviceCapabilities? _) => caps);
 
             SessionManager sessions = new(new LiveSessionLimits());
@@ -314,7 +355,9 @@ public class LiveTranscodeActivityTests : IDisposable
 
             Mock<ILiveEncoder> encoder = new();
             encoder
-                .Setup(e => e.StartAsync(It.IsAny<LiveEncodeRequest>(), It.IsAny<CancellationToken>()))
+                .Setup(e =>
+                    e.StartAsync(It.IsAny<LiveEncodeRequest>(), It.IsAny<CancellationToken>())
+                )
                 .ReturnsAsync(
                     (LiveEncodeRequest request, CancellationToken _) =>
                     {
@@ -348,18 +391,11 @@ public class LiveTranscodeActivityTests : IDisposable
             );
         }
 
-        private static DatabaseActivity.IActivityLogger ThrowingLogger()
+        private static IEventBus ThrowingBus()
         {
-            Mock<DatabaseActivity.IActivityLogger> mock = new();
-            mock.Setup(l =>
-                    l.LogPlaybackAsync(
-                        It.IsAny<string>(),
-                        It.IsAny<Guid>(),
-                        It.IsAny<Ulid>(),
-                        It.IsAny<Ulid>(),
-                        It.IsAny<object?>(),
-                        It.IsAny<CancellationToken>()
-                    )
+            Mock<IEventBus> mock = new();
+            mock.Setup(b =>
+                    b.PublishAsync(It.IsAny<PlaybackStreamEvent>(), It.IsAny<CancellationToken>())
                 )
                 .ThrowsAsync(new InvalidOperationException("database is down"));
             return mock.Object;
@@ -389,6 +425,10 @@ public class LiveTranscodeActivityTests : IDisposable
 
         public string IssuedKey() => _keys.Issued.FirstOrDefault() ?? string.Empty;
 
-        public void Dispose() => _connection.Dispose();
+        public void Dispose()
+        {
+            _handler.Dispose();
+            _connection.Dispose();
+        }
     }
 }

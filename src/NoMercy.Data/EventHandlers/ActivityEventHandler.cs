@@ -10,12 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
-using NoMercy.Database.Activity;
+using Newtonsoft.Json;
+using NoMercy.Data.Activity;
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
 using NoMercy.Events.FileWatcher;
 using NoMercy.Events.Library;
+using NoMercy.Events.Music;
+using NoMercy.Events.Playback;
 
 namespace NoMercy.Data.EventHandlers;
 
@@ -34,18 +37,26 @@ namespace NoMercy.Data.EventHandlers;
 /// </remarks>
 public class ActivityEventHandler : EventSubscriber
 {
-    private readonly IActivityLogger _activityLogger;
+    private const int MaxListKindLength = 32;
+    private const string UnknownListKind = "list";
+
+    private readonly ActivityLogWriter _writer;
     private readonly ILogger<ActivityEventHandler> _logger;
 
     public ActivityEventHandler(
         ILogger<ActivityEventHandler> logger,
         IEventBus eventBus,
-        IActivityLogger activityLogger
+        ActivityLogWriter writer
     )
     {
         _logger = logger;
-        _activityLogger = activityLogger;
+        _writer = writer;
 
+        Track(eventBus.Subscribe<ActivityRecordedEvent>(OnActivityRecorded));
+        Track(eventBus.Subscribe<EncodingQueuedEvent>(OnEncodingQueued));
+        Track(eventBus.Subscribe<LibraryScanQueuedEvent>(OnScanQueued));
+        Track(eventBus.Subscribe<PlaybackStreamEvent>(OnPlaybackStream));
+        Track(eventBus.Subscribe<MusicListStartedEvent>(OnMusicListStarted));
         Track(eventBus.Subscribe<EncodingStartedEvent>(OnEncodingStarted));
         Track(eventBus.Subscribe<EncodingCompletedEvent>(OnEncodingCompleted));
         Track(eventBus.Subscribe<EncodingFailedEvent>(OnEncodingFailed));
@@ -53,6 +64,98 @@ public class ActivityEventHandler : EventSubscriber
         Track(eventBus.Subscribe<LibraryScanCompletedEvent>(OnScanCompleted));
         Track(eventBus.Subscribe<FileCreatedEvent>(OnFileCreated));
     }
+
+    internal Task OnActivityRecorded(ActivityRecordedEvent activity, CancellationToken ct) =>
+        StoreAsync(activity, ct);
+
+    internal Task OnEncodingQueued(EncodingQueuedEvent @event, CancellationToken ct) =>
+        WriteAsync(
+            ActivityCategory.Encoder,
+            "encoder.queued",
+            new { input = FileNameOf(@event.InputPath), media_kind = @event.MediaKind },
+            ct
+        );
+
+    internal Task OnScanQueued(LibraryScanQueuedEvent @event, CancellationToken ct) =>
+        WriteAsync(
+            ActivityCategory.Library,
+            "library.scan_queued",
+            new { library_id = @event.LibraryId.ToString() },
+            ct
+        );
+
+    internal Task OnPlaybackStream(PlaybackStreamEvent @event, CancellationToken ct)
+    {
+        Dictionary<string, object?> details = new(@event.Details)
+        {
+            ["method"] = MethodName(@event.Method),
+            ["reason"] = @event.Reason,
+        };
+
+        return StoreAsync(
+            new()
+            {
+                Category = ActivityCategory.Playback,
+                Type = $"playback.stream_{PhaseName(@event.Phase)}",
+                UserId = @event.UserId,
+                DeviceId = @event.DeviceId,
+                MediaId = @event.MediaId,
+                Metadata = JsonConvert.SerializeObject(details),
+            },
+            ct
+        );
+    }
+
+    internal Task OnMusicListStarted(MusicListStartedEvent @event, CancellationToken ct)
+    {
+        string listKind = ListKindOf(@event.ListType);
+
+        return StoreAsync(
+            new()
+            {
+                Category = ActivityCategory.Playback,
+                Type = $"music.{listKind}_started",
+                UserId = @event.UserId,
+                DeviceId = @event.DeviceId,
+                Metadata = JsonConvert.SerializeObject(
+                    new
+                    {
+                        media_type = "audio",
+                        list_type = listKind,
+                        list_id = @event.ListId,
+                        first_track = @event.FirstTrack,
+                    }
+                ),
+            },
+            ct
+        );
+    }
+
+    // The list type comes from the client; only a short lowercase word may become part of a type name.
+    private static string ListKindOf(string listType)
+    {
+        string kind = listType.Trim().ToLowerInvariant();
+        if (kind.Length is 0 or > MaxListKindLength || !kind.All(char.IsAsciiLetterLower))
+            return UnknownListKind;
+
+        return kind;
+    }
+
+    private static string MethodName(PlaybackMethod method) =>
+        method switch
+        {
+            PlaybackMethod.DirectPlay => "direct_play",
+            PlaybackMethod.DirectStream => "direct_stream",
+            _ => "transcode",
+        };
+
+    private static string PhaseName(StreamPhase phase) =>
+        phase switch
+        {
+            StreamPhase.Started => "started",
+            StreamPhase.Resumed => "resumed",
+            _ => "stopped",
+        };
 
     internal Task OnEncodingStarted(EncodingStartedEvent @event, CancellationToken ct) =>
         WriteAsync(
@@ -136,23 +239,32 @@ public class ActivityEventHandler : EventSubscriber
         CancellationToken ct,
         bool success = true,
         string? errorCode = null
-    )
+    ) =>
+        await StoreAsync(
+            new()
+            {
+                Category = category,
+                Type = type,
+                Success = success,
+                ErrorCode = errorCode,
+                Metadata = JsonConvert.SerializeObject(metadata),
+            },
+            ct
+        );
+
+    private async Task StoreAsync(ActivityRecordedEvent activity, CancellationToken ct)
     {
         try
         {
-            await _activityLogger.LogSystemAsync(
-                category,
-                type,
-                success: success,
-                errorCode: errorCode,
-                metadata: metadata,
-                ct: ct
-            );
+            await _writer.WriteAsync(activity, ct);
         }
         catch (Exception ex)
         {
             // Recording that something happened must never be the reason it fails.
-            _logger.LogWarning("Could not record activity {Type}: {Message}", [type, ex.Message]);
+            _logger.LogWarning(
+                "Could not record activity {Type}: {Message}",
+                [activity.Type, ex.Message]
+            );
         }
     }
 
@@ -160,8 +272,11 @@ public class ActivityEventHandler : EventSubscriber
     /// Paths are long and the interesting part is at the end; the log shows the name, and the
     /// full path stays in the encoder's own logs where a path is what you want.
     /// </summary>
-    private static string FileNameOf(string path) =>
-        string.IsNullOrWhiteSpace(path)
-            ? string.Empty
-            : path.Replace('\\', '/').TrimEnd('/').Split('/').Last();
+    private static string FileNameOf(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return string.Empty;
+
+        return path.Replace('\\', '/').TrimEnd('/').Split('/').Last();
+    }
 }
