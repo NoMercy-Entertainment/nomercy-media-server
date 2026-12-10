@@ -1,0 +1,42 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.SignalR;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NoMercy.Realtime.Resync;
+using NoMercy.Realtime.Rooms;
+using NoMercy.Rune.Engine;
+using NoMercy.Rune.Realtime;
+
+namespace NoMercy.Realtime;
+
+internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionStore versions) : IRealtimePublisher
+{
+    private static readonly JsonSerializer Rune = JsonSerializer.Create(RuneJson.Settings);
+
+    public Task ToRoom(string room, string @event, object? payload)
+    {
+        Envelope envelope = versions.Stamp(
+            new() { Topic = room, Event = @event, Payload = payload is null ? null : JToken.FromObject(payload, Rune) }
+        );
+
+        // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
+        return hub.Clients.Group(room).SendAsync(RealtimeHub.Message, RuneJson.Write(envelope));
+    }
+
+    public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);
+
+    public Task ToDevice(string deviceId, string @event, object? payload) =>
+        ToRoom(RoomNames.Device(deviceId), @event, payload);
+
+    public Task ToEveryone(string @event, object? payload) => ToRoom(RoomNames.Server, @event, payload);
+}

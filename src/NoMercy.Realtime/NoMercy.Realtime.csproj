@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one realtime connection. No reference to NoMercy.Api or NoMercy.Data: new code does not lean on legacy. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NoMercy.Tests.Realtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NoMercy.Authorization\NoMercy.Authorization.csproj" />
+    <ProjectReference Include="$(NmComponentsRoot)/engine/server/NoMercy.Rune/NoMercy.Rune.csproj" />
+  </ItemGroup>
+</Project>

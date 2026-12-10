@@ -1,0 +1,58 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Guests;
+using NoMercy.Realtime.Resync;
+using NoMercy.Realtime.Rooms;
+using NoMercy.Rune;
+
+namespace NoMercy.Realtime.Setup;
+
+public static class RealtimeSetup
+{
+    public const string Path = "/realtime";
+
+    public static IServiceCollection AddRealtime(this IServiceCollection services)
+    {
+        services.TryAddSingleton(new RealtimeOptions());
+        services.AddSingleton<VersionStore>();
+        services.AddSingleton<RealtimeConnections>();
+        services.AddSingleton<RoomRights>();
+        services.TryAddSingleton<IGuestGrants, NoGuestGrants>();
+        services.AddSingleton<IRealtimeCallers, RealtimeCallers>();
+        services.AddSingleton<IRealtimePublisher, RealtimePublisher>();
+        services.AddSingleton<GuestRevocation>();
+        services.AddSingleton<IChangePublisher, RuneChangeRealtime>();
+
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapRealtime(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapHub<RealtimeHub>(
+            Path,
+            options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.CloseOnAuthenticationExpiration = true;
+            }
+        );
+
+        return endpoints;
+    }
+}

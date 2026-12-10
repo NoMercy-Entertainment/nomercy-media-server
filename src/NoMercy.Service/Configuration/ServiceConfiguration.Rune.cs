@@ -12,7 +12,7 @@
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Components;
-using NoMercy.Api.Hubs;
+using NoMercy.Pages.Setup;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
@@ -27,7 +27,7 @@ public static partial class ServiceConfiguration
         // A slot address is the engine's own; Swagger lists the page, not its slots.
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
-        mvc.Services.AddSingleton<IChangePublisher, RuneChangePublisher>();
+        mvc.Services.AddPages();
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
     }
 
