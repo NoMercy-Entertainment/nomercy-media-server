@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Dashboard;
+using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
@@ -90,12 +91,12 @@ public class JobsPageTests : IDisposable
 
     private JobsPageController Page(bool owner, string? listSize = null)
     {
-        HashSet<Permission> permissions = [Permission.MediaAccess];
+        HashSet<string> permissions = [MediaPermission.MediaAccess];
         if (owner)
-            permissions.Add(Permission.Owner);
+            permissions.Add(MediaPermission.Owner);
 
         ClientInfo client = new(
-            new(Guid.NewGuid(), permissions),
+            new(Guid.NewGuid().ToString(), permissions),
             new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
             "en",
             "US"
