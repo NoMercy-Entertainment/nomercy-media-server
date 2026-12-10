@@ -74,6 +74,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NoMercy.Api\NoMercy.Api.csproj" />
+    <ProjectReference Include="..\NoMercy.Pages\NoMercy.Pages.csproj" />
     <ProjectReference Include="..\NoMercy.Database\NoMercy.Database.csproj" />
     <ProjectReference Include="..\NoMercy.Authorization\NoMercy.Authorization.csproj" />
     <ProjectReference Include="..\NoMercy.Data\NoMercy.Data.csproj" />

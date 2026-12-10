@@ -16,8 +16,7 @@ using NoMercy.Rune.Engine;
 namespace NoMercy.Api.Hubs;
 
 /// <summary>
-/// Tells the open devices that Rune data changed, so each one reloads the slots that show it.
-/// The device hub carries it, because web, cast and the apps keep that hub open while browsing.
+/// The old route of a Rune change, over the device hub. It goes when web, cast and kmp listen on /realtime (step 3).
 /// </summary>
 public sealed class RuneChangePublisher(IHubContext<DeviceHub> hub) : IChangePublisher
 {
