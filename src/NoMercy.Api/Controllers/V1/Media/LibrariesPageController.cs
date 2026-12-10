@@ -69,7 +69,7 @@ public class LibrariesPageController(
     public async Task<IEnumerable<NMCarousel>> Libraries()
     {
         bool onATv = ClientInfo.Device.Screen is Screen.Tv or Screen.Cast;
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         List<LibraryRow> libraries = [
             .. (await queries.Libraries(userId, Aborted))
                 .Where(library => onATv || library.Type != MediaTypes.MusicMediaType),
@@ -116,7 +116,7 @@ public class LibrariesPageController(
     public async Task<IEnumerable<NMCarousel>> Anime() =>
         (
             await animeRows.LoadAsync(
-                ClientInfo.Account.Id,
+                ClientInfo.Account.UserId(),
                 ClientInfo.Language,
                 await pages.Overview(Aborted),
                 NMCarousel.MostItems(ClientInfo.Device.Screen),

@@ -39,7 +39,7 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
     {
         int partSize = NMGrid.PartSize(ClientInfo.Device.Screen);
         List<TitleCardRow> part = await libraries.LetterTitles(
-            ClientInfo.Account.Id,
+            ClientInfo.Account.UserId(),
             libraryId,
             letter,
             ClientInfo.Language,

@@ -107,7 +107,7 @@ public class LibrariesPageSlotTests
             .GetCustomAttribute<ShowForAttribute>()!
             .Fits(
                 new(
-                    new(Guid.NewGuid(), new HashSet<Permission>()),
+                    new(Guid.NewGuid().ToString(), new HashSet<string>()),
                     new(screen, Input.Touch, new HashSet<string>()),
                     "en",
                     "US"

@@ -18,7 +18,7 @@ internal static class TestClient
     /// <summary>The seeded user on a desktop, as the engine reads it from a request.</summary>
     public static ClientInfo Caller() =>
         new(
-            new(SeedConstants.UserId, new HashSet<Permission>()),
+            new(SeedConstants.UserId.ToString(), new HashSet<string>()),
             new(Screen.Desktop, Input.Touch, new HashSet<string>()),
             "en",
             "US"

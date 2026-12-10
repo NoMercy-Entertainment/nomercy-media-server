@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Dashboard;
+using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
@@ -204,12 +205,12 @@ public class ActivityPageTests : IDisposable
 
     private ActivityPageController Page(bool owner, string? feedSize = null)
     {
-        HashSet<Permission> permissions = [Permission.MediaAccess];
+        HashSet<string> permissions = [MediaPermission.MediaAccess];
         if (owner)
-            permissions.Add(Permission.Owner);
+            permissions.Add(MediaPermission.Owner);
 
         ClientInfo client = new(
-            new(_viewer, permissions),
+            new(_viewer.ToString(), permissions),
             new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
             "en",
             "US"

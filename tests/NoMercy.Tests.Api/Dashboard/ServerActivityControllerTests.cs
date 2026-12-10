@@ -12,6 +12,8 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Data.EventHandlers;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Tests.Api.Infrastructure;
@@ -34,6 +36,9 @@ public class ServerActivityControllerTests : IClassFixture<NoMercyApiFactory>, I
         _factory = factory;
         _authed = factory.CreateClient().AsAuthenticated();
         _unauthed = factory.CreateClient().AsUnauthenticated();
+
+        // The test host skips the start of the event handlers; without this one no activity is stored.
+        factory.Services.GetRequiredService<ActivityEventHandler>();
     }
 
     public async Task InitializeAsync()

@@ -11,9 +11,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
-using NoMercy.Database;
-
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Shared;
 
 /// <summary>
 /// The one color a card takes from a palette, picked the way the web app's

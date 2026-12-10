@@ -13,6 +13,7 @@ using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
+using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
 using NoMercy.Authorization;
 using NoMercy.NmSystem.Information;
@@ -68,16 +69,16 @@ public static partial class ServiceConfiguration
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
         : IAccountPermissions
     {
-        public IReadOnlySet<Permission> For(ClaimsPrincipal user)
+        public IReadOnlySet<string> For(ClaimsPrincipal user)
         {
-            HashSet<Permission> permissions = [];
+            HashSet<string> permissions = [];
 
             if (policy.IsOwner(user))
-                permissions.Add(Permission.Owner);
+                permissions.Add(MediaPermission.Owner);
             if (policy.IsModerator(user))
-                permissions.Add(Permission.Moderator);
+                permissions.Add(MediaPermission.Moderator);
             if (policy.IsAllowed(user))
-                permissions.Add(Permission.MediaAccess);
+                permissions.Add(MediaPermission.MediaAccess);
 
             return permissions;
         }
