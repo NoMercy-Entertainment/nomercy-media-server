@@ -56,7 +56,8 @@ public class DeviceHubNearbyCastTests : IClassFixture<NoMercyApiFactory>
             Guid UserId,
             CastIntent Intent,
             bool AndroidReceiver
-        )> Calls { get; } = [];
+        )> Calls
+        { get; } = [];
 
         public Task<bool> WakeAsync(
             Device tv,
@@ -103,7 +104,7 @@ public class DeviceHubNearbyCastTests : IClassFixture<NoMercyApiFactory>
             _factory.GetConnectedClients(),
             busRegistry,
             new DeviceStateRepository(contextFactory),
-            Mock.Of<Database.Activity.IActivityLogger>(),
+            Mock.Of<NoMercy.Database.Activity.IActivityLogger>(),
             Mock.Of<IDeviceCapabilityRegistry>(),
             registry,
             waker,
