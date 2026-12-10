@@ -913,6 +913,125 @@ public sealed class ConnectivityManagerStateTests : IDisposable
         Assert.Equal(1, quick.TeardownCount);
     }
 
+    // ── Named tunnel assigned while the server runs on its port forward ─────
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public void Advance(TimeSpan by) => _now += by;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
+
+    private static ConnectivityManager BuildClockedManager(
+        ConnectivityStatus status,
+        TimeProvider clock,
+        params IConnectivityStrategy[] strategies
+    )
+    {
+        AuthTokenStore tokenStore = new();
+        tokenStore.SetAccessToken("test-token");
+        BootStatus boot = new();
+        boot.MarkStarted();
+
+        return new(
+            NullLogger<ConnectivityManager>.Instance,
+            tokenStore,
+            BuildNetworkDiscovery(),
+            strategies,
+            boot,
+            status,
+            timeProvider: clock
+        );
+    }
+
+    [Fact]
+    public async Task TryMoveToNamedTunnel_TokenArrivesAfterFirstEvaluation_MovesToTheTunnel()
+    {
+        ConnectivityStatus status = new();
+        StubStrategy portForward = new("PortForward", 1, ConnectivityType.PortForward, true);
+        StubStrategy named = new("CloudflareTunnel", 3, ConnectivityType.CloudflareTunnel, true);
+        ConnectivityManager manager = BuildClockedManager(
+            status,
+            new ManualClock(),
+            portForward,
+            named
+        );
+
+        await manager.EvaluateAsync(CancellationToken.None);
+        Assert.Equal(ConnectivityType.PortForward, manager.ActiveStrategy);
+        Assert.Equal("port_forward", status.Transport);
+
+        // The token is assigned after the first pass; the tunnel connects on the next one.
+        status.TunnelAvailability = TunnelAvailability.Available;
+        bool moved = await manager.TryMoveToNamedTunnelAsync(CancellationToken.None);
+
+        Assert.True(moved);
+        Assert.Equal(ConnectivityType.CloudflareTunnel, manager.ActiveStrategy);
+        Assert.Equal(ConnectivityState.Tunneled, manager.CurrentState);
+        Assert.Equal("tunnel", status.Transport);
+        Assert.Equal(1, portForward.TeardownCount);
+    }
+
+    [Fact]
+    public async Task TryMoveToNamedTunnel_NoToken_DoesNotTryTheTunnel()
+    {
+        ConnectivityStatus status = new();
+        StubStrategy portForward = new("PortForward", 1, ConnectivityType.PortForward, true);
+        StubStrategy named = new("CloudflareTunnel", 3, ConnectivityType.CloudflareTunnel, true);
+        ConnectivityManager manager = BuildClockedManager(
+            status,
+            new ManualClock(),
+            portForward,
+            named
+        );
+        await manager.EvaluateAsync(CancellationToken.None);
+
+        bool moved = await manager.TryMoveToNamedTunnelAsync(CancellationToken.None);
+
+        Assert.False(moved);
+        Assert.Equal(0, named.AttemptCount);
+        Assert.Equal(ConnectivityType.PortForward, manager.ActiveStrategy);
+    }
+
+    [Fact]
+    public async Task TryMoveToNamedTunnel_TunnelKeepsFailing_BacksOffAndKeepsThePortForward()
+    {
+        ConnectivityStatus status = new();
+        ManualClock clock = new();
+        StubStrategy portForward = new("PortForward", 1, ConnectivityType.PortForward, true);
+        StubStrategy named = new("CloudflareTunnel", 3, ConnectivityType.CloudflareTunnel, false);
+        ConnectivityManager manager = BuildClockedManager(status, clock, portForward, named);
+        await manager.EvaluateAsync(CancellationToken.None);
+        status.TunnelAvailability = TunnelAvailability.Available;
+
+        Assert.False(await manager.TryMoveToNamedTunnelAsync(CancellationToken.None));
+        Assert.Equal(1, named.AttemptCount);
+
+        // Supervision passes inside the back-off window do not try the tunnel again.
+        for (int i = 0; i < 5; i++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(5));
+            await manager.TryMoveToNamedTunnelAsync(CancellationToken.None);
+        }
+        Assert.Equal(1, named.AttemptCount);
+
+        // After the window the next try happens, and the gap grows.
+        clock.Advance(TimeSpan.FromSeconds(30));
+        await manager.TryMoveToNamedTunnelAsync(CancellationToken.None);
+        Assert.Equal(2, named.AttemptCount);
+
+        clock.Advance(TimeSpan.FromSeconds(30));
+        await manager.TryMoveToNamedTunnelAsync(CancellationToken.None);
+        Assert.Equal(2, named.AttemptCount);
+
+        // The port forward was never torn down or re-established.
+        Assert.Equal(ConnectivityType.PortForward, manager.ActiveStrategy);
+        Assert.Equal(1, portForward.AttemptCount);
+        Assert.Equal(0, portForward.TeardownCount);
+    }
+
     [Fact]
     public async Task EvaluateAsync_ModePinnedToPortForward_SkipsTheTunnel()
     {
