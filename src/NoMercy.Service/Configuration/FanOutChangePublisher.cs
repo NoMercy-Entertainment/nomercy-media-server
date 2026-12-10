@@ -16,7 +16,7 @@ namespace NoMercy.Service.Configuration;
 /// <summary>Sends each Rune change on /realtime and on the old device hub, until the clients listen on /realtime only.</summary>
 public sealed class FanOutChangePublisher(IChangePublisher realtime, IChangePublisher deviceHub) : IChangePublisher
 {
-    public Task ToUser(Guid userId, Change change) =>
+    public Task ToUser(string userId, Change change) =>
         Task.WhenAll(realtime.ToUser(userId, change), deviceHub.ToUser(userId, change));
 
     public Task ToEveryone(Change change) => Task.WhenAll(realtime.ToEveryone(change), deviceHub.ToEveryone(change));

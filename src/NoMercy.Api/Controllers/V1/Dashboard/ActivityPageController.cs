@@ -35,8 +35,8 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
     {
         List<ActivityFeedRow> rows = await queries.Feed(
             new(
-                ClientInfo.Account.Id,
-                ClientInfo.Account.Can(Permission.Owner),
+                ClientInfo.Account.UserId(),
+                ClientInfo.Account.Can(MediaPermission.Owner),
                 filter?.UserId,
                 filter?.DeviceId,
                 filter?.Category
@@ -53,7 +53,7 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMActivityFilter>> Filters([FromBody] ActivityFeedRequest? filter)
     {
-        if (!ClientInfo.Account.Can(Permission.Owner))
+        if (!ClientInfo.Account.Can(MediaPermission.Owner))
             return [];
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);

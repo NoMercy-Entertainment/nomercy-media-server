@@ -22,8 +22,8 @@ public sealed class RuneChangePublisher(IHubContext<DeviceHub> hub) : IChangePub
 {
     public const string Method = "RuneChange";
 
-    public Task ToUser(Guid userId, Change change) =>
-        hub.Clients.User(userId.ToString()).SendAsync(Method, Text(change));
+    public Task ToUser(string userId, Change change) =>
+        hub.Clients.User(userId).SendAsync(Method, Text(change));
 
     public Task ToEveryone(Change change) => hub.Clients.All.SendAsync(Method, Text(change));
 
