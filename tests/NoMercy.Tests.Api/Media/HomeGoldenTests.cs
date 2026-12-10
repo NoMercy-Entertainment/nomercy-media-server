@@ -42,7 +42,8 @@ public partial class HomeGoldenTests
         HomeParallelData parallel,
         Library library,
         bool withMovie,
-        bool liked = false
+        bool liked = false,
+        NoMercy.Rune.ClientInfo? client = null
     )
     {
         Mock<IHomeRepository> homeRepository = new();
@@ -137,7 +138,8 @@ public partial class HomeGoldenTests
         return new(
             homeRepository.Object,
             libraryRepository.Object,
-            new Mock<IDbContextFactory<MediaContext>>().Object
+            new Mock<IDbContextFactory<MediaContext>>().Object,
+            client ?? LibrariesGoldenTests.Client()
         );
     }
 

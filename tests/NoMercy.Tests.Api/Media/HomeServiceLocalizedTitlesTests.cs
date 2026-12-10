@@ -91,7 +91,8 @@ public class HomeServiceLocalizedTitlesTests
         HomeService service = new(
             homeRepository.Object,
             libraryRepository.Object,
-            new Mock<IDbContextFactory<MediaContext>>().Object
+            new Mock<IDbContextFactory<MediaContext>>().Object,
+            LibrariesGoldenTests.Client()
         );
 
         ComponentResponse response = await service.GetHomeData(Guid.NewGuid(), "nl", "NL");

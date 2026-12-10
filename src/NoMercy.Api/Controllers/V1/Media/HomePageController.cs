@@ -9,9 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Asp.Versioning;
 using I18N.DotNet;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
@@ -29,24 +27,10 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// The home page as a Rune page, beside today's GET /home, which the Play app keeps reading.
 /// A client that sends the Rune-Device header asks this one.
 /// </summary>
-[ApiVersion(1.0)]
 [Tags("Media")]
-[Authorize]
-[Authorize(Policy = "MediaAccess")]
 [Page("pages/home", Title = "Home")]
-public class HomePageController(HomeService home) : PageController
+public class HomePageController(HomeService home) : MediaPage
 {
-    private Task<HomePageData>? _data;
-
-    // Every slot of one request reads the same load.
-    private Task<HomePageData> Data() =>
-        _data ??= home.GetHomePageData(
-            ClientInfo.Account.Id,
-            ClientInfo.Language,
-            ClientInfo.Country,
-            ClientInfo.Device.Screen == Screen.Desktop
-        );
-
     // Every key this page sends as a Text. A genre name is data and is not in the list.
     internal static readonly string[] Words =
     [
@@ -69,17 +53,12 @@ public class HomePageController(HomeService home) : PageController
     [HttpGet("translations")]
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
-    [HttpGet]
-    public Task<PageAnswer> Index() =>
-        Page(NothingToShow, HomeCard, Hero, ContinueWatching, LatestInLibraries, Genres);
-
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
     public async Task<NMEmptyState?> NothingToShow()
     {
-        HomePageData data = await Data();
+        HomePageData data = await home.PageData();
 
         return data.Content switch
         {
@@ -106,12 +85,11 @@ public class HomePageController(HomeService home) : PageController
 
     // The home card of a phone, a tablet and a desktop.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
     {
-        HomePageData data = await Data();
+        HomePageData data = await home.PageData();
         HomeCardData? hero = data.Hero;
 
         if (hero is null)
@@ -154,46 +132,40 @@ public class HomePageController(HomeService home) : PageController
 
     // The hero of a TV.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHero?> Hero()
     {
-        HomeCardData? hero = (await Data()).Hero;
+        HomeCardData? hero = (await home.PageData()).Hero;
 
         return hero is null ? null : KitCards.Hero(hero);
     }
 
     // Empty for a new user. The slot is there all the same.
     [Slot("continue")]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn(When.PageLoad), UpdateOn<UserData>]
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
             .WithTitle("Continue watching")
-            .WithItems((await Data()).ContinueWatching.Select(KitCards.Card));
+            .WithItems((await home.PageData()).ContinueWatching.Select(KitCards.Card));
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
-        (await Data()).LibraryRows.Select(Row);
+        (await home.PageData()).LibraryRows.Select(Row);
 
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
-    public async Task<IEnumerable<NMCarousel>> Genres() => (await Data()).GenreRows.Select(Row);
+    public async Task<IEnumerable<NMCarousel>> Genres() =>
+        (await home.PageData()).GenreRows.Select(Row);
 
-    // A TV or cast row ends with a "Show All" card; the other screens write "See all" next to the title.
-    private NMCarousel Row(HomeRow row) =>
+    // The kit row fits itself to the screen: its see-all words and how many cards a TV shows.
+    private static NMCarousel Row(HomeRow row) =>
         new NMCarousel()
             .WithId(row.Id)
             .WithTitle(row.Title)
             .WithMoreLink(row.MoreLink.OriginalString)
-            .WithMoreLinkText(
-                ClientInfo.Device.Screen is Screen.Tv or Screen.Cast ? "Show All" : "See all"
-            )
             .WithItems(row.Items.Select(KitCards.Card));
 }

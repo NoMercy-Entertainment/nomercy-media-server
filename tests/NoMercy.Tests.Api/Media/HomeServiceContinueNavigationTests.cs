@@ -164,7 +164,8 @@ public class HomeServiceContinueNavigationTests
         return new(
             homeRepository.Object,
             libraryRepository.Object,
-            new Mock<IDbContextFactory<MediaContext>>().Object
+            new Mock<IDbContextFactory<MediaContext>>().Object,
+            LibrariesGoldenTests.Client()
         );
     }
 

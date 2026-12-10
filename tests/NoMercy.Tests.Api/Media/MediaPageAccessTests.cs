@@ -1,0 +1,81 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Net;
+using System.Reflection;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Tests.Api.Infrastructure;
+using Xunit;
+
+namespace NoMercy.Tests.Api.Media;
+
+/// <summary>
+/// A media page carries no version or access mark of its own: the base class holds them.
+/// The page must still answer on /api/v1 and refuse a caller who is not signed in.
+/// </summary>
+[Trait("Category", "Home")]
+public class MediaPageAccessTests(NoMercyApiFactory factory) : IClassFixture<NoMercyApiFactory>
+{
+    private const string Library = "01JZ0000000000000000000001";
+
+    public static TheoryData<Type> Pages =>
+        [
+            typeof(HomePageController),
+            typeof(LibrariesPageController),
+            typeof(LibraryPageController),
+            typeof(LibraryLetterPageController),
+        ];
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public void APage_HasNoVersionOrAccessMarkOfItsOwn(Type page)
+    {
+        Assert.True(page.IsSubclassOf(typeof(MediaPage)));
+        Assert.Empty(page.GetCustomAttributes<AuthorizeAttribute>(inherit: false));
+        Assert.Empty(page.GetCustomAttributes<ApiVersionAttribute>(inherit: false));
+    }
+
+    [Theory]
+    [InlineData("/api/v1/pages/home")]
+    [InlineData("/api/v1/pages/libraries")]
+    [InlineData($"/api/v1/pages/libraries/{Library}")]
+    [InlineData($"/api/v1/pages/libraries/{Library}/letter/A")]
+    [InlineData("/api/v1/pages/home/Genres")]
+    public async Task APage_RefusesACallerWhoIsNotSignedIn(string address)
+    {
+        HttpResponseMessage response = await factory
+            .CreateClient()
+            .AsUnauthenticated()
+            .GetAsync(address);
+
+        Assert.Contains(
+            response.StatusCode,
+            new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden }
+        );
+    }
+
+    [Theory]
+    [InlineData("/api/v1/pages/home")]
+    [InlineData("/api/v1/pages/libraries")]
+    [InlineData($"/api/v1/pages/libraries/{Library}")]
+    [InlineData($"/api/v1/pages/libraries/{Library}/letter/A")]
+    public async Task APage_AnswersASignedInUserOnVersionOne(string address)
+    {
+        HttpResponseMessage response = await factory
+            .CreateClient()
+            .AsAuthenticated()
+            .GetAsync(address);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+}
