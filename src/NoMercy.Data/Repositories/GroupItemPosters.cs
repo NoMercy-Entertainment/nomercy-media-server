@@ -11,6 +11,7 @@
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Notifications.Push;
 
 namespace NoMercy.Data.Repositories;

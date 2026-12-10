@@ -1,0 +1,96 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NoMercy.Data.Repositories;
+using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Tests.Repositories.Infrastructure;
+using Xunit;
+
+namespace NoMercy.Tests.Repositories;
+
+/// <summary>
+/// The Rune music start page reads the same items as today's GET /music/start, row by row,
+/// on the same music seed. The page shuffles the cards, so a row compares as a set.
+/// </summary>
+[Trait("Category", "Music")]
+public class MusicStartGoldenTests : IDisposable
+{
+    private const int RowSize = 300;
+
+    private readonly IDbContextFactory<MediaContext> _factory;
+    private readonly SqliteConnection _connection;
+    private readonly MediaContext _context;
+
+    public MusicStartGoldenTests()
+    {
+        (_factory, _connection) = TestMediaContextFactory.CreateFactory();
+        _context = _factory.CreateDbContext();
+        MusicRepositoryTests.SeedMusicData(_context);
+    }
+
+    private Task<MusicStartPageData> Today() =>
+        new MusicRepository(_factory).GetMusicStartPageAsync(SeedConstants.UserId);
+
+    private MusicQueries Rune => new(_factory);
+
+    private static string[] Names(IEnumerable<string> names) => [.. names.Order(StringComparer.Ordinal)];
+
+    private static string[] Names(IEnumerable<MusicCardRow> rows) => Names(rows.Select(row => row.Name));
+
+    [Fact]
+    public async Task TheTopItems_MatchToday()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.Equal(today.TopArtist?.Name, (await Rune.TopArtist(SeedConstants.UserId, default))?.Name);
+        Assert.Equal(today.TopAlbum?.Name, (await Rune.TopAlbum(SeedConstants.UserId, default))?.Name);
+        Assert.Equal(today.TopPlaylist?.Name, (await Rune.TopPlaylist(SeedConstants.UserId, default))?.Name);
+    }
+
+    [Fact]
+    public async Task TheFavoriteRows_MatchToday()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.Equal(Names(today.FavoriteArtists.Select(artist => artist.Name)), Names(await Rune.FavoriteArtists(SeedConstants.UserId, RowSize, default)));
+        Assert.Equal(Names(today.FavoriteAlbums.Select(album => album.Name)), Names(await Rune.FavoriteAlbums(SeedConstants.UserId, RowSize, default)));
+        Assert.Equal(Names(today.Playlists.Select(playlist => playlist.Name)), Names(await Rune.Playlists(SeedConstants.UserId, RowSize, default)));
+    }
+
+    [Fact]
+    public async Task TheLibraryRows_MatchToday()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.Equal(Names(today.LatestArtists.Select(artist => artist.Name)), Names(await Rune.NewestArtists(RowSize, default)));
+        Assert.Equal(Names(today.LatestAlbums.Select(album => album.Name)), Names(await Rune.NewestAlbums(RowSize, default)));
+        Assert.Equal(Names(today.LatestGenres.Select(genre => genre.Name)), Names(await Rune.BiggestGenres(RowSize, default)));
+    }
+
+    [Fact]
+    public async Task TheSeed_FillsEveryLibraryRow()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.NotEmpty(today.LatestArtists);
+        Assert.NotEmpty(today.LatestAlbums);
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}
