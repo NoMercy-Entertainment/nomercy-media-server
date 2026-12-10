@@ -1709,7 +1709,7 @@ public class EncoderValidationContractTests : IClassFixture<NoMercyApiFactory>, 
     [Fact]
     public async Task DeleteDriver_SystemLocalDriver_Returns409()
     {
-        string systemId = Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
+        string systemId = NoMercy.Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
         HttpResponseMessage response = await _authed.DeleteAsync(
             $"/api/v1/dashboard/drivers/{systemId}"
         );
@@ -1755,7 +1755,7 @@ public class EncoderValidationContractTests : IClassFixture<NoMercyApiFactory>, 
     [Fact]
     public async Task UpdateDriver_SystemLocalDriver_Returns409()
     {
-        string systemId = Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
+        string systemId = NoMercy.Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
         HttpResponseMessage response = await _authed.PutAsJsonAsync(
             $"/api/v1/dashboard/drivers/{systemId}",
             new { name = "Renamed System" }
@@ -1895,7 +1895,7 @@ public class EncoderValidationContractTests : IClassFixture<NoMercyApiFactory>, 
     [Fact]
     public async Task DeleteDriver_SystemDriverWithFolderReferences_Returns409()
     {
-        string systemId = Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
+        string systemId = NoMercy.Database.Models.Storage.Driver.SystemLocalDriverId.ToString();
         HttpResponseMessage response = await _authed.DeleteAsync(
             $"/api/v1/dashboard/drivers/{systemId}"
         );

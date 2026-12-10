@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Extensions;
@@ -186,6 +187,17 @@ public class TvShowsController(
 
         if (!success)
             return UnprocessableEntityResponse("Tv show not found");
+
+        await eventBus.PublishAsync(
+            new VideoItemLikedEvent
+            {
+                UserId = userId,
+                ItemId = id.ToString(),
+                ItemType = "tv",
+                Liked = request.Value,
+            },
+            ct
+        );
 
         return Ok(
             new StatusResponseDto<string>

@@ -37,6 +37,8 @@
       Include="Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson"
       Version="10.0.13"
     />
+    <!-- Transitive pin: 10.0.2 carries GHSA-jhxf-6qff-p2jg (NU1903). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.7" />
     <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.7" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.7" />
@@ -79,8 +81,8 @@
     <PackageVersion Include="System.Formats.Asn1" Version="10.0.9" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7" />
     <!-- Server-driven UI -->
-    <PackageVersion Include="NoMercy.Rune" Version="0.1.0" />
-    <PackageVersion Include="NoMercy.Kit" Version="0.1.0" />
+    <PackageVersion Include="NoMercy.Rune" Version="0.1.1-sdui.2" />
+    <PackageVersion Include="NoMercy.Kit" Version="0.1.1-sdui.2" />
     <!-- Serialization -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- Logging -->

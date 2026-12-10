@@ -671,6 +671,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<ISegmentAnalysisLocks, SegmentAnalysisLocks>();
         services.AddScoped<HomeService>();
         services.AddScoped<LibraryPagesService>();
+        services.AddScoped<NoMercy.Database.Queries.Libraries.LibraryQueries>();
         services.AddScoped<AnimeGroupRowsService>();
         services.AddScoped<RecommendationService>();
         services.AddScoped<NoMercy.Database.Queries.Music.MusicQueries>();

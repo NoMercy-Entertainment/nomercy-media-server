@@ -14,9 +14,11 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Services;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Paging;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -28,33 +30,28 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries/{libraryId}/letter/{letter}")]
-public class LibraryLetterPageController(LibraryPagesService pages) : MediaPage
+public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
 {
     // The grid of today's letter route. The letter is its title: data, so it is not translated.
     [Slot]
     [UpdateOn<Library>]
     public async Task<NMGrid?> Grid(Ulid libraryId, string letter, string? after = null)
     {
-        int skip = LibraryPageController.SkipOf(after);
-        LibraryLetterTitles titles = await pages.LetterTitles(libraryId, letter, skip, Aborted);
+        int partSize = NMGrid.PartSize(ClientInfo.Device.Screen);
+        List<TitleCardRow> part = await libraries.LetterTitles(
+            ClientInfo.Account.Id,
+            libraryId,
+            letter,
+            ClientInfo.Language,
+            partSize,
+            TitleCursor.FromMark(after),
+            Aborted
+        );
 
         return new NMGrid()
             .WithId("titles")
             .WithTitle(letter)
-            .WithItems(
-                titles
-                    .Movies.Select(movie => new CardData(movie))
-                    .Concat(titles.Shows.Select(show => new CardData(show)))
-                    .OrderBy(card => card.TitleSort)
-                    .Select(KitCards.Card)
-            )
-            .WithMoreAfter(
-                LibraryPageController.AfterOf(
-                    skip,
-                    LibraryPagesService.PartSize,
-                    titles.Movies.Count,
-                    titles.Shows.Count
-                )
-            );
+            .WithItems(part.Select(row => KitCards.Card(new(row))))
+            .WithMoreAfter(TitleCursor.MarkAfter(part, partSize));
     }
 }
