@@ -24,6 +24,7 @@ using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Local;
 using NoMercy.Storage.Validation;
 using NoMercy.Tests.MediaProcessing.Files;
+using NoMercy.Tests.MediaProcessing.Jobs;
 
 namespace NoMercy.Tests.MediaProcessing.Libraries;
 
@@ -149,7 +150,7 @@ public sealed class LibraryManagerFolderScopeTests : IDisposable
 
     private async Task<bool> IsMarkedMissing(Guid trackId) =>
         (await _context.Tracks.AsNoTracking().SingleAsync(t => t.Id == trackId)).MissingSince
-        is not null;
+            is not null;
 
     [Theory]
     [InlineData(false)]
@@ -187,6 +188,16 @@ public sealed class LibraryManagerFolderScopeTests : IDisposable
         _scannedFolderIds.Distinct().Should().BeEquivalentTo([_folderA.Id, _folderB.Id]);
         (await IsMarkedMissing(staleA)).Should().BeTrue();
         (await IsMarkedMissing(staleB)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_new_items_scan_reports_each_finished_folder_as_a_share_of_all_folders()
+    {
+        RecordingJobProgress progress = new();
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id, progress: progress);
+
+        progress.Percents.Should().Equal(50.0, 100.0);
     }
 
     [Theory]

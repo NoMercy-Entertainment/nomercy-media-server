@@ -41,7 +41,11 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
             or RoomNames.TranscodeKind
             or RoomNames.AnalysisKind
             or RoomNames.MusicSessionKind => true,
-            RoomNames.Dashboard or RoomNames.Ripper or RoomNames.Drives or RoomNames.Activity =>
+            RoomNames.Dashboard
+            or RoomNames.Ripper
+            or RoomNames.Drives
+            or RoomNames.Activity
+            or RoomNames.JobKind => caller.IsOwner,
                 caller.IsOwner,
             _ => false,
         };
