@@ -13,6 +13,7 @@ using NoMercy.Events;
 using NoMercy.Events.DriveMonitor;
 using NoMercy.Events.Library;
 using NoMercy.Events.Plugins;
+using NoMercy.Events.Users;
 using NoMercy.Pages.Frame;
 using NoMercy.Rune;
 
@@ -32,6 +33,11 @@ public sealed class FrameChange : EventSubscriber
         Track(eventBus.Subscribe<PluginAccessChangedEvent>((_, _) => Changed(AppFrame.PluginData)));
         Track(eventBus.Subscribe<LibraryRefreshedEvent>((_, _) => Changed(AppFrame.LibraryData)));
         Track(eventBus.Subscribe<LibraryDeletedEvent>((_, _) => Changed(AppFrame.LibraryData)));
+        Track(eventBus.Subscribe<LibraryChangedEvent>((_, _) => Changed(AppFrame.LibraryData)));
+
+        // A grant, a manager or an optical-access change alters one user's frame only.
+        Track(eventBus.Subscribe<UserPermissionsChangedEvent>((changed, _) =>
+            _publisher.ToUser(changed.UserId, new() { Changed = [AppFrame.LibraryData] })));
     }
 
     private Task Changed(string data) => _publisher.ToEveryone(new() { Changed = [data] });
