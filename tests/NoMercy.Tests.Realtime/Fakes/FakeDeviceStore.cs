@@ -29,6 +29,8 @@ internal sealed class FakeDeviceStore : IDeviceStore
     public Task<IReadOnlyList<StoredDevice>> OwnedBy(Guid ownerId) =>
         Task.FromResult<IReadOnlyList<StoredDevice>>(Rows.Values.Where(row => row.OwnerId == ownerId).ToList());
 
+    public Task<IReadOnlyList<StoredDevice>> All() => Task.FromResult<IReadOnlyList<StoredDevice>>(Rows.Values.ToList());
+
     /// <summary>A row the old hubs wrote: no hello, kinds derived from its type.</summary>
     public void OldClient(string deviceId, Guid ownerId, string kind = "tv") =>
         Rows[deviceId] = new(deviceId, ownerId, "Old TV", kind, ["music", "video"], false, null);

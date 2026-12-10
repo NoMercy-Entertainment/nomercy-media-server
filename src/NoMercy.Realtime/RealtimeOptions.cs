@@ -22,6 +22,8 @@ public sealed record RealtimeOptions
     public TransferOptions Transfer { get; init; } = new();
 
     public UserSettingsOptions UserSettings { get; init; } = new();
+
+    public DeviceUplinkOptions DeviceUplink { get; init; } = new();
 }
 
 public sealed record UserSettingsOptions
@@ -56,6 +58,27 @@ public sealed record UserSettingsOptions
 
     /// <summary>The longest text a synced setting may hold, in characters.</summary>
     public int MaxTextLength { get; init; } = 2048;
+}
+
+/// <summary>How this server reports its devices to the nomercy-tv account and reads the user's other devices.</summary>
+public sealed record DeviceUplinkOptions
+{
+    /// <summary>Changes inside this window go up as one batch.</summary>
+    public TimeSpan Debounce { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>The wait before the first retry of a failed report; each next retry waits twice as long.</summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);
+
+    public TimeSpan RetryMaxDelay { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>Retries of one failed report; after the last one the rows wait for their next change.</summary>
+    public int RetryAttempts { get; init; } = 8;
+
+    /// <summary>Rows per report; the account takes at most 200.</summary>
+    public int BatchSize { get; init; } = 200;
+
+    /// <summary>How long the device list waits for the account before it answers with this server's devices only.</summary>
+    public TimeSpan RemoteListTimeout { get; init; } = TimeSpan.FromSeconds(3);
 }
 
 public sealed record TransferOptions
