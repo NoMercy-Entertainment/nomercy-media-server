@@ -1,0 +1,14 @@
+{
+  "key": [
+    "home",
+    "NothingToShow"
+  ],
+  "link": "/home/NothingToShow",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": []
+}

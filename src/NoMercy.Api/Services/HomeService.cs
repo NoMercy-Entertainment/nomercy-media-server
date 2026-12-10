@@ -201,26 +201,26 @@ public class HomeService(
     private IEnumerable<GenreRowDto<GenreRowItemDto>> FetchGenres(List<Genre> genreItems)
     {
         return from genre in genreItems
-            let name = genre.Translations.FirstOrDefault()?.Name ?? genre.Name
-            select new GenreRowDto<GenreRowItemDto>
-            {
-                Title = name,
-                MoreLink = new($"/genres/{genre.Id}", UriKind.Relative),
-                Id = genre.Id.ToString(),
-                Source = genre
-                    .GenreMovies.Select(movie => new HomeSourceDto(
-                        movie.MovieId,
-                        MediaTypes.MovieMediaType
-                    ))
-                    .Concat(
-                        genre.GenreTvShows.Select(tv => new HomeSourceDto(
-                            tv.TvId,
-                            MediaTypes.TvMediaType
-                        ))
-                    )
-                    .Randomize()
-                    .Take(UiLimits.MaximumCardsInCarousel),
-            };
+               let name = genre.Translations.FirstOrDefault()?.Name ?? genre.Name
+               select new GenreRowDto<GenreRowItemDto>
+               {
+                   Title = name,
+                   MoreLink = new($"/genres/{genre.Id}", UriKind.Relative),
+                   Id = genre.Id.ToString(),
+                   Source = genre
+                       .GenreMovies.Select(movie => new HomeSourceDto(
+                           movie.MovieId,
+                           MediaTypes.MovieMediaType
+                       ))
+                       .Concat(
+                           genre.GenreTvShows.Select(tv => new HomeSourceDto(
+                               tv.TvId,
+                               MediaTypes.TvMediaType
+                           ))
+                       )
+                       .Randomize()
+                       .Take(UiLimits.MaximumCardsInCarousel),
+               };
     }
 
     public async Task<ComponentResponse> GetHomeData(

@@ -1,0 +1,107 @@
+libraries.latest.json | page lacks | NMCard props.colorPalette: object
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop: object
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop.darkMuted: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop.darkVibrant: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop.lightMuted: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop.lightVibrant: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.backdrop.primary: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster: object
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster.darkMuted: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster.darkVibrant: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster.lightMuted: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster.lightVibrant: string
+libraries.latest.json | page lacks | NMCard props.colorPalette.poster.primary: string
+libraries.latest.json | page lacks | NMCard props.createdAt: date
+libraries.latest.json | page lacks | NMCard props.duration: integer
+libraries.latest.json | page lacks | NMCard props.logo: string
+libraries.latest.json | page lacks | NMCard props.mediaId: string
+libraries.latest.json | page lacks | NMCard props.mediaType: string
+libraries.latest.json | page lacks | NMCard props.menu: list
+libraries.latest.json | page lacks | NMCard props.menu[]: object
+libraries.latest.json | page lacks | NMCard props.menu[].action: object
+libraries.latest.json | page lacks | NMCard props.menu[].action.body: object
+libraries.latest.json | page lacks | NMCard props.menu[].action.body.add: boolean
+libraries.latest.json | page lacks | NMCard props.menu[].action.body.value: boolean
+libraries.latest.json | page lacks | NMCard props.menu[].action.kind: string
+libraries.latest.json | page lacks | NMCard props.menu[].action.method: string
+libraries.latest.json | page lacks | NMCard props.menu[].action.target: string
+libraries.latest.json | page lacks | NMCard props.menu[].icon: string
+libraries.latest.json | page lacks | NMCard props.menu[].id: string
+libraries.latest.json | page lacks | NMCard props.menu[].title: object
+libraries.latest.json | page lacks | NMCard props.menu[].title.key: string
+libraries.latest.json | page lacks | NMCard props.rating: object
+libraries.latest.json | page lacks | NMCard props.rating.country: string
+libraries.latest.json | page lacks | NMCard props.rating.image: string
+libraries.latest.json | page lacks | NMCard props.rating.rating: string
+libraries.latest.json | page lacks | NMCard props.shows: string
+libraries.latest.json | page lacks | NMCard props.titleSort: string
+libraries.latest.json | page lacks | NMCard props.year: integer
+libraries.latest.json | page lacks | NMCarousel props.title.values: object
+libraries.latest.json | page lacks | NMCarousel props.title.values.library: string
+libraries.latest.json | page lacks | slot latest has NMCarousel
+libraries.latest.json | page lacks | slot latest link /libraries/latest
+libraries.latest.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+libraries.latest.json | only page | NMCard props.kind: string
+libraries.latest.json | only page | NMCarousel props.moreLinkText: object
+libraries.latest.json | only page | NMCarousel props.moreLinkText.key: string
+libraries.latest.json | only page | NMCarousel props.title: string
+libraries.latest.json | only page | NMHomeCard props: object
+libraries.latest.json | only page | NMHomeCard props.backdrop: string
+libraries.latest.json | only page | NMHomeCard props.extra: list
+libraries.latest.json | only page | NMHomeCard props.id: string
+libraries.latest.json | only page | NMHomeCard props.link: string
+libraries.latest.json | only page | NMHomeCard props.logo: string
+libraries.latest.json | only page | NMHomeCard props.overview: string
+libraries.latest.json | only page | NMHomeCard props.poster: string
+libraries.latest.json | only page | NMHomeCard props.posterIsTextless: boolean
+libraries.latest.json | only page | NMHomeCard props.title: string
+libraries.latest.json | only page | slot Anime link /pages/libraries/Anime
+libraries.latest.json | only page | slot Anime update [{"when":"changed","data":"Library"}]
+libraries.latest.json | only page | slot HomeCard has NMHomeCard
+libraries.latest.json | only page | slot HomeCard link /pages/libraries/HomeCard
+libraries.latest.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+libraries.latest.json | only page | slot Libraries has NMCarousel
+libraries.latest.json | only page | slot Libraries link /pages/libraries/Libraries
+libraries.latest.json | only page | slot Libraries update [{"when":"changed","data":"Library"}]
+libraries.latest.json | only page | slot Sections has NMCarousel
+libraries.latest.json | only page | slot Sections link /pages/libraries/Sections
+libraries.latest.json | only page | slot Sections update [{"when":"changed","data":"Library"},{"when":"changed","data":"UserData"}]
+libraries.latest.tv.json | page lacks | slot latest link /libraries/latest
+libraries.latest.tv.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+libraries.latest.tv.json | only page | NMCard props: object
+libraries.latest.tv.json | only page | NMCard props.backdrop: string
+libraries.latest.tv.json | only page | NMCard props.haveItems: integer
+libraries.latest.tv.json | only page | NMCard props.id: string
+libraries.latest.tv.json | only page | NMCard props.kind: string
+libraries.latest.tv.json | only page | NMCard props.link: string
+libraries.latest.tv.json | only page | NMCard props.numberOfItems: integer
+libraries.latest.tv.json | only page | NMCard props.overview: string
+libraries.latest.tv.json | only page | NMCard props.poster: string
+libraries.latest.tv.json | only page | NMCard props.title: string
+libraries.latest.tv.json | only page | NMCarousel props: object
+libraries.latest.tv.json | only page | NMCarousel props.id: string
+libraries.latest.tv.json | only page | NMCarousel props.items: list
+libraries.latest.tv.json | only page | NMCarousel props.items[] -> NMCard
+libraries.latest.tv.json | only page | NMCarousel props.moreLink: string
+libraries.latest.tv.json | only page | NMCarousel props.moreLinkText: object
+libraries.latest.tv.json | only page | NMCarousel props.moreLinkText.key: string
+libraries.latest.tv.json | only page | NMCarousel props.title: object
+libraries.latest.tv.json | only page | NMCarousel props.title: string
+libraries.latest.tv.json | only page | NMCarousel props.title.key: string
+libraries.latest.tv.json | only page | NMHero props: object
+libraries.latest.tv.json | only page | NMHero props.backdrop: string
+libraries.latest.tv.json | only page | NMHero props.id: string
+libraries.latest.tv.json | only page | NMHero props.logo: string
+libraries.latest.tv.json | only page | NMHero props.overview: string
+libraries.latest.tv.json | only page | NMHero props.title: string
+libraries.latest.tv.json | only page | slot Anime link /pages/libraries/Anime
+libraries.latest.tv.json | only page | slot Anime update [{"when":"changed","data":"Library"}]
+libraries.latest.tv.json | only page | slot Hero has NMHero
+libraries.latest.tv.json | only page | slot Hero link /pages/libraries/Hero
+libraries.latest.tv.json | only page | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+libraries.latest.tv.json | only page | slot Libraries has NMCarousel
+libraries.latest.tv.json | only page | slot Libraries link /pages/libraries/Libraries
+libraries.latest.tv.json | only page | slot Libraries update [{"when":"changed","data":"Library"}]
+libraries.latest.tv.json | only page | slot Sections has NMCarousel
+libraries.latest.tv.json | only page | slot Sections link /pages/libraries/Sections
+libraries.latest.tv.json | only page | slot Sections update [{"when":"changed","data":"Library"},{"when":"changed","data":"UserData"}]

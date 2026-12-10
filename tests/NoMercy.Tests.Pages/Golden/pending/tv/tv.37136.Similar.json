@@ -1,0 +1,76 @@
+{
+  "key": [
+    "tv",
+    "37136",
+    "Similar"
+  ],
+  "link": "/tv/37136/Similar",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": [
+    {
+      "component": "NMCarousel",
+      "props": {
+        "title": {
+          "key": "More like this"
+        },
+        "items": [
+          {
+            "component": "NMCard",
+            "props": {
+              "mediaId": "17473",
+              "mediaType": "movie",
+              "title": "The Room",
+              "link": "/movie/17473",
+              "shows": "movie/17473",
+              "overview": "Johnny is a successful banker.",
+              "year": 2003,
+              "duration": 5940,
+              "poster": "/poster-room.jpg",
+              "backdrop": "/backdrop-room.jpg",
+              "percentage": 80.0,
+              "id": "/tv/37136/Similar#NMCarousel/NMCard:movie/17473",
+              "menu": [
+                {
+                  "id": "add_to_watch_list",
+                  "title": {
+                    "key": "Add to watch list"
+                  },
+                  "icon": "mooooom-plus",
+                  "action": {
+                    "kind": "request",
+                    "target": "/movie/17473/watch-list",
+                    "method": "POST",
+                    "body": {
+                      "add": true
+                    }
+                  }
+                },
+                {
+                  "id": "like",
+                  "title": {
+                    "key": "Add to favorites"
+                  },
+                  "icon": "heart",
+                  "action": {
+                    "kind": "request",
+                    "target": "/movie/17473/like",
+                    "method": "POST",
+                    "body": {
+                      "value": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "id": "/tv/37136/Similar#NMCarousel"
+      }
+    }
+  ]
+}

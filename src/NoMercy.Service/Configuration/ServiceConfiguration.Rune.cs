@@ -11,7 +11,16 @@
 
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
+using NoMercy.Api.Hubs;
+using NoMercy.Pages.Frame;
+using NoMercy.Pages.Setup;
+using NoMercy.Service.Frame;
+using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Transfer.Music;
+using NoMercy.Realtime.Transfer.Video;
+using NoMercy.Service.Transfer;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
@@ -26,8 +35,20 @@ public static partial class ServiceConfiguration
         // A slot address is the engine's own; Swagger lists the page, not its slots.
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
-        mvc.Services.AddSingleton<IChangePublisher, NoChangePublisher>();
+        mvc.Services.AddPages();
+        mvc.Services.AddScoped<IFrameFacts, ServerFrameFacts>();
+
+        // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
+        mvc.Services.AddSingleton<RuneChangePublisher>();
+        mvc.Services.Replace(
+            ServiceDescriptor.Singleton<IChangePublisher>(services => new FanOutChangePublisher(
+                ActivatorUtilities.CreateInstance<RuneChangeRealtime>(services),
+                services.GetRequiredService<RuneChangePublisher>()
+            ))
+        );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
+        mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
+        mvc.Services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
     }
 
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
@@ -46,13 +67,5 @@ public static partial class ServiceConfiguration
 
             return permissions;
         }
-    }
-
-    // The home page has no write action yet, so no change goes out; the hub bridge comes with the first one.
-    private sealed class NoChangePublisher : IChangePublisher
-    {
-        public Task ToUser(Guid userId, Change change) => Task.CompletedTask;
-
-        public Task ToEveryone(Change change) => Task.CompletedTask;
     }
 }

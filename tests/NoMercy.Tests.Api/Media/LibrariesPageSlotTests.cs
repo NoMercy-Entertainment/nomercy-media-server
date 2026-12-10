@@ -81,6 +81,8 @@ public class LibrariesPageSlotTests
     private static readonly BudgetDatabase OneFilmOneShow = new(movies: 1, shows: 1);
     private static readonly BudgetDatabase NoTitles = new(movies: 0, shows: 0);
 
+    internal static LibraryPageController EmptyLibraryIn(Screen screen) => OneLibrary(screen, empty: true);
+
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
             new LibraryQueries(empty switch { true => NoTitles, false => OneFilmOneShow }),

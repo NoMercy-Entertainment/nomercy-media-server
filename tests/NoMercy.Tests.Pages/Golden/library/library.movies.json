@@ -1,0 +1,1161 @@
+{
+  "key": [
+    "libraries",
+    "01HMOVIES"
+  ],
+  "slots": [
+    {
+      "key": [
+        "libraries",
+        "01HMOVIES",
+        "Titles"
+      ],
+      "link": "/libraries/01HMOVIES/Titles",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9101",
+                  "mediaType": "movie",
+                  "title": "Test Movie 01",
+                  "link": "/movie/9101",
+                  "shows": "movie/9101",
+                  "overview": "A made-up title.",
+                  "year": 1991,
+                  "duration": 5400,
+                  "poster": "/poster-movie-01.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9101",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9101/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9101/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9102",
+                  "mediaType": "movie",
+                  "title": "Test Movie 02",
+                  "link": "/movie/9102",
+                  "shows": "movie/9102",
+                  "overview": "A made-up title.",
+                  "year": 1992,
+                  "duration": 5400,
+                  "poster": "/poster-movie-02.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9102",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9102/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9102/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9103",
+                  "mediaType": "movie",
+                  "title": "Test Movie 03",
+                  "link": "/movie/9103",
+                  "shows": "movie/9103",
+                  "overview": "A made-up title.",
+                  "year": 1993,
+                  "duration": 5400,
+                  "poster": "/poster-movie-03.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9103",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9103/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9103/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9104",
+                  "mediaType": "movie",
+                  "title": "Test Movie 04",
+                  "link": "/movie/9104",
+                  "shows": "movie/9104",
+                  "overview": "A made-up title.",
+                  "year": 1994,
+                  "duration": 5400,
+                  "poster": "/poster-movie-04.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9104",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9104/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9104/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9105",
+                  "mediaType": "movie",
+                  "title": "Test Movie 05",
+                  "link": "/movie/9105",
+                  "shows": "movie/9105",
+                  "overview": "A made-up title.",
+                  "year": 1995,
+                  "duration": 5400,
+                  "poster": "/poster-movie-05.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9105",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9105/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9105/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9106",
+                  "mediaType": "movie",
+                  "title": "Test Movie 06",
+                  "link": "/movie/9106",
+                  "shows": "movie/9106",
+                  "overview": "A made-up title.",
+                  "year": 1996,
+                  "duration": 5400,
+                  "poster": "/poster-movie-06.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9106",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9106/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9106/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9107",
+                  "mediaType": "movie",
+                  "title": "Test Movie 07",
+                  "link": "/movie/9107",
+                  "shows": "movie/9107",
+                  "overview": "A made-up title.",
+                  "year": 1997,
+                  "duration": 5400,
+                  "poster": "/poster-movie-07.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9107",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9107/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9107/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9108",
+                  "mediaType": "movie",
+                  "title": "Test Movie 08",
+                  "link": "/movie/9108",
+                  "shows": "movie/9108",
+                  "overview": "A made-up title.",
+                  "year": 1998,
+                  "duration": 5400,
+                  "poster": "/poster-movie-08.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9108",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9108/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9108/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9109",
+                  "mediaType": "movie",
+                  "title": "Test Movie 09",
+                  "link": "/movie/9109",
+                  "shows": "movie/9109",
+                  "overview": "A made-up title.",
+                  "year": 1999,
+                  "duration": 5400,
+                  "poster": "/poster-movie-09.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9109",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9109/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9109/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9110",
+                  "mediaType": "movie",
+                  "title": "Test Movie 10",
+                  "link": "/movie/9110",
+                  "shows": "movie/9110",
+                  "overview": "A made-up title.",
+                  "year": 2000,
+                  "duration": 5400,
+                  "poster": "/poster-movie-10.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9110",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9110/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9110/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9111",
+                  "mediaType": "movie",
+                  "title": "Test Movie 11",
+                  "link": "/movie/9111",
+                  "shows": "movie/9111",
+                  "overview": "A made-up title.",
+                  "year": 2001,
+                  "duration": 5400,
+                  "poster": "/poster-movie-11.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9111",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9111/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9111/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9112",
+                  "mediaType": "movie",
+                  "title": "Test Movie 12",
+                  "link": "/movie/9112",
+                  "shows": "movie/9112",
+                  "overview": "A made-up title.",
+                  "year": 2002,
+                  "duration": 5400,
+                  "poster": "/poster-movie-12.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9112",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9112/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9112/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9113",
+                  "mediaType": "movie",
+                  "title": "Test Movie 13",
+                  "link": "/movie/9113",
+                  "shows": "movie/9113",
+                  "overview": "A made-up title.",
+                  "year": 2003,
+                  "duration": 5400,
+                  "poster": "/poster-movie-13.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9113",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9113/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9113/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9114",
+                  "mediaType": "movie",
+                  "title": "Test Movie 14",
+                  "link": "/movie/9114",
+                  "shows": "movie/9114",
+                  "overview": "A made-up title.",
+                  "year": 2004,
+                  "duration": 5400,
+                  "poster": "/poster-movie-14.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9114",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9114/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9114/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9115",
+                  "mediaType": "movie",
+                  "title": "Test Movie 15",
+                  "link": "/movie/9115",
+                  "shows": "movie/9115",
+                  "overview": "A made-up title.",
+                  "year": 2005,
+                  "duration": 5400,
+                  "poster": "/poster-movie-15.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9115",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9115/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9115/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9116",
+                  "mediaType": "movie",
+                  "title": "Test Movie 16",
+                  "link": "/movie/9116",
+                  "shows": "movie/9116",
+                  "overview": "A made-up title.",
+                  "year": 2006,
+                  "duration": 5400,
+                  "poster": "/poster-movie-16.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9116",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9116/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9116/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9117",
+                  "mediaType": "movie",
+                  "title": "Test Movie 17",
+                  "link": "/movie/9117",
+                  "shows": "movie/9117",
+                  "overview": "A made-up title.",
+                  "year": 2007,
+                  "duration": 5400,
+                  "poster": "/poster-movie-17.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9117",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9117/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9117/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9118",
+                  "mediaType": "movie",
+                  "title": "Test Movie 18",
+                  "link": "/movie/9118",
+                  "shows": "movie/9118",
+                  "overview": "A made-up title.",
+                  "year": 2008,
+                  "duration": 5400,
+                  "poster": "/poster-movie-18.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9118",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9118/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9118/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9119",
+                  "mediaType": "movie",
+                  "title": "Test Movie 19",
+                  "link": "/movie/9119",
+                  "shows": "movie/9119",
+                  "overview": "A made-up title.",
+                  "year": 2009,
+                  "duration": 5400,
+                  "poster": "/poster-movie-19.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9119",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9119/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9119/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9120",
+                  "mediaType": "movie",
+                  "title": "Test Movie 20",
+                  "link": "/movie/9120",
+                  "shows": "movie/9120",
+                  "overview": "A made-up title.",
+                  "year": 2010,
+                  "duration": 5400,
+                  "poster": "/poster-movie-20.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9120",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9120/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9120/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9121",
+                  "mediaType": "movie",
+                  "title": "Test Movie 21",
+                  "link": "/movie/9121",
+                  "shows": "movie/9121",
+                  "overview": "A made-up title.",
+                  "year": 2011,
+                  "duration": 5400,
+                  "poster": "/poster-movie-21.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9121",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9121/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9121/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9122",
+                  "mediaType": "movie",
+                  "title": "Test Movie 22",
+                  "link": "/movie/9122",
+                  "shows": "movie/9122",
+                  "overview": "A made-up title.",
+                  "year": 2012,
+                  "duration": 5400,
+                  "poster": "/poster-movie-22.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9122",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9122/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9122/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9123",
+                  "mediaType": "movie",
+                  "title": "Test Movie 23",
+                  "link": "/movie/9123",
+                  "shows": "movie/9123",
+                  "overview": "A made-up title.",
+                  "year": 2013,
+                  "duration": 5400,
+                  "poster": "/poster-movie-23.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9123",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9123/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9123/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9124",
+                  "mediaType": "movie",
+                  "title": "Test Movie 24",
+                  "link": "/movie/9124",
+                  "shows": "movie/9124",
+                  "overview": "A made-up title.",
+                  "year": 2014,
+                  "duration": 5400,
+                  "poster": "/poster-movie-24.jpg",
+                  "id": "/libraries/01HMOVIES/Titles#NMGrid/NMCard:movie/9124",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9124/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9124/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "next": "/libraries/01HMOVIES/Titles?after=9124",
+            "id": "/libraries/01HMOVIES/Titles#NMGrid"
+          }
+        }
+      ]
+    }
+  ]
+}

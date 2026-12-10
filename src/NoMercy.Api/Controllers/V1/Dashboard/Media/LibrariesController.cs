@@ -143,6 +143,7 @@ public class LibrariesController(
                 await libraryRepository.GrantLibraryToUsersAsync(library.Id, request.Access);
 
             await LogLibraryCreatedAsync(userId, library);
+            await eventBus.PublishAsync(new LibraryChangedEvent { LibraryId = library.Id });
 
             // The library has its final type before any folder is attached, so the
             // one scan below reads the folders with the right type.
@@ -228,6 +229,7 @@ public class LibrariesController(
         {
             ApplyFieldUpdates(library, request);
             await libraryRepository.UpdateLibraryAsync(library);
+            await eventBus.PublishAsync(new LibraryChangedEvent { LibraryId = library.Id });
             if (request.Realtime.HasValue)
                 LibraryFileWatcher.SetRealtime(library.Id, library.Realtime);
             await UpdateSubtitleLanguagesAsync(library, request);
@@ -499,6 +501,7 @@ public class LibrariesController(
                     continue;
                 lib.Order = item.Order;
                 await libraryRepository.UpdateLibraryAsync(lib);
+                await eventBus.PublishAsync(new LibraryChangedEvent { LibraryId = lib.Id });
             }
 
             return Ok(
