@@ -50,7 +50,7 @@ public sealed class MusicLikeChangeTests
         publisher.Verify(
             value =>
                 value.ToUser(
-                    Owner,
+                    Owner.ToString(),
                     It.Is<Change>(change =>
                         change.Changed != null && change.Changed.SequenceEqual(new[] { nameof(MusicLike) })
                     )

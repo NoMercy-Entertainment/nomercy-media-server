@@ -16,7 +16,9 @@ namespace NoMercy.Realtime.Rooms;
 /// <summary>Who may join which room. Asked on every join and every resync; an unknown kind is refused.</summary>
 public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
 {
-    private readonly Dictionary<string, IPluginRoomAccess> _plugins = plugins.ToDictionary(plugin => plugin.PluginId);
+    private readonly Dictionary<string, IPluginRoomAccess> _plugins = plugins.ToDictionary(plugin =>
+        plugin.PluginId
+    );
 
     public bool CanJoin(RealtimeCaller caller, string room)
     {
@@ -32,13 +34,18 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
         return kind switch
         {
             RoomNames.UserKind => room == RoomNames.User(caller.UserId!.Value),
-            RoomNames.DeviceKind => caller.DeviceId is not null && room == RoomNames.Device(caller.DeviceId),
+            RoomNames.DeviceKind => caller.DeviceId is not null
+                && room == RoomNames.Device(caller.DeviceId),
             RoomNames.Server
             or RoomNames.PageKind
             or RoomNames.TranscodeKind
             or RoomNames.AnalysisKind
             or RoomNames.MusicSessionKind => true,
-            RoomNames.Dashboard or RoomNames.Ripper or RoomNames.Drives => caller.IsOwner,
+            RoomNames.Dashboard
+            or RoomNames.Ripper
+            or RoomNames.Drives
+            or RoomNames.Activity
+            or RoomNames.JobKind => caller.IsOwner,
             _ => false,
         };
     }

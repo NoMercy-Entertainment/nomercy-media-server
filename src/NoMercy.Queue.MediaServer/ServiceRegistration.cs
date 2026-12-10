@@ -21,6 +21,7 @@ using NoMercy.Resources;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Core.Progress;
 using NoMercyQueue.Core.Resources;
 
 namespace NoMercy.Queue.MediaServer;
@@ -109,7 +110,8 @@ public static class ServiceRegistration
                 resourceAwareQueues,
                 activityGate,
                 queueReadyStages,
-                sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default
+                sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default,
+                sp.GetService<IJobProgressPublisher>()
             );
         });
         services.AddSingleton<JobDispatcher>(sp => sp.GetRequiredService<QueueRunner>().Dispatcher);

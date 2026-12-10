@@ -19,7 +19,7 @@ public static class SeedConstants
 
     /// <summary>The seeded user on a desktop, asking in English from the US.</summary>
     public static readonly ClientInfo Client = new(
-        new Account(UserId, new HashSet<Permission>()),
+        new Account(UserId.ToString(), new HashSet<string>()),
         new Device(Screen.Desktop, Input.Pointer, new HashSet<string>()),
         "en",
         "US"

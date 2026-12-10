@@ -64,7 +64,8 @@ public sealed class TransferCoordinatorTests
 
     public TransferCoordinatorTests()
     {
-        _devices = new(_publisher, _time, _store, NullLogger<DeviceRegistry>.Instance);
+        DeviceUplink uplink = new(new FakeAccountDevices(), _store, new RealtimeOptions(), _time, NullLogger<DeviceUplink>.Instance);
+        _devices = new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
     }
 
     private readonly FakeDeviceStore _store = new();

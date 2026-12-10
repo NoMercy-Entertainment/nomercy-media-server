@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Queries.Shared;
 
 namespace NoMercy.Database.Queries.Anime;
 

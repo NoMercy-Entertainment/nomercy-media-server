@@ -12,6 +12,7 @@
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Events;
+using NoMercy.Events.Encoding;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -37,12 +38,12 @@ public class JobDispatcher : IJobDispatcher
 
     public void Dispatch(IShouldQueue job)
     {
-        Dispatcher.Dispatch(job);
+        Enqueue(job, job.QueueName, job.Priority);
     }
 
     public virtual void Dispatch(IShouldQueue job, string onQueue, int priority)
     {
-        Dispatcher.Dispatch(job, onQueue, priority);
+        Enqueue(job, onQueue, priority);
     }
 
     /// <summary>
@@ -51,8 +52,50 @@ public class JobDispatcher : IJobDispatcher
     /// </summary>
     public virtual string? DispatchTracked(IShouldQueue job)
     {
-        return Dispatcher.DispatchTracked(job, job.QueueName, job.Priority);
+        string? queued = Dispatcher.DispatchTracked(job, job.QueueName, job.Priority);
+        if (queued is not null)
+            AnnounceEncoding(job);
+
+        return queued;
     }
+
+    private void Enqueue(IShouldQueue job, string onQueue, int priority)
+    {
+        if (EncodingAnnouncementFor(job) is null)
+        {
+            Dispatcher.Dispatch(job, onQueue, priority);
+            return;
+        }
+
+        // Tracked so a duplicate encode, which the queue drops, does not show up in the feed.
+        if (Dispatcher.DispatchTracked(job, onQueue, priority) is not null)
+            AnnounceEncoding(job);
+    }
+
+    private static void AnnounceEncoding(IShouldQueue job)
+    {
+        EncodingQueuedEvent? announcement = EncodingAnnouncementFor(job);
+        if (announcement is null || !EventBusProvider.IsConfigured)
+            return;
+
+        EventBusProvider.Current.PublishAsync(announcement).GetAwaiter().GetResult();
+    }
+
+    private static EncodingQueuedEvent? EncodingAnnouncementFor(IShouldQueue job) =>
+        job switch
+        {
+            AbstractEncoderJob video => new()
+            {
+                InputPath = video.InputFile,
+                MediaKind = EncodingQueuedEvent.VideoKind,
+            },
+            AbstractMusicEncoderJob music => new()
+            {
+                InputPath = music.InputFile,
+                MediaKind = EncodingQueuedEvent.MusicKind,
+            },
+            _ => null,
+        };
 
     public void DispatchChild(
         IShouldQueue job,
@@ -88,7 +131,7 @@ public class JobDispatcher : IJobDispatcher
             InputFile = inputFile,
             SourceDriverId = sourceDriverId,
         };
-        Dispatcher.Dispatch(job);
+        Enqueue(job, job.QueueName, job.Priority);
     }
 
     public virtual void DispatchJob<TJob>(

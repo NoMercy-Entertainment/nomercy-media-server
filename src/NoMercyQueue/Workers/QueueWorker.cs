@@ -12,8 +12,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NoMercy.NmSystem.Lifecycle;
+using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Core.Progress;
 using NoMercyQueue.Core.Resources;
 using BootStage = NoMercy.NmSystem.Lifecycle.BootStage;
 using Exception = System.Exception;
@@ -33,7 +35,8 @@ public class QueueWorker(
     IWorkerActivityGate? activityGate = null,
     BootStage readyStage = BootStage.All,
     CancellationToken hostStopping = default,
-    JobRunLimits? runLimits = null
+    JobRunLimits? runLimits = null,
+    IJobProgressPublisher? progress = null
 )
 {
     private static readonly TimeSpan BudgetRetryDelay = TimeSpan.FromSeconds(5);
@@ -501,8 +504,8 @@ public class QueueWorker(
         try
         {
             return failure is null
-                ? RecordSuccess(run.Job, executed)
-                : RecordFailure(run.Job, failure, stopToken);
+                ? RecordSuccess(run, executed)
+                : RecordFailure(run, failure, stopToken);
         }
         finally
         {
@@ -510,12 +513,17 @@ public class QueueWorker(
         }
     }
 
-    private JobRunOutcome RecordSuccess(QueueJobModel job, IShouldQueue? executed)
+    private JobRunOutcome RecordSuccess(JobRun run, IShouldQueue? executed)
     {
+        QueueJobModel job = run.Job;
+
         // A coordinator that rewrote its own row is still queued —
         // deleting it here would drop the encode mid-flight.
         if (executed is not ISelfRescheduling { RescheduledInPlace: true })
+        {
             queue.DeleteJob(job);
+            PublishEnd(run, JobState.Completed, 100);
+        }
 
         logger?.LogTrace(
             "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {ClassInstance} processed successfully",
@@ -524,12 +532,10 @@ public class QueueWorker(
         return JobRunOutcome.Succeeded;
     }
 
-    private JobRunOutcome RecordFailure(
-        QueueJobModel job,
-        Exception failure,
-        CancellationToken stopToken
-    )
+    private JobRunOutcome RecordFailure(JobRun run, Exception failure, CancellationToken stopToken)
     {
+        QueueJobModel job = run.Job;
+
         // Shutdown interrupted the job (e.g. its ffmpeg child was torn down). Not a failure:
         // releasing also refunds the attempt, so restarts never dead-letter a healthy job.
         if (failure is OperationCanceledException && IsShuttingDown(stopToken))
@@ -560,7 +566,19 @@ public class QueueWorker(
             return JobRunOutcome.Interrupted;
         }
 
+        // The job said itself that it failed for good: no retry, and its reason goes out with the report.
+        string? reason = null;
+        if (failure is JobFailedException)
+        {
+            job.Attempts = queue.MaxAttempts;
+            reason = failure.Message;
+        }
+
         queue.FailJob(job, failure);
+
+        // An attempt that will be retried is not the end of the job: its next run reports again.
+        if (job.Attempts >= queue.MaxAttempts)
+            PublishEnd(run, JobState.Failed, null, reason);
 
         logger?.LogError(
             "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {Payload} failed with error: {Error}",
@@ -568,6 +586,9 @@ public class QueueWorker(
         );
         return JobRunOutcome.Failed;
     }
+
+    private void PublishEnd(JobRun run, JobState state, double? percent, string? message = null) =>
+        progress?.Publish(new((int)run.Job.Id, JobKind.Of(run.JobType), state, percent, message));
 
     /// <summary>The run's own result, or a failed job when the run is still going at its total limit.</summary>
     private async Task<JobRunOutcome> FailPastTotalLimitAsync(
@@ -601,6 +622,7 @@ public class QueueWorker(
             // No retry: the hung run is still alive, so a retry would be a second copy.
             run.Job.Attempts = queue.MaxAttempts;
             queue.FailJob(run.Job, new TimeoutException(message));
+            PublishEnd(run, JobState.Failed, null);
             return JobRunOutcome.Failed;
         }
         finally
@@ -715,6 +737,15 @@ public class QueueWorker(
         if (job is IJobAttemptReceiver attemptReceiver)
             attemptReceiver.ReceiveAttempt(queueJob.Attempts, queue.MaxAttempts);
 
+        if (progress is not null)
+        {
+            string kind = JobKind.Of(job.GetType().Name);
+            progress.Publish(new((int)queueJob.Id, kind, JobState.Running, null, null));
+
+            if (job is IReportsProgress reporting)
+                reporting.UseProgress(new JobProgressReporter(progress, (int)queueJob.Id, kind));
+        }
+
         try
         {
             for (int attempt = 0; ; attempt++)
@@ -725,7 +756,10 @@ public class QueueWorker(
                     return job;
                 }
                 catch (Exception ex)
-                    when (IsTransientSqliteError(ex) && attempt < MaxTransientRetries)
+                    when (ex is not JobFailedException
+                        && IsTransientSqliteError(ex)
+                        && attempt < MaxTransientRetries
+                    )
                 {
                     int delay = TransientRetryBaseMs + Random.Shared.Next(TransientRetryJitterMs);
 

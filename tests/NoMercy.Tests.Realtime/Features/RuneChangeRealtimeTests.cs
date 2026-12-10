@@ -30,7 +30,7 @@ public sealed class RuneChangeRealtimeTests
         Mock<IRealtimePublisher> publisher = new();
         Change change = Change.Of<MusicLike>();
 
-        await new RuneChangeRealtime(publisher.Object).ToUser(Me, change);
+        await new RuneChangeRealtime(publisher.Object).ToUser(Me.ToString(), change);
 
         publisher.Verify(value => value.ToUser(Me, RuneChangeRealtime.Event, change), Times.Once);
     }

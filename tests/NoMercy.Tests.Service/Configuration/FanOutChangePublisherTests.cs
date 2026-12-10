@@ -33,10 +33,10 @@ public sealed class FanOutChangePublisherTests
     {
         Change change = Change.Of<MusicLike>();
 
-        await Both().ToUser(Me, change);
+        await Both().ToUser(Me.ToString(), change);
 
-        _realtime.Verify(value => value.ToUser(Me, change), Times.Once);
-        _deviceHub.Verify(value => value.ToUser(Me, change), Times.Once);
+        _realtime.Verify(value => value.ToUser(Me.ToString(), change), Times.Once);
+        _deviceHub.Verify(value => value.ToUser(Me.ToString(), change), Times.Once);
     }
 
     [Fact]
