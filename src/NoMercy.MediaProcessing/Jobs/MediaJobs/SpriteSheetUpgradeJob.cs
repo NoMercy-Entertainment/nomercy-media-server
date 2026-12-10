@@ -19,6 +19,7 @@ using NoMercy.Resources;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using NoMercyQueue.Core.Resources;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
@@ -38,8 +39,16 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 /// is already there, so re-queuing across scans until it lands is harmless.</para>
 /// </summary>
 [Serializable]
-public class SpriteSheetUpgradeJob : IShouldQueue, IJobStorageInjector, IHasResourceRequirement
+public class SpriteSheetUpgradeJob
+    : IShouldQueue,
+        IJobStorageInjector,
+        IHasResourceRequirement,
+        IReportsProgress
 {
+    private IJobProgress? _progress;
+
+    public void UseProgress(IJobProgress progress) => _progress = progress;
+
     // The encoder queue, because this is an ffmpeg run and must not compete with
     // encodes for the same hardware. Below a real encode's priority (4) so live
     // work always drains first — nobody is waiting on a preview.
@@ -141,7 +150,11 @@ public class SpriteSheetUpgradeJob : IShouldQueue, IJobStorageInjector, IHasReso
             HostFolder,
             derivatives.SpriteVttThumbnailWidth,
             derivatives.SpriteVttIntervalSeconds,
-            progress => _ = PublishProgressAsync(progress.PercentComplete, "running"),
+            progress =>
+            {
+                _progress?.Report(progress.PercentComplete);
+                _ = PublishProgressAsync(progress.PercentComplete, "running");
+            },
             CancellationToken.None
         );
 

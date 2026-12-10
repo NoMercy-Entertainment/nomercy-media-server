@@ -46,6 +46,13 @@ public sealed class VersionStore(RealtimeOptions options)
         }
     }
 
+    /// <summary>Drops a room that gets no more messages. A client that comes back to it loads again.</summary>
+    public void Forget(string topic)
+    {
+        lock (_lock)
+            _rooms.Remove(topic);
+    }
+
     public RoomResync Since(string topic, long seen)
     {
         lock (_lock)
@@ -68,7 +75,11 @@ public sealed class VersionStore(RealtimeOptions options)
             if (seen + 1 < oldestKept)
                 return new() { Room = topic, Reload = true };
 
-            return new() { Room = topic, Envelopes = room.Kept.Where(envelope => envelope.Version > seen).ToList() };
+            return new()
+            {
+                Room = topic,
+                Envelopes = room.Kept.Where(envelope => envelope.Version > seen).ToList(),
+            };
         }
     }
 }

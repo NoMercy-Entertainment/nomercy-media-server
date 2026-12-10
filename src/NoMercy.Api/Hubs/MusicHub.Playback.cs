@@ -260,6 +260,13 @@ public partial class MusicHub
         _musicPlaybackService.StartPlaybackTimer(user);
         await _musicPlaybackService.UpdatePlaybackState(user, musicPlayerState);
         await _musicPlaybackService.PublishStartedEventAsync(user.Id, musicPlayerState);
+        await _musicPlaybackService.PublishListStartedEventAsync(
+            user.Id,
+            type,
+            listId,
+            item.Name,
+            device.Id
+        );
 
         try
         {
@@ -405,6 +412,7 @@ public partial class MusicHub
         _musicPlaybackService.StartPlaybackTimer(user);
         await _musicPlaybackService.UpdatePlaybackState(user, state);
         await _musicPlaybackService.PublishStartedEventAsync(user.Id, state);
+        await _musicPlaybackService.PublishListStartedEventAsync(user.Id, type, listId, item.Name);
 
         // Logging only — record who triggered the playlist change without
         // promoting them to active. The active flag is governed by

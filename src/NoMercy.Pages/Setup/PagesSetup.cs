@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Pages.Pictures;
+using NoMercy.Pages.Problems;
 using NoMercy.Realtime.Setup;
 
 namespace NoMercy.Pages.Setup;
@@ -18,7 +21,15 @@ namespace NoMercy.Pages.Setup;
 /// <summary>The only wiring of the new code: NoMercy.Service calls AddPages and MapPages, nothing else.</summary>
 public static class PagesSetup
 {
-    public static IServiceCollection AddPages(this IServiceCollection services) => services.AddRealtime();
+    /// <remarks>The host registers <see cref="PictureOptions"/>: only it knows where the pictures live.</remarks>
+    public static IServiceCollection AddPages(this IServiceCollection services)
+    {
+        services.Configure<MvcOptions>(options => options.Filters.Add(new ServerErrorFilter()));
+        services.AddSingleton<PictureRenditions>();
 
-    public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints) => endpoints.MapRealtime();
+        return services.AddRealtime();
+    }
+
+    public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapRealtime().MapPictures();
 }

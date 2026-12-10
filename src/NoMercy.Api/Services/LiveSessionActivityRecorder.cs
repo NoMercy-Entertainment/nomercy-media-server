@@ -13,23 +13,63 @@ using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database;
-using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Events;
+using NoMercy.Events.Playback;
 
 namespace NoMercy.Api.Services;
 
 /// <inheritdoc />
 public class LiveSessionActivityRecorder(
-    IActivityLogger activityLogger,
+    IEventBus eventBus,
     IDbContextFactory<MediaContext> contextFactory,
     ILogger<LiveSessionActivityRecorder> logger
 ) : ILiveSessionActivity
 {
-    private const string StartedType = "playback.transcode_started";
-    private const string EndedType = "playback.transcode_ended";
+    // A decision of direct play that still opens a session means the link limit forced a lower rung.
+    private const string LinkLimitReason = "The client's bitrate limit needs a lower quality";
 
     private readonly ConcurrentDictionary<string, StartedSession> _started = new();
+
+    public async Task RecordDirectPlayAsync(
+        Guid userId,
+        string? deviceId,
+        VideoFile file,
+        string reason,
+        double startSeconds
+    )
+    {
+        try
+        {
+            (Ulid device, string? deviceName, string? deviceType) = await ResolveDeviceAsync(
+                userId,
+                deviceId
+            );
+            Dictionary<string, object?> fields = new()
+            {
+                ["media_type"] = "video",
+                ["title"] = await ResolveTitleAsync(file),
+                ["device_name"] = deviceName,
+                ["device_type"] = deviceType,
+                ["start_seconds"] = startSeconds,
+            };
+
+            await PublishAsync(
+                PhaseOf(startSeconds),
+                PlaybackMethod.DirectPlay,
+                reason,
+                userId,
+                device,
+                file.Id,
+                fields
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not log direct play of {FileId}", file.Id);
+        }
+    }
 
     public async Task RecordStartedAsync(
         string sessionId,
@@ -37,7 +77,8 @@ public class LiveSessionActivityRecorder(
         string? deviceId,
         VideoFile file,
         LiveQuality quality,
-        double startSeconds
+        double startSeconds,
+        PlaybackDecision decision
     )
     {
         try
@@ -52,7 +93,6 @@ public class LiveSessionActivityRecorder(
                 ["session_id"] = sessionId,
                 ["media_type"] = "video",
                 ["title"] = await ResolveTitleAsync(file),
-                ["mode"] = "transcode",
                 ["device_name"] = deviceName,
                 ["device_type"] = deviceType,
                 ["quality"] = quality.Label,
@@ -65,12 +105,34 @@ public class LiveSessionActivityRecorder(
                 ["start_seconds"] = startSeconds,
             };
 
-            _started[sessionId] = new(userId, device, file.Id, DateTime.UtcNow, fields);
-            await activityLogger.LogPlaybackAsync(StartedType, userId, device, file.Id, fields);
+            PlaybackMethod method = MethodOf(decision.Action);
+            string reason = decision.Reason ?? LinkLimitReason;
+            _started[sessionId] = new(
+                userId,
+                device,
+                file.Id,
+                DateTime.UtcNow,
+                method,
+                reason,
+                fields
+            );
+            await PublishAsync(
+                PhaseOf(startSeconds),
+                method,
+                reason,
+                userId,
+                device,
+                file.Id,
+                fields
+            );
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not log transcode start for session {SessionId}", sessionId);
+            logger.LogWarning(
+                ex,
+                "Could not log transcode start for session {SessionId}",
+                sessionId
+            );
         }
     }
 
@@ -88,8 +150,10 @@ public class LiveSessionActivityRecorder(
                     1
                 ),
             };
-            await activityLogger.LogPlaybackAsync(
-                EndedType,
+            await PublishAsync(
+                StreamPhase.Stopped,
+                started.Method,
+                started.Reason,
                 started.UserId,
                 started.DeviceId,
                 started.MediaId,
@@ -164,11 +228,50 @@ public class LiveSessionActivityRecorder(
             : title;
     }
 
+    private Task PublishAsync(
+        StreamPhase phase,
+        PlaybackMethod method,
+        string reason,
+        Guid userId,
+        Ulid device,
+        Ulid mediaId,
+        Dictionary<string, object?> fields
+    ) =>
+        eventBus.PublishAsync(
+            new PlaybackStreamEvent
+            {
+                Phase = phase,
+                Method = method,
+                Reason = reason,
+                UserId = userId,
+                DeviceId = device,
+                MediaId = mediaId,
+                Details = fields,
+            }
+        );
+
+    private static StreamPhase PhaseOf(double startSeconds) =>
+        (startSeconds > 0) switch
+        {
+            true => StreamPhase.Resumed,
+            false => StreamPhase.Started,
+        };
+
+    // Video copied with new audio or a new container is a direct stream; new video is a transcode.
+    private static PlaybackMethod MethodOf(PlaybackAction action) =>
+        action switch
+        {
+            PlaybackAction.Remux or PlaybackAction.TranscodeAudio => PlaybackMethod.DirectStream,
+            _ => PlaybackMethod.Transcode,
+        };
+
     private sealed record StartedSession(
         Guid UserId,
         Ulid DeviceId,
         Ulid MediaId,
         DateTime StartedAt,
+        PlaybackMethod Method,
+        string Reason,
         Dictionary<string, object?> Fields
     );
 }
