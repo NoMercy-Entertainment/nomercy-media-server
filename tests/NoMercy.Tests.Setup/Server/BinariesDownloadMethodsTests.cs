@@ -1367,6 +1367,76 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         Assert.Equal(originalContent, await File.ReadAllTextAsync(destination));
     }
 
+    // DownloadUpscaleModels: two Real-ESRGAN models and their notice.
+
+    private const string UpscaleApiUrl =
+        "https://api.github.com/repos/NoMercy-Entertainment/nomercy-upscale-models/releases/latest";
+
+    private static string UpscaleUrl(string file) => $"https://example.com/upscale/{file}";
+
+    private static byte[] UpscaleBytes(string file) => Encoding.ASCII.GetBytes("bytes of " + file);
+
+    private static FakeHttpHandler UpscaleRelease(DateTimeOffset publishedAt)
+    {
+        FakeHttpHandler handler = new();
+        List<Asset> assets = [];
+
+        foreach (
+            string file in AppFiles
+                .UpscaleModels.Select(model => model + ".gguf")
+                .Append(AppFiles.UpscaleNotice)
+        )
+        {
+            handler.Register(UpscaleUrl(file), UpscaleBytes(file));
+            assets.Add(MakeAsset(file, UpscaleUrl(file), UpscaleBytes(file)));
+        }
+
+        handler.RegisterReleaseInfo(
+            UpscaleApiUrl,
+            ReleaseWithAssets(publishedAt, "v2026.12.08", [.. assets])
+        );
+        return handler;
+    }
+
+    [Fact]
+    public async Task DownloadUpscaleModels_PutsBothModelsAndTheNoticeBesideFfmpeg()
+    {
+        FakeHttpHandler handler = UpscaleRelease(DateTimeOffset.UtcNow.AddDays(-1));
+
+        await BuildBinaries(handler).DownloadUpscaleModels();
+
+        Assert.Equal(2, AppFiles.UpscaleModels.Count);
+        foreach (string model in AppFiles.UpscaleModels)
+        {
+            Assert.Equal(
+                UpscaleBytes(model + ".gguf"),
+                await File.ReadAllBytesAsync(AppFiles.UpscaleModelPath(model))
+            );
+        }
+
+        Assert.Equal(
+            UpscaleBytes(AppFiles.UpscaleNotice),
+            await File.ReadAllBytesAsync(AppFiles.UpscaleNoticePath)
+        );
+    }
+
+    [Fact]
+    public async Task DownloadUpscaleModels_KeepsAModelWithTheReleasesBytesWithoutDownloadingIt()
+    {
+        string model = AppFiles.UpscaleModels[0];
+        string path = AppFiles.UpscaleModelPath(model);
+        Directory.CreateDirectory(AppFiles.FfmpegFolder);
+        await File.WriteAllBytesAsync(path, UpscaleBytes(model + ".gguf"));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-30));
+
+        FakeHttpHandler handler = UpscaleRelease(DateTimeOffset.UtcNow.AddDays(-1));
+        handler.Register(UpscaleUrl(model + ".gguf"), "must not be fetched"u8.ToArray());
+
+        await BuildBinaries(handler).DownloadUpscaleModels();
+
+        Assert.Equal(UpscaleBytes(model + ".gguf"), await File.ReadAllBytesAsync(path));
+    }
+
     // -------------------------------------------------------------------------
     // DownloadStemsplitRoformerModels — the four RoFormer files of preset=full,
     // fetched only on a machine with a GPU (StemsplitRoformerModelService), each

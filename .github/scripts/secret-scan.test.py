@@ -145,4 +145,9 @@ with tempfile.TemporaryDirectory(prefix="nomercy-secret-scan-git-") as temporary
     if result.returncode == 0 or "leaks found" not in result.stderr:
         fail("gitleaks git range scan missed a token removed in a later commit")
 
-print("PASS: RFC 8291 vectors allowed; fake tokens rejected inside and outside fixture, and in gitleaks git range form")
+# The current tree must pass with the allow list (issue 188: the current tree passes).
+tree = scan(ROOT)
+if tree.returncode != 0:
+    fail("current tree is not clean with the allow list: " + tree.stderr.strip()[-300:])
+
+print("PASS: RFC 8291 vectors allowed; fake tokens rejected inside and outside fixture, and in gitleaks git range form; current tree clean")

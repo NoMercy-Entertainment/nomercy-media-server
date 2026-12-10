@@ -52,6 +52,7 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
     private readonly TimeSpan _readinessDeferralWindow;
 
     private readonly ILogger<ConnectivityManager> _logger;
+    private readonly TimeProvider _time;
 
     public ConnectivityManager(
         ILogger<ConnectivityManager> logger,
@@ -64,9 +65,11 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
         TimeSpan? delayOverride = null,
         TimeSpan? readinessDeferralWindow = null,
         IHostApplicationLifetime? lifetime = null,
-        Func<Task>? transportChanged = null
+        Func<Task>? transportChanged = null,
+        TimeProvider? timeProvider = null
     )
     {
+        _time = timeProvider ?? TimeProvider.System;
         _transportChanged = transportChanged;
         _logger = logger;
         _authTokenStore = authTokenStore;
@@ -439,6 +442,12 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
                 }
             }
 
+            if (_activeStrategy?.Type is ConnectivityType.PortForward or ConnectivityType.StunHolePunch)
+            {
+                await RefreshTunnelAvailabilityAsync();
+                await TryMoveToNamedTunnelAsync(ct);
+            }
+
             attempt = 0;
             await Task.Delay(_delayOverride ?? SupervisionInterval, ct);
         }
@@ -450,6 +459,68 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
     internal bool ShouldUpgradeFromQuickTunnel() =>
         _activeStrategy?.Type is ConnectivityType.QuickTunnel
         && _connectivityStatus.TunnelAvailability is TunnelAvailability.Available;
+
+    private int _tunnelMoveFailures;
+    private DateTimeOffset _nextTunnelMoveAt = DateTimeOffset.MinValue;
+
+    /// <summary>
+    /// Moves a direct path to a later-assigned named tunnel; it stays live while the tunnel is tried.
+    /// </summary>
+    internal async Task<bool> TryMoveToNamedTunnelAsync(CancellationToken ct)
+    {
+        if (
+            _activeStrategy is not
+            { Type: ConnectivityType.PortForward or ConnectivityType.StunHolePunch }
+            || _connectivityStatus.TunnelAvailability is not TunnelAvailability.Available
+            || ServerRegistrationSwitch.IsSet
+            || _time.GetUtcNow() < _nextTunnelMoveAt
+        )
+            return false;
+
+        ConnectivityMode mode = RuntimeServerSettings.Current.ConnectivityMode;
+        IConnectivityStrategy? tunnel = _strategies.FirstOrDefault(s =>
+            s.Type is ConnectivityType.CloudflareTunnel && IsAllowedByMode(s, mode)
+        );
+        if (tunnel is null || !tunnel.IsReady)
+            return false;
+
+        ConnectivityResult result;
+        try
+        {
+            _logger.LogInformation(
+                "A named tunnel token became available — trying {Name} beside the live {Active}",
+                [tunnel.Name, _activeStrategy.Name]
+            );
+            result = await tunnel.TryEstablishAsync(ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning("Strategy {Name} failed: {Message}", [tunnel.Name, ex.Message]);
+            result = ConnectivityResult.Failed();
+        }
+
+        if (result is { Established: true, Confidence: ConnectivityConfidence.Verified })
+        {
+            IConnectivityStrategy previous = _activeStrategy;
+            _tunnelMoveFailures = 0;
+            _nextTunnelMoveAt = DateTimeOffset.MinValue;
+            await previous.TeardownAsync();
+            await ActivateAsync(tunnel);
+            return true;
+        }
+
+        if (result.Established)
+            await tunnel.TeardownAsync();
+
+        TimeSpan gap = RetryBackoff[Math.Min(_tunnelMoveFailures, RetryBackoff.Length - 1)];
+        _tunnelMoveFailures++;
+        _nextTunnelMoveAt = _time.GetUtcNow() + gap;
+        _logger.LogInformation(
+            "{Name} did not connect — keeping {Active}, next try in {Seconds}s",
+            [tunnel.Name, _activeStrategy.Name, gap.TotalSeconds]
+        );
+        return false;
+    }
 
     private async Task RefreshTunnelAvailabilityAsync()
     {

@@ -183,6 +183,18 @@ public static class AppFiles
     public static string StemsplitRoformerModelPath(string model) =>
         Path.Combine(FfmpegFolder, model + ".gguf");
 
+    // The Real-ESRGAN models of the ffmpeg upscale filter, beside ffmpeg so a bare file
+    // name resolves there. The notice (BSD 3-Clause) has to travel with them.
+    public static IReadOnlyList<string> UpscaleModels { get; } =
+    ["realesr-animevideov3", "realesr-general-x4v3"];
+
+    public static string UpscaleNotice => "NOTICE-realesrgan-models.md";
+
+    public static string UpscaleModelPath(string model) =>
+        Path.Combine(FfmpegFolder, model + ".gguf");
+
+    public static string UpscaleNoticePath => Path.Combine(FfmpegFolder, UpscaleNotice);
+
     // What this machine's stemsplit filter said about RoFormer: refused, and
     // for which ffmpeg build and GPUs. Read before every stem split.
     public static string StemsplitVerdictPath => Path.Combine(ConfigPath, "stemsplit_verdict.json");

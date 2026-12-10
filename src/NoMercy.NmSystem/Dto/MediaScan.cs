@@ -361,6 +361,43 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
             )
             .Parsed;
 
+    private ProbeMemory _probeMemory = ProbeMemory.Shared;
+
+    // Test seam: how a file is probed.
+    internal Func<string, CancellationToken, Task<FfProbeData>>? ProbeRun { get; set; }
+
+    public MediaScan UseProbeMemory(ProbeMemory memory)
+    {
+        _probeMemory = memory;
+        return this;
+    }
+
+    private async Task<(FfProbeData? Probe, TagFile? Tags)> ProbeUnlessUnchangedAsync(
+        string file,
+        bool isAudioFile,
+        long size,
+        DateTime modifiedUtc,
+        CancellationToken cancellationToken
+    )
+    {
+        FfProbeData? known = _probeMemory.Recall(file, size, modifiedUtc);
+        if (known is not null)
+        {
+            TagFile? tags = isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
+            return (known, tags);
+        }
+
+        (FfProbeData? probe, TagFile? tagFile) = await ProbeAsync(
+            file,
+            isAudioFile,
+            cancellationToken
+        );
+        if (probe is not null)
+            _probeMemory.Remember(file, size, modifiedUtc, probe);
+
+        return (probe, tagFile);
+    }
+
     internal async Task<(FfProbeData? Probe, TagFile? Tags)> ProbeAsync(
         string file,
         bool isAudioFile,
@@ -371,7 +408,9 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         TagFile? tagFile = null;
         try
         {
-            ffprobe = await FfProbe.CreateAsync(_driver, file, cancellationToken);
+            ffprobe = ProbeRun is null
+                ? await FfProbe.CreateAsync(_driver, file, cancellationToken)
+                : await ProbeRun(file, cancellationToken);
             // Every reader of MediaFile.FFprobe takes null as "not
             // probed". A failed probe kept as a result looked like
             // a file with no streams and no duration (#320).
@@ -452,9 +491,19 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                         : isAudioFile ? _movieDetector.GetInfo(file)
                         : null;
 
+                    // One read of size and date per file: on a NAS each is a round trip.
+                    long size = _driver.GetFileSize(file);
+                    DateTime modifiedUtc = _driver.GetLastWriteTimeUtc(file);
+
                     (FfProbeData? ffprobe, TagFile? tagFile) =
                         isVideoFile || isAudioFile
-                            ? await ProbeAsync(file, isAudioFile, cancellationToken)
+                            ? await ProbeUnlessUnchangedAsync(
+                                file,
+                                isAudioFile,
+                                size,
+                                modifiedUtc,
+                                cancellationToken
+                            )
                             : (null, null);
 
                     MovieFileExtend movieFileExtend = new()
@@ -475,10 +524,10 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                         Name = Path.GetFileName(file),
                         Path = file,
                         Extension = extension,
-                        Size = _driver.GetFileSize(file),
-                        Created = _driver.GetCreationTimeUtc(file).ToLocalTime(),
-                        Modified = _driver.GetLastWriteTimeUtc(file).ToLocalTime(),
-                        Accessed = _driver.GetLastAccessTimeUtc(file).ToLocalTime(),
+                        Size = size,
+                        // Created and Accessed are not read: nothing uses them, and each
+                        // is another storage call per file.
+                        Modified = modifiedUtc.ToLocalTime(),
                         Type = "file",
 
                         Parsed = movieFileExtend,

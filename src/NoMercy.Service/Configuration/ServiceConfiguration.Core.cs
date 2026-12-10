@@ -396,6 +396,10 @@ public static partial class ServiceConfiguration
         services.AddSingleton<MdnsDeviceScanner>();
         services.AddHostedService<MdnsDeviceScannerHostedService>();
         services.AddSingleton<DeviceBusRegistry>();
+        services.AddHostedService<DeviceBusPingService>();
+        services.AddSingleton<NoMercy.Networking.Devices.IOwnedTvRoster>(sp =>
+            sp.GetRequiredService<DeviceBusRegistry>()
+        );
         services.AddSingleton<
             Data.Repositories.IDeviceStateRepository,
             Data.Repositories.DeviceStateRepository
@@ -776,6 +780,9 @@ public static partial class ServiceConfiguration
         services.AddSingleton<IEncoderActivityProbe, EncoderActivityProbe>();
         services.AddSingleton<IServerWorkloadReader, ServerWorkloadReader>();
         services.AddSingleton<IServerRestarter, ServerRestarter>();
+        services.AddSingleton(_ => MediaProcessing.Images.MusicCoverNameKey.LoadOrCreate(
+            Path.Combine(AppFiles.ConfigPath, "music_cover_name.key")
+        ));
         services.AddSingleton<
             MediaProcessing.Images.IMusicCoverStore,
             MediaProcessing.Images.MusicCoverStore
@@ -805,6 +812,7 @@ public static partial class ServiceConfiguration
         services.AddHostedService<ChapterSegmentSubscriber>();
         services.AddHostedService<MediaProcessing.Segments.ChapterSegmentStartupSweepService>();
         services.AddHostedService<PaletteBackfillStartupService>();
+        services.AddHostedService<MusicCoverRenameStartupService>();
         services.AddHostedService<MusicCoverRepairStartupService>();
         services.AddHostedService<MusicTrackArtistRepairStartupService>();
         services.AddHostedService<AnimeEnrichmentBackfillStartupService>();

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import { loadContract, slugOf } from './contract.js';
 import { emitCapabilityNames, emitCapabilityVocabulary, emitManifestSchema, emitSettingsSchema, emitSlots, emitSlotVocabulary, emitAnalyzerDescriptors, emitRefusalCodes } from './emit-csharp.js';
+import { emitKindsCsharp, emitKindsKotlin, emitKindsTypescript } from './emit-kinds.js';
 import { emitCapabilityIndex } from './emit-capability-index.js';
 import { emitCapabilityNav } from './emit-capability-nav.js';
 import { emitCapabilityPage } from './emit-capability-page.js';
@@ -37,8 +38,9 @@ export function generatedFiles(): GeneratedFile[] {
     { path: join(ABSTRACTIONS_GENERATED, 'PluginSlots.cs'), content: emitSlots(contract.slots) },
     { path: join(ABSTRACTIONS_GENERATED, 'PluginSlot.cs'), content: emitSlotVocabulary(contract.slots) },
     { path: join(ANALYZERS_GENERATED, 'PluginAnalyzerDescriptors.cs'), content: emitAnalyzerDescriptors(contract.analyzers) },
-    { path: WEB_CAPABILITIES, content: emitCapabilitiesTypescript(contract.capabilities) },
-    { path: KMP_CAPABILITIES, content: emitCapabilitiesKotlin(contract.capabilities, KMP_PACKAGE) },
+    { path: join(ABSTRACTIONS_GENERATED, 'PluginKindNames.cs'), content: emitKindsCsharp(contract.kinds) },
+    { path: WEB_CAPABILITIES, content: `${emitCapabilitiesTypescript(contract.capabilities)}\n${emitKindsTypescript(contract.kinds)}` },
+    { path: KMP_CAPABILITIES, content: `${emitCapabilitiesKotlin(contract.capabilities, KMP_PACKAGE)}\n${emitKindsKotlin(contract.kinds)}` },
     { path: DOCS_INDEX, content: emitDocsIndex(contract.capabilities) },
 
     // One page per capability. A capability added to the contract and left

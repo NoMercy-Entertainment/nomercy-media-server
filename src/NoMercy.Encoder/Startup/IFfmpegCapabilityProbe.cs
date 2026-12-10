@@ -52,5 +52,6 @@ public sealed record CapabilityReport(
     bool VadModelPresent = false,
     bool LyricsAlignFilterPresent = false,
     bool LyricsAlignModelPresent = false,
-    bool EspeakDataPresent = false
+    bool EspeakDataPresent = false,
+    bool UpscaleFilterPresent = false
 );

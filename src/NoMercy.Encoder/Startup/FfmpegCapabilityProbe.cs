@@ -127,7 +127,8 @@ public sealed class FfmpegCapabilityProbe(
             VadModelPresent: vadModelPresent,
             LyricsAlignFilterPresent: lyricsAlignFilterPresent,
             LyricsAlignModelPresent: lyricsAlignModelPresent,
-            EspeakDataPresent: espeakDataPresent
+            EspeakDataPresent: espeakDataPresent,
+            UpscaleFilterPresent: ffmpegCapabilities.HasFilter("upscale")
         );
 
         logger.LogInformation(

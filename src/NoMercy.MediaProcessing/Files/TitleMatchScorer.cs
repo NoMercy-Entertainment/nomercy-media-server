@@ -20,6 +20,9 @@ public static class TitleMatchScorer
 {
     public const double MinConfidence = 50.0;
 
+    /// <summary>Points the best candidate must lead the runner-up by.</summary>
+    public const double AmbiguityMargin = 10.0;
+
     private const double YearBonus = 25.0;
 
     public static double Score(
@@ -49,14 +52,27 @@ public static class TitleMatchScorer
     )
         where T : class
     {
-        T? best = candidates.MaxBy(candidate =>
-            Math.Max(
-                Score(title(candidate), date(candidate), parsedTitle, parsedYear),
-                Score(originalTitle(candidate) ?? string.Empty, date(candidate), parsedTitle, parsedYear)
+        List<(T Candidate, double Score)> ranked = candidates
+            .Select(candidate =>
+                (
+                    candidate,
+                    Math.Max(
+                        Score(title(candidate), date(candidate), parsedTitle, parsedYear),
+                        Score(originalTitle(candidate) ?? string.Empty, date(candidate), parsedTitle, parsedYear)
+                    )
+                )
             )
-        );
+            .OrderByDescending(entry => entry.Item2)
+            .Take(2)
+            .ToList();
 
-        if (best is null)
+        if (ranked.Count == 0)
+            return null;
+
+        T best = ranked[0].Candidate;
+
+        // Too close to call: the caller skips it so the item is not guessed.
+        if (ranked.Count > 1 && ranked[0].Score - ranked[1].Score < AmbiguityMargin)
             return null;
 
         double similarity = Math.Max(

@@ -1,0 +1,8 @@
+[
+  { "name": "music", "summary": "Lives with the music library.", "topLevel": false },
+  { "name": "video", "summary": "Lives with films and shows.", "topLevel": false },
+  { "name": "library", "summary": "Applies to the library as a whole rather than one medium.", "topLevel": false },
+  { "name": "dashboard", "summary": "An administrative screen, the only home plugins used to have.", "topLevel": false },
+  { "name": "settings", "summary": "Configuration for the plugin itself, apart from the dashboard where a plugin does its work.", "topLevel": false },
+  { "name": "addon", "summary": "Stands on its own, with a button in the main navigation beside the app's own sections.", "topLevel": true }
+]
