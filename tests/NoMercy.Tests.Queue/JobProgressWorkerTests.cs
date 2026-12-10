@@ -56,6 +56,15 @@ public sealed class JobProgressWorkerTests : IDisposable
         public Task Handle() => throw new InvalidOperationException("broken on purpose");
     }
 
+    public sealed class GivingUpJob : IShouldQueue
+    {
+        public string QueueName => "library";
+        public int Priority => 1;
+
+        public Task Handle() =>
+            throw new NoMercyQueue.Core.JobFailedException("the drive is in use");
+    }
+
     private readonly QueueContext _context;
     private readonly IQueueContext _adapter;
     private readonly JobQueue _jobQueue;
@@ -138,6 +147,18 @@ public sealed class JobProgressWorkerTests : IDisposable
         await RunOne(new FailingJob(), new JobQueue(_adapter, maxAttempts: 3));
 
         _progress.Sent.Select(progress => progress.State).Should().Equal(JobState.Running);
+    }
+
+    [Fact]
+    public async Task A_job_that_says_it_failed_for_good_ends_with_a_failed_report_and_no_retry()
+    {
+        int id = await RunOne(new GivingUpJob(), new JobQueue(_adapter, maxAttempts: 3));
+
+        JobProgress last = _progress.Sent.Last();
+        last.JobId.Should().Be(id);
+        last.State.Should().Be(JobState.Failed);
+        last.Message.Should().Be("the drive is in use");
+        _context.QueueJobs.Should().BeEmpty("a job that failed for good is not queued again");
     }
 
     [Theory]
