@@ -23,4 +23,14 @@ public static class DiagnosticDescriptors
         true,
         Resources.CallbackParameterShouldBeRenamedDescription
     );
+
+    public static readonly DiagnosticDescriptor ReplaceTernaryWithSwitch = new(
+        id: DiagnosticIds.NoTernary,
+        title: "Use a switch expression instead of a ternary",
+        messageFormat: "Use a switch expression instead of the ?: operator",
+        category: "Style",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A switch expression reads better than ?: and a chain of ?: becomes one switch with all arms."
+    );
 }
