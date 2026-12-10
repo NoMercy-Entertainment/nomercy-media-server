@@ -46,6 +46,43 @@ public static class KitCards
         return card;
     }
 
+    /// <summary>The kit's group card. A season names itself by a key with its year; any other name is data.</summary>
+    public static NMGroupCard GroupCard(GroupCardData data)
+    {
+        NMGroupCard card = new NMGroupCard()
+            .WithTitle(
+                SeasonWords.TryGetValue(data.DisplayTitle.Key, out string? season)
+                    ? new(season, data.DisplayTitle.Values)
+                    : Words.Verbatim(data.Title)
+            )
+            .WithSubtitle(new Text(GroupItems, new { count = data.HaveItems }))
+            .WithLink(data.Link.OriginalString)
+            .WithKind(data.Type)
+            .WithIcon(data.Icon)
+            .WithAccentColor(data.AccentColor)
+            .WithItemShape(data.ItemShape)
+            .WithItemPosters(data.ItemPosters)
+            .WithHaveItems(data.HaveItems)
+            .WithNumberOfItems(data.NumberOfItems);
+
+        return string.IsNullOrEmpty(data.Overview) ? card : card.WithOverview(data.Overview);
+    }
+
+    /// <summary>The second line of a group card: how many titles of the group the library holds.</summary>
+    public const string GroupItems = "{count} items";
+
+    /// <summary>The name of an anime season by the key today's group card sends; the English text is the Rune key.</summary>
+    public static readonly IReadOnlyDictionary<string, string> SeasonWords = new Dictionary<
+        string,
+        string
+    >
+    {
+        ["group.season.winter"] = "Winter {year}",
+        ["group.season.spring"] = "Spring {year}",
+        ["group.season.summer"] = "Summer {year}",
+        ["group.season.fall"] = "Fall {year}",
+    };
+
     public static NMHomeCard HomeCard(HomeCardData hero) =>
         new NMHomeCard()
             .WithTitle(hero.Title ?? string.Empty)

@@ -33,8 +33,11 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Authorize]
 [Authorize(Policy = "MediaAccess")]
 [Page("pages/libraries", Title = "Libraries")]
-public class LibrariesPageController(LibraryPagesService pages, ILibraryRepository libraries)
-    : PageController
+public class LibrariesPageController(
+    LibraryPagesService pages,
+    ILibraryRepository libraries,
+    AnimeGroupRowsService animeRows
+) : PageController
 {
     // The numbers of today's routes: /libraries/tv shows 6 cards a row, /libraries/mobile 10.
     private const int CardsOnATv = 6;
@@ -67,13 +70,18 @@ public class LibrariesPageController(LibraryPagesService pages, ILibraryReposito
         "Specials",
         "See all",
         "Show All",
+        "Anime Themes",
+        "Anime Demographics",
+        "Anime Seasons",
+        KitCards.GroupItems,
+        .. KitCards.SeasonWords.Values,
     ];
 
     [HttpGet("translations")]
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
     [HttpGet]
-    public Task<PageAnswer> Index() => Page(HomeCard, Hero, Libraries, Sections);
+    public Task<PageAnswer> Index() => Page(HomeCard, Hero, Libraries, Anime, Sections);
 
     // A random title above the rows, as on today's /libraries/mobile. A TV has none.
     [Slot]
@@ -136,6 +144,28 @@ public class LibrariesPageController(LibraryPagesService pages, ILibraryReposito
             )
         );
     }
+
+    // The anime themes, demographics and seasons, each a row of the kit's group cards, after the libraries as today.
+    [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    [UpdateOn<Library>]
+    public async Task<IEnumerable<NMCarousel>> Anime() =>
+        (
+            await animeRows.LoadAsync(
+                ClientInfo.Account.Id,
+                ClientInfo.Language,
+                await Overview(),
+                IsTv ? CardsOnATv : CardsOnOtherScreens,
+                HttpContext.RequestAborted
+            )
+        ).Select(group =>
+            new NMCarousel()
+                .WithId(group.Id)
+                .WithTitle(new Text(group.Title))
+                .WithMoreLink(group.Link)
+                .WithMoreLinkText(IsTv ? "Show All" : "See all")
+                .WithItems(group.Cards.Select(KitCards.GroupCard))
+        );
 
     // Favorites, the user's lists, collections and specials, in the order of today's routes.
     [Slot]

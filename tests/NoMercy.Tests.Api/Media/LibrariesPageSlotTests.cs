@@ -29,7 +29,7 @@ public class LibrariesPageSlotTests
 {
     private const string Films = "01JZ0000000000000000000001";
 
-    private static Microsoft.AspNetCore.Mvc.ControllerContext ContextFor(
+    internal static Microsoft.AspNetCore.Mvc.ControllerContext ContextFor(
         Screen screen,
         string language = "en"
     )
@@ -67,7 +67,11 @@ public class LibrariesPageSlotTests
                 new Dictionary<Ulid, int> { [LibrariesGoldenTests.FilmsId] = titlesInFilms }
             );
 
-        return new(LibrariesGoldenTests.ServiceWith(fakes), fakes.Libraries.Object)
+        return new(
+            LibrariesGoldenTests.ServiceWith(fakes),
+            fakes.Libraries.Object,
+            LibrariesPageAnimeTests.NoAnime()
+        )
         {
             ControllerContext = ContextFor(screen),
         };
@@ -278,10 +282,10 @@ public class LibrariesPageSlotTests
 
         Assert.Equal("Mijn lijsten", first.Texts["My Lists"]);
         Assert.Equal("Deze bibliotheek is leeg", second.Texts["This library is empty"]);
-        Assert.Equal(6, LibrariesPageController.Words.Length);
+        Assert.Equal(14, LibrariesPageController.Words.Length);
         Assert.Equal(4, LibraryPageController.Words.Length);
-        // "Specials" is the same word in Dutch, and a word equal to its key is not sent.
-        foreach (string key in LibrariesPageController.Words.Except(["Specials"]))
+        // "Specials" and "Winter {year}" are the same in Dutch, and a word equal to its key is not sent.
+        foreach (string key in LibrariesPageController.Words.Except(["Specials", "Winter {year}"]))
             Assert.True(first.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
         foreach (string key in LibraryPageController.Words)
             Assert.True(second.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
