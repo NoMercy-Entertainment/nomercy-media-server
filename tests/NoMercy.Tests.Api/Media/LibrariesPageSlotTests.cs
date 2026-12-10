@@ -80,6 +80,8 @@ public class LibrariesPageSlotTests
         return page;
     }
 
+    internal static LibraryPageController EmptyLibraryIn(Screen screen) => OneLibrary(screen, empty: true);
+
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
             LibrariesGoldenTests.ServiceWith(

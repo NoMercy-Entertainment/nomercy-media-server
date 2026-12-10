@@ -19,5 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\NoMercy.Pages\NoMercy.Pages.csproj" />
+    <!-- Golden tests only: the real pages and their fakes. The src projects keep the no-legacy gate. -->
+    <ProjectReference Include="..\NoMercy.Tests.Api\NoMercy.Tests.Api.csproj" />
   </ItemGroup>
 </Project>

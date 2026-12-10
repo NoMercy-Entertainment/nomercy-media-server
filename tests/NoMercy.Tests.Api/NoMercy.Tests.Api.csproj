@@ -31,6 +31,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Rune golden tests build the real pages with the page fakes of these tests. -->
+    <InternalsVisibleTo Include="NoMercy.Tests.Pages" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NoMercy.Plugin.Samples.Dashboard\NoMercy.Plugin.Samples.Dashboard.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.Service\NoMercy.Service.csproj" />
     <ProjectReference Include="..\NoMercy.Tests.Common\NoMercy.Tests.Common.csproj" />

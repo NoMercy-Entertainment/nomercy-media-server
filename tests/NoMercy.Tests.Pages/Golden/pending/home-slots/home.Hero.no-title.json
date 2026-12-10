@@ -1,0 +1,17 @@
+{
+  "key": [
+    "home",
+    "Hero"
+  ],
+  "link": "/home/Hero",
+  "update": [
+    {
+      "when": "pageLoad"
+    },
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": []
+}

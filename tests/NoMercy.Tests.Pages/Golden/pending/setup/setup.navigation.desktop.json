@@ -1,0 +1,186 @@
+{
+  "key": [
+    "setup",
+    "navigation"
+  ],
+  "slots": [
+    {
+      "key": [
+        "setup",
+        "navigation",
+        "libraries"
+      ],
+      "link": "/setup/navigation/libraries",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": "Anime",
+            "icon": "monitor",
+            "link": "/libraries/01HANIME",
+            "id": "/setup/navigation/libraries#NMNavItem"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": "Movies",
+            "icon": "movieClap",
+            "link": "/libraries/01HMOVIES",
+            "id": "/setup/navigation/libraries#NMNavItem~2"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "setup",
+        "navigation",
+        "browse"
+      ],
+      "link": "/setup/navigation/browse",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Collections"
+            },
+            "icon": "collection1",
+            "link": "/collection",
+            "id": "/setup/navigation/browse#NMNavItem"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Specials"
+            },
+            "icon": "sparkles",
+            "link": "/specials",
+            "id": "/setup/navigation/browse#NMNavItem~2"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Genres"
+            },
+            "icon": "witchHat",
+            "link": "/genres",
+            "id": "/setup/navigation/browse#NMNavItem~3"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "People"
+            },
+            "icon": "user",
+            "link": "/person",
+            "id": "/setup/navigation/browse#NMNavItem~4"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Favorites"
+            },
+            "icon": "heart",
+            "link": "/favorites",
+            "id": "/setup/navigation/browse#NMNavItem~5"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "My lists"
+            },
+            "icon": "bulletList",
+            "link": "/lists",
+            "id": "/setup/navigation/browse#NMNavItem~6"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Anime themes"
+            },
+            "icon": "witchHat",
+            "link": "/anime/themes",
+            "id": "/setup/navigation/browse#NMNavItem~7"
+          }
+        },
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": {
+              "key": "Anime seasons"
+            },
+            "icon": "collection1",
+            "link": "/anime/seasons",
+            "id": "/setup/navigation/browse#NMNavItem~8"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "setup",
+        "navigation",
+        "plugins"
+      ],
+      "link": "/setup/navigation/plugins",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Plugin"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMNavItem",
+          "props": {
+            "title": "Radio stations",
+            "icon": "mooooom-plugin",
+            "link": "/plugins/01K0000000000000000000RD01/stations",
+            "id": "/setup/navigation/plugins#NMNavItem"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "setup",
+        "navigation",
+        "music"
+      ],
+      "link": "/setup/navigation/music",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

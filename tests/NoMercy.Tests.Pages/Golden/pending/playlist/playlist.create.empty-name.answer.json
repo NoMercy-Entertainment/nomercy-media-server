@@ -1,0 +1,13 @@
+{
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "The playlist was not created",
+  "instance": "/api/v1/music/playlists",
+  "traceId": "rune-dev-trace",
+  "errors": [
+    {
+      "detail": "Give the playlist a name",
+      "pointer": "#/name"
+    }
+  ]
+}
