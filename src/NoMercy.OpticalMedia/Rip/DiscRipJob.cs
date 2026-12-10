@@ -28,6 +28,7 @@ using NoMercy.Providers.MusicBrainz.Client;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Storage;
 using NoMercyQueue;
+using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.OpticalMedia.Rip;
@@ -135,6 +136,14 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
 
     // ── IShouldQueue ──────────────────────────────────────────────────────
 
+    // A failed rip ends the job as failed, with no retry: a second run would rip the disc again.
+    private JobFailedException Failed(string message, Exception? cause = null)
+    {
+        PublishProgress("error", message);
+
+        return new(message, cause);
+    }
+
     public async Task Handle()
     {
         PublishProgress("started", "Rip started");
@@ -146,19 +155,17 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
         }
         catch (DiscDriveBusyException)
         {
-            PublishProgress("error", "Drive is already in use by another rip job");
             Log.LogWarning(
                 "[DiscRipJob] Drive {Drive} is busy — job {JobId} rejected",
                 Request.DrivePath,
                 JobId
             );
-            return;
+            throw Failed("Drive is already in use by another rip job");
         }
         catch (Exception ex)
         {
-            PublishProgress("error", $"Rip failed: {ex.Message}");
             Log.LogError(ex, "[DiscRipJob] Rip failed for drive {Drive}", Request.DrivePath);
-            return;
+            throw Failed($"Rip failed: {ex.Message}", ex);
         }
 
         bool shouldMove =
@@ -191,16 +198,14 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
 
         if (targetFolder is null || targetLibrary is null)
         {
-            PublishProgress(
-                "error",
-                "Destination folder or library no longer exists — rip output left in output directory"
-            );
             Log.LogWarning(
                 "[DiscRipJob] Target folder {FolderId} or library {LibraryId} not found after rip",
                 TargetFolderId,
                 TargetLibraryId
             );
-            return;
+            throw Failed(
+                "Destination folder or library no longer exists — rip output left in output directory"
+            );
         }
 
         // When the caller supplied no custom metadata, try TMDB auto-resolution
