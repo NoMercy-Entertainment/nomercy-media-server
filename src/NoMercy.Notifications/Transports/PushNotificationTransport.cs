@@ -40,7 +40,7 @@ public sealed class PushNotificationTransport(
 
     public async Task DeliverAsync(UserNotification notification, CancellationToken ct)
     {
-        try
+        // A failure propagates: the dispatcher logs it and must not count it as delivered.
         {
             PushSubscriptionKey[] keys = await KeysForAsync(notification.UserId, ct);
 
@@ -80,12 +80,6 @@ public sealed class PushNotificationTransport(
                 tokenStore.AccessToken ?? string.Empty,
                 userRef,
                 ct
-            );
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            Logger.Notify(
-                $"Push delivery to user {notification.UserId} on channel {notification.Channel} failed: {exception.Message}"
             );
         }
     }
