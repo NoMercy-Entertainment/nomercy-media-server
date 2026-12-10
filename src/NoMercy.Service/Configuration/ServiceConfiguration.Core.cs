@@ -397,6 +397,9 @@ public static partial class ServiceConfiguration
         services.AddHostedService<MdnsDeviceScannerHostedService>();
         services.AddSingleton<DeviceBusRegistry>();
         services.AddHostedService<DeviceBusPingService>();
+        services.AddSingleton<NoMercy.Networking.Devices.IOwnedTvRoster>(sp =>
+            sp.GetRequiredService<DeviceBusRegistry>()
+        );
         services.AddSingleton<
             Data.Repositories.IDeviceStateRepository,
             Data.Repositories.DeviceStateRepository

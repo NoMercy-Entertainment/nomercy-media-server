@@ -724,6 +724,51 @@ public sealed class ConnectionHubTests : IDisposable
     }
 
     [Fact]
+    public async Task OnConnectedAsync_OnAnotherHub_SendsTheSameRosterThePickerHolds()
+    {
+        User user = new()
+        {
+            Id = Guid.NewGuid(),
+            Email = "test@nomercy.tv",
+            Name = "Test",
+        };
+        _connectedClients.Clients.TryAdd(
+            "music-hub-connection",
+            new()
+            {
+                Sub = user.Id,
+                Endpoint = "/musicHub",
+                DeviceId = "device-music",
+                Name = "Music device",
+            }
+        );
+        TestableConnectionHub hub = BuildHub(
+            user,
+            out _,
+            out Mock<ISingleClientProxy> userProxy,
+            path: "/videoHub"
+        );
+
+        await hub.OnConnectedAsync();
+
+        // One roster for every hub: a hub that connects later must not overwrite the
+        // picker's list with the devices that happen to be on its own endpoint.
+        userProxy.Verify(
+            p =>
+                p.SendCoreAsync(
+                    "ConnectedDevicesState",
+                    It.Is<object?[]>(a =>
+                        a.Length == 1
+                        && a[0] is List<Device>
+                        && ((List<Device>)a[0]!).Any(d => d.DeviceId == "device-music")
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
     public void GetCountryFromContext_NoHeader_DefaultsToUs()
     {
         TestableConnectionHub hub = BuildHub(cachedUser: null, out _, out _);
