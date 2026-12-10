@@ -26,7 +26,7 @@ public partial class HttpResponseDisposalAuditTests
     public void Source_HttpResponseMessage_HasUsing()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
