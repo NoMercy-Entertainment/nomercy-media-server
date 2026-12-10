@@ -72,7 +72,14 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
         List<GroupRankRow> rankRows = await AnimeGroupRankingQueries.RankRowsAsync(
             context,
             userId,
-            [.. heads.Select(head => new GroupHead(head.Id, RankTitle(kind, head), head.Year, head.Quarter))],
+            [
+                .. heads.Select(head => new GroupHead(
+                    head.Id,
+                    RankTitle(kind, head),
+                    head.Year,
+                    head.Quarter
+                )),
+            ],
             tvLinks,
             [
                 .. movieLinks
@@ -87,9 +94,16 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
 
         HashSet<int> top = [.. topIds];
         List<GroupLink> topTvLinks = [.. tvLinks.Where(link => top.Contains(link.GroupId))];
-        List<MovieLinkRow> topMovieLinks = [.. movieLinks.Where(link => top.Contains(link.GroupId))];
+        List<MovieLinkRow> topMovieLinks =
+        [
+            .. movieLinks.Where(link => top.Contains(link.GroupId)),
+        ];
 
-        List<GroupPosterRow> tvRows = await GroupItemPosters.PlayableTvRowsAsync(context, topTvLinks, ct);
+        List<GroupPosterRow> tvRows = await GroupItemPosters.PlayableTvRowsAsync(
+            context,
+            topTvLinks,
+            ct
+        );
         List<GroupPosterRow> movieRows =
         [
             .. topMovieLinks
@@ -239,7 +253,11 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
-    private static IQueryable<GroupLink> TvLinks(MediaContext context, AnimeGroupKind kind, Guid userId) =>
+    private static IQueryable<GroupLink> TvLinks(
+        MediaContext context,
+        AnimeGroupKind kind,
+        Guid userId
+    ) =>
         kind switch
         {
             AnimeGroupKind.Theme => context
