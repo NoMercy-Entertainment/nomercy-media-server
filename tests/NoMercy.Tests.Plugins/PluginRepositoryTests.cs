@@ -153,29 +153,48 @@ public class PluginRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_marketplace_the_owner_removed_stays_removed_after_a_reload()
+    public async Task The_official_marketplace_cannot_be_removed()
     {
         WriteRepositoriesFile();
-        PluginRepository first = await LoadRepositoryAsync();
-        await first.RemoveRepositoryAsync("NoMercy Marketplace");
+        PluginRepository repository = await LoadRepositoryAsync();
 
-        PluginRepository reloaded = await LoadRepositoryAsync();
+        Func<Task> act = () => repository.RemoveRepositoryAsync("NoMercy Marketplace");
 
-        reloaded.GetRepositories().Should().BeEmpty();
+        await act.Should().ThrowAsync<OfficialRepositoryProtectedException>();
+        repository.GetRepositories().Should().ContainSingle().Which.Url.Should().Be(MarketplaceIndex);
     }
 
     [Fact]
-    public async Task A_marketplace_the_owner_removed_stays_removed_next_to_another_repository()
+    public async Task The_official_marketplace_cannot_be_untrusted()
     {
-        WriteRepositoriesFile(
+        WriteRepositoriesFile();
+        PluginRepository repository = await LoadRepositoryAsync();
+
+        Func<Task> act = () =>
+            repository.SetRepositoryTrustAsync("NoMercy Marketplace", trusted: false);
+
+        await act.Should().ThrowAsync<OfficialRepositoryProtectedException>();
+        repository.GetRepositories().Single().Trusted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_server_whose_owner_removed_the_marketplace_before_gets_it_back()
+    {
+        string path = WriteRepositoriesFile(
             new PluginRepositoryInfo { Name = "Mine", Url = "https://example.test/index.json" }
         );
-        PluginRepository first = await LoadRepositoryAsync();
-        await first.RemoveRepositoryAsync("NoMercy Marketplace");
+        File.WriteAllText(
+            Path.Combine(_tempDir, "configurations", "default-repository-removed"),
+            "removed"
+        );
 
-        PluginRepository reloaded = await LoadRepositoryAsync();
+        PluginRepository repository = await LoadRepositoryAsync();
 
-        reloaded.GetRepositories().Should().ContainSingle().Which.Name.Should().Be("Mine");
+        repository
+            .GetRepositories()
+            .Should()
+            .Contain(info => info.Url == MarketplaceIndex && info.Trusted);
+        File.ReadAllText(path).Should().Contain(MarketplaceIndex);
     }
 
     [Fact]
@@ -194,7 +213,7 @@ public class PluginRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_marketplace_already_listed_is_not_added_twice()
+    public async Task A_marketplace_already_listed_is_not_added_twice_and_stays_trusted_and_enabled()
     {
         WriteRepositoriesFile(
             new PluginRepositoryInfo
@@ -202,6 +221,7 @@ public class PluginRepositoryTests : IDisposable
                 Name = "Renamed by the owner",
                 Url = MarketplaceIndex,
                 Trusted = false,
+                Enabled = false,
             }
         );
 
@@ -209,18 +229,8 @@ public class PluginRepositoryTests : IDisposable
 
         PluginRepositoryInfo listed = repository.GetRepositories().Should().ContainSingle().Subject;
         listed.Name.Should().Be("Renamed by the owner");
-        listed.Trusted.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task The_removed_marketplace_marker_is_a_separate_file_older_servers_never_read()
-    {
-        string path = WriteRepositoriesFile();
-        PluginRepository first = await LoadRepositoryAsync();
-        await first.RemoveRepositoryAsync("NoMercy Marketplace");
-
-        File.ReadAllText(path).Should().NotContain(MarketplaceIndex);
-        Directory.GetFiles(Path.Combine(_tempDir, "configurations")).Should().HaveCount(2);
+        listed.Trusted.Should().BeTrue();
+        listed.Enabled.Should().BeTrue();
     }
 
     private static PluginRepositoryManifest CreateTestManifest(
@@ -904,7 +914,7 @@ public class PluginRepositoryTests : IDisposable
     /// it only does if the seed is written to the same file Remove then edits.
     /// </summary>
     [Fact]
-    public async Task CreateAsync_DefaultRemoved_StaysRemovedOnTheNextStart()
+    public async Task CreateAsync_DefaultRemoveRefused_StaysListedOnTheNextStart()
     {
         IStorageDriver driver = TestStorageHelper.CreateBackend();
         IStorage storage = new LocalStorage(driver, new([_tempDir], driver));
@@ -915,10 +925,12 @@ public class PluginRepositoryTests : IDisposable
             _tempDir,
             storage
         );
-        await first.RemoveRepositoryAsync(
-            first.GetRepositories().Single().Name,
-            CancellationToken.None
-        );
+        Func<Task> remove = () =>
+            first.RemoveRepositoryAsync(
+                first.GetRepositories().Single().Name,
+                CancellationToken.None
+            );
+        await remove.Should().ThrowAsync<OfficialRepositoryProtectedException>();
 
         PluginRepository second = await PluginRepository.CreateAsync(
             new(),
@@ -927,7 +939,7 @@ public class PluginRepositoryTests : IDisposable
             storage
         );
 
-        second.GetRepositories().Should().BeEmpty();
+        second.GetRepositories().Should().ContainSingle();
     }
 
     [Fact]
