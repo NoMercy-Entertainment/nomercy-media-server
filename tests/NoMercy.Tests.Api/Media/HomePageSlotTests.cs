@@ -17,8 +17,8 @@ using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
-using NoMercy.Kit.Own;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Kit.Own;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Budget;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -33,6 +33,9 @@ public class HomePageSlotTests
 {
     // Read only, so shared.
     private static readonly BudgetDatabase OneFilm = new(movies: 1, shows: 0);
+
+    // An empty home has no titles to read either.
+    private static readonly BudgetDatabase NoTitles = new(movies: 0, shows: 0);
 
     internal static HomePageController PageFor(
         Screen screen,
@@ -82,7 +85,7 @@ public class HomePageSlotTests
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
         services.AddSingleton<IPageTexts, ServerTexts>();
 
-        return new(service, new LibraryQueries(OneFilm))
+        return new(service, new LibraryQueries(empty ? NoTitles : OneFilm))
         {
             ControllerContext = new()
             {
