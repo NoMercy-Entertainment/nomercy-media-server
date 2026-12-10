@@ -42,11 +42,23 @@ public static class AppFrame
         sections.Add(Profile(facts));
         sections.RemoveAll(section => section.Entries.Count == 0);
 
-        List<string> routes = [.. pageRoutes, .. facts.PluginEntries.Select(entry => entry.Route)];
-        routes = [.. routes.Distinct().Order(StringComparer.Ordinal)];
+        // Only Rune pages: plugin entries open through the plugin routes every app already has.
+        List<string> routes = [.. pageRoutes.Distinct().Order(StringComparer.Ordinal)];
 
         return new(sections, routes, UpdateOn, VersionOf(sections, routes));
     }
+
+    /// <summary>The app route of a page: "pages/libraries/{libraryId}" -> "/libraries/{libraryId}". The app asks "/pages" + its path.</summary>
+    public static string AppRouteOf(string pageRoute)
+    {
+        string route = pageRoute.Trim('/');
+        if (route.StartsWith(PagePrefix, StringComparison.Ordinal))
+            route = route[PagePrefix.Length..];
+
+        return "/" + route;
+    }
+
+    private const string PagePrefix = "pages/";
 
     private static bool MayManage(FrameViewer viewer) => viewer is FrameViewer.Owner or FrameViewer.Manager;
 
