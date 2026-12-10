@@ -109,6 +109,19 @@ public sealed class DeviceRowStoreTests : IDisposable
         stored.SpeaksRealtime.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Every_owned_device_is_listed_for_the_account_with_its_lan_address()
+    {
+        await _store.Save(Owner, "tv-new", TvHello(), Now);
+        OldRow("theirs-1", "tv", Other);
+
+        IReadOnlyList<StoredDevice> all = await _store.All();
+
+        all.Select(device => device.Id).Should().BeEquivalentTo("tv-new", "theirs-1");
+        all.Single(device => device.Id == "tv-new").Lan.Should().Be(new DeviceLan { Ip = "192.168.2.21", Port = 7700 });
+        all.Single(device => device.Id == "theirs-1").Lan.Should().BeNull();
+    }
+
     // compat: a row an old hub wrote after the migration has no Kind; it is derived from Type, as the migration does.
     [Fact]
     public async Task An_old_client_row_is_read_with_its_kind_from_its_type_and_its_own_device_id()
