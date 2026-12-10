@@ -30,6 +30,7 @@ using NoMercy.Notifications.Push;
 using NoMercy.Notifications.Transports;
 using NoMercy.Rune;
 using NoMercy.OpticalMedia.Onboarding;
+using NoMercy.Service.Frame;
 using NoMercy.Storage;
 
 namespace NoMercy.Service.Extensions;
@@ -128,6 +129,10 @@ public static class EventHandlerExtensions
         });
 
         services.AddSingleton<MusicLikeChange>(sp =>
+            new(sp.GetRequiredService<IEventBus>(), sp.GetRequiredService<IChangePublisher>())
+        );
+
+        services.AddSingleton<FrameChange>(sp =>
             new(sp.GetRequiredService<IEventBus>(), sp.GetRequiredService<IChangePublisher>())
         );
 
@@ -300,6 +305,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<LibraryWatcherEventHandler>();
         serviceProvider.GetRequiredService<MusicLikeEventHandler>();
         serviceProvider.GetRequiredService<MusicLikeChange>();
+        serviceProvider.GetRequiredService<FrameChange>();
         serviceProvider.GetRequiredService<SignalRNotificationEventHandler>();
         serviceProvider.GetRequiredService<PushNotificationEventHandler>();
         serviceProvider.GetRequiredService<DriveMonitorEventHandler>();
