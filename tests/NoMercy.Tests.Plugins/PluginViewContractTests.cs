@@ -192,6 +192,71 @@ public class PluginViewContractTests
     }
 
     [Fact]
+    public void ATable_WithNoSortOrPagingFields_EmitsNoneOfThem()
+    {
+        PluginComponent table = PluginViews.Table(
+            "plain",
+            [new() { Key = "name", Label = "Name" }],
+            []
+        );
+
+        table.Props.Should().NotContainKey("columns");
+        table.Props.Should().NotContainKey("paging");
+        table.Props.Should().NotContainKey("searchable");
+        table.Props.Should().NotContainKey("query");
+    }
+
+    [Fact]
+    public void ATable_DeclaresSortableColumnsAndTheQueryKeysItsStateLivesIn()
+    {
+        PluginComponent table = PluginViews.Table(
+            "downloads",
+            [
+                new() { Key = "name", Label = "Name", Sortable = true },
+                new() { Key = "state", Label = "State" },
+            ],
+            [],
+            searchable: true
+        );
+
+        List<Dictionary<string, object?>> columns =
+            (List<Dictionary<string, object?>>)table.Props["columns"]!;
+        columns.Single(c => (string)c["key"]! == "name")["sortable"].Should().Be(true);
+        columns.Single(c => (string)c["key"]! == "state")["sortable"].Should().Be(false);
+        table.Props["searchable"].Should().Be(true);
+        table.Props.Should().NotContainKey("paging", "no paging block means filter locally");
+
+        Dictionary<string, object?> query = (Dictionary<string, object?>)table.Props["query"]!;
+        query["sort"].Should().Be("sort");
+        query["order"].Should().Be("order");
+        query["filter"].Should().Be("q");
+        query["page"].Should().Be("page");
+    }
+
+    [Fact]
+    public void ATable_WithPaging_TellsTheClientToAskThePluginForEachPage()
+    {
+        PluginComponent table = PluginViews.Table(
+            "downloads",
+            [new() { Key = "name", Label = "Name", Sortable = true }],
+            [],
+            searchable: true,
+            paging: new PluginTablePaging
+            {
+                Page = 2,
+                PageSize = 25,
+                Total = 100,
+            }
+        );
+
+        Dictionary<string, object?> paging = (Dictionary<string, object?>)table.Props["paging"]!;
+        paging["page"].Should().Be(2);
+        paging["pageSize"].Should().Be(25);
+        paging["total"].Should().Be(100);
+        paging["serverSide"].Should().Be(true);
+    }
+
+    [Fact]
     public void ATableRow_CanCarryMoreThanOneActionInAColumn()
     {
         // A row carries one action - the row itself - so pause and cancel per

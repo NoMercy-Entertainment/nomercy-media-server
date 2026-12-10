@@ -336,23 +336,15 @@ public static class PluginViews
         string id,
         IReadOnlyList<PluginTableColumn> columns,
         IReadOnlyList<PluginComponent> rows,
-        string? emptyMessage = null
+        string? emptyMessage = null,
+        bool searchable = false,
+        PluginTablePaging? paging = null
     ) =>
         new()
         {
             Id = id,
             Component = PluginComponentType.Table,
-            Props = new()
-            {
-                ["variant"] = "ghost",
-                ["accessibility"] = new Dictionary<string, object?> { ["role"] = "table" },
-                ["box"] = new Dictionary<string, object?>
-                {
-                    ["direction"] = "column",
-                    ["width"] = "full",
-                    ["gap"] = new Dictionary<string, object?> { ["all"] = "1" },
-                },
-            },
+            Props = TableProps(columns, searchable, paging),
             Items =
             [
                 HeaderRow(id, columns),
@@ -362,6 +354,59 @@ public static class PluginViews
                     : [],
             ],
         };
+
+    /// <summary>
+    /// Sort, search and paging fields appear only when used, so old tables stay unchanged.
+    /// </summary>
+    private static Dictionary<string, object?> TableProps(
+        IReadOnlyList<PluginTableColumn> columns,
+        bool searchable,
+        PluginTablePaging? paging
+    )
+    {
+        Dictionary<string, object?> props = new()
+        {
+            ["variant"] = "ghost",
+            ["accessibility"] = new Dictionary<string, object?> { ["role"] = "table" },
+            ["box"] = new Dictionary<string, object?>
+            {
+                ["direction"] = "column",
+                ["width"] = "full",
+                ["gap"] = new Dictionary<string, object?> { ["all"] = "1" },
+            },
+        };
+
+        bool anySortable = columns.Any(column => column.Sortable);
+        if (!anySortable && !searchable && paging is null)
+            return props;
+
+        props["columns"] = columns
+            .Select(column => new Dictionary<string, object?>
+            {
+                ["key"] = column.Key,
+                ["sortable"] = column.Sortable,
+            })
+            .ToList();
+        props["query"] = new Dictionary<string, object?>
+        {
+            ["sort"] = "sort",
+            ["order"] = "order",
+            ["filter"] = "q",
+            ["page"] = "page",
+        };
+        if (searchable)
+            props["searchable"] = true;
+        if (paging is not null)
+            props["paging"] = new Dictionary<string, object?>
+            {
+                ["page"] = paging.Page,
+                ["pageSize"] = paging.PageSize,
+                ["total"] = paging.Total,
+                ["serverSide"] = true,
+            };
+
+        return props;
+    }
 
     /// <summary>
     /// A row of column labels, announced as one.
