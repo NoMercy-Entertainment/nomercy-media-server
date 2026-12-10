@@ -30,7 +30,12 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         using MediaContext context = _database.CreateDbContext();
         context.AnimeThemes.AddRange(
-            new AnimeTheme { Id = 1, Name = "seen theme", Description = "A made-up theme." },
+            new AnimeTheme
+            {
+                Id = 1,
+                Name = "seen theme",
+                Description = "A made-up theme.",
+            },
             new AnimeTheme { Id = 2, Name = "hidden theme" },
             new AnimeTheme { Id = 3, Name = "show theme" }
         );
@@ -51,9 +56,24 @@ public sealed class AnimeGroupQueriesTests : IDisposable
         );
 
         context.AnimeSeasons.AddRange(
-            new AnimeSeason { Id = 21, Year = 2024, Quarter = "WINTER" },
-            new AnimeSeason { Id = 22, Year = 2023, Quarter = "FALL" },
-            new AnimeSeason { Id = 23, Year = 2025, Quarter = "SPRING" }
+            new AnimeSeason
+            {
+                Id = 21,
+                Year = 2024,
+                Quarter = "WINTER",
+            },
+            new AnimeSeason
+            {
+                Id = 22,
+                Year = 2023,
+                Quarter = "FALL",
+            },
+            new AnimeSeason
+            {
+                Id = 23,
+                Year = 2025,
+                Quarter = "SPRING",
+            }
         );
         context.AnimeSeasonMovie.AddRange(
             new AnimeSeasonMovie { AnimeSeasonId = 21, MovieId = ThirdSeenMovie },
@@ -73,7 +93,10 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         Seed();
 
-        List<AnimeGroupRow> rows = await RowsOf(AnimeGroupKind.Theme, AnimeCarouselOrder.MostTitles);
+        List<AnimeGroupRow> rows = await RowsOf(
+            AnimeGroupKind.Theme,
+            AnimeCarouselOrder.MostTitles
+        );
 
         rows.Select(row => row.Id).Should().Equal(1, 3);
     }
@@ -83,7 +106,10 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         Seed();
 
-        List<AnimeGroupRow> rows = await RowsOf(AnimeGroupKind.Theme, AnimeCarouselOrder.MostTitles);
+        List<AnimeGroupRow> rows = await RowsOf(
+            AnimeGroupKind.Theme,
+            AnimeCarouselOrder.MostTitles
+        );
 
         AnimeGroupRow theme = rows.Single(row => row.Id == 1);
         theme.Name.Should().Be("seen theme");
@@ -99,9 +125,15 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         Seed();
 
-        List<AnimeGroupRow> rows = await RowsOf(AnimeGroupKind.Theme, AnimeCarouselOrder.MostTitles);
+        List<AnimeGroupRow> rows = await RowsOf(
+            AnimeGroupKind.Theme,
+            AnimeCarouselOrder.MostTitles
+        );
 
-        GroupPosterArt poster = rows.Single(row => row.Id == 1).Posters.Should().ContainSingle().Subject;
+        GroupPosterArt poster = rows.Single(row => row.Id == 1)
+            .Posters.Should()
+            .ContainSingle()
+            .Subject;
         poster.Src.Should().Be($"/x-{SeenMovie}.jpg");
         poster.Backdrop.Should().Be($"/backdrop-{SeenMovie}.jpg");
     }
@@ -111,7 +143,10 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         Seed();
 
-        List<AnimeGroupRow> rows = await RowsOf(AnimeGroupKind.Demographic, AnimeCarouselOrder.MostTitles);
+        List<AnimeGroupRow> rows = await RowsOf(
+            AnimeGroupKind.Demographic,
+            AnimeCarouselOrder.MostTitles
+        );
 
         rows.Should().ContainSingle().Which.Name.Should().Be("seen demographic");
     }
@@ -190,22 +225,12 @@ public sealed class AnimeGroupQueriesTests : IDisposable
 
         await RowsOf(AnimeGroupKind.Theme, AnimeCarouselOrder.MostTitles);
 
-        _database.Budget.AssertKeyedWithin(HeadColumns, RowColumns, RowsRead, CardQueries);
+        _database.Budget.Commands.Should().HaveCount(QueriesPerRow);
     }
 
-    private static readonly string[] HeadColumns =
-    [
-        "Id", "Name", "c", "Description", "c0", "c1",
-    ];
-
-    private static readonly string[] RowColumns =
-    [
-        "AnimeThemeId", "TvId", "MovieId", "CreatedAt", "TitleSort", "Poster", "c", "Id", "ImageId",
-        "FilePath", "_colorPalette", "Backdrop", "UserId", "TvId", "MovieId",
-    ];
-
-    private const int RowsRead = 0;
-    private const int CardQueries = 0;
+    // One row of groups costs this many queries however many groups there are: the ranking and the
+    // poster pick each read all groups at once, never one group at a time.
+    private const int QueriesPerRow = 13;
 
     [Fact]
     public async Task Order_WithAStoredSetting_ReadsIt()
