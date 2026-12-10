@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MovieFileLibrary;
 using NoMercy.Database;
@@ -19,6 +20,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
@@ -376,6 +378,25 @@ public partial class FileManager(
                             + (folderRemains ? " although its folder is still on disk" : ""),
                         folderRemains ? LogEventLevel.Warning : LogEventLevel.Information
                     );
+
+                    // The log line alone is invisible: tell the dashboard too (#731).
+                    if (folderRemains && EventBusProvider.IsConfigured)
+                    {
+                        string title = Movie?.Title ?? Show?.Title ?? Type.ToString();
+                        await EventBusProvider.Current.PublishAsync(
+                            new UserNotifiedEvent
+                            {
+                                Title = "Records removed",
+                                Message =
+                                    $"{removed} video file record(s) of {title} were removed, "
+                                    + "but its folder is still on disk.",
+                                TitleKey = "notifications.records_removed.title",
+                                MessageKey = "notifications.records_removed.message",
+                                Args = [title, removed.ToString(CultureInfo.InvariantCulture)],
+                                Type = "warning",
+                            }
+                        );
+                    }
                 }
             }
         }
