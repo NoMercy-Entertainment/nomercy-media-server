@@ -16,6 +16,7 @@ using NoMercy.NmSystem.Lifecycle;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Core.Progress;
 using NoMercyQueue.Core.Resources;
 using NoMercyQueue.Workers;
 
@@ -65,6 +66,7 @@ public class QueueRunner
     private readonly IReadOnlySet<string> _resourceAwareQueues;
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
+    private readonly IJobProgressPublisher? _progress;
     private readonly IBackgroundPause _backgroundPause;
 
     // Initialize() comes from several boot paths that can overlap, also with a pause
@@ -112,10 +114,12 @@ public class QueueRunner
         IWorkerActivityGate? activityGate = null,
         IReadOnlyDictionary<string, NoMercy.NmSystem.Lifecycle.BootStage>? queueReadyStages = null,
         CancellationToken hostStopping = default,
+        IJobProgressPublisher? progress = null,
         IBackgroundPause? backgroundPause = null
     )
     {
         _hostStopping = hostStopping;
+        _progress = progress;
         _backgroundPause = backgroundPause ?? new BackgroundPause();
         _jobTimeouts = configuration.JobTimeouts;
         _detachedJobTimeout = configuration.DetachedJobTimeout;
@@ -258,6 +262,7 @@ public class QueueRunner
             runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
                 ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
                 : null,
+            progress: _progress,
             backgroundPause: _backgroundPause
         );
 

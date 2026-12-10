@@ -11,13 +11,13 @@
 
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Music;
+using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.AcoustId.Models;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Storage;
-using NoMercyQueue;
 
 namespace NoMercy.MediaProcessing.Music;
 
@@ -112,7 +112,7 @@ public static class MusicEncodeDispatcher
         // library destination, laid out by the Picard rules the library already follows.
         string albumFolder = Sanitize(release, track);
 
-        QueueRunner.Current!.Dispatcher.Dispatch(
+        new JobDispatcher().Dispatch(
             new MusicEncodeJob
             {
                 LibraryId = library.Id,

@@ -27,6 +27,16 @@ public interface ILiveSessionActivity : ILiveSessionEndObserver
         string? deviceId,
         VideoFile file,
         LiveQuality quality,
+        double startSeconds,
+        PlaybackDecision decision
+    );
+
+    /// <summary>The client plays the file itself; the server records the start and why no transcode was needed.</summary>
+    Task RecordDirectPlayAsync(
+        Guid userId,
+        string? deviceId,
+        VideoFile file,
+        string reason,
         double startSeconds
     );
 }

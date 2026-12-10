@@ -672,6 +672,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<HomeService>();
         services.AddScoped<LibraryPagesService>();
         services.AddScoped<NoMercy.Database.Queries.Libraries.LibraryQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Activity.ActivityQueries>();
         services.AddScoped<AnimeGroupRowsService>();
         services.AddScoped<RecommendationService>();
         services.AddScoped<NoMercy.Database.Queries.Music.MusicQueries>();
@@ -903,7 +904,10 @@ public static partial class ServiceConfiguration
         services.AddVideoHubServices();
         services.AddMusicHubServices();
         services.AddLiveTranscodeHubServices();
+        // The old dashboard hub keeps its feed beside the owner room until web listens on /realtime.
         services.AddSingleton<IActivityHubBroadcaster, ActivityHubBroadcaster>();
+        services.AddSingleton<IActivityHubBroadcaster, NoMercy.Service.Activity.ActivityRealtime>();
+        services.AddSingleton<ActivityLogWriter>();
         services.AddSingleton<IActivityLogger, ActivityLogger>();
         services.AddSingleton<DatabaseActivity.IActivityLogger>(sp =>
             sp.GetRequiredService<IActivityLogger>()

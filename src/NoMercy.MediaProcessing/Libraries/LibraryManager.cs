@@ -36,6 +36,7 @@ using NoMercy.Providers.TMDB.Models.Shared;
 using NoMercy.Providers.TMDB.Models.TV;
 using NoMercy.Storage;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Libraries;
 
@@ -212,7 +213,11 @@ public class LibraryManager(
         }
     }
 
-    public async Task ProcessNewLibraryItems(Ulid id, Ulid? folderId = null)
+    public async Task ProcessNewLibraryItems(
+        Ulid id,
+        Ulid? folderId = null,
+        IJobProgress? progress = null
+    )
     {
         _library = await libraryRepository.GetLibraryWithFolders(id);
         if (_library is null)
@@ -251,6 +256,7 @@ public class LibraryManager(
 
         int depth = GetDepth();
         ConcurrentBag<Folder> scannedMusicFolders = [];
+        int foldersDone = 0;
 
         await Parallel.ForEachAsync(
             targets,
@@ -277,6 +283,9 @@ public class LibraryManager(
                         Interlocked.Add(ref itemsFound, videoCount);
                         break;
                 }
+
+                int done = Interlocked.Increment(ref foldersDone);
+                progress?.Report(100.0 * done / targets.Count);
             }
         );
 
