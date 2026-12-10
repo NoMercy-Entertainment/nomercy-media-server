@@ -14,7 +14,8 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Services;
+using NoMercy.Api.Queries;
+using NoMercy.Data.Queries;
 using NoMercy.Events.Library;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
@@ -30,20 +31,13 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Tags("Media Libraries")]
 [Page("pages/libraries/{libraryId}")]
 public class LibraryPageController(
-    LibraryPagesService pages,
+    LibraryQueries libraries,
     LibraryScanProgressTracker scanProgress
 ) : MediaPage
 {
     // Every slot of one request reads the same load: the first part of the titles.
-    private Task<LibraryTitles> Titles(Ulid libraryId) => pages.Titles(libraryId, 0, Aborted);
-
-    /// <summary>Where the part after <paramref name="after"/> starts. No mark, or a bad one, is the start.</summary>
-    internal static int SkipOf(string? after) =>
-        int.TryParse(after, out int skip) && skip > 0 ? skip : 0;
-
-    /// <summary>The mark of the part after this one; null when neither list filled its part.</summary>
-    internal static string? AfterOf(int skip, int take, int movies, int shows) =>
-        movies >= take || shows >= take ? (skip + take).ToString() : null;
+    private Task<List<TitleCardRow>> Titles(Ulid libraryId) =>
+        libraries.Titles(libraryId, TitleCursor.Start, Aborted);
 
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
@@ -56,7 +50,7 @@ public class LibraryPageController(
     )]
     public async Task<NMEmptyState?> NothingToShow(Ulid libraryId)
     {
-        if (!(await Titles(libraryId)).IsEmpty)
+        if ((await Titles(libraryId)).Count > 0)
             return null;
 
         return scanProgress.Snapshot().Scanning
@@ -76,15 +70,22 @@ public class LibraryPageController(
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHero?> Hero(Ulid libraryId)
     {
-        LibraryTitles titles = await Titles(libraryId);
-        NmCardDto? first = titles
-            .Movies.Select(movie => (movie.TitleSort, Card: new NmCardDto(movie)))
-            .Concat(titles.Shows.Select(show => (show.TitleSort, Card: new NmCardDto(show))))
-            .OrderBy(title => title.TitleSort)
-            .Select(title => title.Card)
-            .FirstOrDefault();
+        TitleCardRow? first = (await Titles(libraryId)).FirstOrDefault();
 
-        return first is null ? null : KitCards.Hero(new(first));
+        if (first is null)
+            return null;
+
+        CardData card = new(first);
+        return KitCards.Hero(
+            new()
+            {
+                Title = card.Title,
+                Overview = card.Overview,
+                Backdrop = card.Backdrop,
+                Logo = card.Logo,
+                ColorPalette = card.ColorPalette,
+            }
+        );
     }
 
     // One row per first letter, as a TV asks today with version=lolomo. A letter with no title has no row.
@@ -93,12 +94,7 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId)
     {
-        LibraryTitles titles = await Titles(libraryId);
-        List<CardData> cards =
-        [
-            .. titles.Movies.Select(movie => new CardData(movie)),
-            .. titles.Shows.Select(show => new CardData(show)),
-        ];
+        List<CardData> cards = [.. (await Titles(libraryId)).Select(row => new CardData(row))];
 
         List<(string Letter, List<CardData> Cards)> rows =
         [
@@ -106,10 +102,7 @@ public class LibraryPageController(
                 .Buckets.Select(letter =>
                     (
                         letter,
-                        cards
-                            .Where(card => AlphaBucket.Matches(card.TitleSort, letter))
-                            .OrderBy(card => card.TitleSort)
-                            .ToList()
+                        cards.Where(card => AlphaBucket.Matches(card.TitleSort, letter)).ToList()
                     )
                 )
                 .Where(row => row.Item2.Count > 0),
@@ -123,30 +116,22 @@ public class LibraryPageController(
         );
     }
 
-    // The titles as a grid, as a phone, a tablet and a desktop ask today. One part is one page of
-    // today's route; the grid asks the next part through the page's own next link.
+    // The titles as a grid, as a phone, a tablet and a desktop ask today, one part at a time;
+    // the grid asks the next part through the page's own next link.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn<Library>]
     public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
     {
-        int skip = SkipOf(after);
-        LibraryTitles titles = await pages.Titles(libraryId, skip, Aborted);
+        TitleCursor cursor = TitleCursor.FromMark(after);
+        List<TitleCardRow> part = await libraries.Titles(libraryId, cursor, Aborted);
 
-        if (skip == 0 && titles.IsEmpty)
+        if (cursor == TitleCursor.Start && part.Count == 0)
             return null;
 
         return new NMGrid()
             .WithId("titles")
-            .WithItems(
-                titles
-                    .Movies.Select(movie => new CardData(movie))
-                    .Concat(titles.Shows.Select(show => new CardData(show)))
-                    .OrderBy(card => card.TitleSort)
-                    .Select(KitCards.Card)
-            )
-            .WithMoreAfter(
-                AfterOf(skip, LibraryPagesService.PartSize, titles.Movies.Count, titles.Shows.Count)
-            );
+            .WithItems(part.Select(row => KitCards.Card(new(row))))
+            .WithMoreAfter(libraries.MarkAfter(part));
     }
 }

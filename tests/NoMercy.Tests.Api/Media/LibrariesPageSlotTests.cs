@@ -15,6 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Api.Queries;
+using NoMercy.Data.Queries;
+using NoMercy.Tests.Api.Budget;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
@@ -80,14 +83,21 @@ public class LibrariesPageSlotTests
         return page;
     }
 
+    // One made-up film and one made-up show; the empty library has neither. Read only, so shared.
+    private static readonly BudgetDatabase OneFilmOneShow = new(movies: 1, shows: 1);
+    private static readonly BudgetDatabase NoTitles = new(movies: 0, shows: 0);
+
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
-            LibrariesGoldenTests.ServiceWith(
-                LibrariesGoldenTests.FakeData(empty),
-                LibrariesGoldenTests.Client(screen)
-            ),
+            new LibraryQueries(empty ? NoTitles : OneFilmOneShow, LibrariesGoldenTests.Client(screen)),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
+        {
+            ControllerContext = ContextFor(screen),
+        };
+
+    private static LibraryLetterPageController OneLetter(Screen screen) =>
+        new(new LibraryQueries(OneFilmOneShow, LibrariesGoldenTests.Client(screen)))
         {
             ControllerContext = ContextFor(screen),
         };
@@ -209,10 +219,10 @@ public class LibrariesPageSlotTests
             .. await OneLibrary(Screen.Tv).Letters(LibrariesGoldenTests.FilmsId),
         ];
 
-        Assert.Equal(["A", "B"], rows.Select(row => row.Title?.Key));
+        Assert.Equal(["F", "S"], rows.Select(row => row.Title?.Key));
         Assert.All(rows, row => Assert.False(row.Title?.Translate));
-        Assert.Equal("Alpha Film", Assert.IsType<NMCard>(Assert.Single(rows[0].Items).Props).Title);
-        Assert.Equal("Beta Show", Assert.IsType<NMCard>(Assert.Single(rows[1].Items).Props).Title);
+        Assert.Equal("Film 0001", Assert.IsType<NMCard>(Assert.Single(rows[0].Items).Props).Title);
+        Assert.Equal("Show 0001", Assert.IsType<NMCard>(Assert.Single(rows[1].Items).Props).Title);
     }
 
     [Theory]
@@ -240,8 +250,8 @@ public class LibrariesPageSlotTests
     {
         NMHero? hero = await OneLibrary(Screen.Tv).Hero(LibrariesGoldenTests.FilmsId);
 
-        Assert.Equal("Alpha Film", hero?.Title);
-        Assert.Equal("/backdrop.jpg", hero?.Backdrop);
+        Assert.Equal("Film 0001", hero?.Title);
+        Assert.Equal("/backdrop-1001.jpg", hero?.Backdrop);
     }
 
     [Fact]
@@ -289,10 +299,11 @@ public class LibrariesPageSlotTests
 
         Assert.NotNull(grid);
         Assert.Equal(
-            ["Alpha Film", "Beta Show"],
+            ["Film 0001", "Show 0001"],
             grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
         );
-        Assert.Equal("/movie/11", Assert.IsType<NMCard>(grid.Items[0].Props).Link);
+        Assert.Equal("/movie/1001", Assert.IsType<NMCard>(grid.Items[0].Props).Link);
+        Assert.Equal("/tv/2001", Assert.IsType<NMCard>(grid.Items[1].Props).Link);
     }
 
     [Theory]
@@ -308,136 +319,50 @@ public class LibrariesPageSlotTests
     public async Task Grid_OfAnEmptyLibrary_IsEmpty() =>
         Assert.Null(await OneLibrary(Screen.Phone, empty: true).Grid(LibrariesGoldenTests.FilmsId));
 
-    // The first part is today's first page: 300 movies and 300 shows from the start.
+    // One part holds the kit grid's part size; a full part names where the next one starts.
     [Fact]
-    public async Task Grid_TheFirstPart_AsksTodaysFirstPage()
+    public async Task Grid_ALibraryBiggerThanOnePart_ContinuesAfterTheMark()
     {
-        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
+        int partSize = NMGrid.PartSize(Screen.Desktop);
+        using BudgetDatabase big = new(movies: partSize, shows: 1);
         LibraryPageController page = new(
-            LibrariesGoldenTests.ServiceWith(fakes),
+            new LibraryQueries(big, LibrariesGoldenTests.Client(Screen.Desktop)),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
             ControllerContext = ContextFor(Screen.Desktop),
         };
 
-        await page.Grid(LibrariesGoldenTests.FilmsId);
+        NMGrid first = Assert.IsType<NMGrid>(await page.Grid(LibrariesGoldenTests.FilmsId));
+        NMGrid? next = await page.Grid(LibrariesGoldenTests.FilmsId, ((IHasNext)first).After);
 
-        fakes.Libraries.Verify(r =>
-            r.GetLibraryMovieCardsByTitleAsync(
-                LibrariesGoldenTests.Caller,
-                LibrariesGoldenTests.FilmsId,
-                "US",
-                300,
-                0,
-                It.IsAny<CancellationToken>()
-            )
-        );
+        Assert.Equal(partSize, first.Items.Count);
+        Assert.Equal("Show 0001", Assert.IsType<NMCard>(Assert.Single(next!.Items).Props).Title);
+        Assert.Null(((IHasNext)next).After);
     }
 
-    // The next part starts where the client says the last one ended, as page 1 of today's route does.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("300")]
+    [InlineData("not a mark")]
+    public void Grid_AMarkThisServerDidNotMake_StartsAtTheStart(string? mark) =>
+        Assert.Equal(TitleCursor.Start, TitleCursor.FromMark(mark));
+
     [Fact]
-    public async Task Grid_AfterAPart_AsksTheTitlesFromThere()
+    public void Grid_AMark_ReadsBackAsTheCursorItWasMadeFrom()
     {
-        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
-        LibraryPageController page = new(
-            LibrariesGoldenTests.ServiceWith(fakes),
-            new(Mock.Of<NoMercy.Events.IEventBus>())
-        )
-        {
-            ControllerContext = ContextFor(Screen.Desktop),
-        };
+        TitleCursor cursor = new("film 0001", "movie", 1001);
 
-        await page.Grid(LibrariesGoldenTests.FilmsId, "300");
-
-        fakes.Libraries.Verify(r =>
-            r.GetLibraryTvCardsByTitleAsync(
-                LibrariesGoldenTests.Caller,
-                LibrariesGoldenTests.FilmsId,
-                "US",
-                300,
-                300,
-                It.IsAny<CancellationToken>()
-            )
-        );
+        Assert.Equal(cursor, TitleCursor.FromMark(cursor.ToMark()));
     }
-
-    // A part that is full on either list has more after it; a part that is not full is the last.
-    [Theory]
-    [InlineData(0, 300, 12, "300")]
-    [InlineData(0, 12, 300, "300")]
-    [InlineData(300, 300, 300, "600")]
-    [InlineData(0, 299, 299, null)]
-    [InlineData(600, 0, 0, null)]
-    public void Grid_NamesWhatComesAfterAFullPart(int skip, int movies, int shows, string? after) =>
-        Assert.Equal(after, LibraryPageController.AfterOf(skip, 300, movies, shows));
-
-    [Theory]
-    [InlineData(null, 0)]
-    [InlineData("300", 300)]
-    [InlineData("-5", 0)]
-    [InlineData("many", 0)]
-    public void Grid_ReadsWhereAPartStarts(string? after, int skip) =>
-        Assert.Equal(skip, LibraryPageController.SkipOf(after));
 
     // Today's letter route is a grid of the titles of one letter, by title.
     [Fact]
     public async Task Letter_IsTheGridOfTheTitlesOfThatLetter()
     {
-        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
-        fakes
-            .Libraries.Setup(r =>
-                r.GetPaginatedLibraryMovieCardsAsync(
-                    LibrariesGoldenTests.Caller,
-                    LibrariesGoldenTests.FilmsId,
-                    "B",
-                    "en",
-                    "US",
-                    300,
-                    0,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 12,
-                    Title = "Bravo Film",
-                    TitleSort = "bravo film",
-                },
-            ]);
-        fakes
-            .Libraries.Setup(r =>
-                r.GetPaginatedLibraryTvCardsAsync(
-                    LibrariesGoldenTests.Caller,
-                    LibrariesGoldenTests.FilmsId,
-                    "B",
-                    "en",
-                    "US",
-                    300,
-                    0,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync([
-                new()
-                {
-                    Id = 21,
-                    Title = "Beta Show",
-                    TitleSort = "beta show",
-                },
-            ]);
-        LibraryLetterPageController page = new(LibrariesGoldenTests.ServiceWith(fakes))
-        {
-            ControllerContext = ContextFor(Screen.Phone),
-        };
-
-        NMGrid? grid = await page.Grid(LibrariesGoldenTests.FilmsId, "B");
+        NMGrid? grid = await OneLetter(Screen.Phone).Grid(LibrariesGoldenTests.FilmsId, "S");
 
         Assert.NotNull(grid);
-        Assert.Equal(
-            ["Beta Show", "Bravo Film"],
-            grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
-        );
+        Assert.Equal("Show 0001", Assert.IsType<NMCard>(Assert.Single(grid.Items).Props).Title);
     }
 }
