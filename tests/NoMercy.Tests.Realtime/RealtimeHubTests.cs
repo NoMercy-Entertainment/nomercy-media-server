@@ -57,12 +57,22 @@ public sealed class RealtimeHubTests
     private readonly RealtimeConnections _connections = new();
     private readonly Seek _seek = new();
     private readonly Seek _device = new() { Kind = RoomNames.DeviceKind };
-    private readonly DeviceRegistry _devices = new(
-        new RecordingPublisher(),
-        TimeProvider.System,
-        new FakeDeviceStore(),
-        Microsoft.Extensions.Logging.Abstractions.NullLogger<DeviceRegistry>.Instance
-    );
+    private readonly DeviceRegistry _devices = Registry(new FakeDeviceStore());
+
+    private static DeviceRegistry Registry(FakeDeviceStore store) =>
+        new(
+            new RecordingPublisher(),
+            TimeProvider.System,
+            store,
+            new DeviceUplink(
+                new FakeAccountDevices(),
+                store,
+                new RealtimeOptions(),
+                TimeProvider.System,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<DeviceUplink>.Instance
+            ),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<DeviceRegistry>.Instance
+        );
 
     public RealtimeHubTests()
     {
