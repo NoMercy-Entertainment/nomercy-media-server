@@ -280,4 +280,13 @@ public class HomePageSlotTests
         Assert.Equal("Films", JObject.FromObject(row.Title!.Values!)["library"]?.Value<string>());
         Assert.Single(row.Items);
     }
+
+    // The home card draws the like state of the hero, so a like reloads it.
+    [Fact]
+    public void HomeCard_ReloadsWhenAVideoLikeChanges() =>
+        Assert.NotEmpty(
+            typeof(HomePageController)
+                .GetMethod(nameof(HomePageController.HomeCard))!
+                .GetCustomAttributes(typeof(UpdateOnAttribute<VideoLike>), inherit: false)
+        );
 }

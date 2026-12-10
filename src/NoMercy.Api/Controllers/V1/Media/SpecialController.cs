@@ -19,6 +19,8 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
@@ -36,6 +38,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class SpecialController(
     ISpecialRepository specialRepository,
     IJobDispatcher jobDispatcher,
+    IEventBus eventBus,
     ILogger<SpecialController> logger
 ) : BaseController
 {
@@ -226,6 +229,17 @@ public class SpecialController(
 
         if (special is null)
             return NotFoundResponse("Special not found");
+
+        await eventBus.PublishAsync(
+            new VideoItemLikedEvent
+            {
+                UserId = userId,
+                ItemId = id.ToString(),
+                ItemType = "special",
+                Liked = request.Value,
+            },
+            ct
+        );
 
         return Ok(
             new StatusResponseDto<string>

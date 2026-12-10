@@ -73,7 +73,7 @@ public class HomePageController(HomeService home) : MediaPage
     // The home card of a phone, a tablet and a desktop.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>]
     [Words("Toggle seen", "Favorite")]
     public async Task<NMHomeCard?> HomeCard()
     {
