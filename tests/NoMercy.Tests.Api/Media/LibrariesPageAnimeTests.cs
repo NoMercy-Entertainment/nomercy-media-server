@@ -17,6 +17,7 @@ using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Budget;

@@ -13,6 +13,7 @@ using FluentAssertions;
 using Newtonsoft.Json;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Anime;
 using Xunit;
 
 namespace NoMercy.Tests.Repositories;

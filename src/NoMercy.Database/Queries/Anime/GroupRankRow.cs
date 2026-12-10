@@ -9,13 +9,18 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
-/// <summary>Which anime groups a carousel shows first.</summary>
-public enum AnimeCarouselOrder
-{
-    RandomDaily,
-    Newest,
-    MostTitles,
-    MostWatched,
-}
+/// <summary>
+/// What the ordering of an anime group needs to know: no posters, only counts
+/// and dates over the playable titles of the group.
+/// </summary>
+public record GroupRankRow(
+    int Id,
+    string Title,
+    int PlayableCount,
+    DateTime? NewestAddedAt,
+    int WatchedCount,
+    int Year = 0,
+    int QuarterOrder = 0
+);
