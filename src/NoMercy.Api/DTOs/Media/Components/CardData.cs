@@ -365,7 +365,7 @@ public record CardData
         NumberOfItems = dto.NumberOfItems;
     }
 
-    public CardData(NoMercy.Data.Queries.TitleCardRow row)
+    public CardData(NoMercy.Database.Queries.Titles.TitleCardRow row)
     {
         Id = row.Id;
         Title = row.Title;

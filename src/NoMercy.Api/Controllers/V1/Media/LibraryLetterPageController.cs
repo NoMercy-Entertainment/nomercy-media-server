@@ -14,10 +14,11 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Queries;
-using NoMercy.Data.Queries;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Paging;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -36,9 +37,13 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
     [UpdateOn<Library>]
     public async Task<NMGrid?> Grid(Ulid libraryId, string letter, string? after = null)
     {
+        int partSize = NMGrid.PartSize(ClientInfo.Device.Screen);
         List<TitleCardRow> part = await libraries.LetterTitles(
+            ClientInfo.Account.Id,
             libraryId,
             letter,
+            ClientInfo.Language,
+            partSize,
             TitleCursor.FromMark(after),
             Aborted
         );
@@ -47,6 +52,6 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
             .WithId("titles")
             .WithTitle(letter)
             .WithItems(part.Select(row => KitCards.Card(new(row))))
-            .WithMoreAfter(libraries.MarkAfter(part));
+            .WithMoreAfter(TitleCursor.MarkAfter(part, partSize));
     }
 }

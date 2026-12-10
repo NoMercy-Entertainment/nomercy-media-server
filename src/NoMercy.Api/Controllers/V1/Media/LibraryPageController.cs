@@ -14,11 +14,12 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Queries;
-using NoMercy.Data.Queries;
 using NoMercy.Events.Library;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Paging;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -35,9 +36,16 @@ public class LibraryPageController(
     LibraryScanProgressTracker scanProgress
 ) : MediaPage
 {
+    private Task<List<TitleCardRow>>? _firstPart;
+
+    private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
+
+    private Task<List<TitleCardRow>> Part(Ulid libraryId, TitleCursor cursor) =>
+        libraries.Titles(ClientInfo.Account.Id, libraryId, PartSize, cursor, Aborted);
+
     // Every slot of one request reads the same load: the first part of the titles.
     private Task<List<TitleCardRow>> Titles(Ulid libraryId) =>
-        libraries.Titles(libraryId, TitleCursor.Start, Aborted);
+        _firstPart ??= Part(libraryId, TitleCursor.Start);
 
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
@@ -124,7 +132,12 @@ public class LibraryPageController(
     public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
     {
         TitleCursor cursor = TitleCursor.FromMark(after);
-        List<TitleCardRow> part = await libraries.Titles(libraryId, cursor, Aborted);
+        Task<List<TitleCardRow>> load = (cursor == TitleCursor.Start) switch
+        {
+            true => Titles(libraryId),
+            false => Part(libraryId, cursor),
+        };
+        List<TitleCardRow> part = await load;
 
         if (cursor == TitleCursor.Start && part.Count == 0)
             return null;
@@ -132,6 +145,6 @@ public class LibraryPageController(
         return new NMGrid()
             .WithId("titles")
             .WithItems(part.Select(row => KitCards.Card(new(row))))
-            .WithMoreAfter(libraries.MarkAfter(part));
+            .WithMoreAfter(TitleCursor.MarkAfter(part, PartSize));
     }
 }

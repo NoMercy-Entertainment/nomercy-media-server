@@ -13,13 +13,14 @@ using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
-using NoMercy.Tests.Api.Budget;
 using NoMercy.Data.Repositories;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Budget;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -158,7 +159,7 @@ public class LibrariesPageAnimeTests
 
         return new(
             LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)),
-            new LibraryQueries(OneFilm, LibrariesGoldenTests.Client(screen)),
+            new LibraryQueries(OneFilm),
             anime
         )
         {

@@ -12,24 +12,12 @@
 using System.Linq.Expressions;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Queries.TvShows;
+namespace NoMercy.Database.Queries.TvShows;
 
-/// <summary>Query bricks for shows. Which shows a library lists is <see cref="TvLibraryVisibility.ListedInLibrary"/>.</summary>
-public static class TvBricks
+public static class TvShapes
 {
-    /// <summary>The <paramref name="count"/> newest shows of each library; the id breaks a tie.</summary>
-    public static IQueryable<Tv> NewestPerLibrary(this IQueryable<Tv> shows, int count) =>
-        shows.Where(tv =>
-            shows.Count(newer =>
-                newer.LibraryId == tv.LibraryId
-                && (
-                    newer.CreatedAt > tv.CreatedAt
-                    || (newer.CreatedAt == tv.CreatedAt && newer.Id < tv.Id)
-                )
-            ) < count
-        );
-
     /// <summary>
     /// The card of a show. With a <paramref name="language"/>, its translated title and
     /// overview when it has them; without one, the original.

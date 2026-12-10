@@ -15,11 +15,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Queries;
-using NoMercy.Data.Queries;
-using NoMercy.Tests.Api.Budget;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Tests.Api.Budget;
+using NoMercy.Tests.Database.Queries.Budget;
 using NoMercy.Rune;
 using Xunit;
 
@@ -61,10 +62,7 @@ public class LibrariesPageSlotTests
                 LibrariesGoldenTests.FakeData(),
                 LibrariesGoldenTests.Client(screen)
             ),
-            new LibraryQueries(
-                bigLibrary ? BigLibrary : OneFilmOneShow,
-                LibrariesGoldenTests.Client(screen)
-            ),
+            new LibraryQueries(bigLibrary switch { true => BigLibrary, false => OneFilmOneShow }),
             LibrariesPageAnimeTests.NoAnime()
         )
         {
@@ -85,7 +83,7 @@ public class LibrariesPageSlotTests
 
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
-            new LibraryQueries(empty ? NoTitles : OneFilmOneShow, LibrariesGoldenTests.Client(screen)),
+            new LibraryQueries(empty switch { true => NoTitles, false => OneFilmOneShow }),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
@@ -93,7 +91,7 @@ public class LibrariesPageSlotTests
         };
 
     private static LibraryLetterPageController OneLetter(Screen screen) =>
-        new(new LibraryQueries(OneFilmOneShow, LibrariesGoldenTests.Client(screen)))
+        new(new LibraryQueries(OneFilmOneShow))
         {
             ControllerContext = ContextFor(screen),
         };
@@ -322,7 +320,7 @@ public class LibrariesPageSlotTests
         int partSize = NMGrid.PartSize(Screen.Desktop);
         using BudgetDatabase big = new(movies: partSize, shows: 1);
         LibraryPageController page = new(
-            new LibraryQueries(big, LibrariesGoldenTests.Client(Screen.Desktop)),
+            new LibraryQueries(big),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
@@ -337,20 +335,6 @@ public class LibrariesPageSlotTests
         Assert.Null(((IHasNext)next).After);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("300")]
-    [InlineData("not a mark")]
-    public void Grid_AMarkThisServerDidNotMake_StartsAtTheStart(string? mark) =>
-        Assert.Equal(TitleCursor.Start, TitleCursor.FromMark(mark));
-
-    [Fact]
-    public void Grid_AMark_ReadsBackAsTheCursorItWasMadeFrom()
-    {
-        TitleCursor cursor = new("film 0001", "movie", 1001);
-
-        Assert.Equal(cursor, TitleCursor.FromMark(cursor.ToMark()));
-    }
 
     // Today's letter route is a grid of the titles of one letter, by title.
     [Fact]

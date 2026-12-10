@@ -11,9 +11,8 @@
 
 using System.Linq.Expressions;
 using NoMercy.Database.Models.Libraries;
-using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Queries.Libraries;
+namespace NoMercy.Database.Queries.Libraries;
 
 /// <summary>One library as a page row lists it: its name, its kind and how many titles it holds.</summary>
 public sealed record LibraryRow
@@ -24,20 +23,8 @@ public sealed record LibraryRow
     public required int Titles { get; init; }
 }
 
-public static class LibraryBricks
+public static class LibraryShapes
 {
-    /// <summary>The libraries <paramref name="userId"/> may see.</summary>
-    public static IQueryable<Library> VisibleTo(this IQueryable<Library> libraries, Guid userId) =>
-        libraries.Where(library => library.LibraryUsers.Any(user => user.UserId == userId));
-
-    /// <summary>The libraries that hold media; the inbox is a holding place, not a library.</summary>
-    public static IQueryable<Library> WithMedia(this IQueryable<Library> libraries) =>
-        libraries.Where(library => library.Type != MediaTypes.InboxMediaType);
-
-    /// <summary>The order the owner gave the libraries; the id breaks a tie.</summary>
-    public static IOrderedQueryable<Library> InOwnerOrder(this IQueryable<Library> libraries) =>
-        libraries.OrderBy(library => library.Order).ThenBy(library => library.Id);
-
     // The title count reads the join tables, as today's GetLibraryItemCountsAsync does.
     public static readonly Expression<Func<Library, LibraryRow>> AsRow = library => new LibraryRow
     {

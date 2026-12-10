@@ -34,6 +34,7 @@
     <ProjectReference Include="..\NoMercy.Plugin.Samples.Dashboard\NoMercy.Plugin.Samples.Dashboard.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.Service\NoMercy.Service.csproj" />
     <ProjectReference Include="..\NoMercy.Tests.Common\NoMercy.Tests.Common.csproj" />
+    <ProjectReference Include="..\NoMercy.Tests.Database\NoMercy.Tests.Database.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Nm\fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />

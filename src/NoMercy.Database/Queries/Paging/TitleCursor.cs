@@ -11,8 +11,9 @@
 
 using System.Buffers.Text;
 using System.Text;
+using NoMercy.Database.Queries.Titles;
 
-namespace NoMercy.Data.Queries;
+namespace NoMercy.Database.Queries.Paging;
 
 /// <summary>
 /// Where a part of a title list ends, in title order: the next part starts after it.
@@ -22,6 +23,14 @@ public sealed record TitleCursor(string TitleSort, string Kind, int Id)
 {
     /// <summary>Before every title: the empty sort key and kind sort first.</summary>
     public static readonly TitleCursor Start = new(string.Empty, string.Empty, 0);
+
+    /// <summary>The mark of the part after <paramref name="part"/>; null when the part was not full.</summary>
+    public static string? MarkAfter(List<TitleCardRow> part, int partSize) =>
+        (part.Count >= partSize) switch
+        {
+            true => Of(part[^1]).ToMark(),
+            false => null,
+        };
 
     public static TitleCursor Of(TitleCardRow row) => new(row.TitleSort, row.Kind, row.Id);
 
@@ -40,9 +49,11 @@ public sealed record TitleCursor(string TitleSort, string Kind, int Id)
                 .UTF8.GetString(Base64Url.DecodeFromChars(mark))
                 .Split('\n', 3);
 
-            return parts.Length == 3 && int.TryParse(parts[1], out int id)
-                ? new(parts[2], parts[0], id)
-                : Start;
+            return (parts.Length, int.TryParse(parts.ElementAtOrDefault(1), out int id)) switch
+            {
+                (3, true) => new(parts[2], parts[0], id),
+                _ => Start,
+            };
         }
         catch (FormatException)
         {

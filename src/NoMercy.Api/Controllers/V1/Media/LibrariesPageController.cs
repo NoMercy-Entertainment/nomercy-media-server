@@ -13,12 +13,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
-using NoMercy.Data.Queries;
-using NoMercy.Data.Queries.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -87,9 +86,11 @@ public class LibrariesPageController(
                     .WithId($"library_{library.Id}")
                     .WithTitle(NoMercy.Rune.Words.Verbatim(library.Title))
                     .WithMoreLink(
-                        !onATv && library.Titles > TitlesBeforeLetterPage
-                            ? $"/libraries/{library.Id}/letter/A"
-                            : $"/libraries/{library.Id}"
+                        (!onATv && library.Titles > TitlesBeforeLetterPage) switch
+                        {
+                            true => $"/libraries/{library.Id}/letter/A",
+                            false => $"/libraries/{library.Id}",
+                        }
                     )
                     .WithItems(cards[library.Id].Select(card => KitCards.Card(new(card))))
             );
