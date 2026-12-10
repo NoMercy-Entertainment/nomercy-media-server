@@ -11,19 +11,17 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Components;
-using NoMercy.Api.DTOs.Media;
-using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Events.Library;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
-namespace NoMercy.Api.Controllers.V1.Media;
+namespace NoMercy.Pages.Media.Libraries;
 
 /// <summary>
 /// One library as a Rune page, beside today's GET /libraries/{libraryId}, which the Play app
@@ -83,17 +81,7 @@ public class LibraryPageController(
         if (first is null)
             return null;
 
-        CardData card = new(first);
-        return KitCards.Hero(
-            new()
-            {
-                Title = card.Title,
-                Overview = card.Overview,
-                Backdrop = card.Backdrop,
-                Logo = card.Logo,
-                ColorPalette = card.ColorPalette,
-            }
-        );
+        return KitCards.Hero(HeroCard.Of(PageCard.Of(first)));
     }
 
     // One row per first letter, as a TV asks today with version=lolomo. A letter with no title has no row.
@@ -102,9 +90,9 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId)
     {
-        List<CardData> cards = [.. (await Titles(libraryId)).Select(row => new CardData(row))];
+        List<PageCard> cards = [.. (await Titles(libraryId)).Select(PageCard.Of)];
 
-        List<(string Letter, List<CardData> Cards)> rows =
+        List<(string Letter, List<PageCard> Cards)> rows =
         [
             .. AlphaBucket
                 .Buckets.Select(letter =>
@@ -144,7 +132,7 @@ public class LibraryPageController(
 
         return new NMGrid()
             .WithId("titles")
-            .WithItems(part.Select(row => KitCards.Card(new(row))))
+            .WithItems(part.Select(row => KitCards.Card(PageCard.Of(row))))
             .WithMoreAfter(TitleCursor.MarkAfter(part, PartSize));
     }
 }

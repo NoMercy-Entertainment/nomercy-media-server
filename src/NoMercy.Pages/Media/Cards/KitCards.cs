@@ -9,22 +9,18 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Kit.Own;
-using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Components;
+namespace NoMercy.Pages.Media.Cards;
 
 /// <summary>The kit views every Rune page of the server builds from the same card data.</summary>
 public static class KitCards
 {
-    public static NMCard Card(CardData data)
+    public static NMCard Card(PageCard data)
     {
-        NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Type);
+        NMCard card = new NMCard().WithTitle(data.Title).WithKind(data.Kind).WithLink(data.Link);
 
-        if (data.Link is not null)
-            card = card.WithLink(data.Link.OriginalString);
         if (data.Poster is not null)
             card = card.WithPoster(data.Poster);
         if (data.Backdrop is not null)
@@ -46,17 +42,13 @@ public static class KitCards
     }
 
     /// <summary>The kit's group card. A season names itself by a key with its year; any other name is data.</summary>
-    public static NMGroupCard GroupCard(GroupCardData data)
+    public static NMGroupCard GroupCard(PageGroup data)
     {
         NMGroupCard card = new NMGroupCard()
-            .WithTitle(
-                SeasonWords.TryGetValue(data.DisplayTitle.Key, out string? season)
-                    ? new(season, data.DisplayTitle.Values)
-                    : Words.Verbatim(data.Title)
-            )
+            .WithTitle(GroupTitle(data))
             .WithSubtitle(new Text(GroupItems, new { count = data.HaveItems }))
-            .WithLink(data.Link.OriginalString)
-            .WithKind(data.Type)
+            .WithLink(data.Link)
+            .WithKind(data.Kind)
             .WithIcon(data.Icon)
             .WithAccentColor(data.AccentColor)
             .WithItemShape(data.ItemShape)
@@ -64,7 +56,22 @@ public static class KitCards
             .WithHaveItems(data.HaveItems)
             .WithNumberOfItems(data.NumberOfItems);
 
-        return string.IsNullOrEmpty(data.Overview) ? card : card.WithOverview(data.Overview);
+        return string.IsNullOrEmpty(data.Overview) switch
+        {
+            true => card,
+            false => card.WithOverview(data.Overview),
+        };
+    }
+
+    private static Text GroupTitle(PageGroup data)
+    {
+        if (
+            data.Year is { } year
+            && SeasonWords.TryGetValue($"group.season.{data.Season}", out string? season)
+        )
+            return new(season, new Dictionary<string, object> { ["year"] = year });
+
+        return Words.Verbatim(data.Title);
     }
 
     /// <summary>The second line of a group card: how many titles of the group the library holds.</summary>
@@ -87,21 +94,21 @@ public static class KitCards
     public const string Summer = "Summer {year}";
     public const string Fall = "Fall {year}";
 
-    public static NMHomeCard HomeCard(HomeCardData hero) =>
+    public static NMHomeCard HomeCard(HeroCard hero) =>
         new NMHomeCard()
-            .WithTitle(hero.Title ?? string.Empty)
+            .WithTitle(hero.Title)
             .WithOverview(hero.Overview ?? string.Empty)
             .WithBackdrop(hero.Backdrop ?? string.Empty)
             .WithPoster(hero.Poster ?? string.Empty)
             .WithPosterIsTextless(hero.PosterIsTextless)
             .WithLogo(hero.Logo ?? string.Empty)
             .WithColorPalette(hero.ColorPalette)
-            .WithLink(hero.Link?.OriginalString ?? string.Empty);
+            .WithLink(hero.Link);
 
     /// <summary>The hero of a TV page on the title it starts on; the kit view follows the focus after that.</summary>
-    public static NMHero Hero(HomeCardData hero) =>
+    public static NMHero Hero(HeroCard hero) =>
         new NMHero()
-            .WithTitle(hero.Title ?? string.Empty)
+            .WithTitle(hero.Title)
             .WithOverview(hero.Overview ?? string.Empty)
             .WithBackdrop(hero.Backdrop ?? string.Empty)
             .WithLogo(hero.Logo ?? string.Empty)

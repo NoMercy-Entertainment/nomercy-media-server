@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Api.Components;
+namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>
 /// The name of the data "a user's liked movies, shows, collections and specials".

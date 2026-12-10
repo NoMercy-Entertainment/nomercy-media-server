@@ -9,22 +9,23 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using I18N.DotNet;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Components;
-using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Services;
+using NoMercy.Database.Models;
+using NoMercy.Database.Queries.Continue;
+using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
-using NoMercy.Database.Queries.Libraries;
-using NoMercy.Database.Queries.Titles;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
 
-namespace NoMercy.Api.Controllers.V1.Media;
+namespace NoMercy.Pages.Media.Home;
 
 /// <summary>
 /// The home page as a Rune page, beside today's GET /home, which the Play app keeps reading.
@@ -32,8 +33,17 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// </summary>
 [Tags("Media")]
 [Page("pages/home", Title = "Home")]
-public class HomePageController(HomeService home, LibraryQueries queries) : MediaPage
+public class HomePageController(
+    LibraryQueries queries,
+    GenreQueries genres,
+    ContinueQueries continues,
+    TitleQueries titles
+) : MediaPage
 {
+    private Task<HomeLoad>? _load;
+
+    // Every slot of one request reads the same load.
+    private Task<HomeLoad> Load() => _load ??= LoadAsync();
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
     [UpdateOn<Library>]
@@ -48,17 +58,19 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     )]
     public async Task<NMEmptyState?> NothingToShow()
     {
-        HomePageData data = await home.PageData();
+        HomeLoad data = await Load();
 
         return data.Content switch
         {
-            HomeContent.NoLibraries => ClientInfo.Account.Can(Permission.Moderator)
-                ? new NMEmptyState()
+            HomeContent.NoLibraries => ClientInfo.Account.Can(Permission.Moderator) switch
+            {
+                true => new NMEmptyState()
                     .WithTitle("No libraries yet")
-                    .WithMessage("Create your first library to get started.")
-                : new NMEmptyState()
+                    .WithMessage("Create your first library to get started."),
+                false => new NMEmptyState()
                     .WithTitle("No libraries yet")
                     .WithMessage("Ask the server owner to add a library."),
+            },
             HomeContent.Scanning => new NMEmptyState()
                 .WithTitle("Scanning your libraries")
                 .WithMessage(
@@ -80,18 +92,21 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     [Words("Toggle seen", "Favorite")]
     public async Task<NMHomeCard?> HomeCard()
     {
-        HomePageData data = await home.PageData();
-        HomeCardData? hero = data.Hero;
+        HomeLoad data = await Load();
+        HeroCard? hero = data.Hero;
 
         if (hero is null)
             return null;
 
         NMHomeCard card = KitCards.HomeCard(hero);
+        Uri link = new(hero.Link, UriKind.Relative);
 
         // Today only the desktop home card has these two buttons, between play and info.
-        return ClientInfo.Device.Screen == Screen.Desktop && hero.Link is { } link
-            ? card.WithActions(Seen(link), Like(link, data.HeroIsLiked))
-            : card;
+        return (ClientInfo.Device.Screen == Screen.Desktop) switch
+        {
+            true => card.WithActions(Seen(link), Like(link, data.HeroIsLiked)),
+            false => card,
+        };
     }
 
     // Today's button writes nothing (issue: toggle seen has no write), so it is drawn and cannot be pressed.
@@ -127,9 +142,13 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHero?> Hero()
     {
-        HomeCardData? hero = (await home.PageData()).Hero;
+        HeroCard? hero = (await Load()).Hero;
 
-        return hero is null ? null : KitCards.Hero(hero);
+        return hero switch
+        {
+            null => null,
+            _ => KitCards.Hero(hero),
+        };
     }
 
     // Empty for a new user. The slot is there all the same.
@@ -140,7 +159,7 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     public async Task<NMCarousel> ContinueWatching() =>
         new NMCarousel()
             .WithTitle("Continue watching")
-            .WithItems((await home.PageData()).ContinueWatching.Select(KitCards.Card));
+            .WithItems((await Load()).ContinueWatching.Select(KitCards.Card));
 
     // Desktop only: the phone and TV clients lay their library rows out themselves.
     [Slot]
@@ -168,18 +187,15 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
                     new HomeRow(
                         $"library_{library.Id}",
                         new Text("Latest in {library}", new { library = library.Title }),
-                        new(
-                            (library.Titles > UiLimits.MaximumItemsPerPage) switch
-                            {
-                                true => $"/libraries/{library.Id}/letter/A",
-                                false => $"/libraries/{library.Id}",
-                            },
-                            UriKind.Relative
-                        ),
+                        (library.Titles > UiLimits.MaximumItemsPerPage) switch
+                        {
+                            true => $"/libraries/{library.Id}/letter/A",
+                            false => $"/libraries/{library.Id}",
+                        },
                         [
                             .. cards[library.Id]
                                 .OrderByDescending(card => card.Added)
-                                .Select(card => new CardData(card)),
+                                .Select(PageCard.Of),
                         ]
                     )
                 )
@@ -189,13 +205,130 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     [Slot]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Genres() =>
-        (await home.PageData()).GenreRows.Select(Row);
+        (await Load()).GenreRows.Select(Row);
 
     // The kit row fits itself to the screen: its see-all words and how many cards a TV shows.
     private static NMCarousel Row(HomeRow row) =>
         new NMCarousel()
             .WithId(row.Id)
             .WithTitle(row.Title)
-            .WithMoreLink(row.MoreLink.OriginalString)
+            .WithMoreLink(row.MoreLink)
             .WithItems(row.Items.Select(KitCards.Card));
+
+    private async Task<HomeLoad> LoadAsync()
+    {
+        Guid userId = ClientInfo.Account.Id;
+        string language = ClientInfo.Language;
+        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
+
+        if (libraries.Sum(library => library.Titles) == 0)
+            return HomeLoad.Empty(ContentOf(libraries));
+
+        List<PageCard> continueWatching =
+        [
+            .. (await continues.ForUser(userId, Aborted)).Select(PageCard.Of),
+        ];
+        List<HomeRow> genreRows = await GenreRows(userId, language);
+
+        PageCard? first = genreRows
+            .SelectMany(row => row.Items)
+            .Where(card => !string.IsNullOrWhiteSpace(card.Title))
+            .Randomize()
+            .FirstOrDefault();
+
+        if (first is null)
+            return new(HomeContent.Titles, null, false, continueWatching, genreRows);
+
+        int id = int.Parse(first.Id);
+        HeroArt art = await titles.HeroArt(first.Kind, id, language, Aborted);
+        HeroCard hero = HeroCard.Of(first) with
+        {
+            Poster = art.Poster ?? first.Poster,
+            PosterIsTextless = art.PosterIsTextless,
+            Logo = art.Logo ?? first.Logo,
+        };
+
+        return new(
+            HomeContent.Titles,
+            hero,
+            await titles.IsLiked(userId, first.Kind, id, Aborted),
+            continueWatching,
+            genreRows
+        );
+    }
+
+    // One row per genre with a playable title, by name; each row a random pick of its titles.
+    private async Task<List<HomeRow>> GenreRows(Guid userId, string language)
+    {
+        Dictionary<int, List<GenreTitle>> picks = (await genres.Titles(userId, Aborted))
+            .GroupBy(title => title.GenreId)
+            .ToDictionary(
+                genre => genre.Key,
+                genre => genre.Randomize().Take(UiLimits.MaximumCardsInCarousel).ToList()
+            );
+
+        List<GenreRow> named = await genres.Named(picks.Keys, language, Aborted);
+        List<GenreTitle> picked = [.. picks.Values.SelectMany(titles => titles)];
+
+        Dictionary<(string, int), PageCard> cards = (
+            await genres.Cards(
+                [.. picked.Where(IsMovie).Select(title => title.TitleId).Distinct()],
+                [.. picked.Where(title => !IsMovie(title)).Select(title => title.TitleId).Distinct()],
+                language,
+                Aborted
+            )
+        ).ToDictionary(row => (row.Kind, row.Id), PageCard.Of);
+
+        return
+        [
+            .. named
+                .Take(UiLimits.MaximumItemsPerPage)
+                .Select(genre => new HomeRow(
+                    $"genre_{genre.Id}",
+                    Words.Verbatim(genre.Name),
+                    $"/genres/{genre.Id}",
+                    [
+                        .. picks[genre.Id]
+                            .Where(title => cards.ContainsKey((title.Kind, title.TitleId)))
+                            .Select(title => cards[(title.Kind, title.TitleId)]),
+                    ]
+                ))
+                .Where(row => row.Items.Count > 0),
+        ];
+    }
+
+    private static bool IsMovie(GenreTitle title) => title.Kind == MediaTypes.MovieMediaType;
+
+    private static HomeContent ContentOf(List<LibraryRow> libraries)
+    {
+        if (libraries.Count == 0)
+            return HomeContent.NoLibraries;
+        if (libraries.All(library => library.Type == MediaTypes.MusicMediaType))
+            return HomeContent.MusicOnly;
+        return HomeContent.Scanning;
+    }
+}
+
+/// <summary>What the home holds: titles, or why it has none yet.</summary>
+public enum HomeContent
+{
+    Titles,
+    NoLibraries,
+    Scanning,
+    MusicOnly,
+}
+
+/// <summary>One row of the home: a library's newest or a genre.</summary>
+public sealed record HomeRow(string Id, Text Title, string MoreLink, IReadOnlyList<PageCard> Items);
+
+/// <summary>Everything the home slots show, read once per request.</summary>
+public sealed record HomeLoad(
+    HomeContent Content,
+    HeroCard? Hero,
+    bool HeroIsLiked,
+    IReadOnlyList<PageCard> ContinueWatching,
+    IReadOnlyList<HomeRow> GenreRows
+)
+{
+    public static HomeLoad Empty(HomeContent content) => new(content, null, false, [], []);
 }

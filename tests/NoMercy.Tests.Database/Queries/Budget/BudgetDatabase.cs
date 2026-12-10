@@ -37,7 +37,8 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
 
     public QueryBudget Budget { get; } = new();
 
-    public BudgetDatabase(int movies = 3, int shows = 2)
+    /// <param name="extra">Adds rows after the default seed, which every caller keeps unchanged.</param>
+    public BudgetDatabase(int movies = 3, int shows = 2, Action<MediaContext>? extra = null)
     {
         string connection =
             $"DataSource=budget-{Guid.NewGuid()};Mode=Memory;Cache=Shared;Foreign Keys=False";
@@ -51,6 +52,8 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         using MediaContext seed = CreateDbContext();
         seed.Database.EnsureCreated();
         Seed(seed, movies, shows);
+        extra?.Invoke(seed);
+        seed.SaveChanges();
         Budget.Clear();
     }
 
@@ -85,13 +88,17 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         context.SaveChanges();
     }
 
-    private static void AddMovie(MediaContext context, int id, string title, Ulid library)
+    /// <summary>A playable made-up movie in <paramref name="library"/>, with a logo and a poster image.</summary>
+    public static Movie AddMovie(MediaContext context, int id, string title, Ulid library)
     {
-        context.Movies.Add(new() { Id = id, Title = title, TitleSort = title.ToLowerInvariant(), Poster = $"/p-{id}.jpg", Backdrop = $"/backdrop-{id}.jpg", LibraryId = library });
+        Movie movie = new() { Id = id, Title = title, TitleSort = title.ToLowerInvariant(), Poster = $"/p-{id}.jpg", Backdrop = $"/backdrop-{id}.jpg", LibraryId = library };
+        context.Movies.Add(movie);
         context.LibraryMovie.Add(new(library, id));
         context.VideoFiles.Add(new() { Id = Ulid.NewUlid(), MovieId = id, Folder = "/m", HostFolder = "/m", Filename = $"m-{id}.mkv", Languages = "en", Quality = "1080p", Share = "m" });
         context.Images.Add(new() { Id = id, MovieId = id, Type = "logo", Iso6391 = "en", FilePath = $"/logo-{id}.png" });
         context.Images.Add(new() { Id = id + 50000, MovieId = id, Type = "poster", FilePath = $"/x-{id}.jpg" });
+
+        return movie;
     }
 
     public void Dispose() => _keepAlive.Dispose();

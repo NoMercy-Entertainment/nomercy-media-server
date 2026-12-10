@@ -11,18 +11,16 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Components;
-using NoMercy.Api.DTOs.Media;
-using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
-namespace NoMercy.Api.Controllers.V1.Media;
+namespace NoMercy.Pages.Media.Libraries;
 
 /// <summary>
 /// The titles of one letter of a library as a Rune page, beside today's
@@ -51,7 +49,7 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
         return new NMGrid()
             .WithId("titles")
             .WithTitle(letter)
-            .WithItems(part.Select(row => KitCards.Card(new(row))))
+            .WithItems(part.Select(row => KitCards.Card(PageCard.Of(row))))
             .WithMoreAfter(TitleCursor.MarkAfter(part, partSize));
     }
 }

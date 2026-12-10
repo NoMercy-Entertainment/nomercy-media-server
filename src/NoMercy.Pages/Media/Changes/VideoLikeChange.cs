@@ -9,12 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.Components;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.EventHandlers;
+namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>
 /// A like of a movie, show, collection or special tells every device of that user that its video likes
