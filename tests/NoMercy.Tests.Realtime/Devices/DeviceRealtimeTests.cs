@@ -1,0 +1,158 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Extensions.Time.Testing;
+using Newtonsoft.Json.Linq;
+using NoMercy.Realtime;
+using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Devices;
+using NoMercy.Realtime.Rooms;
+using NoMercy.Realtime.Transfer;
+using NoMercy.Rune.Realtime;
+using NoMercy.Tests.Realtime.Fakes;
+using Xunit;
+
+namespace NoMercy.Tests.Realtime.Devices;
+
+[Trait("Category", "Unit")]
+public sealed class DeviceRealtimeTests
+{
+    private static readonly Guid Me = Guid.Parse("00000000-0000-4000-8000-000000000001");
+    private const string Tv = "device-tv";
+
+    private readonly RecordingPublisher _publisher = new();
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+    private readonly DeviceRegistry _devices;
+    private readonly DeviceRealtime _feature;
+
+    public DeviceRealtimeTests()
+    {
+        _devices = new(_publisher, _time);
+        TransferCoordinator transfers = new(_devices, new([]), _publisher, new RealtimeOptions(), _time);
+        _feature = new(_devices, transfers);
+    }
+
+    private static RealtimeCaller OnTv => RealtimeCaller.Member(Me, Tv, isOwner: false);
+
+    // The hello the kmp app sends (DeviceHello.kt deviceHelloOf for a TV).
+    internal static JObject TvHello() =>
+        JObject.Parse(
+            """
+            {
+              "name": "Living room TV", "kind": "tv",
+              "app": { "platform": "android-tv", "version": "1.0.187" },
+              "lan": { "ip": "192.168.2.21", "port": 7700 },
+              "capabilities": {
+                "screen": true,
+                "audio": { "codecs": ["aac", "flac"], "channels": 6 },
+                "input": ["dpad", "voice"],
+                "kinds": ["music", "video"],
+                "video": { "maxHeight": 2160, "hdr": ["hdr10"], "codecs": ["h264", "hevc"] },
+                "castTarget": true
+              }
+            }
+            """
+        );
+
+    private Task<RealtimeReply> Hello(JObject payload) =>
+        _feature.Handle(OnTv, new Envelope { Topic = RoomNames.Device(Tv), Event = DeviceEvents.Hello, Payload = payload, Version = 0 });
+
+    [Fact]
+    public async Task A_valid_hello_is_accepted_and_the_device_is_described()
+    {
+        await _devices.Connected(OnTv);
+
+        RealtimeReply reply = await Hello(TvHello());
+
+        reply.Status.Should().Be("accepted");
+        _devices.Find(Tv)!.Hello!.Capabilities!.Kinds.Should().Equal("music", "video");
+    }
+
+    [Theory]
+    [InlineData("kind", "fridge")]
+    [InlineData("name", "")]
+    public async Task A_hello_with_a_bad_field_is_refused_with_that_field(string field, string value)
+    {
+        JObject hello = TvHello();
+        hello[field] = value;
+
+        RealtimeReply reply = await Hello(hello);
+
+        reply.Status.Should().Be("refused");
+        reply.Problem!.Status.Should().Be(400);
+        reply.Problem.Detail.Should().Be(field);
+        _devices.Find(Tv)?.Hello.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_hello_without_session_kinds_is_refused()
+    {
+        JObject hello = TvHello();
+        hello["capabilities"]!["kinds"] = new JArray();
+
+        RealtimeReply reply = await Hello(hello);
+
+        reply.Problem!.Detail.Should().Be("capabilities.kinds");
+    }
+
+    [Fact]
+    public async Task A_described_device_is_online_in_its_owners_room()
+    {
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+
+        RecordingPublisher.Sent online = _publisher.Of(DeviceEvents.Online).Should().ContainSingle().Subject;
+        online.Room.Should().Be(RoomNames.User(Me));
+        online.Payload!["deviceId"]!.Value<string>().Should().Be(Tv);
+        online.Payload["name"]!.Value<string>().Should().Be("Living room TV");
+        online.Payload["kind"]!.Value<string>().Should().Be("tv");
+        online.Payload["kinds"]!.Values<string>().Should().Equal("music", "video");
+        online.Payload["lan"]!["ip"]!.Value<string>().Should().Be("192.168.2.21");
+        online.Payload["lan"]!["port"]!.Value<int>().Should().Be(7700);
+    }
+
+    [Fact]
+    public async Task A_device_goes_offline_only_when_its_last_connection_closes()
+    {
+        await _devices.Connected(OnTv);
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+
+        await _devices.Disconnected(OnTv);
+        _publisher.Of(DeviceEvents.Offline).Should().BeEmpty();
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await _devices.Disconnected(OnTv);
+
+        RecordingPublisher.Sent offline = _publisher.Of(DeviceEvents.Offline).Should().ContainSingle().Subject;
+        offline.Room.Should().Be(RoomNames.User(Me));
+        offline.Payload!["deviceId"]!.Value<string>().Should().Be(Tv);
+        offline.Payload["lastSeen"]!.ToObject<DateTimeOffset>().Should().Be(_time.GetUtcNow());
+    }
+
+    [Fact]
+    public async Task A_member_owns_only_their_own_connected_devices()
+    {
+        await _devices.Connected(OnTv);
+
+        _devices.Owns(RealtimeCaller.Member(Me, "device-phone", isOwner: false), Tv).Should().BeTrue();
+        _devices.Owns(RealtimeCaller.Member(Guid.Parse("00000000-0000-4000-8000-000000000002"), "x", false), Tv).Should().BeFalse();
+        _devices.Owns(RealtimeCaller.Guest("grant-1", "party-1"), Tv).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task An_unknown_device_event_is_refused()
+    {
+        RealtimeReply reply = await _feature.Handle(OnTv, new Envelope { Topic = RoomNames.Device(Tv), Event = "device.nope" });
+
+        reply.Problem!.Status.Should().Be(404);
+    }
+}

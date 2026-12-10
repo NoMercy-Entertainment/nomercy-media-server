@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.SignalR;
 using Moq;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
 using NoMercy.Realtime.Resync;
@@ -20,6 +21,7 @@ using NoMercy.Realtime.Rooms;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
 using NoMercy.Rune.Realtime;
+using NoMercy.Tests.Realtime.Fakes;
 using Xunit;
 
 namespace NoMercy.Tests.Realtime;
@@ -39,7 +41,7 @@ public sealed class RealtimeHubTests
     {
         public List<Envelope> Got { get; } = [];
 
-        public string Kind => "music-session";
+        public string Kind { get; init; } = "music-session";
 
         public Task<RealtimeReply> Handle(RealtimeCaller caller, Envelope envelope)
         {
@@ -53,6 +55,8 @@ public sealed class RealtimeHubTests
     private readonly VersionStore _versions = new(new RealtimeOptions());
     private readonly RealtimeConnections _connections = new();
     private readonly Seek _seek = new();
+    private readonly Seek _device = new() { Kind = RoomNames.DeviceKind };
+    private readonly DeviceRegistry _devices = new(new RecordingPublisher(), TimeProvider.System);
 
     public RealtimeHubTests()
     {
@@ -60,7 +64,7 @@ public sealed class RealtimeHubTests
     }
 
     private RealtimeHub Hub(RealtimeCaller? caller) =>
-        new(new FixedCallers(caller), new RoomRights([]), _versions, _connections, [_seek])
+        new(new FixedCallers(caller), new RoomRights([]), _versions, _connections, _devices, [_seek, _device])
         {
             Context = _context.Object,
             Groups = _groups.Object,
@@ -144,6 +148,32 @@ public sealed class RealtimeHubTests
     }
 
     [Fact]
+    public async Task A_connected_device_is_counted_until_it_disconnects()
+    {
+        RealtimeHub hub = Hub(Member(Me));
+
+        await hub.OnConnectedAsync();
+        _devices.Find("device-1")!.Connections.Should().Be(1);
+
+        await hub.OnDisconnectedAsync(null);
+        _devices.Find("device-1")!.Connections.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_member_may_send_to_another_of_their_own_devices_but_not_to_someone_elses()
+    {
+        await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", isOwner: false));
+        await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", isOwner: false));
+
+        string mine = await Hub(Member(Me)).Send(RuneJson.Write(new Envelope { Topic = RoomNames.Device("device-tv"), Event = "transfer.request" }));
+        string theirs = await Hub(Member(Me)).Send(RuneJson.Write(new Envelope { Topic = RoomNames.Device("device-theirs"), Event = "transfer.request" }));
+
+        mine.Should().Be("{\"status\":\"accepted\"}");
+        theirs.Should().Contain("\"status\":\"refused\"").And.Contain("403");
+        _device.Got.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task A_revoked_guest_leaves_its_rooms_at_once_is_closed_and_cannot_join_again()
     {
         Mock<IHubContext<RealtimeHub>> hub = new();
@@ -154,6 +184,7 @@ public sealed class RealtimeHubTests
             new RoomRights([new PartyRooms()]),
             _versions,
             _connections,
+            _devices,
             []
         )
         {

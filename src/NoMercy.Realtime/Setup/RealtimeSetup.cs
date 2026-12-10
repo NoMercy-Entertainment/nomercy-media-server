@@ -15,10 +15,14 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
+using NoMercy.Realtime.Transfer;
+using NoMercy.Realtime.Transfer.Music;
+using NoMercy.Realtime.Transfer.Video;
 using NoMercy.Rune;
 
 namespace NoMercy.Realtime.Setup;
@@ -38,6 +42,14 @@ public static class RealtimeSetup
         services.AddSingleton<IRealtimePublisher, RealtimePublisher>();
         services.AddSingleton<GuestRevocation>();
         services.AddSingleton<IChangePublisher, RuneChangeRealtime>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<DeviceRegistry>();
+        services.AddSingleton<ITransferHandler, MusicTransferHandler>();
+        services.AddSingleton<ITransferHandler, VideoTransferHandler>();
+        services.AddSingleton<TransferHandlers>();
+        services.AddSingleton<TransferCoordinator>();
+        services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
 
         return services;
     }

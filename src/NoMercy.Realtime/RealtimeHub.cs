@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
@@ -32,6 +33,7 @@ public sealed class RealtimeHub(
     RoomRights rights,
     VersionStore versions,
     RealtimeConnections connections,
+    DeviceRegistry devices,
     IEnumerable<IRealtimeFeature> features
 ) : Hub
 {
@@ -57,12 +59,18 @@ public sealed class RealtimeHub(
             await Add(RoomNames.Device(deviceId));
         if (!caller.IsGuest)
             await Add(RoomNames.Server);
+
+        await devices.Connected(caller);
     }
 
-    public override Task OnDisconnectedAsync(Exception? exception)
+    public override async Task OnDisconnectedAsync(Exception? exception)
     {
         connections.Close(Context.ConnectionId);
-        return base.OnDisconnectedAsync(exception);
+
+        if (callers.Of(Context) is { } caller)
+            await devices.Disconnected(caller);
+
+        await base.OnDisconnectedAsync(exception);
     }
 
     public async Task<string> Join(string roomsText)
@@ -118,7 +126,7 @@ public sealed class RealtimeHub(
         RealtimeCaller? caller = Caller();
         Envelope? envelope = Read<Envelope>(envelopeText);
 
-        if (caller is null || envelope is null || !rights.CanJoin(caller, envelope.Topic))
+        if (caller is null || envelope is null || !CanSend(caller, envelope.Topic))
             return RuneJson.Write(RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" }));
 
         if (!_features.TryGetValue(RoomNames.KindOf(envelope.Topic), out IRealtimeFeature? feature))
@@ -126,6 +134,11 @@ public sealed class RealtimeHub(
 
         return RuneJson.Write(await feature.Handle(caller, envelope));
     }
+
+    // A picker may command another device of its own account (a transfer); joining that device's room stays refused.
+    private bool CanSend(RealtimeCaller caller, string room) =>
+        rights.CanJoin(caller, room)
+        || (RoomNames.KindOf(room) == RoomNames.DeviceKind && devices.Owns(caller, RoomNames.IdOf(room)));
 
     // A revoked guest keeps no right, even on a connection that is still open.
     private RealtimeCaller? Caller()
