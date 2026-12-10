@@ -62,6 +62,7 @@ public static partial class ServiceConfiguration
         mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
         mvc.Services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
         mvc.Services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
+        mvc.Services.Replace(ServiceDescriptor.Singleton<IAccountDevices, AccountDevicesClient>());
         mvc.Services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
     }
 

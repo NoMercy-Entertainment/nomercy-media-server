@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
+using NoMercyQueue.Core.Progress;
 using NoMercyQueue.Core.Resources;
 using NoMercyQueue.Workers;
 
@@ -69,6 +70,7 @@ public class QueueRunner
     private readonly IReadOnlySet<string> _resourceAwareQueues;
     private readonly IWorkerActivityGate? _activityGate;
     private readonly CancellationToken _hostStopping;
+    private readonly IJobProgressPublisher? _progress;
     private readonly IReadOnlyDictionary<string, TimeSpan> _jobTimeouts;
     private readonly TimeSpan? _detachedJobTimeout;
     private readonly IReadOnlyDictionary<
@@ -100,10 +102,12 @@ public class QueueRunner
         IReadOnlySet<string>? resourceAwareQueues = null,
         IWorkerActivityGate? activityGate = null,
         IReadOnlyDictionary<string, NoMercy.NmSystem.Lifecycle.BootStage>? queueReadyStages = null,
-        CancellationToken hostStopping = default
+        CancellationToken hostStopping = default,
+        IJobProgressPublisher? progress = null
     )
     {
         _hostStopping = hostStopping;
+        _progress = progress;
         _jobTimeouts = configuration.JobTimeouts;
         _detachedJobTimeout = configuration.DetachedJobTimeout;
         _loggerFactory = loggerFactory;
@@ -250,7 +254,8 @@ public class QueueRunner
             hostStopping: _hostStopping,
             runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
                 ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
-                : null
+                : null,
+            progress: _progress
         );
 
         queueWorkerInstance.WorkCompleted += QueueWorkerCompleted(name, queueWorkerInstance);

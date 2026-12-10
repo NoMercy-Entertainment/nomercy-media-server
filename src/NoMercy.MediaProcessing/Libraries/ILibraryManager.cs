@@ -9,10 +9,16 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercyQueue.Core.Progress;
+
 namespace NoMercy.MediaProcessing.Libraries;
 
 public interface ILibraryManager : IDisposable, IAsyncDisposable
 {
     public Task ProcessLibrary(Ulid id, Ulid? folderId = null);
-    public Task ProcessNewLibraryItems(Ulid id, Ulid? folderId = null);
+    public Task ProcessNewLibraryItems(
+        Ulid id,
+        Ulid? folderId = null,
+        IJobProgress? progress = null
+    );
 }
