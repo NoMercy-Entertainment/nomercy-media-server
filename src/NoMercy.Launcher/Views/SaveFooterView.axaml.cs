@@ -61,7 +61,11 @@ public partial class SaveFooterView : UserControl
 
     private void ShowStatus()
     {
-        string? text = _saveThrew ? StartupArgumentsViewModel.SaveFailedStatus : Status;
+        string? text = _saveThrew switch
+        {
+            true => StartupArgumentsViewModel.SaveFailedStatus,
+            false => Status,
+        };
         SaveStatusText.Text = text;
         SaveStatusText.Classes.Set("failed", text == StartupArgumentsViewModel.SaveFailedStatus);
     }

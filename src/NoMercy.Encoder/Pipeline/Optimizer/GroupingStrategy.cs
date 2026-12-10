@@ -55,7 +55,11 @@ public class GroupingStrategy
         if (videoChain.Count > 0 || audioNodes.Count > 0)
         {
             int encodeCount = videoChain.Count(n => n.Operation == OperationType.Encode);
-            int maxSessions = hardware.HasGpu ? hardware.Gpus[0].MaxEncoderSessions : int.MaxValue;
+            int maxSessions = hardware.HasGpu switch
+            {
+                true => hardware.Gpus[0].MaxEncoderSessions,
+                false => int.MaxValue,
+            };
 
             if (encodeCount <= maxSessions)
             {
@@ -65,9 +69,21 @@ public class GroupingStrategy
                     new(
                         GroupId: $"group_{groupId++}",
                         Nodes: mainNodes.ToArray(),
-                        DeviceId: hardware.HasGpu ? hardware.Gpus[0].Name : null,
-                        GpuSlotsRequired: hardware.HasGpu ? encodeCount : 0,
-                        CpuThreadsRequired: hardware.HasGpu ? 0 : 4,
+                        DeviceId: hardware.HasGpu switch
+                        {
+                            true => hardware.Gpus[0].Name,
+                            false => null,
+                        },
+                        GpuSlotsRequired: hardware.HasGpu switch
+                        {
+                            true => encodeCount,
+                            false => 0,
+                        },
+                        CpuThreadsRequired: hardware.HasGpu switch
+                        {
+                            true => 0,
+                            false => 4,
+                        },
                         RequiresGpu: hardware.HasGpu,
                         Priority: 1
                     )
@@ -87,14 +103,21 @@ public class GroupingStrategy
                 for (int i = 0; i < encodeNodes.Count; i += maxSessions)
                 {
                     List<ExecutionNode> batch = encodeNodes.Skip(i).Take(maxSessions).ToList();
-                    List<ExecutionNode> groupNodes =
-                        i == 0 ? [.. sharedNodes, .. batch, .. audioNodes] : [.. batch];
+                    List<ExecutionNode> groupNodes = i switch
+                    {
+                        0 => [.. sharedNodes, .. batch, .. audioNodes],
+                        _ => [.. batch],
+                    };
 
                     groups.Add(
                         new(
                             GroupId: $"group_{groupId++}",
                             Nodes: groupNodes.ToArray(),
-                            DeviceId: hardware.HasGpu ? hardware.Gpus[0].Name : null,
+                            DeviceId: hardware.HasGpu switch
+                            {
+                                true => hardware.Gpus[0].Name,
+                                false => null,
+                            },
                             GpuSlotsRequired: batch.Count,
                             CpuThreadsRequired: 0,
                             RequiresGpu: hardware.HasGpu,

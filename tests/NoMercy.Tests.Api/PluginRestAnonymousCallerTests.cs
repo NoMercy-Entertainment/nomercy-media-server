@@ -105,7 +105,11 @@ public class PluginRestAnonymousCallerTests
         public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [info];
 
         public IPlugin? GetPluginInstance(Ulid pluginId) =>
-            pluginId == info.Id ? new SamplePlugin(info.Id) : null;
+            (pluginId == info.Id) switch
+            {
+                true => new SamplePlugin(info.Id),
+                false => null,
+            };
 
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;

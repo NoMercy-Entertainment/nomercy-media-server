@@ -104,7 +104,15 @@ public sealed class ManagementTransportListenerTests
                 .Features.Get<IServerAddressesFeature>()!
                 .Addresses.Single(address => address.StartsWith("http://127.0.0.1:"));
 
-            return new(app, new(tcpAddress), OperatingSystem.IsWindows() ? unique : socketPath);
+            return new(
+                app,
+                new(tcpAddress),
+                OperatingSystem.IsWindows() switch
+                {
+                    true => unique,
+                    false => socketPath,
+                }
+            );
         }
 
         public async ValueTask DisposeAsync()

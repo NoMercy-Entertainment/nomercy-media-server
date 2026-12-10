@@ -29,7 +29,11 @@ public class LolomoComponentBuilder : IComponentBuilder
     /// <summary>"none" hides the hero; any other value reads as "focus".</summary>
     public LolomoComponentBuilder WithHero(string? hero)
     {
-        _props.Hero = hero == LolomoProps.HeroNone ? LolomoProps.HeroNone : LolomoProps.HeroFocus;
+        _props.Hero = hero switch
+        {
+            LolomoProps.HeroNone => LolomoProps.HeroNone,
+            _ => LolomoProps.HeroFocus,
+        };
         return this;
     }
 
@@ -55,11 +59,16 @@ public class LolomoComponentBuilder : IComponentBuilder
                 {
                     Props = props with
                     {
-                        PreviousId = index == 0 ? null : ((ContainerProps)kept[index - 1].Props).Id,
-                        NextId =
-                            index == kept.Count - 1
-                                ? null
-                                : ((ContainerProps)kept[index + 1].Props).Id,
+                        PreviousId = index switch
+                        {
+                            0 => null,
+                            _ => ((ContainerProps)kept[index - 1].Props).Id,
+                        },
+                        NextId = (index == kept.Count - 1) switch
+                        {
+                            true => null,
+                            false => ((ContainerProps)kept[index + 1].Props).Id,
+                        },
                     },
                 }
             );
@@ -70,9 +79,12 @@ public class LolomoComponentBuilder : IComponentBuilder
     }
 
     private static IEnumerable<ComponentEnvelope> Flatten(ComponentEnvelope row) =>
-        row.Component == ComponentTypes.Container && row.Props is ContainerProps container
-            ? container.Items
-            : [row];
+        true switch
+        {
+            _ when row.Component == ComponentTypes.Container
+                    && row.Props is ContainerProps container => container.Items,
+            _ => [row],
+        };
 
     public ComponentEnvelope Build()
     {

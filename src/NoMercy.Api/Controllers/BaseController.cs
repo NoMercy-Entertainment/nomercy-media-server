@@ -352,7 +352,11 @@ public class BaseController : Controller
         PaginatedResponse<T> response = new()
         {
             Data = newData,
-            NextPage = hasMore ? request.Page + 1 : null,
+            NextPage = hasMore switch
+            {
+                true => request.Page + 1,
+                false => null,
+            },
             HasMore = hasMore,
         };
 
@@ -444,10 +448,16 @@ public class BaseController : Controller
                             .WithId(letter)
                             .WithTitle(letter)
                             .WithNavigation(
-                                index == 0 ? null : Letters.ElementAtOrDefault(index - 1) ?? null,
-                                index == Letters.Length - 1
-                                    ? null
-                                    : Letters.ElementAtOrDefault(index + 1) ?? null
+                                index switch
+                                {
+                                    0 => null,
+                                    _ => Letters.ElementAtOrDefault(index - 1) ?? null,
+                                },
+                                (index == Letters.Length - 1) switch
+                                {
+                                    true => null,
+                                    false => Letters.ElementAtOrDefault(index + 1) ?? null,
+                                }
                             )
                             .WithItems(
                                 carouselItems.Select(card => Component.Card().WithData(card))

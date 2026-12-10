@@ -52,7 +52,13 @@ internal static class OnlineRootStorage
                     It.IsAny<SearchOption>()
                 )
             )
-            .Returns(rootHasEntries ? ["/entry"] : []);
+            .Returns(
+                rootHasEntries switch
+                {
+                    true => ["/entry"],
+                    false => [],
+                }
+            );
         return driver.Object;
     }
 }

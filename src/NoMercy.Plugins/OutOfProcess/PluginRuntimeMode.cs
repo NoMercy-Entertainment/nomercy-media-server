@@ -63,9 +63,13 @@ public sealed record PluginRuntimeMode(
         || PerPlugin?.Values.Contains(PluginIsolation.OutOfProcess) == true;
 
     public PluginIsolation For(Ulid pluginId) =>
-        PerPlugin?.TryGetValue(pluginId.ToString(), out PluginIsolation isolation) == true
-            ? isolation
-            : Default;
+        true switch
+        {
+            _ when PerPlugin is not null
+                    && PerPlugin.TryGetValue(pluginId.ToString(), out PluginIsolation isolation) =>
+                isolation,
+            _ => Default,
+        };
 
     private static string FileFor(string folder) => Path.Combine(folder, "runtime-mode.json");
 

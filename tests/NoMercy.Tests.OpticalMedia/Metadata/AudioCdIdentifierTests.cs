@@ -248,7 +248,13 @@ public sealed class AudioCdIdentifierHttpTests : ProviderHttpHarness
                   "artist-credit": [ { "name": "{{artist}}", "joinphrase": "" } ],
                   "date": "2020-05-01",
                   "media": [ { "track-count": {{trackCount}}, "tracks": [ {{tracksJson}} ] } ],
-                  "cover-art-archive": { "front": {{(hasFrontCover ? "true" : "false")}} }
+                  "cover-art-archive": { "front": {{(
+                hasFrontCover switch
+                {
+                    true => "true",
+                    false => "false",
+                }
+            )}} }
                 }
               ]
             }

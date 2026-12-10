@@ -37,7 +37,11 @@ public static class ContentSegmentTimes
                 )
                 .Select(s => s.StartSeconds),
         ];
-        return starts.Count > 0 ? starts.Max() : null;
+        return (starts.Count > 0) switch
+        {
+            true => starts.Max(),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -57,6 +61,10 @@ public static class ContentSegmentTimes
                 )
                 .Select(s => s.ContentEndSeconds!.Value),
         ];
-        return ends.Count > 0 ? ends.Max() : null;
+        return (ends.Count > 0) switch
+        {
+            true => ends.Max(),
+            false => null,
+        };
     }
 }

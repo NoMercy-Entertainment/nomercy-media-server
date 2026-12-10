@@ -211,9 +211,11 @@ public class DynamicStaticFilesMiddleware(
     /// URL-decoded, so storage drivers see a consistent shape.
     /// </summary>
     private static string RelativeWithinFolder(string? pathValue) =>
-        pathValue is null
-            ? string.Empty
-            : Uri.UnescapeDataString(pathValue[pathValue.IndexOf('/', 1)..]).TrimStart('/');
+        pathValue switch
+        {
+            null => string.Empty,
+            _ => Uri.UnescapeDataString(pathValue[pathValue.IndexOf('/', 1)..]).TrimStart('/'),
+        };
 
     /// <summary>
     /// The folder's storage when <paramref name="relativeWithinFolder"/> exists on it;
@@ -305,11 +307,20 @@ public class DynamicStaticFilesMiddleware(
         string relativePath
     )
     {
-        byte[]? cachedBytes = PlaybackFileCache.IsCacheable(relativePath)
-            ? _playbackCache.Load(storage, folderId, relativePath)
-            : FontManifestEnricher.IsFontManifest(relativePath)
-                ? _fontManifests.Load(storage, folderId, relativePath)
-                : null;
+        byte[]? cachedBytes = true switch
+        {
+            _ when PlaybackFileCache.IsCacheable(relativePath) => _playbackCache.Load(
+                storage,
+                folderId,
+                relativePath
+            ),
+            _ when FontManifestEnricher.IsFontManifest(relativePath) => _fontManifests.Load(
+                storage,
+                folderId,
+                relativePath
+            ),
+            _ => null,
+        };
         long fileLength = cachedBytes?.Length ?? storage.Size(relativePath);
 
         if (
@@ -406,9 +417,11 @@ public class DynamicStaticFilesMiddleware(
         string relativePath,
         byte[]? cachedBytes
     ) =>
-        cachedBytes is null
-            ? storage.OpenRead(relativePath)
-            : new MemoryStream(cachedBytes, writable: false);
+        cachedBytes switch
+        {
+            null => storage.OpenRead(relativePath),
+            _ => new MemoryStream(cachedBytes, writable: false),
+        };
 
     /// <summary>
     /// The byte range to answer a <c>Range</c> header with, clamped to the file;

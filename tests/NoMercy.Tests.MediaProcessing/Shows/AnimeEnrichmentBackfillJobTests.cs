@@ -256,11 +256,13 @@ public class AnimeEnrichmentBackfillJobTests : IDisposable
             AnimeEnrichmentBackfillJob? next = await job.RunBatchAsync();
 
             // Round-trip through the queue's serializer, as a real redispatch does.
-            job = next is null
-                ? null
-                : SerializationHelper.Deserialize<AnimeEnrichmentBackfillJob>(
+            job = next switch
+            {
+                null => null,
+                _ => SerializationHelper.Deserialize<AnimeEnrichmentBackfillJob>(
                     SerializationHelper.Serialize(next)
-                );
+                ),
+            };
         }
     }
 

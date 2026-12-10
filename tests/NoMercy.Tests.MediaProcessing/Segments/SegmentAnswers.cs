@@ -34,7 +34,11 @@ internal static class SegmentAnswers
             false,
             EdgeEvidence.Black,
             EdgeEvidence.Black,
-            pictureConfirmed ? new PictureSupport(12, 12) : null,
+            pictureConfirmed switch
+            {
+                true => new PictureSupport(12, 12),
+                false => null,
+            },
             true,
             true
         );
@@ -56,7 +60,11 @@ internal static class SegmentAnswers
         return new(
             key,
             1380.21,
-            withIntro ? intro ?? Intro() : null,
+            withIntro switch
+            {
+                true => intro ?? Intro(),
+                false => null,
+            },
             [credits],
             new TimeRange(credits.End, 1377.27),
             credits.Start,

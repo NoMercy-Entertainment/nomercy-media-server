@@ -28,13 +28,14 @@ public static class AudioPlanBuilder
         List<AudioOutputPlan> audioPlans = [];
         foreach (AudioOutput declared in profile.Audio)
         {
-            HashSet<string> allowed =
-                declared.AllowedLanguages.Length > 0
-                    ? new HashSet<string>(
-                        declared.AllowedLanguages,
-                        StringComparer.OrdinalIgnoreCase
-                    )
-                    : [];
+            HashSet<string> allowed = (declared.AllowedLanguages.Length > 0) switch
+            {
+                true => new HashSet<string>(
+                    declared.AllowedLanguages,
+                    StringComparer.OrdinalIgnoreCase
+                ),
+                false => [],
+            };
 
             for (int si = 0; si < media.AudioStreams.Count; si++)
             {
@@ -69,10 +70,11 @@ public static class AudioPlanBuilder
                 // StreamAction.Copy so downstream output strategies emit
                 // "-c:a copy" and skip bitrate/filter flags that only apply to
                 // a real encode.
-                StreamAction action =
-                    audioProfile.Policy == StreamPolicy.Copy
-                        ? StreamAction.Copy
-                        : StreamAction.Transcode;
+                StreamAction action = audioProfile.Policy switch
+                {
+                    StreamPolicy.Copy => StreamAction.Copy,
+                    _ => StreamAction.Transcode,
+                };
 
                 audioPlans.Add(
                     new(
@@ -86,13 +88,15 @@ public static class AudioPlanBuilder
                         SegmentNameTemplate: audioProfile.SegmentNameTemplate,
                         PlaylistNameTemplate: audioProfile.PlaylistNameTemplate,
                         AudioFilter: audioFilter,
-                        ExtraFlags: audioProfile.CustomArguments is not null
-                            ? CustomArgumentGuard.Sanitize(
+                        ExtraFlags: audioProfile.CustomArguments switch
+                        {
+                            not null => CustomArgumentGuard.Sanitize(
                                 audioProfile.CustomArguments,
                                 true,
                                 "audio custom arguments"
-                            )
-                            : null,
+                            ),
+                            _ => null,
+                        },
                         SourceCodecName: stream.Codec.ToLowerInvariant(),
                         SourceStreamIndex: stream.Index,
                         IsSourceDefault: stream.IsDefault,
@@ -137,23 +141,25 @@ public static class AudioPlanBuilder
         )
             return output;
 
-        return stream.Channels > 2
-            ? output with
+        return (stream.Channels > 2) switch
+        {
+            true => output with
             {
                 Policy = StreamPolicy.Transcode,
                 Codec = AudioCodecType.Eac3,
                 BitrateKbps = 640,
                 Channels = Math.Min(stream.Channels, 6),
                 SampleRateHz = 48000,
-            }
-            : output with
+            },
+            false => output with
             {
                 Policy = StreamPolicy.Transcode,
                 Codec = AudioCodecType.Aac,
                 BitrateKbps = 192,
                 Channels = stream.Channels,
                 SampleRateHz = 48000,
-            };
+            },
+        };
     }
 
     private static readonly HashSet<string> DolbyFamilyTokens = new(

@@ -35,7 +35,12 @@ public record DiscIdentification(
 )
 {
     /// <summary>Highest-confidence candidate, or null when there are none.</summary>
-    public DiscCandidate? TopCandidate => Candidates.Length > 0 ? Candidates[0] : null;
+    public DiscCandidate? TopCandidate =>
+        (Candidates.Length > 0) switch
+        {
+            true => Candidates[0],
+            false => null,
+        };
 }
 
 /// <summary>

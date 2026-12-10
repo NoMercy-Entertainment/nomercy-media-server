@@ -223,7 +223,12 @@ public class PluginTelemetryReporterTests
 
     private sealed class StubPlugins(params Ulid[] ids) : IPluginManifestSource
     {
-        public PluginInfo? Find(Ulid pluginId) => ids.Contains(pluginId) ? Info(pluginId) : null;
+        public PluginInfo? Find(Ulid pluginId) =>
+            ids.Contains(pluginId) switch
+            {
+                true => Info(pluginId),
+                false => null,
+            };
 
         public IReadOnlyList<PluginInfo> All() => [.. ids.Select(Info)];
 
@@ -253,7 +258,11 @@ public class PluginTelemetryReporterTests
         public void Count(Ulid pluginId, PluginRefusal refusal) => Add(pluginId, refusal.Code, 1);
 
         public IReadOnlyList<KeyValuePair<string, int>> Counts(Ulid pluginId) =>
-            _counts.TryGetValue(pluginId, out List<KeyValuePair<string, int>>? held) ? held : [];
+            _counts.TryGetValue(pluginId, out List<KeyValuePair<string, int>>? held) switch
+            {
+                true => held,
+                false => [],
+            };
 
         public void Clear(Ulid pluginId) => _counts.Remove(pluginId);
     }

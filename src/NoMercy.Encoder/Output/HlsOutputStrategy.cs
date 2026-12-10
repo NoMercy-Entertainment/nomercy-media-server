@@ -36,8 +36,16 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
     /// </summary>
     private static IReadOnlyList<OutputStreamTag> BuildAudioStreamTags(string? language)
     {
-        string code = string.IsNullOrWhiteSpace(language) ? "und" : language.Trim();
-        string title = code == "und" ? string.Empty : Culture.EnglishLanguageName(code);
+        string code = string.IsNullOrWhiteSpace(language) switch
+        {
+            true => "und",
+            false => language.Trim(),
+        };
+        string title = code switch
+        {
+            "und" => string.Empty,
+            _ => Culture.EnglishLanguageName(code),
+        };
 
         return
         [
@@ -58,7 +66,11 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
 
         // Hoist segment-type derived values; both video and audio loops need them.
         bool isFmp4 = hlsOptions.SegmentType.Equals("fmp4", StringComparison.OrdinalIgnoreCase);
-        string segmentExtension = isFmp4 ? ".m4s" : ".ts";
+        string segmentExtension = isFmp4 switch
+        {
+            true => ".m4s",
+            false => ".ts",
+        };
 
         foreach (VideoOutputPlan video in plan.VideoOutputs)
         {
@@ -128,12 +140,24 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
                 new(
                     FilePath: playlistPath,
                     VideoCodec: video.EncoderName,
-                    Crf: video.Crf > 0 ? video.Crf : null,
-                    VideoBitrateKbps: video.BitrateKbps > 0 ? video.BitrateKbps : null,
+                    Crf: (video.Crf > 0) switch
+                    {
+                        true => video.Crf,
+                        false => null,
+                    },
+                    VideoBitrateKbps: (video.BitrateKbps > 0) switch
+                    {
+                        true => video.BitrateKbps,
+                        false => null,
+                    },
                     Preset: video.Preset,
                     Profile: video.Profile,
                     Level: video.Level,
-                    PixelFormat: video.TenBit ? video.PixelFormat : null,
+                    PixelFormat: video.TenBit switch
+                    {
+                        true => video.PixelFormat,
+                        false => null,
+                    },
                     KeyframeInterval: gopCeiling,
                     MapStreams: [video.MapLabel],
                     ExtraFlags: extraFlags,
@@ -204,15 +228,21 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
                         extraFlags[key] = value;
                 }
 
-                string audioCodec = audio.Action == StreamAction.Copy ? "copy" : audio.EncoderName;
+                string audioCodec = audio.Action switch
+                {
+                    StreamAction.Copy => "copy",
+                    _ => audio.EncoderName,
+                };
 
                 builder.AddOutput(
                     new(
                         FilePath: playlistPath,
                         AudioCodec: audioCodec,
-                        AudioBitrateKbps: audio.Action == StreamAction.Transcode
-                            ? audio.BitrateKbps
-                            : null,
+                        AudioBitrateKbps: audio.Action switch
+                        {
+                            StreamAction.Transcode => audio.BitrateKbps,
+                            _ => null,
+                        },
                         AudioChannels: audio.Channels.ToString(),
                         AudioSampleRate: audio.SampleRate,
                         MapStreams: [audio.MapLabel],
@@ -400,7 +430,11 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
         foreach (SubtitleOutputPlan sub in webVttSubs)
         {
             string lang = sub.Language ?? "und";
-            string variant = string.IsNullOrEmpty(sub.Variant) ? "full" : sub.Variant;
+            string variant = string.IsNullOrEmpty(sub.Variant) switch
+            {
+                true => "full",
+                false => sub.Variant,
+            };
 
             // Idempotent: when a rescan reconstructs an already-published output
             // the chunk playlist + segments are already on disk. Re-slicing would
@@ -496,7 +530,11 @@ public partial class HlsOutputStrategy(IStorage storage) : IOutputStrategy
             if (!line.StartsWith("#EXTINF:", StringComparison.Ordinal))
                 continue;
             int comma = line.IndexOf(',');
-            string value = comma > 8 ? line[8..comma] : line[8..];
+            string value = (comma > 8) switch
+            {
+                true => line[8..comma],
+                false => line[8..],
+            };
             if (
                 double.TryParse(
                     value.Trim(),

@@ -82,10 +82,16 @@ public class PluginProfileOverride(
 
     private static MediaInfo ToPluginMediaInfo(EncoderMediaInfo media)
     {
-        Encoder.Analysis.VideoStreamInfo? video =
-            media.VideoStreams.Count > 0 ? media.VideoStreams[0] : null;
-        Encoder.Analysis.AudioStreamInfo? audio =
-            media.AudioStreams.Count > 0 ? media.AudioStreams[0] : null;
+        Encoder.Analysis.VideoStreamInfo? video = (media.VideoStreams.Count > 0) switch
+        {
+            true => media.VideoStreams[0],
+            false => null,
+        };
+        Encoder.Analysis.AudioStreamInfo? audio = (media.AudioStreams.Count > 0) switch
+        {
+            true => media.AudioStreams[0],
+            false => null,
+        };
 
         return new()
         {
@@ -94,7 +100,11 @@ public class PluginProfileOverride(
             AudioCodec = audio?.Codec,
             Width = video?.Width,
             Height = video?.Height,
-            Bitrate = media.OverallBitRateKbps > 0 ? media.OverallBitRateKbps * 1000L : null,
+            Bitrate = (media.OverallBitRateKbps > 0) switch
+            {
+                true => media.OverallBitRateKbps * 1000L,
+                false => null,
+            },
             Duration = media.Duration,
             IsHdr = video?.IsHdr ?? false,
         };
@@ -116,10 +126,16 @@ public class PluginProfileOverride(
                 Codec: videoCodec,
                 Width: profile.Width,
                 Height: profile.Height,
-                RateControl: profile.VideoBitrate is > 0
-                    ? Encoder.Profiles.RateControlMode.Vbr
-                    : Encoder.Profiles.RateControlMode.Crf,
-                Crf: profile.VideoBitrate is > 0 ? 0 : 23,
+                RateControl: profile.VideoBitrate switch
+                {
+                    > 0 => Encoder.Profiles.RateControlMode.Vbr,
+                    _ => Encoder.Profiles.RateControlMode.Crf,
+                },
+                Crf: profile.VideoBitrate switch
+                {
+                    > 0 => 0,
+                    _ => 23,
+                },
                 BitrateKbps: profile.VideoBitrate ?? 0,
                 MaxBitrateKbps: null,
                 BufferSizeKbps: null,
@@ -133,9 +149,11 @@ public class PluginProfileOverride(
                 ConvertHdrToSdr: false,
                 SegmentNameTemplate: ":type:_:framesize:_:colorrange:/:type:_:framesize:_:colorrange:",
                 PlaylistNameTemplate: ":type:_:framesize:_:colorrange:/:type:_:framesize:_:colorrange:",
-                CustomArguments: profile.ExtraParameters.Count > 0
-                    ? new Dictionary<string, string>(profile.ExtraParameters)
-                    : null
+                CustomArguments: (profile.ExtraParameters.Count > 0) switch
+                {
+                    true => new Dictionary<string, string>(profile.ExtraParameters),
+                    false => null,
+                }
             ),
             Audio:
             [

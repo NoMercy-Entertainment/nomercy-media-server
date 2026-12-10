@@ -32,7 +32,13 @@ public class InMemoryIpBanRepository : IIpBanRepository
     {
         List<IpBan> matching = [.. Rows.Where(ban => ban.Address == address)];
 
-        return Task.FromResult(matching.Count == 0 ? 0 : matching.Max(ban => ban.BanNumber));
+        return Task.FromResult(
+            matching.Count switch
+            {
+                0 => 0,
+                _ => matching.Max(ban => ban.BanNumber),
+            }
+        );
     }
 
     public Task<IpBan> UpsertAsync(IpBan ban, CancellationToken ct)

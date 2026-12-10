@@ -72,7 +72,11 @@ public class MediaActivityMonitor
             if (remaining <= TimeSpan.Zero)
                 return;
 
-            TimeSpan delay = remaining < PollInterval ? remaining : PollInterval;
+            TimeSpan delay = (remaining < PollInterval) switch
+            {
+                true => remaining,
+                false => PollInterval,
+            };
             await Task.Delay(delay, ct).ConfigureAwait(false);
         }
     }

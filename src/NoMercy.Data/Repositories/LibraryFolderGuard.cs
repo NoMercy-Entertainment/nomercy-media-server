@@ -34,6 +34,10 @@ public sealed class LibraryFolderGuard(IDriverRepository driverRepository) : ILi
             driverId == Driver.SystemLocalDriverId
             || string.Equals(driver?.Type, LocalDriverType, StringComparison.OrdinalIgnoreCase);
 
-        return isLocal ? LibraryFolderRules.Evaluate(path) : LibraryFolderVerdict.Ok;
+        return isLocal switch
+        {
+            true => LibraryFolderRules.Evaluate(path),
+            false => LibraryFolderVerdict.Ok,
+        };
     }
 }

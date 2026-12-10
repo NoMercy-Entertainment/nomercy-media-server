@@ -50,10 +50,11 @@ public record ImageDto
     public ImageDto(Image media)
     {
         Id = media.Id;
-        Src =
-            media.Site == "https://image.tmdb.org/t/p/"
-                ? new Uri(media.FilePath, UriKind.Relative).ToString()
-                : new Uri($"/images/music{media.FilePath}", UriKind.Relative).ToString();
+        Src = media.Site switch
+        {
+            "https://image.tmdb.org/t/p/" => new Uri(media.FilePath, UriKind.Relative).ToString(),
+            _ => new Uri($"/images/music{media.FilePath}", UriKind.Relative).ToString(),
+        };
         Width = media.Width ?? 0;
         Type = media.Type;
         Height = media.Height ?? 0;
@@ -72,7 +73,11 @@ public record ImageDto
         Iso6391 = media.Iso6391;
         VoteAverage = media.VoteAverage;
         VoteCount = media.VoteCount;
-        Type = media.Width >= media.Height ? "backdrop" : "poster";
+        Type = (media.Width >= media.Height) switch
+        {
+            true => "backdrop",
+            false => "poster",
+        };
         ColorPalette = new();
     }
 
@@ -99,7 +104,11 @@ public record ImageDto
     private static long HashToId(string? filePath)
     {
         int hash = Fnv1AHash(filePath ?? string.Empty);
-        return hash < 0 ? -(long)hash + 1_000_000_000L : hash;
+        return (hash < 0) switch
+        {
+            true => -(long)hash + 1_000_000_000L,
+            false => hash,
+        };
     }
 
     private static int Fnv1AHash(string value)

@@ -32,9 +32,11 @@ public class BootChannelTests : IAsyncLifetime
     private readonly BootProgress _progress = new();
     private readonly SignInPromptStore _prompts = new();
     private readonly BootLogRing _ring = new(100);
-    private readonly string _endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-        ? $"nm-test-boot-{Guid.NewGuid():N}"
-        : Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock");
+    private readonly string _endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+    {
+        true => $"nm-test-boot-{Guid.NewGuid():N}",
+        false => Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock"),
+    };
 
     private BootChannel? _channel;
     private IpcClient? _client;
@@ -239,9 +241,11 @@ public class BootChannelTests : IAsyncLifetime
     public async Task Start_BindsNoTcpPort()
     {
         HashSet<string> before = TcpListeners();
-        string endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? $"nm-test-boot-{Guid.NewGuid():N}"
-            : Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock");
+        string endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+        {
+            true => $"nm-test-boot-{Guid.NewGuid():N}",
+            false => Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock"),
+        };
 
         BootChannel? channel = await BootChannel.StartAsync(endpoint, _progress, _prompts, _ring);
         try
@@ -265,9 +269,11 @@ public class BootChannelTests : IAsyncLifetime
         const string variable = "Kestrel__Endpoints__Http__Url";
         string? original = Environment.GetEnvironmentVariable(variable);
         Environment.SetEnvironmentVariable(variable, "http://127.0.0.1:0");
-        string endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? $"nm-test-boot-{Guid.NewGuid():N}"
-            : Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock");
+        string endpoint = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+        {
+            true => $"nm-test-boot-{Guid.NewGuid():N}",
+            false => Path.Combine(Path.GetTempPath(), $"nm-test-boot-{Guid.NewGuid():N}.sock"),
+        };
         HashSet<string> before = TcpListeners();
 
         BootChannel? channel = await BootChannel.StartAsync(endpoint, _progress, _prompts, _ring);

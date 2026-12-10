@@ -174,13 +174,16 @@ public class HomeService(
     {
         return source.MediaType switch
         {
-            MediaTypes.TvMediaType => tvData.FirstOrDefault(t => t.Id == source.Id) is { } tv
-                ? new GenreRowItemDto(tv)
-                : null,
-            MediaTypes.MovieMediaType => movieData.FirstOrDefault(m => m.Id == source.Id)
-                is { } movie
-                ? new GenreRowItemDto(movie)
-                : null,
+            MediaTypes.TvMediaType => tvData.FirstOrDefault(t => t.Id == source.Id) switch
+            {
+                { } tv => new GenreRowItemDto(tv),
+                _ => null,
+            },
+            MediaTypes.MovieMediaType => movieData.FirstOrDefault(m => m.Id == source.Id) switch
+            {
+                { } movie => new GenreRowItemDto(movie),
+                _ => null,
+            },
             _ => null,
         };
     }
@@ -256,7 +259,11 @@ public class HomeService(
 
         // Navigation chain: continue → library_* → genre_* → continue (circular)
         HashSet<UserData> continueWatching = parallelData.ContinueWatching;
-        string? continueId = continueWatching.Count > 0 ? "continue" : null;
+        string? continueId = (continueWatching.Count > 0) switch
+        {
+            true => "continue",
+            false => null,
+        };
 
         List<(string Id, string Title, GenreCarouselData Data)> carousels = InPageOrder(
             homeCarousels
@@ -325,22 +332,24 @@ public class HomeService(
         List<Library> libraries,
         bool canManageLibraries
     ) =>
-        libraries.Count > 0 && libraries.All(library => library.Type == MediaTypes.MusicMediaType)
-            ? Component
-                .EmptyState(
-                    new()
-                    {
-                        Title = "Your music is in Music",
-                        Message =
-                            "This server has music libraries only. Open Music to start listening.",
-                        Icon = "library",
-                        AutoRefresh = false,
-                        Action = new() { Label = "Open Music", Route = "/music/start" },
-                    }
-                )
-                .Build()
-        : libraries.Count > 0
-            ? Component
+        true switch
+        {
+            _ when libraries.Count > 0
+                    && libraries.All(library => library.Type == MediaTypes.MusicMediaType) =>
+                Component
+                    .EmptyState(
+                        new()
+                        {
+                            Title = "Your music is in Music",
+                            Message =
+                                "This server has music libraries only. Open Music to start listening.",
+                            Icon = "library",
+                            AutoRefresh = false,
+                            Action = new() { Label = "Open Music", Route = "/music/start" },
+                        }
+                    )
+                    .Build(),
+            _ when libraries.Count > 0 => Component
                 .EmptyState(
                     new()
                     {
@@ -351,22 +360,27 @@ public class HomeService(
                         AutoRefresh = true,
                     }
                 )
-                .Build()
-        : Component
-            .EmptyState(
-                new()
-                {
-                    Title = "No libraries yet",
-                    Message = canManageLibraries
-                        ? "Create your first library to get started."
-                        : "Ask the server owner to add a library.",
-                    Icon = "library",
-                    Action = canManageLibraries
-                        ? new() { Label = "Add library", Route = "/dashboard/libraries" }
-                        : null,
-                }
-            )
-            .Build();
+                .Build(),
+            _ => Component
+                .EmptyState(
+                    new()
+                    {
+                        Title = "No libraries yet",
+                        Message = canManageLibraries switch
+                        {
+                            true => "Create your first library to get started.",
+                            false => "Ask the server owner to add a library.",
+                        },
+                        Icon = "library",
+                        Action = canManageLibraries switch
+                        {
+                            true => new() { Label = "Add library", Route = "/dashboard/libraries" },
+                            false => null,
+                        },
+                    }
+                )
+                .Build(),
+        };
 
     /// <summary>
     /// The rows below "continue watching", each resolved to its cards: the "Latest in
@@ -389,10 +403,11 @@ public class HomeService(
         // "Latest in {library}" belongs to the desktop home only; the lolomo clients lay
         // their library rows out themselves, so these would be duplicate content there.
         // An empty list also keeps the prev/next chain free of rows never emitted.
-        Task<List<GenreCarouselData>> libraryCarouselsTask =
-            version == LolomoVersion
-                ? Task.FromResult<List<GenreCarouselData>>([])
-                : LoadLibraryCarouselsAsync(userId, country, parallelData);
+        Task<List<GenreCarouselData>> libraryCarouselsTask = version switch
+        {
+            LolomoVersion => Task.FromResult<List<GenreCarouselData>>([]),
+            _ => LoadLibraryCarouselsAsync(userId, country, parallelData),
+        };
 
         Task<HomeTvsAndMoviesData> tvsAndMoviesTask = homeRepository.GetHomeTvsAndMoviesAsync(
             tvIds,
@@ -538,10 +553,11 @@ public class HomeService(
                 MediaTypes.AnimeMediaType => parallelData.AnimeCount,
                 _ => 0,
             };
-            Uri moreLink =
-                itemCount > UiLimits.MaximumItemsPerPage
-                    ? new($"/libraries/{library.Id}/letter/A", UriKind.Relative)
-                    : new($"/libraries/{library.Id}", UriKind.Relative);
+            Uri moreLink = (itemCount > UiLimits.MaximumItemsPerPage) switch
+            {
+                true => new($"/libraries/{library.Id}/letter/A", UriKind.Relative),
+                false => new($"/libraries/{library.Id}", UriKind.Relative),
+            };
 
             carousels.Add(new(library.Id.ToString(), library.Title, moreLink, items));
         }
@@ -558,13 +574,16 @@ public class HomeService(
     {
         return source.MediaType switch
         {
-            MediaTypes.TvMediaType => tvData.FirstOrDefault(t => t.Id == source.Id) is { } tv
-                ? new CardData(tv, watch)
-                : null,
-            MediaTypes.MovieMediaType => movieData.FirstOrDefault(m => m.Id == source.Id)
-                is { } movie
-                ? new CardData(movie, watch)
-                : null,
+            MediaTypes.TvMediaType => tvData.FirstOrDefault(t => t.Id == source.Id) switch
+            {
+                { } tv => new CardData(tv, watch),
+                _ => null,
+            },
+            MediaTypes.MovieMediaType => movieData.FirstOrDefault(m => m.Id == source.Id) switch
+            {
+                { } movie => new CardData(movie, watch),
+                _ => null,
+            },
             _ => null,
         };
     }
@@ -626,8 +645,11 @@ public class HomeService(
             .Randomize()
             .FirstOrDefault();
 
-        HomeCardData hero =
-            homeCardItem != null ? await BuildHeroAsync(homeCardItem, language) : new();
+        HomeCardData hero = homeCardItem switch
+        {
+            not null => await BuildHeroAsync(homeCardItem, language),
+            _ => new(),
+        };
 
         return new()
         {
@@ -657,9 +679,11 @@ public class HomeService(
     {
         object? id = item.Id;
 
-        HeroArtwork? artwork = id is int mediaId
-            ? await homeRepository.GetHeroArtworkAsync(mediaId, item.Type, language)
-            : null;
+        HeroArtwork? artwork = id switch
+        {
+            int mediaId => await homeRepository.GetHeroArtworkAsync(mediaId, item.Type, language),
+            _ => null,
+        };
 
         return new()
         {

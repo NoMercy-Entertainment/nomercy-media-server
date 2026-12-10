@@ -217,9 +217,11 @@ public class EncodeResumeResolver(
 
         long resumeMs = (long)Math.Round((resumePts.Value - startPts.Value) * 1000);
         long delayMs = (long)Math.Round(delay.Value * 1000);
-        return resumeMs <= 0
-            ? ResumeDecision.StartAtZero("resume time is not after the start")
-            : new(true, completeSegments, resumeMs, "resuming", markerPath, delayMs);
+        return (resumeMs <= 0) switch
+        {
+            true => ResumeDecision.StartAtZero("resume time is not after the start"),
+            false => new(true, completeSegments, resumeMs, "resuming", markerPath, delayMs),
+        };
     }
 
     /// <summary>
@@ -248,15 +250,17 @@ public class EncodeResumeResolver(
             AudioOutputs =
             [
                 .. plan.AudioOutputs.Select(a =>
-                    a.Action == StreamAction.Transcode
-                        ? a with
+                    a.Action switch
+                    {
+                        StreamAction.Transcode => a with
                         {
                             ExtraFlags = Merge(
                                 a.ExtraFlags,
                                 Flags(decision, AudioOffsetSeconds(a, decision), "F6")
                             ),
-                        }
-                        : a
+                        },
+                        _ => a,
+                    }
                 ),
             ],
         };

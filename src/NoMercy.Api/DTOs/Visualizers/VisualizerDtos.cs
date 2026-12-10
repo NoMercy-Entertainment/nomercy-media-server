@@ -106,7 +106,11 @@ public record VisualizerCoreDto
     }
 
     private static string[] Split(string value) =>
-        value.Length == 0 ? [] : value.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        value.Length switch
+        {
+            0 => [],
+            _ => value.Split(',', StringSplitOptions.RemoveEmptyEntries),
+        };
 }
 
 /// <summary>One row of the list: the core plus this user's flags.</summary>
@@ -132,16 +136,22 @@ public record VisualizerSummaryDto : VisualizerCoreDto
             PreviewStatic = PreviewPath(entity.Id, VisualizerPreviewStore.Static),
             PreviewAnimated = PreviewPath(entity.Id, VisualizerPreviewStore.Animated),
             IsFavorite = link?.IsFavorite ?? false,
-            LastUsedAt = link?.LastUsedAt is { } used
-                ? DateTime.SpecifyKind(used, DateTimeKind.Utc)
-                : null,
+            LastUsedAt = link?.LastUsedAt switch
+            {
+                { } used => DateTime.SpecifyKind(used, DateTimeKind.Utc),
+                _ => null,
+            },
         };
         dto.Fill(entity);
         return dto;
     }
 
     private static string? PreviewPath(Ulid id, string kind) =>
-        VisualizerPreviewStore.Has(id, kind) ? $"/api/v1/visualizers/{id}/preview/{kind}" : null;
+        VisualizerPreviewStore.Has(id, kind) switch
+        {
+            true => $"/api/v1/visualizers/{id}/preview/{kind}",
+            false => null,
+        };
 }
 
 /// <summary>Detail: the core plus the payload, with no per-user fields so the ETag stays true.</summary>

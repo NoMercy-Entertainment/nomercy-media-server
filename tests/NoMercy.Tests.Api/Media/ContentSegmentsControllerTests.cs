@@ -190,7 +190,11 @@ public class ContentSegmentsControllerTests : IClassFixture<NoMercyApiFactory>, 
                 {
                     Id = Ulid.NewUlid(),
                     MovieId = SeededMovieId,
-                    SegmentType = index == 0 ? ContentSegmentType.Intro : ContentSegmentType.Outro,
+                    SegmentType = index switch
+                    {
+                        0 => ContentSegmentType.Intro,
+                        _ => ContentSegmentType.Outro,
+                    },
                     StartSeconds = 100 + index * 10,
                     EndSeconds = 105 + index * 10,
                     Source = "detector",

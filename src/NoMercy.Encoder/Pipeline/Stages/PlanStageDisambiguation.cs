@@ -144,6 +144,10 @@ internal static class PlanStageDisambiguation
         // MapLabel is "0:a:N" for audio streams. Pull N; fall back to 0 on
         // unexpected shapes so we still produce a unique-per-call suffix.
         int lastColon = mapLabel.LastIndexOf(':');
-        return lastColon >= 0 && int.TryParse(mapLabel[(lastColon + 1)..], out int idx) ? idx : 0;
+        return true switch
+        {
+            _ when lastColon >= 0 && int.TryParse(mapLabel[(lastColon + 1)..], out int idx) => idx,
+            _ => 0,
+        };
     }
 }

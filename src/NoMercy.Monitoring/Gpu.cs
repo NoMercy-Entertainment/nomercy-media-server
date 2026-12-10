@@ -46,5 +46,9 @@ public class Gpu
     // future caller) must not crash on a missing/malformed identifier.
     [JsonProperty("index")]
     public int Index =>
-        int.TryParse(Identifier.Split('/').LastOrDefault(), out int index) ? index : 0;
+        int.TryParse(Identifier.Split('/').LastOrDefault(), out int index) switch
+        {
+            true => index,
+            false => 0,
+        };
 }

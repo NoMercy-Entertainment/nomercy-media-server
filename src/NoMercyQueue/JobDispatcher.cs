@@ -63,7 +63,11 @@ public class JobDispatcher : IJobDispatcher
 
         try
         {
-            return _queue.Enqueue(jobData) is null ? null : QueuePayloadHash.For(payload);
+            return _queue.Enqueue(jobData) switch
+            {
+                null => null,
+                _ => QueuePayloadHash.For(payload),
+            };
         }
         catch (Exception e)
         {

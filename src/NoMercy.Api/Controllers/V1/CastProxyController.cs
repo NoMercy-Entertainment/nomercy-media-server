@@ -65,9 +65,11 @@ public class CastProxyController(
     /// A device without one is unreachable, never a reason to try the public address.
     /// </summary>
     internal static (string? Host, int Port) ResolveLanTarget(Device tv) =>
-        string.IsNullOrWhiteSpace(tv.LanIp)
-            ? (CastAddress.Resolve(null, tv.Ip), TvControlPort)
-            : (tv.LanIp, tv.LanPort ?? TvControlPort);
+        string.IsNullOrWhiteSpace(tv.LanIp) switch
+        {
+            true => (CastAddress.Resolve(null, tv.Ip), TvControlPort),
+            false => (tv.LanIp, tv.LanPort ?? TvControlPort),
+        };
 
     // The LAN address comes from mDNS. Pointed at this machine, the proxy would reach the
     // loopback-only management API on behalf of any user.
@@ -99,7 +101,13 @@ public class CastProxyController(
         }
 
         return !ownAddresses.Any(own =>
-            (own.IsIPv4MappedToIPv6 ? own.MapToIPv4() : own).Equals(address)
+            (
+                own.IsIPv4MappedToIPv6 switch
+                {
+                    true => own.MapToIPv4(),
+                    false => own,
+                }
+            ).Equals(address)
         );
     }
 
@@ -128,9 +136,11 @@ public class CastProxyController(
         Func<string?> mint
     )
     {
-        string? key = string.IsNullOrWhiteSpace(fingerprint)
-            ? null
-            : CapableTvKeyPrefix + fingerprint.ToUpperInvariant();
+        string? key = string.IsNullOrWhiteSpace(fingerprint) switch
+        {
+            true => null,
+            false => CapableTvKeyPrefix + fingerprint.ToUpperInvariant(),
+        };
         bool known = key is not null && store.HasKey(key);
 
         if (!await AnnouncesControlTokenAsync(client, host, port))
@@ -159,7 +169,11 @@ public class CastProxyController(
         int port
     )
     {
-        string targetHost = host.Contains(':') ? $"[{host}]" : host;
+        string targetHost = host.Contains(':') switch
+        {
+            true => $"[{host}]",
+            false => host,
+        };
         try
         {
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
@@ -202,7 +216,11 @@ public class CastProxyController(
     {
         string value = path ?? string.Empty;
         int cut = value.IndexOfAny(['?', '#', '%']);
-        return cut < 0 ? value : value[..cut];
+        return (cut < 0) switch
+        {
+            true => value,
+            false => value[..cut],
+        };
     }
 
     internal static HttpRequestMessage BuildForward(
@@ -224,9 +242,11 @@ public class CastProxyController(
 
         // An older TV accepts the caller's own bearer verbatim; a TV that advertises
         // tv-control-token gets a short control token instead.
-        string? authorization = string.IsNullOrEmpty(controlToken)
-            ? request.Headers.Authorization.FirstOrDefault()
-            : $"Bearer {controlToken}";
+        string? authorization = string.IsNullOrEmpty(controlToken) switch
+        {
+            true => request.Headers.Authorization.FirstOrDefault(),
+            false => $"Bearer {controlToken}",
+        };
         if (!string.IsNullOrEmpty(authorization))
             forward.Headers.TryAddWithoutValidation("Authorization", authorization);
 
@@ -291,8 +311,16 @@ public class CastProxyController(
             return ServiceUnavailableResponse("Target TV has no usable LAN address");
         }
 
-        string query = Request.QueryString.HasValue ? Request.QueryString.Value! : string.Empty;
-        string targetHost = host.Contains(':') ? $"[{host}]" : host;
+        string query = Request.QueryString.HasValue switch
+        {
+            true => Request.QueryString.Value!,
+            false => string.Empty,
+        };
+        string targetHost = host.Contains(':') switch
+        {
+            true => $"[{host}]",
+            false => host,
+        };
         string targetPath = $"http://{targetHost}:{port}/{path}";
         string targetUrl = targetPath + query;
         logger.LogInformation("[CastProxy] forwarding to {TargetUrl}", targetPath);
@@ -307,11 +335,13 @@ public class CastProxyController(
             tv.Fingerprint,
             configurationStore,
             () =>
-                string.IsNullOrWhiteSpace(tv.Fingerprint)
-                    ? null
-                    : controlTokens
+                string.IsNullOrWhiteSpace(tv.Fingerprint) switch
+                {
+                    true => null,
+                    false => controlTokens
                         .Mint(Info.DeviceId.ToString(), userId, tv.DeviceId, tv.Fingerprint)
-                        .Token
+                        .Token,
+                }
         );
         if (credential.Refused)
             return ServiceUnavailableResponse(

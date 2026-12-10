@@ -23,15 +23,21 @@ public static class ClaimsPrincipalExtensions
     public static Guid UserId(this ClaimsPrincipal? principal)
     {
         string? userId = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.TryParse(userId, out Guid parsedUserId) ? parsedUserId : Guid.Empty;
+        return Guid.TryParse(userId, out Guid parsedUserId) switch
+        {
+            true => parsedUserId,
+            false => Guid.Empty,
+        };
     }
 
     public static DateTime? AuthTime(this ClaimsPrincipal? principal)
     {
         string? value = principal?.FindFirst("auth_time")?.Value;
-        return long.TryParse(value, out long seconds)
-            ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime
-            : null;
+        return long.TryParse(value, out long seconds) switch
+        {
+            true => DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime,
+            false => null,
+        };
     }
 
     public static string? Sid(this ClaimsPrincipal? principal) =>

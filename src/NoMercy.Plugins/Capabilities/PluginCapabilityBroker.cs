@@ -26,7 +26,11 @@ public sealed class PluginCapabilityBroker(
     public PluginRefusal? Check(Ulid pluginId, string capability, string? scopeValue = null)
     {
         PluginInfo? info = manifests.Find(pluginId);
-        string who = info is null ? pluginId.ToString() : $"{info.Name} {info.Version}";
+        string who = info switch
+        {
+            null => pluginId.ToString(),
+            _ => $"{info.Name} {info.Version}",
+        };
 
         // A name outside the vocabulary is a bug in the host, not in the
         // plugin: nothing could have declared it, so refusing the plugin would
@@ -140,8 +144,10 @@ public sealed class PluginCapabilityBroker(
         if (capability == PluginCapabilityNames.NetworkDiscover)
             return capabilities.Network?.Protocols ?? [];
 
-        return capability.StartsWith("network.", StringComparison.Ordinal)
-            ? capabilities.Network?.Hosts ?? []
-            : [];
+        return capability.StartsWith("network.", StringComparison.Ordinal) switch
+        {
+            true => capabilities.Network?.Hosts ?? [],
+            false => [],
+        };
     }
 }

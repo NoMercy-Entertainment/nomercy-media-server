@@ -178,7 +178,11 @@ public class PlaylistsController : BaseController
             new StatusResponseDto<string>
             {
                 Data = (
-                    result > 0 ? "Playlist updated successfully" : "No changes made"
+                    (result > 0) switch
+                    {
+                        true => "Playlist updated successfully",
+                        false => "No changes made",
+                    }
                 ).Localize(),
                 Status = "ok",
             }
@@ -267,7 +271,11 @@ public class PlaylistsController : BaseController
             new StatusResponseDto<string>
             {
                 Data = (
-                    result > 0 ? "Playlist updated successfully" : "No changes made"
+                    (result > 0) switch
+                    {
+                        true => "Playlist updated successfully",
+                        false => "No changes made",
+                    }
                 ).Localize(),
                 Status = "ok",
             }
@@ -292,7 +300,11 @@ public class PlaylistsController : BaseController
             new StatusResponseDto<string>
             {
                 Data = (
-                    result > 0 ? "Playlist updated successfully" : "No changes made"
+                    (result > 0) switch
+                    {
+                        true => "Playlist updated successfully",
+                        false => "No changes made",
+                    }
                 ).Localize(),
                 Status = "ok",
             }

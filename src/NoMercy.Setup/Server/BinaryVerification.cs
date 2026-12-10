@@ -80,9 +80,11 @@ public static class BinaryVerification
             return null;
 
         const string prefix = "sha256:";
-        return digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? digest[prefix.Length..]
-            : null;
+        return digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => digest[prefix.Length..],
+            false => null,
+        };
     }
 
     /// <summary>

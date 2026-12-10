@@ -98,9 +98,11 @@ internal sealed class WindowsResourceProvider : IResourceProvider, IDisposable
     {
         // PDH LUID segments may be lowercase; normalise for lookup.
         string upperLuid = luid.ToUpperInvariant();
-        return DxgiLuidNames.TryGetValue(upperLuid, out string? name)
-            ? name
-            : $"GPU {fallbackIndex}";
+        return DxgiLuidNames.TryGetValue(upperLuid, out string? name) switch
+        {
+            true => name,
+            false => $"GPU {fallbackIndex}",
+        };
     }
 
     // -----------------------------------------------------------------------

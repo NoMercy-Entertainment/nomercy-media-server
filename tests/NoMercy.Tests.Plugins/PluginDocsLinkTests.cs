@@ -225,13 +225,15 @@ public class PluginDocsLinkTests
     {
         string src = RepoPaths.Src;
 
-        List<string> readmes = Directory.Exists(src)
-            ? Directory
+        List<string> readmes = Directory.Exists(src) switch
+        {
+            true => Directory
                 .EnumerateDirectories(src, "NoMercy.PluginSdk.*")
                 .Select(folder => Path.Combine(folder, "README.md"))
                 .Where(File.Exists)
-                .ToList()
-            : [];
+                .ToList(),
+            false => [],
+        };
 
         readmes.Should().NotBeEmpty();
 
@@ -325,9 +327,11 @@ public class PluginDocsLinkTests
 
         string anchor = match.Groups[2].Value[1..];
 
-        return HeadingAnchors(File.ReadAllLines(page)).Contains(anchor)
-            ? null
-            : $"{url}: no heading in {match.Groups[1].Value} makes the anchor #{anchor}";
+        return HeadingAnchors(File.ReadAllLines(page)).Contains(anchor) switch
+        {
+            true => null,
+            false => $"{url}: no heading in {match.Groups[1].Value} makes the anchor #{anchor}",
+        };
     }
 
     // A # inside a fenced code block is a comment in the code, not a heading.

@@ -27,7 +27,11 @@ public static class PluginVersionRules
     /// the whole catalog down.
     /// </summary>
     public static Version Sortable(PluginVersionEntry entry) =>
-        Version.TryParse(entry.Version, out Version? parsed) ? parsed : new(0, 0);
+        Version.TryParse(entry.Version, out Version? parsed) switch
+        {
+            true => parsed,
+            false => new(0, 0),
+        };
 
     public static bool IsNewer(string? candidate, string? installed)
     {

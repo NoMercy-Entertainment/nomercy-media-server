@@ -41,8 +41,11 @@ public sealed class ContentSegmentAnalysisWriter(
         [
             .. items.Where(i => i.EpisodeId is not null).Select(i => i.EpisodeId!.Value),
         ];
-        List<ContentSegment> existing =
-            episodeIds.Count > 0 ? await repository.GetForEpisodesAsync(episodeIds) : [];
+        List<ContentSegment> existing = (episodeIds.Count > 0) switch
+        {
+            true => await repository.GetForEpisodesAsync(episodeIds),
+            false => [],
+        };
         foreach (
             int movieId in items.Where(i => i.MovieId is not null).Select(i => i.MovieId!.Value)
         )

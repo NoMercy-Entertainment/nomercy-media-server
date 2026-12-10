@@ -86,6 +86,10 @@ public class PluginNative(
         if (OperatingSystem.IsWindows())
             return $"{library}.dll";
 
-        return OperatingSystem.IsMacOS() ? $"lib{library}.dylib" : $"lib{library}.so";
+        return OperatingSystem.IsMacOS() switch
+        {
+            true => $"lib{library}.dylib",
+            false => $"lib{library}.so",
+        };
     }
 }

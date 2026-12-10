@@ -18,10 +18,18 @@ namespace NoMercy.NmSystem.SystemCalls.OpticalDrives;
 public sealed class UnixTrayCommands(ICommandRunner commandRunner, bool isMac) : ITrayCommands
 {
     public bool Open(string drivePath) =>
-        isMac ? Run("drutil", ["eject", drivePath]) : Run("eject", [drivePath]);
+        isMac switch
+        {
+            true => Run("drutil", ["eject", drivePath]),
+            false => Run("eject", [drivePath]),
+        };
 
     public bool Close(string drivePath) =>
-        isMac ? Run("drutil", ["tray", "close", drivePath]) : Run("eject", ["-t", drivePath]);
+        isMac switch
+        {
+            true => Run("drutil", ["tray", "close", drivePath]),
+            false => Run("eject", ["-t", drivePath]),
+        };
 
     private bool Run(string executable, string[] arguments)
     {

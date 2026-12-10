@@ -115,17 +115,23 @@ internal sealed class MadeUpRelease : HttpMessageHandler
         };
 
         return Task.FromResult(
-            body is null
-                ? new HttpResponseMessage(HttpStatusCode.NotFound)
-                : new HttpResponseMessage(HttpStatusCode.OK)
+            body switch
+            {
+                null => new HttpResponseMessage(HttpStatusCode.NotFound),
+                _ => new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new ByteArrayContent(body),
-                }
+                },
+            }
         );
     }
 
     private static byte[]? Bytes(string? text) =>
-        text is null ? null : Encoding.UTF8.GetBytes(text);
+        text switch
+        {
+            null => null,
+            _ => Encoding.UTF8.GetBytes(text),
+        };
 
     private static PgpKeyPair NewKey()
     {

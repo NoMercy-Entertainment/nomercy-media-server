@@ -161,7 +161,9 @@ public class ActivityEventHandler : EventSubscriber
     /// full path stays in the encoder's own logs where a path is what you want.
     /// </summary>
     private static string FileNameOf(string path) =>
-        string.IsNullOrWhiteSpace(path)
-            ? string.Empty
-            : path.Replace('\\', '/').TrimEnd('/').Split('/').Last();
+        string.IsNullOrWhiteSpace(path) switch
+        {
+            true => string.Empty,
+            false => path.Replace('\\', '/').TrimEnd('/').Split('/').Last(),
+        };
 }

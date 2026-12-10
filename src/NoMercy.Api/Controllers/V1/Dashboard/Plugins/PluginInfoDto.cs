@@ -129,7 +129,11 @@ public record PluginInfoDto
         IReadOnlyList<PluginGrantEntry>? grants = null
     )
     {
-        Refusal = refusal is null ? null : PluginRefusalDto.From(refusal);
+        Refusal = refusal switch
+        {
+            null => null,
+            _ => PluginRefusalDto.From(refusal),
+        };
         Source = PluginInstallSourceDto.From(provenance ?? PluginProvenance.Unknown);
         Grants =
         [

@@ -55,7 +55,11 @@ public class HlsSinglePassStrategy(
         {
             VideoOutputPlan video = plan.VideoOutputs[i];
             string resolution = $"{video.Width}p";
-            string hdr = video.IsHdrOutput ? " HDR" : string.Empty;
+            string hdr = video.IsHdrOutput switch
+            {
+                true => " HDR",
+                false => string.Empty,
+            };
 
             tasks.Add(
                 new(

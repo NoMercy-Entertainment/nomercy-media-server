@@ -26,7 +26,12 @@ public sealed record TrackFileEntry(
 
     // Whole seconds: SMB and NFS round a modified time differently.
     public (long Size, long Seconds)? Identity =>
-        SizeBytes is { } size && LastModified is { } time
-            ? (size, time.ToUnixTimeSeconds())
-            : null;
+        true switch
+        {
+            _ when SizeBytes is { } size && LastModified is { } time => (
+                size,
+                time.ToUnixTimeSeconds()
+            ),
+            _ => null,
+        };
 }

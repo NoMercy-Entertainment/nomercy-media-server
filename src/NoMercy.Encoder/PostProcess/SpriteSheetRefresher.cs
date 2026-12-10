@@ -298,9 +298,11 @@ public partial class SpriteSheetRefresher(
                 largest = entry;
         }
 
-        return largest is null
-            ? null
-            : storage.CombinePath(mediaFolder, storage.GetName(largest.Path));
+        return largest switch
+        {
+            null => null,
+            _ => storage.CombinePath(mediaFolder, storage.GetName(largest.Path)),
+        };
     }
 
     /// <summary>

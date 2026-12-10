@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using ImageMagick;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
@@ -24,7 +25,6 @@ using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.FanArt.Client;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Storage;
-using ImageMagick;
 
 namespace NoMercy.MediaProcessing.Artists;
 
@@ -53,13 +53,19 @@ public class ArtistManager(
         {
             Id = artistCredit.MusicBrainzArtist.Id,
             Name = artistCredit.MusicBrainzArtist.Name,
-            Disambiguation = string.IsNullOrEmpty(artistCredit.MusicBrainzArtist.Disambiguation)
-                ? null
-                : artistCredit.MusicBrainzArtist.Disambiguation,
+            Disambiguation = string.IsNullOrEmpty(
+                artistCredit.MusicBrainzArtist.Disambiguation
+            ) switch
+            {
+                true => null,
+                false => artistCredit.MusicBrainzArtist.Disambiguation,
+            },
             Country = artistCredit.MusicBrainzArtist.Country,
-            TitleSort = string.IsNullOrEmpty(artistCredit.MusicBrainzArtist.SortName)
-                ? artistCredit.MusicBrainzArtist.Name.TitleSort()
-                : artistCredit.MusicBrainzArtist.SortName,
+            TitleSort = string.IsNullOrEmpty(artistCredit.MusicBrainzArtist.SortName) switch
+            {
+                true => artistCredit.MusicBrainzArtist.Name.TitleSort(),
+                false => artistCredit.MusicBrainzArtist.SortName,
+            },
 
             LibraryId = library.Id,
             FolderId = libraryFolder.Id,
@@ -120,14 +126,22 @@ public class ArtistManager(
         {
             Id = artistCredit.Id,
             Name = artistCredit.Name,
-            Disambiguation = string.IsNullOrEmpty(artistCredit.Disambiguation)
-                ? null
-                : artistCredit.Disambiguation,
-            Cover = coverPalette?.Url is not null ? $"/{coverPalette.Url.FileName()}" : null,
+            Disambiguation = string.IsNullOrEmpty(artistCredit.Disambiguation) switch
+            {
+                true => null,
+                false => artistCredit.Disambiguation,
+            },
+            Cover = coverPalette?.Url switch
+            {
+                not null => $"/{coverPalette.Url.FileName()}",
+                _ => null,
+            },
             Country = artistCredit.Country,
-            TitleSort = string.IsNullOrEmpty(artistCredit.SortName)
-                ? artistCredit.Name.TitleSort()
-                : artistCredit.SortName,
+            TitleSort = string.IsNullOrEmpty(artistCredit.SortName) switch
+            {
+                true => artistCredit.Name.TitleSort(),
+                false => artistCredit.SortName,
+            },
 
             LibraryId = library.Id,
             FolderId = libraryFolder.Id,
@@ -199,14 +213,22 @@ public class ArtistManager(
         {
             Id = artistCredit.Id,
             Name = artistCredit.Name,
-            Disambiguation = string.IsNullOrEmpty(artistCredit.Disambiguation)
-                ? null
-                : artistCredit.Disambiguation,
-            Cover = coverPalette?.Url is not null ? $"/{coverPalette.Url.FileName()}" : null,
+            Disambiguation = string.IsNullOrEmpty(artistCredit.Disambiguation) switch
+            {
+                true => null,
+                false => artistCredit.Disambiguation,
+            },
+            Cover = coverPalette?.Url switch
+            {
+                not null => $"/{coverPalette.Url.FileName()}",
+                _ => null,
+            },
             Country = artistCredit.Country,
-            TitleSort = string.IsNullOrEmpty(artistCredit.SortName)
-                ? artistCredit.Name.TitleSort()
-                : artistCredit.SortName,
+            TitleSort = string.IsNullOrEmpty(artistCredit.SortName) switch
+            {
+                true => artistCredit.Name.TitleSort(),
+                false => artistCredit.SortName,
+            },
 
             LibraryId = library.Id,
             FolderId = libraryFolder.Id,
@@ -320,9 +342,11 @@ public class ArtistManager(
     {
         string artistName = artist.RemoveDiacritics();
 
-        string artistFolder = char.IsNumber(artistName[0])
-            ? "#"
-            : artistName[0].ToString().ToUpper();
+        string artistFolder = char.IsNumber(artistName[0]) switch
+        {
+            true => "#",
+            false => artistName[0].ToString().ToUpper(),
+        };
 
         return $"/{artistFolder}/{artistName}";
     }

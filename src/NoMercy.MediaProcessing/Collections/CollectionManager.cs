@@ -95,9 +95,21 @@ public class CollectionManager(
             {
                 Iso31661 = translation.Iso31661,
                 Iso6391 = translation.Iso6391,
-                Name = translation.Name == "" ? null : translation.Name,
-                Title = translation.Data.Title == "" ? null : translation.Data.Title,
-                Overview = translation.Data.Overview == "" ? null : translation.Data.Overview,
+                Name = translation.Name switch
+                {
+                    "" => null,
+                    _ => translation.Name,
+                },
+                Title = translation.Data.Title switch
+                {
+                    "" => null,
+                    _ => translation.Data.Title,
+                },
+                Overview = translation.Data.Overview switch
+                {
+                    "" => null,
+                    _ => translation.Data.Overview,
+                },
                 EnglishName = translation.EnglishName,
                 Homepage = translation.Data.Homepage?.ToString(),
                 CollectionId = collection.Id,

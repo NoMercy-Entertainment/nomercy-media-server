@@ -148,6 +148,12 @@ public static class FfprobeRunner
                 $"ffprobe exited {process.ExitCode} for {string.Join(' ', args)}: {stderr}"
             );
 
-        return JObject.Parse(string.IsNullOrWhiteSpace(stdout) ? "{}" : stdout);
+        return JObject.Parse(
+            string.IsNullOrWhiteSpace(stdout) switch
+            {
+                true => "{}",
+                false => stdout,
+            }
+        );
     }
 }

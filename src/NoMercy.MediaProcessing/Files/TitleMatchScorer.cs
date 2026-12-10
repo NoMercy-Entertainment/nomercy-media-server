@@ -52,7 +52,12 @@ public static class TitleMatchScorer
         T? best = candidates.MaxBy(candidate =>
             Math.Max(
                 Score(title(candidate), date(candidate), parsedTitle, parsedYear),
-                Score(originalTitle(candidate) ?? string.Empty, date(candidate), parsedTitle, parsedYear)
+                Score(
+                    originalTitle(candidate) ?? string.Empty,
+                    date(candidate),
+                    parsedTitle,
+                    parsedYear
+                )
             )
         );
 
@@ -63,6 +68,10 @@ public static class TitleMatchScorer
             FuzzyMatcher.MatchPercentage(title(best), parsedTitle),
             FuzzyMatcher.MatchPercentage(originalTitle(best) ?? string.Empty, parsedTitle)
         );
-        return similarity < MinConfidence ? null : best;
+        return (similarity < MinConfidence) switch
+        {
+            true => null,
+            false => best,
+        };
     }
 }

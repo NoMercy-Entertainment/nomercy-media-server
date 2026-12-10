@@ -183,7 +183,11 @@ public class FinalizeStageFontRepairTests : IDisposable
                 return new ProcessResult(
                     ExitCode: exitCode,
                     StdOut: string.Empty,
-                    StdErr: exitCode == 0 ? string.Empty : "attachment dump failed",
+                    StdErr: exitCode switch
+                    {
+                        0 => string.Empty,
+                        _ => "attachment dump failed",
+                    },
                     Duration: TimeSpan.Zero
                 );
             });

@@ -88,7 +88,17 @@ public sealed class TrayMenu
             _ => "Disconnected",
         };
 
-        string?[] parts = [label, phase, version, uptime is null ? null : $"up {uptime}"];
+        string?[] parts =
+        [
+            label,
+            phase,
+            version,
+            uptime switch
+            {
+                null => null,
+                _ => $"up {uptime}",
+            },
+        ];
 
         return string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
     }

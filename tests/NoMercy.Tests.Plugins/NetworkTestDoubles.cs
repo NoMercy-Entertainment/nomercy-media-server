@@ -160,11 +160,16 @@ public sealed class GrantingPlugin(
     public void RevokeConsent(Ulid pluginId) { }
 
     public IReadOnlyList<string> Granted(Ulid pluginId, string grantKind) =>
-        pluginId == id && grantKind == kind ? granted : [];
+        (pluginId == id && grantKind == kind) switch
+        {
+            true => granted,
+            false => [],
+        };
 
     public IReadOnlyList<PluginGrantEntry> HeldBy(Ulid pluginId) =>
-        pluginId == id
-            ?
+        (pluginId == id) switch
+        {
+            true =>
             [
                 .. granted.Select(value => new PluginGrantEntry
                 {
@@ -172,8 +177,9 @@ public sealed class GrantingPlugin(
                     Kind = kind,
                     Value = value,
                 }),
-            ]
-            : [];
+            ],
+            false => [],
+        };
 
     public bool Holds(Ulid pluginId, string grantKind, string value) =>
         Granted(pluginId, grantKind).Contains(value);
@@ -212,9 +218,10 @@ public sealed class NetworkPlugin(Ulid id, PluginCapabilities? capabilities)
         IPluginGrantStore
 {
     public PluginInfo? Find(Ulid pluginId) =>
-        pluginId != id
-            ? null
-            : new()
+        (pluginId != id) switch
+        {
+            true => null,
+            false => new()
             {
                 Id = id,
                 Name = "Sample",
@@ -222,9 +229,15 @@ public sealed class NetworkPlugin(Ulid id, PluginCapabilities? capabilities)
                 Version = new(1, 0, 0),
                 Status = PluginStatus.Active,
                 Capabilities = capabilities,
-            };
+            },
+        };
 
-    public IReadOnlyList<PluginInfo> All() => Find(id) is { } only ? [only] : [];
+    public IReadOnlyList<PluginInfo> All() =>
+        Find(id) switch
+        {
+            { } only => [only],
+            _ => [],
+        };
 
     public bool IsBaseline(PluginCapabilities? declared) => false;
 

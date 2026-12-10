@@ -259,7 +259,11 @@ public record CardData
         Title = card.Title;
         TitleSort = card.TitleSort!;
         Overview = card.Overview;
-        Link = watch ? new($"{card.Link.OriginalString}/watch", UriKind.Relative) : card.Link;
+        Link = watch switch
+        {
+            true => new($"{card.Link.OriginalString}/watch", UriKind.Relative),
+            false => card.Link,
+        };
         Rating = card.Rating;
         Year = card.Year;
         Duration = card.Duration;

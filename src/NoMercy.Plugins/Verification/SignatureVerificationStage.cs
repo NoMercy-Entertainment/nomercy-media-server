@@ -115,12 +115,14 @@ public class SignatureVerificationStage(
 
         byte[] content = File.ReadAllBytes(context.PackagePath);
 
-        return PluginEd25519.Verify(content, context.Signature.Value, publicKey)
-            ? (PluginStageOutcome.Pass, null)
-            : (
+        return PluginEd25519.Verify(content, context.Signature.Value, publicKey) switch
+        {
+            true => (PluginStageOutcome.Pass, null),
+            false => (
                 PluginStageOutcome.Fail,
                 "The signature does not match the package. Either the file changed after it was signed, or it was not signed by the key it names."
-            );
+            ),
+        };
     }
 
     // The signed subject holds the sha256, so the package is tied to the
@@ -157,12 +159,18 @@ public class SignatureVerificationStage(
 
         string actual = PluginPackageChecksum.Of(context.PackagePath);
 
-        return string.Equals(actual, index.Sha256!.Trim(), StringComparison.OrdinalIgnoreCase)
-            ? (PluginStageOutcome.Pass, null)
-            : (
+        return string.Equals(
+            actual,
+            index.Sha256!.Trim(),
+            StringComparison.OrdinalIgnoreCase
+        ) switch
+        {
+            true => (PluginStageOutcome.Pass, null),
+            false => (
                 PluginStageOutcome.Fail,
                 $"The downloaded package is not the one that was signed. It hashes to {actual} and the signed sha256 is {index.Sha256.Trim()}. Install it again; if it still differs, the repository is serving a different file than it signed."
-            );
+            ),
+        };
     }
 
     private static string? MissingField(PluginIndexSignature index)

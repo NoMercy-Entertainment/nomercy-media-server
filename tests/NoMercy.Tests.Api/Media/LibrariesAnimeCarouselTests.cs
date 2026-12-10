@@ -255,7 +255,9 @@ public class LibrariesAnimeCarouselTests
             _seasons.Object,
             _config.Object,
             TimeProvider.System,
-            new NoMercy.Events.Library.LibraryScanProgressTracker(Mock.Of<NoMercy.Events.IEventBus>())
+            new NoMercy.Events.Library.LibraryScanProgressTracker(
+                Mock.Of<NoMercy.Events.IEventBus>()
+            )
         )
         {
             ControllerContext = new()
@@ -278,7 +280,11 @@ public class LibrariesAnimeCarouselTests
         JArray data = (JArray)
             JObject.Parse(JsonConvert.SerializeObject(((OkObjectResult)result).Value))["data"]!;
         JToken? lolomo = data.FirstOrDefault(c => (string?)c["component"] == "NMLolomo");
-        return lolomo == null ? data : (JArray)lolomo["props"]!["items"]!;
+        return lolomo switch
+        {
+            null => data,
+            _ => (JArray)lolomo["props"]!["items"]!,
+        };
     }
 
     // The envelope id is generated; the carousel's own id is in its props.

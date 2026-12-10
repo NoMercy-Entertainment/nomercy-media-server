@@ -140,7 +140,16 @@ public sealed class PluginPlaybackTopicGateTests
 
     private PluginEvents Subscribed(string topic, IPluginCapabilityBroker? broker)
     {
-        PluginEvents events = new(PluginId, _bus, null, broker is null ? null : () => broker);
+        PluginEvents events = new(
+            PluginId,
+            _bus,
+            null,
+            broker switch
+            {
+                null => null,
+                _ => () => broker,
+            }
+        );
         events.Subscribe<PluginMusicPlaybackStopped>(
             topic,
             (payload, _) =>

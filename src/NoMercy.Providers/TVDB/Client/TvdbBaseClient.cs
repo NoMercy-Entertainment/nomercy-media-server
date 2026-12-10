@@ -51,11 +51,15 @@ public class TvdbBaseClient : ExternalApiClient
 
     private static int Max(int available, int wanted, int constraint)
     {
-        return wanted < available
-            ? wanted > constraint
-                ? constraint
-                : wanted
-            : available;
+        return (wanted < available) switch
+        {
+            true => (wanted > constraint) switch
+            {
+                true => constraint,
+                false => wanted,
+            },
+            false => available,
+        };
     }
 
     private static bool IsTokenValid(TvdbLoginResponse? token)
@@ -169,9 +173,11 @@ public class TvdbBaseClient : ExternalApiClient
 
         if (!skipCache)
         {
-            (bool found, T? result) = maxCacheAge is { } age
-                ? await CacheController.ReadAsync<T>(newUrl, age)
-                : await CacheController.ReadAsync<T>(newUrl);
+            (bool found, T? result) = maxCacheAge switch
+            {
+                { } age => await CacheController.ReadAsync<T>(newUrl, age),
+                _ => await CacheController.ReadAsync<T>(newUrl),
+            };
             if (found)
                 return result;
         }
@@ -250,7 +256,11 @@ public class TvdbBaseClient : ExternalApiClient
         where T : class
     {
         List<T> list = [];
-        Dictionary<string, string?> first = query is null ? new() : new(query);
+        Dictionary<string, string?> first = query switch
+        {
+            null => new(),
+            _ => new(query),
+        };
         TvdbPaginatedResponse<T>? page = await Get<TvdbPaginatedResponse<T>>(url, first);
         if (page is null)
             return list;
@@ -259,7 +269,11 @@ public class TvdbBaseClient : ExternalApiClient
         int pages = 1;
         while (!string.IsNullOrEmpty(page?.Links?.Next) && pages < Max(int.MaxValue, limit, 500))
         {
-            Dictionary<string, string?> next = query is null ? new() : new(query);
+            Dictionary<string, string?> next = query switch
+            {
+                null => new(),
+                _ => new(query),
+            };
             next["page"] = (++pages).ToString();
             page = await Get<TvdbPaginatedResponse<T>>(url, next);
             if (page is null)

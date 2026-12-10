@@ -137,7 +137,11 @@ public class PluginRevocationStopsRunningPluginTests : IDisposable
     private sealed class GateServiceProvider(IPluginRunGate gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 
     private sealed class StubClock(DateTimeOffset now) : TimeProvider

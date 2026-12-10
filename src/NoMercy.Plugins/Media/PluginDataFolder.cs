@@ -72,7 +72,11 @@ internal sealed class PluginDataFolder(Ulid pluginId, string root, IStorage stor
     {
         string full = Resolve(relativePath);
 
-        return storage.Driver.FileExists(full) ? storage.OpenRead(full) : null;
+        return storage.Driver.FileExists(full) switch
+        {
+            true => storage.OpenRead(full),
+            false => null,
+        };
     }
 
     public bool Holds(string relativePath) => storage.Driver.FileExists(Resolve(relativePath));

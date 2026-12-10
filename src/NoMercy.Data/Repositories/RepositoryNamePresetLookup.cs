@@ -28,9 +28,11 @@ public sealed class RepositoryNamePresetLookup(IEncodingPresetRepository reposit
         if (preset is null)
             return null;
 
-        string? parentName = preset.ParentPresetId is Ulid parentId
-            ? repository.GetByIdAsync(parentId).GetAwaiter().GetResult()?.Name
-            : null;
+        string? parentName = preset.ParentPresetId switch
+        {
+            Ulid parentId => repository.GetByIdAsync(parentId).GetAwaiter().GetResult()?.Name,
+            _ => null,
+        };
 
         return new(preset.Name, preset.ProfileJson, parentName);
     }

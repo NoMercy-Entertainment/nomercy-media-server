@@ -34,7 +34,15 @@ public class StowageWatcherDeleteGuardTests
         int calls = 0;
         storage
             .Setup(s => s.Ls(It.IsAny<IOPath?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .Returns(() => Task.FromResult(Interlocked.Increment(ref calls) == 1 ? seed : next));
+            .Returns(() =>
+                Task.FromResult(
+                    Interlocked.Increment(ref calls) switch
+                    {
+                        1 => seed,
+                        _ => next,
+                    }
+                )
+            );
 
         List<StowageWatcherEventArgs> deletes = [];
         StowageWatcher watcher = new(storage.Object, "/");

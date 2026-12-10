@@ -315,13 +315,23 @@ public class ServerControlViewModel : INotifyPropertyChanged
             _ => status.Status,
         };
 
-        ServerName = string.IsNullOrEmpty(status.ServerName) ? "--" : status.ServerName;
+        ServerName = string.IsNullOrEmpty(status.ServerName) switch
+        {
+            true => "--",
+            false => status.ServerName,
+        };
 
-        Version = string.IsNullOrEmpty(status.Version) ? "--" : status.Version;
+        Version = string.IsNullOrEmpty(status.Version) switch
+        {
+            true => "--",
+            false => status.Version,
+        };
 
-        Platform = string.IsNullOrEmpty(status.Platform)
-            ? "--"
-            : $"{status.Platform} ({status.Architecture})";
+        Platform = string.IsNullOrEmpty(status.Platform) switch
+        {
+            true => "--",
+            false => $"{status.Platform} ({status.Architecture})",
+        };
 
         Uptime = TrayIconManager.FormatUptime(status.UptimeSeconds);
 
@@ -358,7 +368,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
         {
             bool success = await _serverConnection.PostAsync("/manage/stop");
 
-            ActionStatus = success ? "Stop command sent" : "Failed to send stop command";
+            ActionStatus = success switch
+            {
+                true => "Stop command sent",
+                false => "Failed to send stop command",
+            };
 
             await Task.Delay(1000);
             await RefreshStatusAsync();
@@ -421,7 +435,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
         {
             bool applied = UserAutoStart.Set(enabled);
             AutoStartEnabled = UserAutoStart.IsEnabled();
-            ActionStatus = applied ? string.Empty : AutoStartFailedStatus;
+            ActionStatus = applied switch
+            {
+                true => string.Empty,
+                false => AutoStartFailedStatus,
+            };
             return;
         }
 
@@ -514,9 +532,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
             if (activity is not null && (activity.ActiveStreams > 0 || activity.ActiveEncodes > 0))
             {
-                bool proceed = ShowActiveSessionDialog is not null
-                    ? await ShowActiveSessionDialog(activity)
-                    : false; // no dialog registered → default to Wait
+                bool proceed = ShowActiveSessionDialog switch
+                {
+                    not null => await ShowActiveSessionDialog(activity),
+                    _ => false,
+                }; // no dialog registered → default to Wait
 
                 if (!proceed)
                 {
@@ -564,9 +584,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     // A staged path means the server did download, to a place this Launcher cannot swap from.
     private static string NothingToApplyStatus(UpdateCheckResult? result) =>
-        result is { Path: null or "", Message.Length: > 0 }
-            ? result.Message
-            : "No staged update file was found. The server was not stopped or updated.";
+        result switch
+        {
+            { Path: null or "", Message.Length: > 0 } => result.Message,
+            _ => "No staged update file was found. The server was not stopped or updated.",
+        };
 
     // The same words `nomercy update` reads; the answer has no field for this.
     private static bool IsRestartNeededAnswer(UpdateCheckResult? result) =>
@@ -601,10 +623,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
         }
 
         await RefreshStatusAsync();
-        ActionStatus =
-            Version == "--"
-                ? "Server restarted."
-                : $"Server restarted. It now runs version {Version}.";
+        ActionStatus = Version switch
+        {
+            "--" => "Server restarted.",
+            _ => $"Server restarted. It now runs version {Version}.",
+        };
         LauncherLog.Info(ActionStatus);
     }
 
@@ -634,9 +657,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             LauncherLog.Error("The installer did not start, starting the previous server", ex);
             _serverConnection.IsConnected = false;
             string failure = $"Update failed: the installer could not be started: {ex.Message}";
-            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
-                ? $"{failure} The previous version was started."
-                : $"{failure} The previous version did not start.";
+            ActionStatus = (await StartAndWaitAsync(ServerStillStartingStatus)) switch
+            {
+                true => $"{failure} The previous version was started.",
+                false => $"{failure} The previous version did not start.",
+            };
             LauncherLog.Error(ActionStatus);
             await RefreshStatusAsync();
         }
@@ -679,9 +704,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             LauncherLog.Error("Binary replacement failed, starting the previous server", ex);
-            ActionStatus = await StartAndWaitAsync(ServerStillStartingStatus)
-                ? $"Update failed: {ex.Message} The previous version was started."
-                : $"Update failed: {ex.Message} The previous version did not start.";
+            ActionStatus = (await StartAndWaitAsync(ServerStillStartingStatus)) switch
+            {
+                true => $"Update failed: {ex.Message} The previous version was started.",
+                false => $"Update failed: {ex.Message} The previous version did not start.",
+            };
             return;
         }
 
@@ -715,9 +742,13 @@ public class ServerControlViewModel : INotifyPropertyChanged
             return "Update failed: the new server did not start, and there is no previous version to restore."
                 + databaseWarning;
 
-        string outcome = await StartAndWaitAsync(ServerStillStartingStatus)
-            ? "Update failed: the new server did not start. The previous version was restored and started."
-            : "Update failed: the new server did not start. The previous version was restored, but it did not start.";
+        string outcome = (await StartAndWaitAsync(ServerStillStartingStatus)) switch
+        {
+            true =>
+                "Update failed: the new server did not start. The previous version was restored and started.",
+            false =>
+                "Update failed: the new server did not start. The previous version was restored, but it did not start.",
+        };
 
         return outcome + databaseWarning;
     }
@@ -739,7 +770,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
                 return true;
 
             // Twice in a row: after a restart exit the next process takes a moment.
-            timesGone = _processLauncher.IsOwnServerAlive() ? 0 : timesGone + 1;
+            timesGone = _processLauncher.IsOwnServerAlive() switch
+            {
+                true => 0,
+                false => timesGone + 1,
+            };
 
             if (timesGone == 0 && waited.Elapsed >= UpdateStartTimeout)
                 ActionStatus = stillStartingStatus;
@@ -795,7 +830,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             if (!launched && !_processLauncher.IsAppProcessRunning)
                 OpenUrl(TrayIconManager.BuildDashboardUrl(_appUrl, _serverId));
 
-            ActionStatus = launched ? "App launched" : "Failed to launch app";
+            ActionStatus = launched switch
+            {
+                true => "App launched",
+                false => "Failed to launch app",
+            };
             if (launched)
                 _ = ClearStatusLaterAsync(ActionStatus);
         }
@@ -819,7 +858,11 @@ public class ServerControlViewModel : INotifyPropertyChanged
             string extraArgs = LauncherSettings.Load().StartupArguments;
             bool started = await _processLauncher.StartServerAsync(extraArgs);
 
-            ActionStatus = started ? "Server process launched" : "Failed to start server";
+            ActionStatus = started switch
+            {
+                true => "Server process launched",
+                false => "Failed to start server",
+            };
 
             await Task.Delay(2000);
             await RefreshStatusAsync();

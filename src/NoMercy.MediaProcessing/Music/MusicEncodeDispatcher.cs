@@ -201,6 +201,10 @@ public static class MusicEncodeDispatcher
             && release.Media.Sum(medium => medium.TrackCount) <= 1
             && primary.Contains("single", StringComparison.OrdinalIgnoreCase);
 
-        return single ? MusicAlbumType.Single : MusicAlbumType.Standard;
+        return single switch
+        {
+            true => MusicAlbumType.Single,
+            false => MusicAlbumType.Standard,
+        };
     }
 }

@@ -167,8 +167,11 @@ public partial class PlatformHardwareDetector(
 
             string adapterRamStr = parts[ramIndex].Trim();
             string name = parts[nameIndex].Trim();
-            string? driverVersion =
-                driverIndex >= 0 && driverIndex < parts.Length ? parts[driverIndex].Trim() : null;
+            string? driverVersion = (driverIndex >= 0 && driverIndex < parts.Length) switch
+            {
+                true => parts[driverIndex].Trim(),
+                false => null,
+            };
 
             if (string.IsNullOrWhiteSpace(name))
                 continue;
@@ -247,8 +250,13 @@ public partial class PlatformHardwareDetector(
 
             _ = long.TryParse(parts[1].Trim(), out long adapterRamBytes);
             long vramMb = adapterRamBytes / (1024 * 1024);
-            string? driverVersion =
-                parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2].Trim() : null;
+            string? driverVersion = (
+                parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2])
+            ) switch
+            {
+                true => parts[2].Trim(),
+                false => null,
+            };
 
             GpuDevice? device = await BuildGpuDeviceAsync(name, vramMb, driverVersion)
                 .ConfigureAwait(false);
@@ -382,9 +390,18 @@ public partial class PlatformHardwareDetector(
             if (string.IsNullOrWhiteSpace(name))
                 continue;
 
-            long vramMb = parts.Length >= 2 && long.TryParse(parts[1].Trim(), out long mb) ? mb : 0;
-            string? driverVersion =
-                parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2].Trim() : null;
+            long vramMb = true switch
+            {
+                _ when parts.Length >= 2 && long.TryParse(parts[1].Trim(), out long mb) => mb,
+                _ => 0,
+            };
+            string? driverVersion = (
+                parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2])
+            ) switch
+            {
+                true => parts[2].Trim(),
+                false => null,
+            };
 
             GpuDevice? device = await BuildGpuDeviceAsync(name, vramMb, driverVersion)
                 .ConfigureAwait(false);
@@ -446,7 +463,11 @@ public partial class PlatformHardwareDetector(
                 if (long.TryParse(vramMatch.Groups["size"].Value, out long size))
                 {
                     string unit = vramMatch.Groups["unit"].Value.ToUpperInvariant();
-                    currentVramMb = unit == "GB" ? size * 1024 : size;
+                    currentVramMb = unit switch
+                    {
+                        "GB" => size * 1024,
+                        _ => size,
+                    };
                 }
             }
         }

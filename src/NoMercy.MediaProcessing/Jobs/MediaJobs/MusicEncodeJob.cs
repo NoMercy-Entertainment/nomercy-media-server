@@ -278,7 +278,11 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
                 DurationSeconds = result.Stats?.DurationSeconds ?? 0,
                 InputSizeBytes = inputBytes,
                 OutputSizeBytes = outputBytes,
-                CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
+                CompressionRatio = (inputBytes > 0) switch
+                {
+                    true => (double)outputBytes / inputBytes,
+                    false => 0,
+                },
                 AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
                 AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
             },
@@ -311,9 +315,11 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
         if (normalized.Length == 0)
             return string.Empty;
 
-        string relative = StoragePathGuard.IsRootedAnyStyle(normalized)
-            ? normalized[(normalized.LastIndexOf('/') + 1)..]
-            : normalized;
+        string relative = StoragePathGuard.IsRootedAnyStyle(normalized) switch
+        {
+            true => normalized[(normalized.LastIndexOf('/') + 1)..],
+            false => normalized,
+        };
 
         // Sanitized only after the root is stripped, never before: the drive-letter
         // colon in a legacy rooted row (see the two tests above) is part of the shape

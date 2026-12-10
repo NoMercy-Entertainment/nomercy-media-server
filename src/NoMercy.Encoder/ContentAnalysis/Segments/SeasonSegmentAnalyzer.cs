@@ -29,7 +29,11 @@ public sealed class SeasonSegmentAnalyzer(MediaActivityMonitor? activity = null)
             episodes,
             ChromaprintRaw.SecondsPerHash,
             MatchParallelism,
-            activity is null ? null : () => activity.IsActive,
+            activity switch
+            {
+                null => null,
+                _ => () => activity.IsActive,
+            },
             ct
         );
 

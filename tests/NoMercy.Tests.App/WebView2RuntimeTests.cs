@@ -27,7 +27,11 @@ public class WebView2RuntimeTests
             (hive, subKey) =>
             {
                 asked.Add(hive + "|" + subKey);
-                return hive == "HKCU" ? "158.0.3650.58" : null;
+                return hive switch
+                {
+                    "HKCU" => "158.0.3650.58",
+                    _ => null,
+                };
             }
         );
 
@@ -49,7 +53,12 @@ public class WebView2RuntimeTests
     public void FindVersion_SkipsAZeroPvInOneHive_AndUsesTheNext()
     {
         string? version = WebView2Runtime.FindVersion(
-            (hive, _) => hive == "HKLM" ? "0.0.0.0" : "120.0.6099.71"
+            (hive, _) =>
+                hive switch
+                {
+                    "HKLM" => "0.0.0.0",
+                    _ => "120.0.6099.71",
+                }
         );
 
         version.Should().Be("120.0.6099.71");
@@ -58,7 +67,9 @@ public class WebView2RuntimeTests
     [Fact]
     public void BuildFailureMessage_NamesTheReason_AndTheDownloadLink()
     {
-        string message = WebView2Runtime.BuildFailureMessage("The WebView2 Runtime is not installed.");
+        string message = WebView2Runtime.BuildFailureMessage(
+            "The WebView2 Runtime is not installed."
+        );
 
         message.Should().Contain("The WebView2 Runtime is not installed.");
         message.Should().Contain(WebView2Runtime.DownloadUrl);

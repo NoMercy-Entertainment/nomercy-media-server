@@ -221,12 +221,14 @@ public class ContentAnalysisController(
     }
 
     private static object? Marker(ContentSegment? segment) =>
-        segment is null
-            ? null
-            : new
+        segment switch
+        {
+            null => null,
+            _ => new
             {
                 start_seconds = segment.StartSeconds,
                 end_seconds = segment.EndSeconds,
                 confidence = segment.Confidence,
-            };
+            },
+        };
 }

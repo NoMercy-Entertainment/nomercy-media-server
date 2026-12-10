@@ -33,7 +33,13 @@ public static class SignInArgument
         if (value is null || !Uri.TryCreate(value, UriKind.Absolute, out Uri? uri))
             return null;
 
-        bool trusted = uri.Scheme == Uri.UriSchemeHttps && AuthHosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase);
-        return trusted ? value : null;
+        bool trusted =
+            uri.Scheme == Uri.UriSchemeHttps
+            && AuthHosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase);
+        return trusted switch
+        {
+            true => value,
+            false => null,
+        };
     }
 }

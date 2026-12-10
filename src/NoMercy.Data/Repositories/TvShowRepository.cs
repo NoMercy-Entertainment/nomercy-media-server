@@ -349,9 +349,13 @@ public class TvShowRepository(
         // the classified type exists.
         Library? tvLibrary =
             (
-                mediaType is not null
-                    ? await context.Libraries.Where(f => f.Type == mediaType).FirstOrDefaultAsync()
-                    : null
+                mediaType switch
+                {
+                    not null => await context
+                        .Libraries.Where(f => f.Type == mediaType)
+                        .FirstOrDefaultAsync(),
+                    _ => null,
+                }
             ) ?? await context.Libraries.Where(f => f.Type == "tv").FirstOrDefaultAsync();
 
         if (tvLibrary == null)

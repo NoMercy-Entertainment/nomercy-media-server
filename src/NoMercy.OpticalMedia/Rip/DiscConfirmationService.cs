@@ -107,7 +107,11 @@ public class DiscConfirmationService(
     private static string ParentRelative(string folderRelative)
     {
         int slash = folderRelative.LastIndexOf('/');
-        return slash <= 0 ? "" : folderRelative[..slash];
+        return (slash <= 0) switch
+        {
+            true => "",
+            false => folderRelative[..slash],
+        };
     }
 
     private static string ResolveHostPath(IStorage storage, string subPath)

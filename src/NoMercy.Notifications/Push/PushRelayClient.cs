@@ -104,7 +104,11 @@ public class PushRelayClient : IPushRelayClient
             // Normalising "" to null here, not just at the call site, is what
             // makes the fail-closed relay behaviour unreachable from this
             // client no matter which layer a future caller forgets to check.
-            Audience = string.IsNullOrEmpty(audience) ? null : audience,
+            Audience = string.IsNullOrEmpty(audience) switch
+            {
+                true => null,
+                false => audience,
+            },
         };
 
         return JsonSerializer.Serialize(requestBody);

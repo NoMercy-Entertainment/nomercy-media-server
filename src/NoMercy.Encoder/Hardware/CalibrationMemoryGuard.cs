@@ -65,6 +65,10 @@ internal static class CalibrationMemoryGuard
 
         long neededMb = (long)
             Math.Ceiling(EstimatePeakMb(encoderName, width, height) * SafetyMargin);
-        return availableMb < neededMb ? $"it needs about {neededMb} MB free" : null;
+        return (availableMb < neededMb) switch
+        {
+            true => $"it needs about {neededMb} MB free",
+            false => null,
+        };
     }
 }

@@ -106,7 +106,11 @@ public sealed partial class PartAdapter : IFilenameParseAdapter
     private static int? ParsePartNumber(string raw)
     {
         if (int.TryParse(raw, out int arabic))
-            return arabic > 0 ? arabic : null;
+            return (arabic > 0) switch
+            {
+                true => arabic,
+                false => null,
+            };
 
         return RomanNumeral.TryParse(raw);
     }

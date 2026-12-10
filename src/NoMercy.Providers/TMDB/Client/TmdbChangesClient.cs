@@ -65,8 +65,11 @@ public class TmdbChangesClient : TmdbBaseClient
         if (endDate is not null)
             queryParams["end_date"] = endDate;
 
-        string url =
-            queryParams.Count > 0 ? QueryHelpers.AddQueryString(resource, queryParams) : resource;
+        string url = (queryParams.Count > 0) switch
+        {
+            true => QueryHelpers.AddQueryString(resource, queryParams),
+            false => resource,
+        };
 
         return Paginated<TmdbChangeListItem>(url, limit);
     }

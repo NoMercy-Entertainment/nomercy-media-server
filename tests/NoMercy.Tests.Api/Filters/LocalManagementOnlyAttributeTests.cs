@@ -42,7 +42,11 @@ public class LocalManagementOnlyAttributeTests
     public void OnAuthorization_WithoutManagementTransport_IsRefused(string? remoteAddress)
     {
         AuthorizationFilterContext context = CreateContext(
-            remoteAddress is null ? null : IPAddress.Parse(remoteAddress)
+            remoteAddress switch
+            {
+                null => null,
+                _ => IPAddress.Parse(remoteAddress),
+            }
         );
 
         new LocalManagementOnlyAttribute().OnAuthorization(context);

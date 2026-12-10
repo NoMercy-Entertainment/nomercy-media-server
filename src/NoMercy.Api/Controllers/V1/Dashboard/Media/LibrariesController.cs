@@ -94,9 +94,11 @@ public class LibrariesController(
     {
         Guid userId = User.UserId();
 
-        string? type = string.IsNullOrWhiteSpace(request?.Type)
-            ? null
-            : request.Type.Trim().ToLowerInvariant();
+        string? type = string.IsNullOrWhiteSpace(request?.Type) switch
+        {
+            true => null,
+            false => request.Type.Trim().ToLowerInvariant(),
+        };
         if (type is not null && !CreatableTypes.Contains(type))
             return BadRequestResponse("type must be one of: movie, tv, anime, music.");
 
@@ -120,7 +122,11 @@ public class LibrariesController(
         try
         {
             int libraries = await libraryRepository.CountAsync();
-            string? title = string.IsNullOrWhiteSpace(request?.Title) ? null : request.Title.Trim();
+            string? title = string.IsNullOrWhiteSpace(request?.Title) switch
+            {
+                true => null,
+                false => request.Title.Trim(),
+            };
 
             Library library = new()
             {
@@ -222,7 +228,11 @@ public class LibrariesController(
         }
 
         Guid userId = User.UserId();
-        bool? oldRealtime = request.Realtime.HasValue ? library.Realtime : null;
+        bool? oldRealtime = request.Realtime.HasValue switch
+        {
+            true => library.Realtime,
+            false => null,
+        };
 
         try
         {
@@ -265,7 +275,11 @@ public class LibrariesController(
             library.Title = request.Title;
 
         if (request.Image != null)
-            library.Image = string.IsNullOrWhiteSpace(request.Image) ? null : request.Image;
+            library.Image = string.IsNullOrWhiteSpace(request.Image) switch
+            {
+                true => null,
+                false => request.Image,
+            };
 
         if (request.PerfectSubtitleMatch.HasValue)
             library.PerfectSubtitleMatch = request.PerfectSubtitleMatch.Value;

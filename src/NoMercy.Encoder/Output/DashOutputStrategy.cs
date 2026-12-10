@@ -39,8 +39,16 @@ public class DashOutputStrategy(IStorage storage) : IOutputStrategy
             if (audio.Action is StreamAction.Copy or StreamAction.Transcode)
                 mapStreams.Add(audio.MapLabel);
 
-        VideoOutputPlan? primaryVideo = plan.VideoOutputs.Length > 0 ? plan.VideoOutputs[0] : null;
-        AudioOutputPlan? primaryAudio = plan.AudioOutputs.Length > 0 ? plan.AudioOutputs[0] : null;
+        VideoOutputPlan? primaryVideo = (plan.VideoOutputs.Length > 0) switch
+        {
+            true => plan.VideoOutputs[0],
+            false => null,
+        };
+        AudioOutputPlan? primaryAudio = (plan.AudioOutputs.Length > 0) switch
+        {
+            true => plan.AudioOutputs[0],
+            false => null,
+        };
 
         Dictionary<string, string> extraFlags = new()
         {
@@ -70,19 +78,33 @@ public class DashOutputStrategy(IStorage storage) : IOutputStrategy
             new(
                 FilePath: mpdPath,
                 VideoCodec: primaryVideo?.EncoderName,
-                AudioCodec: primaryAudio?.Action == StreamAction.Copy
-                    ? "copy"
-                    : primaryAudio?.EncoderName,
-                Crf: primaryVideo is { Crf: > 0 } ? primaryVideo.Crf : null,
-                VideoBitrateKbps: primaryVideo is { BitrateKbps: > 0 }
-                    ? primaryVideo.BitrateKbps
-                    : null,
+                AudioCodec: primaryAudio?.Action switch
+                {
+                    StreamAction.Copy => "copy",
+                    _ => primaryAudio?.EncoderName,
+                },
+                Crf: primaryVideo switch
+                {
+                    { Crf: > 0 } => primaryVideo.Crf,
+                    _ => null,
+                },
+                VideoBitrateKbps: primaryVideo switch
+                {
+                    { BitrateKbps: > 0 } => primaryVideo.BitrateKbps,
+                    _ => null,
+                },
                 Preset: primaryVideo?.Preset,
                 Profile: primaryVideo?.Profile,
-                PixelFormat: primaryVideo is { TenBit: true } ? primaryVideo.PixelFormat : null,
-                AudioBitrateKbps: primaryAudio?.Action == StreamAction.Transcode
-                    ? primaryAudio.BitrateKbps
-                    : null,
+                PixelFormat: primaryVideo switch
+                {
+                    { TenBit: true } => primaryVideo.PixelFormat,
+                    _ => null,
+                },
+                AudioBitrateKbps: primaryAudio?.Action switch
+                {
+                    StreamAction.Transcode => primaryAudio.BitrateKbps,
+                    _ => null,
+                },
                 MapStreams: [.. mapStreams],
                 ExtraFlags: extraFlags
             )
@@ -143,10 +165,11 @@ public class DashOutputStrategy(IStorage storage) : IOutputStrategy
         {
             ChapterInfo chapter = chapters[i];
             long startMs = (long)chapter.Start.TotalMilliseconds;
-            long endMs =
-                i + 1 < chapters.Count
-                    ? (long)chapters[i + 1].Start.TotalMilliseconds
-                    : (long)chapter.End.TotalMilliseconds;
+            long endMs = (i + 1 < chapters.Count) switch
+            {
+                true => (long)chapters[i + 1].Start.TotalMilliseconds,
+                false => (long)chapter.End.TotalMilliseconds,
+            };
             long durationMs = endMs - startMs;
             string title = chapter.Title ?? $"Chapter {i + 1}";
 

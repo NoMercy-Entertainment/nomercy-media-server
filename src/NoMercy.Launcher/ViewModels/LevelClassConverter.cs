@@ -58,7 +58,11 @@ public static class LogColorConverter
     {
         double value = channel / 255.0;
 
-        return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+        return (value <= 0.04045) switch
+        {
+            true => value / 12.92,
+            false => Math.Pow((value + 0.055) / 1.055, 2.4),
+        };
     }
 
     public static FuncValueConverter<string, IBrush> Instance { get; } =
@@ -71,9 +75,11 @@ public static class LogColorConverter
             {
                 Color color = Color.Parse(colorHex);
 
-                return Contrast(color, TintedRow) < MinimumContrast
-                    ? DefaultBrush
-                    : new SolidColorBrush(color);
+                return (Contrast(color, TintedRow) < MinimumContrast) switch
+                {
+                    true => DefaultBrush,
+                    false => new SolidColorBrush(color),
+                };
             }
             catch
             {

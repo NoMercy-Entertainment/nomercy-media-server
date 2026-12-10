@@ -38,17 +38,29 @@ public class CostEstimator
         // Base estimate: input duration / speed factor
         // GPU groups: assume 2.5x realtime  (faster-than-realtime)
         // CPU groups: assume 0.8x realtime  (slower-than-realtime)
-        double speedFactor = group.RequiresGpu ? 2.5 : 0.8;
+        double speedFactor = group.RequiresGpu switch
+        {
+            true => 2.5,
+            false => 0.8,
+        };
 
         TimeSpan estimated = TimeSpan.FromSeconds(inputDuration.TotalSeconds / speedFactor);
 
         // GPU utilization as fraction of max encoder sessions (assume 12 slots as reference)
-        double gpuUtil = group.RequiresGpu ? (double)group.GpuSlotsRequired / 12 : 0;
+        double gpuUtil = group.RequiresGpu switch
+        {
+            true => (double)group.GpuSlotsRequired / 12,
+            false => 0,
+        };
 
         return new(
             EstimatedDuration: estimated,
             GpuUtilization: gpuUtil,
-            CpuUtilization: group.RequiresGpu ? 0.2 : 0.8,
+            CpuUtilization: group.RequiresGpu switch
+            {
+                true => 0.2,
+                false => 0.8,
+            },
             EstimatedOutputBytes: 0
         );
     }

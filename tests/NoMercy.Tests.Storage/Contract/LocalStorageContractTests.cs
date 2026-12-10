@@ -95,9 +95,11 @@ public sealed class LocalStorageContractTests : IStorageContractTests
         IStorage storage = CreateStorage();
         try
         {
-            string absolutePath = OperatingSystem.IsWindows()
-                ? @"C:\Windows\System32\drivers\etc\hosts"
-                : "/etc/hosts";
+            string absolutePath = OperatingSystem.IsWindows() switch
+            {
+                true => @"C:\Windows\System32\drivers\etc\hosts",
+                false => "/etc/hosts",
+            };
 
             Func<Task> act = () => storage.ExistsAsync(absolutePath, CancellationToken.None);
             await act.Should()

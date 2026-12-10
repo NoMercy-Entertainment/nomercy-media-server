@@ -32,7 +32,13 @@ public partial class ServerControlView : UserControl
 
     internal static string AutoStartHelperText(bool linux) =>
         "Starts NoMercy MediaServer when you sign in to this computer."
-        + (linux ? " Without a desktop, it starts when the computer starts." : string.Empty);
+        + (
+            linux switch
+            {
+                true => " Without a desktop, it starts when the computer starts.",
+                false => string.Empty,
+            }
+        );
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
@@ -76,7 +82,10 @@ public partial class ServerControlView : UserControl
         SafeRun(nameof(OnStopClick), () => ViewModel?.StopServerAsync() ?? Task.CompletedTask);
 
     private void OnRestartClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(nameof(OnRestartClick), () => ViewModel?.RestartServerAsync() ?? Task.CompletedTask);
+        SafeRun(
+            nameof(OnRestartClick),
+            () => ViewModel?.RestartServerAsync() ?? Task.CompletedTask
+        );
 
     private void OnRefreshClick(object? sender, RoutedEventArgs e) =>
         SafeRun(

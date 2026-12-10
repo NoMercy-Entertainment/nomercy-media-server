@@ -62,7 +62,11 @@ public static class AnalysisSegmentRows
                     ContentSegmentType.Intro,
                     intro.Start,
                     intro.End,
-                    intro.PictureConfirmed == true ? PictureConfirmedIntro : StrongAudioIntro
+                    intro.PictureConfirmed switch
+                    {
+                        true => PictureConfirmedIntro,
+                        _ => StrongAudioIntro,
+                    }
                 )
             );
         }
@@ -95,7 +99,11 @@ public static class AnalysisSegmentRows
         bool theme = outro.Sources.HasFlag(OutroSources.Audio);
         if (credits && theme)
             return CreditsAndTheme;
-        return credits ? PictureCredits : ThemeOnlyCredits;
+        return credits switch
+        {
+            true => PictureCredits,
+            false => ThemeOnlyCredits,
+        };
     }
 
     private static ContentSegment Row(

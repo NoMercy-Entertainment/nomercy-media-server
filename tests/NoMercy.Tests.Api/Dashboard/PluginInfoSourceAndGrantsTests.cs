@@ -78,7 +78,11 @@ public class PluginInfoSourceAndGrantsTests
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>(),
-            provenance: withProvenance ? _provenance.Object : null,
+            provenance: withProvenance switch
+            {
+                true => _provenance.Object,
+                false => null,
+            },
             grantedLocations: locations ?? _locations.Object
         )
         {

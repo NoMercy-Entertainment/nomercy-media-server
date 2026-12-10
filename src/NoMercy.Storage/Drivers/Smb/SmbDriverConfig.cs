@@ -107,7 +107,11 @@ public sealed record SmbDriverConfig(string Host, string Share, int Port, int Ti
     private static string NormalizeShare(string share) => share.Trim().Trim('/', '\\');
 
     private static string NormalizePath(string? path) =>
-        string.IsNullOrWhiteSpace(path) ? string.Empty : path.Replace('\\', '/').Trim('/');
+        string.IsNullOrWhiteSpace(path) switch
+        {
+            true => string.Empty,
+            false => path.Replace('\\', '/').Trim('/'),
+        };
 
     // -----------------------------------------------------------------------
     // Overload for unit tests that supply individual fields without JSON

@@ -172,7 +172,11 @@ public static class MusicGroupCovers
                     (cover, index) =>
                         new GroupPoster(
                             cover.Row.Cover,
-                            index < GroupItemPosters.FrontPosters ? cover.Palette : null,
+                            (index < GroupItemPosters.FrontPosters) switch
+                            {
+                                true => cover.Palette,
+                                false => null,
+                            },
                             CardColor.Pick(cover.Palette)
                         )
                 ),

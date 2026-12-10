@@ -119,7 +119,12 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
         factory.Services.GetRequiredService<MusicActiveDeviceRegistry>().Remove(UserId);
     }
 
-    private static string HubName(Kind kind) => kind == Kind.Video ? "videoHub" : "musicHub";
+    private static string HubName(Kind kind) =>
+        kind switch
+        {
+            Kind.Video => "videoHub",
+            _ => "musicHub",
+        };
 
     private async Task<Actor> ConnectAsync(Kind kind, string name)
     {
@@ -193,22 +198,23 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
 
     private static async Task<JsonElement> StartAsync(Kind kind, Actor caller)
     {
-        JsonElement result =
-            kind == Kind.Video
-                ? await InvokeAsync(
-                    caller,
-                    "StartPlaybackCommand",
-                    "movie",
-                    MovieId.ToString(),
-                    MovieId
-                )
-                : await InvokeAsync(
-                    caller,
-                    "StartPlaybackCommand",
-                    "album",
-                    NoMercyApiFactory.AlbumId1,
-                    NoMercyApiFactory.TrackId1
-                );
+        JsonElement result = kind switch
+        {
+            Kind.Video => await InvokeAsync(
+                caller,
+                "StartPlaybackCommand",
+                "movie",
+                MovieId.ToString(),
+                MovieId
+            ),
+            _ => await InvokeAsync(
+                caller,
+                "StartPlaybackCommand",
+                "album",
+                NoMercyApiFactory.AlbumId1,
+                NoMercyApiFactory.TrackId1
+            ),
+        };
         result
             .GetProperty("ok")
             .GetBoolean()
@@ -257,9 +263,11 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             VideoPlayerState? state = factory
                 .Services.GetRequiredService<VideoPlayerStateManager>()
                 .GetState(UserId);
-            return state is null
-                ? new(null, false, 0)
-                : new(state.DeviceId, state.CurrentItem is not null, state.Time);
+            return state switch
+            {
+                null => new(null, false, 0),
+                _ => new(state.DeviceId, state.CurrentItem is not null, state.Time),
+            };
         }
 
         MusicPlayerState? music = factory
@@ -267,9 +275,11 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             .GetState(UserId);
         string? registered = factory
             .Services.GetRequiredService<MusicActiveDeviceRegistry>()
-            .TryGet(UserId, out Device? device)
-            ? device.DeviceId
-            : null;
+            .TryGet(UserId, out Device? device) switch
+        {
+            true => device.DeviceId,
+            false => null,
+        };
         return new(music?.DeviceId ?? registered, music?.CurrentItem is not null, music?.Time ?? 0);
     }
 
@@ -277,9 +287,11 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
     {
         return factory
             .Services.GetRequiredService<MusicActiveDeviceRegistry>()
-            .TryGet(UserId, out Device? device)
-            ? device.DeviceId
-            : null;
+            .TryGet(UserId, out Device? device) switch
+        {
+            true => device.DeviceId,
+            false => null,
+        };
     }
 
     private async Task<(Actor Phone, Actor Tv)> TwoDevicesAsync(Kind kind)

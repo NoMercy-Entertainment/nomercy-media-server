@@ -333,7 +333,11 @@ public class AutoEncodeSubscriberLifecycleTests
             Id = libraryId,
             Title = "Movies",
             AutoEncodeOnScan = autoEncodeOnScan,
-            EncodePresetId = assignEncodePreset ? preset.Id : null,
+            EncodePresetId = assignEncodePreset switch
+            {
+                true => preset.Id,
+                false => null,
+            },
         };
         context.Libraries.Add(library);
 
@@ -387,7 +391,11 @@ public class AutoEncodeSubscriberLifecycleTests
             Id = libraryId,
             Title = "Movies",
             AutoEncodeOnScan = autoEncodeOnScan,
-            EncodePresetId = assignEncodePreset ? Ulid.NewUlid() : null,
+            EncodePresetId = assignEncodePreset switch
+            {
+                true => Ulid.NewUlid(),
+                false => null,
+            },
         };
         context.Libraries.Add(library);
 

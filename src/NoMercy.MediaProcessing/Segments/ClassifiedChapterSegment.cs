@@ -23,7 +23,9 @@ public sealed record ClassifiedChapterSegment(
 )
 {
     public double Confidence =>
-        Method == ChapterSegmentMethod.Title
-            ? ContentSegmentPrecedence.ChapterTitleConfidence
-            : ContentSegmentPrecedence.ChapterLengthConfidence;
+        Method switch
+        {
+            ChapterSegmentMethod.Title => ContentSegmentPrecedence.ChapterTitleConfidence,
+            _ => ContentSegmentPrecedence.ChapterLengthConfidence,
+        };
 }

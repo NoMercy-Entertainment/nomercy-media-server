@@ -169,7 +169,7 @@ public sealed class EndpointAuthorizationCoverageTests(
 
         output.WriteLine(
             $"{classified.Count} endpoints: {classified.Count - openEndpoints.Count} authorized, "
-                + $"{openEndpoints.Count} open (fallback policy: {(fallbackPolicy is null ? "none" : "set")})"
+                + $"{openEndpoints.Count} open (fallback policy: {(fallbackPolicy switch { null => "none", _ => "set" })})"
         );
         foreach (string line in openEndpoints)
             output.WriteLine(line);
@@ -487,15 +487,22 @@ public sealed class EndpointAuthorizationCoverageTests(
         if (endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Count > 0)
             return Protection.Authorized;
 
-        return fallbackPolicy is null ? Protection.Unprotected : Protection.Authorized;
+        return fallbackPolicy switch
+        {
+            null => Protection.Unprotected,
+            _ => Protection.Authorized,
+        };
     }
 
     private static string Describe(RouteEndpoint endpoint)
     {
         IReadOnlyList<string> methods =
             endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
-        string verb =
-            methods.Count == 0 ? "ANY" : string.Join(",", methods.Order(StringComparer.Ordinal));
+        string verb = methods.Count switch
+        {
+            0 => "ANY",
+            _ => string.Join(",", methods.Order(StringComparer.Ordinal)),
+        };
 
         return $"{verb} /{endpoint.RoutePattern.RawText?.TrimStart('/')}";
     }

@@ -61,7 +61,11 @@ public class LibraryScanJob : AbstractMediaJob
         await using MediaContext context = new();
         JobDispatcher jobDispatcher = new();
 
-        IEventBus? eventBus = EventBusProvider.IsConfigured ? EventBusProvider.Current : null;
+        IEventBus? eventBus = EventBusProvider.IsConfigured switch
+        {
+            true => EventBusProvider.Current,
+            false => null,
+        };
 
         LibraryRepository libraryRepository = new(context, StorageDriver);
         LibraryManager libraryManager = new(

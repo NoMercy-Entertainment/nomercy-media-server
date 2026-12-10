@@ -140,7 +140,11 @@ public sealed class MacOpticalDriveScanner(ICommandRunner commandRunner) : IOpti
         bool isBlank =
             value.Length == 0
             || value.StartsWith(NotApplicable, StringComparison.OrdinalIgnoreCase);
-        return isBlank ? null : value;
+        return isBlank switch
+        {
+            true => null,
+            false => value,
+        };
     }
 
     private string RunDiskutil(params string[] arguments)
@@ -148,7 +152,11 @@ public sealed class MacOpticalDriveScanner(ICommandRunner commandRunner) : IOpti
         try
         {
             Shell.ExecResult result = commandRunner.Run(Diskutil, arguments);
-            return result.Success ? result.StandardOutput : string.Empty;
+            return result.Success switch
+            {
+                true => result.StandardOutput,
+                false => string.Empty,
+            };
         }
         catch (Exception ex)
         {

@@ -518,15 +518,17 @@ public class EncoderArgumentResolverTests
     )
     {
         EncoderInfo encoder = GetH264Encoder(ffmpegName);
-        GpuDevice? device = vendor is null
-            ? null
-            : new GpuDevice(
+        GpuDevice? device = vendor switch
+        {
+            null => null,
+            _ => new GpuDevice(
                 Vendor: vendor.Value,
                 Name: $"Test {vendor.Value}",
                 VramMb: 16_384,
                 MaxEncoderSessions: 12,
                 SupportedCodecs: [VideoCodecType.H264]
-            );
+            ),
+        };
         return new(ffmpegName, encoder, device, defaultRateControl);
     }
 

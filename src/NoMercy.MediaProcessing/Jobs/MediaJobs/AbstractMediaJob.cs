@@ -117,7 +117,14 @@ public abstract class AbstractMediaJob : IShouldQueue, IJobStorageInjector, IJob
             throw;
         }
 
-        await PublishImportFinishedAsync(added ?? 0, added is null ? 1 : 0);
+        await PublishImportFinishedAsync(
+            added ?? 0,
+            added switch
+            {
+                null => 1,
+                _ => 0,
+            }
+        );
     }
 
     // QueueWorker can run Handle again in the same reservation after a

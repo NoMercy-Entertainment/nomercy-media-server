@@ -27,11 +27,13 @@ public class ReleaseEvent
     public DateTime? DateTime
     {
         get =>
-            !string.IsNullOrWhiteSpace(_date)
-            && !string.IsNullOrEmpty(_date)
-            && _date.TryParseToDateTime(out DateTime dt)
-                ? dt
-                : null;
+            true switch
+            {
+                _ when !string.IsNullOrWhiteSpace(_date)
+                        && !string.IsNullOrEmpty(_date)
+                        && _date.TryParseToDateTime(out DateTime dt) => dt,
+                _ => null,
+            };
         set => _date = value.ToString().OrEmpty();
     }
 }

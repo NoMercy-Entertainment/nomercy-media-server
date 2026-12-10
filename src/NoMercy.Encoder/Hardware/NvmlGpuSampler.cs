@@ -148,7 +148,11 @@ public sealed class NvmlGpuSampler : ProcessResourceMonitor
                 cancellationToken: timeoutCts.Token
             );
 
-            double percent = result.IsSuccess ? ParseEncoderUtilization(result.StdOut) : 0;
+            double percent = result.IsSuccess switch
+            {
+                true => ParseEncoderUtilization(result.StdOut),
+                false => 0,
+            };
             Volatile.Write(ref _encoderUtilizationPercent, percent);
         }
         catch (Exception ex)

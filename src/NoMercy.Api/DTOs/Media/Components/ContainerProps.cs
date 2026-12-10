@@ -36,7 +36,12 @@ public record ContainerProps : IContainerProps
     public Uri? MoreLink { get; set; }
 
     [JsonProperty("more_link_text", NullValueHandling = NullValueHandling.Ignore)]
-    public string? MoreLinkText => MoreLink is not null ? "See all".Localize() : null;
+    public string? MoreLinkText =>
+        MoreLink switch
+        {
+            not null => "See all".Localize(),
+            _ => null,
+        };
 
     [JsonProperty("items")]
     public IEnumerable<ComponentEnvelope> Items { get; set; } = [];

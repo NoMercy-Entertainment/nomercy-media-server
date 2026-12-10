@@ -94,7 +94,11 @@ public class EncodingOrchestratorMergedDecomposeTests
             PixelFormat: "yuv420p",
             MapLabel: "[v0]",
             ExtraFlags: [],
-            VideoRange: isHdrOutput ? VideoRange.Pq : VideoRange.Sdr
+            VideoRange: isHdrOutput switch
+            {
+                true => VideoRange.Pq,
+                false => VideoRange.Sdr,
+            }
         );
 
     private static OutputPlan MakePlan(

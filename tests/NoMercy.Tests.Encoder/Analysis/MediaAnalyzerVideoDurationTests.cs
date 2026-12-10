@@ -121,7 +121,11 @@ public class MediaAnalyzerVideoDurationTests
                 (_, args, _, _) =>
                 {
                     calls.Add(args);
-                    string stdOut = calls.Count == 1 ? Probe(string.Empty) : packets;
+                    string stdOut = calls.Count switch
+                    {
+                        1 => Probe(string.Empty),
+                        _ => packets,
+                    };
                     return Task.FromResult(
                         new ProcessResult(0, stdOut, string.Empty, TimeSpan.Zero)
                     );

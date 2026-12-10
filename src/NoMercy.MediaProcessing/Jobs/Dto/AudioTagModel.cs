@@ -82,9 +82,14 @@ public class AudioTagModel
                 mb.ArtistId == Guid.Empty
                 && tagsContainer.TryGetValue("MusicBrainz Artist Id", out string? albumId)
             )
-                mb.ArtistId = Guid.TryParse(albumId.Split(";").First().Trim(), out Guid albumGuid)
-                    ? albumGuid
-                    : Guid.Empty;
+                mb.ArtistId = Guid.TryParse(
+                    albumId.Split(";").First().Trim(),
+                    out Guid albumGuid
+                ) switch
+                {
+                    true => albumGuid,
+                    false => Guid.Empty,
+                };
 
             if (
                 mb.ReleaseArtistId == Guid.Empty

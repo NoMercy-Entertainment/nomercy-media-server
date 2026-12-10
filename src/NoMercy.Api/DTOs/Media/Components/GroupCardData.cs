@@ -130,10 +130,14 @@ public record GroupCardData
         HaveItems = group.HaveItems ?? 0;
         ItemPosters = itemPosters;
 
-        DisplayTitle =
-            SeasonName(group.Quarter) is { } season && group.Year is { } year
-                ? new($"group.season.{season}", new() { ["year"] = year })
-                : GroupCardText.Of(Title);
+        DisplayTitle = true switch
+        {
+            _ when SeasonName(group.Quarter) is { } season && group.Year is { } year => new(
+                $"group.season.{season}",
+                new() { ["year"] = year }
+            ),
+            _ => GroupCardText.Of(Title),
+        };
         Subtitle = new("group.items", new() { ["count"] = HaveItems });
         Icon = GroupCardIcons.For(Title);
         AccentColor = FrontColor(itemPosters);

@@ -65,10 +65,16 @@ public static class DeviceListComposer
                     Name = d.CustomName ?? d.Name,
                     Type = d.Type,
                     Online = isOnline(d.Id) || (isOnMusicHub?.Invoke(d) ?? false),
-                    LanIp = string.IsNullOrWhiteSpace(d.LanIp)
-                        ? CastAddress.Resolve(null, d.Ip)
-                        : d.LanIp,
-                    LastSeenAt = d.WsConnectedAt > d.MdnsSeenAt ? d.WsConnectedAt : d.MdnsSeenAt,
+                    LanIp = string.IsNullOrWhiteSpace(d.LanIp) switch
+                    {
+                        true => CastAddress.Resolve(null, d.Ip),
+                        false => d.LanIp,
+                    },
+                    LastSeenAt = (d.WsConnectedAt > d.MdnsSeenAt) switch
+                    {
+                        true => d.WsConnectedAt,
+                        false => d.MdnsSeenAt,
+                    },
                     Foreground = s.Foreground,
                     ScreenOn = s.ScreenOn,
                     CastReachable = castMdnsRegistry.IsReachable(d.LanIp),

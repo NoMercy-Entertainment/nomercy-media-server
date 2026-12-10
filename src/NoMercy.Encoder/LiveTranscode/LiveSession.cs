@@ -452,7 +452,11 @@ public class LiveSession : ILiveSession
         if (state is not (LiveSessionState.Starting or LiveSessionState.Transcoding))
             return false;
         TimeSpan from = new(fromTicks);
-        TimeSpan frontier = _transcodedPosition > from ? _transcodedPosition : from;
+        TimeSpan frontier = (_transcodedPosition > from) switch
+        {
+            true => _transcodedPosition,
+            false => from,
+        };
         return target >= from && target <= frontier + SeekReuseLead;
     }
 

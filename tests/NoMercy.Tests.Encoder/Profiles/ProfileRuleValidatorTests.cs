@@ -150,7 +150,11 @@ public class ProfileRuleValidatorTests
             IsDefault: true,
             BitRateKbps: 5000,
             AverageFrameRate: frameRate,
-            RealFrameRate: variableFrameRate ? frameRate + 5 : frameRate,
+            RealFrameRate: variableFrameRate switch
+            {
+                true => frameRate + 5,
+                false => frameRate,
+            },
             Rotation: 0
         );
         return new(

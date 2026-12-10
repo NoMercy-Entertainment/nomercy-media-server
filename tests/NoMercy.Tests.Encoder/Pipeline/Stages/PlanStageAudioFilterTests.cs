@@ -155,10 +155,7 @@ public class PlanStageAudioFilterTests
     [Fact]
     public async Task DownmixOnly_EmitsPanWithoutLoudnorm()
     {
-        EncodingProfile profile = BuildProfile(
-            LoudnessMode.None,
-            new(DownmixMode.Mono)
-        );
+        EncodingProfile profile = BuildProfile(LoudnessMode.None, new(DownmixMode.Mono));
         OutputPlan plan = await RunPlan(profile);
 
         AudioOutputPlan audio = Assert.Single(plan.AudioOutputs);
@@ -256,7 +253,11 @@ public class PlanStageAudioFilterTests
                     SampleRateHz: 48000,
                     AllowedLanguages: [],
                     DefaultLanguage: null,
-                    Loudness: loudness == LoudnessMode.None ? null : new LoudnessConfig(loudness),
+                    Loudness: loudness switch
+                    {
+                        LoudnessMode.None => null,
+                        _ => new LoudnessConfig(loudness),
+                    },
                     Downmix: downmix,
                     SegmentNameTemplate: "audio/{lang}-{codec}",
                     PlaylistNameTemplate: "audio/{lang}-{codec}/playlist"

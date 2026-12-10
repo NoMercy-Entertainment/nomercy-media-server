@@ -51,9 +51,15 @@ public class LyricsResolverTests
         services.AddSingleton(repository.Object);
         ServiceProvider provider = services.BuildServiceProvider();
 
-        LyricsResolver resolver = transientBackoff is { } backoff
-            ? new(provider.GetRequiredService<IServiceScopeFactory>(), aggregator.Object, backoff)
-            : new(provider.GetRequiredService<IServiceScopeFactory>(), aggregator.Object);
+        LyricsResolver resolver = transientBackoff switch
+        {
+            { } backoff => new(
+                provider.GetRequiredService<IServiceScopeFactory>(),
+                aggregator.Object,
+                backoff
+            ),
+            _ => new(provider.GetRequiredService<IServiceScopeFactory>(), aggregator.Object),
+        };
 
         return (resolver, repository, aggregator);
     }

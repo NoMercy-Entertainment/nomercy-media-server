@@ -79,7 +79,11 @@ public partial class RecommendationRepository
                 MediaType = MediaTypes.MovieMediaType,
                 Rating = m.Rating,
                 TimeWatched = m.TimeWatched,
-                Duration = m.Runtime != null ? m.Runtime * 60 : null,
+                Duration = m.Runtime switch
+                {
+                    not null => m.Runtime * 60,
+                    _ => null,
+                },
                 IsFavorited = m.IsFavorited,
                 GenreIds = genreMap.GetValueOrDefault(m.Id, []),
                 KeywordIds = keywordMap.GetValueOrDefault(m.Id, []),

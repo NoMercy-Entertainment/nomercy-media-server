@@ -35,7 +35,11 @@ public static class AppDataRoot
         string commonAppData
     )
     {
-        return isLocalSystem ? commonAppData : localAppData;
+        return isLocalSystem switch
+        {
+            true => commonAppData,
+            false => localAppData,
+        };
     }
 
     internal static bool HasData(string root)
@@ -50,7 +54,11 @@ public static class AppDataRoot
     /// </summary>
     internal static string ResolveUserRoot(string localRoot, string commonRoot)
     {
-        return HasData(commonRoot) && !HasData(localRoot) ? commonRoot : localRoot;
+        return (HasData(commonRoot) && !HasData(localRoot)) switch
+        {
+            true => commonRoot,
+            false => localRoot,
+        };
     }
 
     /// <summary>

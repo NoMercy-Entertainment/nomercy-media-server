@@ -391,7 +391,11 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             .. candidates.GroupBy(candidate => candidate.Id),
         ];
 
-        int mostVotes = grouped.Count == 0 ? 0 : grouped.Max(group => group.Count());
+        int mostVotes = grouped.Count switch
+        {
+            0 => 0,
+            _ => grouped.Max(group => group.Count()),
+        };
 
         return grouped
             .OrderByDescending(group => ScoreCandidate(group, fileCount, folderTags, mostVotes))
@@ -408,7 +412,11 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
     )
     {
         ReleaseCandidate candidate = group.First();
-        double score = mostVotes == 0 ? 0 : (double)group.Count() / mostVotes;
+        double score = mostVotes switch
+        {
+            0 => 0,
+            _ => (double)group.Count() / mostVotes,
+        };
 
         if (group.Any(release => release.TrackCount == fileCount))
             score += 2;
@@ -712,7 +720,11 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         // album the user never confirmed must never be the one that renames their files.
         // Releases below the bar still come back as candidates to choose from; they just
         // do not get to claim they are the album.
-        return highestScore == mediaFiles.Count ? bestRelease : null;
+        return (highestScore == mediaFiles.Count) switch
+        {
+            true => bestRelease,
+            false => null,
+        };
     }
 
     private static async Task<int> CalculateMatchScoreAsync(
@@ -1035,19 +1047,21 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         string folderName
     )
     {
-        List<string?> folders = isMovie
-            ? await context
+        List<string?> folders = isMovie switch
+        {
+            true => await context
                 .Movies.AsNoTracking()
                 .IgnoreQueryFilters()
                 .Where(movie => movie.Id != mediaId)
                 .Select(movie => movie.Folder)
-                .ToListAsync()
-            : await context
+                .ToListAsync(),
+            false => await context
                 .Tvs.AsNoTracking()
                 .IgnoreQueryFilters()
                 .Where(show => show.Id != mediaId)
                 .Select(show => show.Folder)
-                .ToListAsync();
+                .ToListAsync(),
+        };
 
         string key = folderName.Replace("/", "").NormalizeForComparison();
         return folders.Any(folder =>
@@ -1057,15 +1071,17 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
 
     public async Task<int> UpdateTitleFolderAsync(int mediaId, bool isMovie, string folder)
     {
-        return isMovie
-            ? await context
+        return isMovie switch
+        {
+            true => await context
                 .Movies.IgnoreQueryFilters()
                 .Where(movie => movie.Id == mediaId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(movie => movie.Folder, folder))
-            : await context
+                .ExecuteUpdateAsync(setters => setters.SetProperty(movie => movie.Folder, folder)),
+            false => await context
                 .Tvs.IgnoreQueryFilters()
                 .Where(show => show.Id == mediaId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(show => show.Folder, folder));
+                .ExecuteUpdateAsync(setters => setters.SetProperty(show => show.Folder, folder)),
+        };
     }
 
     public async Task<List<RecordedVideoFileLocation>> GetRecordedVideoFileLocationsByMovieIdAsync(
@@ -1386,9 +1402,10 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             .Include(file => file.Episode)
                 .ThenInclude(episode => episode!.Tv);
 
-        IQueryable<VideoFile> filtered = string.IsNullOrEmpty(query)
-            ? baseQuery
-            : baseQuery.Where(file =>
+        IQueryable<VideoFile> filtered = string.IsNullOrEmpty(query) switch
+        {
+            true => baseQuery,
+            false => baseQuery.Where(file =>
                 EF.Functions.Like(file.Filename, $"%{query}%")
                 || (file.Movie != null && EF.Functions.Like(file.Movie.Title, $"%{query}%"))
                 || (file.Episode != null && EF.Functions.Like(file.Episode.Title!, $"%{query}%"))
@@ -1397,7 +1414,8 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
                     && file.Episode.Tv != null
                     && EF.Functions.Like(file.Episode.Tv.Title, $"%{query}%")
                 )
-            );
+            ),
+        };
 
         return filtered.OrderByDescending(file => file.UpdatedAt).Take(limit).ToListAsync(ct);
     }

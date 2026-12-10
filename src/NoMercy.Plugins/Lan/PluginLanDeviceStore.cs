@@ -70,12 +70,11 @@ public class PluginLanDeviceStore(string? folder = null) : IPluginLanDeviceStore
             Save([
                 .. Current()
                     .Select(device =>
-                        device.PluginId == pluginId && device.DeviceId == deviceId
-                            ? device with
-                            {
-                                Revoked = true,
-                            }
-                            : device
+                        (device.PluginId == pluginId && device.DeviceId == deviceId) switch
+                        {
+                            true => device with { Revoked = true },
+                            false => device,
+                        }
                     ),
             ]);
     }

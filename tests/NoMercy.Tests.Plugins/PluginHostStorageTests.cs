@@ -303,9 +303,11 @@ public class PluginHostStorageTests : IDisposable
             CancellationToken ct = default
         ) =>
             Task.FromResult<IPluginStorageScope?>(
-                known.Contains(locationId)
-                    ? new StubScope(new(locationId, locationId, "local", true))
-                    : null
+                known.Contains(locationId) switch
+                {
+                    true => new StubScope(new(locationId, locationId, "local", true)),
+                    false => null,
+                }
             );
     }
 
@@ -344,11 +346,16 @@ public class PluginHostStorageTests : IDisposable
         );
 
         public IReadOnlyList<string> Granted(Ulid id, string kind) =>
-            id == pluginId && kind == _kind ? folders : [];
+            (id == pluginId && kind == _kind) switch
+            {
+                true => folders,
+                false => [],
+            };
 
         public IReadOnlyList<PluginGrantEntry> HeldBy(Ulid id) =>
-            id == pluginId
-                ?
+            (id == pluginId) switch
+            {
+                true =>
                 [
                     .. folders.Select(folder => new PluginGrantEntry
                     {
@@ -356,8 +363,9 @@ public class PluginHostStorageTests : IDisposable
                         Kind = _kind,
                         Value = folder,
                     }),
-                ]
-                : [];
+                ],
+                false => [],
+            };
 
         public bool Holds(Ulid id, string kind, string value) =>
             id == pluginId && kind == _kind && folders.Contains(value);

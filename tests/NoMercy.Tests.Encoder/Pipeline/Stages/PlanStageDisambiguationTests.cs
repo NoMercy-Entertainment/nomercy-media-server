@@ -69,7 +69,11 @@ public class PlanStageDisambiguationTests
         {
             SegmentNameTemplate = segTemplate,
             PlaylistNameTemplate = playlistTemplate,
-            VideoRange = hdr ? VideoRange.Pq : VideoRange.Sdr,
+            VideoRange = hdr switch
+            {
+                true => VideoRange.Pq,
+                false => VideoRange.Sdr,
+            },
         };
 
     // ── Audio disambiguation ────────────────────────────────────────────────

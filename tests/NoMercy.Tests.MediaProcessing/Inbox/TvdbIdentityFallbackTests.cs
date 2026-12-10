@@ -77,9 +77,11 @@ public sealed class TvdbIdentityFallbackTests : ProviderHttpHarness
         );
 
         TmdbMusicBrainzMetadataProbe probe = new();
-        CandidateMatch[] matches = isTv
-            ? await probe.SearchTvAsync(title, 2020, CancellationToken.None)
-            : await probe.SearchMoviesAsync(title, 2020, CancellationToken.None);
+        CandidateMatch[] matches = isTv switch
+        {
+            true => await probe.SearchTvAsync(title, 2020, CancellationToken.None),
+            false => await probe.SearchMoviesAsync(title, 2020, CancellationToken.None),
+        };
 
         CandidateMatch match = matches.Should().ContainSingle().Which;
         match.Provider.Should().Be("tmdb");

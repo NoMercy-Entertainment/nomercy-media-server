@@ -133,7 +133,11 @@ public class IntakeSettingsTests
         private readonly Dictionary<string, string> _values = [];
 
         public string? GetValue(string key) =>
-            _values.TryGetValue(key, out string? value) ? value : null;
+            _values.TryGetValue(key, out string? value) switch
+            {
+                true => value,
+                false => null,
+            };
 
         public void SetValue(string key, string value) => _values[key] = value;
 

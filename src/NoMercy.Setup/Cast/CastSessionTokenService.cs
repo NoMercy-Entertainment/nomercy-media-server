@@ -63,7 +63,11 @@ public class CastSessionTokenService
         }
 
         JwtSecurityToken? caller = ReadCaller(callerBearer);
-        string? azp = caller is null ? null : ClaimOf(caller, "azp");
+        string? azp = caller switch
+        {
+            null => null,
+            _ => ClaimOf(caller, "azp"),
+        };
         if (
             caller is null
             || string.IsNullOrEmpty(azp)
@@ -206,7 +210,11 @@ public class CastSessionTokenService
     }
 
     private static string? ClaimOf(JwtSecurityToken jwt, string name) =>
-        jwt.Payload.TryGetValue(name, out object? value) && value is string s ? s : null;
+        true switch
+        {
+            _ when jwt.Payload.TryGetValue(name, out object? value) && value is string s => s,
+            _ => null,
+        };
 
     private static bool IssuerMatchesConfiguredRealm(JwtSecurityToken jwt)
     {

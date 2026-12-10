@@ -36,13 +36,14 @@ public static class SubtitlePlanBuilder
         HashSet<int> claimedStreams = [];
         foreach (SubtitleOutput subProfile in profile.Subtitles)
         {
-            HashSet<string> allowed =
-                subProfile.AllowedLanguages.Length > 0
-                    ? new HashSet<string>(
-                        subProfile.AllowedLanguages,
-                        StringComparer.OrdinalIgnoreCase
-                    )
-                    : [];
+            HashSet<string> allowed = (subProfile.AllowedLanguages.Length > 0) switch
+            {
+                true => new HashSet<string>(
+                    subProfile.AllowedLanguages,
+                    StringComparer.OrdinalIgnoreCase
+                ),
+                false => [],
+            };
 
             for (int si = 0; si < media.SubtitleStreams.Count; si++)
             {
@@ -59,22 +60,26 @@ public static class SubtitlePlanBuilder
                 subtitlePlans.Add(
                     new(
                         OutputCodec: subProfile.Codec,
-                        Action: subProfile.Policy == SubtitlePolicy.BurnIn
-                            ? StreamAction.Transcode
-                            : StreamAction.Extract,
+                        Action: subProfile.Policy switch
+                        {
+                            SubtitlePolicy.BurnIn => StreamAction.Transcode,
+                            _ => StreamAction.Extract,
+                        },
                         Language: streamLang,
                         SourceIndex: si,
                         MapLabel: $"0:s:{si}",
                         PlaylistNameTemplate: subProfile.PlaylistNameTemplate,
                         Policy: subProfile.Policy,
                         Variant: subtitleVariants[si],
-                        ExtraFlags: subProfile.CustomArguments is not null
-                            ? CustomArgumentGuard.Sanitize(
+                        ExtraFlags: subProfile.CustomArguments switch
+                        {
+                            not null => CustomArgumentGuard.Sanitize(
                                 subProfile.CustomArguments,
                                 true,
                                 "subtitle custom arguments"
-                            )
-                            : null
+                            ),
+                            _ => null,
+                        }
                     )
                 );
             }

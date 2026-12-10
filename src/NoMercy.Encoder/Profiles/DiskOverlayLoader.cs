@@ -51,9 +51,11 @@ public static class DiskOverlayLoader
                         ?? throw new InvalidOperationException(
                             "profile object failed to deserialize"
                         );
-                    parentId = root["parentPresetId"]?.Value<string>() is { Length: > 0 } pid
-                        ? Ulid.Parse(pid)
-                        : null;
+                    parentId = root["parentPresetId"]?.Value<string>() switch
+                    {
+                        { Length: > 0 } pid => Ulid.Parse(pid),
+                        _ => null,
+                    };
                     description = root["description"]?.Value<string>();
                 }
                 else

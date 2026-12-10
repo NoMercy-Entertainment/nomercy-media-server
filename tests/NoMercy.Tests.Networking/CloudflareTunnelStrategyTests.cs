@@ -28,9 +28,11 @@ public sealed class CloudflareTunnelStrategyTests
     // because IsStillEstablished reads Process.HasExited.
     private static Process StartLongRunningProcess()
     {
-        ProcessStartInfo info = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? new("ping", "-n 30 127.0.0.1")
-            : new("sleep", "30");
+        ProcessStartInfo info = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+        {
+            true => new("ping", "-n 30 127.0.0.1"),
+            false => new("sleep", "30"),
+        };
         info.UseShellExecute = false;
         info.CreateNoWindow = true;
         return Process.Start(info)!;

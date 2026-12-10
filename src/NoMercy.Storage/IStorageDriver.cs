@@ -71,7 +71,11 @@ public interface IStorageDriver
         foreach (string entry in EnumerateFileSystemEntries(directory, searchPattern, option))
         {
             bool isDir = DirectoryExists(entry);
-            long size = isDir ? 0L : GetFileSize(entry);
+            long size = isDir switch
+            {
+                true => 0L,
+                false => GetFileSize(entry),
+            };
             DateTime utc = GetLastWriteTimeUtc(entry);
             yield return new(entry, isDir, size, utc);
         }
@@ -233,7 +237,11 @@ public interface IStorageDriver
         char sep = DirectorySeparator;
 
         // Normalize the parent first
-        string result = string.IsNullOrEmpty(parent) ? "" : parent.TrimEnd('/', '\\');
+        string result = string.IsNullOrEmpty(parent) switch
+        {
+            true => "",
+            false => parent.TrimEnd('/', '\\'),
+        };
 
         foreach (string seg in segments)
         {

@@ -52,9 +52,13 @@ public sealed class HmacSigningHandler(EncoderOptions options) : DelegatingHandl
     )
     {
         // Reading the content buffers it, so the bytes signed are the bytes sent.
-        byte[] body = request.Content is null
-            ? []
-            : await request.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        byte[] body = request.Content switch
+        {
+            null => [],
+            _ => await request
+                .Content.ReadAsByteArrayAsync(cancellationToken)
+                .ConfigureAwait(false),
+        };
 
         long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         string signature = new HmacSigner(secret).Sign(
@@ -78,13 +82,17 @@ public sealed class HmacSigningHandler(EncoderOptions options) : DelegatingHandl
         string path = Uri.UnescapeDataString(requestUri.AbsolutePath);
         string prefix = CoordinatorPathPrefix();
 
-        return prefix.Length > 0 && path.StartsWith(prefix + "/", StringComparison.Ordinal)
-            ? path[prefix.Length..]
-            : path;
+        return (prefix.Length > 0 && path.StartsWith(prefix + "/", StringComparison.Ordinal)) switch
+        {
+            true => path[prefix.Length..],
+            false => path,
+        };
     }
 
     private string CoordinatorPathPrefix() =>
-        Uri.TryCreate(options.CoordinatorUrl, UriKind.Absolute, out Uri? coordinator)
-            ? Uri.UnescapeDataString(coordinator.AbsolutePath).TrimEnd('/')
-            : string.Empty;
+        Uri.TryCreate(options.CoordinatorUrl, UriKind.Absolute, out Uri? coordinator) switch
+        {
+            true => Uri.UnescapeDataString(coordinator.AbsolutePath).TrimEnd('/'),
+            false => string.Empty,
+        };
 }

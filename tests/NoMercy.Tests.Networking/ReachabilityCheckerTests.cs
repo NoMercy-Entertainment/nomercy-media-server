@@ -51,7 +51,13 @@ public sealed class ReachabilityCheckerTests
             if (portThatMustBeBound is int bound && !IsBound(bound))
                 PortWasBoundDuringTheCall = false;
 
-            return Task.FromResult(family == AddressFamily.InterNetworkV6 ? ipv6 : ipv4);
+            return Task.FromResult(
+                family switch
+                {
+                    AddressFamily.InterNetworkV6 => ipv6,
+                    _ => ipv4,
+                }
+            );
         }
     }
 

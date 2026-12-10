@@ -28,7 +28,11 @@ public sealed class SvtAv1QualityScaler : IQualityScaler
 
     public int Translate(int sourceCrf, int sourceMax, int targetMax, CodecHint hint)
     {
-        int svtMax = targetMax > 0 ? targetMax : 63;
+        int svtMax = (targetMax > 0) switch
+        {
+            true => targetMax,
+            false => 63,
+        };
         return Math.Clamp(sourceCrf, 0, svtMax);
     }
 }

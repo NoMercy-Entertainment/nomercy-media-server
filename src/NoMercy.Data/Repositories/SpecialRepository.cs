@@ -1311,8 +1311,16 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             {
                 SpecialId = id,
                 Order = item.Order,
-                MovieId = item.MediaType == "movie" ? item.MediaId : null,
-                EpisodeId = item.MediaType == "episode" ? item.MediaId : null,
+                MovieId = item.MediaType switch
+                {
+                    "movie" => item.MediaId,
+                    _ => null,
+                },
+                EpisodeId = item.MediaType switch
+                {
+                    "episode" => item.MediaId,
+                    _ => null,
+                },
             })
             .ToList();
 

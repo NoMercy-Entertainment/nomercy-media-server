@@ -117,5 +117,9 @@ public class NetBrokerTests
 internal sealed class ScopedCapabilities(PluginRefusal refusal) : IPluginCapabilityBroker
 {
     public PluginRefusal? Check(Ulid pluginId, string capability, string? scopeValue = null) =>
-        scopeValue is null ? null : refusal;
+        scopeValue switch
+        {
+            null => null,
+            _ => refusal,
+        };
 }

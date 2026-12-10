@@ -127,10 +127,18 @@ public class PluginRouteChromeThroughBrowseTests
             public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [Info];
 
             public PluginInfo? GetPluginInfo(Ulid pluginId) =>
-                pluginId == ChromePluginId ? Info : null;
+                (pluginId == ChromePluginId) switch
+                {
+                    true => Info,
+                    false => null,
+                };
 
             public IPlugin? GetPluginInstance(Ulid pluginId) =>
-                pluginId == ChromePluginId ? Plugin : null;
+                (pluginId == ChromePluginId) switch
+                {
+                    true => Plugin,
+                    false => null,
+                };
 
             public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
                 Task.CompletedTask;
@@ -149,7 +157,12 @@ public class PluginRouteChromeThroughBrowseTests
             ) => Task.FromResult<IReadOnlyList<PluginLoadResult>>([]);
 
             public IEnumerable<T> GetPluginsOfType<T>()
-                where T : IPlugin => Plugin is T typed ? [typed] : [];
+                where T : IPlugin =>
+                Plugin switch
+                {
+                    T typed => [typed],
+                    _ => [],
+                };
         }
     }
 }

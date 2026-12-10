@@ -27,7 +27,12 @@ public static class LanReach
     public static bool Blocked { get; private set; }
 
     /// <summary>The step to show the owner, or null when nothing is blocked.</summary>
-    public static string? Step => Blocked ? MacOsStep : null;
+    public static string? Step =>
+        Blocked switch
+        {
+            true => MacOsStep,
+            false => null,
+        };
 
     public static async Task<bool> IsBlockedAsync(
         SetupAddress address,

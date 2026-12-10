@@ -69,7 +69,11 @@ public sealed class ConnectivityManagerReadinessDeferralTests : IDisposable
             WasAttempted = true;
             AttemptCount++;
             return Task.FromResult(
-                Succeeds ? ConnectivityResult.Verified() : ConnectivityResult.Failed()
+                Succeeds switch
+                {
+                    true => ConnectivityResult.Verified(),
+                    false => ConnectivityResult.Failed(),
+                }
             );
         }
 
@@ -184,7 +188,11 @@ public sealed class ConnectivityManagerReadinessDeferralTests : IDisposable
         {
             _calls++;
             return Task.FromResult(
-                _calls == 1 ? ConnectivityResult.Assumed() : ConnectivityResult.Failed()
+                _calls switch
+                {
+                    1 => ConnectivityResult.Assumed(),
+                    _ => ConnectivityResult.Failed(),
+                }
             );
         }
 

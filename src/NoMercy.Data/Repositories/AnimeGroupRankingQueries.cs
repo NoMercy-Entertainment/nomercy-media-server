@@ -40,19 +40,20 @@ public static class AnimeGroupRankingQueries
     )
     {
         List<int> tvIds = [.. tvLinks.Select(link => link.TvId).Distinct()];
-        Dictionary<int, DateTime> playableTvs =
-            tvIds.Count == 0
-                ? []
-                : await context
-                    .Tvs.AsNoTracking()
-                    .Where(tv =>
-                        tvIds.Contains(tv.Id)
-                        && tv.Episodes.Any(e =>
-                            e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
-                        )
+        Dictionary<int, DateTime> playableTvs = tvIds.Count switch
+        {
+            0 => [],
+            _ => await context
+                .Tvs.AsNoTracking()
+                .Where(tv =>
+                    tvIds.Contains(tv.Id)
+                    && tv.Episodes.Any(e =>
+                        e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
                     )
-                    .Select(tv => new { tv.Id, tv.CreatedAt })
-                    .ToDictionaryAsync(tv => tv.Id, tv => tv.CreatedAt, ct);
+                )
+                .Select(tv => new { tv.Id, tv.CreatedAt })
+                .ToDictionaryAsync(tv => tv.Id, tv => tv.CreatedAt, ct),
+        };
 
         HashSet<int> watchedTvIds =
         [

@@ -61,9 +61,11 @@ internal static partial class StemsplitLog
     internal static int? RefusedRunModels(string line)
     {
         Match match = ModelsOnTheCpu().Match(line);
-        return match.Success
-            ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)
-            : null;
+        return match.Success switch
+        {
+            true => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -83,10 +85,16 @@ internal static partial class StemsplitLog
             int.Parse(match.Groups["model"].Value, CultureInfo.InvariantCulture),
             int.Parse(match.Groups["models"].Value, CultureInfo.InvariantCulture),
             long.Parse(match.Groups["chunk"].Value, CultureInfo.InvariantCulture),
-            match.Groups["chunks"].Value == "?"
-                ? null
-                : long.Parse(match.Groups["chunks"].Value, CultureInfo.InvariantCulture),
-            match.Groups["filter"].Success ? match.Groups["filter"].Value : null
+            match.Groups["chunks"].Value switch
+            {
+                "?" => null,
+                _ => long.Parse(match.Groups["chunks"].Value, CultureInfo.InvariantCulture),
+            },
+            match.Groups["filter"].Success switch
+            {
+                true => match.Groups["filter"].Value,
+                false => null,
+            }
         );
     }
 
@@ -98,7 +106,11 @@ internal static partial class StemsplitLog
     internal static string? RoformerDevice(string line)
     {
         Match match = RunsOn().Match(line);
-        return match.Success ? $"{match.Groups[1].Value} ({match.Groups[2].Value})" : null;
+        return match.Success switch
+        {
+            true => $"{match.Groups[1].Value} ({match.Groups[2].Value})",
+            false => null,
+        };
     }
 
     [GeneratedRegex(

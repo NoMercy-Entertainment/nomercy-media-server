@@ -75,9 +75,11 @@ public static class ServerSideRequestGuard
     )
     {
         string host = context.DnsEndPoint.Host;
-        IPAddress[] addresses = IPAddress.TryParse(host, out IPAddress? literal)
-            ? [literal]
-            : await Dns.GetHostAddressesAsync(host, cancellationToken);
+        IPAddress[] addresses = IPAddress.TryParse(host, out IPAddress? literal) switch
+        {
+            true => [literal],
+            false => await Dns.GetHostAddressesAsync(host, cancellationToken),
+        };
 
         if (addresses.Length == 0 || !addresses.All(IsPubliclyRoutable))
             throw new HttpRequestException(

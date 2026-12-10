@@ -106,7 +106,11 @@ public class HttpSourceFetcher(
                 "Coordinator returned {Status} fetching source for task {TaskId}: {Body}",
                 (int)response.StatusCode,
                 task.TaskId,
-                body.Length > 500 ? body[..500] : body
+                (body.Length > 500) switch
+                {
+                    true => body[..500],
+                    false => body,
+                }
             );
             throw new InvalidOperationException(
                 $"Source fetch failed: HTTP {(int)response.StatusCode}"

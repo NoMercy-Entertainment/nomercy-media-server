@@ -149,7 +149,11 @@ public partial class RegexTimeoutAuditTests
         string window = string.Join(' ', lines[start..last]);
         int semicolon = window.IndexOf(';');
 
-        return semicolon < 0 ? window : window[..(semicolon + 1)];
+        return (semicolon < 0) switch
+        {
+            true => window,
+            false => window[..(semicolon + 1)],
+        };
     }
 
     [GeneratedRegex(@"[\\/](bin|obj)[\\/]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

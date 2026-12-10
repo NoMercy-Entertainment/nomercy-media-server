@@ -40,7 +40,11 @@ public sealed class FilenameParserPipeline : IFilenameParserPipeline
                 int index = options.Order.FindIndex(name =>
                     string.Equals(name, adapter.Name, StringComparison.OrdinalIgnoreCase)
                 );
-                return index >= 0 ? index : int.MaxValue;
+                return (index >= 0) switch
+                {
+                    true => index,
+                    false => int.MaxValue,
+                };
             })
             .ThenBy(adapter => adapter.Order)
             .ToList();

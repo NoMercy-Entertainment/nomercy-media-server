@@ -83,9 +83,11 @@ public class PluginUiCallerAccessTests
             },
         };
 
-        IActionResult result = submit
-            ? await controller.Submit(PluginId, "/", null, null, default)
-            : await controller.View(PluginId, "/", null, default);
+        IActionResult result = submit switch
+        {
+            true => await controller.Submit(PluginId, "/", null, null, default),
+            false => await controller.View(PluginId, "/", null, default),
+        };
 
         result.Should().BeOfType<OkObjectResult>();
         received.Should().NotBeNull();

@@ -200,9 +200,11 @@ public static class RecommendationScoring
 
         // 5. Favorite source bonus — each source is looked up in the set of its own media type
         bool hasFavoritedSource = candidate.SourceIds.Any(id =>
-            id.MediaType == MediaTypes.MovieMediaType
-                ? profile.FavoritedMovieIds.Contains(id.ItemId)
-                : profile.FavoritedTvIds.Contains(id.ItemId)
+            id.MediaType switch
+            {
+                MediaTypes.MovieMediaType => profile.FavoritedMovieIds.Contains(id.ItemId),
+                _ => profile.FavoritedTvIds.Contains(id.ItemId),
+            }
         );
         if (hasFavoritedSource)
             score += 1.0;

@@ -96,14 +96,27 @@ internal static class S3SigV4
         const string signedHeaders = "host;x-amz-content-sha256;x-amz-date";
 
         string canonicalRequest = string.Join(
-            "\n", [method, canonicalUri, canonicalQueryString, canonicalHeaders, signedHeaders, payloadHash]
+            "\n",
+            [
+                method,
+                canonicalUri,
+                canonicalQueryString,
+                canonicalHeaders,
+                signedHeaders,
+                payloadHash,
+            ]
         );
 
         string credentialScope = $"{dateStamp}/{region}/s3/aws4_request";
         string stringToSign = string.Join(
-            "\n", ["AWS4-HMAC-SHA256", amzDate, credentialScope, Convert
-                .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
-                .ToLowerInvariant()
+            "\n",
+            [
+                "AWS4-HMAC-SHA256",
+                amzDate,
+                credentialScope,
+                Convert
+                    .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
+                    .ToLowerInvariant(),
             ]
         );
 
@@ -161,13 +174,19 @@ internal static class S3SigV4
         const string payloadHash = "UNSIGNED-PAYLOAD";
 
         string canonicalRequest = string.Join(
-            "\n", ["GET", canonicalUri, canonicalQs, canonicalHeaders, signedHeaders, payloadHash]
+            "\n",
+            ["GET", canonicalUri, canonicalQs, canonicalHeaders, signedHeaders, payloadHash]
         );
 
         string stringToSign = string.Join(
-            "\n", ["AWS4-HMAC-SHA256", amzDate, credentialScope, Convert
-                .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
-                .ToLowerInvariant()
+            "\n",
+            [
+                "AWS4-HMAC-SHA256",
+                amzDate,
+                credentialScope,
+                Convert
+                    .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
+                    .ToLowerInvariant(),
             ]
         );
 
@@ -193,6 +212,13 @@ internal static class S3SigV4
     internal static string HostFromEndpoint(string endpoint)
     {
         Uri uri = new(endpoint.TrimEnd('/'));
-        return uri.Host + (uri.IsDefaultPort ? string.Empty : $":{uri.Port}");
+        return uri.Host
+            + (
+                uri.IsDefaultPort switch
+                {
+                    true => string.Empty,
+                    false => $":{uri.Port}",
+                }
+            );
     }
 }

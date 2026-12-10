@@ -45,7 +45,10 @@ internal sealed class HmacSignedOrOwnerFilter(
         if (result.Succeeded)
             return;
 
-        context.Result =
-            user.Identity?.IsAuthenticated == true ? new ForbidResult() : new ChallengeResult();
+        context.Result = user.Identity?.IsAuthenticated switch
+        {
+            true => new ForbidResult(),
+            _ => new ChallengeResult(),
+        };
     }
 }

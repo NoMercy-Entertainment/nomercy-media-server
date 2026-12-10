@@ -54,12 +54,13 @@ internal sealed record PluginAudioRunLimits(TimeSpan Total, TimeSpan? Stall)
         if (options?.StallTimeout is not { } stall || stall <= TimeSpan.Zero)
             return new(PluginAudioTools.EffectiveTimeout(options, fallback), null);
 
-        TimeSpan total =
-            options.Timeout is { } requested
-            && requested > TimeSpan.Zero
-            && requested <= LongestTimer
-                ? requested
-                : Timeout.InfiniteTimeSpan;
+        TimeSpan total = true switch
+        {
+            _ when options.Timeout is { } requested
+                    && requested > TimeSpan.Zero
+                    && requested <= LongestTimer => requested,
+            _ => Timeout.InfiniteTimeSpan,
+        };
 
         if (stall < shortestStall)
             stall = shortestStall;

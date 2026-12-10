@@ -47,8 +47,16 @@ public interface IUserCache
 public static class UserLogText
 {
     public static string Of(User user) =>
-        string.IsNullOrWhiteSpace(user.Name) ? user.Id.ToString() : $"{user.Name} ({user.Id})";
+        string.IsNullOrWhiteSpace(user.Name) switch
+        {
+            true => user.Id.ToString(),
+            false => $"{user.Name} ({user.Id})",
+        };
 
     public static string Of(Guid userId, IUserCache userCache) =>
-        userCache.GetUser(userId) is { } user ? Of(user) : userId.ToString();
+        userCache.GetUser(userId) switch
+        {
+            { } user => Of(user),
+            _ => userId.ToString(),
+        };
 }

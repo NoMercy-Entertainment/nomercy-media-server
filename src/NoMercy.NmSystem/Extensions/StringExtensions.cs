@@ -61,7 +61,11 @@ public static partial class StringExtensions
     public static string? TryGetYear(this string str)
     {
         Match match = MatchYearRegex().Match(str);
-        return match.Success ? match.Value : null;
+        return match.Success switch
+        {
+            true => match.Value,
+            false => null,
+        };
     }
 
     [GeneratedRegex(@"\[.*?\]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
@@ -78,7 +82,11 @@ public static partial class StringExtensions
     public static int? TryGetTmdbHint(this string str)
     {
         Match m = MatchTmdbHint().Match(str);
-        return m.Success ? int.Parse(m.Groups[1].Value) : null;
+        return m.Success switch
+        {
+            true => int.Parse(m.Groups[1].Value),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -241,7 +249,11 @@ public static partial class StringExtensions
 
         category = bestCat;
         value = bestVal;
-        return best == int.MaxValue ? -1 : best;
+        return (best == int.MaxValue) switch
+        {
+            true => -1,
+            false => best,
+        };
     }
 
     /// <summary>
@@ -282,7 +294,11 @@ public static partial class StringExtensions
         normalized = WhitespaceRunRegex().Replace(normalized, " ").Trim();
 
         int cut = EarliestReleaseTag(normalized, out _, out _);
-        string title = cut >= 0 ? normalized[..cut] : normalized;
+        string title = (cut >= 0) switch
+        {
+            true => normalized[..cut],
+            false => normalized,
+        };
 
         title = title.TrimEnd(' ', '-', '_', '.');
         return WhitespaceRunRegex().Replace(title, " ").Trim();
@@ -325,7 +341,11 @@ public static partial class StringExtensions
     {
         string trimmed = path.TrimEnd('/', '\\');
         int lastSeparator = trimmed.LastIndexOfAny(['/', '\\']);
-        return lastSeparator < 0 ? trimmed : trimmed[(lastSeparator + 1)..];
+        return (lastSeparator < 0) switch
+        {
+            true => trimmed,
+            false => trimmed[(lastSeparator + 1)..],
+        };
     }
 
     /// <summary>Everything before <see cref="LeafSegment"/>, or empty at the root.</summary>
@@ -334,7 +354,11 @@ public static partial class StringExtensions
     {
         string trimmed = path.TrimEnd('/', '\\');
         int lastSeparator = trimmed.LastIndexOfAny(['/', '\\']);
-        return lastSeparator <= 0 ? string.Empty : trimmed[..lastSeparator];
+        return (lastSeparator <= 0) switch
+        {
+            true => string.Empty,
+            false => trimmed[..lastSeparator],
+        };
     }
 
     /// <summary>Matches a "Season N" / "Series N" (and common localized) folder name.</summary>
@@ -408,9 +432,11 @@ public static partial class StringExtensions
             NumberStyles.Float,
             CultureInfo.InvariantCulture,
             out double d
-        )
-            ? (int)Math.Round(d)
-            : 0;
+        ) switch
+        {
+            true => (int)Math.Round(d),
+            false => 0,
+        };
     }
 
     public static int ToInt(this double value)
@@ -432,9 +458,11 @@ public static partial class StringExtensions
             NumberStyles.Float,
             CultureInfo.InvariantCulture,
             out double d
-        )
-            ? d
-            : 0;
+        ) switch
+        {
+            true => d,
+            false => 0,
+        };
     }
 
     public static double ToDouble(this int value)
@@ -446,9 +474,16 @@ public static partial class StringExtensions
     {
         if (string.IsNullOrEmpty(value))
             return 0;
-        return long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long l)
-            ? l
-            : 0;
+        return long.TryParse(
+            value,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out long l
+        ) switch
+        {
+            true => l,
+            false => 0,
+        };
     }
 
     public static bool ToBoolean(this string value)
@@ -460,7 +495,11 @@ public static partial class StringExtensions
 
     public static string Spacer(string text, int padding, bool begin = false)
     {
-        return begin ? SpacerBegin(text, padding) : SpacerEnd(text, padding);
+        return begin switch
+        {
+            true => SpacerBegin(text, padding),
+            false => SpacerEnd(text, padding),
+        };
     }
 
     private static string SpacerEnd(string text, int padding)
@@ -492,7 +531,11 @@ public static partial class StringExtensions
     /// </summary>
     public static Guid ToGuid(this string? id)
     {
-        return Guid.TryParse(id, out Guid parsed) ? parsed : Guid.Empty;
+        return Guid.TryParse(id, out Guid parsed) switch
+        {
+            true => parsed,
+            false => Guid.Empty,
+        };
     }
 
     public static string ToUtf8(this string value)
@@ -561,9 +604,12 @@ public static partial class StringExtensions
     {
         return str
             + (
-                parameters is not null && parameters.Count > 0
-                    ? "?" + string.Join("&", parameters.Select(pair => $"{pair.Key}={pair.Value}"))
-                    : string.Empty
+                (parameters is not null && parameters.Count > 0) switch
+                {
+                    true => "?"
+                        + string.Join("&", parameters.Select(pair => $"{pair.Key}={pair.Value}")),
+                    false => string.Empty,
+                }
             );
     }
 
@@ -630,7 +676,16 @@ public static partial class StringExtensions
             return 0;
 
         string[] rawParts = hms.Split('.')[0].Split(':');
-        int[] parts = [.. rawParts.Select(part => int.TryParse(part, out int value) ? value : 0)];
+        int[] parts =
+        [
+            .. rawParts.Select(part =>
+                int.TryParse(part, out int value) switch
+                {
+                    true => value,
+                    false => 0,
+                }
+            ),
+        ];
 
         return parts.Length switch
         {

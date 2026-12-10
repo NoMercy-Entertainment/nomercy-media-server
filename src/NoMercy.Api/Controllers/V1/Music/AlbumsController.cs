@@ -82,7 +82,13 @@ public class AlbumsController : BaseController
 
             IOrderedEnumerable<IGrouping<string, AlbumCardDto>> groups = allCards
                 .GroupBy(a => AlphaBucket.LetterFor(a.Name))
-                .OrderBy(g => g.Key == "#" ? "zz" : g.Key);
+                .OrderBy(g =>
+                    g.Key switch
+                    {
+                        "#" => "zz",
+                        _ => g.Key,
+                    }
+                );
 
             foreach (IGrouping<string, AlbumCardDto> group in groups)
             {
@@ -104,7 +110,11 @@ public class AlbumsController : BaseController
             language
         );
 
-        string displayLetter = letter == "_" ? "#" : letter.ToUpperInvariant();
+        string displayLetter = letter switch
+        {
+            "_" => "#",
+            _ => letter.ToUpperInvariant(),
+        };
 
         if (request.Version == "lolomo")
         {
@@ -184,7 +194,15 @@ public class AlbumsController : BaseController
             {
                 Status = "ok",
                 Message = "{0} {1}",
-                Args = new object[] { album.Name, request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    album.Name,
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -255,7 +273,13 @@ public class AlbumsController : BaseController
         return Ok(
             new StatusResponseDto<string>
             {
-                Data = (result > 0 ? "Album updated successfully" : "No changes made").Localize(),
+                Data = (
+                    (result > 0) switch
+                    {
+                        true => "Album updated successfully",
+                        false => "No changes made",
+                    }
+                ).Localize(),
                 Status = "ok",
             }
         );

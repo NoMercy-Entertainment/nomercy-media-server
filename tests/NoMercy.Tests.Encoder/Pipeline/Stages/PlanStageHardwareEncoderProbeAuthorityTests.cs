@@ -62,7 +62,13 @@ public class PlanStageHardwareEncoderProbeAuthorityTests
             .Returns(gpus.Count > 0);
         hardware
             .Setup(h => h.GetGpuForCodec(It.IsAny<VideoCodecType>()))
-            .Returns(gpus.Count > 0 ? gpus[0] : null);
+            .Returns(
+                (gpus.Count > 0) switch
+                {
+                    true => gpus[0],
+                    false => null,
+                }
+            );
         hardware.Setup(h => h.UsableHardwareEncoders).Returns(usableHardwareEncoders);
 
         Mock<IFfmpegCapabilities> ffmpegCapabilities = new();

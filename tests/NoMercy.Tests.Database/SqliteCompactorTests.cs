@@ -85,7 +85,11 @@ public class SqliteCompactorTests : IDisposable
     {
         long bytes = new FileInfo(FilePath(fileName)).Length;
         FileInfo wal = new(FilePath(fileName) + "-wal");
-        return wal.Exists ? bytes + wal.Length : bytes;
+        return wal.Exists switch
+        {
+            true => bytes + wal.Length,
+            false => bytes,
+        };
     }
 
     private SqliteConnection OpenReaderHoldingTheCurrentFile(string fileName)

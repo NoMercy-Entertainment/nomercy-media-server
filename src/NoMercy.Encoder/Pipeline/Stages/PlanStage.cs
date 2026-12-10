@@ -97,7 +97,11 @@ public class PlanStage(
             // truth for encoder selection and emits a decision log entry per output.
             // The GPU session cap (maxHwSessions) is still enforced: outputs that would
             // exceed it are demoted to ForceSoftware regardless of the profile setting.
-            int maxHwSessions = hardware.HasGpu ? hardware.Gpus.Min(g => g.MaxEncoderSessions) : 0;
+            int maxHwSessions = hardware.HasGpu switch
+            {
+                true => hardware.Gpus.Min(g => g.MaxEncoderSessions),
+                false => 0,
+            };
             int hwSessionsUsed = 0;
 
             VideoOutput[] videoOutputs = PlanStageHelpers.EnumerateVideo(profile);
@@ -130,15 +134,11 @@ public class PlanStage(
             {
                 videoOutputs = videoOutputs
                     .Select(v =>
-                        v.BitDepth >= 10
-                            ? v with
-                            {
-                                ConvertHdrToSdr = false,
-                            }
-                            : v with
-                            {
-                                ConvertHdrToSdr = true,
-                            }
+                        (v.BitDepth >= 10) switch
+                        {
+                            true => v with { ConvertHdrToSdr = false },
+                            false => v with { ConvertHdrToSdr = true },
+                        }
                     )
                     .ToArray();
             }
@@ -186,10 +186,13 @@ public class PlanStage(
                 foreach (VideoOutput v in videoOutputs)
                 {
                     // Clamp to ForceSoftware when the GPU session cap is exhausted.
-                    HardwarePreference effectivePreference =
+                    HardwarePreference effectivePreference = (
                         hwSessionsUsed >= maxHwSessions && maxHwSessions > 0
-                            ? HardwarePreference.ForceSoftware
-                            : profile.HardwarePreference;
+                    ) switch
+                    {
+                        true => HardwarePreference.ForceSoftware,
+                        false => profile.HardwarePreference,
+                    };
 
                     HardwareResolutionResult resolution = hardwarePreferenceResolver.Resolve(
                         v.Codec,
@@ -239,10 +242,11 @@ public class PlanStage(
                 resolvedCodecs = videoOutputs
                     .Select(v =>
                     {
-                        EncoderPreference preference =
-                            hwSessionsUsed < maxHwSessions
-                                ? EncoderPreference.PreferHardware
-                                : EncoderPreference.ForceSoftware;
+                        EncoderPreference preference = (hwSessionsUsed < maxHwSessions) switch
+                        {
+                            true => EncoderPreference.PreferHardware,
+                            false => EncoderPreference.ForceSoftware,
+                        };
 
                         ResolvedCodec resolved = codecResolver.Resolve(
                             v.Codec,
@@ -360,7 +364,11 @@ public class PlanStage(
     /// range, and nothing downstream scales the value again.
     /// </summary>
     private static int ReferenceQualityMax(VideoCodecType codec) =>
-        codec is VideoCodecType.Av1 or VideoCodecType.Vp9 ? 63 : 51;
+        codec switch
+        {
+            VideoCodecType.Av1 or VideoCodecType.Vp9 => 63,
+            _ => 51,
+        };
 
     /// <summary>
     /// Downgrades an individual <see cref="VideoOutput"/> from Transcode to
@@ -494,7 +502,11 @@ public class PlanStage(
             NullDecisionLogSink.Instance
         );
 
-        return resolution.Failure is null ? resolution.EncoderHandle : null;
+        return resolution.Failure switch
+        {
+            null => resolution.EncoderHandle,
+            _ => null,
+        };
     }
 
     private VideoOutput[] ApplySmartCopyDowngrade(
@@ -645,13 +657,14 @@ public class PlanStage(
         if (audioOutput.Policy != StreamPolicy.Transcode)
             return audioOutput;
 
-        HashSet<string> allowed =
-            audioOutput.AllowedLanguages.Length > 0
-                ? new HashSet<string>(
-                    audioOutput.AllowedLanguages,
-                    StringComparer.OrdinalIgnoreCase
-                )
-                : [];
+        HashSet<string> allowed = (audioOutput.AllowedLanguages.Length > 0) switch
+        {
+            true => new HashSet<string>(
+                audioOutput.AllowedLanguages,
+                StringComparer.OrdinalIgnoreCase
+            ),
+            false => [],
+        };
 
         List<AudioStreamInfo> matched = sourceStreams
             .Where(s => allowed.Count == 0 || allowed.Contains(s.Language ?? "und"))
@@ -700,7 +713,11 @@ public class PlanStage(
         return GpuResidentActivation.Resolve(
             options?.EnableGpuResident == true,
             hasGpu,
-            hasGpu ? hardware.Gpus[0].Vendor : null,
+            hasGpu switch
+            {
+                true => hardware.Gpus[0].Vendor,
+                false => null,
+            },
             outputPlan,
             ffmpegCapabilities.HasFilter
         );
@@ -834,7 +851,11 @@ public class PlanStage(
                 Season: null,
                 Episode: null,
                 Year: null,
-                SourceFps: media.VideoStreams.Count > 0 ? media.VideoStreams[0].FrameRate : null,
+                SourceFps: (media.VideoStreams.Count > 0) switch
+                {
+                    true => media.VideoStreams[0].FrameRate,
+                    false => null,
+                },
                 SourceDuration: media.Duration,
                 LanguagesAlreadyInSource: alreadyPresent,
                 Config: acq
@@ -874,10 +895,11 @@ public class PlanStage(
         bool sourceIsHdr = media.VideoStreams.Count > 0 && media.VideoStreams[0].IsHdr;
         bool tonemapSuppressed = profile.HdrPolicies == HdrPolicies.AlwaysPreserve;
 
-        TonemapStrategy? tonemap =
-            sourceIsHdr && !tonemapSuppressed
-                ? tonemapSelector.SelectBest(hardware, ffmpegCapabilities)
-                : null;
+        TonemapStrategy? tonemap = (sourceIsHdr && !tonemapSuppressed) switch
+        {
+            true => tonemapSelector.SelectBest(hardware, ffmpegCapabilities),
+            false => null,
+        };
 
         // Per-profile plan: resolves algorithm + nits + optional LUT from HdrOptions.
         // V2 profile has no TonemapAlgorithm shorthand — pass null; HdrOptions takes over.
@@ -898,15 +920,11 @@ public class PlanStage(
         {
             videoOutputs = videoOutputs
                 .Select(v =>
-                    v.BitDepth >= 10
-                        ? v with
-                        {
-                            ConvertHdrToSdr = false,
-                        }
-                        : v with
-                        {
-                            ConvertHdrToSdr = true,
-                        }
+                    (v.BitDepth >= 10) switch
+                    {
+                        true => v with { ConvertHdrToSdr = false },
+                        false => v with { ConvertHdrToSdr = true },
+                    }
                 )
                 .ToArray();
         }
@@ -932,245 +950,265 @@ public class PlanStage(
         );
 
         // Audio-only: skip video planning entirely when source has no video streams
-        (int displayWidth, int displayHeight) =
-            media.VideoStreams.Count > 0 ? media.VideoStreams[0].GetDisplayDimensions() : (0, 0);
-        VideoOutputPlan[] videoPlan =
+        (int displayWidth, int displayHeight) = (media.VideoStreams.Count > 0) switch
+        {
+            true => media.VideoStreams[0].GetDisplayDimensions(),
+            false => (0, 0),
+        };
+        VideoOutputPlan[] videoPlan = (
             media.VideoStreams.Count > 0 && videoOutputs.Length > 0
-                ? videoOutputs
-                    .Select(
-                        (v, i) =>
-                        {
-                            ResolvedCodec resolved = resolvedCodecs[i];
-                            EncoderInfo encoder = resolved.EncoderInfo;
+        ) switch
+        {
+            true => videoOutputs
+                .Select(
+                    (v, i) =>
+                    {
+                        ResolvedCodec resolved = resolvedCodecs[i];
+                        EncoderInfo encoder = resolved.EncoderInfo;
 
-                            (int outputWidth, int outputHeight) =
-                                EncoderArgumentResolver.ResolveDimensions(
-                                    v,
-                                    displayWidth,
-                                    displayHeight
-                                );
-
-                            Dictionary<string, string> extraFlags = new(
-                                encoder.VendorSpecificFlags
+                        (int outputWidth, int outputHeight) =
+                            EncoderArgumentResolver.ResolveDimensions(
+                                v,
+                                displayWidth,
+                                displayHeight
                             );
 
-                            // Translate the profile CRF to the encoder-native quality value.
-                            string encoderHandle = resolved.FfmpegEncoderName;
-                            IQualityScaler scaler =
-                                qualityScalerResolver?.For(encoderHandle)
-                                ?? new LinearQualityScaler();
+                        Dictionary<string, string> extraFlags = new(encoder.VendorSpecificFlags);
 
-                            QualityRange nativeRange = encoder.QualityRange;
-                            int referenceMax = ReferenceQualityMax(v.Codec);
+                        // Translate the profile CRF to the encoder-native quality value.
+                        string encoderHandle = resolved.FfmpegEncoderName;
+                        IQualityScaler scaler =
+                            qualityScalerResolver?.For(encoderHandle) ?? new LinearQualityScaler();
 
-                            CodecHint hint = new(encoderHandle, v.Codec);
-                            int translatedCrf = scaler.Translate(
-                                v.Crf,
-                                referenceMax,
-                                nativeRange.Max,
-                                hint
-                            );
+                        QualityRange nativeRange = encoder.QualityRange;
+                        int referenceMax = ReferenceQualityMax(v.Codec);
 
-                            context.DecisionsOrNoOp.Add(
-                                new(
-                                    "plan",
-                                    "plan.crf_translated",
-                                    $"CRF {v.Crf} → {encoderHandle} quality {translatedCrf}",
-                                    new
-                                    {
-                                        handle = encoderHandle,
-                                        source = v.Crf,
-                                        translated = translatedCrf,
-                                    }
-                                )
-                            );
+                        CodecHint hint = new(encoderHandle, v.Codec);
+                        int translatedCrf = scaler.Translate(
+                            v.Crf,
+                            referenceMax,
+                            nativeRange.Max,
+                            hint
+                        );
 
-                            int crf = EncoderArgumentResolver.ResolveQuality(
-                                translatedCrf,
-                                resolved,
-                                extraFlags
-                            );
-
-                            // Capped-CRF: when both a CRF target and a bitrate ceiling are set,
-                            // the ceiling is enforced by -maxrate / -bufsize (a VBV cap on a
-                            // quality-targeted encode), never by -b:v. Emitting -b:v alongside
-                            // -crf / -cq / -qp puts the encoder into a conflicting rate-control
-                            // state (libx264 silently switches to ABR; NVENC / AMF ignore or
-                            // fight the quality target), so the bitrate must NOT reach the
-                            // output plan as a target bitrate.
-                            int outputBitrateKbps = v.BitrateKbps;
-                            if (v is { Crf: > 0, BitrateKbps: > 0 })
-                            {
-                                int bufKbps = v.BitrateKbps * 2;
-                                extraFlags["-maxrate"] = $"{v.BitrateKbps}k";
-                                extraFlags["-bufsize"] = $"{bufKbps}k";
-                                outputBitrateKbps = 0;
-                            }
-
-                            // HDR→HDR passthrough: preserve color metadata when source is HDR
-                            // and the output keeps 10-bit without tonemapping.
-                            bool preservesHdr =
-                                sourceIsHdr && v is { BitDepth: >= 10, ConvertHdrToSdr: false };
-                            if (preservesHdr)
-                            {
-                                VideoStreamInfo src = media.VideoStreams[0];
-                                extraFlags["-color_primaries"] = src.ColorPrimaries ?? "bt2020";
-                                extraFlags["-color_trc"] = src.ColorTransfer ?? "smpte2084";
-                                extraFlags["-colorspace"] = src.ColorSpace ?? "bt2020nc";
-                                extraFlags["-color_range"] = "tv";
-                            }
-
-                            // 10-bit / bit-depth policy resolution.
-                            int requestedDepth = v.BitDepth;
-                            bool outputTenBit;
-                            string outputPixelFormat;
-                            string outputEncoderName = resolved.FfmpegEncoderName;
-
-                            if (bitDepthPolicyResolver is not null)
-                            {
-                                BitDepthResolutionResult bdResult = bitDepthPolicyResolver.Resolve(
-                                    requestedDepth,
-                                    profile.BitDepthPolicy,
-                                    v.Codec,
-                                    resolved,
-                                    context.DecisionsOrNoOp,
-                                    codecType =>
-                                        codecResolver.Resolve(
-                                            codecType,
-                                            hardware,
-                                            EncoderPreference.ForceSoftware
-                                        )
-                                );
-
-                                if (bdResult.Failure is not null)
+                        context.DecisionsOrNoOp.Add(
+                            new(
+                                "plan",
+                                "plan.crf_translated",
+                                $"CRF {v.Crf} → {encoderHandle} quality {translatedCrf}",
+                                new
                                 {
-                                    // Surface Strict violation as a StageFailure — throw so
-                                    // the outer catch re-wraps it, or return early by throwing.
-                                    throw bdResult.Failure;
+                                    handle = encoderHandle,
+                                    source = v.Crf,
+                                    translated = translatedCrf,
                                 }
+                            )
+                        );
 
-                                if (bdResult.SwitchedToEncoder is not null)
-                                {
-                                    // PreferSoftware swapped the encoder — adopt the SW codec.
-                                    outputEncoderName = bdResult.SwitchedToEncoder;
-                                    resolved = codecResolver.Resolve(
-                                        v.Codec,
+                        int crf = EncoderArgumentResolver.ResolveQuality(
+                            translatedCrf,
+                            resolved,
+                            extraFlags
+                        );
+
+                        // Capped-CRF: when both a CRF target and a bitrate ceiling are set,
+                        // the ceiling is enforced by -maxrate / -bufsize (a VBV cap on a
+                        // quality-targeted encode), never by -b:v. Emitting -b:v alongside
+                        // -crf / -cq / -qp puts the encoder into a conflicting rate-control
+                        // state (libx264 silently switches to ABR; NVENC / AMF ignore or
+                        // fight the quality target), so the bitrate must NOT reach the
+                        // output plan as a target bitrate.
+                        int outputBitrateKbps = v.BitrateKbps;
+                        if (v is { Crf: > 0, BitrateKbps: > 0 })
+                        {
+                            int bufKbps = v.BitrateKbps * 2;
+                            extraFlags["-maxrate"] = $"{v.BitrateKbps}k";
+                            extraFlags["-bufsize"] = $"{bufKbps}k";
+                            outputBitrateKbps = 0;
+                        }
+
+                        // HDR→HDR passthrough: preserve color metadata when source is HDR
+                        // and the output keeps 10-bit without tonemapping.
+                        bool preservesHdr =
+                            sourceIsHdr && v is { BitDepth: >= 10, ConvertHdrToSdr: false };
+                        if (preservesHdr)
+                        {
+                            VideoStreamInfo src = media.VideoStreams[0];
+                            extraFlags["-color_primaries"] = src.ColorPrimaries ?? "bt2020";
+                            extraFlags["-color_trc"] = src.ColorTransfer ?? "smpte2084";
+                            extraFlags["-colorspace"] = src.ColorSpace ?? "bt2020nc";
+                            extraFlags["-color_range"] = "tv";
+                        }
+
+                        // 10-bit / bit-depth policy resolution.
+                        int requestedDepth = v.BitDepth;
+                        bool outputTenBit;
+                        string outputPixelFormat;
+                        string outputEncoderName = resolved.FfmpegEncoderName;
+
+                        if (bitDepthPolicyResolver is not null)
+                        {
+                            BitDepthResolutionResult bdResult = bitDepthPolicyResolver.Resolve(
+                                requestedDepth,
+                                profile.BitDepthPolicy,
+                                v.Codec,
+                                resolved,
+                                context.DecisionsOrNoOp,
+                                codecType =>
+                                    codecResolver.Resolve(
+                                        codecType,
                                         hardware,
                                         EncoderPreference.ForceSoftware
-                                    );
-                                    encoder = resolved.EncoderInfo;
-                                }
-
-                                foreach (EncoderRule bdWarning in bdResult.Warnings)
-                                {
-                                    logger.LogWarning(
-                                        "Bit-depth policy [{Id}]: {Message}",
-                                        bdWarning.Id,
-                                        bdWarning.Message
-                                    );
-                                }
-
-                                outputTenBit = bdResult.FinalBitDepth == 10;
-                                outputPixelFormat = bdResult.PixelFormat ?? "yuv420p";
-                            }
-                            else
-                            {
-                                // Legacy path — preserve existing behaviour exactly.
-                                outputTenBit = requestedDepth >= 10 && encoder.Supports10Bit;
-                                if (requestedDepth >= 10 && !encoder.Supports10Bit)
-                                {
-                                    logger.LogWarning(
-                                        "Profile requests 10-bit video_{Index} but encoder {Encoder} does not support 10-bit. Downgrading to 8-bit output.",
-                                        i,
-                                        encoder.FfmpegName
-                                    );
-                                }
-
-                                outputPixelFormat = outputTenBit
-                                    ? encoder.PixelFormat10Bit
-                                    : "yuv420p";
-                            }
-
-                            string? codecProfileString =
-                                v.CodecProfile == CodecProfile.Auto
-                                    ? null
-                                    : v.CodecProfile.ToString().ToLowerInvariant();
-
-                            // Profile/plugin CustomArguments escape hatch: merge the
-                            // per-video custom flags last so user/plugin intent wins.
-                            // Defense in depth: even though the validator now rejects
-                            // reserved-flag overrides, a code-built or legacy-validated
-                            // profile could still carry one. Skip any key a typed field
-                            // already owns so the argv can never emit a duplicate /
-                            // conflicting flag next to the value the resolver computed.
-                            if (v.CustomArguments is not null)
-                            {
-                                foreach ((string argKey, string argValue) in v.CustomArguments)
-                                {
-                                    string normalizedKey = argKey.StartsWith('-')
-                                        ? argKey
-                                        : $"-{argKey}";
-                                    if (ProfileRuleValidator.ReservedFlags.Contains(normalizedKey))
-                                        continue;
-                                    if (
-                                        CustomArgumentGuard.ShouldDrop(
-                                            argKey,
-                                            argValue,
-                                            true,
-                                            "video custom arguments"
-                                        )
                                     )
-                                        continue;
-                                    extraFlags[argKey] = argValue;
-                                }
-                            }
-
-                            return new VideoOutputPlan(
-                                Width: outputWidth,
-                                Height: outputHeight,
-                                EncoderName: outputEncoderName,
-                                Crf: crf,
-                                BitrateKbps: outputBitrateKbps,
-                                Preset: EncoderArgumentResolver.ResolvePreset(v.Preset, encoder),
-                                Profile: EncoderArgumentResolver.ResolveProfile(
-                                    codecProfileString,
-                                    encoder,
-                                    outputTenBit ? 10 : 8
-                                ),
-                                Level: v.Level,
-                                TenBit: outputTenBit,
-                                PixelFormat: outputPixelFormat,
-                                // Copy outputs must map directly from the input stream.
-                                // A bracketed label like [v0] forces ffmpeg to route the
-                                // stream through filter_complex, which is forbidden when
-                                // the output codec is "copy" (exit -22). Direct stream
-                                // references (0:v:0) bypass filter_complex entirely.
-                                MapLabel: v.Policy == StreamPolicy.Copy ? "0:v:0" : $"[v{i}]",
-                                ExtraFlags: extraFlags,
-                                FrameRate: media.VideoStreams[0].FrameRate,
-                                SegmentNameTemplate: v.SegmentNameTemplate,
-                                PlaylistNameTemplate: v.PlaylistNameTemplate,
-                                ConvertHdrToSdr: v.ConvertHdrToSdr && sourceIsHdr,
-                                TonemapFilterChain: v.ConvertHdrToSdr
-                                && sourceIsHdr
-                                && !tonemapSuppressed
-                                    ? tonemapPlan.FilterStringFragment
-                                    : null,
-                                CropFilter: cropFilter,
-                                VideoRange: preservesHdr
-                                    ? VideoRangeMapping.ForHdrTransfer(
-                                        media.VideoStreams[0].ColorTransfer
-                                    )
-                                    : VideoRange.Sdr,
-                                // Every rung here is built from media.VideoStreams[0] —
-                                // the source stream this output was planned against. See
-                                // VideoOutputPlan.SourceStreamIndex.
-                                SourceStreamIndex: media.VideoStreams[0].Index
                             );
+
+                            if (bdResult.Failure is not null)
+                            {
+                                // Surface Strict violation as a StageFailure — throw so
+                                // the outer catch re-wraps it, or return early by throwing.
+                                throw bdResult.Failure;
+                            }
+
+                            if (bdResult.SwitchedToEncoder is not null)
+                            {
+                                // PreferSoftware swapped the encoder — adopt the SW codec.
+                                outputEncoderName = bdResult.SwitchedToEncoder;
+                                resolved = codecResolver.Resolve(
+                                    v.Codec,
+                                    hardware,
+                                    EncoderPreference.ForceSoftware
+                                );
+                                encoder = resolved.EncoderInfo;
+                            }
+
+                            foreach (EncoderRule bdWarning in bdResult.Warnings)
+                            {
+                                logger.LogWarning(
+                                    "Bit-depth policy [{Id}]: {Message}",
+                                    bdWarning.Id,
+                                    bdWarning.Message
+                                );
+                            }
+
+                            outputTenBit = bdResult.FinalBitDepth == 10;
+                            outputPixelFormat = bdResult.PixelFormat ?? "yuv420p";
                         }
-                    )
-                    .ToArray()
-                : [];
+                        else
+                        {
+                            // Legacy path — preserve existing behaviour exactly.
+                            outputTenBit = requestedDepth >= 10 && encoder.Supports10Bit;
+                            if (requestedDepth >= 10 && !encoder.Supports10Bit)
+                            {
+                                logger.LogWarning(
+                                    "Profile requests 10-bit video_{Index} but encoder {Encoder} does not support 10-bit. Downgrading to 8-bit output.",
+                                    i,
+                                    encoder.FfmpegName
+                                );
+                            }
+
+                            outputPixelFormat = outputTenBit switch
+                            {
+                                true => encoder.PixelFormat10Bit,
+                                false => "yuv420p",
+                            };
+                        }
+
+                        string? codecProfileString = v.CodecProfile switch
+                        {
+                            CodecProfile.Auto => null,
+                            _ => v.CodecProfile.ToString().ToLowerInvariant(),
+                        };
+
+                        // Profile/plugin CustomArguments escape hatch: merge the
+                        // per-video custom flags last so user/plugin intent wins.
+                        // Defense in depth: even though the validator now rejects
+                        // reserved-flag overrides, a code-built or legacy-validated
+                        // profile could still carry one. Skip any key a typed field
+                        // already owns so the argv can never emit a duplicate /
+                        // conflicting flag next to the value the resolver computed.
+                        if (v.CustomArguments is not null)
+                        {
+                            foreach ((string argKey, string argValue) in v.CustomArguments)
+                            {
+                                string normalizedKey = argKey.StartsWith('-') switch
+                                {
+                                    true => argKey,
+                                    false => $"-{argKey}",
+                                };
+                                if (ProfileRuleValidator.ReservedFlags.Contains(normalizedKey))
+                                    continue;
+                                if (
+                                    CustomArgumentGuard.ShouldDrop(
+                                        argKey,
+                                        argValue,
+                                        true,
+                                        "video custom arguments"
+                                    )
+                                )
+                                    continue;
+                                extraFlags[argKey] = argValue;
+                            }
+                        }
+
+                        return new VideoOutputPlan(
+                            Width: outputWidth,
+                            Height: outputHeight,
+                            EncoderName: outputEncoderName,
+                            Crf: crf,
+                            BitrateKbps: outputBitrateKbps,
+                            Preset: EncoderArgumentResolver.ResolvePreset(v.Preset, encoder),
+                            Profile: EncoderArgumentResolver.ResolveProfile(
+                                codecProfileString,
+                                encoder,
+                                outputTenBit switch
+                                {
+                                    true => 10,
+                                    false => 8,
+                                }
+                            ),
+                            Level: v.Level,
+                            TenBit: outputTenBit,
+                            PixelFormat: outputPixelFormat,
+                            // Copy outputs must map directly from the input stream.
+                            // A bracketed label like [v0] forces ffmpeg to route the
+                            // stream through filter_complex, which is forbidden when
+                            // the output codec is "copy" (exit -22). Direct stream
+                            // references (0:v:0) bypass filter_complex entirely.
+                            MapLabel: v.Policy switch
+                            {
+                                StreamPolicy.Copy => "0:v:0",
+                                _ => $"[v{i}]",
+                            },
+                            ExtraFlags: extraFlags,
+                            FrameRate: media.VideoStreams[0].FrameRate,
+                            SegmentNameTemplate: v.SegmentNameTemplate,
+                            PlaylistNameTemplate: v.PlaylistNameTemplate,
+                            ConvertHdrToSdr: v.ConvertHdrToSdr && sourceIsHdr,
+                            TonemapFilterChain: (
+                                v.ConvertHdrToSdr && sourceIsHdr && !tonemapSuppressed
+                            ) switch
+                            {
+                                true => tonemapPlan.FilterStringFragment,
+                                false => null,
+                            },
+                            CropFilter: cropFilter,
+                            VideoRange: preservesHdr switch
+                            {
+                                true => VideoRangeMapping.ForHdrTransfer(
+                                    media.VideoStreams[0].ColorTransfer
+                                ),
+                                false => VideoRange.Sdr,
+                            },
+                            // Every rung here is built from media.VideoStreams[0] —
+                            // the source stream this output was planned against. See
+                            // VideoOutputPlan.SourceStreamIndex.
+                            SourceStreamIndex: media.VideoStreams[0].Index
+                        );
+                    }
+                )
+                .ToArray(),
+            false => [],
+        };
 
         // Disambiguate any video plans whose templates would resolve to the
         // same on-disk path. The HdrPolicy.EmitHdrAndSdr expansion plus
@@ -1216,8 +1254,11 @@ public class PlanStage(
         // DV RPU is a stream-level property. Reads the pre-smart-copy snapshot
         // (see above) so a rung the smart-copy downgrade routed through "Copy"
         // is still judged against its real target codec.
-        VideoOutput? primaryVideo =
-            preSmartCopyVideoOutputs.Length > 0 ? preSmartCopyVideoOutputs[0] : null;
+        VideoOutput? primaryVideo = (preSmartCopyVideoOutputs.Length > 0) switch
+        {
+            true => preSmartCopyVideoOutputs[0],
+            false => null,
+        };
         int primaryBitDepth = primaryVideo?.BitDepth ?? 8;
         VideoCodecType primaryCodec = primaryVideo?.Codec ?? VideoCodecType.H264;
 
@@ -1294,22 +1335,34 @@ public class PlanStage(
         // Resolve HLS muxer options from V2 HlsConfig + Container. Strategies
         // need flat strings ("mpegts" | "fmp4", "vod" | "event") so we materialise
         // them here once instead of teaching every strategy how to read V2.
-        HlsPlanOptions? hlsOptions = profile.Container
-            is Container.HlsTs
-                or Container.HlsFmp4
-                or Container.AudioHlsTs
-                or Container.AudioHlsFmp4
-            ? new HlsPlanOptions(
-                SegmentType: hlsUsesFmp4Segments ? "fmp4" : "mpegts",
-                PlaylistType: profile.Hls?.PlaylistType == HlsPlaylistType.Event ? "event" : "vod",
+        HlsPlanOptions? hlsOptions = profile.Container switch
+        {
+            Container.HlsTs
+            or Container.HlsFmp4
+            or Container.AudioHlsTs
+            or Container.AudioHlsFmp4 => new HlsPlanOptions(
+                SegmentType: hlsUsesFmp4Segments switch
+                {
+                    true => "fmp4",
+                    false => "mpegts",
+                },
+                PlaylistType: profile.Hls?.PlaylistType switch
+                {
+                    HlsPlaylistType.Event => "event",
+                    _ => "vod",
+                },
                 IndependentSegments: profile.Hls?.IndependentSegments ?? true
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
-        BundleLayout? layout =
+        BundleLayout? layout = (
             outputNamingResolver is not null && context.MediaItem is not null
-                ? outputNamingResolver.Resolve(context.MediaItem, profile)
-                : null;
+        ) switch
+        {
+            true => outputNamingResolver.Resolve(context.MediaItem, profile),
+            false => null,
+        };
 
         HlsDerivatives effectiveDerivatives = profile.HlsDerivatives ?? new HlsDerivatives();
         bool generateChapterThumbs = effectiveDerivatives.GenerateChapterThumbs;

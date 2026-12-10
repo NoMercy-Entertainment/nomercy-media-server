@@ -18,16 +18,29 @@ public static class MusicCover
 {
     /// <summary>Null when there is no cover, empty included.</summary>
     public static string? Url(string? cover) =>
-        string.IsNullOrEmpty(cover) ? null : $"/images/music{cover}";
+        string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => $"/images/music{cover}",
+        };
 
     /// <summary>Null only when the path is null; an empty path still yields the folder URL.</summary>
-    public static string? UrlWhenSet(string? path) => path is null ? null : $"/images/music{path}";
+    public static string? UrlWhenSet(string? path) =>
+        path switch
+        {
+            null => null,
+            _ => $"/images/music{path}",
+        };
 
     /// <summary>Album covers as stored, turned into the URLs the server serves them on.</summary>
     public static GroupPoster[] Served(IEnumerable<GroupPoster> covers) =>
         [
             .. covers.Select(cover =>
-                Url(cover.Src) is { } url ? cover with { Src = url, Url = url } : cover
+                Url(cover.Src) switch
+                {
+                    { } url => cover with { Src = url, Url = url },
+                    _ => cover,
+                }
             ),
         ];
 }

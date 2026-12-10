@@ -55,9 +55,11 @@ public class ServerCastWaker(
         bool useAndroidReceiver = true
     )
     {
-        string? targetIp = busRegistry is null
-            ? CastAddress.Resolve(tv.LanIp, tv.Ip)
-            : busRegistry.ResolveCastAddress(tv);
+        string? targetIp = busRegistry switch
+        {
+            null => CastAddress.Resolve(tv.LanIp, tv.Ip),
+            _ => busRegistry.ResolveCastAddress(tv),
+        };
         if (targetIp is null)
         {
             logger.LogWarning(
@@ -96,7 +98,11 @@ public class ServerCastWaker(
             useAndroidReceiver: useAndroidReceiver
                 && CastAddress.Resolve(tv.LanIp, tv.Ip) is not null
                 && (busRegistry is null || hasApp),
-            isAppOnlineNow: busRegistry is null ? null : () => busRegistry.IsAppConnected(tv),
+            isAppOnlineNow: busRegistry switch
+            {
+                null => null,
+                _ => () => busRegistry.IsAppConnected(tv),
+            },
             targetHasApp: hasApp,
             resolveLaunchData: () =>
                 tokens.MintAsync(

@@ -164,7 +164,13 @@ public class UserRepository(MediaContext context, IDbContextFactory<MediaContext
 
         user.LibraryUser.Clear();
 
-        foreach (Ulid libraryId in grantAll ? everyLibraryId : requestedIds)
+        foreach (
+            Ulid libraryId in grantAll switch
+            {
+                true => everyLibraryId,
+                false => requestedIds,
+            }
+        )
             user.LibraryUser.Add(new() { LibraryId = libraryId, UserId = targetUserId });
 
         await permContext.SaveChangesAsync();

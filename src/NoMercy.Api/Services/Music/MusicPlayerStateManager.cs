@@ -27,7 +27,11 @@ public class MusicPlayerStateManager
 
     public MusicPlayerState? GetState(Guid userId)
     {
-        return _playerStates.TryGetValue(userId, out MusicPlayerState? state) ? state : null;
+        return _playerStates.TryGetValue(userId, out MusicPlayerState? state) switch
+        {
+            true => state,
+            false => null,
+        };
     }
 
     public void UpdateState(Guid userId, MusicPlayerState state)

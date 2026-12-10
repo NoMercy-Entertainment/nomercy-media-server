@@ -38,13 +38,15 @@ public class PluginProvenanceReader(
             return PluginProvenance.Unknown;
 
         bool hasRepository = !string.IsNullOrWhiteSpace(source.RepositoryUrl);
-        PluginRepositoryInfo? repository = hasRepository
-            ? repositories
+        PluginRepositoryInfo? repository = hasRepository switch
+        {
+            true => repositories
                 .GetRepositories()
                 .FirstOrDefault(candidate =>
                     string.Equals(candidate.Url, source.RepositoryUrl, StringComparison.Ordinal)
-                )
-            : null;
+                ),
+            false => null,
+        };
 
         return new()
         {
@@ -52,10 +54,16 @@ public class PluginProvenanceReader(
             RepositoryName = source.RepositoryName,
             RepositoryUrl = source.RepositoryUrl,
             // The rule the trusted set itself is built with: enabled and trusted.
-            RepositoryTrusted = hasRepository
-                ? repository is { Enabled: true, Trusted: true }
-                : null,
-            RepositoryRemoved = hasRepository ? repository is null : null,
+            RepositoryTrusted = hasRepository switch
+            {
+                true => repository is { Enabled: true, Trusted: true },
+                false => null,
+            },
+            RepositoryRemoved = hasRepository switch
+            {
+                true => repository is null,
+                false => null,
+            },
             FromOfficialMarketplace = source.FromOfficialMarketplace,
             ChecksumVerified = source.ChecksumVerified,
             Version = source.Version,

@@ -28,9 +28,11 @@ public class PushHealth(IPushFailureLog log)
     public void Delivered() => Interlocked.Exchange(ref _failing, 0);
 
     public Task FailedAsync(string step, Exception exception) =>
-        Interlocked.Exchange(ref _failing, 1) == 0
-            ? WriteAsync(() => log.RecordFailureAsync(step, Describe(exception)))
-            : Task.CompletedTask;
+        Interlocked.Exchange(ref _failing, 1) switch
+        {
+            0 => WriteAsync(() => log.RecordFailureAsync(step, Describe(exception))),
+            _ => Task.CompletedTask,
+        };
 
     public Task DroppedAsync(int count) => WriteAsync(() => log.RecordDroppedAsync(count));
 

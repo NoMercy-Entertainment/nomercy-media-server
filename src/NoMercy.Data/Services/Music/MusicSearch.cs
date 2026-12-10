@@ -73,25 +73,34 @@ public static class MusicSearch
 
         List<Guid> allArtistIds = Cap(artistIds.Union(additionalArtistIds).Distinct());
 
-        List<Guid> additionalAlbumIds =
-            trackIds.Count > 0
-                ? [.. await musicRepository.GetAlbumIdsFromTracksAsync(trackIds)]
-                : [];
+        List<Guid> additionalAlbumIds = (trackIds.Count > 0) switch
+        {
+            true => [.. await musicRepository.GetAlbumIdsFromTracksAsync(trackIds)],
+            false => [],
+        };
         List<Guid> allAlbumIds = Cap(albumIds.Union(additionalAlbumIds).Distinct());
 
         return new(
-            allArtistIds.Count > 0
-                ? await musicRepository.GetArtistCardsByIdsAsync(allArtistIds, userId)
-                : [],
-            allAlbumIds.Count > 0
-                ? await musicRepository.GetAlbumCardsByIdsAsync(allAlbumIds, userId)
-                : [],
-            playlistIds.Count > 0
-                ? await musicRepository.GetPlaylistCardsByIdsAsync(playlistIds, userId)
-                : [],
-            trackIds.Count > 0
-                ? await musicRepository.SearchTrackCardsAsync(trackIds, userId, country)
-                : []
+            (allArtistIds.Count > 0) switch
+            {
+                true => await musicRepository.GetArtistCardsByIdsAsync(allArtistIds, userId),
+                false => [],
+            },
+            (allAlbumIds.Count > 0) switch
+            {
+                true => await musicRepository.GetAlbumCardsByIdsAsync(allAlbumIds, userId),
+                false => [],
+            },
+            (playlistIds.Count > 0) switch
+            {
+                true => await musicRepository.GetPlaylistCardsByIdsAsync(playlistIds, userId),
+                false => [],
+            },
+            (trackIds.Count > 0) switch
+            {
+                true => await musicRepository.SearchTrackCardsAsync(trackIds, userId, country),
+                false => [],
+            }
         );
 
         static List<Guid> Cap(IEnumerable<Guid> ids) => [.. ids.Take(resultCap)];

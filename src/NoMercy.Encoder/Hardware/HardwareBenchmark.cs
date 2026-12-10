@@ -274,7 +274,11 @@ public class HardwareBenchmark(
                 logger.LogInformation(
                     "Benchmarked {Encoder}{DeviceTag} @ {W}x{H}: {Fps:F1} fps ({Speed:F2}x)",
                     target.Encoder.FfmpegName,
-                    target.Device is null ? " (CPU)" : $" on {target.Device.Name}",
+                    target.Device switch
+                    {
+                        null => " (CPU)",
+                        _ => $" on {target.Device.Name}",
+                    },
                     tierWidth,
                     tierHeight,
                     measured.Fps,
@@ -291,7 +295,11 @@ public class HardwareBenchmark(
                     ex,
                     "Benchmark failed for {Encoder}{DeviceTag} @ {W}x{H} — skipping",
                     target.Encoder.FfmpegName,
-                    target.Device is null ? "" : $" on {target.Device.Name}",
+                    target.Device switch
+                    {
+                        null => "",
+                        _ => $" on {target.Device.Name}",
+                    },
                     tierWidth,
                     tierHeight
                 );
@@ -299,7 +307,11 @@ public class HardwareBenchmark(
             finally
             {
                 completed++;
-                double pct = total > 0 ? (double)completed / total * 100.0 : 100.0;
+                double pct = (total > 0) switch
+                {
+                    true => (double)completed / total * 100.0,
+                    false => 100.0,
+                };
                 string stage = $"{target.Encoder.FfmpegName} {tierWidth}x{tierHeight}";
                 observer.Report(jobId, "benchmark", pct, stage);
                 _progress = new(pct, completed, total, stage, DateTime.UtcNow);
@@ -486,7 +498,11 @@ public class HardwareBenchmark(
             logger.LogInformation(
                 "Benchmark probe for {Encoder}{DeviceTag} @ {W}x{H} exited {Code} — encoder will be omitted from the speed index. Stderr tail: {StdErr}",
                 target.Encoder.FfmpegName,
-                target.Device is null ? "" : $" on {target.Device.Name}",
+                target.Device switch
+                {
+                    null => "",
+                    _ => $" on {target.Device.Name}",
+                },
                 width,
                 height,
                 result.ExitCode,

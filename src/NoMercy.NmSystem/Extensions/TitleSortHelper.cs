@@ -52,7 +52,11 @@ public static partial class TitleSortHelper
     {
         return _parseTitleSort(
             self.ToString(),
-            parseYear != null ? new DateTime(parseYear.Value, 1, 1) : null
+            parseYear switch
+            {
+                not null => new DateTime(parseYear.Value, 1, 1),
+                _ => null,
+            }
         );
     }
 

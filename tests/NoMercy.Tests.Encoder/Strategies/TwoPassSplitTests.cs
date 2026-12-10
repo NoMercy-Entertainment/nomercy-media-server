@@ -197,13 +197,15 @@ public class TwoPassSplitTests : IDisposable
             MediaTitle: "test",
             SourceStorage: TestStorageFactory.CreateLocal(),
             DestinationStorage: TestStorageFactory.CreateLocal(),
-            Options: passOverride.HasValue
-                ? new EncodingOptions
+            Options: passOverride.HasValue switch
+            {
+                true => new EncodingOptions
                 {
                     Pass = passOverride.Value,
                     StatsFilePath = statsFilePath,
-                }
-                : null
+                },
+                false => null,
+            }
         );
     }
 }

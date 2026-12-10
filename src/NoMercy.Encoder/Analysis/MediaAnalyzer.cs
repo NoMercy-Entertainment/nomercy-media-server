@@ -134,7 +134,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
             return info;
 
         double? end = ParseLastVideoPacketEnd(result.StdOut);
-        return end is null ? info : info with { VideoDuration = TimeSpan.FromSeconds(end.Value) };
+        return end switch
+        {
+            null => info,
+            _ => info with { VideoDuration = TimeSpan.FromSeconds(end.Value) },
+        };
     }
 
     private const double TailProbeSeconds = 30;
@@ -169,11 +173,17 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
     private static double ParseDouble(JToken token, string key)
     {
         string? val = token.Value<string>(key);
-        return
-            val is not null
-            && double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double d)
-            ? d
-            : 0;
+        return true switch
+        {
+            _ when val is not null
+                    && double.TryParse(
+                        val,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double d
+                    ) => d,
+            _ => 0,
+        };
     }
 
     internal static MediaInfo ParseFfprobeJson(string json, string filePath)
@@ -274,7 +284,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
             SphericalProjection: sphericalProjection,
             // Keep ffprobe tag strings as emitted for blueprint reconstruction.
             Ffprobe: root,
-            VideoDuration: videoSeconds is > 0 ? TimeSpan.FromSeconds(videoSeconds.Value) : null
+            VideoDuration: videoSeconds switch
+            {
+                > 0 => TimeSpan.FromSeconds(videoSeconds.Value),
+                _ => null,
+            }
         );
     }
 
@@ -384,7 +398,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
             return null;
 
         double tagged = ParseTagDurationSeconds(tags, "DURATION");
-        return tagged > 0 ? tagged : null;
+        return (tagged > 0) switch
+        {
+            true => tagged,
+            false => null,
+        };
     }
 
     private static int ParseRotation(JToken stream)
@@ -401,9 +419,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
             }
         }
 
-        return TryParseRotation(stream["tags"]?["rotate"], out int taggedRotation)
-            ? taggedRotation
-            : 0;
+        return TryParseRotation(stream["tags"]?["rotate"], out int taggedRotation) switch
+        {
+            true => taggedRotation,
+            false => 0,
+        };
     }
 
     private static bool TryParseRotation(JToken? token, out int rotation)
@@ -513,7 +533,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
         string? bitsRaw = stream.Value<string>("bits_per_raw_sample");
         if (bitsRaw is not null && int.TryParse(bitsRaw, out int bits))
             return bits;
-        return pixFmt.Contains("10") ? 10 : 8;
+        return pixFmt.Contains("10") switch
+        {
+            true => 10,
+            false => 8,
+        };
     }
 
     private static double ParseFrameRate(string frac)
@@ -567,7 +591,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
     private static long ParseLong(JToken token, string key)
     {
         string? val = token.Value<string>(key);
-        return val is not null && long.TryParse(val, out long result) ? result : 0;
+        return true switch
+        {
+            _ when val is not null && long.TryParse(val, out long result) => result,
+            _ => 0,
+        };
     }
 
     /// <summary>
@@ -626,7 +654,11 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
     private static long ParseTagLong(JToken tags, string name)
     {
         string? val = FindTag(tags, name)?.Value<string>();
-        return val is not null && long.TryParse(val, out long result) ? result : 0;
+        return true switch
+        {
+            _ when val is not null && long.TryParse(val, out long result) => result,
+            _ => 0,
+        };
     }
 
     /// <summary>Parses the <c>HH:MM:SS.fffffffff</c> form the statistics tags use.</summary>
@@ -640,26 +672,27 @@ public class MediaAnalyzer(IProcessRunner processRunner, IStorage storage, Encod
         if (parts.Length != 3)
             return 0;
 
-        return
-            double.TryParse(
-                parts[0],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out double hours
-            )
-            && double.TryParse(
-                parts[1],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out double minutes
-            )
-            && double.TryParse(
-                parts[2],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out double seconds
-            )
-            ? hours * 3600 + minutes * 60 + seconds
-            : 0;
+        return true switch
+        {
+            _ when double.TryParse(
+                    parts[0],
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out double hours
+                )
+                    && double.TryParse(
+                        parts[1],
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double minutes
+                    )
+                    && double.TryParse(
+                        parts[2],
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double seconds
+                    ) => hours * 3600 + minutes * 60 + seconds,
+            _ => 0,
+        };
     }
 }

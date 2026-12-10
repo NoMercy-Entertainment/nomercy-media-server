@@ -332,7 +332,11 @@ public static class ProfileValidator
 
         // A null (or legacy 0) width means "keep source width" — resolve it
         // against the actual source here, since the source is available.
-        int effectiveWidth = video.Width is int w and > 0 ? w : primaryVideo.Width;
+        int effectiveWidth = video.Width switch
+        {
+            int w and > 0 => w,
+            _ => primaryVideo.Width,
+        };
         int effectiveHeight = video.Height ?? primaryVideo.Height;
         long lumaSamplesPerSec = (long)(effectiveWidth * effectiveHeight * fps);
 
@@ -348,10 +352,12 @@ public static class ProfileValidator
             lumaSamplesPerSec
         );
 
-        string fix = nextFit is not null
-            ? $"Raise level to {nextFit.Level} (supports up to "
-                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec)."
-            : "No standard level supports this resolution × frame-rate combination.";
+        string fix = nextFit switch
+        {
+            not null => $"Raise level to {nextFit.Level} (supports up to "
+                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec).",
+            _ => "No standard level supports this resolution × frame-rate combination.",
+        };
 
         errors.Add(
             $"Level {video.Level} cap exceeded: "

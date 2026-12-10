@@ -95,7 +95,11 @@ public class PluginRestEndpointRoutingTests : IClassFixture<PluginRestEndpointRo
         public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [_info];
 
         public IPlugin? GetPluginInstance(Ulid pluginId) =>
-            pluginId == PluginId ? new SamplePlugin() : null;
+            (pluginId == PluginId) switch
+            {
+                true => new SamplePlugin(),
+                false => null,
+            };
 
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;

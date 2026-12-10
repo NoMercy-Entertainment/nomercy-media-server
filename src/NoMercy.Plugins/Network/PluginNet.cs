@@ -124,8 +124,11 @@ public class PluginNet(
                 PluginRefusalMessages.ListenerUndeclared(pluginId.ToString(), port)
             );
 
-        IPluginListener listener =
-            port == 0 ? BindInRange(declared, transport) : Bind(transport, port);
+        IPluginListener listener = port switch
+        {
+            0 => BindInRange(declared, transport),
+            _ => Bind(transport, port),
+        };
 
         // Said again for every listener, however it was picked: the range is
         // the owner's grant, and a port outside it is never handed back.
@@ -147,9 +150,11 @@ public class PluginNet(
     }
 
     private IPluginListener Bind(PluginTransport transport, int port) =>
-        transport == PluginTransport.Udp
-            ? new PluginUdpListener(BindAddress, port)
-            : new PluginTcpListener(BindAddress, port);
+        transport switch
+        {
+            PluginTransport.Udp => new PluginUdpListener(BindAddress, port),
+            _ => new PluginTcpListener(BindAddress, port),
+        };
 
     /// <summary>
     /// A free port inside the declared range. The operating system's own pick

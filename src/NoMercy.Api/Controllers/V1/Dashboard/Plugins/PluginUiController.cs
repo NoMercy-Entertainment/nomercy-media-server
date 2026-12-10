@@ -109,7 +109,14 @@ public class PluginUiController(
                         route.Label,
                         Layout = route.LayoutFor(surface),
                         route.Chrome,
-                        Path = prefix + (route.Path == "/" ? string.Empty : route.Path),
+                        Path = prefix
+                            + (
+                                route.Path switch
+                                {
+                                    "/" => string.Empty,
+                                    _ => route.Path,
+                                }
+                            ),
                     }
             )
             .ToList();
@@ -118,7 +125,11 @@ public class PluginUiController(
     [HttpGet("api/v{version:apiVersion}/plugins/ui/browse")]
     public IActionResult Browse([FromQuery] string? surface)
     {
-        string asking = PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web;
+        string asking = PluginSurface.IsKnown(surface) switch
+        {
+            true => surface!,
+            false => PluginSurface.Web,
+        };
         PluginCaller viewer = CallerFor(PluginAccess.Shared, asking);
 
         var groups = pluginManager
@@ -137,9 +148,11 @@ public class PluginUiController(
                                 PluginName = info.Name,
                                 entry.Label,
                                 entry.Icon,
-                                Kind = PluginKind.IsKnown(entry.Section)
-                                    ? entry.Section
-                                    : PluginKind.Dashboard,
+                                Kind = PluginKind.IsKnown(entry.Section) switch
+                                {
+                                    true => entry.Section,
+                                    false => PluginKind.Dashboard,
+                                },
                                 entry.Route,
                                 // Where inside the kind it draws. A client
                                 // reserves the space for a slot before any
@@ -171,7 +184,13 @@ public class PluginUiController(
                         entry.Slot,
                         entry.Access,
                         Path = PluginRoutes.PrefixFor(entry.Kind, entry.PluginId).TrimEnd('/')
-                            + (entry.Route == "/" ? string.Empty : entry.Route),
+                            + (
+                                entry.Route switch
+                                {
+                                    "/" => string.Empty,
+                                    _ => entry.Route,
+                                }
+                            ),
                         // The mount on its own, without this entry's route on
                         // the end. A client that has only the resolved path and
                         // wants to build a sibling route has to guess at where
@@ -307,7 +326,11 @@ public class PluginUiController(
 
         PluginCaller caller = CallerFor(access, surface);
         bool isOwner = caller.Admits(PluginRouteAccess.Owner);
-        string asked = string.IsNullOrWhiteSpace(route) ? "/" : route;
+        string asked = string.IsNullOrWhiteSpace(route) switch
+        {
+            true => "/",
+            false => route,
+        };
 
         PluginRouteMatch? declared = plugin.Routes.Resolve(asked);
 
@@ -328,7 +351,11 @@ public class PluginUiController(
             // An unknown surface falls back rather than being passed through. A
             // plugin branching on it would hit its own default and serve the
             // desktop shape to a television, which looks like a plugin bug.
-            Surface = PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web,
+            Surface = PluginSurface.IsKnown(surface) switch
+            {
+                true => surface!,
+                false => PluginSurface.Web,
+            },
             // Empty for a page that was simply opened, so a plugin written
             // before forms existed behaves exactly as it did.
             Values = input?.Values ?? new Dictionary<string, object?>(),
@@ -460,9 +487,11 @@ public class PluginUiController(
 
             JToken offered = PluginViewActionGuard.Read(view, JsonSettings());
 
-            return hasAction
-                ? PluginViewActionGuard.OffersOnlySharedAction(offered, input.Action!)
-                : !PluginViewActionGuard.HoldsAnyOwnerAction(offered);
+            return hasAction switch
+            {
+                true => PluginViewActionGuard.OffersOnlySharedAction(offered, input.Action!),
+                false => !PluginViewActionGuard.HoldsAnyOwnerAction(offered),
+            };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -57,7 +57,11 @@ public class ContainerComponentBuilder : IComponentBuilder
 
     public ContainerComponentBuilder WithMoreLink(string? moreLink)
     {
-        _props.MoreLink = moreLink != null ? new Uri(moreLink, UriKind.Relative) : null;
+        _props.MoreLink = moreLink switch
+        {
+            not null => new Uri(moreLink, UriKind.Relative),
+            _ => null,
+        };
         return this;
     }
 

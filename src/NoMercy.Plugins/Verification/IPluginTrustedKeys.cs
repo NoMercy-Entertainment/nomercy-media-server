@@ -42,7 +42,12 @@ public sealed class PluginTrustedKeys(IReadOnlyDictionary<string, string> keys) 
 {
     public static PluginTrustedKeys None { get; } = new(new Dictionary<string, string>());
 
-    public string? Find(string keyId) => keys.TryGetValue(keyId, out string? key) ? key : null;
+    public string? Find(string keyId) =>
+        keys.TryGetValue(keyId, out string? key) switch
+        {
+            true => key,
+            false => null,
+        };
 
     public bool Any => keys.Count > 0;
 }

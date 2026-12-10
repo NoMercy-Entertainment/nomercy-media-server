@@ -43,9 +43,10 @@ public record ParsedFileDto
     public string? ImdbId { get; init; }
 
     public static ParsedFileDto? From(MovieFile? parsed) =>
-        parsed is null
-            ? null
-            : new()
+        parsed switch
+        {
+            null => null,
+            _ => new()
             {
                 Title = parsed.Title,
                 Year = parsed.Year,
@@ -53,5 +54,6 @@ public record ParsedFileDto
                 Episode = parsed.Episode,
                 IsSeries = parsed.IsSeries,
                 ImdbId = parsed.ImdbId,
-            };
+            },
+        };
 }

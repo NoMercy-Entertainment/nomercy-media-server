@@ -79,7 +79,13 @@ public class UpdateCheckerSourceTests
     [Fact]
     public async Task IsUpdateAvailableAsync_ApiRateLimited_StableStillFindsTheLatestRelease()
     {
-        Github github = new(url => url == ReleaseInfoUrl ? Json(ReleaseInfo) : RateLimited());
+        Github github = new(url =>
+            url switch
+            {
+                ReleaseInfoUrl => Json(ReleaseInfo),
+                _ => RateLimited(),
+            }
+        );
 
         (bool available, UpdateStatus status) = await CheckAsync(github);
 

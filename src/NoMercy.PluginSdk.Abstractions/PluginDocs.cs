@@ -79,6 +79,10 @@ public static class PluginDocs
     /// </summary>
     internal static string ForCapability(PluginCapabilityDescriptor? descriptor)
     {
-        return descriptor is null ? Capabilities : Site + descriptor.DocsUrl;
+        return descriptor switch
+        {
+            null => Capabilities,
+            _ => Site + descriptor.DocsUrl,
+        };
     }
 }

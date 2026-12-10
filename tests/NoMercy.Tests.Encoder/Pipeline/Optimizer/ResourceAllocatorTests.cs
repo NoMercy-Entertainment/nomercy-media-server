@@ -49,9 +49,21 @@ public class ResourceAllocatorTests
             new(
                 GroupId: "group_0",
                 Nodes: [.. allNodes],
-                DeviceId: requiresGpu ? "RTX 4090" : null,
-                GpuSlotsRequired: requiresGpu ? encodeCount : 0,
-                CpuThreadsRequired: requiresGpu ? 0 : 4,
+                DeviceId: requiresGpu switch
+                {
+                    true => "RTX 4090",
+                    false => null,
+                },
+                GpuSlotsRequired: requiresGpu switch
+                {
+                    true => encodeCount,
+                    false => 0,
+                },
+                CpuThreadsRequired: requiresGpu switch
+                {
+                    true => 0,
+                    false => 4,
+                },
                 RequiresGpu: requiresGpu,
                 Priority: 1
             ),

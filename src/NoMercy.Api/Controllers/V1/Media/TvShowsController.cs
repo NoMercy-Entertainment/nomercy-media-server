@@ -85,9 +85,11 @@ public class TvShowsController(
     }
 
     private IActionResult InfoResponse(InfoResponseItemDto item, string? responseVersion) =>
-        responseVersion == "lolomo"
-            ? Ok(ComponentResponse.From(InfoPage.Build(item)))
-            : Ok(new InfoResponseDto { Data = item });
+        responseVersion switch
+        {
+            "lolomo" => Ok(ComponentResponse.From(InfoPage.Build(item))),
+            _ => Ok(new InfoResponseDto { Data = item }),
+        };
 
     [HttpDelete]
     [Authorize(Policy = "Moderator")]
@@ -192,7 +194,14 @@ public class TvShowsController(
             {
                 Status = "ok",
                 Message = "{0}",
-                Args = new object[] { request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -218,9 +227,11 @@ public class TvShowsController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = request.Add
-                    ? "Tv show added to watch list"
-                    : "Tv show removed from watch list",
+                Message = request.Add switch
+                {
+                    true => "Tv show added to watch list",
+                    false => "Tv show removed from watch list",
+                },
             }
         );
     }
@@ -292,9 +303,11 @@ public class TvShowsController(
             // null means the classification lookup was inconclusive, not "confirmed
             // not anime" — skip reclassification and keep the show where it already
             // is rather than bounce it on a lookup failure.
-            Library? tvLibrary = mediaType is not null
-                ? await libraryRepository.GetLibraryByTypeAsync(mediaType, "tv", ct)
-                : null;
+            Library? tvLibrary = mediaType switch
+            {
+                not null => await libraryRepository.GetLibraryByTypeAsync(mediaType, "tv", ct),
+                _ => null,
+            };
 
             targetLibraryId = tvLibrary?.Id ?? tv.Library.Id;
         }

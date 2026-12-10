@@ -42,7 +42,11 @@ public sealed class SessionRequestHttpLogFilter(
             SessionLogText.SafeIdentifierOrNull(
                 context.RouteData.Values.GetValueOrDefault("deviceId")?.ToString()
             ) ?? SessionLogText.Unknown;
-        LogLevel level = HttpMethods.IsGet(method) ? LogLevel.Debug : LogLevel.Information;
+        LogLevel level = HttpMethods.IsGet(method) switch
+        {
+            true => LogLevel.Debug,
+            false => LogLevel.Information,
+        };
 
         logger.Log(
             level,

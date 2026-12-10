@@ -35,9 +35,11 @@ public class ServiceDataMigrationTests : IDisposable
 
     private ServiceDataMigration Migration(Action<string, string>? copy = null)
     {
-        return copy is null
-            ? new(_log.Add) { Now = () => new(2026, 12, 1) }
-            : new(_log.Add) { CopyFile = copy, Now = () => new(2026, 12, 1) };
+        return copy switch
+        {
+            null => new(_log.Add) { Now = () => new(2026, 12, 1) },
+            _ => new(_log.Add) { CopyFile = copy, Now = () => new(2026, 12, 1) },
+        };
     }
 
     private void WriteOldData()
@@ -70,7 +72,9 @@ public class ServiceDataMigrationTests : IDisposable
         outcome.Should().Be(ServiceDataMigrationOutcome.Moved);
         File.ReadAllBytes(Path.Combine(NewRoot, "data", "media.db"))
             .Should()
-            .Equal(File.ReadAllBytes(Path.Combine($"{OldRoot}.moved-20261201", "data", "media.db")));
+            .Equal(
+                File.ReadAllBytes(Path.Combine($"{OldRoot}.moved-20261201", "data", "media.db"))
+            );
         File.Exists(Path.Combine(NewRoot, "data", "app.db")).Should().BeTrue();
         File.ReadAllText(Path.Combine(NewRoot, "log", "log1.txt")).Should().Be("line");
         Directory.Exists(OldRoot).Should().BeFalse();
@@ -158,7 +162,10 @@ public class ServiceDataMigrationTests : IDisposable
 
         Migration().Run(OldRoot, NewRoot);
 
-        Protector(Path.Combine(NewRoot, "data", "keys")).Unprotect(cipher).Should().Be("secret-value");
+        Protector(Path.Combine(NewRoot, "data", "keys"))
+            .Unprotect(cipher)
+            .Should()
+            .Be("secret-value");
     }
 
     private static IDataProtector Protector(string keysDirectory)

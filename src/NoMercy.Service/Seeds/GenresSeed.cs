@@ -69,8 +69,9 @@ public static class GenresSeed
                 .Select(c => c.Key)
                 .ToListAsync()
         ).ToHashSet();
-        List<Language> missingLanguages = hasGenres
-            ? languages
+        List<Language> missingLanguages = hasGenres switch
+        {
+            true => languages
                 .Where(language => !knownMisses.Contains(MissKeyPrefix + language.Iso6391))
                 .Where(language =>
                     genreIds.Any(genreId =>
@@ -80,8 +81,9 @@ public static class GenresSeed
                         )
                     )
                 )
-                .ToList()
-            : languages;
+                .ToList(),
+            false => languages,
+        };
         if (hasGenres && missingLanguages.Count == 0)
             return;
 

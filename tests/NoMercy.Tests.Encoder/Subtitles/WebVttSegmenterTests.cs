@@ -24,7 +24,11 @@ public class WebVttSegmenterTests
     private static string Vtt(params string[] cueBlocks)
     {
         string cues = string.Join("\n\n", cueBlocks);
-        return string.IsNullOrEmpty(cues) ? "WEBVTT\n" : $"WEBVTT\n\n{cues}\n";
+        return string.IsNullOrEmpty(cues) switch
+        {
+            true => "WEBVTT\n",
+            false => $"WEBVTT\n\n{cues}\n",
+        };
     }
 
     private static string Cue(string start, string end, string text) =>
@@ -189,8 +193,11 @@ public class WebVttSegmenterTests
     [Fact]
     public void SegmentIndexAndBoundaries_AreCorrect()
     {
-        string vttContent = Vtt([Cue("00:00:01.000", "00:00:02.000", "A"), Cue("00:00:07.000", "00:00:08.000", "B"), Cue("00:00:13.000", "00:00:14.000", "C")]
-        );
+        string vttContent = Vtt([
+            Cue("00:00:01.000", "00:00:02.000", "A"),
+            Cue("00:00:07.000", "00:00:08.000", "B"),
+            Cue("00:00:13.000", "00:00:14.000", "C"),
+        ]);
 
         IReadOnlyList<WebVttSegment> segments = _sut.SliceContent(
             vttContent,
@@ -233,8 +240,10 @@ public class WebVttSegmenterTests
     public void MultipleCues_InSameSegment_BothPresent()
     {
         // Two cues fully inside segment 0 — both must land together.
-        string vttContent = Vtt([Cue("00:00:01.000", "00:00:02.000", "First"), Cue("00:00:03.000", "00:00:04.000", "Second")]
-        );
+        string vttContent = Vtt([
+            Cue("00:00:01.000", "00:00:02.000", "First"),
+            Cue("00:00:03.000", "00:00:04.000", "Second"),
+        ]);
 
         IReadOnlyList<WebVttSegment> segments = _sut.SliceContent(
             vttContent,

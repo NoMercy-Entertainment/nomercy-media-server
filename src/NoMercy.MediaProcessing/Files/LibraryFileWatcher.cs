@@ -103,9 +103,14 @@ public partial class LibraryFileWatcher
         lock (WatchesLock)
         {
             _libraries = [.. _libraries.Where(library => library.Id != libraryId)];
-            List<string> stoppedPaths = Watches.TryGetValue(libraryId, out LibraryWatch? watch)
-                ? watch.Paths
-                : [];
+            List<string> stoppedPaths = Watches.TryGetValue(
+                libraryId,
+                out LibraryWatch? watch
+            ) switch
+            {
+                true => watch.Paths,
+                false => [],
+            };
             StopWatch(libraryId);
 
             List<Library> sharing =
@@ -267,7 +272,11 @@ public partial class LibraryFileWatcher
             library,
             e.ChangeType,
             e.FullPath,
-            e.ChangeType == WatcherChangeTypes.Renamed ? e.OldFullPath : null,
+            e.ChangeType switch
+            {
+                WatcherChangeTypes.Renamed => e.OldFullPath,
+                _ => null,
+            },
             StorageDriver.DirectoryExists
         );
     }

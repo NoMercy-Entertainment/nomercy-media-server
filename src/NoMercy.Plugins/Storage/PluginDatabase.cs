@@ -136,9 +136,11 @@ public class PluginDatabase : IPluginDatabase
             Dictionary<string, object?> row = [];
 
             for (int column = 0; column < reader.FieldCount; column++)
-                row[reader.GetName(column)] = reader.IsDBNull(column)
-                    ? null
-                    : reader.GetValue(column);
+                row[reader.GetName(column)] = reader.IsDBNull(column) switch
+                {
+                    true => null,
+                    false => reader.GetValue(column),
+                };
 
             yield return row;
         }
@@ -153,7 +155,11 @@ public class PluginDatabase : IPluginDatabase
         await using SqliteCommand command = Command(sql, parameters, null);
         object? value = await command.ExecuteScalarAsync(ct);
 
-        return value is DBNull ? null : value;
+        return value switch
+        {
+            DBNull => null,
+            _ => value,
+        };
     }
 
     public async ValueTask DisposeAsync()

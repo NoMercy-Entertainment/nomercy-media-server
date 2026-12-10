@@ -75,7 +75,11 @@ public class PluginRepositoryController(
 
     // An empty message would leave the response ending in nothing.
     private static string Describe(Exception ex) =>
-        string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+        string.IsNullOrWhiteSpace(ex.Message) switch
+        {
+            true => ex.GetType().Name,
+            false => ex.Message,
+        };
 
     private const string NotAPluginFile = "The download was not a plugin file";
 
@@ -168,7 +172,11 @@ public class PluginRepositoryController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = request.Trusted ? "Repository trusted" : "Repository no longer trusted",
+                Message = request.Trusted switch
+                {
+                    true => "Repository trusted",
+                    false => "Repository no longer trusted",
+                },
             }
         );
     }
@@ -236,9 +244,11 @@ public class PluginRepositoryController(
                 "The catalog entry name is not a plain file name, so this plugin cannot be installed."
             );
 
-        PluginVersionEntry? target = string.IsNullOrWhiteSpace(version)
-            ? Newest(entry)
-            : repository.FindVersion(pluginId, version);
+        PluginVersionEntry? target = string.IsNullOrWhiteSpace(version) switch
+        {
+            true => Newest(entry),
+            false => repository.FindVersion(pluginId, version),
+        };
 
         if (target is null && entry.Versions.Count == 0)
             return NotFoundResponse(

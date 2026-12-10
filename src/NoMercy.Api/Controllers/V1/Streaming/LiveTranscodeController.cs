@@ -183,9 +183,11 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
             return null;
         }
 
-        return AuthPolicy.IsModerator(User)
-            ? UnauthorizedResponse("Session does not belong to the caller.")
-            : null;
+        return AuthPolicy.IsModerator(User) switch
+        {
+            true => UnauthorizedResponse("Session does not belong to the caller."),
+            false => null,
+        };
     }
 
     private IActionResult MapResult(LiveResult result) =>

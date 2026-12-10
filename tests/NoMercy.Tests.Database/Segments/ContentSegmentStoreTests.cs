@@ -167,8 +167,16 @@ public sealed class ContentSegmentStoreTests : IDisposable
             EpisodeId = episodeId,
             Source = source,
             SegmentType = type,
-            StartSeconds = type == ContentSegmentType.Intro ? 5 : 1280,
-            EndSeconds = type == ContentSegmentType.Intro ? 90 : 1370,
+            StartSeconds = type switch
+            {
+                ContentSegmentType.Intro => 5,
+                _ => 1280,
+            },
+            EndSeconds = type switch
+            {
+                ContentSegmentType.Intro => 90,
+                _ => 1370,
+            },
             Confidence = 1.0,
         };
 }

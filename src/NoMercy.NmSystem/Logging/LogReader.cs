@@ -63,8 +63,11 @@ public static class LogReader
                     .OrderByDescending(entry => entry.Path, StringComparer.Ordinal)
             )
             {
-                DateTime oldestWanted =
-                    newest.Count < limit ? DateTime.MinValue : newest[^1].Time - TwinWindow;
+                DateTime oldestWanted = (newest.Count < limit) switch
+                {
+                    true => DateTime.MinValue,
+                    false => newest[^1].Time - TwinWindow,
+                };
                 List<LogEntry> lines = await ReadNewestAsync(
                     file.Path,
                     limit,

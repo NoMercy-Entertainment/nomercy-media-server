@@ -106,7 +106,11 @@ public class OrchestratorOptimalityScenarioTests
             PixelFormat: "yuv420p",
             MapLabel: $"[v{width}]",
             ExtraFlags: [],
-            VideoRange: isHdrOutput ? VideoRange.Pq : VideoRange.Sdr,
+            VideoRange: isHdrOutput switch
+            {
+                true => VideoRange.Pq,
+                false => VideoRange.Sdr,
+            },
             ConvertHdrToSdr: convertHdrToSdr,
             TonemapFilterChain: tonemapFilterChain
         );

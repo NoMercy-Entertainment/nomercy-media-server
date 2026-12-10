@@ -70,7 +70,11 @@ public class LiveSessionActivityRecorder(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not log transcode start for session {SessionId}", sessionId);
+            logger.LogWarning(
+                ex,
+                "Could not log transcode start for session {SessionId}",
+                sessionId
+            );
         }
     }
 
@@ -125,9 +129,11 @@ public class LiveSessionActivityRecorder(
             })
             .FirstOrDefaultAsync();
 
-        return device is null
-            ? (Ulid.Empty, null, null)
-            : (device.Id, device.CustomName ?? device.Name, device.Type);
+        return device switch
+        {
+            null => (Ulid.Empty, null, null),
+            _ => (device.Id, device.CustomName ?? device.Name, device.Type),
+        };
     }
 
     private async Task<string> ResolveTitleAsync(VideoFile file)
@@ -159,9 +165,11 @@ public class LiveSessionActivityRecorder(
                 title = $"{episode.Show} S{episode.SeasonNumber:00}E{episode.EpisodeNumber:00}";
         }
 
-        return string.IsNullOrWhiteSpace(title)
-            ? Path.GetFileNameWithoutExtension(file.Filename)
-            : title;
+        return string.IsNullOrWhiteSpace(title) switch
+        {
+            true => Path.GetFileNameWithoutExtension(file.Filename),
+            false => title,
+        };
     }
 
     private sealed record StartedSession(

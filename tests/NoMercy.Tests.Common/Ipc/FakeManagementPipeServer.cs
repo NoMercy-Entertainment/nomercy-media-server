@@ -51,9 +51,11 @@ public sealed class FakeManagementPipeServer : IDisposable
     /// socket path on Unix. Both are what <c>IpcClient</c> expects for that platform.
     /// </summary>
     public string PipeName { get; } =
-        IsWindows
-            ? $"nomercy-test-{Guid.NewGuid():N}"
-            : Path.Combine(Path.GetTempPath(), $"nomercy-test-{Guid.NewGuid():N}.sock");
+        IsWindows switch
+        {
+            true => $"nomercy-test-{Guid.NewGuid():N}",
+            false => Path.Combine(Path.GetTempPath(), $"nomercy-test-{Guid.NewGuid():N}.sock"),
+        };
 
     /// <summary>
     /// How long to wait for the client before giving up. A scenario whose client
@@ -89,9 +91,11 @@ public sealed class FakeManagementPipeServer : IDisposable
             // the request this call serves, so wait for the next one.
             while (true)
             {
-                string? request = IsWindows
-                    ? await RunOnceOverNamedPipeAsync(respond, timeoutCts.Token)
-                    : await RunOnceOverUnixSocketAsync(respond, timeoutCts.Token);
+                string? request = IsWindows switch
+                {
+                    true => await RunOnceOverNamedPipeAsync(respond, timeoutCts.Token),
+                    false => await RunOnceOverUnixSocketAsync(respond, timeoutCts.Token),
+                };
 
                 if (request is not null)
                     return request;

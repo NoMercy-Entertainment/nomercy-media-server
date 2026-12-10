@@ -255,7 +255,16 @@ public sealed class MusicTransitionTests : IDisposable
 
         await _playback.SendDueTransitionAsync(_user, state);
 
-        _sent.Select(message => message.Name).Should().Equal(sent ? ["PrepareTransition"] : []);
+        _sent
+            .Select(message => message.Name)
+            .Should()
+            .Equal(
+                sent switch
+                {
+                    true => ["PrepareTransition"],
+                    false => [],
+                }
+            );
         state.Transition!.Sent.Should().Be(sent);
     }
 

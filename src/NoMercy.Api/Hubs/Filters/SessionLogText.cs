@@ -30,11 +30,15 @@ internal static partial class SessionLogText
     /// name has spaces, dots between long segments or other characters and comes back null.
     /// </summary>
     public static string? SafeIdentifierOrNull(string? text) =>
-        text is not null
-        && !text.StartsWith("eyJ", StringComparison.Ordinal)
-        && SafeIdentifier().IsMatch(text)
-            ? text
-            : null;
+        (
+            text is not null
+            && !text.StartsWith("eyJ", StringComparison.Ordinal)
+            && SafeIdentifier().IsMatch(text)
+        ) switch
+        {
+            true => text,
+            false => null,
+        };
 
     public static string DeviceOf(HubCallerContext context) =>
         SafeIdentifierOrNull(context.GetHttpContext()?.Request.Query["client_id"].ToString())

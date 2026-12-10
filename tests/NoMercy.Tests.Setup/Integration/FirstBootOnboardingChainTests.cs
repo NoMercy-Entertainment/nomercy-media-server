@@ -443,9 +443,11 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
             using HttpClientHandler tlsCapture = new();
             tlsCapture.ServerCertificateCustomValidationCallback = (_, cert, _, _) =>
             {
-                presented = cert is null
-                    ? null
-                    : X509CertificateLoader.LoadCertificate(cert.RawData);
+                presented = cert switch
+                {
+                    null => null,
+                    _ => X509CertificateLoader.LoadCertificate(cert.RawData),
+                };
                 return true;
             };
             using HttpClient httpsClient = new(tlsCapture);

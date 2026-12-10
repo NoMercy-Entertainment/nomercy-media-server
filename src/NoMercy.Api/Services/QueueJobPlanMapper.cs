@@ -61,7 +61,11 @@ public static class QueueJobPlanMapper
 
         return new()
         {
-            Container = plans.Count == 0 ? string.Empty : plans[0].Container,
+            Container = plans.Count switch
+            {
+                0 => string.Empty,
+                _ => plans[0].Container,
+            },
             Video = plans
                 .SelectMany(plan => plan.Video)
                 .DistinctBy(rendition => (rendition.Codec, rendition.Height))
@@ -69,9 +73,11 @@ public static class QueueJobPlanMapper
                 .ToArray(),
             // A ceiling anywhere makes the whole list a ceiling: the source
             // decides how much of it gets encoded either way.
-            VideoMode = plans.Any(plan => plan.VideoMode == QueueJobPlanDto.CappedVideo)
-                ? QueueJobPlanDto.CappedVideo
-                : QueueJobPlanDto.FixedVideo,
+            VideoMode = plans.Any(plan => plan.VideoMode == QueueJobPlanDto.CappedVideo) switch
+            {
+                true => QueueJobPlanDto.CappedVideo,
+                false => QueueJobPlanDto.FixedVideo,
+            },
             Audio = plans
                 .SelectMany(plan => plan.Audio)
                 .DistinctBy(track =>
@@ -155,9 +161,11 @@ public static class QueueJobPlanMapper
         if (auto.CodecPolicy != LadderCodecPolicy.Mixed)
             return outputCodec;
 
-        return tierHeight <= auto.MixedPolicySplitHeight
-            ? auto.LowTierCodec ?? outputCodec
-            : auto.HighTierCodec ?? outputCodec;
+        return (tierHeight <= auto.MixedPolicySplitHeight) switch
+        {
+            true => auto.LowTierCodec ?? outputCodec,
+            false => auto.HighTierCodec ?? outputCodec,
+        };
     }
 
     private static PlannedAudioDto[] DescribeAudio(EncodingProfile profile)

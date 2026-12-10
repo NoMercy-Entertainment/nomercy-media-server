@@ -123,7 +123,13 @@ public class PluginRouteTable
         return string.Join(
             '/',
             path.Split('/', StringSplitOptions.RemoveEmptyEntries)
-                .Select(part => part.StartsWith(':') ? ":" : part.ToLowerInvariant())
+                .Select(part =>
+                    part.StartsWith(':') switch
+                    {
+                        true => ":",
+                        false => part.ToLowerInvariant(),
+                    }
+                )
         );
     }
 }
@@ -134,6 +140,10 @@ public record PluginRouteMatch(PluginRoute Route, IReadOnlyDictionary<string, st
     /// <summary>One parameter, or null when the route does not take it.</summary>
     public string? Param(string name)
     {
-        return Parameters.TryGetValue(name, out string? value) ? value : null;
+        return Parameters.TryGetValue(name, out string? value) switch
+        {
+            true => value,
+            false => null,
+        };
     }
 }

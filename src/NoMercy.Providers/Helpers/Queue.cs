@@ -159,7 +159,11 @@ public class Queue(QueueOptions options)
 
         lock (_tasks)
         {
-            Dictionary<string, Func<Task>> bucket = isPriority ? _priorityTasks : _tasks;
+            Dictionary<string, Func<Task>> bucket = isPriority switch
+            {
+                true => _priorityTasks,
+                false => _tasks,
+            };
             while (bucket.ContainsKey(uniqueId))
                 uniqueId = Ulid.NewUlid().ToString();
 
@@ -236,7 +240,11 @@ public class Queue(QueueOptions options)
         lock (_rateLock)
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
-            slot = now > _nextAllowed ? now : _nextAllowed;
+            slot = (now > _nextAllowed) switch
+            {
+                true => now,
+                false => _nextAllowed,
+            };
             _nextAllowed = slot.AddMilliseconds(Options.Interval);
         }
 
@@ -253,7 +261,11 @@ public class Queue(QueueOptions options)
                 if (DateTimeOffset.UtcNow >= _cooldownUntil)
                     return;
 
-                slot = _cooldownUntil > _nextAllowed ? _cooldownUntil : _nextAllowed;
+                slot = (_cooldownUntil > _nextAllowed) switch
+                {
+                    true => _cooldownUntil,
+                    false => _nextAllowed,
+                };
                 _nextAllowed = slot.AddMilliseconds(Options.Interval);
             }
         }

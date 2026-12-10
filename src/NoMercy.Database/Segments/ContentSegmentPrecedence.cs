@@ -51,9 +51,11 @@ public static class ContentSegmentPrecedence
         source switch
         {
             ContentSegmentSource.Manual => ContentSegmentRank.Manual,
-            ContentSegmentSource.Chapters => confidence >= ChapterTitleConfidence
-                ? ContentSegmentRank.ChapterTitle
-                : ContentSegmentRank.ChapterLength,
+            ContentSegmentSource.Chapters => (confidence >= ChapterTitleConfidence) switch
+            {
+                true => ContentSegmentRank.ChapterTitle,
+                false => ContentSegmentRank.ChapterLength,
+            },
             ContentSegmentSource.Detector
             or ContentSegmentSource.Auto
             or ContentSegmentSource.Analysis => ContentSegmentRank.Detection,
@@ -65,7 +67,11 @@ public static class ContentSegmentPrecedence
     /// includes credits).
     /// </summary>
     public static ContentSegmentType KindOf(ContentSegmentType type) =>
-        type == ContentSegmentType.Credits ? ContentSegmentType.Outro : type;
+        type switch
+        {
+            ContentSegmentType.Credits => ContentSegmentType.Outro,
+            _ => type,
+        };
 
     /// <summary>
     /// Plans one writer's store for ONE episode or movie.

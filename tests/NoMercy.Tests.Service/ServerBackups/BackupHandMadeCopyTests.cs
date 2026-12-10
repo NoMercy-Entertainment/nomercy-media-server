@@ -138,7 +138,13 @@ public sealed class BackupHandMadeCopyTests : IDisposable
         Mock<IConfigurationStore> store = new();
         store
             .Setup(x => x.GetValue(BackupSettings.PruneHandMadeCopiesKey))
-            .Returns(pruneHandMade ? "true" : null);
+            .Returns(
+                pruneHandMade switch
+                {
+                    true => "true",
+                    false => null,
+                }
+            );
         return BackupTestFolder.CreateBackupService(
             _folder.Options(retainCount),
             settings: new BackupSettings(store.Object)

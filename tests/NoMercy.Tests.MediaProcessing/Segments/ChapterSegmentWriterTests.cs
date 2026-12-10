@@ -377,7 +377,11 @@ public sealed class ChapterSegmentWriterTests : IDisposable
         {
             Filename = $"{fileId}.m3u8",
             HostFolder = $"/media/{fileId}",
-            Chapters = chapters is null ? null : [.. chapters],
+            Chapters = chapters switch
+            {
+                null => null,
+                _ => [.. chapters],
+            },
         };
         context.Metadata.Add(metadata);
         context.VideoFiles.Add(

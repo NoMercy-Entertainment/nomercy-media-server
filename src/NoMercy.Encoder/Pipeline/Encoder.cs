@@ -202,10 +202,11 @@ public class Encoder(
             // output OnProgress parses, so the card was stuck on the stage
             // heartbeat's elapsed-seconds counter for the bundle's entire run
             // instead of ever showing a real percentage or ETA.
-            string executeStageName =
-                request.Options?.TaskFilter?.Kind == EncodeTaskKind.Thumbnails
-                    ? "Thumbnails"
-                    : "Encode";
+            string executeStageName = request.Options?.TaskFilter?.Kind switch
+            {
+                EncodeTaskKind.Thumbnails => "Thumbnails",
+                _ => "Encode",
+            };
             progress?.OnStageStarted(executeStageName);
             ExecuteInput executeInput = new(commands, mediaInfo.Duration, progress);
             StageResult executeResult = await executeStage.ExecuteAsync(executeInput, context, ct);
@@ -317,13 +318,17 @@ public class Encoder(
         );
 
         // Metrics from the main encode command (index 0)
-        ExecutionMetrics? execMetrics =
-            executionResults.Length > 0 ? executionResults[0].Metrics : null;
+        ExecutionMetrics? execMetrics = (executionResults.Length > 0) switch
+        {
+            true => executionResults[0].Metrics,
+            false => null,
+        };
 
-        string encoderUsed =
-            plan.OutputPlan.VideoOutputs.Length > 0
-                ? plan.OutputPlan.VideoOutputs[0].EncoderName
-                : "audio-only";
+        string encoderUsed = (plan.OutputPlan.VideoOutputs.Length > 0) switch
+        {
+            true => plan.OutputPlan.VideoOutputs[0].EncoderName,
+            false => "audio-only",
+        };
 
         // Resolve GPU name from the encoder — nvenc/qsv/amf indicate hardware encoding
         string? gpuUsed = plan
@@ -466,13 +471,17 @@ public class Encoder(
         FinalizeOutput finalizeOutput = ((StageSuccess<FinalizeOutput>)finalizeResult).Value;
         stopwatch.Stop();
 
-        ExecutionMetrics? execMetrics =
-            executionResults.Length > 0 ? executionResults[0].Metrics : null;
+        ExecutionMetrics? execMetrics = (executionResults.Length > 0) switch
+        {
+            true => executionResults[0].Metrics,
+            false => null,
+        };
 
-        string encoderUsed =
-            plan.OutputPlan.VideoOutputs.Length > 0
-                ? plan.OutputPlan.VideoOutputs[0].EncoderName
-                : "audio-only";
+        string encoderUsed = (plan.OutputPlan.VideoOutputs.Length > 0) switch
+        {
+            true => plan.OutputPlan.VideoOutputs[0].EncoderName,
+            false => "audio-only",
+        };
 
         logger.LogInformation(
             "[{CorrelationId}] Preview encode complete in {Duration}",

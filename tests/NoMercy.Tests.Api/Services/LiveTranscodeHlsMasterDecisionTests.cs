@@ -222,13 +222,18 @@ public class LiveTranscodeHlsMasterDecisionTests
                     .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
                     .Returns("Libraries/TV.Shows/show/episode/master.m3u8");
                 storage
-                    .Setup(s => s.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                    .Setup(s =>
+                        s.ReadAllTextAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+                    )
                     .ThrowsAsync(new FileNotFoundException("not under the working folder"));
 
                 Mock<IStorage> folderStorage = new();
                 folderStorage
                     .Setup(s =>
-                        s.ReadAllTextAsync("show/episode/master.m3u8", It.IsAny<CancellationToken>())
+                        s.ReadAllTextAsync(
+                            "show/episode/master.m3u8",
+                            It.IsAny<CancellationToken>()
+                        )
                     )
                     .ReturnsAsync(masterText!);
                 served = new();
@@ -247,9 +252,11 @@ public class LiveTranscodeHlsMasterDecisionTests
                 storage
                     .Setup(s => s.ReadAllTextAsync(MasterPath, It.IsAny<CancellationToken>()))
                     .Returns(
-                        masterText is null
-                            ? Task.FromException<string>(new IOException("unreadable"))
-                            : Task.FromResult(masterText)
+                        masterText switch
+                        {
+                            null => Task.FromException<string>(new IOException("unreadable")),
+                            _ => Task.FromResult(masterText),
+                        }
                     );
             }
 

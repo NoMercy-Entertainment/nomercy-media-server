@@ -266,7 +266,11 @@ public class BuildStageBurnInTests
             [
                 new(
                     Index: 0,
-                    Codec: textBased ? "ass" : "hdmv_pgs_subtitle",
+                    Codec: textBased switch
+                    {
+                        true => "ass",
+                        false => "hdmv_pgs_subtitle",
+                    },
                     Language: "en",
                     IsDefault: true,
                     IsForced: false,

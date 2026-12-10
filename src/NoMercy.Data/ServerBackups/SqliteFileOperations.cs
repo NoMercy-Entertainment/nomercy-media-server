@@ -122,7 +122,11 @@ public sealed class SqliteFileOperations(ILogger<SqliteFileOperations>? logger =
             while (reader.Read())
                 findings.Add(reader.GetString(0));
 
-            return findings is ["ok"] ? null : string.Join("; ", findings);
+            return findings switch
+            {
+                ["ok"] => null,
+                _ => string.Join("; ", findings),
+            };
         }
         catch (SqliteException exception)
         {

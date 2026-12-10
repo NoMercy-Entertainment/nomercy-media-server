@@ -110,7 +110,13 @@ public class PluginConsentService(
             parts.Add($"hooks {string.Join(", ", capabilities.Hooks)}");
 
         if (capabilities.Rest)
-            parts.Add(capabilities.RestAnonymous ? "its own endpoints, open" : "its own endpoints");
+            parts.Add(
+                capabilities.RestAnonymous switch
+                {
+                    true => "its own endpoints, open",
+                    false => "its own endpoints",
+                }
+            );
 
         if (capabilities.Lan?.Routes.Count > 0)
             parts.Add(
@@ -123,7 +129,11 @@ public class PluginConsentService(
         if (capabilities.Network?.Hosts.Count > 0)
             parts.Add($"network hosts {string.Join(", ", capabilities.Network.Hosts)}");
 
-        return parts.Count > 0 ? string.Join("; ", parts) : "nothing beyond the ordinary set";
+        return (parts.Count > 0) switch
+        {
+            true => string.Join("; ", parts),
+            false => "nothing beyond the ordinary set",
+        };
     }
 
     public void ApproveCapability(Ulid pluginId, string capability, Version manifestVersion)
@@ -150,12 +160,17 @@ public class PluginConsentService(
 
     public Version? ApprovedAt(Ulid pluginId, string capability)
     {
-        string? version =
-            store.Get(pluginId) is { } grant
-            && grant.ApprovedCapabilities.TryGetValue(capability, out string? at)
-                ? at
-                : null;
+        string? version = true switch
+        {
+            _ when store.Get(pluginId) is { } grant
+                    && grant.ApprovedCapabilities.TryGetValue(capability, out string? at) => at,
+            _ => null,
+        };
 
-        return version is null ? null : Version.Parse(version);
+        return version switch
+        {
+            null => null,
+            _ => Version.Parse(version),
+        };
     }
 }

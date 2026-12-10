@@ -123,10 +123,11 @@ public class PluginContextFactory(
             mediaFactory?.Invoke()?.CreateFor(pluginId),
             // Only when the plugin holds a writer: importing is a write, and
             // one without the other is a door with no lock on it.
-            writer is null
-            || libraryScanner is null
-                ? null
-                : new PluginLibraryImport(pluginId, writer, libraryScanner, logger),
+            (writer is null || libraryScanner is null) switch
+            {
+                true => null,
+                false => new PluginLibraryImport(pluginId, writer, libraryScanner, logger),
+            },
             HostStorage(pluginId),
             ServerInfo(pluginId),
             Net(pluginId),
@@ -177,10 +178,16 @@ public class PluginContextFactory(
         if (broker is null || manifestSource is null || ledger is null)
             return null;
 
-        IPluginNetDiscovery? discovery = services.GetService<IPluginServiceDiscoveryClient>()
-            is { } discoveryClient
-            ? new PluginNetDiscovery(pluginId, broker, discoveryClient, ledger)
-            : null;
+        IPluginNetDiscovery? discovery = services.GetService<IPluginServiceDiscoveryClient>() switch
+        {
+            { } discoveryClient => new PluginNetDiscovery(
+                pluginId,
+                broker,
+                discoveryClient,
+                ledger
+            ),
+            _ => null,
+        };
 
         IPluginPortMap? portMap = null;
 
@@ -215,16 +222,18 @@ public class PluginContextFactory(
         IPluginProcessStarter? starter = services.GetService<IPluginProcessStarter>();
         IPluginResourceLedger? ledger = services.GetService<IPluginResourceLedger>();
 
-        return broker is null || starter is null || ledger is null
-            ? null
-            : new PluginProcess(
+        return (broker is null || starter is null || ledger is null) switch
+        {
+            true => null,
+            false => new PluginProcess(
                 pluginId,
                 broker,
                 services.GetService<IPluginApprovedBinaries>()
                     ?? new PluginApprovedBinaries(grantStore),
                 starter,
                 ledger
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -237,14 +246,16 @@ public class PluginContextFactory(
     {
         INativeLibraryLoader? loader = services.GetService<INativeLibraryLoader>();
 
-        return loader is null
-            ? null
-            : new PluginNative(
+        return loader switch
+        {
+            null => null,
+            _ => new PluginNative(
                 pluginId,
                 services.GetService<IPluginBundleSignature>() ?? new NothingIsSigned(),
                 loader,
                 pluginDirectory
-            );
+            ),
+        };
     }
 
     private IPluginBrowser? Browser(Ulid pluginId, PluginCapabilities? capabilities)
@@ -252,15 +263,17 @@ public class PluginContextFactory(
         PluginBrowserRegistry? registry = services.GetService<PluginBrowserRegistry>();
         IPluginCapabilityBroker? broker = services.GetService<IPluginCapabilityBroker>();
         IPluginResourceLedger? ledger = services.GetService<IPluginResourceLedger>();
-        return registry is null || broker is null || ledger is null
-            ? null
-            : registry.For(
+        return (registry is null || broker is null || ledger is null) switch
+        {
+            true => null,
+            false => registry.For(
                 pluginId,
                 broker,
                 capabilities,
                 () => grantStore.Granted(pluginId, PluginGrantKind.NetworkHost),
                 ledger
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -269,9 +282,10 @@ public class PluginContextFactory(
     /// name rather than opening a path nothing checked.
     /// </summary>
     private IPluginStorage? HostStorage(Ulid pluginId) =>
-        pluginsRoot is null || folderCatalog is null
-            ? null
-            : new PluginHostStorage(
+        (pluginsRoot is null || folderCatalog is null) switch
+        {
+            true => null,
+            false => new PluginHostStorage(
                 pluginId,
                 pluginsRoot,
                 folderCatalog,
@@ -281,7 +295,8 @@ public class PluginContextFactory(
                 // folder: a plugin's own scopes guard their paths before they
                 // call it, and a file at a local path is outside that folder.
                 markSparse: storage.Driver.TryMarkSparse
-            );
+            ),
+        };
 
     /// <summary>
     /// Refreshed as the context is built rather than read live: a plugin reads

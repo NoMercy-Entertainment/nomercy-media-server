@@ -231,16 +231,26 @@ public class MulticastDiscoveryClient : IPluginServiceDiscoveryClient, IAsyncDis
             record.Type == MulticastDnsMessage.TypeTxt
         );
 
-        (string host, int port) = service is null
-            ? (string.Empty, 0)
-            : MulticastDnsMessage.ReadService(message, service);
+        (string host, int port) = service switch
+        {
+            null => (string.Empty, 0),
+            _ => MulticastDnsMessage.ReadService(message, service),
+        };
 
         return new(
             protocol,
             instance,
-            string.IsNullOrEmpty(host) ? from.Address.ToString() : host,
+            string.IsNullOrEmpty(host) switch
+            {
+                true => from.Address.ToString(),
+                false => host,
+            },
             port,
-            text is null ? new Dictionary<string, string>() : MulticastDnsMessage.ReadText(text)
+            text switch
+            {
+                null => new Dictionary<string, string>(),
+                _ => MulticastDnsMessage.ReadText(text),
+            }
         );
     }
 }

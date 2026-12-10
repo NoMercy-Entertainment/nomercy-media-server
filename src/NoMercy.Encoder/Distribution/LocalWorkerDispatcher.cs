@@ -101,7 +101,11 @@ public class LocalWorkerDispatcher(
                     Success: exec.Success,
                     OutputPath: task.OutputPath,
                     Duration: exec.Duration,
-                    Error: exec.Success ? null : ErrorMessage(exec.Error)
+                    Error: exec.Success switch
+                    {
+                        true => null,
+                        false => ErrorMessage(exec.Error),
+                    }
                 );
 
                 if (!exec.Success)
@@ -162,5 +166,9 @@ public class LocalWorkerDispatcher(
     }
 
     private static string? ErrorMessage(EncodingError? error) =>
-        error is null ? null : $"{error.Kind}: {error.Message}";
+        error switch
+        {
+            null => null,
+            _ => $"{error.Kind}: {error.Message}",
+        };
 }

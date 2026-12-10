@@ -46,7 +46,11 @@ public sealed partial class EpisodeShortFormAdapter : IFilenameParseAdapter
         if (!match.Success)
             return null;
 
-        int season = match.Groups[1].Success ? int.Parse(match.Groups[1].Value) : 1;
+        int season = match.Groups[1].Success switch
+        {
+            true => int.Parse(match.Groups[1].Value),
+            false => 1,
+        };
         int episode = int.Parse(match.Groups[2].Value);
 
         string showTitle = context

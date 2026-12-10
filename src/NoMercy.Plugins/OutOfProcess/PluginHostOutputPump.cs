@@ -62,9 +62,11 @@ public sealed class PluginHostOutputPump(ILogger logger)
 
     private void Log(PluginHostLogLine entry)
     {
-        PluginHostException? exception = entry.Exception is null
-            ? null
-            : new PluginHostException(entry.Exception);
+        PluginHostException? exception = entry.Exception switch
+        {
+            null => null,
+            _ => new PluginHostException(entry.Exception),
+        };
 
         logger.Log(entry.Level, exception, "{Message}", [entry.Message]);
     }

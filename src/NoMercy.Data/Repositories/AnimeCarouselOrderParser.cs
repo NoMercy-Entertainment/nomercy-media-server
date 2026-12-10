@@ -25,9 +25,11 @@ public static class AnimeCarouselOrderParser
             "newest" => AnimeCarouselOrder.Newest,
             "most_titles" => AnimeCarouselOrder.MostTitles,
             "most_watched" => AnimeCarouselOrder.MostWatched,
-            _ => kind == AnimeGroupKind.Season
-                ? AnimeCarouselOrder.Newest
-                : AnimeCarouselOrder.RandomDaily,
+            _ => kind switch
+            {
+                AnimeGroupKind.Season => AnimeCarouselOrder.Newest,
+                _ => AnimeCarouselOrder.RandomDaily,
+            },
         };
     }
 }

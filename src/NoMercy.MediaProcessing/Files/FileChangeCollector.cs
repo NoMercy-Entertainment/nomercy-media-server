@@ -196,7 +196,11 @@ public sealed partial class FileChangeCollector(
             pending.Group.Record(
                 type,
                 fullPath,
-                type == WatcherChangeTypes.Renamed ? oldFullPath : null
+                type switch
+                {
+                    WatcherChangeTypes.Renamed => oldFullPath,
+                    _ => null,
+                }
             );
             pending.LastEvent = clock.GetUtcNow();
             if (type is WatcherChangeTypes.Created or WatcherChangeTypes.Changed)
@@ -292,7 +296,11 @@ public sealed partial class FileChangeCollector(
                 return new(0, DateTime.MinValue);
 
             FileInfo info = new(path);
-            return info.Exists ? new(info.Length, info.LastWriteTimeUtc) : null;
+            return info.Exists switch
+            {
+                true => new(info.Length, info.LastWriteTimeUtc),
+                false => null,
+            };
         }
         catch (IOException)
         {

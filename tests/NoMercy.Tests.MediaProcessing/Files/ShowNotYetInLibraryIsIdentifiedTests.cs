@@ -264,7 +264,11 @@ public class ShowNotYetInLibraryIsIdentifiedTests : ProviderHttpHarness
                 resolved.SeasonExplicit,
                 resolved.AirDate
             );
-            int id = result is null ? 0 : (int)result.Value.match.Id;
+            int id = result switch
+            {
+                null => 0,
+                _ => (int)result.Value.match.Id,
+            };
             rows.Add(new(id, $"/downloads/{ReleaseFolder}/{file}"));
         }
 

@@ -98,8 +98,16 @@ public static class ForeignKeyOrphanCleaner
         while (reader.Read())
         {
             string child = reader.GetString(0);
-            string parent = reader.IsDBNull(2) ? "?" : reader.GetString(2);
-            string rowId = reader.IsDBNull(1) ? "?" : reader.GetInt64(1).ToString();
+            string parent = reader.IsDBNull(2) switch
+            {
+                true => "?",
+                false => reader.GetString(2),
+            };
+            string rowId = reader.IsDBNull(1) switch
+            {
+                true => "?",
+                false => reader.GetInt64(1).ToString(),
+            };
             descriptions.Add($"{child} rowid={rowId} -> {parent}");
         }
         return descriptions;
@@ -129,7 +137,10 @@ public static class ForeignKeyOrphanCleaner
     }
 
     private static void SetForeignKeys(DbConnection connection, bool enabled) =>
-        Execute(connection, $"PRAGMA foreign_keys = {(enabled ? "ON" : "OFF")};");
+        Execute(
+            connection,
+            $"PRAGMA foreign_keys = {(enabled switch { true => "ON", false => "OFF" })};"
+        );
 
     private static int Execute(DbConnection connection, string sql)
     {

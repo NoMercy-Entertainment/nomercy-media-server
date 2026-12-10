@@ -77,10 +77,11 @@ public sealed class BannedApiAnalyzer : DiagnosticAnalyzer
 
         // A plain member read is not a creation: only creations and calls that hand back a
         // banned type count by their result type.
-        string? id =
-            expression is MemberAccessExpressionSyntax
-                ? null
-                : RuleFor(context.SemanticModel.GetTypeInfo(expression).Type as INamedTypeSymbol);
+        string? id = expression switch
+        {
+            MemberAccessExpressionSyntax => null,
+            _ => RuleFor(context.SemanticModel.GetTypeInfo(expression).Type as INamedTypeSymbol),
+        };
 
         // Static members of a banned type (Process.Start, HttpClient.DefaultProxy) are the
         // type's own entry points. Instance members of an object the plugin already holds
@@ -108,6 +109,10 @@ public sealed class BannedApiAnalyzer : DiagnosticAnalyzer
         string name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
             .Replace("global::", string.Empty);
 
-        return Banned.TryGetValue(name, out string? id) ? id : null;
+        return Banned.TryGetValue(name, out string? id) switch
+        {
+            true => id,
+            false => null,
+        };
     }
 }

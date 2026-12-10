@@ -45,9 +45,10 @@ public class HardwareBenchmarkController(IHardwareBenchmark benchmark) : BaseCon
                 }),
                 needs_recalibration = benchmark.NeedsRecalibration(),
                 is_running = benchmark.IsRunning,
-                progress = progress is null
-                    ? null
-                    : new
+                progress = progress switch
+                {
+                    null => null,
+                    _ => new
                     {
                         percent_complete = progress.PercentComplete,
                         completed_probes = progress.CompletedProbes,
@@ -55,6 +56,7 @@ public class HardwareBenchmarkController(IHardwareBenchmark benchmark) : BaseCon
                         stage = progress.Stage,
                         updated_at = progress.UpdatedAt,
                     },
+                },
             }
         );
     }

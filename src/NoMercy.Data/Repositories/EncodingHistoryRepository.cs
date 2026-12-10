@@ -94,16 +94,18 @@ public class EncodingHistoryRepository(MediaContext context) : IEncodingHistoryR
             })
             .FirstOrDefaultAsync();
 
-        return raw is null
-            ? new(0, 0, 0, 0, 0, 0)
-            : new EncodingHistoryStats(
+        return raw switch
+        {
+            null => new(0, 0, 0, 0, 0, 0),
+            _ => new EncodingHistoryStats(
                 TotalEncodes: raw.TotalEncodes,
                 TotalInputBytes: raw.TotalInputBytes,
                 TotalOutputBytes: raw.TotalOutputBytes,
                 AverageSpeed: raw.AverageSpeed,
                 AverageCompressionRatio: raw.AverageCompressionRatio,
                 AverageFps: raw.AverageFps
-            );
+            ),
+        };
     }
 }
 

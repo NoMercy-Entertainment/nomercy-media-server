@@ -52,8 +52,16 @@ public class BackupsController(
             new BackupListResponseDto
             {
                 Backups = sets.Select(BackupSetDto.From).ToList(),
-                PendingRestore = pending is null ? null : PendingRestoreDto.From(pending),
-                LastRestore = last is null ? null : RestoreResultDto.From(last),
+                PendingRestore = pending switch
+                {
+                    null => null,
+                    _ => PendingRestoreDto.From(pending),
+                },
+                LastRestore = last switch
+                {
+                    null => null,
+                    _ => RestoreResultDto.From(last),
+                },
             }
         );
     }
@@ -93,7 +101,11 @@ public class BackupsController(
     public async Task<IActionResult> CancelRestore()
     {
         bool withdrawn = await restores.CancelAsync(HttpContext.RequestAborted);
-        return withdrawn ? NoContent() : NotFoundResponse("No restore is waiting.");
+        return withdrawn switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse("No restore is waiting."),
+        };
     }
 
     [HttpPost]

@@ -88,7 +88,11 @@ public class PluginRoute
     /// <summary>The shell for one surface.</summary>
     public string LayoutFor(string surface)
     {
-        return LayoutBySurface.TryGetValue(surface, out string? layout) ? layout : Layout;
+        return LayoutBySurface.TryGetValue(surface, out string? layout) switch
+        {
+            true => layout,
+            false => Layout,
+        };
     }
 
     /// <summary>
@@ -149,7 +153,11 @@ public class PluginRoute
 
         string built = string.Join('/', parts);
 
-        return built.Length == 0 ? "/" : $"/{built}";
+        return built.Length switch
+        {
+            0 => "/",
+            _ => $"/{built}",
+        };
     }
 
     private static string[] Segments(string path)

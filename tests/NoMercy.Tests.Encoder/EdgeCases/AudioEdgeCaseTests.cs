@@ -101,7 +101,11 @@ public class AudioEdgeCaseTests
             AllowedLanguages: [],
             DefaultLanguage: null,
             Loudness: null,
-            Downmix: downmixMode.HasValue ? new(downmixMode.Value, null) : null,
+            Downmix: downmixMode.HasValue switch
+            {
+                true => new(downmixMode.Value, null),
+                false => null,
+            },
             SegmentNameTemplate: "audio_{lang}_{codec}/audio_{lang}_{codec}",
             PlaylistNameTemplate: "audio_{lang}_{codec}/audio_{lang}_{codec}"
         );

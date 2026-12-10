@@ -66,13 +66,19 @@ public static partial class FileNameParsers
     public static string CreateBaseFolder(Movie movie)
     {
         return "/"
-            + string.Concat([movie.Title, ".(", movie.ReleaseDate.ParseYear(), ")"]).CleanFileName();
+            + string.Concat([movie.Title, ".(", movie.ReleaseDate.ParseYear(), ")"])
+                .CleanFileName();
     }
 
     public static string CreateEpisodeFolder(TmdbEpisode data, TmdbTvShow show)
     {
-        return string.Concat([show.Name, "S", Pad(data.SeasonNumber, 2), "E", Pad(data.EpisodeNumber, 2)]
-            )
+        return string.Concat([
+                show.Name,
+                "S",
+                Pad(data.SeasonNumber, 2),
+                "E",
+                Pad(data.EpisodeNumber, 2),
+            ])
             .CleanFileName();
     }
 
@@ -87,7 +93,11 @@ public static partial class FileNameParsers
         title = LeadingARegex().Replace(title, "");
 
         // Step 3: Replace ": " and " and the" with the parsed year (if available) or "."
-        string replacement = date != null ? $".{date.ParseYear()}." : ".";
+        string replacement = date switch
+        {
+            not null => $".{date.ParseYear()}.",
+            _ => ".",
+        };
         title = TitleSeparatorRegex().Replace(title, replacement);
 
         // Step 4: Replace all "." with " "
@@ -123,14 +133,27 @@ public static partial class FileNameParsers
 
     public static string CreateFileName(TmdbMovieDetails tmdbMovie)
     {
-        return string.Concat([tmdbMovie.Title, ".(", tmdbMovie.ReleaseDate.ParseYear(), ").NoMercy"])
+        return string.Concat([
+                tmdbMovie.Title,
+                ".(",
+                tmdbMovie.ReleaseDate.ParseYear(),
+                ").NoMercy",
+            ])
             .CleanFileName();
     }
 
     public static string CreateFileName(TmdbEpisode tmdbEpisode, TmdbTvShow tmdbTvShow)
     {
-        return string.Concat([tmdbTvShow.Name, ".", Pad(tmdbEpisode.SeasonNumber, 2), "E", Pad(tmdbEpisode.EpisodeNumber, 2), ".", tmdbEpisode.Name, ".NoMercy"]
-            )
+        return string.Concat([
+                tmdbTvShow.Name,
+                ".",
+                Pad(tmdbEpisode.SeasonNumber, 2),
+                "E",
+                Pad(tmdbEpisode.EpisodeNumber, 2),
+                ".",
+                tmdbEpisode.Name,
+                ".NoMercy",
+            ])
             .CleanFileName();
     }
 

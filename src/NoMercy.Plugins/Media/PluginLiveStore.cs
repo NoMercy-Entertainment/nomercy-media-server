@@ -39,12 +39,18 @@ public class PluginLiveStore : IPluginLiveStore
         _guide[pluginId] = guide;
 
     public IReadOnlyList<PluginLiveChannel> Channels(Ulid pluginId) =>
-        _channels.TryGetValue(pluginId, out IReadOnlyList<PluginLiveChannel>? channels)
-            ? channels
-            : [];
+        _channels.TryGetValue(pluginId, out IReadOnlyList<PluginLiveChannel>? channels) switch
+        {
+            true => channels,
+            false => [],
+        };
 
     public IReadOnlyList<PluginChannelGroup> Groups(Ulid pluginId) =>
-        _groups.TryGetValue(pluginId, out IReadOnlyList<PluginChannelGroup>? groups) ? groups : [];
+        _groups.TryGetValue(pluginId, out IReadOnlyList<PluginChannelGroup>? groups) switch
+        {
+            true => groups,
+            false => [],
+        };
 
     public PluginLiveChannel? Channel(Ulid pluginId, string channelId) =>
         Channels(pluginId)
@@ -57,8 +63,9 @@ public class PluginLiveStore : IPluginLiveStore
         string channelId,
         DateTimeOffset at
     ) =>
-        _guide.TryGetValue(pluginId, out IReadOnlyList<PluginEpgProgram>? guide)
-            ?
+        _guide.TryGetValue(pluginId, out IReadOnlyList<PluginEpgProgram>? guide) switch
+        {
+            true =>
             [
                 .. guide.Where(program =>
                     program.ChannelId.Equals(channelId, StringComparison.OrdinalIgnoreCase)
@@ -67,6 +74,7 @@ public class PluginLiveStore : IPluginLiveStore
                     // ended, not the one on.
                     && program.Stop > at
                 ),
-            ]
-            : [];
+            ],
+            false => [],
+        };
 }
