@@ -132,6 +132,10 @@ public static class EventHandlerExtensions
             new(sp.GetRequiredService<IEventBus>(), sp.GetRequiredService<IChangePublisher>())
         );
 
+        services.AddSingleton<VideoLikeChange>(sp =>
+            new(sp.GetRequiredService<IEventBus>(), sp.GetRequiredService<IChangePublisher>())
+        );
+
         services.AddSingleton<FrameChange>(sp =>
             new(sp.GetRequiredService<IEventBus>(), sp.GetRequiredService<IChangePublisher>())
         );
@@ -305,6 +309,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<LibraryWatcherEventHandler>();
         serviceProvider.GetRequiredService<MusicLikeEventHandler>();
         serviceProvider.GetRequiredService<MusicLikeChange>();
+        serviceProvider.GetRequiredService<VideoLikeChange>();
         serviceProvider.GetRequiredService<FrameChange>();
         serviceProvider.GetRequiredService<SignalRNotificationEventHandler>();
         serviceProvider.GetRequiredService<PushNotificationEventHandler>();

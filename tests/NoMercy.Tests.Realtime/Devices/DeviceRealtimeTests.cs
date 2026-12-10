@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json.Linq;
 using NoMercy.Realtime;
@@ -35,9 +36,79 @@ public sealed class DeviceRealtimeTests
 
     public DeviceRealtimeTests()
     {
-        _devices = new(_publisher, _time);
-        TransferCoordinator transfers = new(_devices, new([]), _publisher, new RealtimeOptions(), _time);
+        _devices = new(_publisher, _time, _store, NullLogger<DeviceRegistry>.Instance);
+        TransferCoordinator transfers = new(_devices, new([]), _publisher, new RecordingOldHub(), new RealtimeOptions(), _time);
         _feature = new(_devices, transfers);
+    }
+
+    private readonly FakeDeviceStore _store = new();
+    private static readonly Guid Other = Guid.Parse("00000000-0000-4000-8000-000000000002");
+
+    [Fact]
+    public async Task A_hello_writes_the_device_row_with_its_kinds()
+    {
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+
+        StoredDevice row = _store.Rows[Tv];
+        row.OwnerId.Should().Be(Me);
+        row.Kind.Should().Be("tv");
+        row.Kinds.Should().Equal("music", "video");
+        row.SpeaksRealtime.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_failed_row_write_still_accepts_the_hello_and_tells_the_owner()
+    {
+        _store.Fails = true;
+        await _devices.Connected(OnTv);
+
+        RealtimeReply reply = await Hello(TvHello());
+
+        reply.Status.Should().Be("accepted");
+        _publisher.Of(DeviceEvents.Online).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task An_offline_device_is_read_from_its_row()
+    {
+        _store.OldClient("device-old", Me);
+
+        DeviceRegistry.KnownDevice? known = await _devices.Load("device-old");
+
+        known!.IsOnline.Should().BeFalse();
+        known.OwnerId.Should().Be(Me);
+        known.Kinds.Should().Equal("music", "video");
+        known.IsOldClient.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_list_holds_the_owners_devices_that_can_run_the_kind_with_presence()
+    {
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+        _store.OldClient("device-old", Me);
+        _store.Rows["device-speaker"] = new("device-speaker", Me, "Kitchen", "speaker", ["music"], true, null);
+        _store.Rows["device-theirs"] = new("device-theirs", Other, "Theirs", "tv", ["music", "video"], true, null);
+
+        IReadOnlyList<DeviceRegistry.ListedDevice> video = await _devices.For(Me, "video");
+
+        video.Select(device => device.Id).Should().BeEquivalentTo([Tv, "device-old"]);
+        video.Single(device => device.Id == Tv).Online.Should().BeTrue();
+        video.Single(device => device.Id == "device-old").Online.Should().BeFalse();
+        (await _devices.For(Me, null)).Should().HaveCount(3);
+    }
+
+    // compat: an old client (no hello, old columns only) is listed and keeps its DeviceId.
+    [Fact]
+    public async Task An_old_client_without_a_hello_is_listed_under_its_own_device_id()
+    {
+        _store.OldClient("8f1c2d3e-old-client-id", Me);
+
+        DeviceRegistry.ListedDevice listed = (await _devices.For(Me, "music")).Should().ContainSingle().Subject;
+
+        listed.Id.Should().Be("8f1c2d3e-old-client-id");
+        listed.Kind.Should().Be("tv");
     }
 
     private static RealtimeCaller OnTv => RealtimeCaller.Member(Me, Tv, isOwner: false);

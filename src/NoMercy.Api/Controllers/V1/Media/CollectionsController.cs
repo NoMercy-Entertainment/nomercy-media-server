@@ -19,6 +19,8 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
@@ -40,6 +42,7 @@ public class CollectionsController(
     ILibraryRepository libraryRepository,
     IJobDispatcher jobDispatcher,
     ICollectionMetadataProvider collectionMetadataProvider,
+    IEventBus eventBus,
     ILogger<CollectionsController> logger
 ) : BaseController
 {
@@ -238,6 +241,17 @@ public class CollectionsController(
 
         if (!success)
             return UnprocessableEntityResponse("Collection not found");
+
+        await eventBus.PublishAsync(
+            new VideoItemLikedEvent
+            {
+                UserId = userId,
+                ItemId = id.ToString(),
+                ItemType = "collection",
+                Liked = request.Value,
+            },
+            ct
+        );
 
         return Ok(
             new StatusResponseDto<string>

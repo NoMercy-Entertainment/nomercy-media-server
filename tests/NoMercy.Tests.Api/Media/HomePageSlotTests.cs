@@ -18,7 +18,10 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Kit.Own;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Budget;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -28,6 +31,9 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Home")]
 public class HomePageSlotTests
 {
+    // Read only, so shared.
+    private static readonly BudgetDatabase OneFilm = new(movies: 1, shows: 0);
+
     internal static HomePageController PageFor(
         Screen screen,
         bool empty = false,
@@ -76,7 +82,7 @@ public class HomePageSlotTests
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
         services.AddSingleton<IPageTexts, ServerTexts>();
 
-        return new(service)
+        return new(service, new LibraryQueries(OneFilm))
         {
             ControllerContext = new()
             {
@@ -280,4 +286,13 @@ public class HomePageSlotTests
         Assert.Equal("Films", JObject.FromObject(row.Title!.Values!)["library"]?.Value<string>());
         Assert.Single(row.Items);
     }
+
+    // The home card draws the like state of the hero, so a like reloads it.
+    [Fact]
+    public void HomeCard_ReloadsWhenAVideoLikeChanges() =>
+        Assert.NotEmpty(
+            typeof(HomePageController)
+                .GetMethod(nameof(HomePageController.HomeCard))!
+                .GetCustomAttributes(typeof(UpdateOnAttribute<VideoLike>), inherit: false)
+        );
 }

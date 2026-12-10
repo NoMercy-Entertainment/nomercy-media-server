@@ -553,7 +553,7 @@ public class CastSessionModelTests(NoMercyApiFactory factory, ITestOutputHelper 
             factory.GetConnectedClients(),
             busRegistry,
             new DeviceStateRepository(contextFactory),
-            Mock.Of<Database.Activity.IActivityLogger>(),
+            Mock.Of<NoMercy.Database.Activity.IActivityLogger>(),
             Mock.Of<IDeviceCapabilityRegistry>(),
             registry.Object,
             waker,

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json.Linq;
 using NoMercy.Realtime;
@@ -63,14 +64,44 @@ public sealed class TransferCoordinatorTests
 
     public TransferCoordinatorTests()
     {
-        _devices = new(_publisher, _time);
+        _devices = new(_publisher, _time, _store, NullLogger<DeviceRegistry>.Instance);
     }
+
+    private readonly FakeDeviceStore _store = new();
+    private readonly RecordingOldHub _oldHub = new();
 
     private static RealtimeCaller On(string deviceId, Guid? user = null) =>
         RealtimeCaller.Member(user ?? Me, deviceId, isOwner: false);
 
     private TransferCoordinator Coordinator(RealtimeOptions? options = null) =>
-        new(_devices, new([_music]), _publisher, options ?? new RealtimeOptions(), _time);
+        new(_devices, new([_music]), _publisher, _oldHub, options ?? new RealtimeOptions(), _time);
+
+    [Fact]
+    public async Task An_old_client_gets_the_start_on_the_device_hub_too_and_a_hello_device_does_not()
+    {
+        _store.OldClient("device-old", Me);
+        TransferCoordinator transfers = await Requested();
+
+        RealtimeReply old = await transfers.Handle(On(Phone), Request("device-old", "tr-2"));
+
+        old.Status.Should().Be("accepted");
+        _publisher.Of(TransferEvents.Start).Select(m => m.Room).Should().Equal(RoomNames.Device(Tv), RoomNames.Device("device-old"));
+        _oldHub.Sent.Should().Equal(("device-old", TransferEvents.Start));
+    }
+
+    [Fact]
+    public async Task An_old_source_gets_the_stop_on_the_device_hub_too()
+    {
+        await Online(Tv, "music", "video");
+        _store.OldClient(Phone, Me);
+        await _devices.Connected(On(Phone));
+        TransferCoordinator transfers = Coordinator();
+        (await transfers.Handle(On(Phone), Request(Tv))).Status.Should().Be("accepted");
+
+        await transfers.Handle(On(Tv), Ack());
+
+        _oldHub.Sent.Should().BeEmpty("a device that opened /realtime is not an old client");
+    }
 
     private async Task Online(string deviceId, params string[] kinds)
     {

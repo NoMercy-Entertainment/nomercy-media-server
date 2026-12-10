@@ -21,4 +21,7 @@ public interface IRealtimePublisher
     Task ToDevice(string deviceId, string @event, object? payload);
 
     Task ToEveryone(string @event, object? payload);
+
+    /// <summary>One connection only, under the topic it would hear in a room (a guest has no device room).</summary>
+    Task ToConnection(string connectionId, string topic, string @event, object? payload);
 }

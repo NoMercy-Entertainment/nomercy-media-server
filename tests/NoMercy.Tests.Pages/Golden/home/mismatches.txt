@@ -102,7 +102,7 @@ home.desktop.json | only page | slot continue link /pages/home/continue
 home.desktop.json | only page | slot Genres link /pages/home/Genres
 home.desktop.json | only page | slot HomeCard has NMHomeCard
 home.desktop.json | only page | slot HomeCard link /pages/home/HomeCard
-home.desktop.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.desktop.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"},{"when":"changed","data":"VideoLike"}]
 home.desktop.json | only page | slot LatestInLibraries has NMCarousel
 home.desktop.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.desktop.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
@@ -244,7 +244,7 @@ home.no-libraries.json | only page | slot continue has NMCarousel
 home.no-libraries.json | only page | slot continue link /pages/home/continue
 home.no-libraries.json | only page | slot Genres link /pages/home/Genres
 home.no-libraries.json | only page | slot HomeCard link /pages/home/HomeCard
-home.no-libraries.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"},{"when":"changed","data":"VideoLike"}]
 home.no-libraries.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.no-libraries.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.no-libraries.json | only page | slot NothingToShow link /pages/home/NothingToShow
@@ -278,7 +278,7 @@ home.no-libraries.manager.json | only page | slot continue has NMCarousel
 home.no-libraries.manager.json | only page | slot continue link /pages/home/continue
 home.no-libraries.manager.json | only page | slot Genres link /pages/home/Genres
 home.no-libraries.manager.json | only page | slot HomeCard link /pages/home/HomeCard
-home.no-libraries.manager.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.manager.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"},{"when":"changed","data":"VideoLike"}]
 home.no-libraries.manager.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.no-libraries.manager.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.no-libraries.manager.json | only page | slot NothingToShow link /pages/home/NothingToShow
@@ -303,7 +303,7 @@ home.scanning.json | only page | slot continue has NMCarousel
 home.scanning.json | only page | slot continue link /pages/home/continue
 home.scanning.json | only page | slot Genres link /pages/home/Genres
 home.scanning.json | only page | slot HomeCard link /pages/home/HomeCard
-home.scanning.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.scanning.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"},{"when":"changed","data":"VideoLike"}]
 home.scanning.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.scanning.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.scanning.json | only page | slot NothingToShow link /pages/home/NothingToShow
@@ -337,7 +337,7 @@ home.music-only.json | only page | slot continue has NMCarousel
 home.music-only.json | only page | slot continue link /pages/home/continue
 home.music-only.json | only page | slot Genres link /pages/home/Genres
 home.music-only.json | only page | slot HomeCard link /pages/home/HomeCard
-home.music-only.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.music-only.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"},{"when":"changed","data":"VideoLike"}]
 home.music-only.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
 home.music-only.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
 home.music-only.json | only page | slot NothingToShow link /pages/home/NothingToShow

@@ -4573,6 +4573,13 @@ namespace NoMercy.Database.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("AudioChannels")
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("AudioCodecs")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Browser")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -4581,6 +4588,9 @@ namespace NoMercy.Database.Migrations
                     b.Property<string>("CapabilitiesJson")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool?>("CastTarget")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
                         .IsConcurrencyToken()
@@ -4601,6 +4611,14 @@ namespace NoMercy.Database.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("Hdr")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Input")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Ip")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -4609,12 +4627,23 @@ namespace NoMercy.Database.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Kind")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Kinds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LanIp")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("LanPort")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastSeen")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("MdnsSeenAt")
                         .HasColumnType("TEXT");
@@ -4638,6 +4667,9 @@ namespace NoMercy.Database.Migrations
                     b.Property<Guid?>("OwnerUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool?>("Screen")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -4653,6 +4685,13 @@ namespace NoMercy.Database.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("VideoCodecs")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VideoMaxHeight")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("VolumePercent")
                         .HasColumnType("INTEGER");

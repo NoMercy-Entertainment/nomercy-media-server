@@ -16,7 +16,10 @@ using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Api.Services;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -29,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// </summary>
 [Tags("Media")]
 [Page("pages/home", Title = "Home")]
-public class HomePageController(HomeService home) : MediaPage
+public class HomePageController(HomeService home, LibraryQueries queries) : MediaPage
 {
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
@@ -73,7 +76,7 @@ public class HomePageController(HomeService home) : MediaPage
     // The home card of a phone, a tablet and a desktop.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>]
     [Words("Toggle seen", "Favorite")]
     public async Task<NMHomeCard?> HomeCard()
     {
@@ -144,8 +147,44 @@ public class HomePageController(HomeService home) : MediaPage
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     [Words("Latest in {library}")]
-    public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
-        (await home.PageData()).LibraryRows.Select(Row);
+    public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
+    {
+        Guid userId = ClientInfo.Account.Id;
+        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
+        Dictionary<Ulid, List<TitleCardRow>> cards = [];
+        foreach (LibraryRow library in libraries)
+            cards[library.Id] = await queries.NewestInLibrary(
+                userId,
+                library.Id,
+                ClientInfo.Language,
+                NMCarousel.MostItems(ClientInfo.Device.Screen),
+                Aborted
+            );
+
+        return libraries
+            .Where(library => cards[library.Id].Count > 0)
+            .Select(library =>
+                Row(
+                    new HomeRow(
+                        $"library_{library.Id}",
+                        new Text("Latest in {library}", new { library = library.Title }),
+                        new(
+                            (library.Titles > UiLimits.MaximumItemsPerPage) switch
+                            {
+                                true => $"/libraries/{library.Id}/letter/A",
+                                false => $"/libraries/{library.Id}",
+                            },
+                            UriKind.Relative
+                        ),
+                        [
+                            .. cards[library.Id]
+                                .OrderByDescending(card => card.Added)
+                                .Select(card => new CardData(card)),
+                        ]
+                    )
+                )
+            );
+    }
 
     [Slot]
     [UpdateOn<Library>]

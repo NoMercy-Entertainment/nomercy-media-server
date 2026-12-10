@@ -17,7 +17,10 @@ using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Budget;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -147,12 +150,16 @@ public class LibrariesPageAnimeTests
         return page;
     }
 
+    // Read only, so shared.
+    private static readonly BudgetDatabase OneFilm = new(movies: 1, shows: 0);
+
     private static LibrariesPageController Page(Screen screen, AnimeGroupRowsService anime)
     {
         LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
 
         return new(
             LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)),
+            new LibraryQueries(OneFilm),
             anime
         )
         {

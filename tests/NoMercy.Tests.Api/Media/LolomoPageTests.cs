@@ -317,6 +317,7 @@ public class LolomoPageTests
             Mock.Of<ILibraryRepository>(),
             Mock.Of<IJobDispatcher>(),
             Mock.Of<ICollectionMetadataProvider>(),
+            Mock.Of<NoMercy.Events.IEventBus>(),
             NullLogger<CollectionsController>.Instance
         )
         {
@@ -427,6 +428,7 @@ public class LolomoPageTests
         SpecialController controller = new(
             repository.Object,
             Mock.Of<IJobDispatcher>(),
+            Mock.Of<NoMercy.Events.IEventBus>(),
             NullLogger<SpecialController>.Instance
         )
         {
