@@ -27,6 +27,7 @@ public sealed class TransferCoordinator(
     DeviceRegistry devices,
     TransferHandlers handlers,
     IRealtimePublisher publisher,
+    IOldDeviceHub oldHub,
     RealtimeOptions options,
     TimeProvider time
 )
@@ -77,7 +78,7 @@ public sealed class TransferCoordinator(
         if (from is null || !devices.Owns(caller, source))
             return Refused(403, "No right on this session");
 
-        DeviceRegistry.KnownDevice? to = devices.Find(target);
+        DeviceRegistry.KnownDevice? to = await devices.Load(target);
         if (to is null || to.OwnerId != from.OwnerId)
             return Refused(404, "Unknown target device", target);
 
@@ -85,7 +86,7 @@ public sealed class TransferCoordinator(
         if (session is not { } active)
             return Refused(404, "Nothing plays on the source device", source);
 
-        if (to.Hello?.Capabilities?.Kinds.Contains(active.handler.Kind) != true)
+        if (!to.Kinds.Contains(active.handler.Kind))
             return Refused(409, "The target cannot run this session", active.handler.Kind);
 
         ITimer timer = time.CreateTimer(state => _ = TimedOut(transferId), null, options.Transfer.AckTimeout, Timeout.InfiniteTimeSpan);
@@ -97,7 +98,7 @@ public sealed class TransferCoordinator(
 
         long version = _versions.AddOrUpdate(active.snapshot.SessionId, 1, (_, last) => last + 1);
         TransferSession sent = new(active.snapshot.SessionId, active.handler.Kind, active.snapshot.State, version);
-        await publisher.ToDevice(target, TransferEvents.Start, new TransferStart(transferId, sent));
+        await ToDevice(target, TransferEvents.Start, new TransferStart(transferId, sent));
 
         return RealtimeReply.Accepted();
     }
@@ -112,7 +113,7 @@ public sealed class TransferCoordinator(
         await transfer.Handler.Start(transfer.OwnerId, transfer.Target, transfer.Snapshot);
 
         string sessionId = transfer.Snapshot.SessionId;
-        await publisher.ToDevice(transfer.Source, TransferEvents.Stop, new TransferStop(transfer.TransferId, sessionId));
+        await ToDevice(transfer.Source, TransferEvents.Stop, new TransferStop(transfer.TransferId, sessionId));
         await publisher.ToUser(
             transfer.OwnerId,
             TransferEvents.Done,
@@ -149,6 +150,15 @@ public sealed class TransferCoordinator(
 
         if (transfer.Requester is { } requester && requester != transfer.Source)
             await publisher.ToDevice(requester, TransferEvents.Failed, failed);
+    }
+
+    // Until every client listens on /realtime, an old client hears the command on the old device hub too.
+    private async Task ToDevice(string deviceId, string @event, object payload)
+    {
+        await publisher.ToDevice(deviceId, @event, payload);
+
+        if (await devices.Load(deviceId) is { IsOldClient: true })
+            await oldHub.Send(deviceId, @event, payload);
     }
 
     private readonly record struct Taken(Pending? Transfer, RealtimeReply? Refusal);

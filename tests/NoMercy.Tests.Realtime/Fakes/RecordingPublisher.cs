@@ -40,4 +40,7 @@ internal sealed class RecordingPublisher : IRealtimePublisher
         ToRoom(RoomNames.Device(deviceId), @event, payload);
 
     public Task ToEveryone(string @event, object? payload) => ToRoom(RoomNames.Server, @event, payload);
+
+    public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
+        ToRoom($"connection:{connectionId}", @event, payload);
 }
