@@ -96,6 +96,7 @@ public class LikeResponseFormatTests
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.MediaProcessing.Jobs.IJobDispatcher>(),
             Mock.Of<NoMercy.Providers.TMDB.Client.ICollectionMetadataProvider>(),
+            Mock.Of<NoMercy.Events.IEventBus>(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<CollectionsController>>()
         )
         {
