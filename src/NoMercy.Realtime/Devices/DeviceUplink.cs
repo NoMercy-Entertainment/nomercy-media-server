@@ -39,10 +39,30 @@ public sealed class DeviceUplink(
         if (device.Name.Length == 0 || !DeviceHelloRules.DeviceKinds.Contains(device.Kind))
             return;
 
+        // A device id cannot be cut without becoming another device.
+        if (device.DeviceId.Length > AccountDeviceLimits.DeviceIdLength)
+            return;
+
+        device = device with
+        {
+            Name = device.Name[..Math.Min(device.Name.Length, AccountDeviceLimits.NameLength)],
+            Kinds =
+            [
+                .. device
+                    .Kinds.Where(kind => kind.Length <= AccountDeviceLimits.KindLength)
+                    .Take(AccountDeviceLimits.KindsCount),
+            ],
+        };
+
         lock (_lock)
         {
             _pending[device.DeviceId] = device;
-            _timer ??= time.CreateTimer(_ => _ = Flush(), null, Settings.Debounce, Timeout.InfiniteTimeSpan);
+            _timer ??= time.CreateTimer(
+                _ => _ = Flush(),
+                null,
+                Settings.Debounce,
+                Timeout.InfiniteTimeSpan
+            );
         }
     }
 
@@ -61,7 +81,18 @@ public sealed class DeviceUplink(
         }
 
         foreach (StoredDevice row in rows)
-            Changed(new(row.OwnerId, row.Id, row.Name, row.Kind, row.Kinds, row.Lan, false, row.LastSeen));
+            Changed(
+                new(
+                    row.OwnerId,
+                    row.Id,
+                    row.Name,
+                    row.Kind,
+                    row.Kinds,
+                    row.Lan,
+                    false,
+                    row.LastSeen
+                )
+            );
     }
 
     private async Task Flush()
@@ -117,7 +148,11 @@ public sealed class DeviceUplink(
             TimeSpan wait = Backoff(_failures);
             _timer?.Dispose();
             _timer = time.CreateTimer(_ => _ = Flush(), null, wait, Timeout.InfiniteTimeSpan);
-            logger.LogInformation("Could not report devices to the account, retry in {Wait}: {Message}", wait, exception.Message);
+            logger.LogInformation(
+                "Could not report devices to the account, retry in {Wait}: {Message}",
+                wait,
+                exception.Message
+            );
         }
     }
 
@@ -136,7 +171,11 @@ public sealed class DeviceUplink(
                 first = _refusalsLogged.Add(device);
 
             if (first)
-                logger.LogWarning("The account refused device {DeviceId}: {Reason}", device.DeviceId, device.Reason);
+                logger.LogWarning(
+                    "The account refused device {DeviceId}: {Reason}",
+                    device.DeviceId,
+                    device.Reason
+                );
         }
     }
 

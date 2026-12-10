@@ -17,17 +17,27 @@ public sealed class DeviceUplinkTests
     private static readonly TimeSpan RetryDelay = new DeviceUplinkOptions().RetryDelay;
 
     private readonly RecordingPublisher _publisher = new();
-    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider _time = new(
+        new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)
+    );
     private readonly FakeDeviceStore _store = new();
     private readonly FakeAccountDevices _account = new();
     private readonly RecordingLogger<DeviceUplink> _log = new();
 
     private DeviceUplink Uplink(DeviceUplinkOptions? settings = null) =>
-        new(_account, _store, new RealtimeOptions { DeviceUplink = settings ?? new() }, _time, _log);
+        new(
+            _account,
+            _store,
+            new RealtimeOptions { DeviceUplink = settings ?? new() },
+            _time,
+            _log
+        );
 
-    private DeviceRegistry Registry(DeviceUplink uplink) => new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
+    private DeviceRegistry Registry(DeviceUplink uplink) =>
+        new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
 
-    private static RealtimeCaller On(string deviceId) => RealtimeCaller.Member(Me, deviceId, isOwner: false);
+    private static RealtimeCaller On(string deviceId) =>
+        RealtimeCaller.Member(Me, deviceId, isOwner: false);
 
     private static DeviceHello Hello(string name, string kind = "tv") =>
         new()
@@ -110,7 +120,9 @@ public sealed class DeviceUplinkTests
         _time.Advance(Debounce);
         _time.Advance(TimeSpan.FromHours(1));
 
-        _account.Reports.Should().HaveCount(2, "a refusal is not retried; only a new change sends the row again");
+        _account
+            .Reports.Should()
+            .HaveCount(2, "a refusal is not retried; only a new change sends the row again");
         _log.At(LogLevel.Warning).Where(line => line.Contains("tv-1")).Should().ContainSingle();
     }
 
@@ -156,7 +168,9 @@ public sealed class DeviceUplinkTests
     [Fact]
     public void The_uplink_gives_up_after_the_retry_attempts()
     {
-        DeviceUplink uplink = Uplink(new() { RetryAttempts = 2, RetryMaxDelay = TimeSpan.FromSeconds(4) });
+        DeviceUplink uplink = Uplink(
+            new() { RetryAttempts = 2, RetryMaxDelay = TimeSpan.FromSeconds(4) }
+        );
         _account.FailNext = 10;
 
         uplink.Changed(Row("tv-1"));
@@ -205,13 +219,56 @@ public sealed class DeviceUplinkTests
         uplink.Changed(Row("tv-3"));
         _time.Advance(Debounce);
 
-        _account.Reports.Should().ContainSingle().Which.Should().ContainSingle().Which.DeviceId.Should().Be("tv-3");
+        _account
+            .Reports.Should()
+            .ContainSingle()
+            .Which.Should()
+            .ContainSingle()
+            .Which.DeviceId.Should()
+            .Be("tv-3");
+    }
+
+    [Fact]
+    public void A_row_over_the_account_limits_is_fitted_so_it_never_refuses_the_batch()
+    {
+        DeviceUplink uplink = Uplink();
+        string longName = new('n', AccountDeviceLimits.NameLength + 10);
+        string[] manyKinds =
+        [
+            .. Enumerable.Range(0, AccountDeviceLimits.KindsCount + 5).Select(i => $"kind-{i}"),
+        ];
+        string longKind = new('k', AccountDeviceLimits.KindLength + 1);
+
+        uplink.Changed(Row("tv-1") with { Name = longName, Kinds = [.. manyKinds, longKind] });
+        uplink.Changed(Row(new string('d', AccountDeviceLimits.DeviceIdLength + 1)));
+        _time.Advance(Debounce);
+
+        UplinkDevice sent = _account
+            .Reports.Should()
+            .ContainSingle()
+            .Which.Should()
+            .ContainSingle()
+            .Subject;
+        sent.DeviceId.Should().Be("tv-1");
+        sent.Name.Should().HaveLength(AccountDeviceLimits.NameLength);
+        sent.Kinds.Should().HaveCount(AccountDeviceLimits.KindsCount).And.NotContain(longKind);
     }
 
     [Fact]
     public async Task At_start_every_stored_device_goes_up_as_offline_in_one_batch()
     {
-        _store.Rows["tv-1"] = new("tv-1", Me, "Living room", "tv", ["video"], true, _time.GetUtcNow()) { Lan = new() { Ip = "192.0.2.10", Port = 7700 } };
+        _store.Rows["tv-1"] = new(
+            "tv-1",
+            Me,
+            "Living room",
+            "tv",
+            ["video"],
+            true,
+            _time.GetUtcNow()
+        )
+        {
+            Lan = new() { Ip = "192.0.2.10", Port = 7700 },
+        };
         _store.Rows["phone-1"] = new("phone-1", Me, "Phone", "phone", ["music"], true, null);
         DeviceUplink uplink = Uplink();
 
