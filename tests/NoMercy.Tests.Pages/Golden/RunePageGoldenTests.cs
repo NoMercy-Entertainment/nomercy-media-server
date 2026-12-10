@@ -12,12 +12,10 @@
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Routing;
 using Newtonsoft.Json.Linq;
-using NoMercy.NmSystem.Domain;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
-using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Pages.Media;
 using Xunit;
-using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Tests.Pages.Golden;
 
@@ -42,22 +40,22 @@ public sealed class RunePageGoldenTests
         [
             new("home.desktop.json", () => HomePageSlotTests.PageFor(Screen.Desktop), "/api/v1/home", null),
             new("home.tv.json", () => HomePageSlotTests.PageFor(Screen.Tv), "/api/v1/home", null),
-            new("home.no-libraries.json", () => HomePageSlotTests.PageFor(Screen.Desktop, empty: true), "/api/v1/home", null),
+            new("home.no-libraries.json", () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.NoLibraries), "/api/v1/home", null),
             new(
                 "home.no-libraries.manager.json",
-                () => HomePageSlotTests.PageFor(Screen.Desktop, empty: true, manager: true),
+                () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.NoLibraries, manager: true),
                 "/api/v1/home",
                 null
             ),
             new(
                 "home.scanning.json",
-                () => HomePageSlotTests.PageFor(Screen.Desktop, empty: true, libraries: [HomeGoldenTests.TestLibrary()]),
+                () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.Scanning),
                 "/api/v1/home",
                 null
             ),
             new(
                 "home.music-only.json",
-                () => HomePageSlotTests.PageFor(Screen.Desktop, empty: true, libraries: [MusicLibrary()]),
+                () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.MusicOnly),
                 "/api/v1/home",
                 null
             ),
@@ -74,14 +72,6 @@ public sealed class RunePageGoldenTests
             new("library.empty.json", () => LibrariesPageSlotTests.EmptyLibraryIn(Screen.Desktop), $"/api/v1/libraries/{FilmsId}", FilmsId),
         ],
     };
-
-    private static Library MusicLibrary() =>
-        new()
-        {
-            Id = Ulid.Parse("01JZ0000000000000000000002"),
-            Title = "Music",
-            Type = MediaTypes.MusicMediaType,
-        };
 
     public static TheoryData<string> FamilyNames() => [.. Families.Keys];
 

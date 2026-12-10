@@ -10,23 +10,19 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Api.Components;
-using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Kit.Own;
-using NoMercy.NmSystem.Extensions;
 using NoMercy.Database.Queries.Libraries;
-using NoMercy.Database.Queries.Titles;
-using NoMercy.Tests.Api.Budget;
-using NoMercy.Tests.Database.Queries.Budget;
+using NoMercy.Database.Queries.Overview;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
+using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Media;
+namespace NoMercy.Tests.Pages.Media;
 
-/// <summary>Each slot of the two Rune library pages, from the same data as today's /libraries routes.</summary>
+/// <summary>Each slot of the two Rune library pages, from made-up databases.</summary>
 [Trait("Category", "Libraries")]
 public class LibrariesPageSlotTests
 {
@@ -35,39 +31,21 @@ public class LibrariesPageSlotTests
     internal static Microsoft.AspNetCore.Mvc.ControllerContext ContextFor(
         Screen screen,
         string language = "en"
-    )
-    {
-        ClientInfo client = LibrariesGoldenTests.Client(screen, language);
-
-        ServiceCollection services = new();
-        services.AddSingleton(client);
-        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
-        services.AddSingleton<IPageTexts, ServerTexts>();
-
-        return new()
-        {
-            HttpContext = new DefaultHttpContext
-            {
-                RequestServices = services.BuildServiceProvider(),
-            },
-        };
-    }
+    ) => PageDatabases.ContextFor(screen, language);
 
     // More titles than today's /libraries/mobile shows before it sends a row to the letter page.
     private static readonly BudgetDatabase BigLibrary = new(movies: 501, shows: 0);
 
-    private static LibrariesPageController Overview(Screen screen, bool bigLibrary = false) =>
-        new(
-            LibrariesGoldenTests.ServiceWith(
-                LibrariesGoldenTests.FakeData(),
-                LibrariesGoldenTests.Client(screen)
-            ),
-            new LibraryQueries(bigLibrary switch { true => BigLibrary, false => OneFilmOneShow }),
-            LibrariesPageAnimeTests.NoAnime()
-        )
+    /// <summary>The overview over <paramref name="database"/>, by default <see cref="PageDatabases.Libraries"/>.</summary>
+    internal static LibrariesPageController Overview(Screen screen, BudgetDatabase? database = null)
+    {
+        BudgetDatabase source = database ?? PageDatabases.Libraries;
+
+        return new(new LibraryQueries(source), new OverviewQueries(source))
         {
             ControllerContext = ContextFor(screen),
         };
+    }
 
     internal static LibraryPageController OneLibraryIn(Screen screen, string language)
     {
@@ -121,7 +99,7 @@ public class LibrariesPageSlotTests
     [InlineData(Screen.Desktop)]
     public async Task Libraries_OnATouchOrDesktopScreen_IsOneRowPerVideoLibrary(Screen screen)
     {
-        NMCarousel row = Assert.Single(Sent(await Overview(screen).Libraries(), screen));
+        NMCarousel row = Assert.Single(Sent(await Overview(screen, OneFilmOneShow).Libraries(), screen));
 
         Assert.Equal("Films", row.Title?.Key);
         Assert.False(row.Title?.Translate);
@@ -139,7 +117,7 @@ public class LibrariesPageSlotTests
     public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
     {
         NMCarousel row = Assert.Single(
-            await Overview(Screen.Phone, bigLibrary: true).Libraries()
+            await Overview(Screen.Phone, BigLibrary).Libraries()
         );
 
         Assert.Equal($"/libraries/{Films}/letter/A", row.MoreLink);
@@ -152,7 +130,7 @@ public class LibrariesPageSlotTests
     public async Task Libraries_OnATvScreen_HasEveryLibrary(Screen screen)
     {
         // The made-up Songs library has no cards, so the TV kit leaves its row out when sent.
-        List<NMCarousel> rows = [.. await Overview(screen, bigLibrary: true).Libraries()];
+        List<NMCarousel> rows = [.. await Overview(screen, BigLibrary).Libraries()];
 
         NMCarousel films = Assert.Single(Sent(rows, screen));
 

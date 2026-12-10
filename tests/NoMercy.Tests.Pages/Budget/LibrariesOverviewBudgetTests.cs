@@ -9,14 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
-using NoMercy.Tests.Api.Media;
 using NoMercy.Tests.Database.Queries.Budget;
+using NoMercy.Tests.Pages.Media;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Budget;
+namespace NoMercy.Tests.Pages.Budget;
 
 /// <summary>The library rows of the Rune libraries page run one query that reads only the rows and columns its cards draw.</summary>
 [Trait("Category", "Budget")]
@@ -34,7 +34,7 @@ public sealed class LibrariesOverviewBudgetTests : IDisposable
     private readonly BudgetDatabase _database = new();
 
     private LibrariesPageController Page(Screen screen) =>
-        LibrariesOverviewPage.Over(_database, screen);
+        LibrariesPageSlotTests.Overview(screen, _database);
 
     [Fact]
     // One compiled query per library and kind: the desktop leaves the music library out.

@@ -10,15 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
-using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Kit.Own;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
-using NoMercy.Tests.Api.Media;
 using NoMercy.Tests.Database.Queries.Budget;
+using NoMercy.Tests.Pages.Media;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Budget;
+namespace NoMercy.Tests.Pages.Budget;
 
 /// <summary>Each slot of the Rune library pages runs one query that reads only the rows and columns its cards draw.</summary>
 [Trait("Category", "Budget")]
