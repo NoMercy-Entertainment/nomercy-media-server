@@ -12,7 +12,9 @@
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Database;
 using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
@@ -84,9 +86,18 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
 
     [Slot]
     [UpdateOn<Library>]
-    [Words("Genres")]
-    public async Task<NMCarousel> Genres() =>
-        Row("genres", "Genres", "/music/genres/letter/_", await queries.BiggestGenres(RowSize, Aborted));
+    [Words("Genres", KitCards.GroupItems)]
+    public async Task<NMCarousel> Genres()
+    {
+        List<MusicCardRow> genres = await queries.BiggestGenres(RowSize, Aborted);
+        NMCarousel row = new NMCarousel()
+            .WithId("genres")
+            .WithTitle(new Text("Genres"))
+            .WithMoreLink("/music/genres/letter/_")
+            .WithItems(genres.OrderBy(_ => shuffle.Next()).Select(GenreCard));
+
+        return row;
+    }
 
     private int RowSize => NMCarousel.MostItems(ClientInfo.Device.Screen);
 
@@ -111,20 +122,50 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
         return Card(row).WithId(id).WithSubtitle(new Text(title));
     }
 
+    /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
+    public const string ArtistTracks = "Artist • {count} tracks";
+    public const string AlbumTracks = "Album • {count} tracks";
+    public const string PlaylistTracks = "Playlist • {count} tracks";
+
+    private static string TracksLine(MusicKind kind) =>
+        kind switch
+        {
+            MusicKind.Artist => ArtistTracks,
+            MusicKind.Playlist => PlaylistTracks,
+            _ => AlbumTracks,
+        };
+
+    [Words(ArtistTracks, AlbumTracks, PlaylistTracks)]
     internal static NMMusicCard Card(MusicCardRow row)
     {
         NMMusicCard card = new NMMusicCard()
             .WithKind(row.Kind.ToString().ToLowerInvariant())
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
-            .WithLink(row.Link)
-            .WithNumberOfItems(row.TrackCount);
+            .WithSubtitle(new Text(TracksLine(row.Kind), new { count = row.TrackCount }))
+            .WithLink(row.Link);
 
         if (row.Cover is not null)
             card = card.WithCover(row.Cover);
-        if (row.ColorPalette is not null)
-            card = card.WithColorPalette(row.ColorPalette);
-        if (row.Subtitle is not null)
-            card = card.WithSubtitle(NoMercy.Rune.Words.Verbatim(row.Subtitle));
+        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+            card = card.WithColor(color);
+
+        return card;
+    }
+
+    /// <summary>A genre is a group of tracks, so it takes the kit's group card with square covers.</summary>
+    internal static NMGroupCard GenreCard(MusicCardRow row)
+    {
+        NMGroupCard card = new NMGroupCard()
+            .WithKind("genre")
+            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
+            .WithSubtitle(new Text(KitCards.GroupItems, new { count = row.TrackCount }))
+            .WithLink(row.Link)
+            .WithItemShape("square")
+            .WithHaveItems(row.TrackCount)
+            .WithNumberOfItems(row.TrackCount);
+
+        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+            card = card.WithAccentColor(color);
 
         return card;
     }
