@@ -1,0 +1,113 @@
+{
+  "key": [
+    "home"
+  ],
+  "title": {
+    "key": "Home"
+  },
+  "slots": [
+    {
+      "key": [
+        "home",
+        "NothingToShow"
+      ],
+      "link": "/home/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Your music is in Music"
+            },
+            "description": {
+              "key": "This server has music libraries only. Open Music to start listening."
+            },
+            "icon": "library",
+            "id": "/home/NothingToShow#NMEmptyState",
+            "actions": [
+              {
+                "id": "open_music",
+                "title": {
+                  "key": "Open Music"
+                },
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/music/start"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "home",
+        "Hero"
+      ],
+      "link": "/home/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "home",
+        "continue"
+      ],
+      "link": "/home/continue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "libraries",
+        "latest"
+      ],
+      "link": "/libraries/latest",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "home",
+        "Genres"
+      ],
+      "link": "/home/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

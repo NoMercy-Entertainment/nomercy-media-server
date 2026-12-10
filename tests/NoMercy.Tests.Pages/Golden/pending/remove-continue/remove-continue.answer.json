@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "message": {
+    "key": "Item removed"
+  },
+  "change": {
+    "removed": [
+      {
+        "shows": "movie/17473",
+        "data": "UserData"
+      }
+    ]
+  }
+}

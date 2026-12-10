@@ -1,0 +1,17 @@
+{
+  "key": [
+    "home",
+    "continue"
+  ],
+  "link": "/home/continue",
+  "update": [
+    {
+      "when": "pageLoad"
+    },
+    {
+      "when": "changed",
+      "data": "UserData"
+    }
+  ],
+  "components": []
+}

@@ -1,0 +1,163 @@
+{
+  "key": [
+    "music",
+    "albums",
+    "album-1"
+  ],
+  "slots": [
+    {
+      "key": [
+        "music",
+        "albums",
+        "album-1",
+        "Tracks"
+      ],
+      "link": "/music/albums/album-1/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMList",
+          "props": {
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "track-1",
+                  "title": "Test Song One",
+                  "link": "/music/albums/album-1",
+                  "shows": "track/track-1",
+                  "number": 1,
+                  "duration": 201,
+                  "cover": "/cover-album-1.jpg",
+                  "artists": [
+                    {
+                      "name": "Test Artist",
+                      "link": "/music/artists/artist-1"
+                    }
+                  ],
+                  "album": {
+                    "name": "Test Album",
+                    "link": "/music/albums/album-1"
+                  },
+                  "id": "/music/albums/album-1/Tracks#NMList/NMTrackRow:track/track-1",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "album/album-1",
+                        "body": {
+                          "startAt": "track/track-1"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "track-2",
+                  "title": "Test Song Two",
+                  "link": "/music/albums/album-1",
+                  "shows": "track/track-2",
+                  "number": 2,
+                  "duration": 187,
+                  "cover": "/cover-album-1.jpg",
+                  "artists": [
+                    {
+                      "name": "Test Artist",
+                      "link": "/music/artists/artist-1"
+                    },
+                    {
+                      "name": "Test Guest",
+                      "link": "/music/artists/artist-2"
+                    }
+                  ],
+                  "album": {
+                    "name": "Test Album",
+                    "link": "/music/albums/album-1"
+                  },
+                  "isFavorite": true,
+                  "id": "/music/albums/album-1/Tracks#NMList/NMTrackRow:track/track-2",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "album/album-1",
+                        "body": {
+                          "startAt": "track/track-2"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "track-3",
+                  "title": "Test Song Three",
+                  "link": "/music/albums/album-1",
+                  "shows": "track/track-3",
+                  "number": 3,
+                  "duration": 245,
+                  "cover": "/cover-album-1.jpg",
+                  "artists": [
+                    {
+                      "name": "Test Artist",
+                      "link": "/music/artists/artist-1"
+                    }
+                  ],
+                  "album": {
+                    "name": "Test Album",
+                    "link": "/music/albums/album-1"
+                  },
+                  "id": "/music/albums/album-1/Tracks#NMList/NMTrackRow:track/track-3",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "album/album-1",
+                        "body": {
+                          "startAt": "track/track-3"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/music/albums/album-1/Tracks#NMList"
+          }
+        }
+      ]
+    }
+  ]
+}

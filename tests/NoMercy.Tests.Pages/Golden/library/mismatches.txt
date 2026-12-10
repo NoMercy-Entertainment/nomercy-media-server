@@ -1,0 +1,92 @@
+library.movies.json | page lacks | NMCard props.duration: integer
+library.movies.json | page lacks | NMCard props.mediaId: string
+library.movies.json | page lacks | NMCard props.mediaType: string
+library.movies.json | page lacks | NMCard props.menu: list
+library.movies.json | page lacks | NMCard props.menu[]: object
+library.movies.json | page lacks | NMCard props.menu[].action: object
+library.movies.json | page lacks | NMCard props.menu[].action.body: object
+library.movies.json | page lacks | NMCard props.menu[].action.body.add: boolean
+library.movies.json | page lacks | NMCard props.menu[].action.body.value: boolean
+library.movies.json | page lacks | NMCard props.menu[].action.kind: string
+library.movies.json | page lacks | NMCard props.menu[].action.method: string
+library.movies.json | page lacks | NMCard props.menu[].action.target: string
+library.movies.json | page lacks | NMCard props.menu[].icon: string
+library.movies.json | page lacks | NMCard props.menu[].id: string
+library.movies.json | page lacks | NMCard props.menu[].title: object
+library.movies.json | page lacks | NMCard props.menu[].title.key: string
+library.movies.json | page lacks | NMCard props.shows: string
+library.movies.json | page lacks | NMCard props.year: integer
+library.movies.json | page lacks | NMGrid props.next: string
+library.movies.json | page lacks | slot Titles has NMGrid
+library.movies.json | page lacks | slot Titles link /libraries/01HMOVIES/Titles
+library.movies.json | page lacks | slot Titles update [{"when":"changed","data":"Library"}]
+library.movies.json | only page | NMCard props.backdrop: string
+library.movies.json | only page | NMCard props.haveItems: integer
+library.movies.json | only page | NMCard props.kind: string
+library.movies.json | only page | NMCard props.numberOfItems: integer
+library.movies.json | only page | slot Grid has NMGrid
+library.movies.json | only page | slot Grid link /pages/libraries/01JZ0000000000000000000001/Grid
+library.movies.json | only page | slot Grid update [{"when":"changed","data":"Library"}]
+library.movies.json | only page | slot NothingToShow link /pages/libraries/01JZ0000000000000000000001/NothingToShow
+library.movies.json | only page | slot NothingToShow update [{"when":"changed","data":"Library"}]
+library.movies.tv.json | page lacks | NMCard props.duration: integer
+library.movies.tv.json | page lacks | NMCard props.mediaId: string
+library.movies.tv.json | page lacks | NMCard props.mediaType: string
+library.movies.tv.json | page lacks | NMCard props.menu: list
+library.movies.tv.json | page lacks | NMCard props.menu[]: object
+library.movies.tv.json | page lacks | NMCard props.menu[].action: object
+library.movies.tv.json | page lacks | NMCard props.menu[].action.body: object
+library.movies.tv.json | page lacks | NMCard props.menu[].action.body.add: boolean
+library.movies.tv.json | page lacks | NMCard props.menu[].action.body.value: boolean
+library.movies.tv.json | page lacks | NMCard props.menu[].action.kind: string
+library.movies.tv.json | page lacks | NMCard props.menu[].action.method: string
+library.movies.tv.json | page lacks | NMCard props.menu[].action.target: string
+library.movies.tv.json | page lacks | NMCard props.menu[].icon: string
+library.movies.tv.json | page lacks | NMCard props.menu[].id: string
+library.movies.tv.json | page lacks | NMCard props.menu[].title: object
+library.movies.tv.json | page lacks | NMCard props.menu[].title.key: string
+library.movies.tv.json | page lacks | NMCard props.shows: string
+library.movies.tv.json | page lacks | NMCard props.year: integer
+library.movies.tv.json | page lacks | NMGrid props: object
+library.movies.tv.json | page lacks | NMGrid props.id: string
+library.movies.tv.json | page lacks | NMGrid props.items: list
+library.movies.tv.json | page lacks | NMGrid props.items[] -> NMCard
+library.movies.tv.json | page lacks | NMGrid props.next: string
+library.movies.tv.json | page lacks | slot Titles has NMGrid
+library.movies.tv.json | page lacks | slot Titles link /libraries/01HMOVIES/Titles
+library.movies.tv.json | page lacks | slot Titles update [{"when":"changed","data":"Library"}]
+library.movies.tv.json | only page | NMCard props.backdrop: string
+library.movies.tv.json | only page | NMCard props.haveItems: integer
+library.movies.tv.json | only page | NMCard props.kind: string
+library.movies.tv.json | only page | NMCard props.numberOfItems: integer
+library.movies.tv.json | only page | NMCarousel props: object
+library.movies.tv.json | only page | NMCarousel props.id: string
+library.movies.tv.json | only page | NMCarousel props.items: list
+library.movies.tv.json | only page | NMCarousel props.items[] -> NMCard
+library.movies.tv.json | only page | NMCarousel props.title: string
+library.movies.tv.json | only page | NMHero props: object
+library.movies.tv.json | only page | NMHero props.backdrop: string
+library.movies.tv.json | only page | NMHero props.id: string
+library.movies.tv.json | only page | NMHero props.logo: string
+library.movies.tv.json | only page | NMHero props.overview: string
+library.movies.tv.json | only page | NMHero props.title: string
+library.movies.tv.json | only page | slot Hero has NMHero
+library.movies.tv.json | only page | slot Hero link /pages/libraries/01JZ0000000000000000000001/Hero
+library.movies.tv.json | only page | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+library.movies.tv.json | only page | slot Letters has NMCarousel
+library.movies.tv.json | only page | slot Letters link /pages/libraries/01JZ0000000000000000000001/Letters
+library.movies.tv.json | only page | slot Letters update [{"when":"changed","data":"Library"}]
+library.movies.tv.json | only page | slot NothingToShow link /pages/libraries/01JZ0000000000000000000001/NothingToShow
+library.movies.tv.json | only page | slot NothingToShow update [{"when":"changed","data":"Library"}]
+library.empty.json | page lacks | NMEmptyState props.description: object
+library.empty.json | page lacks | NMEmptyState props.description.key: string
+library.empty.json | page lacks | slot Titles has NMEmptyState
+library.empty.json | page lacks | slot Titles link /libraries/01HEMPTY/Titles
+library.empty.json | page lacks | slot Titles update [{"when":"changed","data":"Library"}]
+library.empty.json | only page | NMEmptyState props.message: object
+library.empty.json | only page | NMEmptyState props.message.key: string
+library.empty.json | only page | slot Grid link /pages/libraries/01JZ0000000000000000000001/Grid
+library.empty.json | only page | slot Grid update [{"when":"changed","data":"Library"}]
+library.empty.json | only page | slot NothingToShow has NMEmptyState
+library.empty.json | only page | slot NothingToShow link /pages/libraries/01JZ0000000000000000000001/NothingToShow
+library.empty.json | only page | slot NothingToShow update [{"when":"changed","data":"Library"}]

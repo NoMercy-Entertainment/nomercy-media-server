@@ -1,0 +1,37 @@
+{
+  "key": [
+    "libraries",
+    "01HEMPTY"
+  ],
+  "slots": [
+    {
+      "key": [
+        "libraries",
+        "01HEMPTY",
+        "Titles"
+      ],
+      "link": "/libraries/01HEMPTY/Titles",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing in this library yet"
+            },
+            "description": {
+              "key": "Titles appear here when a scan finds them."
+            },
+            "icon": "library",
+            "id": "/libraries/01HEMPTY/Titles#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}
