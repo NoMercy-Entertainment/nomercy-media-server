@@ -35,6 +35,9 @@ public sealed record LibraryTitles(List<MovieCardDto> Movies, List<TvCardDto> Sh
     public bool IsEmpty => Movies.Count == 0 && Shows.Count == 0;
 }
 
+/// <summary>One page of the titles of a library that start with one letter.</summary>
+public sealed record LibraryLetterTitles(List<HomeMovieCardDto> Movies, List<HomeTvCardDto> Shows);
+
 /// <summary>
 /// The data of the Libraries screens. Today's /libraries routes and the Rune pages
 /// both read it here, so the two cannot drift apart.
@@ -264,6 +267,46 @@ public class LibraryPagesService(
             country,
             take,
             skip,
+            ct
+        );
+
+        await Task.WhenAll(moviesTask, showsTask);
+
+        return new(moviesTask.Result, showsTask.Result);
+    }
+
+    /// <summary>The movies and shows of one library whose title starts with <paramref name="letter"/>.</summary>
+    public async Task<LibraryLetterTitles> LoadLetterTitlesAsync(
+        Guid userId,
+        Ulid libraryId,
+        string letter,
+        string language,
+        string country,
+        int take,
+        int page,
+        CancellationToken ct
+    )
+    {
+        // Each repository call opens its own context, so the two run in parallel.
+        Task<List<HomeMovieCardDto>> moviesTask =
+            libraryRepository.GetPaginatedLibraryMovieCardsAsync(
+                userId,
+                libraryId,
+                letter,
+                language,
+                country,
+                take,
+                page,
+                ct
+            );
+        Task<List<HomeTvCardDto>> showsTask = libraryRepository.GetPaginatedLibraryTvCardsAsync(
+            userId,
+            libraryId,
+            letter,
+            language,
+            country,
+            take,
+            page,
             ct
         );
 
