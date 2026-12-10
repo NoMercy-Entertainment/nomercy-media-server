@@ -44,6 +44,8 @@ public static class RealtimeSetup
         services.AddSingleton<IChangePublisher, RuneChangeRealtime>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IDeviceStore, NoDeviceStore>();
+        services.TryAddSingleton<IOldDeviceHub, NoOldDeviceHub>();
         services.AddSingleton<DeviceRegistry>();
         services.AddSingleton<ITransferHandler, MusicTransferHandler>();
         services.AddSingleton<ITransferHandler, VideoTransferHandler>();
@@ -64,6 +66,7 @@ public static class RealtimeSetup
                 options.CloseOnAuthenticationExpiration = true;
             }
         );
+        endpoints.MapDevices();
 
         return endpoints;
     }

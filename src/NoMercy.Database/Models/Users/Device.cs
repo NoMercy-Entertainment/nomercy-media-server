@@ -84,5 +84,40 @@ public class Device : Timestamps
     [JsonProperty("capabilities_json")]
     public string? CapabilitiesJson { get; set; }
 
+    // The device.hello capabilities as typed columns. Type stays one release for old clients.
+    [JsonProperty("kind")]
+    public string? Kind { get; set; }
+
+    [JsonProperty("kinds")]
+    public List<string> Kinds { get; set; } = [];
+
+    [JsonProperty("screen")]
+    public bool? Screen { get; set; }
+
+    [JsonProperty("input")]
+    public List<string> Input { get; set; } = [];
+
+    [JsonProperty("audio_codecs")]
+    public List<string> AudioCodecs { get; set; } = [];
+
+    [JsonProperty("audio_channels")]
+    public int? AudioChannels { get; set; }
+
+    [JsonProperty("video_max_height")]
+    public int? VideoMaxHeight { get; set; }
+
+    [JsonProperty("hdr")]
+    public List<string> Hdr { get; set; } = [];
+
+    [JsonProperty("video_codecs")]
+    public List<string> VideoCodecs { get; set; } = [];
+
+    [JsonProperty("cast_target")]
+    public bool? CastTarget { get; set; }
+
+    /// <summary>Written by /realtime only (hello, last disconnect); null for a client that never sent device.hello.</summary>
+    [JsonProperty("last_seen")]
+    public DateTime? LastSeen { get; set; }
+
     public virtual User? OwnerUser { get; set; }
 }

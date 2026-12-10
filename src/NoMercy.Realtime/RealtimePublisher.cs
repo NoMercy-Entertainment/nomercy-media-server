@@ -23,17 +23,21 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
 {
     private static readonly JsonSerializer Rune = JsonSerializer.Create(RuneJson.Settings);
 
-    public Task ToRoom(string room, string @event, object? payload)
+    public Task ToRoom(string room, string @event, object? payload) =>
+        hub.Clients.Group(room).SendAsync(RealtimeHub.Message, Text(room, @event, payload));
+
+    public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
+        hub.Clients.Client(connectionId).SendAsync(RealtimeHub.Message, Text(topic, @event, payload));
+
+    // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
+    private string Text(string topic, string @event, object? payload)
     {
         JToken? body = payload switch
         {
             null => null,
             _ => JToken.FromObject(payload, Rune),
         };
-        Envelope envelope = versions.Stamp(new() { Topic = room, Event = @event, Payload = body });
-
-        // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
-        return hub.Clients.Group(room).SendAsync(RealtimeHub.Message, RuneJson.Write(envelope));
+        return RuneJson.Write(versions.Stamp(new() { Topic = topic, Event = @event, Payload = body }));
     }
 
     public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);
