@@ -63,6 +63,10 @@ internal static class DotnetProcess
             .Distinct();
 
         string joined = string.Join('\n', lines);
-        return joined.Length > 0 ? joined : output.Trim();
+        return (joined.Length > 0) switch
+        {
+            true => joined,
+            false => output.Trim(),
+        };
     }
 }

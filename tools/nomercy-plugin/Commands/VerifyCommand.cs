@@ -50,7 +50,11 @@ public static class VerifyCommand
                 .Select(refusal =>
                     refusal with
                     {
-                        Plugin = refusal.Plugin == folder ? name : refusal.Plugin,
+                        Plugin = (refusal.Plugin == folder) switch
+                        {
+                            true => name,
+                            false => refusal.Plugin,
+                        },
                     }
                 )
                 .ToList();
