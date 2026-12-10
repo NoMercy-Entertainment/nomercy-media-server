@@ -92,5 +92,10 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
                 filter?.Category?.ToString()
             ),
         ];
+
+        // A choice asks the feed slot again with { name: value } over what the feed was asked with.
+        return filters.Select(choice =>
+            choice.Asking(UiActions.Ask<ActivityPageController>(choice.Name, nameof(Feed)))
+        );
     }
 }

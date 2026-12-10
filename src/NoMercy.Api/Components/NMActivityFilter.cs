@@ -29,6 +29,11 @@ public sealed class NMActivityFilter : Component<NMActivityFilter>
     /// <summary>The value of the chosen option; null shows everything.</summary>
     public string? Selected { get; private set; }
 
+    /// <summary>What a choice runs, with { name: value } as its values: it asks the feed again.</summary>
+    public ActionData? Action { get; private set; }
+
+    public NMActivityFilter Asking(UiAction feed) => With(() => Action = feed.Action);
+
     public static NMActivityFilter For(
         string name,
         IReadOnlyList<ActivityFilterOption> options,
