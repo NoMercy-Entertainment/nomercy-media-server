@@ -58,4 +58,26 @@ public class TitleMatchScorerTests
     {
         Pick("Harbor Lights", null).Should().BeNull();
     }
+
+    [Fact]
+    public void Two_candidates_within_ten_points_need_attention_instead_of_a_guess()
+    {
+        Pick(
+            "Harbor Lights",
+            null,
+            new Candidate(1, "Harbor Lights", new DateTime(1995, 1, 1)),
+            new Candidate(2, "Harbor Lights", new DateTime(1986, 1, 1))
+        ).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_clear_leader_over_the_runner_up_is_still_chosen()
+    {
+        Pick(
+            "Harbor Lights",
+            null,
+            new Candidate(1, "Harbor Lights", null),
+            new Candidate(2, "Zebra Quarry", null)
+        )!.Id.Should().Be(1);
+    }
 }
