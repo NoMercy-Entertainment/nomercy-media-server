@@ -42,7 +42,7 @@ public class HomeService(
             client.Account.Id,
             client.Language,
             client.Country,
-            client.Device.Screen == Screen.Desktop
+            withLibraryRows: false
         );
 
     /// <summary>

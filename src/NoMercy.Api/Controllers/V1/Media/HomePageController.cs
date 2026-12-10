@@ -14,8 +14,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
+using NoMercy.Data.Queries;
+using NoMercy.Data.Queries.Libraries;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
@@ -29,7 +33,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// </summary>
 [Tags("Media")]
 [Page("pages/home", Title = "Home")]
-public class HomePageController(HomeService home) : MediaPage
+public class HomePageController(HomeService home, LibraryQueries queries) : MediaPage
 {
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
@@ -144,8 +148,36 @@ public class HomePageController(HomeService home) : MediaPage
     [ShowFor(Screen.Desktop)]
     [UpdateOn<Library>]
     [Words("Latest in {library}")]
-    public async Task<IEnumerable<NMCarousel>> LatestInLibraries() =>
-        (await home.PageData()).LibraryRows.Select(Row);
+    public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
+    {
+        Guid userId = ClientInfo.Account.Id;
+        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
+        ILookup<Ulid?, TitleCardRow> cards = (
+            await queries.NewestPerLibrary(userId, UiLimits.MaximumCardsInCarousel, Aborted)
+        ).ToLookup(card => card.LibraryId);
+
+        return libraries
+            .Where(library => cards.Contains(library.Id))
+            .Select(library =>
+                Row(
+                    new HomeRow(
+                        $"library_{library.Id}",
+                        new Text("Latest in {library}", new { library = library.Title }),
+                        new(
+                            library.Titles > UiLimits.MaximumItemsPerPage
+                                ? $"/libraries/{library.Id}/letter/A"
+                                : $"/libraries/{library.Id}",
+                            UriKind.Relative
+                        ),
+                        [
+                            .. cards[library.Id]
+                                .OrderByDescending(card => card.Added)
+                                .Select(card => new CardData(card)),
+                        ]
+                    )
+                )
+            );
+    }
 
     [Slot]
     [UpdateOn<Library>]

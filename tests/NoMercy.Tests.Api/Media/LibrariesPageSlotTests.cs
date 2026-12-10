@@ -52,28 +52,24 @@ public class LibrariesPageSlotTests
         };
     }
 
-    private static LibrariesPageController Overview(Screen screen, int titlesInFilms = 2)
-    {
-        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
-        fakes
-            .Libraries.Setup(r =>
-                r.GetLibraryItemCountsAsync(
-                    LibrariesGoldenTests.Caller,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new Dictionary<Ulid, int> { [LibrariesGoldenTests.FilmsId] = titlesInFilms }
-            );
+    // More titles than today's /libraries/mobile shows before it sends a row to the letter page.
+    private static readonly BudgetDatabase BigLibrary = new(movies: 501, shows: 0);
 
-        return new(
-            LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)),
+    private static LibrariesPageController Overview(Screen screen, bool bigLibrary = false) =>
+        new(
+            LibrariesGoldenTests.ServiceWith(
+                LibrariesGoldenTests.FakeData(),
+                LibrariesGoldenTests.Client(screen)
+            ),
+            new LibraryQueries(
+                bigLibrary ? BigLibrary : OneFilmOneShow,
+                LibrariesGoldenTests.Client(screen)
+            ),
             LibrariesPageAnimeTests.NoAnime()
         )
         {
             ControllerContext = ContextFor(screen),
         };
-    }
 
     internal static LibraryPageController OneLibraryIn(Screen screen, string language)
     {
@@ -133,7 +129,7 @@ public class LibrariesPageSlotTests
         Assert.Equal("See all", row.MoreLinkText?.Key);
         Assert.True(row.MoreLinkText?.Translate);
         Assert.Equal(
-            ["Alpha Film", "Beta Show"],
+            ["Film 0001", "Show 0001"],
             row.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
         );
     }
@@ -143,7 +139,7 @@ public class LibrariesPageSlotTests
     public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
     {
         NMCarousel row = Assert.Single(
-            await Overview(Screen.Phone, titlesInFilms: 501).Libraries()
+            await Overview(Screen.Phone, bigLibrary: true).Libraries()
         );
 
         Assert.Equal($"/libraries/{Films}/letter/A", row.MoreLink);
@@ -155,14 +151,14 @@ public class LibrariesPageSlotTests
     [InlineData(Screen.Cast)]
     public async Task Libraries_OnATvScreen_HasEveryLibrary(Screen screen)
     {
-        List<NMCarousel> rows = Sent(
-            await Overview(screen, titlesInFilms: 501).Libraries(),
-            screen
-        );
+        // The made-up Songs library has no cards, so the TV kit leaves its row out when sent.
+        List<NMCarousel> rows = [.. await Overview(screen, bigLibrary: true).Libraries()];
+
+        NMCarousel films = Assert.Single(Sent(rows, screen));
 
         Assert.Equal(["Films", "Songs"], rows.Select(row => row.Title?.Key));
-        Assert.Equal($"/libraries/{Films}", rows[0].MoreLink);
-        Assert.Equal("Show All", rows[0].MoreLinkText?.Key);
+        Assert.Equal($"/libraries/{Films}", films.MoreLink);
+        Assert.Equal("Show All", films.MoreLinkText?.Key);
     }
 
     [Fact]

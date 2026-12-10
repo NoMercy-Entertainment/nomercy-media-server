@@ -29,6 +29,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
 {
     public static readonly Guid Caller = NoMercy.Tests.Api.Media.LibrariesGoldenTests.Caller;
     public static readonly Ulid FilmsId = NoMercy.Tests.Api.Media.LibrariesGoldenTests.FilmsId;
+    public static readonly Ulid SongsId = Ulid.Parse("01JZ0000000000000000000002");
     private static readonly Ulid DecoyId = Ulid.Parse("01JZ0000000000000000000009");
 
     private readonly SqliteConnection _keepAlive;
@@ -60,9 +61,10 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         context.Users.Add(new() { Id = Caller, Name = "Made Up", Email = "made-up@example.com", Allowed = true });
         context.Libraries.AddRange(
             new Library { Id = FilmsId, Title = "Films", Type = MediaTypes.MovieMediaType },
-            new Library { Id = DecoyId, Title = "Hidden", Type = MediaTypes.MovieMediaType }
+            new Library { Id = DecoyId, Title = "Hidden", Type = MediaTypes.MovieMediaType },
+            new Library { Id = SongsId, Title = "Songs", Type = MediaTypes.MusicMediaType, Order = 1 }
         );
-        context.LibraryUser.Add(new(FilmsId, Caller));
+        context.LibraryUser.AddRange(new(FilmsId, Caller), new(SongsId, Caller));
 
         for (int i = 1; i <= movies; i++)
             AddMovie(context, 1000 + i, $"Film {i:D4}", FilmsId);
@@ -72,6 +74,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         {
             int id = 2000 + i;
             context.Tvs.Add(new() { Id = id, Title = $"Show {i:D4}", TitleSort = $"show {i:D4}", LibraryId = FilmsId, NumberOfEpisodes = 2 });
+            context.LibraryTv.Add(new(FilmsId, id));
             context.Episodes.Add(new() { Id = id * 10, TvId = id, SeasonNumber = 1, EpisodeNumber = 1, Title = "One" });
             context.Episodes.Add(new() { Id = id * 10 + 1, TvId = id, SeasonNumber = 1, EpisodeNumber = 2, Title = "Two" });
             context.VideoFiles.Add(new() { Id = Ulid.NewUlid(), EpisodeId = id * 10, Folder = "/s", HostFolder = "/s", Filename = $"s-{id}.mkv", Languages = "en", Quality = "1080p", Share = "s" });
@@ -85,6 +88,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
     private static void AddMovie(MediaContext context, int id, string title, Ulid library)
     {
         context.Movies.Add(new() { Id = id, Title = title, TitleSort = title.ToLowerInvariant(), Poster = $"/p-{id}.jpg", Backdrop = $"/backdrop-{id}.jpg", LibraryId = library });
+        context.LibraryMovie.Add(new(library, id));
         context.VideoFiles.Add(new() { Id = Ulid.NewUlid(), MovieId = id, Folder = "/m", HostFolder = "/m", Filename = $"m-{id}.mkv", Languages = "en", Quality = "1080p", Share = "m" });
         context.Images.Add(new() { Id = id, MovieId = id, Type = "logo", Iso6391 = "en", FilePath = $"/logo-{id}.png" });
         context.Images.Add(new() { Id = id + 50000, MovieId = id, Type = "poster", FilePath = $"/x-{id}.jpg" });

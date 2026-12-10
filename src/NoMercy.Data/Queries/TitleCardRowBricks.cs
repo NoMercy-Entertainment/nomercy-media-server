@@ -9,6 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
+using System.Reflection;
+using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 
 namespace NoMercy.Data.Queries;
@@ -18,6 +21,42 @@ public static class TitleCardRowBricks
 {
     public static IQueryable<T> InLibrary<T>(this IQueryable<T> titles, Ulid libraryId)
         where T : class, IHasLibrary => titles.Where(title => title.LibraryId == libraryId);
+
+    /// <summary>The titles in a library <paramref name="userId"/> may see.</summary>
+    public static IQueryable<T> VisibleTo<T>(this IQueryable<T> titles, Guid userId)
+        where T : class, IHasLibrary =>
+        titles.Where(title => title.Library.LibraryUsers.Any(user => user.UserId == userId));
+
+    /// <summary>A card shape that also carries the title's library and when it was added.</summary>
+    public static Expression<Func<T, TitleCardRow>> Placed<T>(
+        this Expression<Func<T, TitleCardRow>> card
+    )
+        where T : Timestamps, IHasLibrary
+    {
+        MemberInitExpression shape = (MemberInitExpression)card.Body;
+        ParameterExpression title = card.Parameters[0];
+
+        return Expression.Lambda<Func<T, TitleCardRow>>(
+            shape.Update(
+                shape.NewExpression,
+                [
+                    .. shape.Bindings,
+                    Bind(nameof(TitleCardRow.LibraryId), title, nameof(IHasLibrary.LibraryId)),
+                    Bind(nameof(TitleCardRow.Added), title, nameof(Timestamps.CreatedAt)),
+                ]
+            ),
+            title
+        );
+    }
+
+    private static MemberAssignment Bind(string row, ParameterExpression title, string source)
+    {
+        PropertyInfo target = typeof(TitleCardRow).GetProperty(row)!;
+        return Expression.Bind(
+            target,
+            Expression.Convert(Expression.Property(title, source), target.PropertyType)
+        );
+    }
 
     /// <summary>The titles listed under one letter: A to Z by the first letter, "#" for the rest.</summary>
     public static IQueryable<TitleCardRow> FromLetter(

@@ -66,10 +66,6 @@ public class LibraryPagesService(
             ct
         );
 
-    /// <summary>How many titles each library has. A TV does not ask: its rows never link to a letter page.</summary>
-    public async Task<Dictionary<Ulid, int>> TitleCounts(CancellationToken ct) =>
-        OnATv ? [] : await libraryRepository.GetLibraryItemCountsAsync(client.Account.Id, ct);
-
     public Task<NmCardDto?> RandomCard(CancellationToken ct) =>
         RandomCardAsync(client.Account.Id, client.Language, client.Country, ct);
 
