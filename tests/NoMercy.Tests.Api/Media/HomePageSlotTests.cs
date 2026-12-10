@@ -55,19 +55,20 @@ public class HomePageSlotTests
                 0
             );
 
-        HomeService service = HomeGoldenTests.ServiceWith(
-            parallel,
-            HomeGoldenTests.TestLibrary(),
-            withMovie: !empty,
-            liked
-        );
-
         HashSet<Permission> permissions = manager ? [Permission.Moderator] : [];
         ClientInfo client = new(
             new(Guid.Parse("00000000-0000-4000-8000-000000000001"), permissions),
             new(screen, Input.Touch, new HashSet<string>()),
             language,
             "US"
+        );
+
+        HomeService service = HomeGoldenTests.ServiceWith(
+            parallel,
+            HomeGoldenTests.TestLibrary(),
+            withMovie: !empty,
+            liked,
+            client
         );
 
         ServiceCollection services = new();
@@ -237,10 +238,13 @@ public class HomePageSlotTests
     [Fact]
     public async Task Genres_WithATitle_ItsRowCarriesTheSeeAllWordsAsAKey()
     {
-        NMCarousel row = Assert.Single(await PageFor(Screen.Desktop).Genres());
+        NMCarousel? row = LibrariesGoldenTests.AsSent(
+            Assert.Single(await PageFor(Screen.Desktop).Genres()),
+            Screen.Desktop
+        );
 
-        Assert.Equal("See all", row.MoreLinkText?.Key);
-        Assert.True(row.MoreLinkText?.Translate);
+        Assert.Equal("See all", row?.MoreLinkText?.Key);
+        Assert.True(row?.MoreLinkText?.Translate);
         Assert.Contains("See all", HomePageController.Words);
     }
 
@@ -250,9 +254,12 @@ public class HomePageSlotTests
     [InlineData(Screen.Cast)]
     public async Task Genres_OnATvScreen_ItsRowCarriesTheShowAllWords(Screen screen)
     {
-        NMCarousel row = Assert.Single(await PageFor(screen).Genres());
+        NMCarousel? row = LibrariesGoldenTests.AsSent(
+            Assert.Single(await PageFor(screen).Genres()),
+            screen
+        );
 
-        Assert.Equal("Show All", row.MoreLinkText?.Key);
+        Assert.Equal("Show All", row?.MoreLinkText?.Key);
         Assert.Contains("Show All", HomePageController.Words);
     }
 

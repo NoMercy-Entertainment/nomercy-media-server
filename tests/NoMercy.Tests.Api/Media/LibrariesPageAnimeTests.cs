@@ -144,7 +144,7 @@ public class LibrariesPageAnimeTests
     {
         LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
 
-        return new(LibrariesGoldenTests.ServiceWith(fakes), fakes.Libraries.Object, anime)
+        return new(LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)), anime)
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
         };

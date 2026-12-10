@@ -30,9 +30,21 @@ namespace NoMercy.Api.Services;
 public class HomeService(
     IHomeRepository homeRepository,
     ILibraryRepository libraryRepository,
-    IDbContextFactory<MediaContext> contextFactory
+    IDbContextFactory<MediaContext> contextFactory,
+    ClientInfo client
 )
 {
+    private Task<HomePageData>? _page;
+
+    /// <summary>The Rune home page for who asks; every slot of one request reads the same load.</summary>
+    public Task<HomePageData> PageData() =>
+        _page ??= GetHomePageData(
+            client.Account.Id,
+            client.Language,
+            client.Country,
+            client.Device.Screen == Screen.Desktop
+        );
+
     /// <summary>
     /// Render variant used by the mobile and TV clients, which build their own library rows.
     /// </summary>

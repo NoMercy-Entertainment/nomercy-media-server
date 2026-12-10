@@ -41,7 +41,8 @@ public class HomeServiceEmptyStateTests
         HomeService service = new(
             homeRepository.Object,
             new Mock<ILibraryRepository>().Object,
-            new Mock<IDbContextFactory<MediaContext>>().Object
+            new Mock<IDbContextFactory<MediaContext>>().Object,
+            LibrariesGoldenTests.Client()
         );
 
         ComponentResponse response = await service.GetHomeData(
