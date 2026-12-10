@@ -41,7 +41,11 @@ public sealed class RealtimePublisherTests
 
         send?.Arguments[0].Should().Be(RealtimeHub.Message);
 
-        return send is null ? null : ((object?[])send.Arguments[1])[0] as string;
+        return send switch
+        {
+            null => null,
+            _ => ((object?[])send.Arguments[1])[0] as string,
+        };
     }
 
     [Fact]

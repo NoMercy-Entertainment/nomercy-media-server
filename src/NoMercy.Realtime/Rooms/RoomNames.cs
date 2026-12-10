@@ -45,13 +45,21 @@ public static class RoomNames
     public static string KindOf(string room)
     {
         int colon = room.IndexOf(':');
-        return colon < 0 ? room : room[..colon];
+        return colon switch
+        {
+            < 0 => room,
+            _ => room[..colon],
+        };
     }
 
     /// <summary>The part after the kind: the user id of "user:...", the plugin id and room of "plugin:...".</summary>
     public static string IdOf(string room)
     {
         int colon = room.IndexOf(':');
-        return colon < 0 ? string.Empty : room[(colon + 1)..];
+        return colon switch
+        {
+            < 0 => string.Empty,
+            _ => room[(colon + 1)..],
+        };
     }
 }

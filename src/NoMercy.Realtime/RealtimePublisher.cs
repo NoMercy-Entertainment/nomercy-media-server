@@ -25,9 +25,12 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
 
     public Task ToRoom(string room, string @event, object? payload)
     {
-        Envelope envelope = versions.Stamp(
-            new() { Topic = room, Event = @event, Payload = payload is null ? null : JToken.FromObject(payload, Rune) }
-        );
+        JToken? body = payload switch
+        {
+            null => null,
+            _ => JToken.FromObject(payload, Rune),
+        };
+        Envelope envelope = versions.Stamp(new() { Topic = room, Event = @event, Payload = body });
 
         // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
         return hub.Clients.Group(room).SendAsync(RealtimeHub.Message, RuneJson.Write(envelope));
