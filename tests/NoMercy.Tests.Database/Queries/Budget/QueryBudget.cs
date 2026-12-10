@@ -101,24 +101,30 @@ public sealed class QueryBudget : DbCommandInterceptor
         AssertQueryWithin(commands[0], usedColumns, rowsBuilt);
     }
 
-    /// <summary>Fails unless the slot sent one key query of only <paramref name="keyColumns"/>, then one card query within budget.</summary>
+    /// <summary>Fails unless the slot sent one key query of only <paramref name="keyColumns"/>, then <paramref name="cardQueries"/> card queries within budget.</summary>
     public void AssertKeyedWithin(
         IReadOnlyCollection<string> keyColumns,
         IReadOnlyCollection<string> usedColumns,
-        int rowsBuilt
+        int rowsBuilt,
+        int cardQueries = 1
     )
     {
         IReadOnlyList<SentCommand> commands = Commands;
         string sent = string.Join("\n---\n", commands.Select(c => c.Sql));
 
         Assert.True(
-            commands.Count == 2,
-            $"Expected a key query and a card query, got {commands.Count}:\n{sent}"
+            commands.Count == 1 + cardQueries,
+            $"Expected a key query and {cardQueries} card queries, got {commands.Count}:\n{sent}"
         );
 
         string[] extraKeys = [.. commands[0].Columns.Where(column => !keyColumns.Contains(column))];
         Assert.True(extraKeys.Length == 0, $"Key query selected: {string.Join(", ", extraKeys)}");
-        AssertQueryWithin(commands[1], usedColumns, rowsBuilt);
+
+        SentCommand[] cards = [.. commands.Skip(1)];
+        string[] unused = [.. cards.SelectMany(card => card.Columns).Distinct().Where(column => !usedColumns.Contains(column))];
+        Assert.True(unused.Length == 0, $"Selected unused columns: {string.Join(", ", unused)}");
+        int rowsRead = cards.Sum(card => card.RowsRead);
+        Assert.True(rowsRead == rowsBuilt, $"Read {rowsRead} rows to build {rowsBuilt}");
     }
 
     private static void AssertQueryWithin(

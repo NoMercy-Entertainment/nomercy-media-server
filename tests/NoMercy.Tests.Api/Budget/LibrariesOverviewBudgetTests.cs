@@ -37,21 +37,22 @@ public sealed class LibrariesOverviewBudgetTests : IDisposable
         LibrariesOverviewPage.Over(_database, screen);
 
     [Fact]
-    public async Task Libraries_OnADesktop_IsOneQueryWithinBudget()
+    // One compiled query per library and kind: the desktop leaves the music library out.
+    public async Task Libraries_OnADesktop_IsOneQueryPerLibraryAndKindWithinBudget()
     {
         List<NMCarousel> rows = [.. await Page(Screen.Desktop).Libraries()];
 
         Assert.Equal(5, rows.Sum(row => row.Items.Count));
-        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5);
+        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5, cardQueries: 2);
     }
 
     [Fact]
-    public async Task Libraries_OnATv_IsOneQueryWithinBudget()
+    public async Task Libraries_OnATv_IsOneQueryPerLibraryAndKindWithinBudget()
     {
         List<NMCarousel> rows = [.. await Page(Screen.Tv).Libraries()];
 
         Assert.Equal(5, rows.Sum(row => row.Items.Count));
-        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5);
+        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5, cardQueries: 4);
     }
 
     public void Dispose() => _database.Dispose();

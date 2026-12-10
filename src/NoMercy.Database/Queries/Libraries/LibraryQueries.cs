@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Compiling;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
@@ -60,33 +61,42 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
             .ToListAsync(ct);
     }
 
-    /// <summary>The <paramref name="count"/> newest movies and shows of each library the asker sees; movies first, newest first.</summary>
-    public async Task<List<TitleCardRow>> NewestPerLibrary(
+    // The hot slot of every library row, compiled once from the page bricks.
+    private static readonly Func<MediaContext, Guid, Ulid, string?, int, IAsyncEnumerable<TitleCardRow>> NewestMovies =
+        CompiledBricks.Compile((MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+            context.Movies.AsNoTracking().AsSingleQuery()
+                .VisibleTo(userId)
+                .InLibrary(libraryId)
+                .Playable()
+                .Newest()
+                .Take(count)
+                .AsPlacedCardRow(language));
+
+    private static readonly Func<MediaContext, Guid, Ulid, string?, int, IAsyncEnumerable<TitleCardRow>> NewestShows =
+        CompiledBricks.Compile((MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+            context.Tvs.AsNoTracking().AsSingleQuery()
+                .VisibleTo(userId)
+                .InLibrary(libraryId)
+                .ListedInLibrary()
+                .Newest()
+                .Take(count)
+                .AsPlacedCardRow(language));
+
+    /// <summary>The <paramref name="count"/> newest movies and shows of one library; movies first, newest first.</summary>
+    public async Task<List<TitleCardRow>> NewestInLibrary(
         Guid userId,
+        Ulid libraryId,
+        string? language,
         int count,
         CancellationToken ct
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Movies.VisibleTo(userId)
-            .Playable()
-            .NewestPerLibrary(count)
-            .Select(MovieShapes.AsCardRow(null).Placed())
-            .Concat(
-                context
-                    .Tvs.VisibleTo(userId)
-                    .ListedInLibrary()
-                    .NewestPerLibrary(count)
-                    .Select(TvShapes.AsCardRow(null).Placed())
-            )
-            .OrderBy(row => row.Kind)
-            .ThenByDescending(row => row.Added)
-            .ThenBy(row => row.Id)
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        List<TitleCardRow> rows = await NewestMovies(context, userId, libraryId, language, count).ToListAsync(ct);
+        rows.AddRange(await NewestShows(context, userId, libraryId, language, count).ToListAsync(ct));
+
+        return rows;
     }
 
     private async Task<List<TitleCardRow>> LoadAsync(

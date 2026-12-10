@@ -13,18 +13,10 @@ using NoMercy.Database.Models.TvShows;
 
 namespace NoMercy.Database.Queries.TvShows;
 
-/// <summary>Query bricks that pick shows. Which shows a library lists is <see cref="TvLibraryVisibility.ListedInLibrary"/>.</summary>
-public static class TvFilters
+/// <summary>Query bricks that order shows.</summary>
+public static class TvOrders
 {
-    /// <summary>The <paramref name="count"/> newest shows of each library; the id breaks a tie.</summary>
-    public static IQueryable<Tv> NewestPerLibrary(this IQueryable<Tv> shows, int count) =>
-        shows.Where(tv =>
-            shows.Count(newer =>
-                newer.LibraryId == tv.LibraryId
-                && (
-                    newer.CreatedAt > tv.CreatedAt
-                    || (newer.CreatedAt == tv.CreatedAt && newer.Id < tv.Id)
-                )
-            ) < count
-        );
+    /// <summary>Newest first; the id breaks a tie.</summary>
+    public static IOrderedQueryable<Tv> Newest(this IQueryable<Tv> shows) =>
+        shows.OrderByDescending(tv => tv.CreatedAt).ThenBy(tv => tv.Id);
 }

@@ -18,6 +18,14 @@ namespace NoMercy.Database.Queries.TvShows;
 
 public static class TvShapes
 {
+    /// <summary>The shows as cards, as the last brick of a chain.</summary>
+    public static IQueryable<TitleCardRow> AsCardRow(this IQueryable<Tv> shows, string? language) =>
+        shows.Select(AsCardRow(language));
+
+    /// <summary>The shows as cards with their library and added time, as the last brick of a chain.</summary>
+    public static IQueryable<TitleCardRow> AsPlacedCardRow(this IQueryable<Tv> shows, string? language) =>
+        shows.Select(AsCardRow(language).Placed());
+
     /// <summary>
     /// The card of a show. With a <paramref name="language"/>, its translated title and
     /// overview when it has them; without one, the original.

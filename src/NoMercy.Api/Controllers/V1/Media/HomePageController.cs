@@ -151,12 +151,18 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     {
         Guid userId = ClientInfo.Account.Id;
         List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
-        ILookup<Ulid?, TitleCardRow> cards = (
-            await queries.NewestPerLibrary(userId, UiLimits.MaximumCardsInCarousel, Aborted)
-        ).ToLookup(card => card.LibraryId);
+        Dictionary<Ulid, List<TitleCardRow>> cards = [];
+        foreach (LibraryRow library in libraries)
+            cards[library.Id] = await queries.NewestInLibrary(
+                userId,
+                library.Id,
+                ClientInfo.Language,
+                NMCarousel.MostItems(ClientInfo.Device.Screen),
+                Aborted
+            );
 
         return libraries
-            .Where(library => cards.Contains(library.Id))
+            .Where(library => cards[library.Id].Count > 0)
             .Select(library =>
                 Row(
                     new HomeRow(
