@@ -660,6 +660,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<ISegmentAnalysisLocks, SegmentAnalysisLocks>();
         services.AddScoped<HomeService>();
         services.AddScoped<LibraryPagesService>();
+        services.AddScoped<NoMercy.Api.Queries.LibraryQueries>();
         services.AddScoped<AnimeGroupRowsService>();
         services.AddScoped<RecommendationService>();
         // Singleton: the ingest-key registry is shared across the scoped

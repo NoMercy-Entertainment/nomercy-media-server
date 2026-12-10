@@ -292,6 +292,22 @@ public record CardData
         NumberOfItems = dto.NumberOfItems;
     }
 
+    public CardData(NoMercy.Data.Queries.TitleCardRow row)
+    {
+        Id = row.Id;
+        Title = row.Title;
+        TitleSort = row.TitleSort;
+        Overview = row.Overview;
+        Link = new($"/{row.Kind}/{row.Id}", UriKind.Relative);
+        Type = row.Kind;
+        Backdrop = row.Backdrop;
+        Poster = row.Poster;
+        Logo = row.Logo;
+        ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette);
+        HaveItems = row.HaveItems;
+        NumberOfItems = row.NumberOfItems;
+    }
+
     public CardData(CollectionListDto dto, bool watch = false)
         : this(new NmCardDto(dto), watch) { }
 
