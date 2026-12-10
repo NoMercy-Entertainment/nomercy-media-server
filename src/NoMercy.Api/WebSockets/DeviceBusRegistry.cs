@@ -32,7 +32,7 @@ public sealed class DeviceBusRegistry(
     ICastMdnsRegistry castMdnsRegistry,
     ConnectedClients? connectedClients = null,
     IConfigurationStore? configurationStore = null
-) : IDeviceListChangeNotifier
+) : IDeviceListChangeNotifier, IOwnedTvRoster
 {
     private const string AppSeenKeyPrefix = "cast_app_seen:";
 
