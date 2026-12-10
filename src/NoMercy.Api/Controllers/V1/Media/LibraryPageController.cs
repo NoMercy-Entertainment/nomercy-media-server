@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Asp.Versioning;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
@@ -29,34 +27,15 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// One library as a Rune page, beside today's GET /libraries/{libraryId}, which the Play app
 /// keeps reading. A phone, a tablet and a desktop get the grid; a TV and a cast screen the rows by letter.
 /// </summary>
-[ApiVersion(1.0)]
 [Tags("Media Libraries")]
-[Authorize]
-[Authorize(Policy = "MediaAccess")]
 [Page("pages/libraries/{libraryId}")]
 public class LibraryPageController(
     LibraryPagesService pages,
     LibraryScanProgressTracker scanProgress
-) : PageController
+) : MediaPage
 {
-    private Task<LibraryTitles>? _titles;
-
-    // Every slot of one request reads the same load: the first page of today's route.
-    private Task<LibraryTitles> Titles(Ulid libraryId) => _titles ??= TitlesFrom(libraryId, 0);
-
-    // One part of today's route: Take movies and Take shows from <paramref name="skip"/>.
-    private Task<LibraryTitles> TitlesFrom(Ulid libraryId, int skip) =>
-        pages.LoadTitlesAsync(
-            ClientInfo.Account.Id,
-            libraryId,
-            ClientInfo.Country,
-            Take,
-            skip,
-            HttpContext.RequestAborted
-        );
-
-    // The size of one part: the page size of today's route.
-    private static readonly int Take = new PageRequestDto().Take;
+    // Every slot of one request reads the same load: the first part of the titles.
+    private Task<LibraryTitles> Titles(Ulid libraryId) => pages.Titles(libraryId, 0, Aborted);
 
     /// <summary>Where the part after <paramref name="after"/> starts. No mark, or a bad one, is the start.</summary>
     internal static int SkipOf(string? after) =>
@@ -78,57 +57,8 @@ public class LibraryPageController(
     [HttpGet("translations")]
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
-    [HttpGet]
-    public Task<PageAnswer> Index(Ulid libraryId, string? after = null) =>
-        Page(NothingToShow, Hero, Letters, Grid);
-
-    // The titles as a grid, as a phone, a tablet and a desktop ask today. One part is one page of
-    // today's route; the grid asks the next part through the page's own next link.
-    [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
-    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
-    [UpdateOn<Library>]
-    public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
-    {
-        int skip = SkipOf(after);
-        LibraryTitles titles = skip == 0 ? await Titles(libraryId) : await TitlesFrom(libraryId, skip);
-
-        if (skip == 0 && titles.IsEmpty)
-            return null;
-
-        return new NMGrid()
-            .WithId("titles")
-            .WithItems(
-                titles
-                    .Movies.Select(movie => new CardData(movie))
-                    .Concat(titles.Shows.Select(show => new CardData(show)))
-                    .OrderBy(card => card.TitleSort)
-                    .Select(KitCards.Card)
-            )
-            .WithMoreAfter(AfterOf(skip, Take, titles.Movies.Count, titles.Shows.Count));
-    }
-
-    // The hero of a TV and a cast screen. It starts on the first title; the kit view follows the focus.
-    [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
-    [ShowFor(Screen.Tv, Screen.Cast)]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>]
-    public async Task<NMHero?> Hero(Ulid libraryId)
-    {
-        LibraryTitles titles = await Titles(libraryId);
-        NmCardDto? first = titles
-            .Movies.Select(movie => (movie.TitleSort, Card: new NmCardDto(movie)))
-            .Concat(titles.Shows.Select(show => (show.TitleSort, Card: new NmCardDto(show))))
-            .OrderBy(title => title.TitleSort)
-            .Select(title => title.Card)
-            .FirstOrDefault();
-
-        return first is null ? null : KitCards.Hero(new(first));
-    }
-
     // Words for a library with no title yet; empty when it has titles.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
     public async Task<NMEmptyState?> NothingToShow(Ulid libraryId)
     {
@@ -146,9 +76,25 @@ public class LibraryPageController(
                 .WithIcon("library");
     }
 
+    // The hero of a TV and a cast screen. It starts on the first title; the kit view follows the focus.
+    [Slot]
+    [ShowFor(Screen.Tv, Screen.Cast)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMHero?> Hero(Ulid libraryId)
+    {
+        LibraryTitles titles = await Titles(libraryId);
+        NmCardDto? first = titles
+            .Movies.Select(movie => (movie.TitleSort, Card: new NmCardDto(movie)))
+            .Concat(titles.Shows.Select(show => (show.TitleSort, Card: new NmCardDto(show))))
+            .OrderBy(title => title.TitleSort)
+            .Select(title => title.Card)
+            .FirstOrDefault();
+
+        return first is null ? null : KitCards.Hero(new(first));
+    }
+
     // One row per first letter, as a TV asks today with version=lolomo. A letter with no title has no row.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [ShowFor(Screen.Tv, Screen.Cast)]
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId)
@@ -181,5 +127,32 @@ public class LibraryPageController(
                 .WithTitle(NoMercy.Rune.Words.Verbatim(row.Letter))
                 .WithItems(row.Cards.Select(KitCards.Card))
         );
+    }
+
+    // The titles as a grid, as a phone, a tablet and a desktop ask today. One part is one page of
+    // today's route; the grid asks the next part through the page's own next link.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
+    {
+        int skip = SkipOf(after);
+        LibraryTitles titles = await pages.Titles(libraryId, skip, Aborted);
+
+        if (skip == 0 && titles.IsEmpty)
+            return null;
+
+        return new NMGrid()
+            .WithId("titles")
+            .WithItems(
+                titles
+                    .Movies.Select(movie => new CardData(movie))
+                    .Concat(titles.Shows.Select(show => new CardData(show)))
+                    .OrderBy(card => card.TitleSort)
+                    .Select(KitCards.Card)
+            )
+            .WithMoreAfter(
+                AfterOf(skip, LibraryPagesService.PartSize, titles.Movies.Count, titles.Shows.Count)
+            );
     }
 }

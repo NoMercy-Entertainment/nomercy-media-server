@@ -251,7 +251,8 @@ public class LibrariesAnimeCarouselTests
                 _collections.Object,
                 _specials.Object,
                 _home.Object,
-                _playlists.Object
+                _playlists.Object,
+                LibrariesGoldenTests.Client()
             ),
             _themes.Object,
             _demographics.Object,

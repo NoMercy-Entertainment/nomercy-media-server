@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Asp.Versioning;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
@@ -28,37 +26,17 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// The titles of one letter of a library as a Rune page, beside today's
 /// GET /libraries/{libraryId}/letter/{letter}, which the Play app keeps reading.
 /// </summary>
-[ApiVersion(1.0)]
 [Tags("Media Libraries")]
-[Authorize]
-[Authorize(Policy = "MediaAccess")]
 [Page("pages/libraries/{libraryId}/letter/{letter}")]
-public class LibraryLetterPageController(LibraryPagesService pages) : PageController
+public class LibraryLetterPageController(LibraryPagesService pages) : MediaPage
 {
-    // The size of one part: the page size of today's route.
-    private static readonly int Take = new PageRequestDto().Take;
-
-    [HttpGet]
-    public Task<PageAnswer> Index(Ulid libraryId, string letter, string? after = null) =>
-        Page(Grid);
-
     // The grid of today's letter route. The letter is its title: data, so it is not translated.
     [Slot]
-    [ApiExplorerSettings(IgnoreApi = true)]
     [UpdateOn<Library>]
     public async Task<NMGrid?> Grid(Ulid libraryId, string letter, string? after = null)
     {
         int skip = LibraryPageController.SkipOf(after);
-        LibraryLetterTitles titles = await pages.LoadLetterTitlesAsync(
-            ClientInfo.Account.Id,
-            libraryId,
-            letter,
-            ClientInfo.Language,
-            ClientInfo.Country,
-            Take,
-            skip / Take,
-            HttpContext.RequestAborted
-        );
+        LibraryLetterTitles titles = await pages.LetterTitles(libraryId, letter, skip, Aborted);
 
         return new NMGrid()
             .WithId("titles")
@@ -73,7 +51,7 @@ public class LibraryLetterPageController(LibraryPagesService pages) : PageContro
             .WithMoreAfter(
                 LibraryPageController.AfterOf(
                     skip,
-                    Take,
+                    LibraryPagesService.PartSize,
                     titles.Movies.Count,
                     titles.Shows.Count
                 )

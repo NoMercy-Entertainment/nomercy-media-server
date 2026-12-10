@@ -123,7 +123,8 @@ public class LibraryListServerDetailsTests
                     Mock.Of<ICollectionRepository>(),
                     Mock.Of<ISpecialRepository>(),
                     Mock.Of<IHomeRepository>(),
-                    Mock.Of<IUserPlaylistRepository>()
+                    Mock.Of<IUserPlaylistRepository>(),
+                    LibrariesGoldenTests.Client()
                 ),
                 Mock.Of<IAnimeThemeRepository>(),
                 Mock.Of<IAnimeDemographicRepository>(),

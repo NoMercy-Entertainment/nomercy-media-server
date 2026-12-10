@@ -34,12 +34,7 @@ public class LibrariesPageSlotTests
         string language = "en"
     )
     {
-        ClientInfo client = new(
-            new(LibrariesGoldenTests.Caller, new HashSet<Permission>()),
-            new(screen, Input.Touch, new HashSet<string>()),
-            language,
-            "US"
-        );
+        ClientInfo client = LibrariesGoldenTests.Client(screen, language);
 
         ServiceCollection services = new();
         services.AddSingleton(client);
@@ -68,8 +63,7 @@ public class LibrariesPageSlotTests
             );
 
         return new(
-            LibrariesGoldenTests.ServiceWith(fakes),
-            fakes.Libraries.Object,
+            LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)),
             LibrariesPageAnimeTests.NoAnime()
         )
         {
@@ -79,12 +73,19 @@ public class LibrariesPageSlotTests
 
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
-            LibrariesGoldenTests.ServiceWith(LibrariesGoldenTests.FakeData(empty)),
+            LibrariesGoldenTests.ServiceWith(
+                LibrariesGoldenTests.FakeData(empty),
+                LibrariesGoldenTests.Client(screen)
+            ),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
             ControllerContext = ContextFor(screen),
         };
+
+    // The rows of a slot as the engine sends them to a screen: each fitted by the kit, the left-out ones gone.
+    private static List<NMCarousel> Sent(IEnumerable<NMCarousel> rows, Screen screen) =>
+        [.. rows.Select(row => LibrariesGoldenTests.AsSent(row, screen)).OfType<NMCarousel>()];
 
     private static bool Fits(Type page, string slot, Screen screen) =>
         page.GetMethod(slot)!
@@ -105,7 +106,7 @@ public class LibrariesPageSlotTests
     [InlineData(Screen.Desktop)]
     public async Task Libraries_OnATouchOrDesktopScreen_IsOneRowPerVideoLibrary(Screen screen)
     {
-        NMCarousel row = Assert.Single(await Overview(screen).Libraries());
+        NMCarousel row = Assert.Single(Sent(await Overview(screen).Libraries(), screen));
 
         Assert.Equal("Films", row.Title?.Key);
         Assert.False(row.Title?.Translate);
@@ -135,7 +136,10 @@ public class LibrariesPageSlotTests
     [InlineData(Screen.Cast)]
     public async Task Libraries_OnATvScreen_HasEveryLibrary(Screen screen)
     {
-        List<NMCarousel> rows = [.. await Overview(screen, titlesInFilms: 501).Libraries()];
+        List<NMCarousel> rows = Sent(
+            await Overview(screen, titlesInFilms: 501).Libraries(),
+            screen
+        );
 
         Assert.Equal(["Films", "Songs"], rows.Select(row => row.Title?.Key));
         Assert.Equal($"/libraries/{Films}", rows[0].MoreLink);
@@ -163,7 +167,7 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task Sections_OnATv_LeavesAnEmptyRowOut()
     {
-        NMCarousel row = Assert.Single(await Overview(Screen.Tv).Sections());
+        NMCarousel row = Assert.Single(Sent(await Overview(Screen.Tv).Sections(), Screen.Tv));
 
         Assert.Equal("My Lists", row.Title?.Key);
     }
@@ -293,9 +297,7 @@ public class LibrariesPageSlotTests
 
     [Fact]
     public async Task Grid_OfAnEmptyLibrary_IsEmpty() =>
-        Assert.Null(
-            await OneLibrary(Screen.Phone, empty: true).Grid(LibrariesGoldenTests.FilmsId)
-        );
+        Assert.Null(await OneLibrary(Screen.Phone, empty: true).Grid(LibrariesGoldenTests.FilmsId));
 
     // The first part is today's first page: 300 movies and 300 shows from the start.
     [Fact]
@@ -387,7 +389,14 @@ public class LibrariesPageSlotTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([new() { Id = 12, Title = "Bravo Film", TitleSort = "bravo film" }]);
+            .ReturnsAsync([
+                new()
+                {
+                    Id = 12,
+                    Title = "Bravo Film",
+                    TitleSort = "bravo film",
+                },
+            ]);
         fakes
             .Libraries.Setup(r =>
                 r.GetPaginatedLibraryTvCardsAsync(
@@ -401,7 +410,14 @@ public class LibrariesPageSlotTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([new() { Id = 21, Title = "Beta Show", TitleSort = "beta show" }]);
+            .ReturnsAsync([
+                new()
+                {
+                    Id = 21,
+                    Title = "Beta Show",
+                    TitleSort = "beta show",
+                },
+            ]);
         LibraryLetterPageController page = new(LibrariesGoldenTests.ServiceWith(fakes))
         {
             ControllerContext = ContextFor(Screen.Phone),
