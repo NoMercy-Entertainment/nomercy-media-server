@@ -252,6 +252,37 @@ public sealed class RecordingManagerRelocateToPicardLayoutTests : IDisposable
         mediaFile.Path.Should().Be(target);
     }
 
+    // Issue #736: a library folder stored as an absolute path ("/srv/x/Music") lost its
+    // leading slash, so the target resolved under the working folder, not the library.
+    [Fact]
+    public async Task A_library_folder_with_an_absolute_path_receives_the_file_inside_the_library()
+    {
+        MusicBrainzReleaseAppends release = Release();
+        MusicBrainzTrack track = Track();
+        string source = WriteFile(Path.Combine(_driveRoot, "Incoming", "01 Track.mp3"), "absolute");
+        MediaFile mediaFile = MediaFileAt(source);
+        string target = $"{_libraryRoot}/{TargetRelativePath(release, track)}";
+        string rootless = _libraryRoot[(Path.GetPathRoot(_libraryRoot)?.Length ?? 0)..];
+        Folder absoluteFolder = new()
+        {
+            Id = _libraryFolder.Id,
+            DriverId = _libraryFolder.DriverId,
+            Path = "/" + rootless.TrimStart('/'),
+        };
+        absoluteFolder.FolderLibraries.Add(_libraryFolder.FolderLibraries.First());
+
+        await _manager.RelocateToPicardLayout(
+            release,
+            track,
+            mediaFile,
+            absoluteFolder,
+            _libraryRoot
+        );
+
+        File.ReadAllText(target).Should().Be("absolute");
+        mediaFile.Path.Should().Be(target);
+    }
+
     [Fact]
     public async Task A_source_in_an_unrelated_folder_inside_the_guard_root_is_moved()
     {
