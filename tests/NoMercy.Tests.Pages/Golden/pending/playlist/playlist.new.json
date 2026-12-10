@@ -1,0 +1,62 @@
+{
+  "key": [
+    "music",
+    "playlists",
+    "new"
+  ],
+  "title": {
+    "key": "New playlist"
+  },
+  "slots": [
+    {
+      "key": [
+        "music",
+        "playlists",
+        "new",
+        "Details"
+      ],
+      "link": "/music/playlists/new/Details",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Playlist"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMForm",
+          "props": {
+            "fields": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "name": "name",
+                  "label": {
+                    "key": "Name"
+                  },
+                  "isRequired": true,
+                  "maxLength": 100,
+                  "id": "/music/playlists/new/Details#NMForm/NMTextField:name"
+                }
+              }
+            ],
+            "submit": {
+              "id": "create_playlist",
+              "title": {
+                "key": "Create playlist"
+              },
+              "icon": "mooooom-plus",
+              "isPrimary": true,
+              "action": {
+                "kind": "request",
+                "target": "/music/playlists",
+                "method": "POST"
+              }
+            },
+            "id": "/music/playlists/new/Details#NMForm"
+          }
+        }
+      ]
+    }
+  ]
+}

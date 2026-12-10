@@ -1,0 +1,100 @@
+{
+  "key": [
+    "home"
+  ],
+  "title": {
+    "key": "Home"
+  },
+  "slots": [
+    {
+      "key": [
+        "home",
+        "NothingToShow"
+      ],
+      "link": "/home/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Scanning your libraries"
+            },
+            "description": {
+              "key": "Content will appear as it's found. This usually takes a few minutes."
+            },
+            "icon": "scanning",
+            "id": "/home/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "home",
+        "Hero"
+      ],
+      "link": "/home/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "home",
+        "continue"
+      ],
+      "link": "/home/continue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "libraries",
+        "latest"
+      ],
+      "link": "/libraries/latest",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "home",
+        "Genres"
+      ],
+      "link": "/home/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "key": [
+    "search"
+  ],
+  "title": {
+    "key": "Search"
+  },
+  "slots": [
+    {
+      "key": [
+        "search",
+        "Results"
+      ],
+      "link": "/search/Results",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Search for a movie or a show"
+            },
+            "description": {
+              "key": "Type a title to start."
+            },
+            "id": "/search/Results#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

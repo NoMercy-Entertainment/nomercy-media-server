@@ -1,0 +1,89 @@
+{
+  "key": [
+    "plugins",
+    "01K0000000000000000000RD01",
+    "stations"
+  ],
+  "title": {
+    "key": "Radio stations"
+  },
+  "slots": [
+    {
+      "key": [
+        "plugins",
+        "01K0000000000000000000RD01",
+        "stations",
+        "Stations"
+      ],
+      "link": "/plugins/01K0000000000000000000RD01/stations/Stations",
+      "update": [
+        {
+          "when": "changed",
+          "data": "RadioStation"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "station-1",
+                  "mediaType": "radio",
+                  "title": "Test Radio One",
+                  "link": "/plugins/01K0000000000000000000RD01/stations/station-1",
+                  "shows": "radio/station-1",
+                  "poster": "/logo-station-1.png",
+                  "id": "/plugins/01K0000000000000000000RD01/stations/Stations#NMGrid/NMCard:radio/station-1",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "/plugins/01K0000000000000000000RD01/stations/station-1"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "station-2",
+                  "mediaType": "radio",
+                  "title": "Test Radio Two",
+                  "link": "/plugins/01K0000000000000000000RD01/stations/station-2",
+                  "shows": "radio/station-2",
+                  "id": "/plugins/01K0000000000000000000RD01/stations/Stations#NMGrid/NMCard:radio/station-2",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "/plugins/01K0000000000000000000RD01/stations/station-2"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/plugins/01K0000000000000000000RD01/stations/Stations#NMGrid"
+          }
+        }
+      ],
+      "plugin": "01K0000000000000000000RD01"
+    }
+  ]
+}

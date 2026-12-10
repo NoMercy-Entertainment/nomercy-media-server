@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "message": {
+    "key": "Playlist created"
+  },
+  "change": {
+    "changed": [
+      "Playlist"
+    ]
+  }
+}

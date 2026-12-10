@@ -1,0 +1,44 @@
+{
+  "key": [
+    "search"
+  ],
+  "title": {
+    "key": "Search"
+  },
+  "slots": [
+    {
+      "key": [
+        "search",
+        "Results",
+        "{\"query\":\"zzqq\"}"
+      ],
+      "link": "/search/Results",
+      "body": {
+        "query": "zzqq"
+      },
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing found for {query}",
+              "values": {
+                "query": "zzqq"
+              }
+            },
+            "description": {
+              "key": "Try another title."
+            },
+            "id": "/search/Results#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}
