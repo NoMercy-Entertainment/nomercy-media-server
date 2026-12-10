@@ -1,0 +1,57 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Kit.Own;
+using NoMercy.Rune;
+using NoMercy.Tests.Api.Media;
+using Xunit;
+
+namespace NoMercy.Tests.Api.Budget;
+
+/// <summary>The library rows of the Rune libraries page run one query that reads only the rows and columns its cards draw.</summary>
+[Trait("Category", "Budget")]
+public sealed class LibrariesOverviewBudgetTests : IDisposable
+{
+    // The libraries are the key query; the cards are placed by library and newest first.
+    internal static readonly string[] LibraryColumns = ["Id", "Title", "Type", "Titles"];
+    internal static readonly string[] PlacedCardColumns =
+    [
+        .. LibraryPagesBudgetTests.CardColumns,
+        "LibraryId",
+        "Added",
+    ];
+
+    private readonly BudgetDatabase _database = new();
+
+    private LibrariesPageController Page(Screen screen) =>
+        LibrariesOverviewPage.Over(_database, screen);
+
+    [Fact]
+    public async Task Libraries_OnADesktop_IsOneQueryWithinBudget()
+    {
+        List<NMCarousel> rows = [.. await Page(Screen.Desktop).Libraries()];
+
+        Assert.Equal(5, rows.Sum(row => row.Items.Count));
+        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5);
+    }
+
+    [Fact]
+    public async Task Libraries_OnATv_IsOneQueryWithinBudget()
+    {
+        List<NMCarousel> rows = [.. await Page(Screen.Tv).Libraries()];
+
+        Assert.Equal(5, rows.Sum(row => row.Items.Count));
+        _database.Budget.AssertKeyedWithin(LibraryColumns, PlacedCardColumns, 5);
+    }
+
+    public void Dispose() => _database.Dispose();
+}

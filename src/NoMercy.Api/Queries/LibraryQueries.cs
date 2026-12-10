@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Extensions;
 using NoMercy.Data.Queries;
+using NoMercy.Data.Queries.Libraries;
 using NoMercy.Data.Queries.Movies;
 using NoMercy.Data.Queries.TvShows;
 using NoMercy.Database;
@@ -48,6 +49,50 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     /// <summary>The mark of the part after <paramref name="part"/>; null when the part was not full.</summary>
     public string? MarkAfter(List<TitleCardRow> part) =>
         part.Count >= PartSize ? TitleCursor.Of(part[^1]).ToMark() : null;
+
+    /// <summary>The asker's media libraries in the owner's order, each with its title count.</summary>
+    public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Libraries.VisibleTo(userId)
+            .WithMedia()
+            .InOwnerOrder()
+            .Select(LibraryBricks.AsRow)
+            .AsNoTracking()
+            .AsSingleQuery()
+            .ToListAsync(ct);
+    }
+
+    /// <summary>The <paramref name="count"/> newest movies and shows of each library the asker sees; movies first, newest first.</summary>
+    public async Task<List<TitleCardRow>> NewestPerLibrary(
+        Guid userId,
+        int count,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Movies.VisibleTo(userId)
+            .Playable()
+            .NewestPerLibrary(count)
+            .Select(MovieBricks.AsCardRow(null).Placed())
+            .Concat(
+                context
+                    .Tvs.VisibleTo(userId)
+                    .ListedInLibrary()
+                    .NewestPerLibrary(count)
+                    .Select(TvBricks.AsCardRow(null).Placed())
+            )
+            .OrderBy(row => row.Kind)
+            .ThenByDescending(row => row.Added)
+            .ThenBy(row => row.Id)
+            .AsNoTracking()
+            .AsSingleQuery()
+            .ToListAsync(ct);
+    }
 
     private async Task<List<TitleCardRow>> LoadAsync(
         Ulid libraryId,

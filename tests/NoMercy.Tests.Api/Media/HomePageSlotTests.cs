@@ -15,7 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
+using NoMercy.Tests.Api.Budget;
 using NoMercy.Data.Repositories;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
@@ -28,6 +30,9 @@ namespace NoMercy.Tests.Api.Media;
 [Trait("Category", "Home")]
 public class HomePageSlotTests
 {
+    // Read only, so shared.
+    private static readonly BudgetDatabase OneFilm = new(movies: 1, shows: 0);
+
     internal static HomePageController PageFor(
         Screen screen,
         bool empty = false,
@@ -76,7 +81,7 @@ public class HomePageSlotTests
         services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
         services.AddSingleton<IPageTexts, ServerTexts>();
 
-        return new(service)
+        return new(service, new LibraryQueries(OneFilm, client))
         {
             ControllerContext = new()
             {

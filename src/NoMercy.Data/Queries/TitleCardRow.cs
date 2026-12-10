@@ -28,4 +28,8 @@ public sealed record TitleCardRow
     public string? ColorPalette { get; init; }
     public required int HaveItems { get; init; }
     public required int NumberOfItems { get; init; }
+
+    // Set only by a placed row (TitleCardRowBricks.Placed), for rows grouped per library.
+    public Ulid? LibraryId { get; init; }
+    public DateTime? Added { get; init; }
 }

@@ -23,6 +23,18 @@ public static class MovieBricks
     public static IQueryable<Movie> Playable(this IQueryable<Movie> movies) =>
         movies.Where(MediaAvailability.MovieIsAvailable);
 
+    /// <summary>The <paramref name="count"/> newest movies of each library; the id breaks a tie.</summary>
+    public static IQueryable<Movie> NewestPerLibrary(this IQueryable<Movie> movies, int count) =>
+        movies.Where(movie =>
+            movies.Count(newer =>
+                newer.LibraryId == movie.LibraryId
+                && (
+                    newer.CreatedAt > movie.CreatedAt
+                    || (newer.CreatedAt == movie.CreatedAt && newer.Id < movie.Id)
+                )
+            ) < count
+        );
+
     /// <summary>
     /// The card of a movie. With a <paramref name="language"/>, its translated title and
     /// overview when it has them; without one, the original.
