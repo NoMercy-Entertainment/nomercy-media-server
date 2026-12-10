@@ -1,0 +1,46 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
+using NoMercy.Authorization;
+using NoMercy.Realtime.Guests;
+
+namespace NoMercy.Realtime.Callers;
+
+internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGrants guests) : IRealtimeCallers
+{
+    // The apps already name their device with client_id when they open a hub.
+    private const string DeviceQuery = "client_id";
+
+    public RealtimeCaller? Of(HubCallerContext context)
+    {
+        ClaimsPrincipal? user = context.User;
+
+        if (user is null)
+            return null;
+
+        RealtimeCaller? guest = guests.GuestOf(user);
+
+        if (guest is not null)
+            return guest;
+
+        Guid userId = user.UserId();
+
+        if (userId == Guid.Empty || !policy.IsAllowed(user))
+            return null;
+
+        string? deviceId = context.GetHttpContext()?.Request.Query[DeviceQuery].FirstOrDefault();
+
+        return RealtimeCaller.Member(userId, string.IsNullOrEmpty(deviceId) ? null : deviceId, policy.IsOwner(user));
+    }
+}

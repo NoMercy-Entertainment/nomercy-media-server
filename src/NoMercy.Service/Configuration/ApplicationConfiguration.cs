@@ -24,6 +24,7 @@ using NoMercy.Networking.Connectivity;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.Networking;
+using NoMercy.Pages.Setup;
 using NoMercy.Providers.CoverArt.Client;
 using NoMercy.Providers.FanArt.Client;
 using NoMercy.Providers.Helpers;
@@ -260,6 +261,8 @@ public static class ApplicationConfiguration
                     options.CloseOnAuthenticationExpiration = true;
                 }
             );
+
+            endpoints.MapPages();
 
             endpoints.MapHub<DeviceHub>(
                 "/deviceHub",

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Every Rune page by domain. No reference to NoMercy.Api or NoMercy.Data: new code does not lean on legacy. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NoMercy.Realtime\NoMercy.Realtime.csproj" />
+    <ProjectReference Include="$(NmComponentsRoot)/engine/server/NoMercy.Rune/NoMercy.Rune.csproj" />
+    <ProjectReference Include="$(NmComponentsRoot)/kits/server/NoMercy.Kit/NoMercy.Kit.csproj" />
+  </ItemGroup>
+</Project>
