@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NoMercy.NmSystem.Lifecycle;
+using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
 using NoMercyQueue.Core.Progress;
@@ -598,11 +599,19 @@ public class QueueWorker(
             return JobRunOutcome.Interrupted;
         }
 
+        // The job said itself that it failed for good: no retry, and its reason goes out with the report.
+        string? reason = null;
+        if (failure is JobFailedException)
+        {
+            job.Attempts = queue.MaxAttempts;
+            reason = failure.Message;
+        }
+
         queue.FailJob(job, failure);
 
         // An attempt that will be retried is not the end of the job: its next run reports again.
         if (job.Attempts >= queue.MaxAttempts)
-            PublishEnd(run, JobState.Failed, null);
+            PublishEnd(run, JobState.Failed, null, reason);
 
         logger?.LogError(
             "QueueWorker {Name} - {CurrentIndex}: Job {JobId} of Type {Payload} failed with error: {Error}",
@@ -611,8 +620,8 @@ public class QueueWorker(
         return JobRunOutcome.Failed;
     }
 
-    private void PublishEnd(JobRun run, JobState state, double? percent) =>
-        progress?.Publish(new((int)run.Job.Id, JobKind.Of(run.JobType), state, percent, null));
+    private void PublishEnd(JobRun run, JobState state, double? percent, string? message = null) =>
+        progress?.Publish(new((int)run.Job.Id, JobKind.Of(run.JobType), state, percent, message));
 
     /// <summary>The run's own result, or a failed job when the run is still going at its total limit.</summary>
     private async Task<JobRunOutcome> FailPastTotalLimitAsync(
@@ -784,7 +793,7 @@ public class QueueWorker(
                     return job;
                 }
                 catch (Exception ex)
-                    when (ex is not OperationCanceledException
+                    when (ex is not (JobFailedException or OperationCanceledException)
                         && IsTransientSqliteError(ex)
                         && attempt < MaxTransientRetries
                     )
