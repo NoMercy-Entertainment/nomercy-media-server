@@ -12,6 +12,7 @@
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Components;
+using NoMercy.Api.Hubs;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
@@ -26,7 +27,7 @@ public static partial class ServiceConfiguration
         // A slot address is the engine's own; Swagger lists the page, not its slots.
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
-        mvc.Services.AddSingleton<IChangePublisher, NoChangePublisher>();
+        mvc.Services.AddSingleton<IChangePublisher, RuneChangePublisher>();
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
     }
 
@@ -46,13 +47,5 @@ public static partial class ServiceConfiguration
 
             return permissions;
         }
-    }
-
-    // The home page has no write action yet, so no change goes out; the hub bridge comes with the first one.
-    private sealed class NoChangePublisher : IChangePublisher
-    {
-        public Task ToUser(Guid userId, Change change) => Task.CompletedTask;
-
-        public Task ToEveryone(Change change) => Task.CompletedTask;
     }
 }

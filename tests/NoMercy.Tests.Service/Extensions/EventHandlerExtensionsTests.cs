@@ -41,6 +41,7 @@ public class EventHandlerExtensionsTests
         typeof(FileWatcherEventHandler),
         typeof(FolderPathEventHandler),
         typeof(MusicLikeEventHandler),
+        typeof(MusicLikeChange),
         typeof(SignalRNotificationEventHandler),
         typeof(DriveMonitorEventHandler),
         typeof(CastEventHandler),
