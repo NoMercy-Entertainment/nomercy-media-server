@@ -247,4 +247,28 @@ public class EventBusProgressObserverTests
 
         Assert.Empty(registry.GetProcessIds(42));
     }
+
+    [Fact]
+    public void OnProgress_WithJobProgress_ReportsThePercentEvenWithoutAnEventBus()
+    {
+        IEventBus? previous = GetCurrentInstance();
+        try
+        {
+            SetInstance(null);
+            RecordingJobProgress jobProgress = new();
+            EventBusProgressObserver observer = new(
+                jobId: 1,
+                title: "Test Movie",
+                jobProgress: jobProgress
+            );
+
+            observer.OnProgress(new("test-id", 40.0, TimeSpan.Zero, null, null, null, null, null));
+
+            jobProgress.Percents.Should().Equal(40.0);
+        }
+        finally
+        {
+            SetInstance(previous);
+        }
+    }
 }
