@@ -46,7 +46,6 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
             or RoomNames.Drives
             or RoomNames.Activity
             or RoomNames.JobKind => caller.IsOwner,
-                caller.IsOwner,
             _ => false,
         };
     }
