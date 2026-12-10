@@ -57,6 +57,34 @@
     <Value lang="nl">Mijn lijsten</Value>
   </Entry>
   <Entry>
+    <Key>Anime Themes</Key>
+    <Value lang="nl">Anime-thema's</Value>
+  </Entry>
+  <Entry>
+    <Key>Anime Demographics</Key>
+    <Value lang="nl">Anime-doelgroepen</Value>
+  </Entry>
+  <Entry>
+    <Key>Anime Seasons</Key>
+    <Value lang="nl">Anime-seizoenen</Value>
+  </Entry>
+  <Entry>
+    <Key>{count} items</Key>
+    <Value lang="nl">{count} titels</Value>
+  </Entry>
+  <Entry>
+    <Key>Spring {year}</Key>
+    <Value lang="nl">Lente {year}</Value>
+  </Entry>
+  <Entry>
+    <Key>Summer {year}</Key>
+    <Value lang="nl">Zomer {year}</Value>
+  </Entry>
+  <Entry>
+    <Key>Fall {year}</Key>
+    <Value lang="nl">Herfst {year}</Value>
+  </Entry>
+  <Entry>
     <Key>This library is empty</Key>
     <Value lang="nl">Deze bibliotheek is leeg</Value>
   </Entry>

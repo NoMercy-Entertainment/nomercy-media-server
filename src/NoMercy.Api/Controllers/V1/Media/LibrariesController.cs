@@ -222,112 +222,27 @@ public class LibrariesController(
         CancellationToken ct
     )
     {
-        if (
-            !LibraryNavigation.HasVideo(overview.Libraries.Select(entry => entry.Library))
-            || !await animeThemeRepository.AnyThemedTitlesAsync(ct)
-        )
-            return [];
-
-        DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-
-        // The anime repositories share one scoped context, so the rows load one after another.
-        List<int> themeIds = await animeThemeRepository.GetTopThemeIdsAsync(
-            userId,
-            await OrderAsync(
-                ServerConfigurationKeys.AnimeCarouselOrderThemes,
-                AnimeGroupKind.Theme,
-                ct
-            ),
-            today,
-            take,
-            ct
+        // The rows are loaded in one place for this route and the Rune page; this route gives them today's form.
+        AnimeGroupRowsService rows = new(
+            animeThemeRepository,
+            animeDemographicRepository,
+            animeSeasonRepository,
+            serverConfigurationRepository,
+            timeProvider
         );
-        List<GroupCardData> themes =
-        [
-            .. (
-                await animeThemeRepository.GetThemesWithCountsByIdsAsync(
-                    userId,
-                    language,
-                    themeIds,
-                    ct
-                )
-            )
-                .Where(theme => theme.TvShowsWithVideo > 0 || theme.MoviesWithVideo > 0)
-                .Select(theme => new GroupCardData(theme)),
-        ];
-
-        List<int> demographicIds = await animeDemographicRepository.GetTopDemographicIdsAsync(
-            userId,
-            await OrderAsync(
-                ServerConfigurationKeys.AnimeCarouselOrderDemographics,
-                AnimeGroupKind.Demographic,
-                ct
-            ),
-            today,
-            take,
-            ct
-        );
-        List<GroupCardData> demographics =
-        [
-            .. (
-                await animeDemographicRepository.GetDemographicsWithCountsByIdsAsync(
-                    userId,
-                    language,
-                    demographicIds,
-                    ct
-                )
-            )
-                .Where(demographic =>
-                    demographic.TvShowsWithVideo > 0 || demographic.MoviesWithVideo > 0
-                )
-                .Select(demographic => new GroupCardData(demographic)),
-        ];
-
-        List<int> seasonIds = await animeSeasonRepository.GetTopSeasonIdsAsync(
-            userId,
-            await OrderAsync(
-                ServerConfigurationKeys.AnimeCarouselOrderSeasons,
-                AnimeGroupKind.Season,
-                ct
-            ),
-            today,
-            take,
-            ct
-        );
-        List<GroupCardData> seasons =
-        [
-            .. (await animeSeasonRepository.GetSeasonsWithCountsByIdsAsync(userId, seasonIds, ct))
-                .Where(season => season.TvShowsWithVideo > 0 || season.MoviesWithVideo > 0)
-                .Select(season => new GroupCardData(season)),
-        ];
 
         return
         [
-            .. new (string Id, string Title, string Link, List<GroupCardData> Cards)[]
-            {
-                ("anime_themes", "Anime Themes", "/anime/themes", themes),
-                ("anime_demographics", "Anime Demographics", "/anime/demographics", demographics),
-                ("anime_seasons", "Anime Seasons", "/anime/seasons", seasons),
-            }
-                .Where(group => group.Cards.Count > 0)
-                .Select(group => new CarouselRow(
+            .. (await rows.LoadAsync(userId, language, overview, take, ct)).Select(
+                group => new CarouselRow(
                     group.Id,
                     group.Title,
                     new(group.Link, UriKind.Relative),
                     group.Cards.Select(card => Component.GroupCard().WithData(card))
-                )),
+                )
+            ),
         ];
     }
-
-    private async Task<AnimeCarouselOrder> OrderAsync(
-        string key,
-        AnimeGroupKind kind,
-        CancellationToken ct
-    ) =>
-        AnimeCarouselOrderParser.Parse(
-            await serverConfigurationRepository.GetValueAsync(key, ct),
-            kind
-        );
 
     private static ComponentEnvelope EmptyLibraryState(bool scanning) =>
         Component
