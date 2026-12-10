@@ -113,11 +113,20 @@ public sealed class AppFrameTests
         RoutesOf(AppFrame.Build(facts, [])).Should().NotContain(route => route.StartsWith("/music"));
     }
 
-    [Fact]
-    public void Routes_hold_every_page_route_and_every_plugin_route_once()
+    [Theory]
+    [InlineData("pages/home", "/home")]
+    [InlineData("pages/libraries/{libraryId}/letter/{letter}", "/libraries/{libraryId}/letter/{letter}")]
+    [InlineData("/pages/libraries/", "/libraries")]
+    public void App_route_is_the_page_route_without_its_pages_prefix(string pageRoute, string appRoute)
     {
-        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.User), ["/home", "/libraries/{id}", "/home"]);
+        AppFrame.AppRouteOf(pageRoute).Should().Be(appRoute);
+    }
 
-        frame.Routes.Should().Equal("/home", "/libraries/{id}", "/plugins/01RADIO/stations");
+    [Fact]
+    public void Routes_hold_every_page_route_once_and_no_plugin_route()
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.User), ["/libraries/{id}", "/home", "/home"]);
+
+        frame.Routes.Should().Equal("/home", "/libraries/{id}");
     }
 }

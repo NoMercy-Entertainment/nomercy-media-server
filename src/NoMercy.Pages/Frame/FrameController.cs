@@ -32,14 +32,13 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
         return AppFrame.Build(read, PageRoutes());
     }
 
-    // Every [Page] route of the server, relative to the app: "home", "libraries/{id}" -> "/home", "/libraries/{id}".
     private List<string> PageRoutes() =>
         [
             .. actions
                 .ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
                 .Select(action => action.ControllerTypeInfo.GetCustomAttribute<PageAttribute>())
                 .OfType<PageAttribute>()
-                .Select(page => "/" + page.Route.Trim('/')),
+                .Select(page => AppFrame.AppRouteOf(page.Route)),
         ];
 
     // "nl-NL,nl;q=0.9" -> "nl", the form a plugin names its word files.
