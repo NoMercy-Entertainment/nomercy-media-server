@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Newtonsoft.Json.Linq;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Rooms;
@@ -24,7 +25,44 @@ public sealed class UserRealtime(IRealtimePublisher publisher, SyncedSettings se
     public string Kind => RoomNames.UserKind;
 
     public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope) =>
-        Task.FromResult(RealtimeReply.Refused(new Problem { Status = 501, Title = "Not built yet" }));
+        envelope.Event switch
+        {
+            UserEvents.SettingChanged => SettingChanged(caller, connectionId, envelope),
+            _ => Task.FromResult(Refused(404, "Unknown user event", envelope.Event)),
+        };
 
-    public IReadOnlyList<Envelope> CatchUp(RealtimeCaller caller, string room, long seen) => [];
+    public IReadOnlyList<Envelope> CatchUp(RealtimeCaller caller, string room, long seen) =>
+        IsOwnRoom(caller, room) switch
+        {
+            true => settings.Since(caller.UserId!.Value, seen),
+            false => [],
+        };
+
+    private async Task<RealtimeReply> SettingChanged(RealtimeCaller caller, string connectionId, Envelope envelope)
+    {
+        // The hub checks the room as well; a user changes only their own settings.
+        if (!IsOwnRoom(caller, envelope.Topic))
+            return Refused(403, "A user changes only their own settings", null);
+
+        if (SettingChangeRules.FirstInvalidField(envelope.Payload, options.UserSettings) is { } field)
+            return Refused(400, "Invalid setting change", field);
+
+        string name = envelope.Payload!.Value<string>(SettingChangeRules.NameField)!;
+        JObject change = new()
+        {
+            [SettingChangeRules.NameField] = name,
+            [SettingChangeRules.ValueField] = envelope.Payload[SettingChangeRules.ValueField]!.DeepClone(),
+        };
+
+        Envelope sent = await publisher.ToRoomExcept(envelope.Topic, connectionId, UserEvents.SettingChanged, change);
+        settings.Keep(caller.UserId!.Value, name, sent);
+
+        return RealtimeReply.Accepted();
+    }
+
+    private static bool IsOwnRoom(RealtimeCaller caller, string room) =>
+        caller.UserId is { } userId && room == RoomNames.User(userId);
+
+    private static RealtimeReply Refused(int status, string title, string? detail) =>
+        RealtimeReply.Refused(new Problem { Status = status, Title = title, Detail = detail });
 }

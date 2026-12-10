@@ -16,7 +16,33 @@ namespace NoMercy.Realtime.Users;
 /// <summary>The last sent change of each synced setting, per user, as the stamped envelope the user room heard.</summary>
 public sealed class SyncedSettings
 {
-    public void Keep(Guid userId, string name, Envelope sent) { }
+    private readonly Dictionary<Guid, Dictionary<string, Envelope>> _latest = [];
+    private readonly Lock _lock = new();
 
-    public IReadOnlyList<Envelope> Since(Guid userId, long seen) => [];
+    public void Keep(Guid userId, string name, Envelope sent)
+    {
+        lock (_lock)
+        {
+            if (!_latest.TryGetValue(userId, out Dictionary<string, Envelope>? settings))
+                _latest[userId] = settings = new(StringComparer.Ordinal);
+
+            // Two changes can finish out of order; the higher version is the newer value.
+            if (settings.TryGetValue(name, out Envelope? kept) && kept.Version >= sent.Version)
+                return;
+
+            settings[name] = sent;
+        }
+    }
+
+    /// <summary>The latest change of each setting sent after version <paramref name="seen"/>, oldest first.</summary>
+    public IReadOnlyList<Envelope> Since(Guid userId, long seen)
+    {
+        lock (_lock)
+        {
+            if (!_latest.TryGetValue(userId, out Dictionary<string, Envelope>? settings))
+                return [];
+
+            return settings.Values.Where(sent => sent.Version > seen).OrderBy(sent => sent.Version).ToList();
+        }
+    }
 }
