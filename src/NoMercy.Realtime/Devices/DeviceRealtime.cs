@@ -29,7 +29,7 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
 
     public string Kind => RoomNames.DeviceKind;
 
-    public Task<RealtimeReply> Handle(RealtimeCaller caller, Envelope envelope) =>
+    public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope) =>
         envelope.Event switch
         {
             DeviceEvents.Hello => Hello(caller, envelope),
