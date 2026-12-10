@@ -17,6 +17,42 @@ public sealed record RealtimeOptions
     public int HistoryPerRoom { get; init; } = 200;
 
     public TransferOptions Transfer { get; init; } = new();
+
+    public UserSettingsOptions UserSettings { get; init; } = new();
+}
+
+public sealed record UserSettingsOptions
+{
+    /// <summary>The settings a user's devices keep in step over the user room; any other name is refused.</summary>
+    public IReadOnlySet<string> SyncedNames { get; init; } =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "autoThemeColors",
+            "showBackdrops",
+            "keepAlive",
+            "crossfadeEnabled",
+            "autoSkipChapters",
+            "lyricsVisible",
+            "screensaverDelay",
+            "videoSeekStep",
+            "crossfadeDuration",
+            "mosaicStyle",
+            "colorScheme",
+            "timeChoice",
+            "colorTheme",
+            "defaultAudioLanguage",
+            "defaultSubtitleLanguage",
+            "useOverlayCarouselButtons",
+            "percentageColors",
+            "autoFullscreen",
+            "defaultToLatestSeason",
+            "strength",
+            "surface",
+            "subtitleStyle",
+        };
+
+    /// <summary>The longest text a synced setting may hold, in characters.</summary>
+    public int MaxTextLength { get; init; } = 2048;
 }
 
 public sealed record TransferOptions

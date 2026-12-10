@@ -25,6 +25,7 @@ using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
+using NoMercy.Realtime.Users;
 using NoMercy.Rune;
 
 namespace NoMercy.Realtime.Setup;
@@ -54,6 +55,8 @@ public static class RealtimeSetup
         services.AddSingleton<TransferHandlers>();
         services.AddSingleton<TransferCoordinator>();
         services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
+        services.AddSingleton<SyncedSettings>();
+        services.AddSingleton<IRealtimeFeature, UserRealtime>();
         services.Configure<HubOptions<RealtimeHub>>(options =>
             options.AddFilter<ServerErrorHubFilter>()
         );

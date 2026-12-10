@@ -9,12 +9,17 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Rune.Realtime;
+
 namespace NoMercy.Realtime;
 
 /// <summary>The one way a feature sends: to a room, a user, a device or the whole server. Each message gets its room's next version.</summary>
 public interface IRealtimePublisher
 {
     Task ToRoom(string room, string @event, object? payload);
+
+    /// <summary>Everyone in the room but one connection (the sender of an echo); answers the envelope it sent, with its version.</summary>
+    Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload);
 
     Task ToUser(Guid userId, string @event, object? payload);
 
