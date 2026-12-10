@@ -9,95 +9,49 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
-using NoMercy.Api.Components;
-using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Services;
-using NoMercy.Data.Repositories;
-using NoMercy.Kit.Own;
+using NoMercy.Database.Queries.Continue;
+using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Home;
 using NoMercy.Rune;
-using NoMercy.Tests.Api.Budget;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
-using Library = NoMercy.Database.Models.Libraries.Library;
 
-namespace NoMercy.Tests.Api.Media;
+namespace NoMercy.Tests.Pages.Media;
 
-/// <summary>Each slot of the Rune home page, from the same repository data as today's /home.</summary>
+/// <summary>Each slot of the Rune home page, from the made-up home database.</summary>
 [Trait("Category", "Home")]
 public class HomePageSlotTests
 {
-    // Read only, so shared.
-    private static readonly BudgetDatabase OneFilm = new(movies: 1, shows: 0);
-
+    /// <summary>The home of <paramref name="user"/> (the caller by default) over <see cref="PageDatabases.Home"/>.</summary>
     internal static HomePageController PageFor(
         Screen screen,
-        bool empty = false,
+        Guid? user = null,
         bool manager = false,
-        IReadOnlyList<Library>? libraries = null,
-        string language = "en",
-        bool liked = false
+        string language = "en"
     )
     {
-        HomeParallelData parallel = empty
-            ? new([], [], libraries?.ToList() ?? [], 0, 0, 0)
-            : new(
-                [],
-                [
-                    new()
-                    {
-                        Id = 28,
-                        Name = "Action",
-                        MovieIds = [11],
-                    },
-                ],
-                [HomeGoldenTests.TestLibrary()],
-                0,
-                1,
-                0
-            );
+        BudgetDatabase database = PageDatabases.Home;
 
-        HashSet<Permission> permissions = manager ? [Permission.Moderator] : [];
-        ClientInfo client = new(
-            new(Guid.Parse("00000000-0000-4000-8000-000000000001"), permissions),
-            new(screen, Input.Touch, new HashSet<string>()),
-            language,
-            "US"
-        );
-
-        HomeService service = HomeGoldenTests.ServiceWith(
-            parallel,
-            HomeGoldenTests.TestLibrary(),
-            withMovie: !empty,
-            liked,
-            client
-        );
-
-        ServiceCollection services = new();
-        services.AddSingleton(client);
-        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
-        services.AddSingleton<IPageTexts, ServerTexts>();
-
-        return new(service, new LibraryQueries(OneFilm))
+        return new(
+            new LibraryQueries(database),
+            new GenreQueries(database),
+            new ContinueQueries(database),
+            new TitleQueries(database)
+        )
         {
-            ControllerContext = new()
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestServices = services.BuildServiceProvider(),
-                },
-            },
+            ControllerContext = PageDatabases.ContextFor(screen, language, user, manager),
         };
     }
 
     [Fact]
     public async Task NothingToShow_NoLibraries_SaysSoToAnyone()
     {
-        NMEmptyState? state = await PageFor(Screen.Phone, empty: true).NothingToShow();
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries).NothingToShow();
 
         Assert.Equal("No libraries yet", state?.Title?.Key);
         Assert.Equal("Ask the server owner to add a library.", state?.Message?.Key);
@@ -106,7 +60,7 @@ public class HomePageSlotTests
     [Fact]
     public async Task NothingToShow_NoLibrariesForAManager_OffersToCreateOne()
     {
-        NMEmptyState? state = await PageFor(Screen.Phone, empty: true, manager: true)
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries, manager: true)
             .NothingToShow();
 
         Assert.Equal("Create your first library to get started.", state?.Message?.Key);
@@ -115,12 +69,7 @@ public class HomePageSlotTests
     [Fact]
     public async Task NothingToShow_ScanningLibrary_SaysItIsScanning()
     {
-        NMEmptyState? state = await PageFor(
-                Screen.Phone,
-                empty: true,
-                libraries: [HomeGoldenTests.TestLibrary()]
-            )
-            .NothingToShow();
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.Scanning).NothingToShow();
 
         Assert.Equal("Scanning your libraries", state?.Title?.Key);
     }
@@ -172,7 +121,7 @@ public class HomePageSlotTests
     [Fact]
     public async Task HomeCard_OnADesktop_ALikedTitleHasItsLikeOn()
     {
-        NMHomeCard? card = await PageFor(Screen.Desktop, liked: true).HomeCard();
+        NMHomeCard? card = await PageFor(Screen.Desktop, PageDatabases.Liker).HomeCard();
 
         Assert.True(card?.Actions?.Single(action => action.Id == "like").IsOn);
     }
@@ -182,7 +131,7 @@ public class HomePageSlotTests
     [InlineData(Screen.Phone)]
     [InlineData(Screen.Tablet)]
     public async Task HomeCard_OnAPhoneOrTablet_DeclaresNoAction(Screen screen) =>
-        Assert.Null((await PageFor(screen, liked: true).HomeCard())?.Actions);
+        Assert.Null((await PageFor(screen, PageDatabases.Liker).HomeCard())?.Actions);
 
     [Fact]
     public async Task Hero_WithATitle_IsTheHeroOfThatTitle()

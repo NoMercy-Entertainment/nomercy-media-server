@@ -13,7 +13,9 @@ using System.Net;
 using System.Reflection;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
-using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Pages.Media;
+using NoMercy.Pages.Media.Home;
+using NoMercy.Pages.Media.Libraries;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 

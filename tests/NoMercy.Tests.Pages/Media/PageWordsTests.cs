@@ -11,12 +11,11 @@
 
 using I18N.DotNet;
 using NoMercy.Api.Components;
-using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Rune;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Media;
+namespace NoMercy.Tests.Pages.Media;
 
 /// <summary>
 /// No page lists its words: the engine finds them. Its "translations" answer must be the answer
@@ -74,7 +73,7 @@ public class PageWordsTests
     private static void Speak(string language)
     {
         Localizer localizer = new();
-        localizer.LoadXML(typeof(HomePageController).Assembly, "Resources.I18N.xml", language);
+        localizer.LoadXML(typeof(ServerTexts).Assembly, "Resources.I18N.xml", language);
         LocalizationHelper.UseForCurrentRequest(localizer);
     }
 
@@ -116,7 +115,7 @@ public class PageWordsTests
     public async Task Home_OfAnEmptyServer_HasTheSameWords()
     {
         Speak("nl");
-        PageController page = HomePageSlotTests.PageFor(Screen.Phone, empty: true, language: "nl");
+        PageController page = HomePageSlotTests.PageFor(Screen.Phone, PageDatabases.NoLibraries, language: "nl");
 
         Same(ByHand(HomeWords), (await page.Translations()).Texts);
     }
