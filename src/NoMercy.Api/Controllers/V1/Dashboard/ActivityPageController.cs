@@ -58,7 +58,7 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);
 
-        return
+        NMActivityFilter[] filters =
         [
             NMActivityFilter.For(
                 ActivityFeedRequest.UserField,
