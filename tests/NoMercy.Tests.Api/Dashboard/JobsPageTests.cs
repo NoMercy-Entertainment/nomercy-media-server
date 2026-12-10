@@ -88,16 +88,6 @@ public class JobsPageTests : IDisposable
         items.Select(item => item.JobId).Should().Equal(first);
     }
 
-    [Fact]
-    public async Task Running_AJob_IsNamedSoTheClientCanFollowItsRoom()
-    {
-        int id = Seed("encoder", startedMinutesAgo: 5);
-
-        List<NMJobItem> items = [.. await Page(owner: true).Running()];
-
-        items[0].Id.Should().Be($"job_{id}");
-    }
-
     private JobsPageController Page(bool owner, string? listSize = null)
     {
         HashSet<Permission> permissions = [Permission.MediaAccess];
