@@ -11,12 +11,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
-<<<<<<<< HEAD:src/NoMercy.Database/Queries/Anime/CardColor.cs
-
-namespace NoMercy.Database.Queries.Anime;
-========
 namespace NoMercy.Database.Queries.Shared;
->>>>>>>> feat/sdui-kit:src/NoMercy.Database/Queries/Shared/CardColor.cs
 
 /// <summary>
 /// The one color a card takes from a palette, picked the way the web app's
