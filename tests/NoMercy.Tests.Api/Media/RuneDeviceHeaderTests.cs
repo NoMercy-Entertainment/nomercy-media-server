@@ -20,7 +20,7 @@ public class RuneDeviceHeaderTests
 {
     private sealed class NoPermissions : IAccountPermissions
     {
-        public IReadOnlySet<Permission> For(ClaimsPrincipal user) => new HashSet<Permission>();
+        public IReadOnlySet<string> For(ClaimsPrincipal user) => new HashSet<string>();
     }
 
     private static Device Read(string header)

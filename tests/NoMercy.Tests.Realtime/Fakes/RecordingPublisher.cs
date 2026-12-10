@@ -14,6 +14,7 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Rune.Engine;
+using NoMercy.Rune.Realtime;
 
 namespace NoMercy.Tests.Realtime.Fakes;
 
@@ -32,6 +33,12 @@ internal sealed class RecordingPublisher : IRealtimePublisher
     {
         Messages.Add(new(room, @event, payload is null ? null : JToken.FromObject(payload, Rune)));
         return Task.CompletedTask;
+    }
+
+    public async Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload)
+    {
+        await ToRoom(room, @event, payload);
+        return new() { Topic = room, Event = @event, Payload = Messages[^1].Payload, Version = Messages.Count };
     }
 
     public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);

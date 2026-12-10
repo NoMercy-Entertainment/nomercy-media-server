@@ -56,7 +56,7 @@ public class RuneChangePublisherTests
         (RuneChangePublisher publisher, Mock<IClientProxy> user, Mock<IClientProxy> all) = Build();
         Change change = Change.Of<MusicLike>();
 
-        await publisher.ToUser(Owner, change);
+        await publisher.ToUser(Owner.ToString(), change);
 
         SentOnce(user, change);
         all.VerifyNoOtherCalls();

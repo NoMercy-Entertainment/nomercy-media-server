@@ -28,8 +28,8 @@ using NoMercy.Networking.Messaging.EventHandlers;
 using NoMercy.NmSystem.Auth;
 using NoMercy.Notifications.Push;
 using NoMercy.Notifications.Transports;
-using NoMercy.Rune;
 using NoMercy.OpticalMedia.Onboarding;
+using NoMercy.Rune;
 using NoMercy.Service.Frame;
 using NoMercy.Storage;
 
@@ -65,7 +65,7 @@ public static class EventHandlerExtensions
             new(
                 sp.GetRequiredService<ILogger<ActivityEventHandler>>(),
                 sp.GetRequiredService<IEventBus>(),
-                sp.GetRequiredService<NoMercy.Database.Activity.IActivityLogger>()
+                sp.GetRequiredService<NoMercy.Data.Activity.ActivityLogWriter>()
             )
         );
 

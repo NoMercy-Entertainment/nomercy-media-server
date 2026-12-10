@@ -31,5 +31,5 @@ public sealed class MusicLikeChange : EventSubscriber
     }
 
     private Task OnMusicItemLiked(MusicItemLikedEvent liked, CancellationToken ct) =>
-        _publisher.ToUser(liked.UserId, Change.Of<MusicLike>());
+        _publisher.ToUser(liked.UserId.ToString(), Change.Of<MusicLike>());
 }

@@ -14,6 +14,7 @@ using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Progress;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs.Support;
 
@@ -72,6 +73,7 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
     private int _lastRegisteredPid;
     private readonly EncodeProgressSpan? _span;
     private Action? _onFirstEncodeProgress;
+    private readonly IJobProgress? _jobProgress;
 
     // The furthest this bundle got: a later stage or pass never moves the job's bar back.
     private double _reachedPercent;
@@ -89,10 +91,12 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
         IEncoderProcessRegistry? registry = null,
         string? backdrop = null,
         EncodeProgressSpan? span = null,
-        Action? onFirstEncodeProgress = null
+        Action? onFirstEncodeProgress = null,
+        IJobProgress? jobProgress = null
     )
     {
         _span = span;
+        _jobProgress = jobProgress;
         _onFirstEncodeProgress = onFirstEncodeProgress;
         _jobId = jobId;
         _title = title;
@@ -212,11 +216,13 @@ public class EventBusProgressObserver : IProgressObserver, IDisposable
             first?.Invoke();
         }
 
+        _reachedPercent = Math.Max(_reachedPercent, progress.PercentComplete);
+        double jobProgress = _span?.Overall(_reachedPercent) ?? progress.PercentComplete;
+        _jobProgress?.Report(jobProgress);
+
         if (!EventBusProvider.IsConfigured)
             return;
 
-        _reachedPercent = Math.Max(_reachedPercent, progress.PercentComplete);
-        double jobProgress = _span?.Overall(_reachedPercent) ?? progress.PercentComplete;
         TimeSpan remaining = progress.EstimatedRemaining ?? TimeSpan.Zero;
 
         EventBusFireAndForget.Publish(

@@ -170,4 +170,34 @@ public class SpriteSheetUpgradeJobTests
                 + "again on every scan, forever"
         );
     }
+
+    [Fact]
+    public async Task Reports_the_sampling_percent_as_the_job_progress()
+    {
+        Harness harness = JobFor("sprite.webp", "chapters.vtt");
+        harness
+            .Refresher.Setup(r =>
+                r.RefreshAsync(
+                    It.IsAny<IStorage>(),
+                    HostFolder,
+                    It.IsAny<int>(),
+                    It.IsAny<int>(),
+                    It.IsAny<Action<EncodingProgress>?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<IStorage, string, int, int, Action<EncodingProgress>?, CancellationToken>(
+                (_, _, _, _, onProgress, _) =>
+                    onProgress?.Invoke(
+                        new("sprite", 40.0, TimeSpan.Zero, null, null, null, null, null)
+                    )
+            )
+            .ReturnsAsync("thumbs_320x180.webp");
+        RecordingJobProgress progress = new();
+        harness.Job.UseProgress(progress);
+
+        await harness.Job.Handle();
+
+        progress.Percents.Should().Equal(40.0);
+    }
 }

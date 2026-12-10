@@ -19,5 +19,9 @@ public interface IRealtimeFeature
 {
     string Kind { get; }
 
-    Task<RealtimeReply> Handle(RealtimeCaller caller, Envelope envelope);
+    /// <summary>One command; <paramref name="connectionId"/> is the sending connection, so an echo can skip it.</summary>
+    Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope);
+
+    /// <summary>What a client missed in a room the room's history no longer holds. Most features keep nothing.</summary>
+    IReadOnlyList<Envelope> CatchUp(RealtimeCaller caller, string room, long seen) => [];
 }
