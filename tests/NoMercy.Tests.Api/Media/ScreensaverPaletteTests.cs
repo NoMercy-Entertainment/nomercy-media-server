@@ -54,7 +54,8 @@ public class ScreensaverPaletteTests
         HomeService service = new(
             repository.Object,
             Mock.Of<ILibraryRepository>(),
-            Mock.Of<IDbContextFactory<MediaContext>>()
+            Mock.Of<IDbContextFactory<MediaContext>>(),
+            LibrariesGoldenTests.Client()
         );
 
         ScreensaverDto result = await service.GetSetupScreensaverContent(Guid.Empty);

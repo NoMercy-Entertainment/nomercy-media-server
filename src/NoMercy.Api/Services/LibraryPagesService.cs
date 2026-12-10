@@ -47,9 +47,72 @@ public class LibraryPagesService(
     ICollectionRepository collectionRepository,
     ISpecialRepository specialRepository,
     IHomeRepository homeRepository,
-    IUserPlaylistRepository userPlaylistRepository
+    IUserPlaylistRepository userPlaylistRepository,
+    NoMercy.Rune.ClientInfo client
 )
 {
+    // ---- For a Rune page: who asks is known, and every slot of one request reads the same load. ----
+
+    private Task<LibraryOverview>? _overview;
+    private Task<LibraryTitles>? _titles;
+
+    private bool OnATv =>
+        client.Device.Screen is NoMercy.Rune.Screen.Tv or NoMercy.Rune.Screen.Cast;
+
+    /// <summary>The overview with as many cards per row as the screen shows. A TV has the music libraries too.</summary>
+    public Task<LibraryOverview> Overview(CancellationToken ct) =>
+        _overview ??= LoadOverviewAsync(
+            client.Account.Id,
+            client.Language,
+            client.Country,
+            NoMercy.Kit.Own.NMCarousel.MostItems(client.Device.Screen),
+            library => OnATv || library.Type != "music",
+            ct
+        );
+
+    /// <summary>How many titles each library has. A TV does not ask: its rows never link to a letter page.</summary>
+    public async Task<Dictionary<Ulid, int>> TitleCounts(CancellationToken ct) =>
+        OnATv ? [] : await libraryRepository.GetLibraryItemCountsAsync(client.Account.Id, ct);
+
+    public Task<NmCardDto?> RandomCard(CancellationToken ct) =>
+        RandomCardAsync(client.Account.Id, client.Language, client.Country, ct);
+
+    /// <summary>One part of the titles of a library, from <paramref name="skip"/>: a page of today's route.</summary>
+    public Task<LibraryTitles> Titles(Ulid libraryId, int skip, CancellationToken ct) =>
+        skip == 0
+            ? _titles ??= LoadTitlesAsync(
+                client.Account.Id,
+                libraryId,
+                client.Country,
+                PartSize,
+                0,
+                ct
+            )
+            : LoadTitlesAsync(client.Account.Id, libraryId, client.Country, PartSize, skip, ct);
+
+    /// <summary>One part of the titles of one letter of a library.</summary>
+    public Task<LibraryLetterTitles> LetterTitles(
+        Ulid libraryId,
+        string letter,
+        int skip,
+        CancellationToken ct
+    ) =>
+        LoadLetterTitlesAsync(
+            client.Account.Id,
+            libraryId,
+            letter,
+            client.Language,
+            client.Country,
+            PartSize,
+            skip / PartSize,
+            ct
+        );
+
+    /// <summary>The size of one part: the page size of today's routes.</summary>
+    public static readonly int PartSize = new PageRequestDto().Take;
+
+    // ---- For today's routes and the loads above: every value is passed in. ----
+
     /// <summary>
     /// The cards the library overview shows: <paramref name="take"/> titles per library,
     /// then favorites, the user's lists, collections and specials.

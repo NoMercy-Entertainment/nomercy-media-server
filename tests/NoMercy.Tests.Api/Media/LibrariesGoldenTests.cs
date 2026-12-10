@@ -230,13 +230,40 @@ public class LibrariesGoldenTests
         return new(libraries, collections, specials, home, playlists);
     }
 
-    internal static LibraryPagesService ServiceWith(Fakes fakes) =>
+    /// <summary>The made-up caller on a screen, as the engine reads it from a request.</summary>
+    internal static NoMercy.Rune.ClientInfo Client(
+        NoMercy.Rune.Screen screen = NoMercy.Rune.Screen.Desktop,
+        string language = "en"
+    ) =>
+        new(
+            new(Caller, new HashSet<NoMercy.Rune.Permission>()),
+            new(screen, NoMercy.Rune.Input.Touch, new HashSet<string>()),
+            language,
+            "US"
+        );
+
+    /// <summary>A row as the engine sends it to a screen: fitted by the kit, or null when it is left out.</summary>
+    internal static NoMercy.Kit.Own.NMCarousel? AsSent(
+        NoMercy.Kit.Own.NMCarousel row,
+        NoMercy.Rune.Screen screen
+    )
+    {
+        ((NoMercy.Rune.IForClient)row).For(Client(screen));
+
+        return row.Build() is null ? null : row;
+    }
+
+    internal static LibraryPagesService ServiceWith(
+        Fakes fakes,
+        NoMercy.Rune.ClientInfo? client = null
+    ) =>
         new(
             fakes.Libraries.Object,
             fakes.Collections.Object,
             fakes.Specials.Object,
             fakes.Home.Object,
-            fakes.Playlists.Object
+            fakes.Playlists.Object,
+            client ?? Client()
         );
 
     private static LibrariesController Controller(bool empty = false)

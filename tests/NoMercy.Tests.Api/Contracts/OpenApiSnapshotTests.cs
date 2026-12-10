@@ -17,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
 using Moq;
 using NoMercy.Api.Controllers;
+using NoMercy.Rune.Engine;
 using NoMercy.Service.Configuration.Swagger;
 using Swashbuckle.AspNetCore.Swagger;
 using Xunit;
@@ -39,7 +40,9 @@ public class OpenApiSnapshotTests
         services
             .AddControllers()
             .AddApplicationPart(typeof(HealthController).Assembly)
-            .AddNewtonsoftJson();
+            .AddNewtonsoftJson()
+            // As the server sets Rune up: a slot address is not part of the described API.
+            .AddRune(options => options.DescribeSlots = false);
         services
             .AddApiVersioning(options =>
             {

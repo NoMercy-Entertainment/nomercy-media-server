@@ -22,12 +22,14 @@ public static partial class ServiceConfiguration
     // Rune pages (the home page) beside the existing endpoints; their filters touch only Rune answers.
     private static void ConfigureRune(IMvcBuilder mvc)
     {
-        mvc.AddRune();
+        // A slot address is the engine's own; Swagger lists the page, not its slots.
+        mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddSingleton<IChangePublisher, NoChangePublisher>();
     }
 
-    private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy) : IAccountPermissions
+    private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
+        : IAccountPermissions
     {
         public IReadOnlySet<Permission> For(ClaimsPrincipal user)
         {

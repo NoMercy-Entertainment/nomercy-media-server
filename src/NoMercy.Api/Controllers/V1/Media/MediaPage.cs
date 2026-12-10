@@ -1,0 +1,25 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using NoMercy.Rune;
+
+namespace NoMercy.Api.Controllers.V1.Media;
+
+/// <summary>
+/// The base of every Rune page that shows media: version 1 of the API, for a signed-in user
+/// with media access. A page writes its [Page] route and its slots, nothing else.
+/// </summary>
+[ApiVersion(1.0)]
+[Authorize]
+[Authorize(Policy = "MediaAccess")]
+public abstract class MediaPage : PageController;
