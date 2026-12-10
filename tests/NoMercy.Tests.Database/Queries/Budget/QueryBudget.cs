@@ -13,7 +13,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Budget;
+namespace NoMercy.Tests.Database.Queries.Budget;
 
 /// <summary>One SQL command a slot sent: its text, the columns it selected and the rows it read.</summary>
 public sealed record SentCommand(string Sql, IReadOnlyList<string> Columns, int RowsRead);

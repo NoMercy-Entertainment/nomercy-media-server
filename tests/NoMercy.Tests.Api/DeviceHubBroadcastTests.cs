@@ -104,7 +104,7 @@ public class DeviceHubBroadcastTests : IClassFixture<NoMercyApiFactory>
             connectedClients,
             busRegistry,
             new DeviceStateRepository(contextFactory),
-            Mock.Of<Database.Activity.IActivityLogger>(),
+            Mock.Of<NoMercy.Database.Activity.IActivityLogger>(),
             Mock.Of<IDeviceCapabilityRegistry>(),
             Mock.Of<ICastMdnsRegistry>(),
             Mock.Of<NoMercy.Api.Services.Cast.IServerCastWaker>(),

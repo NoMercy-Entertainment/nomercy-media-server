@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Queries;
+namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>
 /// One movie or show as a kit card draws it: scalars only, so a list of rows never multiplies
@@ -29,7 +29,7 @@ public sealed record TitleCardRow
     public required int HaveItems { get; init; }
     public required int NumberOfItems { get; init; }
 
-    // Set only by a placed row (TitleCardRowBricks.Placed), for rows grouped per library.
+    // Set only by a placed row (TitleShapes.Placed), for rows grouped per library.
     public Ulid? LibraryId { get; init; }
     public DateTime? Added { get; init; }
 }

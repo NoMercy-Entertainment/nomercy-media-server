@@ -13,6 +13,7 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Budget;

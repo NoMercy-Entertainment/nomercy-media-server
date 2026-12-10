@@ -10,12 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Budget;
 
 namespace NoMercy.Tests.Api.Budget;
 
@@ -36,7 +37,7 @@ internal static class LibrariesOverviewPage
             client
         );
 
-        return new(pages, new LibraryQueries(database, client), LibrariesPageAnimeTests.NoAnime())
+        return new(pages, new LibraryQueries(database), LibrariesPageAnimeTests.NoAnime())
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
         };

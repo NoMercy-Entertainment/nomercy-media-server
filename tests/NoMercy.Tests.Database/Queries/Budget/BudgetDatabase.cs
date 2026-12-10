@@ -19,7 +19,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Tests.Api.Budget;
+namespace NoMercy.Tests.Database.Queries.Budget;
 
 /// <summary>
 /// A real in-memory SQLite media database in the server's global split mode, with made-up
@@ -27,8 +27,8 @@ namespace NoMercy.Tests.Api.Budget;
 /// </summary>
 public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposable
 {
-    public static readonly Guid Caller = NoMercy.Tests.Api.Media.LibrariesGoldenTests.Caller;
-    public static readonly Ulid FilmsId = NoMercy.Tests.Api.Media.LibrariesGoldenTests.FilmsId;
+    public static readonly Guid Caller = Guid.Parse("00000000-0000-4000-8000-000000000001");
+    public static readonly Ulid FilmsId = Ulid.Parse("01JZ0000000000000000000001");
     public static readonly Ulid SongsId = Ulid.Parse("01JZ0000000000000000000002");
     private static readonly Ulid DecoyId = Ulid.Parse("01JZ0000000000000000000009");
 

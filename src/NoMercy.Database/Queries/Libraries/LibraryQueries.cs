@@ -10,45 +10,40 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Extensions;
-using NoMercy.Data.Queries;
-using NoMercy.Data.Queries.Libraries;
-using NoMercy.Data.Queries.Movies;
-using NoMercy.Data.Queries.TvShows;
 using NoMercy.Database;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.Kit.Own;
-using NoMercy.Rune;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Paging;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
 
-namespace NoMercy.Api.Queries;
+namespace NoMercy.Database.Queries.Libraries;
 
 /// <summary>
-/// The title lists of one library for who asks, each slot one composed query of single,
-/// scalar rows. One part holds as many cards as the kit grid allows on the screen.
+/// The title lists of libraries for who asks, each one composed query of single, scalar rows.
+/// The caller says who asks and how many cards one part holds.
 /// </summary>
-public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactory, ClientInfo client)
+public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    private Task<List<TitleCardRow>>? _firstPart;
-
-    public int PartSize => NMGrid.PartSize(client.Device.Screen);
-
     /// <summary>The movies and shows of a library in title order, the part after <paramref name="cursor"/>.</summary>
-    public Task<List<TitleCardRow>> Titles(Ulid libraryId, TitleCursor cursor, CancellationToken ct) =>
-        cursor == TitleCursor.Start
-            ? _firstPart ??= LoadAsync(libraryId, null, null, cursor, ct)
-            : LoadAsync(libraryId, null, null, cursor, ct);
-
-    /// <summary>The titles of a library under one letter, in the asker's language, the part after <paramref name="cursor"/>.</summary>
-    public Task<List<TitleCardRow>> LetterTitles(
+    public Task<List<TitleCardRow>> Titles(
+        Guid userId,
         Ulid libraryId,
-        string letter,
+        int partSize,
         TitleCursor cursor,
         CancellationToken ct
-    ) => LoadAsync(libraryId, letter, client.Language, cursor, ct);
+    ) => LoadAsync(userId, libraryId, null, null, partSize, cursor, ct);
 
-    /// <summary>The mark of the part after <paramref name="part"/>; null when the part was not full.</summary>
-    public string? MarkAfter(List<TitleCardRow> part) =>
-        part.Count >= PartSize ? TitleCursor.Of(part[^1]).ToMark() : null;
+    /// <summary>The titles of a library under one letter, in <paramref name="language"/>, the part after <paramref name="cursor"/>.</summary>
+    public Task<List<TitleCardRow>> LetterTitles(
+        Guid userId,
+        Ulid libraryId,
+        string letter,
+        string? language,
+        int partSize,
+        TitleCursor cursor,
+        CancellationToken ct
+    ) => LoadAsync(userId, libraryId, letter, language, partSize, cursor, ct);
 
     /// <summary>The asker's media libraries in the owner's order, each with its title count.</summary>
     public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)
@@ -59,7 +54,7 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
             .Libraries.VisibleTo(userId)
             .WithMedia()
             .InOwnerOrder()
-            .Select(LibraryBricks.AsRow)
+            .Select(LibraryShapes.AsRow)
             .AsNoTracking()
             .AsSingleQuery()
             .ToListAsync(ct);
@@ -78,13 +73,13 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
             .Movies.VisibleTo(userId)
             .Playable()
             .NewestPerLibrary(count)
-            .Select(MovieBricks.AsCardRow(null).Placed())
+            .Select(MovieShapes.AsCardRow(null).Placed())
             .Concat(
                 context
                     .Tvs.VisibleTo(userId)
                     .ListedInLibrary()
                     .NewestPerLibrary(count)
-                    .Select(TvBricks.AsCardRow(null).Placed())
+                    .Select(TvShapes.AsCardRow(null).Placed())
             )
             .OrderBy(row => row.Kind)
             .ThenByDescending(row => row.Added)
@@ -95,32 +90,33 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     }
 
     private async Task<List<TitleCardRow>> LoadAsync(
+        Guid userId,
         Ulid libraryId,
         string? letter,
         string? language,
+        int partSize,
         TitleCursor cursor,
         CancellationToken ct
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Guid userId = client.Account.Id;
 
         IQueryable<TitleCardRow> rows = context
             .Movies.InLibrary(libraryId)
-            .ForUser(userId)
+            .VisibleTo(userId)
             .Playable()
-            .Select(MovieBricks.AsCardRow(language))
+            .Select(MovieShapes.AsCardRow(language))
             .Concat(
                 context
                     .Tvs.InLibrary(libraryId)
-                    .ForUser(userId)
+                    .VisibleTo(userId)
                     .ListedInLibrary()
-                    .Select(TvBricks.AsCardRow(language))
+                    .Select(TvShapes.AsCardRow(language))
             );
 
         if (letter is not null)
             rows = rows.FromLetter(letter);
 
-        return await rows.After(cursor, PartSize).AsNoTracking().AsSingleQuery().ToListAsync(ct);
+        return await rows.After(cursor, partSize).AsNoTracking().AsSingleQuery().ToListAsync(ct);
     }
 }

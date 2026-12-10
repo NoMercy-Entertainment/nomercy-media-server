@@ -11,10 +11,11 @@
 
 using Moq;
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Queries;
 using NoMercy.Kit.Own;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Budget;
@@ -35,7 +36,7 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     private LibraryPageController OneLibrary(Screen screen)
     {
         return new(
-            new LibraryQueries(_database, LibrariesGoldenTests.Client(screen)),
+            new LibraryQueries(_database),
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )
         {
@@ -47,7 +48,7 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     public async Task LetterGrid_IsOneQueryWithinBudget()
     {
         LibraryLetterPageController page = new(
-            new LibraryQueries(_database, LibrariesGoldenTests.Client(Screen.Phone))
+            new LibraryQueries(_database)
         )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Phone),

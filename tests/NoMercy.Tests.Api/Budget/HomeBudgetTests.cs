@@ -10,13 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Kit.Own;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Budget;
@@ -39,7 +40,7 @@ public sealed class HomeBudgetTests : IDisposable
                 _database,
                 client
             ),
-            new LibraryQueries(_database, client)
+            new LibraryQueries(_database)
         )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Desktop),

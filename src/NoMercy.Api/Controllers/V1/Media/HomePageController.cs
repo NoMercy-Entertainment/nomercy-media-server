@@ -14,13 +14,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.DTOs.Media.Components;
-using NoMercy.Api.Queries;
 using NoMercy.Api.Services;
-using NoMercy.Data.Queries;
-using NoMercy.Data.Queries.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -164,9 +163,11 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
                         $"library_{library.Id}",
                         new Text("Latest in {library}", new { library = library.Title }),
                         new(
-                            library.Titles > UiLimits.MaximumItemsPerPage
-                                ? $"/libraries/{library.Id}/letter/A"
-                                : $"/libraries/{library.Id}",
+                            (library.Titles > UiLimits.MaximumItemsPerPage) switch
+                            {
+                                true => $"/libraries/{library.Id}/letter/A",
+                                false => $"/libraries/{library.Id}",
+                            },
                             UriKind.Relative
                         ),
                         [
