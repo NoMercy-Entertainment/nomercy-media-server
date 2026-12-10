@@ -157,7 +157,9 @@ public class DiscRipJobMiscTests
             LoggerFactory = NullLoggerFactory.Instance,
         };
 
-        await job.Handle();
+        await job.Invoking(failed => failed.Handle())
+            .Should()
+            .ThrowAsync<NoMercyQueue.Core.JobFailedException>();
 
         published.Select(e => e.DriveStateData.Method).Should().Contain("rip_error");
         published

@@ -36,12 +36,7 @@ public class DiscRipJobTests
             DrivePath: drivePath,
             SelectedTitleIndices: [1],
             MetadataId: null,
-            Custom: new(
-                Title: "Test Movie",
-                Year: 2024,
-                Type: MediaType.Movie,
-                PosterUrl: null
-            ),
+            Custom: new(Title: "Test Movie", Year: 2024, Type: MediaType.Movie, PosterUrl: null),
             LibraryId: Ulid.NewUlid(),
             FolderId: Ulid.NewUlid(),
             EncodingProfileId: null,
@@ -108,7 +103,10 @@ public class DiscRipJobTests
         EventBusProvider.Configure(busMock.Object);
 
         DiscRipJob job = MakeJob(MakeRequest(), ripperMock.Object);
-        await job.Handle();
+        await job.Invoking(failed => failed.Handle())
+            .Should()
+            .ThrowAsync<NoMercyQueue.Core.JobFailedException>()
+            .WithMessage("*already in use*");
 
         DriveStateChangedEvent? errorEvent = published.FirstOrDefault(e =>
             e.DriveStateData.Method == "rip_error"
@@ -145,7 +143,9 @@ public class DiscRipJobTests
         EventBusProvider.Configure(busMock.Object);
 
         DiscRipJob job = MakeJob(MakeRequest(), ripperMock.Object);
-        await job.Handle();
+        await job.Invoking(failed => failed.Handle())
+            .Should()
+            .ThrowAsync<NoMercyQueue.Core.JobFailedException>();
 
         published.Should().NotContain(e => e.DriveStateData.Method == "rip_complete");
     }
@@ -178,7 +178,10 @@ public class DiscRipJobTests
         EventBusProvider.Configure(busMock.Object);
 
         DiscRipJob job = MakeJob(MakeRequest(), ripperMock.Object);
-        await job.Handle();
+        await job.Invoking(failed => failed.Handle())
+            .Should()
+            .ThrowAsync<NoMercyQueue.Core.JobFailedException>()
+            .WithMessage("*FFmpeg crashed*");
 
         DriveStateChangedEvent? errorEvent = published.FirstOrDefault(e =>
             e.DriveStateData.Method == "rip_error"
@@ -248,14 +251,7 @@ public class DiscRipJobTests
                 )
             )
             .ReturnsAsync([
-                new(
-                    1,
-                    Path.Combine(Path.GetTempPath(), "t.mkv"),
-                    true,
-                    TimeSpan.Zero,
-                    0,
-                    null
-                ),
+                new(1, Path.Combine(Path.GetTempPath(), "t.mkv"), true, TimeSpan.Zero, 0, null),
             ]);
 
         List<DriveStateChangedEvent> published = [];
