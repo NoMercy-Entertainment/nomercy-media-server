@@ -301,7 +301,7 @@ public class AlbumsController : BaseController
                 Message = "Album cover updated",
                 Data = new()
                 {
-                    Url = new($"/images/music/{slug}.jpg", UriKind.Relative),
+                    Url = new($"/images/music{saved.Cover}", UriKind.Relative),
                     ColorPalette = album.ColorPalette,
                 },
             }
