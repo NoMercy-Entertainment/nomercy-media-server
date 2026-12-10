@@ -47,12 +47,16 @@ public class FolderWatcher : IDisposable
         List<Action> disposers = [];
         disposers.AddRange(
             from folder in foldersToWatch
-            where _storageDriver.DirectoryExists(folder)
+            where ShouldWatch(folder, _storageDriver.DirectoryExists(folder))
             select CreateWatcher(folder)
         );
 
         return disposers;
     }
+
+    // A missing local folder has nothing to watch. A network share that is offline now
+    // still gets the periodic poll, so it is picked up once the share comes back.
+    internal static bool ShouldWatch(string folder, bool exists) => exists || IsNetworkPath(folder);
 
     private static Action CreateWatcher(string folder)
     {
