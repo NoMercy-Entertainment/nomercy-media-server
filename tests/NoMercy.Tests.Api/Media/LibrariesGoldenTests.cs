@@ -236,7 +236,7 @@ public class LibrariesGoldenTests
         string language = "en"
     ) =>
         new(
-            new(Caller, new HashSet<NoMercy.Rune.Permission>()),
+            new(Caller.ToString(), new HashSet<string>()),
             new(screen, NoMercy.Rune.Input.Touch, new HashSet<string>()),
             language,
             "US"

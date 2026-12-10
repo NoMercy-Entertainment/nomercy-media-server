@@ -52,7 +52,7 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
 
         return data.Content switch
         {
-            HomeContent.NoLibraries => ClientInfo.Account.Can(Permission.Moderator)
+            HomeContent.NoLibraries => ClientInfo.Account.Can(MediaPermission.Moderator)
                 ? new NMEmptyState()
                     .WithTitle("No libraries yet")
                     .WithMessage("Create your first library to get started.")
@@ -149,7 +149,7 @@ public class HomePageController(HomeService home, LibraryQueries queries) : Medi
     [Words("Latest in {library}")]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
     {
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
         Dictionary<Ulid, List<TitleCardRow>> cards = [];
         foreach (LibraryRow library in libraries)

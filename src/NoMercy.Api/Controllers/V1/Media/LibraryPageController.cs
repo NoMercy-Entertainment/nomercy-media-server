@@ -41,7 +41,7 @@ public class LibraryPageController(
     private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
 
     private Task<List<TitleCardRow>> Part(Ulid libraryId, TitleCursor cursor) =>
-        libraries.Titles(ClientInfo.Account.Id, libraryId, PartSize, cursor, Aborted);
+        libraries.Titles(ClientInfo.Account.UserId(), libraryId, PartSize, cursor, Aborted);
 
     // Every slot of one request reads the same load: the first part of the titles.
     private Task<List<TitleCardRow>> Titles(Ulid libraryId) =>

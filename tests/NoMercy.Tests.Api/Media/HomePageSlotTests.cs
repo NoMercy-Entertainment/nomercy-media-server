@@ -64,9 +64,9 @@ public class HomePageSlotTests
                 0
             );
 
-        HashSet<Permission> permissions = manager ? [Permission.Moderator] : [];
+        HashSet<string> permissions = manager ? [MediaPermission.Moderator] : [];
         ClientInfo client = new(
-            new(Guid.Parse("00000000-0000-4000-8000-000000000001"), permissions),
+            new("00000000-0000-4000-8000-000000000001", permissions),
             new(screen, Input.Touch, new HashSet<string>()),
             language,
             "US"
@@ -211,7 +211,7 @@ public class HomePageSlotTests
                 .Cast<ShowForAttribute>()
                 .Single();
             ClientInfo client = new(
-                new(Guid.NewGuid(), new HashSet<Permission>()),
+                new(Guid.NewGuid().ToString(), new HashSet<string>()),
                 new(screen, Input.Touch, new HashSet<string>()),
                 "en",
                 "US"
