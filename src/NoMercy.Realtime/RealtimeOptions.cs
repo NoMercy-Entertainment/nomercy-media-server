@@ -16,6 +16,9 @@ public sealed record RealtimeOptions
     /// <summary>How many messages each room keeps for a resync. A client that missed more loads again.</summary>
     public int HistoryPerRoom { get; init; } = 200;
 
+    /// <summary>How many job reports wait for the pump. A full buffer drops the oldest, so a job never waits.</summary>
+    public int JobProgressBuffer { get; init; } = 1000;
+
     public TransferOptions Transfer { get; init; } = new();
 }
 

@@ -18,12 +18,14 @@ using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
+using NoMercy.Realtime.Jobs;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
 using NoMercy.Rune;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Realtime.Setup;
 
@@ -52,6 +54,12 @@ public static class RealtimeSetup
         services.AddSingleton<TransferHandlers>();
         services.AddSingleton<TransferCoordinator>();
         services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
+
+        services.AddSingleton<JobProgressChannel>();
+        services.AddSingleton<IJobProgressPublisher>(sp =>
+            sp.GetRequiredService<JobProgressChannel>()
+        );
+        services.AddHostedService<JobProgressPump>();
 
         return services;
     }
