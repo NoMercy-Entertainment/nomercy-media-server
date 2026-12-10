@@ -41,6 +41,12 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
 
         string? deviceId = context.GetHttpContext()?.Request.Query[DeviceQuery].FirstOrDefault();
 
-        return RealtimeCaller.Member(userId, string.IsNullOrEmpty(deviceId) ? null : deviceId, policy.IsOwner(user));
+        string? device = string.IsNullOrEmpty(deviceId) switch
+        {
+            true => null,
+            false => deviceId,
+        };
+
+        return RealtimeCaller.Member(userId, device, policy.IsOwner(user));
     }
 }

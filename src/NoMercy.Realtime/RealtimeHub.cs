@@ -78,13 +78,15 @@ public sealed class RealtimeHub(
                 refused.Add(room);
         }
 
-        return RuneJson.Write(
-            refused.Count == 0
-                ? RealtimeReply.Accepted()
-                : RealtimeReply.Refused(
-                    new() { Status = 403, Title = "Not allowed in these rooms", Detail = string.Join(", ", refused) }
-                )
-        );
+        RealtimeReply reply = refused.Count switch
+        {
+            0 => RealtimeReply.Accepted(),
+            _ => RealtimeReply.Refused(
+                new() { Status = 403, Title = "Not allowed in these rooms", Detail = string.Join(", ", refused) }
+            ),
+        };
+
+        return RuneJson.Write(reply);
     }
 
     public async Task Leave(string roomsText)
@@ -102,9 +104,11 @@ public sealed class RealtimeHub(
         RealtimeCaller? caller = Caller();
         Dictionary<string, long> seen = Read<Dictionary<string, long>>(seenText) ?? [];
 
-        List<RoomResync> missed = caller is null
-            ? []
-            : seen.Where(pair => rights.CanJoin(caller, pair.Key)).Select(pair => versions.Since(pair.Key, pair.Value)).ToList();
+        List<RoomResync> missed = caller switch
+        {
+            null => [],
+            _ => seen.Where(pair => rights.CanJoin(caller, pair.Key)).Select(pair => versions.Since(pair.Key, pair.Value)).ToList(),
+        };
 
         return Task.FromResult(RuneJson.Write(missed));
     }
@@ -127,7 +131,12 @@ public sealed class RealtimeHub(
     private RealtimeCaller? Caller()
     {
         RealtimeCaller? caller = callers.Of(Context);
-        return caller is null || connections.IsRevoked(caller) ? null : caller;
+        return caller switch
+        {
+            null => null,
+            _ when connections.IsRevoked(caller) => null,
+            _ => caller,
+        };
     }
 
     private async Task Add(string room)
