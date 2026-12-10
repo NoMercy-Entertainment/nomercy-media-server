@@ -82,6 +82,23 @@ public record CardData
     [JsonProperty("subtitle", NullValueHandling = NullValueHandling.Ignore)]
     public string? Subtitle { get; set; }
 
+    /// <summary>How far the saved position is into the file that plays, 0 to 100.</summary>
+    [JsonProperty("progress_percent", NullValueHandling = NullValueHandling.Ignore)]
+    public double? ProgressPercent { get; set; }
+
+    /// <summary>Whole minutes left from the saved position to the end of the file that plays.</summary>
+    [JsonProperty("remaining_minutes", NullValueHandling = NullValueHandling.Ignore)]
+    public int? RemainingMinutes { get; set; }
+
+    [JsonProperty("season_number", NullValueHandling = NullValueHandling.Ignore)]
+    public int? SeasonNumber { get; set; }
+
+    [JsonProperty("episode_number", NullValueHandling = NullValueHandling.Ignore)]
+    public int? EpisodeNumber { get; set; }
+
+    [JsonProperty("episode_title", NullValueHandling = NullValueHandling.Ignore)]
+    public string? EpisodeTitle { get; set; }
+
     public CardData() { }
 
     public CardData(Movie movie, string country, bool watch = false)
@@ -229,7 +246,18 @@ public record CardData
         }
 
         if (item.Time is > 0 && Duration is > 0)
+        {
             Percentage = Math.Min(item.Time.Value * 100.0 / Duration.Value, 100);
+            ProgressPercent = Percentage;
+            RemainingMinutes = Math.Max(0, (Duration.Value - item.Time.Value) / 60);
+        }
+
+        if (item.Tv is not null && item.VideoFile?.Episode is { } episode)
+        {
+            SeasonNumber = episode.SeasonNumber;
+            EpisodeNumber = episode.EpisodeNumber;
+            EpisodeTitle = episode.Title;
+        }
     }
 
     public CardData(Genre genre)
