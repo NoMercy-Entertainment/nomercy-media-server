@@ -12,12 +12,14 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
+using NoMercy.Realtime.Problems;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer;
@@ -52,6 +54,9 @@ public static class RealtimeSetup
         services.AddSingleton<TransferHandlers>();
         services.AddSingleton<TransferCoordinator>();
         services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
+        services.Configure<HubOptions<RealtimeHub>>(options =>
+            options.AddFilter<ServerErrorHubFilter>()
+        );
 
         return services;
     }

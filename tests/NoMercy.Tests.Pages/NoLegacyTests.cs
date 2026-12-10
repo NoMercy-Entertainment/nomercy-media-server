@@ -18,14 +18,22 @@ namespace NoMercy.Tests.Pages;
 [Trait("Category", "Unit")]
 public sealed class NoLegacyTests
 {
-    private static readonly string[] NewProjects = ["NoMercy.Pages", "NoMercy.Realtime", "NoMercy.Queries"];
+    private static readonly string[] NewProjects =
+    [
+        "NoMercy.Pages",
+        "NoMercy.Realtime",
+        "NoMercy.Queries",
+        "NoMercy.Problems",
+    ];
     private static readonly string[] Legacy = ["NoMercy.Api", "NoMercy.Data"];
 
     private static string Source()
     {
         DirectoryInfo? folder = new(AppContext.BaseDirectory);
 
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "NoMercy.Server.sln")))
+        while (
+            folder is not null && !File.Exists(Path.Combine(folder.FullName, "NoMercy.Server.sln"))
+        )
             folder = folder.Parent;
 
         return Path.Combine(folder!.FullName, "src");
@@ -36,9 +44,14 @@ public sealed class NoLegacyTests
         string file = Path.Combine(Source(), project, $"{project}.csproj");
 
         // A reference outside src (the engine, the kit) is not legacy and is not walked.
-        return XDocument.Load(file)
+        return XDocument
+            .Load(file)
             .Descendants("ProjectReference")
-            .Select(reference => Path.GetFileNameWithoutExtension(reference.Attribute("Include")!.Value.Replace('\\', '/')))
+            .Select(reference =>
+                Path.GetFileNameWithoutExtension(
+                    reference.Attribute("Include")!.Value.Replace('\\', '/')
+                )
+            )
             .Where(name => File.Exists(Path.Combine(Source(), name, $"{name}.csproj")));
     }
 
@@ -58,7 +71,11 @@ public sealed class NoLegacyTests
     public static TheoryData<string> Projects()
     {
         TheoryData<string> data = [];
-        foreach (string project in NewProjects.Where(name => Directory.Exists(Path.Combine(Source(), name))))
+        foreach (
+            string project in NewProjects.Where(name =>
+                Directory.Exists(Path.Combine(Source(), name))
+            )
+        )
             data.Add(project);
         return data;
     }
@@ -67,6 +84,27 @@ public sealed class NoLegacyTests
     [MemberData(nameof(Projects))]
     public void A_new_project_reaches_no_legacy_project(string project)
     {
-        ReachedFrom(project).Intersect(Legacy).Should().BeEmpty($"{project} is new code and may not use legacy");
+        ReachedFrom(project)
+            .Intersect(Legacy)
+            .Should()
+            .BeEmpty($"{project} is new code and may not use legacy");
+    }
+
+    [Theory]
+    [MemberData(nameof(Projects))]
+    public void A_new_project_answers_failures_with_the_catalogue_not_a_status_response(
+        string project
+    )
+    {
+        IEnumerable<string> sources = Directory
+            .EnumerateFiles(Path.Combine(Source(), project), "*.cs", SearchOption.AllDirectories)
+            .Where(file =>
+                !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+            );
+
+        sources
+            .Where(file => File.ReadAllText(file).Contains("StatusResponseDto"))
+            .Should()
+            .BeEmpty($"{project} fails through ServerError and the problem catalogue");
     }
 }
