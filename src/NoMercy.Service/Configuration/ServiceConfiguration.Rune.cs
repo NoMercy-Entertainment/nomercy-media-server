@@ -14,18 +14,20 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
 using NoMercy.Api.Hubs;
+using NoMercy.Authorization;
+using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
+using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
-using NoMercy.Service.Frame;
+using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
-using NoMercy.Service.Transfer;
-using NoMercy.Realtime.Devices;
-using NoMercy.Service.Devices;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
+using NoMercy.Service.Devices;
+using NoMercy.Service.Frame;
+using NoMercy.Service.Transfer;
 
 namespace NoMercy.Service.Configuration;
 
@@ -38,6 +40,13 @@ public static partial class ServiceConfiguration
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
+        mvc.Services.AddSingleton(
+            new PictureOptions
+            {
+                SourceRoot = AppFiles.ImagesPath,
+                CacheRoot = AppFiles.TempImagesPath,
+            }
+        );
         mvc.Services.AddScoped<IFrameFacts, ServerFrameFacts>();
 
         // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
