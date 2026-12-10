@@ -261,6 +261,157 @@ public class LibrariesPageSlotTests
     public async Task NothingToShow_ALibraryWithTitles_IsEmpty() =>
         Assert.Null(await OneLibrary(Screen.Phone).NothingToShow(LibrariesGoldenTests.FilmsId));
 
+    // Today a phone, a tablet and a desktop ask one library as a grid of its titles, by title.
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    [InlineData(Screen.Desktop)]
+    public async Task Grid_OnATouchOrDesktopScreen_IsTheTitlesOfTheLibraryByTitle(Screen screen)
+    {
+        NMGrid? grid = await OneLibrary(screen).Grid(LibrariesGoldenTests.FilmsId);
+
+        Assert.NotNull(grid);
+        Assert.Equal(
+            ["Alpha Film", "Beta Show"],
+            grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
+        );
+        Assert.Equal("/movie/11", Assert.IsType<NMCard>(grid.Items[0].Props).Link);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, true)]
+    [InlineData(Screen.Desktop, true)]
+    [InlineData(Screen.Tv, false)]
+    [InlineData(Screen.Cast, false)]
+    public void Grid_IsForTheScreensThatAskTheGridToday(Screen screen, bool shown) =>
+        Assert.Equal(shown, Fits(typeof(LibraryPageController), "Grid", screen));
+
+    [Fact]
+    public async Task Grid_OfAnEmptyLibrary_IsEmpty() =>
+        Assert.Null(
+            await OneLibrary(Screen.Phone, empty: true).Grid(LibrariesGoldenTests.FilmsId)
+        );
+
+    // The first part is today's first page: 300 movies and 300 shows from the start.
+    [Fact]
+    public async Task Grid_TheFirstPart_AsksTodaysFirstPage()
+    {
+        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
+        LibraryPageController page = new(
+            LibrariesGoldenTests.ServiceWith(fakes),
+            new(Mock.Of<NoMercy.Events.IEventBus>())
+        )
+        {
+            ControllerContext = ContextFor(Screen.Desktop),
+        };
+
+        await page.Grid(LibrariesGoldenTests.FilmsId);
+
+        fakes.Libraries.Verify(r =>
+            r.GetLibraryMovieCardsByTitleAsync(
+                LibrariesGoldenTests.Caller,
+                LibrariesGoldenTests.FilmsId,
+                "US",
+                300,
+                0,
+                It.IsAny<CancellationToken>()
+            )
+        );
+    }
+
+    // The next part starts where the client says the last one ended, as page 1 of today's route does.
+    [Fact]
+    public async Task Grid_AfterAPart_AsksTheTitlesFromThere()
+    {
+        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
+        LibraryPageController page = new(
+            LibrariesGoldenTests.ServiceWith(fakes),
+            new(Mock.Of<NoMercy.Events.IEventBus>())
+        )
+        {
+            ControllerContext = ContextFor(Screen.Desktop),
+        };
+
+        await page.Grid(LibrariesGoldenTests.FilmsId, "300");
+
+        fakes.Libraries.Verify(r =>
+            r.GetLibraryTvCardsByTitleAsync(
+                LibrariesGoldenTests.Caller,
+                LibrariesGoldenTests.FilmsId,
+                "US",
+                300,
+                300,
+                It.IsAny<CancellationToken>()
+            )
+        );
+    }
+
+    // A part that is full on either list has more after it; a part that is not full is the last.
+    [Theory]
+    [InlineData(0, 300, 12, "300")]
+    [InlineData(0, 12, 300, "300")]
+    [InlineData(300, 300, 300, "600")]
+    [InlineData(0, 299, 299, null)]
+    [InlineData(600, 0, 0, null)]
+    public void Grid_NamesWhatComesAfterAFullPart(int skip, int movies, int shows, string? after) =>
+        Assert.Equal(after, LibraryPageController.AfterOf(skip, 300, movies, shows));
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("300", 300)]
+    [InlineData("-5", 0)]
+    [InlineData("many", 0)]
+    public void Grid_ReadsWhereAPartStarts(string? after, int skip) =>
+        Assert.Equal(skip, LibraryPageController.SkipOf(after));
+
+    // Today's letter route is a grid of the titles of one letter, by title.
+    [Fact]
+    public async Task Letter_IsTheGridOfTheTitlesOfThatLetter()
+    {
+        LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
+        fakes
+            .Libraries.Setup(r =>
+                r.GetPaginatedLibraryMovieCardsAsync(
+                    LibrariesGoldenTests.Caller,
+                    LibrariesGoldenTests.FilmsId,
+                    "B",
+                    "en",
+                    "US",
+                    300,
+                    0,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([new() { Id = 12, Title = "Bravo Film", TitleSort = "bravo film" }]);
+        fakes
+            .Libraries.Setup(r =>
+                r.GetPaginatedLibraryTvCardsAsync(
+                    LibrariesGoldenTests.Caller,
+                    LibrariesGoldenTests.FilmsId,
+                    "B",
+                    "en",
+                    "US",
+                    300,
+                    0,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([new() { Id = 21, Title = "Beta Show", TitleSort = "beta show" }]);
+        LibraryLetterPageController page = new(LibrariesGoldenTests.ServiceWith(fakes))
+        {
+            ControllerContext = ContextFor(Screen.Phone),
+        };
+
+        NMGrid? grid = await page.Grid(LibrariesGoldenTests.FilmsId, "B");
+
+        Assert.NotNull(grid);
+        Assert.Equal(
+            ["Beta Show", "Bravo Film"],
+            grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
+        );
+    }
+
     [Fact]
     public void Dutch_AnswersEveryWordOfBothPagesInDutch()
     {

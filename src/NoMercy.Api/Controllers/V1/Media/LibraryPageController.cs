@@ -27,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 
 /// <summary>
 /// One library as a Rune page, beside today's GET /libraries/{libraryId}, which the Play app
-/// keeps reading. The grid form of today's route has no kit view yet, so it has no slot here.
+/// keeps reading. A phone, a tablet and a desktop get the grid; a TV and a cast screen the rows by letter.
 /// </summary>
 [ApiVersion(1.0)]
 [Tags("Media Libraries")]
@@ -42,15 +42,29 @@ public class LibraryPageController(
     private Task<LibraryTitles>? _titles;
 
     // Every slot of one request reads the same load: the first page of today's route.
-    private Task<LibraryTitles> Titles(Ulid libraryId) =>
-        _titles ??= pages.LoadTitlesAsync(
+    private Task<LibraryTitles> Titles(Ulid libraryId) => _titles ??= TitlesFrom(libraryId, 0);
+
+    // One part of today's route: Take movies and Take shows from <paramref name="skip"/>.
+    private Task<LibraryTitles> TitlesFrom(Ulid libraryId, int skip) =>
+        pages.LoadTitlesAsync(
             ClientInfo.Account.Id,
             libraryId,
             ClientInfo.Country,
-            new PageRequestDto().Take,
-            0,
+            Take,
+            skip,
             HttpContext.RequestAborted
         );
+
+    // The size of one part: the page size of today's route.
+    private static readonly int Take = new PageRequestDto().Take;
+
+    /// <summary>Where the part after <paramref name="after"/> starts. No mark, or a bad one, is the start.</summary>
+    internal static int SkipOf(string? after) =>
+        int.TryParse(after, out int skip) && skip > 0 ? skip : 0;
+
+    /// <summary>The mark of the part after this one; null when neither list filled its part.</summary>
+    internal static string? AfterOf(int skip, int take, int movies, int shows) =>
+        movies >= take || shows >= take ? (skip + take).ToString() : null;
 
     // Every key this page sends as a Text. A title and a letter are data and are not in the list.
     internal static readonly string[] Words =
@@ -65,7 +79,34 @@ public class LibraryPageController(
     public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
 
     [HttpGet]
-    public Task<PageAnswer> Index(Ulid libraryId) => Page(NothingToShow, Hero, Letters);
+    public Task<PageAnswer> Index(Ulid libraryId, string? after = null) =>
+        Page(NothingToShow, Hero, Letters, Grid);
+
+    // The titles as a grid, as a phone, a tablet and a desktop ask today. One part is one page of
+    // today's route; the grid asks the next part through the page's own next link.
+    [Slot]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<NMGrid?> Grid(Ulid libraryId, string? after = null)
+    {
+        int skip = SkipOf(after);
+        LibraryTitles titles = skip == 0 ? await Titles(libraryId) : await TitlesFrom(libraryId, skip);
+
+        if (skip == 0 && titles.IsEmpty)
+            return null;
+
+        return new NMGrid()
+            .WithId("titles")
+            .WithItems(
+                titles
+                    .Movies.Select(movie => new CardData(movie))
+                    .Concat(titles.Shows.Select(show => new CardData(show)))
+                    .OrderBy(card => card.TitleSort)
+                    .Select(KitCards.Card)
+            )
+            .WithMoreAfter(AfterOf(skip, Take, titles.Movies.Count, titles.Shows.Count));
+    }
 
     // The hero of a TV and a cast screen. It starts on the first title; the kit view follows the focus.
     [Slot]
