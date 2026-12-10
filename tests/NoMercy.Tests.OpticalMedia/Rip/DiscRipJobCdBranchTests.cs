@@ -200,7 +200,9 @@ public class DiscRipJobCdBranchTests
             ripperMock.Object,
             tagWriter: tagWriterMock.Object
         );
-        await job.Handle();
+        await job.Invoking(failed => failed.Handle())
+            .Should()
+            .ThrowAsync<NoMercyQueue.Core.JobFailedException>();
 
         published.Should().Contain(e => e.DriveStateData.Method == "rip_error");
         tagWriterMock.Verify(
