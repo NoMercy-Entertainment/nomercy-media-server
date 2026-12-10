@@ -115,10 +115,21 @@ public sealed class RealtimeHub(
         List<RoomResync> missed = caller switch
         {
             null => [],
-            _ => seen.Where(pair => rights.CanJoin(caller, pair.Key)).Select(pair => versions.Since(pair.Key, pair.Value)).ToList(),
+            _ => seen.Where(pair => rights.CanJoin(caller, pair.Key)).Select(pair => Missed(caller, pair.Key, pair.Value)).ToList(),
         };
 
         return Task.FromResult(RuneJson.Write(missed));
+    }
+
+    // A room whose history is too short reloads; its feature adds what it still keeps of the missed part.
+    private RoomResync Missed(RealtimeCaller caller, string room, long seen)
+    {
+        RoomResync resync = versions.Since(room, seen);
+
+        if (!resync.Reload || !_features.TryGetValue(RoomNames.KindOf(room), out IRealtimeFeature? feature))
+            return resync;
+
+        return resync with { Envelopes = feature.CatchUp(caller, room, seen) };
     }
 
     public async Task<string> Send(string envelopeText)
