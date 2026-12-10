@@ -46,7 +46,11 @@ public static class RealtimeSetup
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IDeviceStore, NoDeviceStore>();
         services.TryAddSingleton<IOldDeviceHub, NoOldDeviceHub>();
+        services.TryAddSingleton<IAccountDevices, NoAccountDevices>();
+        services.AddSingleton<DeviceUplink>();
+        services.AddHostedService<DeviceUplinkStart>();
         services.AddSingleton<DeviceRegistry>();
+        services.AddSingleton<AccountDeviceList>();
         services.AddSingleton<ITransferHandler, MusicTransferHandler>();
         services.AddSingleton<ITransferHandler, VideoTransferHandler>();
         services.AddSingleton<TransferHandlers>();

@@ -36,7 +36,8 @@ public sealed class DeviceRealtimeTests
 
     public DeviceRealtimeTests()
     {
-        _devices = new(_publisher, _time, _store, NullLogger<DeviceRegistry>.Instance);
+        DeviceUplink uplink = new(new FakeAccountDevices(), _store, new RealtimeOptions(), _time, NullLogger<DeviceUplink>.Instance);
+        _devices = new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
         TransferCoordinator transfers = new(_devices, new([]), _publisher, new RecordingOldHub(), new RealtimeOptions(), _time);
         _feature = new(_devices, transfers);
     }
