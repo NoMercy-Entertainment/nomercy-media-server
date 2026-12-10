@@ -23,6 +23,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Information;
@@ -177,6 +178,17 @@ public class MoviesController(
 
         if (!success)
             return UnprocessableEntityResponse("Movie not found");
+
+        await eventBus.PublishAsync(
+            new VideoItemLikedEvent
+            {
+                UserId = userId,
+                ItemId = id.ToString(),
+                ItemType = "movie",
+                Liked = request.Value,
+            },
+            ct
+        );
 
         return Ok(
             new StatusResponseDto<string>
