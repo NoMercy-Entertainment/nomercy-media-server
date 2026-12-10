@@ -27,12 +27,18 @@ export interface Slot {
   slot: string;
   summary: string;
 }
+export interface Kind {
+  name: string;
+  summary: string;
+  topLevel: boolean;
+}
 export interface AnalyzerRule { id: string; title: string; capability: string | null }
 
 export interface Contract {
   capabilities: Capability[];
   refusals: Refusal[];
   slots: Slot[];
+  kinds: Kind[];
   analyzers: AnalyzerRule[];
   manifestSchema: unknown;
   settingsSchema: unknown;
@@ -54,6 +60,7 @@ export function loadContract(): Contract {
     capabilities: read<Capability[]>('capabilities.json'),
     refusals: read<Refusal[]>('refusals.json'),
     slots: read<Slot[]>('slots.json'),
+    kinds: read<Kind[]>('kinds.json'),
     analyzers: read<AnalyzerRule[]>('analyzers.json'),
     manifestSchema: read<unknown>('manifest.schema.json'),
     settingsSchema: read<unknown>('settings.schema.json'),
@@ -63,6 +70,11 @@ export function loadContract(): Contract {
   for (const refusal of contract.refusals) {
     if (refusal.capability !== null && !names.has(refusal.capability))
       throw new Error(`${refusal.code} names capability ${refusal.capability}, which the vocabulary does not declare`);
+  }
+  const kindNames = new Set(contract.kinds.map(kind => kind.name));
+  for (const slot of contract.slots) {
+    if (!kindNames.has(slot.kind))
+      throw new Error(`slot ${slot.kind}/${slot.slot} names a kind the vocabulary does not declare`);
   }
   for (const rule of contract.analyzers) {
     if (rule.capability !== null && !names.has(rule.capability))
