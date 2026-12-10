@@ -131,6 +131,10 @@ public class PluginRepositoryController(
         {
             await repository.RemoveRepositoryAsync(name, ct);
         }
+        catch (OfficialRepositoryProtectedException ex)
+        {
+            return ConflictResponse(ex.Message);
+        }
         catch (InvalidOperationException ex)
         {
             return NotFoundResponse(ex.Message);
@@ -158,6 +162,10 @@ public class PluginRepositoryController(
         try
         {
             await repository.SetRepositoryTrustAsync(name, request.Trusted, ct);
+        }
+        catch (OfficialRepositoryProtectedException ex)
+        {
+            return ConflictResponse(ex.Message);
         }
         catch (InvalidOperationException ex)
         {
