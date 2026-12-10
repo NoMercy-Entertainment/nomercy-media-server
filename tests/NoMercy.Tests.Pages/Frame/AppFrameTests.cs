@@ -1,0 +1,132 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Pages.Frame;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Frame;
+
+[Trait("Category", "Unit")]
+public sealed class AppFrameTests
+{
+    // Today's web frame routes (Navbar.vue, Sidebar.vue, ProfileMenu.vue, BottomBar.vue, 2026-12-10).
+    private static readonly string[] WebFrameRoutes =
+    [
+        "/home", "/search", "/libraries", "/music/start", "/physical-media",
+        "/collection", "/specials", "/genres", "/favorites", "/lists",
+        "/music/artists", "/music/albums", "/music/genres", "/music/tracks",
+        "/preferences/display", "/preferences/playback", "/preferences/devices", "/preferences/notifications",
+        "/dashboard/system", "/dashboard/configuration", "/dashboard/users", "/dashboard/libraries",
+        "/dashboard/storage", "/dashboard/storage/usage",
+        "/dashboard/specials", "/dashboard/recommendations/movies", "/dashboard/ripper", "/dashboard/incomplete-encodes",
+        "/dashboard/activity", "/dashboard/devices", "/dashboard/live-sessions", "/dashboard/logs",
+        "/dashboard/notifications", "/dashboard/inbox",
+        "/dashboard/intake", "/dashboard/encoding-history", "/dashboard/encoderprofiles", "/dashboard/content-analysis",
+        "/dashboard/distribution", "/dashboard/reclaim", "/dashboard/hardware", "/dashboard/plugins",
+        "/settings/security/bans", "/setup/select-servers",
+    ];
+
+    private static FrameFacts Facts(FrameViewer viewer, bool opticalAccess = false) =>
+        new(
+            viewer,
+            opticalAccess,
+            [
+                new("01MOVIES", "Movies", "movie", 1),
+                new("01SHOWS", "Shows", "tv", 2),
+                new("01MUSIC", "Music", "music", 3),
+            ],
+            HasAnime: true,
+            HasPlayableDisc: true,
+            DistributedEncoding: true,
+            [new("radio", "music", "Radio", "radio", "/plugins/01RADIO/stations")]
+        );
+
+    private static List<string> RoutesOf(FrameAnswer frame) =>
+        [.. frame.Sections.SelectMany(section => section.Entries).Select(entry => entry.Route)];
+
+    [Fact]
+    public void Owner_gets_every_entry_of_todays_web_frame()
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), []);
+
+        RoutesOf(frame).Should().Contain(WebFrameRoutes);
+        RoutesOf(frame).Should().Contain(["/libraries/01MOVIES", "/libraries/01SHOWS", "/plugins/01RADIO/stations"]);
+    }
+
+    [Fact]
+    public void Manager_gets_the_same_frame_as_the_owner()
+    {
+        FrameAnswer owner = AppFrame.Build(Facts(FrameViewer.Owner), []);
+        FrameAnswer manager = AppFrame.Build(Facts(FrameViewer.Manager), []);
+
+        manager.Version.Should().Be(owner.Version);
+    }
+
+    [Fact]
+    public void User_gets_no_dashboard_and_no_disc_entry()
+    {
+        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.User), []));
+
+        routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/settings"));
+        routes.Should().NotContain("/physical-media");
+        routes.Should().Contain(["/home", "/preferences/display", "/music/start", "/setup/select-servers"]);
+    }
+
+    [Fact]
+    public void User_with_optical_access_gets_the_disc_entry()
+    {
+        RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [])).Should().Contain("/physical-media");
+    }
+
+    [Fact]
+    public void Guest_gets_no_dashboard_and_no_preferences()
+    {
+        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.Guest), []));
+
+        routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/preferences"));
+        routes.Should().Contain(["/home", "/libraries/01MOVIES"]);
+    }
+
+    [Fact]
+    public void Disc_entry_goes_with_the_drive()
+    {
+        FrameFacts withDisc = Facts(FrameViewer.Owner);
+        FrameFacts withoutDisc = withDisc with { HasPlayableDisc = false };
+
+        RoutesOf(AppFrame.Build(withoutDisc, [])).Should().NotContain("/physical-media");
+        AppFrame.Build(withoutDisc, []).Version.Should().NotBe(AppFrame.Build(withDisc, []).Version);
+    }
+
+    [Fact]
+    public void No_music_library_means_no_music_entries()
+    {
+        FrameFacts facts = Facts(FrameViewer.Owner) with { Libraries = [new("01MOVIES", "Movies", "movie", 1)] };
+
+        RoutesOf(AppFrame.Build(facts, [])).Should().NotContain(route => route.StartsWith("/music"));
+    }
+
+    [Theory]
+    [InlineData("pages/home", "/home")]
+    [InlineData("pages/libraries/{libraryId}/letter/{letter}", "/libraries/{libraryId}/letter/{letter}")]
+    [InlineData("/pages/libraries/", "/libraries")]
+    public void App_route_is_the_page_route_without_its_pages_prefix(string pageRoute, string appRoute)
+    {
+        AppFrame.AppRouteOf(pageRoute).Should().Be(appRoute);
+    }
+
+    [Fact]
+    public void Routes_hold_every_page_route_once_and_no_plugin_route()
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.User), ["/libraries/{id}", "/home", "/home"]);
+
+        frame.Routes.Should().Equal("/home", "/libraries/{id}");
+    }
+}

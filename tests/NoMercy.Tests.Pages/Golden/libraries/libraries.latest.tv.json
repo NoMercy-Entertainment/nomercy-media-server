@@ -1,0 +1,14 @@
+{
+  "key": [
+    "libraries",
+    "latest"
+  ],
+  "link": "/libraries/latest",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": []
+}

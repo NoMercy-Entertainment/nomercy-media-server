@@ -1,0 +1,15 @@
+{
+  "key": [
+    "setup",
+    "navigation",
+    "music"
+  ],
+  "link": "/setup/navigation/music",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": []
+}

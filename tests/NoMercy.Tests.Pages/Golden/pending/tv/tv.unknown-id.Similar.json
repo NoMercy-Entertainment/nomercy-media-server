@@ -1,0 +1,7 @@
+{
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Not found",
+  "instance": "/api/v1/tv/999/Similar",
+  "traceId": "rune-dev-trace"
+}

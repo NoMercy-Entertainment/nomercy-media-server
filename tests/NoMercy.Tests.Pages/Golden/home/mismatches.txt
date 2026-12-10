@@ -1,0 +1,343 @@
+home.desktop.json | page lacks | NMCard props.actions: list
+home.desktop.json | page lacks | NMCard props.actions[]: object
+home.desktop.json | page lacks | NMCard props.actions[].action: object
+home.desktop.json | page lacks | NMCard props.actions[].action.kind: string
+home.desktop.json | page lacks | NMCard props.actions[].action.target: string
+home.desktop.json | page lacks | NMCard props.actions[].icon: string
+home.desktop.json | page lacks | NMCard props.actions[].id: string
+home.desktop.json | page lacks | NMCard props.actions[].isPrimary: boolean
+home.desktop.json | page lacks | NMCard props.actions[].title: object
+home.desktop.json | page lacks | NMCard props.actions[].title.key: string
+home.desktop.json | page lacks | NMCard props.colorPalette: object
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop: object
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop.darkMuted: string
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop.darkVibrant: string
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop.lightMuted: string
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop.lightVibrant: string
+home.desktop.json | page lacks | NMCard props.colorPalette.backdrop.primary: string
+home.desktop.json | page lacks | NMCard props.colorPalette.poster: object
+home.desktop.json | page lacks | NMCard props.colorPalette.poster.darkMuted: string
+home.desktop.json | page lacks | NMCard props.colorPalette.poster.darkVibrant: string
+home.desktop.json | page lacks | NMCard props.colorPalette.poster.lightMuted: string
+home.desktop.json | page lacks | NMCard props.colorPalette.poster.lightVibrant: string
+home.desktop.json | page lacks | NMCard props.colorPalette.poster.primary: string
+home.desktop.json | page lacks | NMCard props.createdAt: date
+home.desktop.json | page lacks | NMCard props.duration: integer
+home.desktop.json | page lacks | NMCard props.mediaId: string
+home.desktop.json | page lacks | NMCard props.mediaType: string
+home.desktop.json | page lacks | NMCard props.menu: list
+home.desktop.json | page lacks | NMCard props.menu[]: object
+home.desktop.json | page lacks | NMCard props.menu[].action: object
+home.desktop.json | page lacks | NMCard props.menu[].action.body: object
+home.desktop.json | page lacks | NMCard props.menu[].action.body.add: boolean
+home.desktop.json | page lacks | NMCard props.menu[].action.body.id: string
+home.desktop.json | page lacks | NMCard props.menu[].action.body.type: string
+home.desktop.json | page lacks | NMCard props.menu[].action.body.value: boolean
+home.desktop.json | page lacks | NMCard props.menu[].action.confirm: object
+home.desktop.json | page lacks | NMCard props.menu[].action.confirm.key: string
+home.desktop.json | page lacks | NMCard props.menu[].action.kind: string
+home.desktop.json | page lacks | NMCard props.menu[].action.method: string
+home.desktop.json | page lacks | NMCard props.menu[].action.target: string
+home.desktop.json | page lacks | NMCard props.menu[].icon: string
+home.desktop.json | page lacks | NMCard props.menu[].id: string
+home.desktop.json | page lacks | NMCard props.menu[].isDestructive: boolean
+home.desktop.json | page lacks | NMCard props.menu[].title: object
+home.desktop.json | page lacks | NMCard props.menu[].title.key: string
+home.desktop.json | page lacks | NMCard props.percentage: float
+home.desktop.json | page lacks | NMCard props.rating: object
+home.desktop.json | page lacks | NMCard props.rating.country: string
+home.desktop.json | page lacks | NMCard props.rating.image: string
+home.desktop.json | page lacks | NMCard props.rating.rating: string
+home.desktop.json | page lacks | NMCard props.shows: string
+home.desktop.json | page lacks | NMCard props.titleSort: string
+home.desktop.json | page lacks | NMCard props.year: integer
+home.desktop.json | page lacks | NMHomeCard props.actions[].isPrimary: boolean
+home.desktop.json | page lacks | NMHomeCard props.colorPalette: object
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop: object
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop.darkMuted: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop.darkVibrant: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop.lightMuted: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop.lightVibrant: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.backdrop.primary: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster: object
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster.darkMuted: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster.darkVibrant: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster.lightMuted: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster.lightVibrant: string
+home.desktop.json | page lacks | NMHomeCard props.colorPalette.poster.primary: string
+home.desktop.json | page lacks | NMHomeCard props.duration: integer
+home.desktop.json | page lacks | NMHomeCard props.mediaId: string
+home.desktop.json | page lacks | NMHomeCard props.mediaType: string
+home.desktop.json | page lacks | NMHomeCard props.rating: object
+home.desktop.json | page lacks | NMHomeCard props.rating.country: string
+home.desktop.json | page lacks | NMHomeCard props.rating.image: string
+home.desktop.json | page lacks | NMHomeCard props.rating.rating: string
+home.desktop.json | page lacks | NMHomeCard props.shows: string
+home.desktop.json | page lacks | NMHomeCard props.year: integer
+home.desktop.json | page lacks | slot continue link /home/continue
+home.desktop.json | page lacks | slot Genres link /home/Genres
+home.desktop.json | page lacks | slot Hero has NMHomeCard
+home.desktop.json | page lacks | slot Hero link /home/Hero
+home.desktop.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.desktop.json | page lacks | slot latest has NMCarousel
+home.desktop.json | page lacks | slot latest link /libraries/latest
+home.desktop.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+home.desktop.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.desktop.json | only page | NMCard props.kind: string
+home.desktop.json | only page | NMCarousel props.moreLinkText: object
+home.desktop.json | only page | NMCarousel props.moreLinkText.key: string
+home.desktop.json | only page | NMHomeCard props.actions[].action.body: object
+home.desktop.json | only page | NMHomeCard props.actions[].action.body.value: boolean
+home.desktop.json | only page | NMHomeCard props.actions[].action.method: string
+home.desktop.json | only page | NMHomeCard props.actions[].isDisabled: boolean
+home.desktop.json | only page | NMHomeCard props.actions[].isOn: boolean
+home.desktop.json | only page | NMHomeCard props.actions[].undo: object
+home.desktop.json | only page | NMHomeCard props.actions[].undo.body: object
+home.desktop.json | only page | NMHomeCard props.actions[].undo.body.value: boolean
+home.desktop.json | only page | NMHomeCard props.actions[].undo.kind: string
+home.desktop.json | only page | NMHomeCard props.actions[].undo.method: string
+home.desktop.json | only page | NMHomeCard props.actions[].undo.target: string
+home.desktop.json | only page | NMHomeCard props.extra: list
+home.desktop.json | only page | slot continue link /pages/home/continue
+home.desktop.json | only page | slot Genres link /pages/home/Genres
+home.desktop.json | only page | slot HomeCard has NMHomeCard
+home.desktop.json | only page | slot HomeCard link /pages/home/HomeCard
+home.desktop.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.desktop.json | only page | slot LatestInLibraries has NMCarousel
+home.desktop.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
+home.desktop.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
+home.desktop.json | only page | slot NothingToShow link /pages/home/NothingToShow
+home.tv.json | page lacks | NMCard props.actions: list
+home.tv.json | page lacks | NMCard props.actions[]: object
+home.tv.json | page lacks | NMCard props.actions[].action: object
+home.tv.json | page lacks | NMCard props.actions[].action.kind: string
+home.tv.json | page lacks | NMCard props.actions[].action.target: string
+home.tv.json | page lacks | NMCard props.actions[].icon: string
+home.tv.json | page lacks | NMCard props.actions[].id: string
+home.tv.json | page lacks | NMCard props.actions[].isPrimary: boolean
+home.tv.json | page lacks | NMCard props.actions[].title: object
+home.tv.json | page lacks | NMCard props.actions[].title.key: string
+home.tv.json | page lacks | NMCard props.colorPalette: object
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop: object
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop.darkMuted: string
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop.darkVibrant: string
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop.lightMuted: string
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop.lightVibrant: string
+home.tv.json | page lacks | NMCard props.colorPalette.backdrop.primary: string
+home.tv.json | page lacks | NMCard props.colorPalette.poster: object
+home.tv.json | page lacks | NMCard props.colorPalette.poster.darkMuted: string
+home.tv.json | page lacks | NMCard props.colorPalette.poster.darkVibrant: string
+home.tv.json | page lacks | NMCard props.colorPalette.poster.lightMuted: string
+home.tv.json | page lacks | NMCard props.colorPalette.poster.lightVibrant: string
+home.tv.json | page lacks | NMCard props.colorPalette.poster.primary: string
+home.tv.json | page lacks | NMCard props.createdAt: date
+home.tv.json | page lacks | NMCard props.duration: integer
+home.tv.json | page lacks | NMCard props.mediaId: string
+home.tv.json | page lacks | NMCard props.mediaType: string
+home.tv.json | page lacks | NMCard props.menu: list
+home.tv.json | page lacks | NMCard props.menu[]: object
+home.tv.json | page lacks | NMCard props.menu[].action: object
+home.tv.json | page lacks | NMCard props.menu[].action.body: object
+home.tv.json | page lacks | NMCard props.menu[].action.body.add: boolean
+home.tv.json | page lacks | NMCard props.menu[].action.body.id: string
+home.tv.json | page lacks | NMCard props.menu[].action.body.type: string
+home.tv.json | page lacks | NMCard props.menu[].action.body.value: boolean
+home.tv.json | page lacks | NMCard props.menu[].action.confirm: object
+home.tv.json | page lacks | NMCard props.menu[].action.confirm.key: string
+home.tv.json | page lacks | NMCard props.menu[].action.kind: string
+home.tv.json | page lacks | NMCard props.menu[].action.method: string
+home.tv.json | page lacks | NMCard props.menu[].action.target: string
+home.tv.json | page lacks | NMCard props.menu[].icon: string
+home.tv.json | page lacks | NMCard props.menu[].id: string
+home.tv.json | page lacks | NMCard props.menu[].isDestructive: boolean
+home.tv.json | page lacks | NMCard props.menu[].title: object
+home.tv.json | page lacks | NMCard props.menu[].title.key: string
+home.tv.json | page lacks | NMCard props.percentage: float
+home.tv.json | page lacks | NMCard props.rating: object
+home.tv.json | page lacks | NMCard props.rating.country: string
+home.tv.json | page lacks | NMCard props.rating.image: string
+home.tv.json | page lacks | NMCard props.rating.rating: string
+home.tv.json | page lacks | NMCard props.shows: string
+home.tv.json | page lacks | NMCard props.titleSort: string
+home.tv.json | page lacks | NMCard props.year: integer
+home.tv.json | page lacks | NMCarousel props.title: object
+home.tv.json | page lacks | NMCarousel props.title.key: string
+home.tv.json | page lacks | NMHomeCard props: object
+home.tv.json | page lacks | NMHomeCard props.actions: list
+home.tv.json | page lacks | NMHomeCard props.actions[]: object
+home.tv.json | page lacks | NMHomeCard props.actions[].action: object
+home.tv.json | page lacks | NMHomeCard props.actions[].action.kind: string
+home.tv.json | page lacks | NMHomeCard props.actions[].action.target: string
+home.tv.json | page lacks | NMHomeCard props.actions[].icon: string
+home.tv.json | page lacks | NMHomeCard props.actions[].id: string
+home.tv.json | page lacks | NMHomeCard props.actions[].isPrimary: boolean
+home.tv.json | page lacks | NMHomeCard props.actions[].title: object
+home.tv.json | page lacks | NMHomeCard props.actions[].title.key: string
+home.tv.json | page lacks | NMHomeCard props.backdrop: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette: object
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop: object
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop.darkMuted: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop.darkVibrant: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop.lightMuted: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop.lightVibrant: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.backdrop.primary: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster: object
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster.darkMuted: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster.darkVibrant: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster.lightMuted: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster.lightVibrant: string
+home.tv.json | page lacks | NMHomeCard props.colorPalette.poster.primary: string
+home.tv.json | page lacks | NMHomeCard props.duration: integer
+home.tv.json | page lacks | NMHomeCard props.id: string
+home.tv.json | page lacks | NMHomeCard props.link: string
+home.tv.json | page lacks | NMHomeCard props.logo: string
+home.tv.json | page lacks | NMHomeCard props.mediaId: string
+home.tv.json | page lacks | NMHomeCard props.mediaType: string
+home.tv.json | page lacks | NMHomeCard props.overview: string
+home.tv.json | page lacks | NMHomeCard props.poster: string
+home.tv.json | page lacks | NMHomeCard props.posterIsTextless: boolean
+home.tv.json | page lacks | NMHomeCard props.rating: object
+home.tv.json | page lacks | NMHomeCard props.rating.country: string
+home.tv.json | page lacks | NMHomeCard props.rating.image: string
+home.tv.json | page lacks | NMHomeCard props.rating.rating: string
+home.tv.json | page lacks | NMHomeCard props.shows: string
+home.tv.json | page lacks | NMHomeCard props.title: string
+home.tv.json | page lacks | NMHomeCard props.year: integer
+home.tv.json | page lacks | slot continue has NMCarousel
+home.tv.json | page lacks | slot continue link /home/continue
+home.tv.json | page lacks | slot Genres link /home/Genres
+home.tv.json | page lacks | slot Hero has NMHomeCard
+home.tv.json | page lacks | slot Hero link /home/Hero
+home.tv.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.tv.json | only page | NMCard props.kind: string
+home.tv.json | only page | NMCarousel props.moreLinkText: object
+home.tv.json | only page | NMCarousel props.moreLinkText.key: string
+home.tv.json | only page | NMHero props: object
+home.tv.json | only page | NMHero props.backdrop: string
+home.tv.json | only page | NMHero props.id: string
+home.tv.json | only page | NMHero props.logo: string
+home.tv.json | only page | NMHero props.overview: string
+home.tv.json | only page | NMHero props.title: string
+home.tv.json | only page | slot continue link /pages/home/continue
+home.tv.json | only page | slot Genres link /pages/home/Genres
+home.tv.json | only page | slot Hero has NMHero
+home.tv.json | only page | slot Hero link /pages/home/Hero
+home.tv.json | only page | slot NothingToShow link /pages/home/NothingToShow
+home.no-libraries.json | page lacks | NMEmptyState props.description: object
+home.no-libraries.json | page lacks | NMEmptyState props.description.key: string
+home.no-libraries.json | page lacks | NMEmptyState props.icon: string
+home.no-libraries.json | page lacks | slot continue link /home/continue
+home.no-libraries.json | page lacks | slot Genres link /home/Genres
+home.no-libraries.json | page lacks | slot Hero link /home/Hero
+home.no-libraries.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.json | page lacks | slot latest link /libraries/latest
+home.no-libraries.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+home.no-libraries.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.no-libraries.json | only page | NMCarousel props: object
+home.no-libraries.json | only page | NMCarousel props.id: string
+home.no-libraries.json | only page | NMCarousel props.items: list
+home.no-libraries.json | only page | NMCarousel props.title: object
+home.no-libraries.json | only page | NMCarousel props.title.key: string
+home.no-libraries.json | only page | NMEmptyState props.message: object
+home.no-libraries.json | only page | NMEmptyState props.message.key: string
+home.no-libraries.json | only page | slot continue has NMCarousel
+home.no-libraries.json | only page | slot continue link /pages/home/continue
+home.no-libraries.json | only page | slot Genres link /pages/home/Genres
+home.no-libraries.json | only page | slot HomeCard link /pages/home/HomeCard
+home.no-libraries.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
+home.no-libraries.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
+home.no-libraries.json | only page | slot NothingToShow link /pages/home/NothingToShow
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions: list
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[]: object
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action: object
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action.kind: string
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].action.target: string
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].id: string
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].isPrimary: boolean
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].title: object
+home.no-libraries.manager.json | page lacks | NMEmptyState props.actions[].title.key: string
+home.no-libraries.manager.json | page lacks | NMEmptyState props.description: object
+home.no-libraries.manager.json | page lacks | NMEmptyState props.description.key: string
+home.no-libraries.manager.json | page lacks | NMEmptyState props.icon: string
+home.no-libraries.manager.json | page lacks | slot continue link /home/continue
+home.no-libraries.manager.json | page lacks | slot Genres link /home/Genres
+home.no-libraries.manager.json | page lacks | slot Hero link /home/Hero
+home.no-libraries.manager.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.manager.json | page lacks | slot latest link /libraries/latest
+home.no-libraries.manager.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+home.no-libraries.manager.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.no-libraries.manager.json | only page | NMCarousel props: object
+home.no-libraries.manager.json | only page | NMCarousel props.id: string
+home.no-libraries.manager.json | only page | NMCarousel props.items: list
+home.no-libraries.manager.json | only page | NMCarousel props.title: object
+home.no-libraries.manager.json | only page | NMCarousel props.title.key: string
+home.no-libraries.manager.json | only page | NMEmptyState props.message: object
+home.no-libraries.manager.json | only page | NMEmptyState props.message.key: string
+home.no-libraries.manager.json | only page | slot continue has NMCarousel
+home.no-libraries.manager.json | only page | slot continue link /pages/home/continue
+home.no-libraries.manager.json | only page | slot Genres link /pages/home/Genres
+home.no-libraries.manager.json | only page | slot HomeCard link /pages/home/HomeCard
+home.no-libraries.manager.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.no-libraries.manager.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
+home.no-libraries.manager.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
+home.no-libraries.manager.json | only page | slot NothingToShow link /pages/home/NothingToShow
+home.scanning.json | page lacks | NMEmptyState props.description: object
+home.scanning.json | page lacks | NMEmptyState props.description.key: string
+home.scanning.json | page lacks | NMEmptyState props.icon: string
+home.scanning.json | page lacks | slot continue link /home/continue
+home.scanning.json | page lacks | slot Genres link /home/Genres
+home.scanning.json | page lacks | slot Hero link /home/Hero
+home.scanning.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.scanning.json | page lacks | slot latest link /libraries/latest
+home.scanning.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+home.scanning.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.scanning.json | only page | NMCarousel props: object
+home.scanning.json | only page | NMCarousel props.id: string
+home.scanning.json | only page | NMCarousel props.items: list
+home.scanning.json | only page | NMCarousel props.title: object
+home.scanning.json | only page | NMCarousel props.title.key: string
+home.scanning.json | only page | NMEmptyState props.message: object
+home.scanning.json | only page | NMEmptyState props.message.key: string
+home.scanning.json | only page | slot continue has NMCarousel
+home.scanning.json | only page | slot continue link /pages/home/continue
+home.scanning.json | only page | slot Genres link /pages/home/Genres
+home.scanning.json | only page | slot HomeCard link /pages/home/HomeCard
+home.scanning.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.scanning.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
+home.scanning.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
+home.scanning.json | only page | slot NothingToShow link /pages/home/NothingToShow
+home.music-only.json | page lacks | NMEmptyState props.actions: list
+home.music-only.json | page lacks | NMEmptyState props.actions[]: object
+home.music-only.json | page lacks | NMEmptyState props.actions[].action: object
+home.music-only.json | page lacks | NMEmptyState props.actions[].action.kind: string
+home.music-only.json | page lacks | NMEmptyState props.actions[].action.target: string
+home.music-only.json | page lacks | NMEmptyState props.actions[].id: string
+home.music-only.json | page lacks | NMEmptyState props.actions[].isPrimary: boolean
+home.music-only.json | page lacks | NMEmptyState props.actions[].title: object
+home.music-only.json | page lacks | NMEmptyState props.actions[].title.key: string
+home.music-only.json | page lacks | NMEmptyState props.description: object
+home.music-only.json | page lacks | NMEmptyState props.description.key: string
+home.music-only.json | page lacks | NMEmptyState props.icon: string
+home.music-only.json | page lacks | slot continue link /home/continue
+home.music-only.json | page lacks | slot Genres link /home/Genres
+home.music-only.json | page lacks | slot Hero link /home/Hero
+home.music-only.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.music-only.json | page lacks | slot latest link /libraries/latest
+home.music-only.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
+home.music-only.json | page lacks | slot NothingToShow link /home/NothingToShow
+home.music-only.json | only page | NMCarousel props: object
+home.music-only.json | only page | NMCarousel props.id: string
+home.music-only.json | only page | NMCarousel props.items: list
+home.music-only.json | only page | NMCarousel props.title: object
+home.music-only.json | only page | NMCarousel props.title.key: string
+home.music-only.json | only page | NMEmptyState props.message: object
+home.music-only.json | only page | NMEmptyState props.message.key: string
+home.music-only.json | only page | slot continue has NMCarousel
+home.music-only.json | only page | slot continue link /pages/home/continue
+home.music-only.json | only page | slot Genres link /pages/home/Genres
+home.music-only.json | only page | slot HomeCard link /pages/home/HomeCard
+home.music-only.json | only page | slot HomeCard update [{"when":"pageLoad"},{"when":"changed","data":"Library"}]
+home.music-only.json | only page | slot LatestInLibraries link /pages/home/LatestInLibraries
+home.music-only.json | only page | slot LatestInLibraries update [{"when":"changed","data":"Library"}]
+home.music-only.json | only page | slot NothingToShow link /pages/home/NothingToShow

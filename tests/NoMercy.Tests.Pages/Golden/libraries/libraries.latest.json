@@ -1,0 +1,104 @@
+{
+  "key": [
+    "libraries",
+    "latest"
+  ],
+  "link": "/libraries/latest",
+  "update": [
+    {
+      "when": "changed",
+      "data": "Library"
+    }
+  ],
+  "components": [
+    {
+      "component": "NMCarousel",
+      "props": {
+        "title": {
+          "key": "Latest in {library}",
+          "values": {
+            "library": "Anime"
+          }
+        },
+        "moreLink": "/libraries/01HANIME",
+        "items": [
+          {
+            "component": "NMCard",
+            "props": {
+              "mediaId": "37136",
+              "mediaType": "tv",
+              "title": "No Game No Life",
+              "link": "/tv/37136",
+              "shows": "tv/37136",
+              "titleSort": "no game no life",
+              "overview": "Two siblings are sent to a world of games.",
+              "year": 2014,
+              "duration": 1420,
+              "poster": "/poster-ngnl.jpg",
+              "backdrop": "/backdrop-ngnl.jpg",
+              "logo": "/logo-ngnl.png",
+              "haveItems": 12,
+              "numberOfItems": 12,
+              "rating": {
+                "rating": "TV-14",
+                "country": "US",
+                "image": "/ratings/us-tv-14.svg"
+              },
+              "colorPalette": {
+                "poster": {
+                  "primary": "#6b3fa0",
+                  "lightVibrant": "#b48ee0",
+                  "darkVibrant": "#3a1d66",
+                  "lightMuted": "#9d8fb3",
+                  "darkMuted": "#2b2238"
+                },
+                "backdrop": {
+                  "primary": "#6b3fa0",
+                  "lightVibrant": "#b48ee0",
+                  "darkVibrant": "#3a1d66",
+                  "lightMuted": "#9d8fb3",
+                  "darkMuted": "#2b2238"
+                }
+              },
+              "createdAt": "2026-11-01T12:00:00Z",
+              "id": "/libraries/latest#NMCarousel:libraries/01HANIME/NMCard:tv/37136",
+              "menu": [
+                {
+                  "id": "add_to_watch_list",
+                  "title": {
+                    "key": "Add to watch list"
+                  },
+                  "icon": "mooooom-plus",
+                  "action": {
+                    "kind": "request",
+                    "target": "/tv/37136/watch-list",
+                    "method": "POST",
+                    "body": {
+                      "add": true
+                    }
+                  }
+                },
+                {
+                  "id": "like",
+                  "title": {
+                    "key": "Add to favorites"
+                  },
+                  "icon": "heart",
+                  "action": {
+                    "kind": "request",
+                    "target": "/tv/37136/like",
+                    "method": "POST",
+                    "body": {
+                      "value": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "id": "/libraries/latest#NMCarousel:libraries/01HANIME"
+      }
+    }
+  ]
+}

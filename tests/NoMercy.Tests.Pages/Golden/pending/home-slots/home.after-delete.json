@@ -1,0 +1,749 @@
+{
+  "key": [
+    "home"
+  ],
+  "title": {
+    "key": "Home"
+  },
+  "slots": [
+    {
+      "key": [
+        "home",
+        "NothingToShow"
+      ],
+      "link": "/home/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "home",
+        "Hero"
+      ],
+      "link": "/home/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "mediaId": "37136",
+            "mediaType": "tv",
+            "title": "No Game No Life",
+            "link": "/tv/37136",
+            "shows": "tv/37136",
+            "overview": "Two siblings are sent to a world of games.",
+            "year": 2014,
+            "duration": 1420,
+            "backdrop": "/backdrop-ngnl.jpg",
+            "poster": "/poster-ngnl.jpg",
+            "posterIsTextless": true,
+            "logo": "/logo-ngnl.png",
+            "rating": {
+              "rating": "TV-14",
+              "country": "US",
+              "image": "/ratings/us-tv-14.svg"
+            },
+            "colorPalette": {
+              "poster": {
+                "primary": "#6b3fa0",
+                "lightVibrant": "#b48ee0",
+                "darkVibrant": "#3a1d66",
+                "lightMuted": "#9d8fb3",
+                "darkMuted": "#2b2238"
+              },
+              "backdrop": {
+                "primary": "#6b3fa0",
+                "lightVibrant": "#b48ee0",
+                "darkVibrant": "#3a1d66",
+                "lightMuted": "#9d8fb3",
+                "darkMuted": "#2b2238"
+              }
+            },
+            "id": "/home/Hero#NMHomeCard:tv/37136",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "Play"
+                },
+                "icon": "mooooom-play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "play",
+                  "target": "/tv/37136"
+                }
+              },
+              {
+                "id": "more_info",
+                "title": {
+                  "key": "More info"
+                },
+                "icon": "mooooom-info",
+                "action": {
+                  "kind": "navigate",
+                  "target": "/tv/37136"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "home",
+        "continue"
+      ],
+      "link": "/home/continue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Continue watching"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "37136",
+                  "mediaType": "tv",
+                  "title": "No Game No Life",
+                  "link": "/tv/37136",
+                  "shows": "tv/37136",
+                  "titleSort": "no game no life",
+                  "overview": "Two siblings are sent to a world of games.",
+                  "year": 2014,
+                  "duration": 1420,
+                  "poster": "/poster-ngnl.jpg",
+                  "backdrop": "/backdrop-ngnl.jpg",
+                  "logo": "/logo-ngnl.png",
+                  "haveItems": 12,
+                  "numberOfItems": 12,
+                  "percentage": 42.5,
+                  "rating": {
+                    "rating": "TV-14",
+                    "country": "US",
+                    "image": "/ratings/us-tv-14.svg"
+                  },
+                  "colorPalette": {
+                    "poster": {
+                      "primary": "#6b3fa0",
+                      "lightVibrant": "#b48ee0",
+                      "darkVibrant": "#3a1d66",
+                      "lightMuted": "#9d8fb3",
+                      "darkMuted": "#2b2238"
+                    },
+                    "backdrop": {
+                      "primary": "#6b3fa0",
+                      "lightVibrant": "#b48ee0",
+                      "darkVibrant": "#3a1d66",
+                      "lightMuted": "#9d8fb3",
+                      "darkMuted": "#2b2238"
+                    }
+                  },
+                  "createdAt": "2026-11-01T12:00:00Z",
+                  "id": "/home/continue#NMCarousel/NMCard:tv/37136",
+                  "actions": [
+                    {
+                      "id": "play",
+                      "title": {
+                        "key": "Play"
+                      },
+                      "icon": "mooooom-play",
+                      "isPrimary": true,
+                      "action": {
+                        "kind": "play",
+                        "target": "/tv/37136"
+                      }
+                    }
+                  ],
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/37136/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/37136/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "remove_continue_watching",
+                      "title": {
+                        "key": "Remove from continue watching"
+                      },
+                      "icon": "mooooom-trash",
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "request",
+                        "target": "/userData/continue",
+                        "method": "DELETE",
+                        "body": {
+                          "id": "37136",
+                          "type": "tv"
+                        },
+                        "confirm": {
+                          "key": "Are you sure you want to remove this from continue watching?"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/home/continue#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "libraries",
+        "latest"
+      ],
+      "link": "/libraries/latest",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Latest in {library}",
+              "values": {
+                "library": "Anime"
+              }
+            },
+            "moreLink": "/libraries/01HANIME",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "37136",
+                  "mediaType": "tv",
+                  "title": "No Game No Life",
+                  "link": "/tv/37136",
+                  "shows": "tv/37136",
+                  "titleSort": "no game no life",
+                  "overview": "Two siblings are sent to a world of games.",
+                  "year": 2014,
+                  "duration": 1420,
+                  "poster": "/poster-ngnl.jpg",
+                  "backdrop": "/backdrop-ngnl.jpg",
+                  "logo": "/logo-ngnl.png",
+                  "haveItems": 12,
+                  "numberOfItems": 12,
+                  "rating": {
+                    "rating": "TV-14",
+                    "country": "US",
+                    "image": "/ratings/us-tv-14.svg"
+                  },
+                  "colorPalette": {
+                    "poster": {
+                      "primary": "#6b3fa0",
+                      "lightVibrant": "#b48ee0",
+                      "darkVibrant": "#3a1d66",
+                      "lightMuted": "#9d8fb3",
+                      "darkMuted": "#2b2238"
+                    },
+                    "backdrop": {
+                      "primary": "#6b3fa0",
+                      "lightVibrant": "#b48ee0",
+                      "darkVibrant": "#3a1d66",
+                      "lightMuted": "#9d8fb3",
+                      "darkMuted": "#2b2238"
+                    }
+                  },
+                  "createdAt": "2026-11-01T12:00:00Z",
+                  "id": "/libraries/latest#NMCarousel:libraries/01HANIME/NMCard:tv/37136",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/37136/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/37136/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/libraries/latest#NMCarousel:libraries/01HANIME"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "home",
+        "Genres"
+      ],
+      "link": "/home/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": "Comedy",
+            "moreLink": "/genres/35",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9001",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 1",
+                  "link": "/movie/9001",
+                  "shows": "movie/9001",
+                  "overview": "A made-up title.",
+                  "year": 2001,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-1.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9001",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9001/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9001/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9002",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 2",
+                  "link": "/movie/9002",
+                  "shows": "movie/9002",
+                  "overview": "A made-up title.",
+                  "year": 2002,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-2.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9002",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9002/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9002/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9003",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 3",
+                  "link": "/movie/9003",
+                  "shows": "movie/9003",
+                  "overview": "A made-up title.",
+                  "year": 2003,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-3.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9003",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9003/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9003/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9004",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 4",
+                  "link": "/movie/9004",
+                  "shows": "movie/9004",
+                  "overview": "A made-up title.",
+                  "year": 2004,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-4.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9004",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9004/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9004/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9005",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 5",
+                  "link": "/movie/9005",
+                  "shows": "movie/9005",
+                  "overview": "A made-up title.",
+                  "year": 2005,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-5.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9005",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9005/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9005/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9006",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 6",
+                  "link": "/movie/9006",
+                  "shows": "movie/9006",
+                  "overview": "A made-up title.",
+                  "year": 2006,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-6.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9006",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9006/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9006/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9007",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 7",
+                  "link": "/movie/9007",
+                  "shows": "movie/9007",
+                  "overview": "A made-up title.",
+                  "year": 2007,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-7.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9007",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9007/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9007/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "mediaId": "9008",
+                  "mediaType": "movie",
+                  "title": "Test Comedy 8",
+                  "link": "/movie/9008",
+                  "shows": "movie/9008",
+                  "overview": "A made-up title.",
+                  "year": 2008,
+                  "duration": 5400,
+                  "poster": "/poster-comedy-8.jpg",
+                  "id": "/home/Genres#NMCarousel:genres/35/NMCard:movie/9008",
+                  "menu": [
+                    {
+                      "id": "add_to_watch_list",
+                      "title": {
+                        "key": "Add to watch list"
+                      },
+                      "icon": "mooooom-plus",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9008/watch-list",
+                        "method": "POST",
+                        "body": {
+                          "add": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Add to favorites"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/9008/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/home/Genres#NMCarousel:genres/35"
+          }
+        }
+      ]
+    }
+  ]
+}

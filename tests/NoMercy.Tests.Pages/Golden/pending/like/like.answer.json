@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "message": {
+    "key": "Added to favorites"
+  },
+  "change": {
+    "updated": [
+      "tv/37136"
+    ]
+  }
+}
