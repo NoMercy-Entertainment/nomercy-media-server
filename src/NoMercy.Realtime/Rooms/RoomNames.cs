@@ -29,6 +29,7 @@ public static class RoomNames
     public const string AnalysisKind = "analysis";
     public const string MusicSessionKind = "music-session";
     public const string PluginKind = "plugin";
+    public const string JobKind = "job";
 
     public static string User(Guid userId) => $"{UserKind}:{userId}";
 
@@ -41,6 +42,9 @@ public static class RoomNames
     public static string Analysis(string jobId) => $"{AnalysisKind}:{jobId}";
 
     public static string MusicSession(string sessionId) => $"{MusicSessionKind}:{sessionId}";
+
+    /// <summary>The room of one queued job, by its queue id.</summary>
+    public static string Job(int jobId) => $"{JobKind}:{jobId}";
 
     /// <summary>A room a plugin owns: "plugin:watch-party:party:7". The plugin's access hook decides who joins.</summary>
     public static string Plugin(string pluginId, string room) => $"{PluginKind}:{pluginId}:{room}";

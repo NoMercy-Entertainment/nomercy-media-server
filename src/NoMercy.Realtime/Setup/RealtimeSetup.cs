@@ -19,6 +19,7 @@ using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
+using NoMercy.Realtime.Jobs;
 using NoMercy.Realtime.Problems;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
@@ -27,6 +28,7 @@ using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
 using NoMercy.Realtime.Users;
 using NoMercy.Rune;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Realtime.Setup;
 
@@ -49,7 +51,11 @@ public static class RealtimeSetup
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IDeviceStore, NoDeviceStore>();
         services.TryAddSingleton<IOldDeviceHub, NoOldDeviceHub>();
+        services.TryAddSingleton<IAccountDevices, NoAccountDevices>();
+        services.AddSingleton<DeviceUplink>();
+        services.AddHostedService<DeviceUplinkStart>();
         services.AddSingleton<DeviceRegistry>();
+        services.AddSingleton<AccountDeviceList>();
         services.AddSingleton<ITransferHandler, MusicTransferHandler>();
         services.AddSingleton<ITransferHandler, VideoTransferHandler>();
         services.AddSingleton<TransferHandlers>();
@@ -60,6 +66,12 @@ public static class RealtimeSetup
         services.Configure<HubOptions<RealtimeHub>>(options =>
             options.AddFilter<ServerErrorHubFilter>()
         );
+
+        services.AddSingleton<JobProgressChannel>();
+        services.AddSingleton<IJobProgressPublisher>(sp =>
+            sp.GetRequiredService<JobProgressChannel>()
+        );
+        services.AddHostedService<JobProgressPump>();
 
         return services;
     }

@@ -22,6 +22,7 @@ public sealed class DeviceRegistry(
     IRealtimePublisher publisher,
     TimeProvider time,
     IDeviceStore store,
+    DeviceUplink uplink,
     ILogger<DeviceRegistry> logger
 )
 {
@@ -41,7 +42,13 @@ public sealed class DeviceRegistry(
         public IReadOnlyList<string> Kinds => Hello?.Capabilities?.Kinds ?? StoredKinds;
     }
 
-    public sealed record ListedDevice(string Id, string Name, string Kind, IReadOnlyList<string> Kinds, bool Online, DateTimeOffset? LastSeen);
+    public sealed record ListedDevice(string Id, string Name, string Kind, IReadOnlyList<string> Kinds, bool Online, DateTimeOffset? LastSeen)
+    {
+        public DeviceLan? Lan { get; init; }
+
+        /// <summary>The server the device is on.</summary>
+        public DeviceServer? Server { get; init; }
+    }
 
     /// <summary>The live entry, or the stored row of a device that is offline or an old client.</summary>
     public async Task<KnownDevice?> Load(string deviceId)
@@ -74,7 +81,12 @@ public sealed class DeviceRegistry(
         IEnumerable<ListedDevice> stored = rows.Select(row => Listed(row, Find(row.Id)));
         IEnumerable<ListedDevice> unstored = live
             .Where(device => device.Hello is not null && rows.All(row => row.Id != device.Id))
-            .Select(device => new ListedDevice(device.Id, device.Hello!.Name!, device.Hello.Kind!, device.Kinds, device.IsOnline, device.LastSeen));
+            .Select(device =>
+                new ListedDevice(device.Id, device.Hello!.Name!, device.Hello.Kind!, device.Kinds, device.IsOnline, device.LastSeen)
+                {
+                    Lan = device.Hello.Lan,
+                }
+            );
 
         return stored
             .Concat(unstored)
@@ -84,8 +96,8 @@ public sealed class DeviceRegistry(
 
     private static ListedDevice Listed(StoredDevice row, KnownDevice? live) =>
         live?.Hello is { } hello
-            ? new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen)
-            : new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen);
+            ? new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen) { Lan = hello.Lan ?? row.Lan }
+            : new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen) { Lan = row.Lan };
 
     private readonly Dictionary<string, KnownDevice> _devices = [];
     private readonly Lock _lock = new();
@@ -144,6 +156,10 @@ public sealed class DeviceRegistry(
     private async Task Offline(KnownDevice gone)
     {
         await Stored(() => store.Seen(gone.Id, gone.LastSeen), gone.Id);
+
+        if (gone.Hello is { } hello)
+            uplink.Changed(new(gone.OwnerId, gone.Id, hello.Name!, hello.Kind!, gone.Kinds, hello.Lan, false, gone.LastSeen));
+
         await publisher.ToUser(gone.OwnerId, DeviceEvents.Offline, new DeviceOffline(gone.Id, gone.LastSeen));
     }
 
@@ -177,6 +193,7 @@ public sealed class DeviceRegistry(
         }
 
         await Stored(() => store.Save(ownerId, deviceId, hello, time.GetUtcNow()), deviceId);
+        uplink.Changed(new(ownerId, deviceId, hello.Name!, hello.Kind!, hello.Capabilities!.Kinds, hello.Lan, true, time.GetUtcNow()));
 
         DeviceOnline online = new(deviceId, hello.Name!, hello.Kind!, hello.Capabilities!.Kinds, hello.Lan);
         await publisher.ToUser(ownerId, DeviceEvents.Online, online);

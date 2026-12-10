@@ -20,6 +20,7 @@ using NoMercy.PluginSdk.Hooks;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -27,8 +28,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractEncoderJob : IShouldQueue, IJobStorageInjector
+public abstract class AbstractEncoderJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    protected IJobProgress? JobProgress { get; private set; }
+
+    public void UseProgress(IJobProgress progress) => JobProgress = progress;
+
     public string Id { get; set; } = string.Empty;
     public Ulid FolderId { get; set; }
 
