@@ -68,13 +68,28 @@ public sealed class UserRealtimeTests
             new RoomRights([]),
             _versions,
             new RealtimeConnections(),
-            new DeviceRegistry(new RecordingPublisher(), TimeProvider.System, new FakeDeviceStore(), NullLogger<DeviceRegistry>.Instance),
+            Registry(new FakeDeviceStore()),
             [_feature]
         )
         {
             Context = _context.Object,
             Groups = new Mock<IGroupManager>().Object,
         };
+
+    private static DeviceRegistry Registry(FakeDeviceStore store) =>
+        new(
+            new RecordingPublisher(),
+            TimeProvider.System,
+            store,
+            new DeviceUplink(
+                new FakeAccountDevices(),
+                store,
+                new RealtimeOptions(),
+                TimeProvider.System,
+                NullLogger<DeviceUplink>.Instance
+            ),
+            NullLogger<DeviceRegistry>.Instance
+        );
 
     private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", isOwner: false);
 
