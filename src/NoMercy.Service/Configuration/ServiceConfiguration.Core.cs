@@ -396,6 +396,7 @@ public static partial class ServiceConfiguration
         services.AddSingleton<MdnsDeviceScanner>();
         services.AddHostedService<MdnsDeviceScannerHostedService>();
         services.AddSingleton<DeviceBusRegistry>();
+        services.AddHostedService<DeviceBusPingService>();
         services.AddSingleton<
             Data.Repositories.IDeviceStateRepository,
             Data.Repositories.DeviceStateRepository

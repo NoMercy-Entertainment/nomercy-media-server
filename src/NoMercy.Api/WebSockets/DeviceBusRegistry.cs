@@ -90,6 +90,7 @@ public sealed class DeviceBusRegistry(
     public async Task Register(Ulid deviceId, WebSocket ws, string? sessionId = null)
     {
         _live[deviceId] = ws;
+        NoteHeard(deviceId);
         NoteAppSeen(deviceId);
         if (sessionId is not null)
             _sessions[deviceId] = sessionId;
@@ -106,8 +107,10 @@ public sealed class DeviceBusRegistry(
             return;
 
         _status.TryRemove(deviceId, out _);
+        _lastHeard.TryRemove(deviceId, out _);
+        _sendGates.TryRemove(deviceId, out _);
 
-        Guid? owner = await deviceStateRepository.GetOwnerAsync(deviceId);
+        Guid? owner =await deviceStateRepository.GetOwnerAsync(deviceId);
 
         // WsConnectedAt is not "is the device-bus socket open right now" — it's
         // DeviceDropRuleCronJob's and DeviceListComposer's only record of when
@@ -144,15 +147,87 @@ public sealed class DeviceBusRegistry(
         connectedClients is not null
         && DeviceBusEndpoint.IsStillOnMusicHub(connectedClients, device.DeviceId);
 
-    public async Task<bool> SendAsync(Ulid deviceId, object payload, CancellationToken ct = default)
+    public async Task<bool> SendAsync(
+        Ulid deviceId,
+        object payload,
+        CancellationToken ct = default,
+        TimeSpan? sendTimeout = null
+    )
     {
         if (!_live.TryGetValue(deviceId, out WebSocket? ws) || ws.State != WebSocketState.Open)
             return false;
 
         string json = JsonSerializer.Serialize(payload);
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        await ws.SendAsync(bytes, WebSocketMessageType.Text, true, ct);
-        return true;
+
+        // A WebSocket allows one send at a time, and a half-open socket never finishes one.
+        SemaphoreSlim gate = _sendGates.GetOrAdd(deviceId, _ => new SemaphoreSlim(1, 1));
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(sendTimeout ?? SendTimeout);
+        try
+        {
+            await gate.WaitAsync(timeout.Token);
+            try
+            {
+                await ws.SendAsync(bytes, WebSocketMessageType.Text, true, timeout.Token);
+            }
+            finally
+            {
+                gate.Release();
+            }
+            return true;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            await EvictAsync(deviceId, ws);
+            return false;
+        }
+        catch (WebSocketException)
+        {
+            await EvictAsync(deviceId, ws);
+            return false;
+        }
+    }
+
+    /// <summary>How long one send may take before the socket counts as half open.</summary>
+    public static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>How often the server pings every device on the bus.</summary>
+    public static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>A socket that sent nothing for this long is evicted (two missed ping rounds).</summary>
+    public static readonly TimeSpan SilenceLimit = TimeSpan.FromSeconds(75);
+
+    private readonly ConcurrentDictionary<Ulid, SemaphoreSlim> _sendGates = new();
+    private readonly ConcurrentDictionary<Ulid, DateTime> _lastHeard = new();
+
+    /// <summary>Records that the device sent something; any frame proves the socket is alive.</summary>
+    public void NoteHeard(Ulid deviceId) => _lastHeard[deviceId] = DateTime.UtcNow;
+
+    /// <summary>Aborts a dead socket and removes it, so the pickers stop offering the TV.</summary>
+    public async Task EvictAsync(Ulid deviceId, WebSocket ws)
+    {
+        ws.Abort();
+        await Unregister(deviceId, ws);
+    }
+
+    /// <summary>One ping round: evicts sockets silent past the limit, pings the rest.</summary>
+    public async Task<int> PingAndEvictAsync(DateTime nowUtc, CancellationToken ct)
+    {
+        int evicted = 0;
+        foreach ((Ulid deviceId, WebSocket ws) in _live.ToArray())
+        {
+            DateTime heard = _lastHeard.GetValueOrDefault(deviceId, DateTime.MinValue);
+            if (ws.State != WebSocketState.Open || nowUtc - heard > SilenceLimit)
+            {
+                await EvictAsync(deviceId, ws);
+                evicted++;
+                continue;
+            }
+
+            await SendAsync(deviceId, new { type = "ping" }, ct);
+        }
+        return evicted;
     }
 
     public const int RevokedCloseCode = 4403;
