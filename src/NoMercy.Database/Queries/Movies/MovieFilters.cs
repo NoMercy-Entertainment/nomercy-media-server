@@ -20,16 +20,4 @@ public static class MovieFilters
     /// <summary>Movies with a file that can play.</summary>
     public static IQueryable<Movie> Playable(this IQueryable<Movie> movies) =>
         movies.Where(MediaAvailability.MovieIsAvailable);
-
-    /// <summary>The <paramref name="count"/> newest movies of each library; the id breaks a tie.</summary>
-    public static IQueryable<Movie> NewestPerLibrary(this IQueryable<Movie> movies, int count) =>
-        movies.Where(movie =>
-            movies.Count(newer =>
-                newer.LibraryId == movie.LibraryId
-                && (
-                    newer.CreatedAt > movie.CreatedAt
-                    || (newer.CreatedAt == movie.CreatedAt && newer.Id < movie.Id)
-                )
-            ) < count
-        );
 }

@@ -70,17 +70,21 @@ public class LibrariesPageController(
     {
         bool onATv = ClientInfo.Device.Screen is Screen.Tv or Screen.Cast;
         Guid userId = ClientInfo.Account.Id;
-        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
-        ILookup<Ulid?, TitleCardRow> cards = (
-            await queries.NewestPerLibrary(
+        List<LibraryRow> libraries = [
+            .. (await queries.Libraries(userId, Aborted))
+                .Where(library => onATv || library.Type != MediaTypes.MusicMediaType),
+        ];
+        Dictionary<Ulid, List<TitleCardRow>> cards = [];
+        foreach (LibraryRow library in libraries)
+            cards[library.Id] = await queries.NewestInLibrary(
                 userId,
+                library.Id,
+                ClientInfo.Language,
                 NMCarousel.MostItems(ClientInfo.Device.Screen),
                 Aborted
-            )
-        ).ToLookup(card => card.LibraryId);
+            );
 
         return libraries
-            .Where(library => onATv || library.Type != MediaTypes.MusicMediaType)
             .Select(library =>
                 new NMCarousel()
                     .WithId($"library_{library.Id}")

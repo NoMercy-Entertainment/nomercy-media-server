@@ -48,7 +48,7 @@ public sealed class HomeBudgetTests : IDisposable
     }
 
     [Fact]
-    public async Task LatestInLibraries_OnADesktop_IsOneQueryWithinBudget()
+    public async Task LatestInLibraries_OnADesktop_IsOneQueryPerLibraryAndKindWithinBudget()
     {
         List<NMCarousel> rows = [.. await Page().LatestInLibraries()];
 
@@ -56,7 +56,8 @@ public sealed class HomeBudgetTests : IDisposable
         _database.Budget.AssertKeyedWithin(
             LibrariesOverviewBudgetTests.LibraryColumns,
             LibrariesOverviewBudgetTests.PlacedCardColumns,
-            5
+            5,
+            cardQueries: 4
         );
     }
 

@@ -18,6 +18,18 @@ namespace NoMercy.Database.Queries.Movies;
 
 public static class MovieShapes
 {
+    /// <summary>The movies as cards, as the last brick of a chain.</summary>
+    public static IQueryable<TitleCardRow> AsCardRow(
+        this IQueryable<Movie> movies,
+        string? language
+    ) => movies.Select(AsCardRow(language));
+
+    /// <summary>The movies as cards with their library and added time, as the last brick of a chain.</summary>
+    public static IQueryable<TitleCardRow> AsPlacedCardRow(
+        this IQueryable<Movie> movies,
+        string? language
+    ) => movies.Select(AsCardRow(language).Placed());
+
     /// <summary>
     /// The card of a movie. With a <paramref name="language"/>, its translated title and
     /// overview when it has them; without one, the original.

@@ -112,16 +112,48 @@ public sealed class LibraryQueriesTests : IDisposable
     }
 
     [Fact]
-    public async Task NewestPerLibrary_WithACountOfOne_ReturnsOneTitleOfEachKindOfTheLibrary()
+    public async Task NewestInLibrary_WithACountOfOne_ReturnsOneTitleOfEachKindOfTheLibrary()
     {
-        List<TitleCardRow> rows = await _queries.NewestPerLibrary(
+        List<TitleCardRow> rows = await _queries.NewestInLibrary(
             BudgetDatabase.Caller,
+            BudgetDatabase.FilmsId,
+            null,
             1,
             CancellationToken.None
         );
 
-        rows.Select(row => row.Kind).Should().BeEquivalentTo(["movie", "tv"]);
+        rows.Select(row => row.Kind).Should().Equal("movie", "tv");
         rows.Should().OnlyContain(row => row.LibraryId == BudgetDatabase.FilmsId);
+        rows.Should().OnlyContain(row => row.Added != null);
+    }
+
+    [Fact]
+    public async Task NewestInLibrary_IsOneCompiledQueryPerKind_WithinBudget()
+    {
+        List<TitleCardRow> rows = await _queries.NewestInLibrary(
+            BudgetDatabase.Caller,
+            BudgetDatabase.FilmsId,
+            "nl",
+            10,
+            CancellationToken.None
+        );
+
+        _database.Budget.Commands.Should().HaveCount(2);
+        _database.Budget.Commands.Sum(command => command.RowsRead).Should().Be(rows.Count);
+    }
+
+    [Fact]
+    public async Task NewestInLibrary_ForAUserOutsideTheLibrary_IsEmpty()
+    {
+        List<TitleCardRow> rows = await _queries.NewestInLibrary(
+            Guid.NewGuid(),
+            BudgetDatabase.FilmsId,
+            null,
+            10,
+            CancellationToken.None
+        );
+
+        rows.Should().BeEmpty();
     }
 
     public void Dispose() => _database.Dispose();
