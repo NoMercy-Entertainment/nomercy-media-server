@@ -9,9 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 /// <summary>A group the user can see: its name, and its year and quarter for a season.</summary>
 public record GroupHead(int Id, string Title, int Year = 0, string Quarter = "");

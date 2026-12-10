@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Anime;
 
 namespace NoMercy.Data.Repositories;
 
@@ -220,10 +221,8 @@ public class AnimeSeasonRepository(MediaContext context) : IAnimeSeasonRepositor
             ct
         );
 
-        Dictionary<int, GroupPoster[]> posters = await GroupItemPosters.PickWithPalettesAsync(
-            context,
-            posterRows,
-            ct
+        Dictionary<int, GroupPoster[]> posters = GroupPoster.Of(
+            await GroupItemPosters.PickWithPalettesAsync(context, posterRows, ct)
         );
 
         return

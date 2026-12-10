@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 using System.Text;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 /// <summary>Picks which anime groups a carousel shows, and in which order.</summary>
 public static class AnimeGroupRanking

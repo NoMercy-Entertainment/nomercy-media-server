@@ -9,19 +9,16 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
-using NoMercy.Database;
-using NoMercy.Notifications.Push;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
+
+/// <summary>A group-to-show link, as the link table stores it.</summary>
+public record GroupLink(int GroupId, int TvId);
 
 /// <summary>
 /// One title inside a group (an anime theme, demographic or season), as the
 /// group card's poster mosaic needs it.
 /// </summary>
-/// <summary>A group-to-show link, as the link table stores it.</summary>
-public record GroupLink(int GroupId, int TvId);
-
 public record GroupPosterRow(
     int GroupId,
     int ItemId,
@@ -40,29 +37,14 @@ public record GroupPosterRow(
 /// <summary>
 /// A poster on a group card: its path, the one color the card draws with
 /// (<see cref="CardColor.Pick"/>), and, for a poster that can be in front,
-/// the palette its loading gradient needs.
+/// the palette its loading gradient needs. Raw paths only: the display edge builds the URLs.
 /// </summary>
-public record GroupPoster(
-    [property: JsonProperty("src")] string Src,
-    [property: JsonProperty("color_palette", NullValueHandling = NullValueHandling.Ignore)]
-        PaletteColors? ColorPalette,
-    [property: JsonProperty("color")] string? Color = null,
-    [property: JsonProperty("backdrop", NullValueHandling = NullValueHandling.Ignore)]
-        string? Backdrop = null
-)
-{
-    /// <summary>
-    /// The poster as a loadable image URL, so a client needs no image host of
-    /// its own. An image the server stores itself (a music cover) sets its own.
-    /// </summary>
-    [JsonProperty("url")]
-    public string? Url { get; init; } = PushArtworkUrl.Build(Src, GroupItemPosters.UrlWidth);
-
-    /// <summary>The backdrop as a loadable image URL, for the posters that can fill the hero.</summary>
-    [JsonProperty("backdrop_url", NullValueHandling = NullValueHandling.Ignore)]
-    public string? BackdropUrl =>
-        Backdrop is null ? null : PushArtworkUrl.Build(Backdrop, GroupItemPosters.BackdropUrlWidth);
-}
+public record GroupPosterArt(
+    string Src,
+    PaletteColors? ColorPalette,
+    string? Color = null,
+    string? Backdrop = null
+);
 
 /// <summary>
 /// Picks the posters a group card shows for a group that has no image of its
@@ -71,9 +53,6 @@ public record GroupPoster(
 public static class GroupItemPosters
 {
     public const int Max = 9;
-
-    // The card draws the poster small, and the client cannot ask for a size.
-    public const int UrlWidth = 400;
 
     /// <summary>
     /// How many posters keep their palette: the card puts the first poster
@@ -84,9 +63,6 @@ public static class GroupItemPosters
 
     // The TV hero slides through the backdrops of this many titles per group.
     public const int HeroItems = 3;
-
-    // The hero fills the screen width, so it needs a larger size than a poster.
-    public const int BackdropUrlWidth = 1280;
 
     public const string PosterType = "poster";
 
@@ -207,7 +183,7 @@ public static class GroupItemPosters
     /// The posters of every group, each with its palette. The palettes are
     /// loaded after the pick, so only the posters a card shows are read.
     /// </summary>
-    public static async Task<Dictionary<int, GroupPoster[]>> PickWithPalettesAsync(
+    public static async Task<Dictionary<int, GroupPosterArt[]>> PickWithPalettesAsync(
         MediaContext context,
         List<GroupPosterRow> rows,
         CancellationToken ct
@@ -320,7 +296,7 @@ public static class GroupItemPosters
                                 : row.IsMovie ? movieBackdrops.GetValueOrDefault(row.ItemId)
                                 : tvBackdrops.GetValueOrDefault(row.ItemId);
 
-                            return new GroupPoster(
+                            return new GroupPosterArt(
                                 row.Path!,
                                 index < FrontPosters ? palette : null,
                                 CardColor.Pick(palette),
