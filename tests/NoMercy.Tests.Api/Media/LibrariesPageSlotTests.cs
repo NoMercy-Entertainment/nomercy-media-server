@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
-using I18N.DotNet;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -38,6 +37,8 @@ public class LibrariesPageSlotTests
 
         ServiceCollection services = new();
         services.AddSingleton(client);
+        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
+        services.AddSingleton<IPageTexts, ServerTexts>();
 
         return new()
         {
@@ -69,6 +70,14 @@ public class LibrariesPageSlotTests
         {
             ControllerContext = ContextFor(screen),
         };
+    }
+
+    internal static LibraryPageController OneLibraryIn(Screen screen, string language)
+    {
+        LibraryPageController page = OneLibrary(screen);
+        page.ControllerContext = ContextFor(screen, language);
+
+        return page;
     }
 
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
@@ -430,31 +439,5 @@ public class LibrariesPageSlotTests
             ["Beta Show", "Bravo Film"],
             grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Title)
         );
-    }
-
-    [Fact]
-    public void Dutch_AnswersEveryWordOfBothPagesInDutch()
-    {
-        Localizer localizer = new();
-        localizer.LoadXML(typeof(LibrariesPageController).Assembly, "Resources.I18N.xml", "nl");
-        LocalizationHelper.UseForCurrentRequest(localizer);
-
-        LibrariesPageController overview = Overview(Screen.Phone);
-        overview.ControllerContext = ContextFor(Screen.Phone, "nl");
-        LibraryPageController library = OneLibrary(Screen.Phone);
-        library.ControllerContext = ContextFor(Screen.Phone, "nl");
-
-        Translations first = overview.Translations();
-        Translations second = library.Translations();
-
-        Assert.Equal("Mijn lijsten", first.Texts["My Lists"]);
-        Assert.Equal("Deze bibliotheek is leeg", second.Texts["This library is empty"]);
-        Assert.Equal(14, LibrariesPageController.Words.Length);
-        Assert.Equal(4, LibraryPageController.Words.Length);
-        // "Specials" and "Winter {year}" are the same in Dutch, and a word equal to its key is not sent.
-        foreach (string key in LibrariesPageController.Words.Except(["Specials", "Winter {year}"]))
-            Assert.True(first.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
-        foreach (string key in LibraryPageController.Words)
-            Assert.True(second.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
     }
 }

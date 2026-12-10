@@ -33,25 +33,6 @@ public class LibrariesPageController(LibraryPagesService pages, AnimeGroupRowsSe
     // Today's /libraries/mobile sends a library with more titles than this to its letter page.
     private const int TitlesBeforeLetterPage = 500;
 
-    // Every key this page sends as a Text. A library name is data and is not in the list.
-    internal static readonly string[] Words =
-    [
-        "Favorites",
-        "My Lists",
-        "Collections",
-        "Specials",
-        "See all",
-        "Show All",
-        "Anime Themes",
-        "Anime Demographics",
-        "Anime Seasons",
-        KitCards.GroupItems,
-        .. KitCards.SeasonWords.Values,
-    ];
-
-    [HttpGet("translations")]
-    public Translations Translations() => KitCards.Translations(ClientInfo.Language, Words);
-
     // A random title above the rows, as on today's /libraries/mobile. A TV has none.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
@@ -99,6 +80,16 @@ public class LibrariesPageController(LibraryPagesService pages, AnimeGroupRowsSe
     // The anime themes, demographics and seasons, each a row of the kit's group cards, after the libraries as today.
     [Slot]
     [UpdateOn<Library>]
+    [Words(
+        "Anime Themes",
+        "Anime Demographics",
+        "Anime Seasons",
+        KitCards.GroupItems,
+        KitCards.Winter,
+        KitCards.Spring,
+        KitCards.Summer,
+        KitCards.Fall
+    )]
     public async Task<IEnumerable<NMCarousel>> Anime() =>
         (
             await animeRows.LoadAsync(
@@ -119,6 +110,7 @@ public class LibrariesPageController(LibraryPagesService pages, AnimeGroupRowsSe
     // Favorites, the user's lists, collections and specials, in the order of today's routes.
     [Slot]
     [UpdateOn<Library>, UpdateOn<UserData>]
+    [Words("Favorites", "My Lists", "Collections", "Specials")]
     public async Task<IEnumerable<NMCarousel>> Sections()
     {
         LibraryOverview overview = await pages.Overview(Aborted);

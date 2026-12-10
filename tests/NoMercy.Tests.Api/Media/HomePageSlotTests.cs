@@ -73,6 +73,8 @@ public class HomePageSlotTests
 
         ServiceCollection services = new();
         services.AddSingleton(client);
+        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
+        services.AddSingleton<IPageTexts, ServerTexts>();
 
         return new(service)
         {
@@ -159,8 +161,6 @@ public class HomePageSlotTests
         );
         Assert.True(JObject.FromObject(like.Action.Body!)["value"]?.Value<bool>());
         Assert.False(JObject.FromObject(like.Undo!.Body!)["value"]?.Value<bool>());
-        Assert.Contains("Toggle seen", HomePageController.Words);
-        Assert.Contains("Favorite", HomePageController.Words);
     }
 
     [Fact]
@@ -245,7 +245,6 @@ public class HomePageSlotTests
 
         Assert.Equal("See all", row?.MoreLinkText?.Key);
         Assert.True(row?.MoreLinkText?.Translate);
-        Assert.Contains("See all", HomePageController.Words);
     }
 
     // Today's TV and cast homes end a row with a "Show All" card.
@@ -260,7 +259,6 @@ public class HomePageSlotTests
         );
 
         Assert.Equal("Show All", row?.MoreLinkText?.Key);
-        Assert.Contains("Show All", HomePageController.Words);
     }
 
     [Fact]

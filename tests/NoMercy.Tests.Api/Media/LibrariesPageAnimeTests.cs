@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using I18N.DotNet;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Components;
@@ -140,11 +139,22 @@ public class LibrariesPageAnimeTests
         );
     }
 
+    internal static LibrariesPageController PageWithNoAnime(Screen screen, string language)
+    {
+        LibrariesPageController page = Page(screen, NoAnime());
+        page.ControllerContext = LibrariesPageSlotTests.ContextFor(screen, language);
+
+        return page;
+    }
+
     private static LibrariesPageController Page(Screen screen, AnimeGroupRowsService anime)
     {
         LibrariesGoldenTests.Fakes fakes = LibrariesGoldenTests.FakeData();
 
-        return new(LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)), anime)
+        return new(
+            LibrariesGoldenTests.ServiceWith(fakes, LibrariesGoldenTests.Client(screen)),
+            anime
+        )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
         };
@@ -213,21 +223,5 @@ public class LibrariesPageAnimeTests
                 )
                 .Select(method => method.Name)
         );
-    }
-
-    [Fact]
-    public void Dutch_HasTheWordsOfTheAnimeRows()
-    {
-        Localizer localizer = new();
-        localizer.LoadXML(typeof(LibrariesPageController).Assembly, "Resources.I18N.xml", "nl");
-        LocalizationHelper.UseForCurrentRequest(localizer);
-
-        LibrariesPageController page = Page(Screen.Phone, NoAnime());
-        page.ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Phone, "nl");
-        Translations words = page.Translations();
-
-        // "Winter {year}" is the same in Dutch, and a word equal to its key is not sent.
-        foreach (string key in LibrariesPageController.Words[6..].Except(["Winter {year}"]))
-            Assert.True(words.Texts.ContainsKey(key), $"no Dutch text for \"{key}\"");
     }
 }
