@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using NoMercy.Realtime.Callers;
 
 namespace NoMercy.Realtime.Devices;
@@ -17,12 +18,74 @@ namespace NoMercy.Realtime.Devices;
 /// The devices this server has seen since it started: owner, open connections and the last hello.
 /// Online means at least one open connection; the owner hears device.online and device.offline.
 /// </summary>
-public sealed class DeviceRegistry(IRealtimePublisher publisher, TimeProvider time)
+public sealed class DeviceRegistry(
+    IRealtimePublisher publisher,
+    TimeProvider time,
+    IDeviceStore store,
+    ILogger<DeviceRegistry> logger
+)
 {
     public sealed record KnownDevice(string Id, Guid OwnerId, int Connections, DeviceHello? Hello, DateTimeOffset LastSeen)
     {
         public bool IsOnline => Connections > 0;
+
+        public string Name { get; init; } = string.Empty;
+
+        public string Kind { get; init; } = string.Empty;
+
+        public IReadOnlyList<string> StoredKinds { get; init; } = [];
+
+        /// <summary>Never sent device.hello and never opened /realtime: it listens on the old device hub only.</summary>
+        public bool IsOldClient { get; init; }
+
+        public IReadOnlyList<string> Kinds => Hello?.Capabilities?.Kinds ?? StoredKinds;
     }
+
+    public sealed record ListedDevice(string Id, string Name, string Kind, IReadOnlyList<string> Kinds, bool Online, DateTimeOffset? LastSeen);
+
+    /// <summary>The live entry, or the stored row of a device that is offline or an old client.</summary>
+    public async Task<KnownDevice?> Load(string deviceId)
+    {
+        if (Find(deviceId) is { } live)
+            return live;
+
+        return await store.Find(deviceId) switch
+        {
+            null => null,
+            { } row => new(row.Id, row.OwnerId, 0, null, row.LastSeen ?? DateTimeOffset.MinValue)
+            {
+                Name = row.Name,
+                Kind = row.Kind,
+                StoredKinds = row.Kinds,
+                IsOldClient = !row.SpeaksRealtime,
+            },
+        };
+    }
+
+    /// <summary>The owner's devices whose kinds hold the session kind (all of them without one), online from presence.</summary>
+    public async Task<IReadOnlyList<ListedDevice>> For(Guid ownerId, string? sessionKind)
+    {
+        IReadOnlyList<StoredDevice> rows = await store.OwnedBy(ownerId);
+        List<KnownDevice> live;
+        lock (_lock)
+            live = _devices.Values.Where(device => device.OwnerId == ownerId).ToList();
+
+        // A live device whose row write failed is still listed from memory.
+        IEnumerable<ListedDevice> stored = rows.Select(row => Listed(row, Find(row.Id)));
+        IEnumerable<ListedDevice> unstored = live
+            .Where(device => device.Hello is not null && rows.All(row => row.Id != device.Id))
+            .Select(device => new ListedDevice(device.Id, device.Hello!.Name!, device.Hello.Kind!, device.Kinds, device.IsOnline, device.LastSeen));
+
+        return stored
+            .Concat(unstored)
+            .Where(device => sessionKind is null || device.Kinds.Contains(sessionKind))
+            .ToList();
+    }
+
+    private static ListedDevice Listed(StoredDevice row, KnownDevice? live) =>
+        live?.Hello is { } hello
+            ? new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen)
+            : new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen);
 
     private readonly Dictionary<string, KnownDevice> _devices = [];
     private readonly Lock _lock = new();
@@ -74,15 +137,34 @@ public sealed class DeviceRegistry(IRealtimePublisher publisher, TimeProvider ti
         return gone switch
         {
             null => Task.CompletedTask,
-            _ => publisher.ToUser(gone.OwnerId, DeviceEvents.Offline, new DeviceOffline(gone.Id, gone.LastSeen)),
+            _ => Offline(gone),
         };
     }
 
-    /// <summary>Keeps the hello (in memory until the typed device columns exist) and tells the owner the device is online.</summary>
-    public Task Describe(RealtimeCaller caller, DeviceHello hello)
+    private async Task Offline(KnownDevice gone)
+    {
+        await Stored(() => store.Seen(gone.Id, gone.LastSeen), gone.Id);
+        await publisher.ToUser(gone.OwnerId, DeviceEvents.Offline, new DeviceOffline(gone.Id, gone.LastSeen));
+    }
+
+    // A failed row write never drops the connection: the device stays known in memory.
+    private async Task Stored(Func<Task> write, string deviceId)
+    {
+        try
+        {
+            await write();
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not store device {DeviceId}", deviceId);
+        }
+    }
+
+    /// <summary>Keeps the hello, writes the device row and tells the owner the device is online.</summary>
+    public async Task Describe(RealtimeCaller caller, DeviceHello hello)
     {
         if (caller is not { DeviceId: { } deviceId, UserId: { } ownerId })
-            return Task.CompletedTask;
+            return;
 
         lock (_lock)
         {
@@ -94,7 +176,9 @@ public sealed class DeviceRegistry(IRealtimePublisher publisher, TimeProvider ti
             };
         }
 
+        await Stored(() => store.Save(ownerId, deviceId, hello, time.GetUtcNow()), deviceId);
+
         DeviceOnline online = new(deviceId, hello.Name!, hello.Kind!, hello.Capabilities!.Kinds, hello.Lan);
-        return publisher.ToUser(ownerId, DeviceEvents.Online, online);
+        await publisher.ToUser(ownerId, DeviceEvents.Online, online);
     }
 }

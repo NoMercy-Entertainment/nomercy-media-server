@@ -21,6 +21,8 @@ using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
 using NoMercy.Service.Transfer;
+using NoMercy.Realtime.Devices;
+using NoMercy.Service.Devices;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
@@ -49,6 +51,8 @@ public static partial class ServiceConfiguration
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
         mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
         mvc.Services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
+        mvc.Services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
+        mvc.Services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
     }
 
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
