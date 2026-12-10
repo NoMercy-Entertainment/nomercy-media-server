@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.SignalR;
 using Moq;
+using Newtonsoft.Json.Linq;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
@@ -56,7 +57,12 @@ public sealed class RealtimeHubTests
     private readonly RealtimeConnections _connections = new();
     private readonly Seek _seek = new();
     private readonly Seek _device = new() { Kind = RoomNames.DeviceKind };
-    private readonly DeviceRegistry _devices = new(new RecordingPublisher(), TimeProvider.System);
+    private readonly DeviceRegistry _devices = new(
+        new RecordingPublisher(),
+        TimeProvider.System,
+        new FakeDeviceStore(),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<DeviceRegistry>.Instance
+    );
 
     public RealtimeHubTests()
     {
@@ -195,12 +201,49 @@ public sealed class RealtimeHubTests
         await realtime.OnConnectedAsync();
         await realtime.Join(RuneJson.Write(new[] { room }));
 
-        await new GuestRevocation(_connections, hub.Object).Revoke("grant-1");
+        RecordingPublisher publisher = new();
+        await new GuestRevocation(_connections, hub.Object, publisher).Revoke("grant-1");
         string again = await realtime.Join(RuneJson.Write(new[] { room }));
 
         _groups.Verify(groups => groups.RemoveFromGroupAsync("connection-1", room, It.IsAny<CancellationToken>()), Times.Once);
         _context.Verify(context => context.Abort(), Times.Once);
         again.Should().Contain("\"status\":\"refused\"");
+    }
+
+    [Fact]
+    public async Task A_revoked_guest_device_hears_transfer_stop_before_it_is_closed_and_a_member_does_not()
+    {
+        Mock<IHubContext<RealtimeHub>> hub = new();
+        hub.SetupGet(context => context.Groups).Returns(_groups.Object);
+        Mock<HubCallerContext> memberContext = new();
+        memberContext.SetupGet(context => context.ConnectionId).Returns("connection-2");
+        RealtimeHub guest = new(
+            new FixedCallers(RealtimeCaller.Guest("grant-1", "party-7")),
+            new RoomRights([new PartyRooms()]),
+            _versions,
+            _connections,
+            _devices,
+            []
+        )
+        {
+            Context = _context.Object,
+            Groups = _groups.Object,
+        };
+        RealtimeHub member = new(new FixedCallers(Member(Me)), new RoomRights([]), _versions, _connections, _devices, [])
+        {
+            Context = memberContext.Object,
+            Groups = _groups.Object,
+        };
+        await guest.OnConnectedAsync();
+        await member.OnConnectedAsync();
+        RecordingPublisher publisher = new();
+
+        await new GuestRevocation(_connections, hub.Object, publisher).Revoke("grant-1");
+
+        RecordingPublisher.Sent stop = publisher.Of("transfer.stop").Should().ContainSingle().Subject;
+        stop.Room.Should().Be("connection:connection-1");
+        stop.Payload!["transferId"]!.Value<string>().Should().Be("revoke:grant-1");
+        stop.Payload["sessionId"]!.Value<string>().Should().Be("grant-1");
     }
 
     private sealed class PartyRooms : IPluginRoomAccess
