@@ -31,7 +31,14 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
         // A plain join per kind: SQLite cannot run the APPLY a SelectMany inside a set becomes.
-        return await context
+        return await MovieTitles(context, userId)
+            .Concat(ShowTitles(context, userId))
+            .AsNoTracking()
+            .ToListAsync(ct);
+    }
+
+    private static IQueryable<GenreTitle> MovieTitles(MediaContext context, Guid userId) =>
+        context
             .Movies.VisibleTo(userId)
             .Playable()
             .Join(
@@ -45,27 +52,24 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
                         Kind = MediaTypes.MovieMediaType,
                         TitleId = movie.Id,
                     }
-            )
-            .Concat(
-                context
-                    .Tvs.VisibleTo(userId)
-                    .Playable()
-                    .Join(
-                        context.Set<GenreTv>(),
-                        tv => tv.Id,
-                        link => link.TvId,
-                        (tv, link) =>
-                            new GenreTitle
-                            {
-                                GenreId = link.GenreId,
-                                Kind = MediaTypes.TvMediaType,
-                                TitleId = tv.Id,
-                            }
-                    )
-            )
-            .AsNoTracking()
-            .ToListAsync(ct);
-    }
+            );
+
+    private static IQueryable<GenreTitle> ShowTitles(MediaContext context, Guid userId) =>
+        context
+            .Tvs.VisibleTo(userId)
+            .Playable()
+            .Join(
+                context.Set<GenreTv>(),
+                tv => tv.Id,
+                link => link.TvId,
+                (tv, link) =>
+                    new GenreTitle
+                    {
+                        GenreId = link.GenreId,
+                        Kind = MediaTypes.TvMediaType,
+                        TitleId = tv.Id,
+                    }
+            );
 
     /// <summary>The genres with these ids by name, each named in <paramref name="language"/> when it has a translation.</summary>
     public async Task<List<GenreRow>> Named(

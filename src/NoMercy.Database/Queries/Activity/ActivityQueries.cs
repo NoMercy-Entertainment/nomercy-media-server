@@ -25,20 +25,8 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        IQueryable<ActivityLog> rows = context.ActivityLogs.AsNoTracking();
-
-        // Privacy: anyone but the owner sees their own rows, whatever user the filter names.
-        if (!filter.ViewerIsOwner)
-            rows = rows.Where(row => row.UserId == filter.ViewerId);
-        else if (filter.UserId is { } userId)
-            rows = rows.Where(row => row.UserId == userId);
-
-        if (filter.DeviceId is { } deviceId)
-            rows = rows.Where(row => row.DeviceId == deviceId);
-        if (filter.Category is { } category)
-            rows = rows.Where(row => row.Category == category);
-
-        return await rows.OrderByDescending(row => row.Time)
+        return await Seen(context.ActivityLogs.AsNoTracking(), filter)
+            .OrderByDescending(row => row.Time)
             .ThenByDescending(row => row.Id)
             .Take(limit)
             .Select(row => new ActivityFeedRow(
@@ -55,6 +43,25 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
                 row.Device!.CustomName ?? row.Device.Name
             ))
             .ToListAsync(ct);
+    }
+
+    // Privacy: anyone but the owner sees their own rows, whatever user the filter names.
+    private static IQueryable<ActivityLog> Seen(
+        IQueryable<ActivityLog> rows,
+        ActivityFeedFilter filter
+    )
+    {
+        if (!filter.ViewerIsOwner)
+            rows = rows.Where(row => row.UserId == filter.ViewerId);
+        else if (filter.UserId is { } userId)
+            rows = rows.Where(row => row.UserId == userId);
+
+        if (filter.DeviceId is { } deviceId)
+            rows = rows.Where(row => row.DeviceId == deviceId);
+        if (filter.Category is { } category)
+            rows = rows.Where(row => row.Category == category);
+
+        return rows;
     }
 
     /// <summary>Every user and device by name. Only the owner's page may ask: it names other people.</summary>
