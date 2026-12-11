@@ -30,7 +30,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard;
 public class ActivityPageController(ActivityQueries queries, ActivityLogSettings settings)
     : MediaPage
 {
+    // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
     public async Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter)
     {
@@ -51,6 +53,7 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMActivityFilter>> Filters([FromBody] ActivityFeedRequest? filter)
     {

@@ -27,7 +27,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard;
 [Page("pages/dashboard/jobs", Title = "Jobs")]
 public class JobsPageController(JobQueries queries, JobsPageSettings settings) : MediaPage
 {
+    // The kit line has no tablet case yet: a tablet keeps the app's own jobs list.
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMJobItem>> Running()
     {
