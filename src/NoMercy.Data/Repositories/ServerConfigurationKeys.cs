@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Anime;
+
 namespace NoMercy.Data.Repositories;
 
 /// <summary>Keys of server-wide settings stored in the Configuration table.</summary>
@@ -16,9 +18,7 @@ public static class ServerConfigurationKeys
 {
     public const string ServerName = "serverName";
 
-    // The order of the anime carousels on the library overview: random_daily,
-    // newest, most_titles or most_watched. Unset uses the default of each kind.
-    public const string AnimeCarouselOrderThemes = "anime_carousel_order_themes";
-    public const string AnimeCarouselOrderDemographics = "anime_carousel_order_demographics";
-    public const string AnimeCarouselOrderSeasons = "anime_carousel_order_seasons";
+    public const string AnimeCarouselOrderThemes = AnimeCarouselSettings.ThemesKey;
+    public const string AnimeCarouselOrderDemographics = AnimeCarouselSettings.DemographicsKey;
+    public const string AnimeCarouselOrderSeasons = AnimeCarouselSettings.SeasonsKey;
 }

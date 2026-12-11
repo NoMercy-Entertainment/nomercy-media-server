@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
 public static class AnimeCarouselOrderParser
 {

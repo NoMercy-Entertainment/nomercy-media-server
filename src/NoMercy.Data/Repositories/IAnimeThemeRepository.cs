@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Anime;
+
 namespace NoMercy.Data.Repositories;
 
 public interface IAnimeThemeRepository
