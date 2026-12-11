@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using NoMercy.Api.Components.Player;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
@@ -20,7 +21,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// <summary>The watch page of a title: one player host that carries the player setup (SPEC 12.2, 12.3).</summary>
 [Tags("Media Watch")]
 [Page("pages/{type}/{id}/watch")]
-public class WatchPageController(SegmentQueries segments) : MediaPage
+public class WatchPageController(SegmentQueries segments, ProgressQueries progress) : MediaPage
 {
     [Slot]
     public async Task<NMPlayerHost?> Player(string type, string id)
@@ -32,11 +33,24 @@ public class WatchPageController(SegmentQueries segments) : MediaPage
         return new NMPlayerHost()
             .WithKind("video")
             .WithItem(new PlayerItem(type, id))
-            .WithStartAtS(0)
+            .WithStartAtS(await StartSeconds(type, id))
             .WithMode("fullscreen")
             .WithAutoplay(true)
             .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value));
     }
+
+    // A movie starts where the user stopped. A show, a collection and a special hold many items:
+    // the player picks the item to resume from its playlist, with that item's own position.
+    private async Task<int> StartSeconds(string type, string id) =>
+        type switch
+        {
+            "movie" when int.TryParse(id, out int movieId) => await progress.MovieSeconds(
+                ClientInfo.Account.UserId(),
+                movieId,
+                Aborted
+            ),
+            _ => 0,
+        };
 
     // A collection and a special keep segment skip as today; movies and shows ask for markers.
     private async Task<bool?> HasSegments(string type, string id)
