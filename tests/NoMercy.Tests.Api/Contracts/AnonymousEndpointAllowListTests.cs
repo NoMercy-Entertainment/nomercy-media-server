@@ -65,6 +65,7 @@ public class AnonymousEndpointAllowListTests : IClassFixture<NoMercyApiFactory>
         "GET security/blocklist/{token} [Blocklist.Feed]",
         // Image bytes loaded by <img> tags, which send no bearer header.
         "GET images/{type}/{path} [Image.Image]",
+        "GET /pictures/{screen}/{width:int}/{type}/{name} [(hub/other)]",
         // Worker routes: HmacValidationMiddleware signs /api/v1/worker/*.
         "GET api/v{version:apiVersion}/worker-source [WorkerSource.Stream]",
         "GET api/v{version:apiVersion}/worker/source [WorkerSource.Stream]",
