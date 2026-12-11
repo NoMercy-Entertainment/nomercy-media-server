@@ -12,8 +12,10 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
 using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Overview;
 
@@ -51,23 +53,26 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
+        List<TitleCardRow> picks = await context
             .Movies.VisibleTo(userId)
             .Playable()
-            .OrderBy(movie => EF.Functions.Random())
+            .InPickOrder(movie => movie.Id)
             .Take(1)
             .AsCardRow(language)
             .Concat(
                 context
                     .Tvs.VisibleTo(userId)
                     .Playable()
-                    .OrderBy(tv => EF.Functions.Random())
+                    .InPickOrder(tv => tv.Id)
                     .Take(1)
                     .AsCardRow(language)
             )
             .AsNoTracking()
             .AsSingleQuery()
             .ToListAsync(ct);
+
+        // The show first, as today's libraries route lists them: one test seed then picks the same card.
+        return [.. picks.OrderBy(pick => pick.Kind == MediaTypes.MovieMediaType)];
     }
 
     /// <summary>The liked movies, shows, collections and specials that can play, in no order.</summary>
