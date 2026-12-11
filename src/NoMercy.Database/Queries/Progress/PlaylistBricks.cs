@@ -13,6 +13,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Progress;
 
@@ -130,6 +131,33 @@ public static class PlaylistBricks
             FileId = file.Id,
             Duration = file.Duration,
         };
+
+    /// <summary>A show as today's playlist reads it: the progress of plays made as a show.</summary>
+    public static IQueryable<PlaylistFile> ShowPlaylist(this MediaContext context, Guid userId, int tvId) =>
+        context
+            .VideoFiles.OfShow(tvId)
+            .WithProgress(context.UserData.PlayedBy(userId).As(MediaTypes.TvMediaType));
+
+    /// <summary>A collection as today's playlist reads it: the progress of plays made as a collection.</summary>
+    public static IQueryable<PlaylistFile> CollectionPlaylist(this MediaContext context, Guid userId, int collectionId) =>
+        context
+            .VideoFiles.OfCollection(context.CollectionMovie, collectionId)
+            .WithProgress(context.UserData.PlayedBy(userId).As(MediaTypes.CollectionMediaType));
+
+    /// <summary>A special as today's playlist reads it: an episode's progress of any kind, a movie's only as a special.</summary>
+    public static IQueryable<PlaylistFile> SpecialPlaylist(this MediaContext context, Guid userId, Ulid specialId)
+    {
+        IQueryable<UserData> plays = context.UserData.PlayedBy(userId);
+
+        return context
+            .VideoFiles.OfSpecialEpisodes(context.SpecialItems, specialId)
+            .WithProgress(plays)
+            .Concat(
+                context
+                    .VideoFiles.OfSpecialMovies(context.SpecialItems, specialId)
+                    .WithProgress(plays.As(MediaTypes.SpecialMediaType))
+            );
+    }
 
     // A file with no folder is not on disk: today's playlists leave it out.
     private static IQueryable<VideoFile> Playable(this IQueryable<VideoFile> files) =>
