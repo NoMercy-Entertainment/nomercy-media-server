@@ -14,6 +14,7 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Queries.Segments;
+using NoMercy.Kit.Own;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -30,12 +31,27 @@ public class WatchPageTests : IDisposable
     public WatchPageTests()
     {
         using MediaContext context = _database.CreateDbContext();
-        context.ContentSegments.Add(new() { MovieId = 1001, SegmentType = ContentSegmentType.Intro, StartSeconds = 10, EndSeconds = 60 });
+        context.ContentSegments.Add(
+            new()
+            {
+                MovieId = 1001,
+                SegmentType = ContentSegmentType.Intro,
+                StartSeconds = 10,
+                EndSeconds = 60,
+            }
+        );
         context.SaveChanges();
     }
 
     private WatchPageController Page(Screen screen = Screen.Desktop) =>
-        new(new SegmentQueries(_database)) { ControllerContext = LibrariesPageSlotTests.ContextFor(screen) };
+        new(new SegmentQueries(_database))
+        {
+            ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
+        };
+
+    // The kit host carries the setup as data; the page fills it with the server's PlayerSetup.
+    private async Task<PlayerSetup> Setup(string type, string id) =>
+        Assert.IsType<PlayerSetup>((await Page().Player(type, id))!.Setup);
 
     [Fact]
     public async Task The_host_names_the_title_as_an_item_and_plays_it_fullscreen_from_the_start()
@@ -44,7 +60,7 @@ public class WatchPageTests : IDisposable
 
         Assert.Equal("video", host.Kind);
         Assert.Equal(new PlayerItem("movie", "1001"), host.Item);
-        Assert.Equal(0, host.StartAtS);
+        Assert.Equal(0, host.Start_at_s);
         Assert.Equal("fullscreen", host.Mode);
         Assert.True(host.Autoplay);
     }
@@ -64,8 +80,8 @@ public class WatchPageTests : IDisposable
     [Fact]
     public async Task A_title_with_markers_gets_segment_skip_and_one_without_does_not()
     {
-        PlayerSetup marked = (await Page().Player("movie", "1001"))!.Setup!;
-        PlayerSetup plain = (await Page().Player("movie", "1002"))!.Setup!;
+        PlayerSetup marked = await Setup("movie", "1001");
+        PlayerSetup plain = await Setup("movie", "1002");
 
         Assert.Equal("default-video", marked.Name);
         Assert.Contains(marked.Plugins, plugin => plugin.Id == "segment-skip");
@@ -75,8 +91,8 @@ public class WatchPageTests : IDisposable
     [Fact]
     public async Task A_collection_and_a_special_keep_segment_skip_as_today()
     {
-        PlayerSetup collection = (await Page().Player("collection", "10"))!.Setup!;
-        PlayerSetup special = (await Page().Player("specials", "01JZ0000000000000000000009"))!.Setup!;
+        PlayerSetup collection = await Setup("collection", "10");
+        PlayerSetup special = await Setup("specials", "01JZ0000000000000000000009");
 
         Assert.Contains(collection.Plugins, plugin => plugin.Id == "segment-skip");
         Assert.Contains(special.Plugins, plugin => plugin.Id == "segment-skip");
