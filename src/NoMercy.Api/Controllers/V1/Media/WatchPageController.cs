@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using NoMercy.Api.Components.Player;
 using NoMercy.Database.Queries.Segments;
+using NoMercy.Kit.Own;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -30,8 +31,8 @@ public class WatchPageController(SegmentQueries segments) : MediaPage
 
         return new NMPlayerHost()
             .WithKind("video")
-            .WithItem(new(type, id))
-            .WithStartAt(0)
+            .WithItem(new PlayerItem(type, id))
+            .WithStartAtS(0)
             .WithMode("fullscreen")
             .WithAutoplay(true)
             .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value));
