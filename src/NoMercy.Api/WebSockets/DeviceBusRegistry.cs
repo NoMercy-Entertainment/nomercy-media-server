@@ -247,5 +247,11 @@ public sealed class DeviceBusRegistry(
         );
 
         await hubContext.Clients.User(ownerUserId.ToString()).SendAsync("DeviceListChanged", items);
+
+        if (AfterListChange is { } tell)
+            await tell(ownerUserId);
     }
+
+    /// <summary>Told after each list broadcast, so /realtime sends its own event beside the old one. Set once at start.</summary>
+    public Func<Guid, Task>? AfterListChange { get; set; }
 }

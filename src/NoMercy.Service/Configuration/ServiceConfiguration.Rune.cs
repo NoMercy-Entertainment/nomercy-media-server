@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
+using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
@@ -65,11 +66,24 @@ public static partial class ServiceConfiguration
             )
         );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
-        mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
-        mvc.Services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
-        mvc.Services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
-        mvc.Services.Replace(ServiceDescriptor.Singleton<IAccountDevices, AccountDevicesClient>());
-        mvc.Services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
+        ConfigureDevices(mvc.Services);
+    }
+
+    // The service side of the /realtime devices and their transfer sessions.
+    // The old device registry also tells /realtime of a list change.
+    private static void ConfigureDevices(IServiceCollection services)
+    {
+        services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
+        services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
+        services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
+        services.Replace(ServiceDescriptor.Singleton<IAccountDevices, AccountDevicesClient>());
+        services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
+        services.Replace(ServiceDescriptor.Singleton<IDeviceLedger, DeviceLedger>());
+        services.Replace(ServiceDescriptor.Singleton<IDeviceSigns, OldListDeviceSigns>());
+        services.AddSingleton<RealtimeDeviceListChanges>();
+        services.Replace(
+            ServiceDescriptor.Singleton<DeviceBusRegistry>(RealtimeDeviceListChanges.Watched)
+        );
     }
 
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)

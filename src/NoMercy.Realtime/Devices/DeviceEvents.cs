@@ -17,7 +17,21 @@ public static class DeviceEvents
     public const string Hello = "device.hello";
     public const string Online = "device.online";
     public const string Offline = "device.offline";
+
+    /// <summary>The user's device list changed (a device was forgotten or dropped): read the list again.</summary>
+    public const string ListChanged = "device.list_changed";
+
+    /// <summary>A drop notice waits for the user: read the notices.</summary>
+    public const string NoticesPending = "device.notices_pending";
+
+    /// <summary>A device tells its own state; the owner's room hears it with the device id.</summary>
+    public const string State = "device.state";
 }
+
+/// <summary>The payload a device sends: is the app in front, is the display on.</summary>
+public sealed record DeviceState(bool Foreground, bool ScreenOn);
+
+public sealed record DeviceStateChanged(string DeviceId, bool Foreground, bool ScreenOn);
 
 public sealed record DeviceOnline(
     string DeviceId,
