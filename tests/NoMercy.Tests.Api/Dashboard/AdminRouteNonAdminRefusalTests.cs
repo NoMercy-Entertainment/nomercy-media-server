@@ -12,6 +12,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 
@@ -141,4 +144,77 @@ public class AdminRouteNonAdminRefusalTests : IClassFixture<NoMercyApiFactory>
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
+
+    private const string PagePrefix = "api/v{version:apiVersion}/pages/dashboard/";
+    private const int KnownPageRoutes = 4;
+
+    /// <summary>Every route under pages/dashboard, read from the host, so a new page is held too.</summary>
+    [Fact]
+    public async Task NonAdminUser_IsForbidden_OnEveryDashboardPageRoute()
+    {
+        HttpClient member = _factory.CreateClient().AsSecondaryUser();
+
+        List<string> admitted = [];
+        foreach ((string method, string url) in DashboardPageRoutes())
+        {
+            HttpResponseMessage response = await member.SendAsync(Request(method, url));
+            if (response.StatusCode is not HttpStatusCode.Forbidden)
+                admitted.Add($"{method} {url} -> {(int)response.StatusCode}");
+        }
+
+        Assert.True(
+            admitted.Count == 0,
+            "These dashboard page routes do not answer a plain user with 403:\n"
+                + string.Join("\n", admitted)
+        );
+    }
+
+    [Fact]
+    public async Task Owner_GetsPastTheGate_OnEveryDashboardPageRoute()
+    {
+        HttpClient owner = _factory.CreateClient().AsAuthenticated();
+
+        List<string> refused = [];
+        foreach ((string method, string url) in DashboardPageRoutes())
+        {
+            HttpResponseMessage response = await owner.SendAsync(Request(method, url));
+            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+                refused.Add($"{method} {url} -> {(int)response.StatusCode}");
+        }
+
+        Assert.True(
+            refused.Count == 0,
+            "These dashboard page routes refuse the owner:\n" + string.Join("\n", refused)
+        );
+    }
+
+    private List<(string Method, string Url)> DashboardPageRoutes()
+    {
+        List<(string Method, string Url)> routes = _factory
+            .Services.GetRequiredService<EndpointDataSource>()
+            .Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => IsDashboardPage(endpoint.RoutePattern.RawText))
+            .SelectMany(endpoint =>
+                Methods(endpoint).Select(method => (method, Url(endpoint.RoutePattern.RawText!)))
+            )
+            .Distinct()
+            .Order()
+            .ToList();
+
+        Assert.True(
+            routes.Count >= KnownPageRoutes,
+            $"Expected at least {KnownPageRoutes} dashboard page routes, found {routes.Count}."
+        );
+        return routes;
+    }
+
+    private static bool IsDashboardPage(string? route) =>
+        route is not null
+        && (route.TrimStart('/') + "/").StartsWith(PagePrefix, StringComparison.Ordinal);
+
+    private static string Url(string route) =>
+        "/" + route.TrimStart('/').Replace("{version:apiVersion}", "1", StringComparison.Ordinal);
+
+    private static IReadOnlyList<string> Methods(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
 }

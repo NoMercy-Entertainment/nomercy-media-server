@@ -121,6 +121,9 @@ public sealed class EndpointAuthorizationCoverageTests(
         // Access-Control-Allow-Origin: *. AccessLogMiddleware lists /images among
         // its ignored routes, so nothing gates it. DELETE needs MediaAccess (#478).
         "GET /images/{type}/{path}",
+        // Sized artwork, anonymous like /images: an img tag sends no token, and only
+        // plain names inside the picture root are read (PicturesEndpoint.cs).
+        "GET /pictures/{screen}/{width:int}/{type}/{name}",
     };
 
     private enum Protection
