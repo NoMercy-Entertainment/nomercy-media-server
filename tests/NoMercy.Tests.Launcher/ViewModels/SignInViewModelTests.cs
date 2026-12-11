@@ -133,6 +133,20 @@ public sealed class SignInViewModelTests
     }
 
     [Fact]
+    public async Task ShowDialog_StoredSignInWithAllStagesDone_ClosesTheDialog()
+    {
+        // A server that starts with a stored sign-in never opens a prompt, so its state stays "none".
+        const string done = """
+            {"sign_in":{"state":"none"},"steps":[
+            {"id":"sign_in","label":"Signed in","state":"done"},{"id":"ready","label":"Ready","state":"done"}]}
+            """;
+
+        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, done) : (200, "{}"));
+
+        model.ShowDialog.Should().BeFalse("every stage is done, so the boot is over");
+    }
+
+    [Fact]
     public async Task ProgressTitle_SignedInBetweenStages_ShowsTheNextStageNotSignedIn()
     {
         const string between = """

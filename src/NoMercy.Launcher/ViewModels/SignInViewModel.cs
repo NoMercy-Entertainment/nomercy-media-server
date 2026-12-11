@@ -78,9 +78,10 @@ public sealed class SignInViewModel(
     public bool ShowSignInButton =>
         IsVisible && (_prompt.NeedsSignIn || _prompt.IsOpen) && !HasFailure;
 
-    /// <summary>Open until the user is signed in and every stage is done.</summary>
-    public bool ShowDialog =>
-        IsVisible && !_dismissed && !(IsSignedIn && Steps.All(s => s.IsDone));
+    /// <summary>Open until the boot is over; a start on a stored sign-in never reports "signed_in".</summary>
+    public bool ShowDialog => IsVisible && !_dismissed && !IsBootOver;
+
+    private bool IsBootOver => Steps.Count > 0 ? Steps.All(s => s.IsDone) : IsSignedIn;
 
     public string? QrUrl => _prompt.IsOpen ? _prompt.VerificationUriComplete ?? _prompt.VerificationUri : null;
 
