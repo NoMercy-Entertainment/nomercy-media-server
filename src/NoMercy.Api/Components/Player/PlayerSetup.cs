@@ -28,6 +28,9 @@ public sealed record PlayerPluginEntry(
 /// <summary>A component tree placed in a player slot, with data bindings only (SPEC 12.4).</summary>
 public sealed record PlayerOverlay(string Slot, object Tree, object? When = null);
 
+/// <summary>What an NMPlayerHost plays: its type (movie, tv, collection, specials) and its id.</summary>
+public sealed record PlayerItem(string Type, string Id);
+
 /// <summary>The player setup the server sends on an NMPlayerHost: plugins in load order, plus overlays.</summary>
 public sealed record PlayerSetup(
     string Name,
@@ -39,12 +42,23 @@ public sealed record PlayerSetup(
     public static PlayerSetup Bare() => new("bare", [], []);
 
     /// <summary>A copy with one more plugin at the end; a page builds its own setup this way.</summary>
-    public PlayerSetup With(PlayerPluginEntry plugin) => this with { Plugins = [.. Plugins, plugin] };
+    public PlayerSetup With(PlayerPluginEntry plugin) =>
+        this with
+        {
+            Plugins = [.. Plugins, plugin],
+        };
 
     /// <summary>A copy with one more overlay.</summary>
-    public PlayerSetup With(PlayerOverlay overlay) => this with { Overlays = [.. Overlays, overlay] };
+    public PlayerSetup With(PlayerOverlay overlay) =>
+        this with
+        {
+            Overlays = [.. Overlays, overlay],
+        };
 
     /// <summary>A copy without the plugin <paramref name="id"/>.</summary>
     public PlayerSetup Without(string id) =>
-        this with { Plugins = [.. Plugins.Where(plugin => plugin.Id != id)] };
+        this with
+        {
+            Plugins = [.. Plugins.Where(plugin => plugin.Id != id)],
+        };
 }
