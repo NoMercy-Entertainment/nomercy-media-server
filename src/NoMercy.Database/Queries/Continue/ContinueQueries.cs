@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Continue;
@@ -77,7 +78,7 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 Poster = row.Movie.Poster,
                 Backdrop = row.Movie.Backdrop,
                 Logo = row
-                    .Movie.Images.Where(image => image.Type == "logo")
+                    .Movie.Images.Where(image => image.Type == ArtRules.LogoType)
                     .Select(image => image.FilePath)
                     .FirstOrDefault(),
                 ColorPalette = row.Movie._colorPalette,
@@ -105,7 +106,7 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 Poster = row.Tv.Poster,
                 Backdrop = row.Tv.Backdrop,
                 Logo = row
-                    .Tv.Images.Where(image => image.Type == "logo")
+                    .Tv.Images.Where(image => image.Type == ArtRules.LogoType)
                     .Select(image => image.FilePath)
                     .FirstOrDefault(),
                 ColorPalette = row.Tv._colorPalette,
@@ -133,7 +134,7 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 Poster = row.Collection.Poster,
                 Backdrop = row.Collection.Backdrop,
                 Logo = row
-                    .Collection.Images.Where(image => image.Type == "logo")
+                    .Collection.Images.Where(image => image.Type == ArtRules.LogoType)
                     .Select(image => image.FilePath)
                     .FirstOrDefault(),
                 ColorPalette = row.Collection._colorPalette,

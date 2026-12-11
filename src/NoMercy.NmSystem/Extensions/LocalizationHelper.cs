@@ -40,10 +40,20 @@ public static class LocalizationHelper
     private static readonly object WriteLock = new();
     private static readonly HashSet<string> SeenMissingKeys = new(StringComparer.Ordinal);
 
+    /// <summary>Set to "off" on a proof server run from a worktree: it then leaves the source tree as it is.</summary>
+    public const string HarvestVariable = "NOMERCY_I18N_HARVEST";
+
+    private static readonly bool Harvests = HarvestIsOn(
+        Environment.GetEnvironmentVariable(HarvestVariable)
+    );
+
+    internal static bool HarvestIsOn(string? setting) =>
+        !string.Equals(setting, "off", StringComparison.OrdinalIgnoreCase);
+
     public static string Localize(this string key)
     {
         string localized = CurrentLocalizer.Localize(key);
-        if (key == localized && Config.IsDev && IsCollectableKey(key))
+        if (key == localized && Config.IsDev && Harvests && IsCollectableKey(key))
         {
             TryAppendMissingLocalization(key);
             return key;

@@ -1,0 +1,135 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database.Models.Music;
+
+namespace NoMercy.Database.Queries.Music;
+
+/// <summary>What a play counts toward: the artist, album or playlist of the played track.</summary>
+public sealed record PlayedCard
+{
+    public required Guid Id { get; init; }
+    public required string Name { get; init; }
+    public string? Cover { get; init; }
+    public string? ColorPalette { get; init; }
+}
+
+/// <summary>The bricks the music rows are built from: who can play, and the card of each kind.</summary>
+public static class MusicBricks
+{
+    /// <summary>The artists with a track that can play.</summary>
+    public static IQueryable<Artist> Playable(this IQueryable<Artist> artists) =>
+        artists.Where(artist =>
+            artist.ArtistTrack.AsQueryable().Any(TrackAvailability.ArtistTrackIsPlayable)
+        );
+
+    /// <summary>The albums with a track that can play.</summary>
+    public static IQueryable<Album> Playable(this IQueryable<Album> albums) =>
+        albums.Where(album =>
+            album.AlbumTrack.AsQueryable().Any(TrackAvailability.AlbumTrackIsPlayable)
+        );
+
+    /// <summary>The artists as cards: the note under the name is what tells two same names apart.</summary>
+    public static IQueryable<MusicCardRow> AsCards(this IQueryable<Artist> artists) =>
+        artists.Select(artist => new MusicCardRow(
+            MusicKind.Artist,
+            artist.Id.ToString(),
+            artist.Name,
+            artist.Cover,
+            artist._colorPalette,
+            artist.Disambiguation,
+            artist.ArtistTrack.AsQueryable().Count(TrackAvailability.ArtistTrackIsPlayable)
+        ));
+
+    /// <summary>The albums as cards: the note under the name is the first artist by name.</summary>
+    public static IQueryable<MusicCardRow> AsCards(this IQueryable<Album> albums) =>
+        albums.Select(album => new MusicCardRow(
+            MusicKind.Album,
+            album.Id.ToString(),
+            album.Name,
+            album.Cover,
+            album._colorPalette,
+            album
+                .AlbumArtist.OrderBy(link => link.Artist.Name)
+                .Select(link => link.Artist.Name)
+                .FirstOrDefault(),
+            album.AlbumTrack.AsQueryable().Count(TrackAvailability.AlbumTrackIsPlayable)
+        ));
+
+    /// <summary>One row per play by <paramref name="userId"/> of a track of a playable artist.</summary>
+    public static IQueryable<PlayedCard> PlayedArtists(this MediaContext context, Guid userId) =>
+        context
+            .MusicPlays.Where(play => play.UserId == userId)
+            .SelectMany(play => play.Track.ArtistTrack)
+            .Select(link => link.Artist)
+            .Playable()
+            .Select(artist => new PlayedCard
+            {
+                Id = artist.Id,
+                Name = artist.Name,
+                Cover = artist.Cover,
+                ColorPalette = artist._colorPalette,
+            });
+
+    /// <summary>One row per play by <paramref name="userId"/> of a track of a playable album.</summary>
+    public static IQueryable<PlayedCard> PlayedAlbums(this MediaContext context, Guid userId) =>
+        context
+            .MusicPlays.Where(play => play.UserId == userId)
+            .SelectMany(play => play.Track.AlbumTrack)
+            .Select(link => link.Album)
+            .Playable()
+            .Select(album => new PlayedCard
+            {
+                Id = album.Id,
+                Name = album.Name,
+                Cover = album.Cover,
+                ColorPalette = album._colorPalette,
+            });
+
+    /// <summary>One row per play, by anyone, of a track on a playlist of <paramref name="userId"/>.</summary>
+    public static IQueryable<PlayedCard> PlayedPlaylists(this MediaContext context, Guid userId) =>
+        context
+            .MusicPlays.SelectMany(play => play.Track.PlaylistTrack)
+            .Select(link => link.Playlist)
+            .Where(playlist => playlist.UserId == userId)
+            .Select(playlist => new PlayedCard
+            {
+                Id = playlist.Id,
+                Name = playlist.Name,
+                Cover = playlist.Cover,
+                ColorPalette = playlist._colorPalette,
+            });
+
+    /// <summary>One card per played thing, the most played first; its track count is its play count.</summary>
+    public static IQueryable<MusicCardRow> MostPlayed(
+        this IQueryable<PlayedCard> plays,
+        MusicKind kind
+    ) =>
+        plays
+            .GroupBy(play => new
+            {
+                play.Id,
+                play.Name,
+                play.Cover,
+                play.ColorPalette,
+            })
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key.Id)
+            .Select(group => new MusicCardRow(
+                kind,
+                group.Key.Id.ToString(),
+                group.Key.Name,
+                group.Key.Cover,
+                group.Key.ColorPalette,
+                null,
+                group.Count()
+            ));
+}

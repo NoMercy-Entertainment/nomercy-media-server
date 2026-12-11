@@ -65,6 +65,15 @@ public sealed class MissingKeyHarvestIsDevOnlyTests : IDisposable
         return root;
     }
 
+    // A dev server harvests by default; a proof server run from a worktree switches it off.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("on", true)]
+    [InlineData("off", false)]
+    [InlineData("OFF", false)]
+    public void HarvestIsOn_UnlessTheSettingSaysOff(string? setting, bool expected) =>
+        Assert.Equal(expected, LocalizationHelper.HarvestIsOn(setting));
+
     [Fact]
     public void ResolveSourceI18NPath_ReturnsNull_WhenSourceTreeIsAbsent()
     {
