@@ -17,6 +17,12 @@ public static class DeviceEvents
     public const string Hello = "device.hello";
     public const string Online = "device.online";
     public const string Offline = "device.offline";
+
+    /// <summary>The user's device list changed (a device was forgotten or dropped): read the list again.</summary>
+    public const string ListChanged = "device.list_changed";
+
+    /// <summary>A drop notice waits for the user: read the notices.</summary>
+    public const string NoticesPending = "device.notices_pending";
 }
 
 public sealed record DeviceOnline(

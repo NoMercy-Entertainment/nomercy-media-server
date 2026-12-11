@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using NoMercy.Authorization;
+using NoMercy.NmSystem.Unions;
 using NoMercy.Rune.Engine;
 
 namespace NoMercy.Realtime.Devices;
@@ -26,8 +27,61 @@ public static class DevicesEndpoint
     public static IEndpointRouteBuilder MapDevices(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet(Path, List).RequireAuthorization();
+        endpoints.MapGet(NoticesPath, Notices).RequireAuthorization();
+        endpoints.MapDelete(DevicePath, Forget).RequireAuthorization();
         return endpoints;
     }
+
+    public const string NoticesPath = Path + "/notices";
+    public const string DevicePath = Path + "/{deviceId}";
+
+    // The notices of the caller only; a notice is given once, as on the old device hub.
+    private static async Task<IResult> Notices(
+        HttpContext http,
+        IDeviceLedger ledger,
+        IMediaAuthorizationPolicy policy
+    ) =>
+        Caller(http, policy) switch
+        {
+            { } userId => Results.Content(
+                RuneJson.Write(await ledger.TakeNotices(userId)),
+                "application/json"
+            ),
+            null => Results.Forbid(),
+        };
+
+    // Another user's device answers as an unknown one: its id is not confirmed.
+    private static async Task<IResult> Forget(
+        HttpContext http,
+        IDeviceLedger ledger,
+        DeviceRegistry devices,
+        IMediaAuthorizationPolicy policy,
+        string deviceId
+    )
+    {
+        if (Caller(http, policy) is not { } userId)
+            return Results.Forbid();
+
+        return await ledger.Forget(userId, deviceId) switch
+        {
+            ForgottenDevice forgotten => Forgotten(devices, forgotten),
+            NotFound => Results.NotFound(),
+            Refused => Results.Forbid(),
+        };
+    }
+
+    private static IResult Forgotten(DeviceRegistry devices, ForgottenDevice forgotten)
+    {
+        devices.Forget(forgotten.DeviceId);
+        return Results.NoContent();
+    }
+
+    private static Guid? Caller(HttpContext http, IMediaAuthorizationPolicy policy) =>
+        (http.User.UserId(), policy.IsAllowed(http.User)) switch
+        {
+            (Guid userId, true) when userId != Guid.Empty => userId,
+            _ => null,
+        };
 
     /// <summary>Set to "unavailable" when the list holds this server's devices only because the account did not answer.</summary>
     public const string RemoteHeader = "Remote-Devices";
