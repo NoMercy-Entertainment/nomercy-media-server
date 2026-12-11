@@ -14,6 +14,7 @@ using NoMercy.Api.Components;
 using NoMercy.Api.EventHandlers;
 using NoMercy.Events;
 using NoMercy.Events.Music;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 using Xunit;
 

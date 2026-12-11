@@ -195,7 +195,7 @@ public class LibrariesPageSlotTests
     private static List<NMCarousel> Sent(IEnumerable<NMCarousel> rows, Screen screen) =>
         [.. rows.Select(row => PageDatabases.AsSent(row, screen)).OfType<NMCarousel>()];
 
-    private static bool Fits(Type page, string slot, Screen screen) =>
+    internal static bool Fits(Type page, string slot, Screen screen) =>
         page.GetMethod(slot)!
             .GetCustomAttribute<ShowForAttribute>()!
             .Fits(
