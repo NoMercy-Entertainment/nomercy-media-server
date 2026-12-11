@@ -35,12 +35,15 @@ public sealed record GuardCard(string Kind, GuardItem Item);
 /// value and is never read. Proven through the settings the server really uses.
 /// </summary>
 [Trait("Category", "Contract")]
-public sealed class UnionJsonGuardTests(NoMercyApiFactory factory) : IClassFixture<NoMercyApiFactory>
+public sealed class UnionJsonGuardTests(NoMercyApiFactory factory)
+    : IClassFixture<NoMercyApiFactory>
 {
     private static readonly GuardCard Card = new("row", new GuardMovie(1, "Made-up title"));
 
     private JsonSerializerSettings ApiSettings =>
-        factory.Services.GetRequiredService<IOptions<MvcNewtonsoftJsonOptions>>().Value.SerializerSettings;
+        factory
+            .Services.GetRequiredService<IOptions<MvcNewtonsoftJsonOptions>>()
+            .Value.SerializerSettings;
 
     private System.Text.Json.JsonSerializerOptions HttpSettings =>
         factory.Services.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
@@ -60,7 +63,11 @@ public sealed class UnionJsonGuardTests(NoMercyApiFactory factory) : IClassFixtu
     [Fact]
     public void TheApiReader_RefusesAUnion()
     {
-        Action read = () => JsonConvert.DeserializeObject<GuardCard>("""{"kind":"row","item":{"id":1}}""", ApiSettings);
+        Action read = () =>
+            JsonConvert.DeserializeObject<GuardCard>(
+                """{"kind":"row","item":{"id":1}}""",
+                ApiSettings
+            );
 
         read.Should().Throw<JsonSerializationException>().WithMessage("*never read from JSON*");
     }
@@ -69,7 +76,10 @@ public sealed class UnionJsonGuardTests(NoMercyApiFactory factory) : IClassFixtu
     public void TheHttpJsonReader_RefusesAUnion()
     {
         Action read = () =>
-            System.Text.Json.JsonSerializer.Deserialize<GuardCard>("""{"kind":"row","item":{"id":1}}""", HttpSettings);
+            System.Text.Json.JsonSerializer.Deserialize<GuardCard>(
+                """{"kind":"row","item":{"id":1}}""",
+                HttpSettings
+            );
 
         read.Should().Throw<System.Text.Json.JsonException>().WithMessage("*never read from JSON*");
     }

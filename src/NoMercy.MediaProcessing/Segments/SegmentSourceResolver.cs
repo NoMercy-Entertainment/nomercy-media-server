@@ -233,8 +233,9 @@ public sealed class SegmentSourceResolver(
             if (master.VideoUris.Count == 0 || master.Audio.Count == 0)
                 return null;
 
-            HlsAudioRendition audio =
-                master.Audio.FirstOrDefault(a => AudioLanguagePicker.Same(a.Language, language))
+            HlsAudioRendition audio = master.Audio.FirstOrDefault(a =>
+                AudioLanguagePicker.Same(a.Language, language)
+            )
                 ?? master.Audio.FirstOrDefault(a => a.IsDefault)
                 ?? master.Audio[0];
             return new(

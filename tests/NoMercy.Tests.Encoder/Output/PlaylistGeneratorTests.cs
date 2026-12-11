@@ -185,10 +185,7 @@ public class PlaylistGeneratorTests
     public void MasterPlaylist_Fmp4SegmentType_BumpsVersionTo7()
     {
         // fMP4 requires v7 minimum per HLS spec.
-        OutputPlan plan = CreatePlan() with
-        {
-            HlsOptions = new() { SegmentType = "fmp4" },
-        };
+        OutputPlan plan = CreatePlan() with { HlsOptions = new() { SegmentType = "fmp4" } };
 
         string playlist = Generate(plan);
 
@@ -326,8 +323,7 @@ public class PlaylistGeneratorTests
         // playlist PATH, so each variant must still advertise its OWN measured
         // bandwidth — not one value shared across the whole ladder (which is what
         // MapLabel keying produced).
-        OutputPlan plan = CreateMultiResPlan() with
-        { };
+        OutputPlan plan = CreateMultiResPlan() with { };
         plan = plan with
         {
             VideoOutputs =

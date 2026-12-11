@@ -157,8 +157,7 @@ public class DegradedModeRecovery : IDegradedModeRecovery
                             $"Playback tools download failed: {reason}",
                             LogEventLevel.Error
                         );
-                        IEventBus? bus =
-                            _eventBus
+                        IEventBus? bus = _eventBus
                             ?? (
                                 EventBusProvider.IsConfigured switch
                                 {
@@ -387,8 +386,7 @@ public class DegradedModeRecovery : IDegradedModeRecovery
         if (tasks.BinariesReady)
             return;
 
-        IEventBus? bus =
-            eventBus
+        IEventBus? bus = eventBus
             ?? (
                 EventBusProvider.IsConfigured switch
                 {

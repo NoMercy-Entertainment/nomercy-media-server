@@ -27,8 +27,14 @@ public sealed class ServiceConnectsBeforeMigrationsTests
             RepoPaths.At("src/NoMercy.Service/Hosting/ServerBootstrapper.cs")
         );
 
-        int connect = source.IndexOf("ServiceLifetimeOwner.Shared.ConnectAsync", StringComparison.Ordinal);
-        int firstBootWork = source.IndexOf("ServerRestartPlan.WaitForPreviousServer", StringComparison.Ordinal);
+        int connect = source.IndexOf(
+            "ServiceLifetimeOwner.Shared.ConnectAsync",
+            StringComparison.Ordinal
+        );
+        int firstBootWork = source.IndexOf(
+            "ServerRestartPlan.WaitForPreviousServer",
+            StringComparison.Ordinal
+        );
         int migrations = source.IndexOf("new PreMigrationBackup(", StringComparison.Ordinal);
 
         connect.Should().BeGreaterThanOrEqualTo(0, "the bootstrapper connects the service first");

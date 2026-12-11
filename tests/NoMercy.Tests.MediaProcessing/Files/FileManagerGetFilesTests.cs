@@ -54,11 +54,10 @@ public sealed class FileManagerGetFilesTests : IDisposable
         Folder folder
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "GetFiles",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("GetFiles not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "GetFiles",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("GetFiles not found");
 
         return await (Task<ConcurrentBag<MediaFolderExtend>>)
             method.Invoke(manager, [library, folder])!;

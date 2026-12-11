@@ -49,7 +49,12 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\I18N.xml" />
     <!-- Stays under NoMercy.Setup: build-executables.yml writes the org key to that path. -->
-    <EmbeddedResource Include="..\NoMercy.Setup\Resources\nomercy-public-key.asc" Condition="Exists('..\NoMercy.Setup\Resources\nomercy-public-key.asc')" Link="Resources\nomercy-public-key.asc" LogicalName="NoMercy.NmSystem.Resources.nomercy-public-key.asc" />
+    <EmbeddedResource
+      Include="..\NoMercy.Setup\Resources\nomercy-public-key.asc"
+      Condition="Exists('..\NoMercy.Setup\Resources\nomercy-public-key.asc')"
+      Link="Resources\nomercy-public-key.asc"
+      LogicalName="NoMercy.NmSystem.Resources.nomercy-public-key.asc"
+    />
   </ItemGroup>
 
   <ItemGroup>

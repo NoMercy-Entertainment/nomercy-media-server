@@ -32,15 +32,11 @@ internal sealed class PluginRegistry : IPluginRegistry
         set
         {
             LoadedPlugin? replaced = null;
-            _plugins.AddOrUpdate(
-                id,
-                value,
-                (_, existing) =>
-                {
-                    replaced = existing;
-                    return value;
-                }
-            );
+            _plugins.AddOrUpdate(id, value, (_, existing) =>
+            {
+                replaced = existing;
+                return value;
+            });
 
             if (replaced is not null && !ReferenceEquals(replaced, value))
             {

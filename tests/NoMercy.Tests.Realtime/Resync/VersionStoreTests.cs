@@ -19,7 +19,8 @@ namespace NoMercy.Tests.Realtime.Resync;
 [Trait("Category", "Unit")]
 public sealed class VersionStoreTests
 {
-    private static VersionStore Store(int history = 3) => new(new RealtimeOptions { HistoryPerRoom = history });
+    private static VersionStore Store(int history = 3) =>
+        new(new RealtimeOptions { HistoryPerRoom = history });
 
     [Fact]
     public void Each_message_of_a_room_gets_the_next_version_of_that_room()

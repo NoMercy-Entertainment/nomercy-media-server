@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Database.Models;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Genres;
@@ -21,7 +22,6 @@ using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -45,6 +45,7 @@ public class HomePageController(
 
     // Every slot of one request reads the same load.
     private Task<HomeLoad> Load() => _load ??= LoadAsync();
+
     // Words for a server with nothing to show yet; empty when there are titles.
     [Slot]
     [UpdateOn<Library>]
@@ -205,8 +206,7 @@ public class HomePageController(
 
     [Slot]
     [UpdateOn<Library>]
-    public async Task<IEnumerable<NMCarousel>> Genres() =>
-        (await Load()).GenreRows.Select(Row);
+    public async Task<IEnumerable<NMCarousel>> Genres() => (await Load()).GenreRows.Select(Row);
 
     // The kit row fits itself to the screen: its see-all words and how many cards a TV shows.
     private static NMCarousel Row(HomeRow row) =>
@@ -274,7 +274,12 @@ public class HomePageController(
         Dictionary<(string, int), PageCard> cards = (
             await genres.Cards(
                 [.. picked.Where(IsMovie).Select(title => title.TitleId).Distinct()],
-                [.. picked.Where(title => !IsMovie(title)).Select(title => title.TitleId).Distinct()],
+                [
+                    .. picked
+                        .Where(title => !IsMovie(title))
+                        .Select(title => title.TitleId)
+                        .Distinct(),
+                ],
                 language,
                 Aborted
             )

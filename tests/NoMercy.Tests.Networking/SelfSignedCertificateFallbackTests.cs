@@ -186,9 +186,8 @@ public sealed class SelfSignedCertificateFallbackTests : IDisposable
         X509Certificate2? cert = GetCachedSelfSignedCertificate(service);
         Assert.NotNull(cert);
 
-        X509Extension sanExtension = Assert.Single(
-            cert!.Extensions.Cast<X509Extension>(),
-            e => e.Oid?.Value == "2.5.29.17"
+        X509Extension sanExtension = Assert.Single(cert!.Extensions.Cast<X509Extension>(), e =>
+            e.Oid?.Value == "2.5.29.17"
         );
         string sanText = sanExtension.Format(false);
 
@@ -295,16 +294,13 @@ public sealed class SelfSignedCertificateFallbackTests : IDisposable
         };
         ListenOptions? captured = null;
 
-        kestrelOptions.ListenLocalhost(
-            57126,
-            listenOptions =>
-            {
-                // Mirror what WebHostFactory sets before delegating to the cert service.
-                listenOptions.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
-                service.ConfigureHttpsListener(listenOptions);
-                captured = listenOptions;
-            }
-        );
+        kestrelOptions.ListenLocalhost(57126, listenOptions =>
+        {
+            // Mirror what WebHostFactory sets before delegating to the cert service.
+            listenOptions.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
+            service.ConfigureHttpsListener(listenOptions);
+            captured = listenOptions;
+        });
 
         Assert.NotNull(captured);
         Assert.True(IsTlsEnabled(captured!));
@@ -324,15 +320,12 @@ public sealed class SelfSignedCertificateFallbackTests : IDisposable
         };
         ListenOptions? captured = null;
 
-        kestrelOptions.ListenLocalhost(
-            57126,
-            listenOptions =>
-            {
-                listenOptions.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
-                service.ConfigureHttpsListener(listenOptions);
-                captured = listenOptions;
-            }
-        );
+        kestrelOptions.ListenLocalhost(57126, listenOptions =>
+        {
+            listenOptions.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
+            service.ConfigureHttpsListener(listenOptions);
+            captured = listenOptions;
+        });
 
         Assert.NotNull(captured);
         Assert.False(IsTlsEnabled(captured!));

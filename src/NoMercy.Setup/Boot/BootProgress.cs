@@ -92,65 +92,53 @@ public sealed class BootProgress
             return Snapshot(_entries[(int)step]);
     }
 
-    public void Begin(BootStep step, string? detail = null) =>
-        Apply(
-            step,
-            entry =>
+    public void Begin(BootStep step, string? detail = null) => Apply(step, entry =>
+        {
+            if (entry.State == BootStepState.Running && detail is null)
+                return false;
+
+            if (entry.State != BootStepState.Running)
             {
-                if (entry.State == BootStepState.Running && detail is null)
-                    return false;
-
-                if (entry.State != BootStepState.Running)
-                {
-                    entry.Order = ++_sequence;
-                    entry.StartedAt = _clock.GetUtcNow();
-                    entry.FinishedAt = null;
-                }
-
-                entry.State = BootStepState.Running;
-                entry.Detail = detail ?? entry.Detail;
-                _lastError = null;
-                return true;
+                entry.Order = ++_sequence;
+                entry.StartedAt = _clock.GetUtcNow();
+                entry.FinishedAt = null;
             }
-        );
 
-    public void Complete(BootStep step, string? detail = null) =>
-        Apply(
-            step,
-            entry =>
-            {
-                if (entry.State == BootStepState.Done && detail is null)
-                    return false;
+            entry.State = BootStepState.Running;
+            entry.Detail = detail ?? entry.Detail;
+            _lastError = null;
+            return true;
+        });
 
-                DateTimeOffset now = _clock.GetUtcNow();
-                if (entry.State != BootStepState.Done)
-                    entry.Order = ++_sequence;
-                entry.StartedAt ??= now;
-                entry.FinishedAt = now;
-                entry.State = BootStepState.Done;
-                entry.Detail = detail ?? entry.Detail;
-                return true;
-            }
-        );
+    public void Complete(BootStep step, string? detail = null) => Apply(step, entry =>
+        {
+            if (entry.State == BootStepState.Done && detail is null)
+                return false;
+
+            DateTimeOffset now = _clock.GetUtcNow();
+            if (entry.State != BootStepState.Done)
+                entry.Order = ++_sequence;
+            entry.StartedAt ??= now;
+            entry.FinishedAt = now;
+            entry.State = BootStepState.Done;
+            entry.Detail = detail ?? entry.Detail;
+            return true;
+        });
 
     /// <summary>A step that has nothing to do on this start: done at once.</summary>
     public void Skip(BootStep step, string? detail = null) => Complete(step, detail);
 
-    public void Fail(BootStep step, string detail) =>
-        Apply(
-            step,
-            entry =>
-            {
-                DateTimeOffset now = _clock.GetUtcNow();
-                entry.Order = ++_sequence;
-                entry.StartedAt ??= now;
-                entry.FinishedAt = now;
-                entry.State = BootStepState.Failed;
-                entry.Detail = detail;
-                _lastError = detail;
-                return true;
-            }
-        );
+    public void Fail(BootStep step, string detail) => Apply(step, entry =>
+        {
+            DateTimeOffset now = _clock.GetUtcNow();
+            entry.Order = ++_sequence;
+            entry.StartedAt ??= now;
+            entry.FinishedAt = now;
+            entry.State = BootStepState.Failed;
+            entry.Detail = detail;
+            _lastError = detail;
+            return true;
+        });
 
     internal void ResetForTests()
     {

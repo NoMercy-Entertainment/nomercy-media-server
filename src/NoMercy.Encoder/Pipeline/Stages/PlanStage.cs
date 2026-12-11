@@ -172,8 +172,8 @@ public class PlanStage(
 
             if (hardwarePreferenceResolver is not null)
             {
-                SpeedIndex effectiveSpeedIndex =
-                    speedIndexProvider?.Current ?? new SpeedIndex(new());
+                SpeedIndex effectiveSpeedIndex = speedIndexProvider?.Current
+                    ?? new SpeedIndex(new());
 
                 List<string> availableEncoderNames = ffmpegCapabilities
                     .AvailableEncoders.Where(encoderName =>
@@ -977,8 +977,8 @@ public class PlanStage(
 
                         // Translate the profile CRF to the encoder-native quality value.
                         string encoderHandle = resolved.FfmpegEncoderName;
-                        IQualityScaler scaler =
-                            qualityScalerResolver?.For(encoderHandle) ?? new LinearQualityScaler();
+                        IQualityScaler scaler = qualityScalerResolver?.For(encoderHandle)
+                            ?? new LinearQualityScaler();
 
                         QualityRange nativeRange = encoder.QualityRange;
                         int referenceMax = ReferenceQualityMax(v.Codec);

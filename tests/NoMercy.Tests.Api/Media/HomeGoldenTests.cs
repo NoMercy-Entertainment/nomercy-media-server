@@ -71,7 +71,8 @@ public partial class HomeGoldenTests
                     [],
                     withMovie switch
                     {
-                        true => [
+                        true =>
+                        [
                             new()
                             {
                                 Id = 11,
@@ -87,7 +88,7 @@ public partial class HomeGoldenTests
                                 ReleaseDate = new(2025, 6, 7, 0, 0, 0, DateTimeKind.Utc),
                             },
                         ],
-                        false => []
+                        false => [],
                     }
                 )
             );
@@ -112,7 +113,8 @@ public partial class HomeGoldenTests
             .ReturnsAsync(
                 withMovie switch
                 {
-                    true => [
+                    true =>
+                    [
                         new MovieCardDto
                         {
                             Id = 11,
@@ -121,7 +123,7 @@ public partial class HomeGoldenTests
                             CreatedAt = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
                         },
                     ],
-                    false => []
+                    false => [],
                 }
             );
         libraryRepository
@@ -166,7 +168,11 @@ public partial class HomeGoldenTests
             Name = "Action",
             MovieIds = [11],
         };
-        HomeParallelData parallel = empty switch { true => new([], [], [], 0, 0, 0), false => new([], [genre], [library], 0, 1, 0) };
+        HomeParallelData parallel = empty switch
+        {
+            true => new([], [], [], 0, 0, 0),
+            false => new([], [genre], [library], 0, 1, 0),
+        };
 
         HomeService service = ServiceWith(parallel, library, withMovie: !empty);
         ComponentResponse response = await service.GetHomeData(
@@ -186,16 +192,13 @@ public partial class HomeGoldenTests
         Dictionary<string, string> numbers = [];
 
         return UlidText()
-            .Replace(
-                json,
-                match =>
-                {
-                    if (!numbers.TryGetValue(match.Value, out string? number))
-                        numbers[match.Value] = number = $"\"ulid-{numbers.Count + 1}\"";
+            .Replace(json, match =>
+            {
+                if (!numbers.TryGetValue(match.Value, out string? number))
+                    numbers[match.Value] = number = $"\"ulid-{numbers.Count + 1}\"";
 
-                    return number;
-                }
-            );
+                return number;
+            });
     }
 
     [GeneratedRegex(

@@ -107,13 +107,34 @@ public class BackfillUserAllLibrariesMigrationTests : IDisposable
 
         if (withLibraries)
         {
-            context.Add(new Library { Id = _moviesId, Title = "Movies", Type = "movie" });
-            context.Add(new Library { Id = _showsId, Title = "Shows", Type = "tv" });
+            context.Add(
+                new Library
+                {
+                    Id = _moviesId,
+                    Title = "Movies",
+                    Type = "movie",
+                }
+            );
+            context.Add(
+                new Library
+                {
+                    Id = _showsId,
+                    Title = "Shows",
+                    Type = "tv",
+                }
+            );
         }
 
         foreach ((Guid id, Ulid[] libraries) in people)
         {
-            context.Add(new User { Id = id, Email = $"{id:N}@example.test", Name = "Person" });
+            context.Add(
+                new User
+                {
+                    Id = id,
+                    Email = $"{id:N}@example.test",
+                    Name = "Person",
+                }
+            );
             foreach (Ulid libraryId in libraries)
             {
                 context.Add(new LibraryUser(libraryId, id));

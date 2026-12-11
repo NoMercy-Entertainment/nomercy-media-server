@@ -269,10 +269,9 @@ internal class Program
     private static void ClearBrowserDataOnVersionChange(string browserDataPath)
     {
         string versionFile = Path.Combine(browserDataPath, ".app-version");
-        string currentVersion =
-            typeof(Program)
-                .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                ?.InformationalVersion
+        string currentVersion = typeof(Program)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion
             ?? typeof(Program).Assembly.GetName().Version?.ToString()
             ?? "0.0.0";
 

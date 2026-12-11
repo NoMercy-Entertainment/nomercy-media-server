@@ -12,7 +12,6 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Api.EventHandlers;
 using NoMercy.Api.Middleware;
-using NoMercy.Pages.Media.Changes;
 using NoMercy.Api.Services.Music;
 using NoMercy.Authorization;
 using NoMercy.Data.EventHandlers;
@@ -30,6 +29,7 @@ using NoMercy.NmSystem.Auth;
 using NoMercy.Notifications.Push;
 using NoMercy.Notifications.Transports;
 using NoMercy.OpticalMedia.Onboarding;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 using NoMercy.Service.Frame;
 using NoMercy.Storage;

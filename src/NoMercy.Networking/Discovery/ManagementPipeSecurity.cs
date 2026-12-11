@@ -65,8 +65,7 @@ public static class ManagementPipeSecurity
         Action<string> log
     )
     {
-        SecurityIdentifier serverAccount =
-            WindowsIdentity.GetCurrent().User
+        SecurityIdentifier serverAccount = WindowsIdentity.GetCurrent().User
             ?? throw new InvalidOperationException("The server process has no user account.");
 
         options.CurrentUserOnly = false;

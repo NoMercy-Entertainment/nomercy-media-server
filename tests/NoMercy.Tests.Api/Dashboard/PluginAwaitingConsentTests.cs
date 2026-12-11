@@ -177,8 +177,8 @@ public class PluginAwaitingConsentTests
             {
                 Capabilities = capabilities,
                 ManifestVersion = manifestVersion.ToString(),
-                ApprovedCapabilities =
-                    existing?.ApprovedCapabilities ?? new(StringComparer.Ordinal),
+                ApprovedCapabilities = existing?.ApprovedCapabilities
+                    ?? new(StringComparer.Ordinal),
             };
         }
 

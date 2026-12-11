@@ -25,7 +25,10 @@ public static class SettingChangeRules
         if (payload is not JObject change)
             return "payload";
 
-        if (change[NameField] is not JValue { Value: string name } || !options.SyncedNames.Contains(name))
+        if (
+            change[NameField] is not JValue { Value: string name }
+            || !options.SyncedNames.Contains(name)
+        )
             return NameField;
 
         if (change[ValueField] is not JValue value || !IsRaw(value, options))

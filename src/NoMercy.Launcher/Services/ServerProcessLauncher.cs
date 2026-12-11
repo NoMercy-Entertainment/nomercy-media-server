@@ -77,8 +77,7 @@ public class ServerProcessLauncher
 
         // Prefer the binary next to the Launcher (installer deployment),
         // then fall back to the binaries path (standalone deployment)
-        ProcessStartInfo? startInfo =
-            CreateInstalledStartInfo()
+        ProcessStartInfo? startInfo = CreateInstalledStartInfo()
             ?? CreateProductionStartInfo()
             ?? CreateDevBinaryStartInfo()
             ?? CreateDotnetRunStartInfo();
@@ -227,8 +226,7 @@ public class ServerProcessLauncher
         if (IsAppProcessRunning)
             return Task.FromResult(false);
 
-        ProcessStartInfo? startInfo =
-            CreateAppInstalledStartInfo()
+        ProcessStartInfo? startInfo = CreateAppInstalledStartInfo()
             ?? CreateAppProductionStartInfo()
             ?? CreateAppDevBinaryStartInfo()
             ?? CreateAppDotnetRunStartInfo();

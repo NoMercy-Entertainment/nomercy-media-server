@@ -29,8 +29,7 @@ public sealed class DvdIdentityReader : IDiscIdentityReader
 
     public DiscIdentity Read(DiscTranspileRequest request)
     {
-        IReadOnlyDictionary<string, byte[]> ifoFiles =
-            request.IfoFiles
+        IReadOnlyDictionary<string, byte[]> ifoFiles = request.IfoFiles
             ?? throw new InvalidOperationException("DVD identity needs IFO files on the request.");
 
         byte[] skeleton = BuildSkeleton(ifoFiles);

@@ -92,8 +92,8 @@ public class PluginManager
     )
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-        _serviceProvider =
-            serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _serviceProvider = serviceProvider
+            ?? throw new ArgumentNullException(nameof(serviceProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _pluginsPath = pluginsPath ?? throw new ArgumentNullException(nameof(pluginsPath));
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
@@ -102,21 +102,20 @@ public class PluginManager
         // One instance for every store this manager builds itself, and the
         // container's own instance when it supplies one: see
         // IPluginPlatformConfiguration for why one file needs one lock.
-        _platformConfiguration =
-            platformConfiguration ?? new PluginPlatformConfiguration(_pluginsPath, _storage);
+        _platformConfiguration = platformConfiguration
+            ?? new PluginPlatformConfiguration(_pluginsPath, _storage);
         _verifier = verifier ?? new PluginVerifier();
         _sideloadPolicy = sideloadPolicy;
         _guestInstaller = guestInstaller;
-        _consentService =
-            consentService
+        _consentService = consentService
             ?? new PluginConsentService(
                 new ConfigPluginConsentStore(PlatformConfiguration()),
                 _logger
             );
         _registry = registry ?? new PluginRegistry();
         _approvals = approvalStore ?? new ConfigPluginApprovalStore(PlatformConfiguration());
-        _installSources =
-            installSourceStore ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
+        _installSources = installSourceStore
+            ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
         _dropGate = new(_approvals);
         _assemblyTracker = assemblyTracker;
         _registerScheduledWork = registerScheduledWork;
@@ -126,8 +125,7 @@ public class PluginManager
         // written through it does not survive a restart — that is the safe
         // failure, because the alternative default is a secret on disk in the
         // clear. The server's registration always passes the real factory.
-        IPluginContextFactory factory =
-            contextFactory
+        IPluginContextFactory factory = contextFactory
             ?? new PluginContextFactory(
                 _eventBus,
                 _serviceProvider,

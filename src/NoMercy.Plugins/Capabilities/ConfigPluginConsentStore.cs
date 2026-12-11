@@ -112,8 +112,8 @@ public class ConfigPluginConsentStore(IPluginAtomicConfiguration configuration)
             {
                 Capabilities = capabilities,
                 ManifestVersion = manifestVersion.ToString(),
-                ApprovedCapabilities =
-                    existing?.ApprovedCapabilities ?? new(StringComparer.Ordinal),
+                ApprovedCapabilities = existing?.ApprovedCapabilities
+                    ?? new(StringComparer.Ordinal),
             };
 
             return true;

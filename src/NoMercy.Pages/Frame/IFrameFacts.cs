@@ -46,4 +46,10 @@ public enum FrameViewer
 public sealed record FrameLibrary(string Id, string Title, string Type, int Order);
 
 /// <summary>An entry a plugin places in a section. The label is the plugin's own text, shown as it is.</summary>
-public sealed record FramePluginEntry(string Id, string Section, string Label, string Icon, string Route);
+public sealed record FramePluginEntry(
+    string Id,
+    string Section,
+    string Label,
+    string Icon,
+    string Route
+);

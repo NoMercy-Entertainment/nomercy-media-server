@@ -96,9 +96,8 @@ public sealed class LogReaderNewestTests : IDisposable
             new UTF8Encoding(true)
         );
 
-        List<LogEntry> logs = await Newest(
-            10,
-            entry => entry.Message.Contains("needle") || entry.Message.Length > 100_000
+        List<LogEntry> logs = await Newest(10, entry =>
+            entry.Message.Contains("needle") || entry.Message.Length > 100_000
         );
 
         logs.Select(entry => entry.Message).Should().Equal("first é needle", huge);

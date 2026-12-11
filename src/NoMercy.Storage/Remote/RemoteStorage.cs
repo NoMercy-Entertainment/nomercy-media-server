@@ -203,20 +203,17 @@ public sealed class RemoteStorage : IStorage
             throw;
         }
 
-        return new(
-            tmp,
-            async () =>
-            {
-                await Task.Run(
-                    () =>
-                    {
-                        if (File.Exists(tmp))
-                            File.Delete(tmp);
-                    },
-                    CancellationToken.None
-                );
-            }
-        );
+        return new(tmp, async () =>
+        {
+            await Task.Run(
+                () =>
+                {
+                    if (File.Exists(tmp))
+                        File.Delete(tmp);
+                },
+                CancellationToken.None
+            );
+        });
     }
 
     // --- Sync companions ----------------------------------------------------
@@ -327,20 +324,17 @@ public sealed class RemoteStorage : IStorage
             throw;
         }
 
-        return new(
-            tmp,
-            async () =>
-            {
-                await Task.Run(
-                    () =>
-                    {
-                        if (File.Exists(tmp))
-                            File.Delete(tmp);
-                    },
-                    CancellationToken.None
-                );
-            }
-        );
+        return new(tmp, async () =>
+        {
+            await Task.Run(
+                () =>
+                {
+                    if (File.Exists(tmp))
+                        File.Delete(tmp);
+                },
+                CancellationToken.None
+            );
+        });
     }
 
     public async Task<string> ReadAllTextAsync(string path, CancellationToken ct)

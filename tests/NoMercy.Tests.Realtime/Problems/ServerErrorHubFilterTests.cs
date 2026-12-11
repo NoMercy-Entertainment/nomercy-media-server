@@ -38,9 +38,8 @@ public sealed class ServerErrorHubFilterTests
     [Fact]
     public async Task A_server_error_from_a_realtime_handler_answers_refused_with_the_catalogue_problem()
     {
-        object? reply = await new ServerErrorHubFilter().InvokeMethodAsync(
-            Invocation(),
-            _ => throw new ServerError(ProblemCatalogue.Job.Busy, "Library scan 4 runs")
+        object? reply = await new ServerErrorHubFilter().InvokeMethodAsync(Invocation(), _ =>
+            throw new ServerError(ProblemCatalogue.Job.Busy, "Library scan 4 runs")
         );
 
         JObject body = JObject.Parse((string)reply!);
@@ -54,9 +53,8 @@ public sealed class ServerErrorHubFilterTests
     [Fact]
     public async Task A_handler_that_succeeds_keeps_its_own_answer()
     {
-        object? reply = await new ServerErrorHubFilter().InvokeMethodAsync(
-            Invocation(),
-            _ => ValueTask.FromResult<object?>("{\"status\":\"accepted\"}")
+        object? reply = await new ServerErrorHubFilter().InvokeMethodAsync(Invocation(), _ =>
+            ValueTask.FromResult<object?>("{\"status\":\"accepted\"}")
         );
 
         reply.Should().Be("{\"status\":\"accepted\"}");

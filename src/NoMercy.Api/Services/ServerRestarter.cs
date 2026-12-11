@@ -78,8 +78,7 @@ public sealed class ServerRestarter : IServerRestarter
 
     private static ProcessStartInfo CreateRelaunchStartInfoForThisProcess()
     {
-        string processPath =
-            Environment.ProcessPath
+        string processPath = Environment.ProcessPath
             ?? throw new InvalidOperationException("The server executable path is unknown.");
 
         return ServerRestartPlan.CreateRelaunchStartInfo(

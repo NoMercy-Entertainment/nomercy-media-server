@@ -31,8 +31,7 @@ internal sealed class HmacSignedOrOwnerFilter(
             return;
 
         AuthorizationPolicy defaultPolicy = await policyProvider.GetDefaultPolicyAsync();
-        AuthorizationPolicy ownerPolicy =
-            await policyProvider.GetPolicyAsync(OwnerPolicyName)
+        AuthorizationPolicy ownerPolicy = await policyProvider.GetPolicyAsync(OwnerPolicyName)
             ?? throw new InvalidOperationException(
                 $"The '{OwnerPolicyName}' authorization policy is not registered."
             );

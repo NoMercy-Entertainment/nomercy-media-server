@@ -37,16 +37,26 @@ public sealed class TransferCoordinatorTests
     {
         public List<string> Calls { get; } = [];
         public TransferSnapshot? Playing { get; set; } =
-            new("music:1", new { queue = new[] { new { id = "t-1" } }, index = 0, position = 42.5 });
+            new(
+                "music:1",
+                new
+                {
+                    queue = new[] { new { id = "t-1" } },
+                    index = 0,
+                    position = 42.5,
+                }
+            );
 
         public string Kind => "music";
 
         public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) =>
-            Task.FromResult(deviceId switch
-            {
-                Phone => Playing,
-                _ => null
-            });
+            Task.FromResult(
+                deviceId switch
+                {
+                    Phone => Playing,
+                    _ => null,
+                }
+            );
 
         public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot)
         {
@@ -68,7 +78,13 @@ public sealed class TransferCoordinatorTests
 
     public TransferCoordinatorTests()
     {
-        DeviceUplink uplink = new(new FakeAccountDevices(), _store, new RealtimeOptions(), _time, NullLogger<DeviceUplink>.Instance);
+        DeviceUplink uplink = new(
+            new FakeAccountDevices(),
+            _store,
+            new RealtimeOptions(),
+            _time,
+            NullLogger<DeviceUplink>.Instance
+        );
         _devices = new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
     }
 
@@ -90,7 +106,11 @@ public sealed class TransferCoordinatorTests
         RealtimeReply old = await transfers.Handle(On(Phone), Request("device-old", "tr-2"));
 
         old.Status.Should().Be("accepted");
-        _publisher.Of(TransferEvents.Start).Select(m => m.Room).Should().Equal(RoomNames.Device(Tv), RoomNames.Device("device-old"));
+        _publisher
+            .Of(TransferEvents.Start)
+            .Select(m => m.Room)
+            .Should()
+            .Equal(RoomNames.Device(Tv), RoomNames.Device("device-old"));
         _oldHub.Sent.Should().Equal(("device-old", TransferEvents.Start));
     }
 
@@ -113,7 +133,12 @@ public sealed class TransferCoordinatorTests
         JObject hello = DeviceRealtimeTests.TvHello();
         hello["capabilities"]!["kinds"] = new JArray(kinds);
         await _devices.Connected(On(deviceId));
-        await _devices.Describe(On(deviceId), hello.ToObject<DeviceHello>(Newtonsoft.Json.JsonSerializer.Create(NoMercy.Rune.Engine.RuneJson.Settings))!);
+        await _devices.Describe(
+            On(deviceId),
+            hello.ToObject<DeviceHello>(
+                Newtonsoft.Json.JsonSerializer.Create(NoMercy.Rune.Engine.RuneJson.Settings)
+            )!
+        );
     }
 
     private static Envelope Request(string target, string transferId = "tr-1") =>
@@ -132,10 +157,18 @@ public sealed class TransferCoordinatorTests
         };
 
     private static Envelope FromTarget(string @event, JObject payload, string target = Tv) =>
-        new() { Topic = RoomNames.Device(target), Event = @event, Payload = payload };
+        new()
+        {
+            Topic = RoomNames.Device(target),
+            Event = @event,
+            Payload = payload,
+        };
 
     private static Envelope Ack(string transferId = "tr-1") =>
-        FromTarget(TransferEvents.Ack, new JObject { ["transferId"] = transferId, ["position"] = 43.0 });
+        FromTarget(
+            TransferEvents.Ack,
+            new JObject { ["transferId"] = transferId, ["position"] = 43.0 }
+        );
 
     private async Task<TransferCoordinator> Requested()
     {
@@ -147,14 +180,22 @@ public sealed class TransferCoordinatorTests
         return transfers;
     }
 
-    private List<string> Events() => _publisher.Messages.Where(m => m.Event.StartsWith("transfer.")).Select(m => $"{m.Event} {m.Room}").ToList();
+    private List<string> Events() =>
+        _publisher
+            .Messages.Where(m => m.Event.StartsWith("transfer."))
+            .Select(m => $"{m.Event} {m.Room}")
+            .ToList();
 
     [Fact]
     public async Task A_request_starts_the_target_with_the_sources_state_from_the_server()
     {
         await Requested();
 
-        RecordingPublisher.Sent start = _publisher.Of(TransferEvents.Start).Should().ContainSingle().Subject;
+        RecordingPublisher.Sent start = _publisher
+            .Of(TransferEvents.Start)
+            .Should()
+            .ContainSingle()
+            .Subject;
         start.Room.Should().Be(RoomNames.Device(Tv));
         start.Payload!["transferId"]!.Value<string>().Should().Be("tr-1");
         start.Payload["session"]!["id"]!.Value<string>().Should().Be("music:1");
@@ -203,7 +244,11 @@ public sealed class TransferCoordinatorTests
 
         _time.Advance(TimeSpan.FromSeconds(0.2));
 
-        RecordingPublisher.Sent failed = _publisher.Of(TransferEvents.Failed).Should().ContainSingle().Subject;
+        RecordingPublisher.Sent failed = _publisher
+            .Of(TransferEvents.Failed)
+            .Should()
+            .ContainSingle()
+            .Subject;
         failed.Room.Should().Be(RoomNames.Device(Phone));
         failed.Payload!["transferId"]!.Value<string>().Should().Be("tr-1");
         failed.Payload["reason"]!.Value<string>().Should().Be("ack_timeout");
@@ -220,7 +265,9 @@ public sealed class TransferCoordinatorTests
     {
         await Online(Phone, "music");
         await Online(Tv, "music");
-        TransferCoordinator transfers = Coordinator(new RealtimeOptions { Transfer = new() { AckTimeout = TimeSpan.FromSeconds(3) } });
+        TransferCoordinator transfers = Coordinator(
+            new RealtimeOptions { Transfer = new() { AckTimeout = TimeSpan.FromSeconds(3) } }
+        );
         await transfers.Handle(On(Phone), Request(Tv));
 
         _time.Advance(TimeSpan.FromSeconds(3));
@@ -233,9 +280,19 @@ public sealed class TransferCoordinatorTests
     {
         TransferCoordinator transfers = await Requested();
 
-        await transfers.Handle(On(Tv), FromTarget(TransferEvents.Fail, new JObject { ["transferId"] = "tr-1", ["reason"] = "start_failed" }));
+        await transfers.Handle(
+            On(Tv),
+            FromTarget(
+                TransferEvents.Fail,
+                new JObject { ["transferId"] = "tr-1", ["reason"] = "start_failed" }
+            )
+        );
 
-        RecordingPublisher.Sent failed = _publisher.Of(TransferEvents.Failed).Should().ContainSingle().Subject;
+        RecordingPublisher.Sent failed = _publisher
+            .Of(TransferEvents.Failed)
+            .Should()
+            .ContainSingle()
+            .Subject;
         failed.Room.Should().Be(RoomNames.Device(Phone));
         failed.Payload!["reason"]!.Value<string>().Should().Be("start_failed");
         _publisher.Of(TransferEvents.Stop).Should().BeEmpty();
@@ -251,7 +308,10 @@ public sealed class TransferCoordinatorTests
         TransferCoordinator transfers = await Requested();
         await Online(Speaker, "music");
 
-        RealtimeReply reply = await transfers.Handle(On(Speaker), FromTarget(TransferEvents.Ack, new JObject { ["transferId"] = "tr-1" }, Speaker));
+        RealtimeReply reply = await transfers.Handle(
+            On(Speaker),
+            FromTarget(TransferEvents.Ack, new JObject { ["transferId"] = "tr-1" }, Speaker)
+        );
 
         reply.Problem!.Status.Should().Be(403);
         _publisher.Of(TransferEvents.Stop).Should().BeEmpty();
@@ -299,7 +359,8 @@ public sealed class TransferCoordinatorTests
         await Online(Tv, "music");
 
         RealtimeReply stranger = await Coordinator().Handle(On("device-x", Other), Request(Tv));
-        RealtimeReply guest = await Coordinator().Handle(RealtimeCaller.Guest("grant-1", "party-1"), Request(Tv));
+        RealtimeReply guest = await Coordinator()
+            .Handle(RealtimeCaller.Guest("grant-1", "party-1"), Request(Tv));
 
         stranger.Problem!.Status.Should().Be(403);
         guest.Problem!.Status.Should().Be(403);

@@ -386,12 +386,11 @@ public partial class MediaIdentificationService(
         // Tv table is the source of truth for show metadata after a scan, and
         // a freshly added show may have been written by EnsureShowInLibraryAsync
         // above.
-        string? showName =
-            await ctx
-                .Tvs.AsNoTracking()
-                .Where(t => t.Id == show.Id)
-                .Select(t => t.Title)
-                .FirstOrDefaultAsync()
+        string? showName = await ctx
+            .Tvs.AsNoTracking()
+            .Where(t => t.Id == show.Id)
+            .Select(t => t.Title)
+            .FirstOrDefaultAsync()
             ?? show.Name;
 
         MovieOrEpisode match = new()

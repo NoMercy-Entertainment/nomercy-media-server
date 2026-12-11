@@ -25,15 +25,14 @@ namespace NoMercy.Database.Migrations
                 name: "IX_Tracks_ColorPalette_pending",
                 table: "Tracks",
                 column: "ColorPalette",
-                filter: "ColorPalette IS NULL OR ColorPalette = ''");
+                filter: "ColorPalette IS NULL OR ColorPalette = ''"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Tracks_ColorPalette_pending",
-                table: "Tracks");
+            migrationBuilder.DropIndex(name: "IX_Tracks_ColorPalette_pending", table: "Tracks");
         }
     }
 }

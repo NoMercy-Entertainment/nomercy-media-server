@@ -80,8 +80,7 @@ public class AppProcessManager
                 false => route,
             };
 
-            ProcessStartInfo? startInfo =
-                CreateProductionStartInfo(_driver)
+            ProcessStartInfo? startInfo = CreateProductionStartInfo(_driver)
                 ?? CreateInstalledStartInfo(_driver)
                 ?? CreateDevBinaryStartInfo(_driver)
                 ?? CreateDotnetRunStartInfo(_driver);

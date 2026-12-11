@@ -139,10 +139,8 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
     private static PluginTrack WithDetails(TrackRow row, TrackDetails details)
     {
         List<AlbumLink> albums = NamedFirst(details.Albums[row.Id], row.Album, album => album.Name);
-        List<ArtistLink> artists = NamedFirst(
-            details.Artists[row.Id],
-            row.Artist,
-            artist => artist.Name
+        List<ArtistLink> artists = NamedFirst(details.Artists[row.Id], row.Artist, artist =>
+            artist.Name
         );
 
         return new(

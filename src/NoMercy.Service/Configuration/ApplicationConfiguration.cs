@@ -94,7 +94,9 @@ public static class ApplicationConfiguration
     {
         // First, ahead of setup mode's 503 and every auth check: the NoMercy API's
         // reachability call-back runs exactly while a new server has no certificate yet.
-        app.Use((context, next) => ReachCodeMiddleware.HandleAsync(context, next, ReachCodes.Shared));
+        app.Use(
+            (context, next) => ReachCodeMiddleware.HandleAsync(context, next, ReachCodes.Shared)
+        );
 
         if (Config.IsDev)
         {
@@ -202,116 +204,86 @@ public static class ApplicationConfiguration
             endpoints.MapControllers();
 
             // Map SignalR hubs
-            endpoints.MapHub<VideoHub>(
-                "/videoHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<VideoHub>("/videoHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<MusicHub>(
-                "/musicHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<MusicHub>("/musicHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<CastHub>(
-                "/castHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<CastHub>("/castHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<DashboardHub>(
-                "/dashboardHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<DashboardHub>("/dashboardHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<RipperHub>(
-                "/ripperHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<RipperHub>("/ripperHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<DrivesHub>(
-                "/drivesHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<DrivesHub>("/drivesHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
             endpoints.MapPages();
 
-            endpoints.MapHub<DeviceHub>(
-                "/deviceHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<DeviceHub>("/deviceHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
-            endpoints.MapHub<LiveTranscodeHub>(
-                "/liveTranscodeHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<LiveTranscodeHub>("/liveTranscodeHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
             // ContentAnalysisHub was declared and broadcast to (WhisperProgress /
             // OCR progress via IHubContext<ContentAnalysisHub> from
             // EncoderContentAnalysisController) but never mapped, so those
             // broadcasts reached no client. Map it like every other hub so the
             // content-analysis progress stream is actually deliverable.
-            endpoints.MapHub<ContentAnalysisHub>(
-                "/contentAnalysisHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<ContentAnalysisHub>("/contentAnalysisHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
 
             // One hub for every plugin, not one per plugin. A plugin installed
             // after boot has no way to get an endpoint mapped for it, and a
             // client should not open a connection per plugin either; both are
             // solved by subscribing to a group on this one.
-            endpoints.MapHub<PluginHub>(
-                "/pluginHub",
-                options =>
-                {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.TransportSendTimeout = TimeSpan.FromSeconds(40);
-                    options.CloseOnAuthenticationExpiration = true;
-                }
-            );
+            endpoints.MapHub<PluginHub>("/pluginHub", options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.TransportSendTimeout = TimeSpan.FromSeconds(40);
+                options.CloseOnAuthenticationExpiration = true;
+            });
         });
     }
 

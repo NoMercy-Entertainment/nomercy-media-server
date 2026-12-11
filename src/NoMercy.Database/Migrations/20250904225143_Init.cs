@@ -490,10 +490,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_EncoderProfileFolder",
-                        x => new { x.EncoderProfileId, x.FolderId }
-                    );
+                    table.PrimaryKey("PK_EncoderProfileFolder", x => new
+                    {
+                        x.EncoderProfileId,
+                        x.FolderId,
+                    });
                     table.ForeignKey(
                         name: "FK_EncoderProfileFolder_EncoderProfiles_EncoderProfileId",
                         column: x => x.EncoderProfileId,
@@ -931,15 +932,12 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_PriorityProvider",
-                        x => new
-                        {
-                            x.Priority,
-                            x.Country,
-                            x.ProviderId,
-                        }
-                    );
+                    table.PrimaryKey("PK_PriorityProvider", x => new
+                    {
+                        x.Priority,
+                        x.Country,
+                        x.ProviderId,
+                    });
                     table.ForeignKey(
                         name: "FK_PriorityProvider_Providers_ProviderId",
                         column: x => x.ProviderId,
@@ -1030,10 +1028,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_NotificationUser",
-                        x => new { x.NotificationId, x.UserId }
-                    );
+                    table.PrimaryKey("PK_NotificationUser", x => new
+                    {
+                        x.NotificationId,
+                        x.UserId,
+                    });
                     table.ForeignKey(
                         name: "FK_NotificationUser_Notifications_NotificationId",
                         column: x => x.NotificationId,
@@ -1337,10 +1336,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArtistMusicGenre",
-                        x => new { x.ArtistId, x.MusicGenreId }
-                    );
+                    table.PrimaryKey("PK_ArtistMusicGenre", x => new
+                    {
+                        x.ArtistId,
+                        x.MusicGenreId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArtistMusicGenre_Artists_ArtistId",
                         column: x => x.ArtistId,
@@ -1421,10 +1421,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_CollectionLibrary",
-                        x => new { x.CollectionId, x.LibraryId }
-                    );
+                    table.PrimaryKey("PK_CollectionLibrary", x => new
+                    {
+                        x.CollectionId,
+                        x.LibraryId,
+                    });
                     table.ForeignKey(
                         name: "FK_CollectionLibrary_Collections_CollectionId",
                         column: x => x.CollectionId,
@@ -1478,10 +1479,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_CertificationMovie",
-                        x => new { x.CertificationId, x.MovieId }
-                    );
+                    table.PrimaryKey("PK_CertificationMovie", x => new
+                    {
+                        x.CertificationId,
+                        x.MovieId,
+                    });
                     table.ForeignKey(
                         name: "FK_CertificationMovie_Certifications_CertificationId",
                         column: x => x.CertificationId,
@@ -1643,10 +1645,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArtistReleaseGroup",
-                        x => new { x.ArtistId, x.ReleaseGroupId }
-                    );
+                    table.PrimaryKey("PK_ArtistReleaseGroup", x => new
+                    {
+                        x.ArtistId,
+                        x.ReleaseGroupId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArtistReleaseGroup_Artists_ArtistId",
                         column: x => x.ArtistId,
@@ -1673,10 +1676,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_MusicGenreReleaseGroup",
-                        x => new { x.GenreId, x.ReleaseGroupId }
-                    );
+                    table.PrimaryKey("PK_MusicGenreReleaseGroup", x => new
+                    {
+                        x.GenreId,
+                        x.ReleaseGroupId,
+                    });
                     table.ForeignKey(
                         name: "FK_MusicGenreReleaseGroup_MusicGenres_GenreId",
                         column: x => x.GenreId,
@@ -2403,10 +2407,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_AlbumReleaseGroup",
-                        x => new { x.AlbumId, x.ReleaseGroupId }
-                    );
+                    table.PrimaryKey("PK_AlbumReleaseGroup", x => new
+                    {
+                        x.AlbumId,
+                        x.ReleaseGroupId,
+                    });
                     table.ForeignKey(
                         name: "FK_AlbumReleaseGroup_Albums_AlbumId",
                         column: x => x.AlbumId,

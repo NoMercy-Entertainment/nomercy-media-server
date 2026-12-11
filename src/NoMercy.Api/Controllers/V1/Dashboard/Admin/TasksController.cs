@@ -107,11 +107,10 @@ public class TasksController(
     /// </summary>
     private static Ulid[] PresetsFor(VideoEncodeJob job, Dictionary<Ulid, Folder> folderById)
     {
-        Ulid[] linked =
-            folderById
-                .GetValueOrDefault(job.FolderId)
-                ?.EncodingPresetFolders.Select(link => link.PresetId)
-                .ToArray()
+        Ulid[] linked = folderById
+            .GetValueOrDefault(job.FolderId)
+            ?.EncodingPresetFolders.Select(link => link.PresetId)
+            .ToArray()
             ?? [];
 
         if (job.PresetId is not Ulid named)
@@ -674,8 +673,9 @@ public class TasksController(
                 .Select(group =>
                 {
                     MusicQueueRow first = group.OrderBy(row => row.Row.Id).First();
-                    MusicQueueRow current =
-                        group.FirstOrDefault(row => row.Row.ReservedAt is not null) ?? first;
+                    MusicQueueRow current = group.FirstOrDefault(row =>
+                        row.Row.ReservedAt is not null
+                    ) ?? first;
 
                     // Completed is what AlbumTrack already links (real encoded
                     // work); total adds back what is still queued for the release,
@@ -840,8 +840,8 @@ public class TasksController(
                 continue;
             }
 
-            MaintenanceJob lead =
-                rows.FirstOrDefault(row => row.Dto.Status == "running") ?? rows[0];
+            MaintenanceJob lead = rows.FirstOrDefault(row => row.Dto.Status == "running")
+                ?? rows[0];
             lead.Dto.Languages = [.. rows.SelectMany(row => row.Dto.Languages ?? []).Distinct()];
             if (rows.Any(row => row.Dto.Status == "running"))
                 lead.Dto.Status = "running";

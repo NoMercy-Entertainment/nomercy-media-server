@@ -18,30 +18,33 @@ public enum ColorScheme
 {
     System,
     Light,
-    Dark
+    Dark,
 }
 
 public static class ColorSchemeExtensions
 {
-    public static ColorScheme Next(this ColorScheme scheme) => scheme switch
-    {
-        ColorScheme.System => ColorScheme.Light,
-        ColorScheme.Light => ColorScheme.Dark,
-        _ => ColorScheme.System
-    };
+    public static ColorScheme Next(this ColorScheme scheme) =>
+        scheme switch
+        {
+            ColorScheme.System => ColorScheme.Light,
+            ColorScheme.Light => ColorScheme.Dark,
+            _ => ColorScheme.System,
+        };
 
-    public static ThemeVariant Variant(this ColorScheme scheme) => scheme switch
-    {
-        ColorScheme.Light => ThemeVariant.Light,
-        ColorScheme.Dark => ThemeVariant.Dark,
-        _ => ThemeVariant.Default
-    };
+    public static ThemeVariant Variant(this ColorScheme scheme) =>
+        scheme switch
+        {
+            ColorScheme.Light => ThemeVariant.Light,
+            ColorScheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
+        };
 
     /// <summary>The Moooom icon that shows the current choice.</summary>
-    public static string Icon(this ColorScheme scheme) => scheme switch
-    {
-        ColorScheme.Light => "brightnessSunny",
-        ColorScheme.Dark => "moon",
-        _ => "contrast"
-    };
+    public static string Icon(this ColorScheme scheme) =>
+        scheme switch
+        {
+            ColorScheme.Light => "brightnessSunny",
+            ColorScheme.Dark => "moon",
+            _ => "contrast",
+        };
 }

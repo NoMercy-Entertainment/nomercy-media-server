@@ -453,10 +453,8 @@ public class PluginNetTests
     public async Task A_udp_dial_that_fails_disposes_its_client()
     {
         TrackedUdpClient client = new();
-        (PluginNet tracked, PluginResourceLedger _) = Net(
-            "nowhere.invalid",
-            null,
-            udp: () => client
+        (PluginNet tracked, PluginResourceLedger _) = Net("nowhere.invalid", null, udp: () =>
+            client
         );
 
         await Assert.ThrowsAnyAsync<SocketException>(() =>

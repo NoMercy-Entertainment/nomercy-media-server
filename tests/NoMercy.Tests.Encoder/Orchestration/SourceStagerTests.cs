@@ -476,16 +476,11 @@ public sealed class SourceStagerTests : IDisposable
                     It.IsAny<bool>()
                 )
             )
-            .ReturnsAsync(
-                new LocalPathLease(
-                    stagedFile,
-                    () =>
-                    {
-                        File.Delete(stagedFile);
-                        return ValueTask.CompletedTask;
-                    }
-                )
-            );
+            .ReturnsAsync(new LocalPathLease(stagedFile, () =>
+                {
+                    File.Delete(stagedFile);
+                    return ValueTask.CompletedTask;
+                }));
 
         Mock<IStorage> storage = new();
         storage

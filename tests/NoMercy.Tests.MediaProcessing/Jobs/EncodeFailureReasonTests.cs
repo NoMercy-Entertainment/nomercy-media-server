@@ -20,7 +20,9 @@ public class EncodeFailureReasonTests
     {
         string reason = VideoEncodeJob.PlainFailureReason(2, ["Video (2x)"]);
 
-        reason.Should().Be("The encode did not finish: 2 steps failed (Video (2x)). You can retry it.");
+        reason
+            .Should()
+            .Be("The encode did not finish: 2 steps failed (Video (2x)). You can retry it.");
     }
 
     [Fact]

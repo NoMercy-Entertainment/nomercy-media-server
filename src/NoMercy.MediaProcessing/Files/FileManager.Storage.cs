@@ -162,8 +162,8 @@ public partial class FileManager
         // Folder is served as /{Share}{Folder}{Filename}, so it is measured from the
         // library root. The scan folder is already narrowed to the title's own
         // directory and keeps the root's id, so the root is looked up by that id.
-        string libraryRoot =
-            LibraryRootFolders.FirstOrDefault(root => root.Id == folder.Id)?.Path ?? folder.Path;
+        string libraryRoot = LibraryRootFolders.FirstOrDefault(root => root.Id == folder.Id)?.Path
+            ?? folder.Path;
         if (
             !StoragePathHelpers.TryGetLibraryRelativeFolder(
                 hostFolder,

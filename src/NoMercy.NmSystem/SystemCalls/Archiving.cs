@@ -131,8 +131,8 @@ public static class Archiving
                     );
                 }
 
-                string destinationDir =
-                    Path.GetDirectoryName(destinationPath) ?? extractToDirectory;
+                string destinationDir = Path.GetDirectoryName(destinationPath)
+                    ?? extractToDirectory;
 
                 if (!storage.Exists(destinationDir))
                     storage.CreateDirectory(destinationDir);

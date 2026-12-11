@@ -387,8 +387,7 @@ public class CertificateService : ICertificateService
 
         string certPem = generated.ExportCertificatePem();
         using RSA? rsa = generated.GetRSAPrivateKey();
-        string keyPem =
-            rsa?.ExportRSAPrivateKeyPem()
+        string keyPem = rsa?.ExportRSAPrivateKeyPem()
             ?? throw new InvalidOperationException(
                 "Generated self-signed certificate has no exportable RSA private key"
             );
@@ -805,8 +804,7 @@ public class CertificateService : ICertificateService
 
         response.EnsureSuccessStatusCode();
         string content = await response.Content.ReadAsStringAsync();
-        ApiResponse<CertificateResponse> data =
-            content.FromJson<ApiResponse<CertificateResponse>>()
+        ApiResponse<CertificateResponse> data = content.FromJson<ApiResponse<CertificateResponse>>()
             ?? throw new("Failed to deserialize certificate JSON");
 
         if (data.Data is null)

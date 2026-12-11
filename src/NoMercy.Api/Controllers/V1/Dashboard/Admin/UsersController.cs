@@ -82,14 +82,13 @@ public class UsersController(
             NoTranscoding = request.NoTranscoding,
             Manage = request.Manage,
             Owner = request.Owner,
-            LibraryUser =
-                request
-                    .Libraries?.Select(libraryId => new LibraryUser
-                    {
-                        LibraryId = libraryId,
-                        UserId = request.Id,
-                    })
-                    .ToList()
+            LibraryUser = request
+                .Libraries?.Select(libraryId => new LibraryUser
+                {
+                    LibraryId = libraryId,
+                    UserId = request.Id,
+                })
+                .ToList()
                 ?? [],
         };
 

@@ -174,9 +174,7 @@ public class ShowNotYetInLibraryIsIdentifiedTests : ProviderHttpHarness
         result.Value.match.ShowName.Should().Be("The Ark");
 
         // Identification reads. Nothing about this show may be written.
-        (await context.Tvs.AnyAsync())
-            .Should()
-            .BeFalse();
+        (await context.Tvs.AnyAsync()).Should().BeFalse();
         (await context.Episodes.AnyAsync()).Should().BeFalse();
     }
 

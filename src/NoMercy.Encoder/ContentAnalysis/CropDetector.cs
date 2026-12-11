@@ -131,8 +131,8 @@ public partial class CropDetector(
         // HDR flag so no extra probe runs. Callers that don't (the on-demand
         // content-analysis API) pass null and we probe the transfer here so
         // the limit is still transfer-correct instead of silently SDR.
-        bool isHdr =
-            sourceIsHdr ?? await ProbeIsHdrAsync(inputLease.Path, ct).ConfigureAwait(false);
+        bool isHdr = sourceIsHdr
+            ?? await ProbeIsHdrAsync(inputLease.Path, ct).ConfigureAwait(false);
 
         string[] args =
         [

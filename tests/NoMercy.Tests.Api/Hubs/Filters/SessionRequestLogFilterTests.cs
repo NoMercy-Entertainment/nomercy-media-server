@@ -456,9 +456,8 @@ public class SessionRequestLogFilterTests
         );
 
         await filter.InvokeMethodAsync(Invocation(typeof(CastHub), nameof(CastHub.Stop)), Ok);
-        await filter.InvokeMethodAsync(
-            Invocation(typeof(CastHub), nameof(CastHub.Stop)),
-            _ => new(HubCommandResult.Forbidden("no"))
+        await filter.InvokeMethodAsync(Invocation(typeof(CastHub), nameof(CastHub.Stop)), _ =>
+            new(HubCommandResult.Forbidden("no"))
         );
 
         string text = output.ToString();

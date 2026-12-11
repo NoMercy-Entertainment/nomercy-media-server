@@ -15,7 +15,8 @@ namespace NoMercy.Database.Migrations
                 name: "AddedAt",
                 table: "LibraryTv",
                 type: "TEXT",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "AddedBy",
@@ -30,19 +31,16 @@ namespace NoMercy.Database.Migrations
                 // tell apart. A show the owner did add reads as file-brought
                 // until they add it again, which is the same state it was
                 // already in.
-                defaultValue: "file");
+                defaultValue: "file"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AddedAt",
-                table: "LibraryTv");
+            migrationBuilder.DropColumn(name: "AddedAt", table: "LibraryTv");
 
-            migrationBuilder.DropColumn(
-                name: "AddedBy",
-                table: "LibraryTv");
+            migrationBuilder.DropColumn(name: "AddedBy", table: "LibraryTv");
         }
     }
 }

@@ -45,15 +45,11 @@ public sealed class PluginStorageSparseTests : IDisposable
     public async Task A_file_inside_the_scope_is_handed_to_the_host_by_its_full_path()
     {
         List<string> marked = [];
-        PluginLocalStorageScope scope = new(
-            Plugin,
-            _root,
-            path =>
-            {
-                marked.Add(path);
-                return true;
-            }
-        );
+        PluginLocalStorageScope scope = new(Plugin, _root, path =>
+        {
+            marked.Add(path);
+            return true;
+        });
         File.WriteAllBytes(Path.Combine(_root, "piece.bin"), []);
 
         bool result = await scope.MarkSparseAsync("piece.bin");
@@ -68,15 +64,11 @@ public sealed class PluginStorageSparseTests : IDisposable
     public async Task A_path_out_of_the_scope_is_refused_and_nothing_is_marked(string path)
     {
         bool called = false;
-        PluginLocalStorageScope scope = new(
-            Plugin,
-            _root,
-            _ =>
-            {
-                called = true;
-                return true;
-            }
-        );
+        PluginLocalStorageScope scope = new(Plugin, _root, _ =>
+        {
+            called = true;
+            return true;
+        });
 
         Func<Task> mark = () => scope.MarkSparseAsync(path);
 
@@ -98,15 +90,11 @@ public sealed class PluginStorageSparseTests : IDisposable
     public async Task A_file_that_does_not_exist_is_not_handed_to_the_host()
     {
         bool called = false;
-        PluginLocalStorageScope scope = new(
-            Plugin,
-            _root,
-            _ =>
-            {
-                called = true;
-                return true;
-            }
-        );
+        PluginLocalStorageScope scope = new(Plugin, _root, _ =>
+        {
+            called = true;
+            return true;
+        });
 
         (await scope.MarkSparseAsync("missing.bin")).Should().BeFalse();
         called.Should().BeFalse();

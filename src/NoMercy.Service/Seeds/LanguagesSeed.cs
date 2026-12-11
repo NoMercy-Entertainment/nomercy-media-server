@@ -30,18 +30,17 @@ public static class LanguagesSeed
 
         TmdbConfigClient configClient = new();
 
-        Language[] languages =
-            (await configClient.Languages())
-                ?.ToList()
-                .ConvertAll<Language>(language =>
-                    new()
-                    {
-                        Iso6391 = language.Iso6391,
-                        EnglishName = language.EnglishName,
-                        Name = language.Name,
-                    }
-                )
-                .ToArray()
+        Language[] languages = (await configClient.Languages())
+            ?.ToList()
+            .ConvertAll<Language>(language =>
+                new()
+                {
+                    Iso6391 = language.Iso6391,
+                    EnglishName = language.EnglishName,
+                    Name = language.Name,
+                }
+            )
+            .ToArray()
             ?? [];
 
         try

@@ -143,12 +143,7 @@ public class VerifyCommandTests : IDisposable
     public async Task An_abi_the_server_will_not_load_fails_rather_than_warns()
     {
         ScanReport report = await VerifyCommand.RunAsync(
-            Write(
-                Clean.Replace(
-                    CleanAbi,
-                    $"\"targetAbi\": \"{PluginAbi.Oldest.Major - 1}.0\""
-                )
-            )
+            Write(Clean.Replace(CleanAbi, $"\"targetAbi\": \"{PluginAbi.Oldest.Major - 1}.0\""))
         );
 
         PluginAbi

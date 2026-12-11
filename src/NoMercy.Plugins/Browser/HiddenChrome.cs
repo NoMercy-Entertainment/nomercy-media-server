@@ -152,8 +152,7 @@ internal sealed class HiddenChrome : IAsyncDisposable
                 );
                 xvfb.ArgumentList.Add("nomercy-xvfb");
                 xvfb.ArgumentList.Add(xvfbPath!);
-                display =
-                    Process.Start(xvfb)
+                display = Process.Start(xvfb)
                     ?? throw new InvalidOperationException("Xvfb did not start.");
                 string? number = await display
                     .StandardOutput.ReadLineAsync(ct)
@@ -196,8 +195,7 @@ internal sealed class HiddenChrome : IAsyncDisposable
                 foreach (string argument in arguments)
                     start.ArgumentList.Add(argument);
                 start.Environment["DISPLAY"] = displayName;
-                chrome =
-                    Process.Start(start)
+                chrome = Process.Start(start)
                     ?? throw new InvalidOperationException("Chrome did not start.");
             }
 

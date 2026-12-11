@@ -11,6 +11,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
+
 namespace NoMercy.Database.Queries.Shared;
 
 /// <summary>

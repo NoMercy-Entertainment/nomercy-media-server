@@ -60,8 +60,8 @@ public class PluginLyricsWriter(
         LyricsSources.Transcribed,
     };
 
-    private readonly ILogger<PluginLyricsWriter> _logger =
-        logger ?? NullLogger<PluginLyricsWriter>.Instance;
+    private readonly ILogger<PluginLyricsWriter> _logger = logger
+        ?? NullLogger<PluginLyricsWriter>.Instance;
 
     public Task<PluginLyricsState?> GetStateAsync(Guid trackId, CancellationToken ct = default) =>
         PluginCallGuard.RunOrAsync(

@@ -59,9 +59,7 @@ public class AddWatchListItemsMigrationTests : IDisposable
         items.Should().ContainSingle();
         items[0].UserId.Should().Be(_userId);
         items[0].MovieId.Should().Be(101);
-        (await context.UserData.AsNoTracking().AnyAsync(ud => ud.Id == rowId))
-            .Should()
-            .BeFalse();
+        (await context.UserData.AsNoTracking().AnyAsync(ud => ud.Id == rowId)).Should().BeFalse();
     }
 
     [Fact]

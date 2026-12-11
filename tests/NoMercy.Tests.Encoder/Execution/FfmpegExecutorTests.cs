@@ -121,10 +121,8 @@ public class FfmpegExecutorTests
         List<EncodingProgress> progressEvents = [];
         FfmpegCommand cmd = BuildSimpleCommand();
 
-        await _executor.ExecuteAsync(
-            cmd,
-            TimeSpan.FromMinutes(1),
-            onProgress: p => progressEvents.Add(p)
+        await _executor.ExecuteAsync(cmd, TimeSpan.FromMinutes(1), onProgress: p =>
+            progressEvents.Add(p)
         );
 
         progressEvents.Should().NotBeEmpty();

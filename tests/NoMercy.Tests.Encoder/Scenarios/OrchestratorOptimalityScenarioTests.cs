@@ -555,10 +555,14 @@ public class OrchestratorOptimalityScenarioTests
         );
 
         groups.Should().HaveCount(2, "HDR preserve and tonemap should be separate decode groups");
-        IReadOnlyList<int> hdrGroup =
-            groups.FirstOrDefault(g => g.Class == DecodeClass.Transcode)?.VideoTaskIndexes ?? [];
-        IReadOnlyList<int> tonemapGroup =
-            groups.FirstOrDefault(g => g.Class == DecodeClass.Tonemap)?.VideoTaskIndexes ?? [];
+        IReadOnlyList<int> hdrGroup = groups
+            .FirstOrDefault(g => g.Class == DecodeClass.Transcode)
+            ?.VideoTaskIndexes
+            ?? [];
+        IReadOnlyList<int> tonemapGroup = groups
+            .FirstOrDefault(g => g.Class == DecodeClass.Tonemap)
+            ?.VideoTaskIndexes
+            ?? [];
 
         hdrGroup.Should().Contain(0);
         tonemapGroup.Should().Contain(1);

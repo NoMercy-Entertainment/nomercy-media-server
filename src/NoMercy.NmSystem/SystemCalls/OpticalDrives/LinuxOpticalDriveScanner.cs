@@ -78,9 +78,8 @@ public sealed partial class LinuxOpticalDriveScanner(ICommandRunner commandRunne
         value.Contains("\\x", StringComparison.Ordinal) switch
         {
             true => HexEscapeRegex()
-                .Replace(
-                    value,
-                    match => ((char)Convert.ToInt32(match.Groups["hex"].Value, 16)).ToString()
+                .Replace(value, match =>
+                    ((char)Convert.ToInt32(match.Groups["hex"].Value, 16)).ToString()
                 ),
             false => value,
         };

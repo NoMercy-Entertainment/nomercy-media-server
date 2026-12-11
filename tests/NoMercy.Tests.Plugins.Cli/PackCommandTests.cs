@@ -47,35 +47,33 @@ public class PackCommandTests : IClassFixture<PackFeedFixture>, IDisposable
         catch (Exception) { }
     }
 
-    private static string Manifest(string targetAbi = "12.0") =>
-        $$"""
-            {
-              "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
-              "name": "Made Up",
-              "description": "A made-up plugin.",
-              "version": "1.0.0",
-              "targetAbi": "{{targetAbi}}",
-              "assembly": "Made.Up.dll",
-              "capabilities": { "rest": true }
-            }
-            """;
+    private static string Manifest(string targetAbi = "12.0") => $$"""
+        {
+          "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
+          "name": "Made Up",
+          "description": "A made-up plugin.",
+          "version": "1.0.0",
+          "targetAbi": "{{targetAbi}}",
+          "assembly": "Made.Up.dll",
+          "capabilities": { "rest": true }
+        }
+        """;
 
-    private static string Project(string packageReferences) =>
-        $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFramework>net10.0</TargetFramework>
-                <AssemblyName>Made.Up</AssemblyName>
-                <NuGetAudit>false</NuGetAudit>
-              </PropertyGroup>
-              <ItemGroup>
-                {packageReferences}
-              </ItemGroup>
-              <ItemGroup>
-                <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
-              </ItemGroup>
-            </Project>
-            """;
+    private static string Project(string packageReferences) => $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net10.0</TargetFramework>
+            <AssemblyName>Made.Up</AssemblyName>
+            <NuGetAudit>false</NuGetAudit>
+          </PropertyGroup>
+          <ItemGroup>
+            {packageReferences}
+          </ItemGroup>
+          <ItemGroup>
+            <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+          </ItemGroup>
+        </Project>
+        """;
 
     private const string SdkReference =
         """<PackageReference Include="NoMercy.PluginSdk.Abstractions" Version="12.6.0" />""";

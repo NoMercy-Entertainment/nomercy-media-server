@@ -52,26 +52,21 @@ public sealed class AuthorizationPolicyTests : IDisposable
         services.AddLogging();
         services
             .AddAuthorizationBuilder()
-            .AddPolicy(
-                "api",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.RequireClaim("scope", "openid", "profile");
-                    policy.AddRequirements(
-                        new AssertionRequirement(ctx =>
-                        {
-                            string? sub = ctx.User.FindFirstValue(ClaimTypes.NameIdentifier);
-                            if (!Guid.TryParse(sub, out Guid userId))
-                                return false;
-                            User? user = UserCache.Current.Users.FirstOrDefault(u =>
-                                u.Id == userId
-                            );
-                            return user is not null;
-                        })
-                    );
-                }
-            );
+            .AddPolicy("api", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.RequireClaim("scope", "openid", "profile");
+                policy.AddRequirements(
+                    new AssertionRequirement(ctx =>
+                    {
+                        string? sub = ctx.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                        if (!Guid.TryParse(sub, out Guid userId))
+                            return false;
+                        User? user = UserCache.Current.Users.FirstOrDefault(u => u.Id == userId);
+                        return user is not null;
+                    })
+                );
+            });
         ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IAuthorizationService>();
     }

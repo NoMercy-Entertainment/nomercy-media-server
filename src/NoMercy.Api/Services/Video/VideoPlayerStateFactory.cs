@@ -48,8 +48,7 @@ public class VideoPlayerStateFactory
         // user without a matching preference gets the first quality, audio and caption.
         PlaybackPreference? playbackPreference = null;
         if (userPreference is not null)
-            playbackPreference =
-                FindPlaybackPreference(userPreference, id, parsedId, type)
+            playbackPreference = FindPlaybackPreference(userPreference, id, parsedId, type)
                 ?? CreateDefaultPlaybackPreference(qualities, audioTracks, captions);
 
         int index = playlist.IndexOf(item);

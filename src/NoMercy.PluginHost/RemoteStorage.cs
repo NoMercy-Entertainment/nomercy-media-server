@@ -55,12 +55,11 @@ public sealed class RemoteStorage(
         CancellationToken ct = default
     )
     {
-        string root =
-            await call.AskAsync<string>(
-                "storage",
-                nameof(IPluginStorage.PathAsync),
-                new { folderId }
-            )
+        string root = await call.AskAsync<string>(
+            "storage",
+            nameof(IPluginStorage.PathAsync),
+            new { folderId }
+        )
             ?? throw new PluginRefusedException(
                 PluginRefusalMessages.FileOutsideGrant(pluginId.ToString(), folderId)
             );
@@ -81,12 +80,11 @@ public sealed class RemoteStorage(
         CancellationToken ct = default
     )
     {
-        string path =
-            await call.AskAsync<string>(
-                "storage",
-                nameof(IPluginStorage.OpenDatabaseAsync),
-                new { name }
-            ) ?? throw new InvalidOperationException("The server did not return a database path.");
+        string path = await call.AskAsync<string>(
+            "storage",
+            nameof(IPluginStorage.OpenDatabaseAsync),
+            new { name }
+        ) ?? throw new InvalidOperationException("The server did not return a database path.");
         return await PluginDatabase.OpenAsync(path, ct);
     }
 

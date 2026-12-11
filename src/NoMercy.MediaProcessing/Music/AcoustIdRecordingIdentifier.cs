@@ -49,7 +49,11 @@ public sealed class AcoustIdRecordingIdentifier(
         }
         catch (Exception ex)
         {
-            logger.LogInformation("Fingerprint lookup failed for {Path}: {Message}", path, ex.Message);
+            logger.LogInformation(
+                "Fingerprint lookup failed for {Path}: {Message}",
+                path,
+                ex.Message
+            );
             return [];
         }
     }

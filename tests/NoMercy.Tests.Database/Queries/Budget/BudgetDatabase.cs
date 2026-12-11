@@ -45,9 +45,8 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         _keepAlive = new(connection);
         _keepAlive.Open();
         _options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(Budget)
             .Options;

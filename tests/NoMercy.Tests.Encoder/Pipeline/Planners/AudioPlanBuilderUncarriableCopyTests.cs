@@ -78,7 +78,10 @@ public class AudioPlanBuilderUncarriableCopyTests
     [Fact]
     public void TrueHdSevenOne_UnderCopyPolicy_IsTranscodedToSixChannelEac3()
     {
-        AudioOutputPlan[] plans = AudioPlanBuilder.Build(CopyProfile(), MediaWith(Audio("truehd", 8)));
+        AudioOutputPlan[] plans = AudioPlanBuilder.Build(
+            CopyProfile(),
+            MediaWith(Audio("truehd", 8))
+        );
 
         plans[0].Action.Should().Be(StreamAction.Transcode);
         plans[0].CodecToken.Should().Be("eac3");
@@ -89,7 +92,10 @@ public class AudioPlanBuilderUncarriableCopyTests
     [Fact]
     public void TrueHdStereo_UnderCopyPolicy_IsTranscodedToAac()
     {
-        AudioOutputPlan[] plans = AudioPlanBuilder.Build(CopyProfile(), MediaWith(Audio("truehd", 2)));
+        AudioOutputPlan[] plans = AudioPlanBuilder.Build(
+            CopyProfile(),
+            MediaWith(Audio("truehd", 2))
+        );
 
         plans.Should().ContainSingle();
         plans[0].Action.Should().Be(StreamAction.Transcode);
@@ -99,7 +105,10 @@ public class AudioPlanBuilderUncarriableCopyTests
     [Fact]
     public void Eac3_UnderCopyPolicy_StaysACopy()
     {
-        AudioOutputPlan[] plans = AudioPlanBuilder.Build(CopyProfile(), MediaWith(Audio("eac3", 6)));
+        AudioOutputPlan[] plans = AudioPlanBuilder.Build(
+            CopyProfile(),
+            MediaWith(Audio("eac3", 6))
+        );
 
         plans[0].Action.Should().Be(StreamAction.Copy);
         plans[0].CodecToken.Should().Be("eac3");

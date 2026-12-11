@@ -15,7 +15,8 @@ namespace NoMercy.Database.Migrations
                 table: "Specials",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 0
+            );
         }
 
         /// <inheritdoc />

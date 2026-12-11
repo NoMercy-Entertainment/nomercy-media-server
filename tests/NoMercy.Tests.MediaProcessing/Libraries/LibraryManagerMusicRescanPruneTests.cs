@@ -171,7 +171,9 @@ public sealed class LibraryManagerMusicRescanPruneTests : IDisposable
         Guid expired = SeedTrackAt(Path.Combine(AlbumFolder, "05 Old Name.mp3"));
         await _context
             .Tracks.Where(t => t.Id == expired)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.MissingSince, DateTime.UtcNow.AddDays(-31)));
+            .ExecuteUpdateAsync(s =>
+                s.SetProperty(t => t.MissingSince, DateTime.UtcNow.AddDays(-31))
+            );
 
         await RescanAsync(newItemsOnly);
 

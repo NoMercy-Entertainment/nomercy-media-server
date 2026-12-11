@@ -162,9 +162,8 @@ public sealed class HubErrorLoggingFilterTests
             HubInvocationContext invocation = CreateInvocation(PrincipalFor(user.Id));
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new HubException("client-facing failure")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new HubException("client-facing failure")
                 );
 
             (await act.Should().ThrowAsync<HubException>()).WithMessage("client-facing failure");
@@ -195,9 +194,8 @@ public sealed class HubErrorLoggingFilterTests
             HubInvocationContext invocation = CreateInvocation(PrincipalFor(user.Id));
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new InvalidOperationException("Method 'Ping' does not exist.")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new InvalidOperationException("Method 'Ping' does not exist.")
                 );
 
             HubException thrown = (await act.Should().ThrowAsync<HubException>()).Which;
@@ -232,9 +230,8 @@ public sealed class HubErrorLoggingFilterTests
             HubInvocationContext invocation = CreateInvocation(PrincipalFor(user.Id));
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new InvalidOperationException("unrelated failure")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new InvalidOperationException("unrelated failure")
                 );
 
             await act.Should().ThrowAsync<HubException>();
@@ -268,9 +265,8 @@ public sealed class HubErrorLoggingFilterTests
             );
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new ArgumentException("expected int, got string")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new ArgumentException("expected int, got string")
                 );
 
             HubException thrown = (await act.Should().ThrowAsync<HubException>()).Which;
@@ -307,9 +303,8 @@ public sealed class HubErrorLoggingFilterTests
             );
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new ArgumentException("missing required argument")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new ArgumentException("missing required argument")
                 );
 
             await act.Should().ThrowAsync<HubException>();
@@ -343,9 +338,8 @@ public sealed class HubErrorLoggingFilterTests
             );
 
             Func<Task> act = async () =>
-                await filter.InvokeMethodAsync(
-                    invocation,
-                    _ => throw new InvalidCastException("boom")
+                await filter.InvokeMethodAsync(invocation, _ =>
+                    throw new InvalidCastException("boom")
                 );
 
             HubException thrown = (await act.Should().ThrowAsync<HubException>()).Which;

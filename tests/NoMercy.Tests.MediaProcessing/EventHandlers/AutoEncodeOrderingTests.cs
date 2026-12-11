@@ -92,13 +92,7 @@ public class AutoEncodeOrderingTests
 
         order
             .Should()
-            .Equal(
-                "Show S01E01",
-                "Show S01E02",
-                "Show S01E04",
-                "Show S01E06",
-                "Show S01E10"
-            );
+            .Equal("Show S01E01", "Show S01E02", "Show S01E04", "Show S01E06", "Show S01E10");
     }
 
     [Fact]

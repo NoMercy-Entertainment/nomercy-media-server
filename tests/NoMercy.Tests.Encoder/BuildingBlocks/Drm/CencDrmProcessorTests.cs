@@ -53,8 +53,7 @@ public class CencDrmProcessorTests
             FfmpegPathOverride = "/fake/ffmpeg",
             ShakaPackagerPathOverride = packagerPath,
         };
-        IProcessRunner processRunner =
-            runner
+        IProcessRunner processRunner = runner
             ?? Mock.Of<IProcessRunner>(r =>
                 r.RunAsync(
                     It.IsAny<string>(),
@@ -349,8 +348,7 @@ public class CencDrmProcessorTests
     [SkippableFact]
     public async Task PackageAsync_WithRealPackager_ProducesMpd()
     {
-        string? packagerPath =
-            NoMercyFfmpegProbe.ResolveShakaPackagerPath()
+        string? packagerPath = NoMercyFfmpegProbe.ResolveShakaPackagerPath()
             ?? (
                 File.Exists(AppFiles.ShakaPackagerPath) switch
                 {

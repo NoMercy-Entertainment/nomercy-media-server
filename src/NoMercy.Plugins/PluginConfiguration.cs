@@ -120,14 +120,13 @@ public class PluginConfiguration : IPluginAtomicConfiguration
             // Read under the same lock the write takes, so nothing can save
             // between this read and the write below.
             string? existing = ReadExisting();
-            T record =
-                (
-                    existing switch
-                    {
-                        null => null,
-                        _ => TryDeserialize<T>(existing),
-                    }
-                ) ?? new();
+            T record = (
+                existing switch
+                {
+                    null => null,
+                    _ => TryDeserialize<T>(existing),
+                }
+            ) ?? new();
 
             if (!change(record))
                 return;

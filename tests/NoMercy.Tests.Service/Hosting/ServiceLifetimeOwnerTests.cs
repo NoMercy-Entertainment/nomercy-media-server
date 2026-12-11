@@ -66,7 +66,9 @@ public class ServiceLifetimeOwnerTests
         IHost host = BuildHost(owner);
         Func<Task> start = () => host.StartAsync();
 
-        await start.Should().ThrowAsync<OperationCanceledException>("the host refuses to start once stopped");
+        await start
+            .Should()
+            .ThrowAsync<OperationCanceledException>("the host refuses to start once stopped");
         host.Services.GetRequiredService<IHostApplicationLifetime>()
             .ApplicationStopping.IsCancellationRequested.Should()
             .BeTrue();

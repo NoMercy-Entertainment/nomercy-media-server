@@ -92,8 +92,7 @@ public class ExecuteStage(
                     // are post-processing — failures are logged but not fatal.
                     if (i == 0)
                     {
-                        EncodingError error =
-                            result.Error
+                        EncodingError error = result.Error
                             ?? new EncodingError(
                                 EncodingErrorKind.ProcessCrashed,
                                 "FFmpeg exited with non-zero code",

@@ -141,10 +141,7 @@ public class SubtitleExtractorTests
         // Second English track in the source — PlanStage promotes the first
         // to "full" and demotes peers to "alt". The extractor must honour
         // that decision, not re-classify and collide both back to "full".
-        SubtitleOutputPlan plan = MakePlan(1, "eng") with
-        {
-            Variant = "alt",
-        };
+        SubtitleOutputPlan plan = MakePlan(1, "eng") with { Variant = "alt" };
         SubtitleStreamInfo stream = MakeStream(1, "subrip", "eng");
 
         SubtitleOutputInfo info = _extractor.ResolveOutput(plan, stream, OutputDir, MediaTitle);

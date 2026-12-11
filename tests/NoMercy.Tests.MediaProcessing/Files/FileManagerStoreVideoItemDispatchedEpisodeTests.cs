@@ -69,19 +69,19 @@ public sealed class FileManagerStoreVideoItemDispatchedEpisodeTests : IDisposabl
 
     private static void SetPrivateProperty(FileManager manager, string name, object? value)
     {
-        PropertyInfo property =
-            typeof(FileManager).GetProperty(name, BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{name} not found");
+        PropertyInfo property = typeof(FileManager).GetProperty(
+            name,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{name} not found");
         property.SetValue(manager, value);
     }
 
     private static async Task InvokeStoreVideoItem(FileManager manager, MediaFile item)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "StoreVideoItem",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("StoreVideoItem not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "StoreVideoItem",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("StoreVideoItem not found");
 
         await (Task)method.Invoke(manager, [item])!;
     }

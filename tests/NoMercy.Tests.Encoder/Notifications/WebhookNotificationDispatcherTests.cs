@@ -144,9 +144,8 @@ public class WebhookNotificationDispatcherTests
         await dispatcher.NotifyStartedAsync(new(1, "/in", "/out", "HLS"), cts.Token);
 
         // Good URL gets at least one request even though bad URL is failing.
-        Assert.Contains(
-            handler.Requests,
-            r => r is { url: "https://good.example/hook", statusCode: HttpStatusCode.OK }
+        Assert.Contains(handler.Requests, r =>
+            r is { url: "https://good.example/hook", statusCode: HttpStatusCode.OK }
         );
     }
 

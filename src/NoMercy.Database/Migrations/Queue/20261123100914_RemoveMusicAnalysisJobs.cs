@@ -14,14 +14,17 @@ namespace NoMercy.Database.Migrations.Queue
             // name is gone. Left in place, every one of them would be reserved,
             // fail to load and end up as a failed job after the update.
             migrationBuilder.Sql(
-                "DELETE FROM QueueJobs WHERE Payload LIKE '%NoMercy.MediaProcessing.Jobs.MediaJobs.MusicAnalysisJob,%'");
+                "DELETE FROM QueueJobs WHERE Payload LIKE '%NoMercy.MediaProcessing.Jobs.MediaJobs.MusicAnalysisJob,%'"
+            );
 
             migrationBuilder.Sql(
-                "DELETE FROM FailedJobs WHERE Payload LIKE '%NoMercy.MediaProcessing.Jobs.MediaJobs.MusicAnalysisJob,%'");
+                "DELETE FROM FailedJobs WHERE Payload LIKE '%NoMercy.MediaProcessing.Jobs.MediaJobs.MusicAnalysisJob,%'"
+            );
 
             // The two schedules that fed and cleaned up after it.
             migrationBuilder.Sql(
-                "DELETE FROM CronJobs WHERE JobType IN ('audio-analysis-sweep', 'derived-audio-eviction')");
+                "DELETE FROM CronJobs WHERE JobType IN ('audio-analysis-sweep', 'derived-audio-eviction')"
+            );
         }
 
         /// <inheritdoc />

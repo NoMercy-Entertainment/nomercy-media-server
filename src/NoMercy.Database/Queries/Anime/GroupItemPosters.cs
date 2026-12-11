@@ -114,9 +114,8 @@ public static class GroupItemPosters
         [
             .. tvImageIds.Values.Concat(movieImageIds.Values).OfType<int>().Distinct(),
         ];
-        Dictionary<int, string> paths = await TitleArt.ReadFor(
-            imageIds,
-            () => context.ImagePaths(imageIds, ct)
+        Dictionary<int, string> paths = await TitleArt.ReadFor(imageIds, () =>
+            context.ImagePaths(imageIds, ct)
         );
 
         return

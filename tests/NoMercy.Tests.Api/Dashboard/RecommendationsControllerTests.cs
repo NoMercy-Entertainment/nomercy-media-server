@@ -55,7 +55,9 @@ public class RecommendationsControllerTests : IClassFixture<NoMercyApiFactory>
             $"/api/v1/dashboard/recommendations/{segment}"
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Theory]
@@ -98,7 +100,9 @@ public class RecommendationsControllerTests : IClassFixture<NoMercyApiFactory>
             "/api/v1/dashboard/recommendations/diagnostics"
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -144,7 +148,9 @@ public class RecommendationsControllerTests : IClassFixture<NoMercyApiFactory>
             $"/api/v1/dashboard/recommendations/movie/{SeededMovieId}"
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]

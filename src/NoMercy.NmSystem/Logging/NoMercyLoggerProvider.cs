@@ -45,8 +45,7 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
     {
         _options = options;
         _output = output ?? Console.Out;
-        _color =
-            options.Color
+        _color = options.Color
             ?? (
                 !Console.IsOutputRedirected
                 && Environment.GetEnvironmentVariable("NO_COLOR") is null

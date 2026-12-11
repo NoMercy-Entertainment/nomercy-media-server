@@ -171,9 +171,8 @@ public class DeclaredPagesReachTheClientTests
     public void ReportsOnlyThePagesASurfaceCanOpen()
     {
         Assert.Contains(Plugin.Routes.On(PluginSurface.Web), route => route.Name == "settings");
-        Assert.DoesNotContain(
-            Plugin.Routes.On(PluginSurface.Tv),
-            route => route.Name == "settings"
+        Assert.DoesNotContain(Plugin.Routes.On(PluginSurface.Tv), route =>
+            route.Name == "settings"
         );
     }
 

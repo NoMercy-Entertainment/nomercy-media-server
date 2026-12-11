@@ -44,7 +44,10 @@ public class TmdbSearchPerformanceTests : TmdbTestBase
         // Assert
         stopwatch
             .ElapsedMilliseconds.Should()
-            .BeLessThan(10000, "because API calls should complete within a generous CI-safe budget");
+            .BeLessThan(
+                10000,
+                "because API calls should complete within a generous CI-safe budget"
+            );
         result.Should().NotBeNull();
     }
 
@@ -63,7 +66,10 @@ public class TmdbSearchPerformanceTests : TmdbTestBase
         // Assert
         stopwatch
             .ElapsedMilliseconds.Should()
-            .BeLessThan(10000, "because API calls should complete within a generous CI-safe budget");
+            .BeLessThan(
+                10000,
+                "because API calls should complete within a generous CI-safe budget"
+            );
         result.Should().NotBeNull();
     }
 
@@ -82,7 +88,10 @@ public class TmdbSearchPerformanceTests : TmdbTestBase
         // Assert
         stopwatch
             .ElapsedMilliseconds.Should()
-            .BeLessThan(10000, "because API calls should complete within a generous CI-safe budget");
+            .BeLessThan(
+                10000,
+                "because API calls should complete within a generous CI-safe budget"
+            );
         result.Should().NotBeNull();
     }
 
@@ -101,7 +110,10 @@ public class TmdbSearchPerformanceTests : TmdbTestBase
         // Assert
         stopwatch
             .ElapsedMilliseconds.Should()
-            .BeLessThan(10000, "because API calls should complete within a generous CI-safe budget");
+            .BeLessThan(
+                10000,
+                "because API calls should complete within a generous CI-safe budget"
+            );
         result.Should().NotBeNull();
     }
 

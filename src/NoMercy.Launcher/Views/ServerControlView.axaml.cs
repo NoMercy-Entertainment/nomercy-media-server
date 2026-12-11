@@ -82,15 +82,13 @@ public partial class ServerControlView : UserControl
         SafeRun(nameof(OnStopClick), () => ViewModel?.StopServerAsync() ?? Task.CompletedTask);
 
     private void OnRestartClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(
-            nameof(OnRestartClick),
-            () => ViewModel?.RestartServerAsync() ?? Task.CompletedTask
+        SafeRun(nameof(OnRestartClick), () =>
+            ViewModel?.RestartServerAsync() ?? Task.CompletedTask
         );
 
     private void OnRefreshClick(object? sender, RoutedEventArgs e) =>
-        SafeRun(
-            nameof(OnRefreshClick),
-            () => ViewModel?.CheckForUpdatesAndRefreshAsync() ?? Task.CompletedTask
+        SafeRun(nameof(OnRefreshClick), () =>
+            ViewModel?.CheckForUpdatesAndRefreshAsync() ?? Task.CompletedTask
         );
 
     private void OnApplyUpdate(object? sender, RoutedEventArgs e) =>

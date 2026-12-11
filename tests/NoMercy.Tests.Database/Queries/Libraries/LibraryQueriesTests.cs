@@ -23,8 +23,17 @@ public sealed class LibraryQueriesTests : IDisposable
 {
     private static readonly string[] CardColumns =
     [
-        "Kind", "Id", "Title", "TitleSort", "Overview", "Poster", "Backdrop", "Logo",
-        "ColorPalette", "HaveItems", "NumberOfItems",
+        "Kind",
+        "Id",
+        "Title",
+        "TitleSort",
+        "Overview",
+        "Poster",
+        "Backdrop",
+        "Logo",
+        "ColorPalette",
+        "HaveItems",
+        "NumberOfItems",
     ];
 
     private readonly BudgetDatabase _database = new();
@@ -116,7 +125,11 @@ public sealed class LibraryQueriesTests : IDisposable
     [Fact]
     public async Task Letters_ForAUserOutsideTheLibrary_AreNone()
     {
-        List<string> letters = await _queries.Letters(Guid.NewGuid(), BudgetDatabase.FilmsId, CancellationToken.None);
+        List<string> letters = await _queries.Letters(
+            Guid.NewGuid(),
+            BudgetDatabase.FilmsId,
+            CancellationToken.None
+        );
 
         letters.Should().BeEmpty();
     }
@@ -129,7 +142,10 @@ public sealed class LibraryQueriesTests : IDisposable
             CancellationToken.None
         );
 
-        libraries.Select(library => library.Id).Should().Equal(BudgetDatabase.FilmsId, BudgetDatabase.SongsId);
+        libraries
+            .Select(library => library.Id)
+            .Should()
+            .Equal(BudgetDatabase.FilmsId, BudgetDatabase.SongsId);
     }
 
     [Fact]

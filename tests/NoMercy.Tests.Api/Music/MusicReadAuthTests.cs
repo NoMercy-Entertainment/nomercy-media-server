@@ -52,7 +52,9 @@ public class MusicReadAuthTests : IClassFixture<NoMercyApiFactory>
     {
         HttpResponseMessage response = await _anonymous.GetAsync("/api/v1/music/albums/letter/_");
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -68,7 +70,9 @@ public class MusicReadAuthTests : IClassFixture<NoMercyApiFactory>
     {
         HttpResponseMessage response = await _anonymous.GetAsync("/api/v1/music/artists/letter/_");
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -84,6 +88,8 @@ public class MusicReadAuthTests : IClassFixture<NoMercyApiFactory>
     {
         HttpResponseMessage response = await _anonymous.GetAsync("/api/v1/music/playlists");
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 }

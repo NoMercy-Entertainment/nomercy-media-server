@@ -26,7 +26,13 @@ public sealed record RealtimeCaller
     public bool IsGuest => GrantId is not null;
 
     public static RealtimeCaller Member(Guid userId, string? deviceId, bool isOwner) =>
-        new() { UserId = userId, DeviceId = deviceId, IsOwner = isOwner };
+        new()
+        {
+            UserId = userId,
+            DeviceId = deviceId,
+            IsOwner = isOwner,
+        };
 
-    public static RealtimeCaller Guest(string grantId, string partyId) => new() { GrantId = grantId, PartyId = partyId };
+    public static RealtimeCaller Guest(string grantId, string partyId) =>
+        new() { GrantId = grantId, PartyId = partyId };
 }

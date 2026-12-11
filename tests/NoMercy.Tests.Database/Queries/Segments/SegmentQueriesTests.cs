@@ -27,8 +27,24 @@ public class SegmentQueriesTests : IDisposable
     public SegmentQueriesTests()
     {
         using MediaContext context = _database.CreateDbContext();
-        context.ContentSegments.Add(new() { MovieId = 1001, SegmentType = ContentSegmentType.Intro, StartSeconds = 10, EndSeconds = 60 });
-        context.ContentSegments.Add(new() { EpisodeId = 20010, SegmentType = ContentSegmentType.Credits, StartSeconds = 1200, EndSeconds = 1300 });
+        context.ContentSegments.Add(
+            new()
+            {
+                MovieId = 1001,
+                SegmentType = ContentSegmentType.Intro,
+                StartSeconds = 10,
+                EndSeconds = 60,
+            }
+        );
+        context.ContentSegments.Add(
+            new()
+            {
+                EpisodeId = 20010,
+                SegmentType = ContentSegmentType.Credits,
+                StartSeconds = 1200,
+                EndSeconds = 1300,
+            }
+        );
         context.SaveChanges();
         _database.Budget.Clear();
     }

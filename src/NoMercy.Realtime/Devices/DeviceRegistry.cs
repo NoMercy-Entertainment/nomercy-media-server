@@ -26,7 +26,13 @@ public sealed class DeviceRegistry(
     ILogger<DeviceRegistry> logger
 )
 {
-    public sealed record KnownDevice(string Id, Guid OwnerId, int Connections, DeviceHello? Hello, DateTimeOffset LastSeen)
+    public sealed record KnownDevice(
+        string Id,
+        Guid OwnerId,
+        int Connections,
+        DeviceHello? Hello,
+        DateTimeOffset LastSeen
+    )
     {
         public bool IsOnline => Connections > 0;
 
@@ -42,7 +48,14 @@ public sealed class DeviceRegistry(
         public IReadOnlyList<string> Kinds => Hello?.Capabilities?.Kinds ?? StoredKinds;
     }
 
-    public sealed record ListedDevice(string Id, string Name, string Kind, IReadOnlyList<string> Kinds, bool Online, DateTimeOffset? LastSeen)
+    public sealed record ListedDevice(
+        string Id,
+        string Name,
+        string Kind,
+        IReadOnlyList<string> Kinds,
+        bool Online,
+        DateTimeOffset? LastSeen
+    )
     {
         public DeviceLan? Lan { get; init; }
 
@@ -79,14 +92,20 @@ public sealed class DeviceRegistry(
 
         // A live device whose row write failed is still listed from memory.
         IEnumerable<ListedDevice> stored = rows.Select(row => Listed(row, Find(row.Id)));
-        IEnumerable<ListedDevice> unstored = live
-            .Where(device => device.Hello is not null && rows.All(row => row.Id != device.Id))
-            .Select(device =>
-                new ListedDevice(device.Id, device.Hello!.Name!, device.Hello.Kind!, device.Kinds, device.IsOnline, device.LastSeen)
-                {
-                    Lan = device.Hello.Lan,
-                }
-            );
+        IEnumerable<ListedDevice> unstored = live.Where(device =>
+                device.Hello is not null && rows.All(row => row.Id != device.Id)
+            )
+            .Select(device => new ListedDevice(
+                device.Id,
+                device.Hello!.Name!,
+                device.Hello.Kind!,
+                device.Kinds,
+                device.IsOnline,
+                device.LastSeen
+            )
+            {
+                Lan = device.Hello.Lan,
+            });
 
         return stored
             .Concat(unstored)
@@ -97,8 +116,21 @@ public sealed class DeviceRegistry(
     private static ListedDevice Listed(StoredDevice row, KnownDevice? live) =>
         live?.Hello switch
         {
-            { } hello => new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen) { Lan = hello.Lan ?? row.Lan },
-            _ => new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen) { Lan = row.Lan }
+            { } hello => new(
+                row.Id,
+                hello.Name!,
+                hello.Kind!,
+                live.Kinds,
+                live.IsOnline,
+                live.LastSeen
+            )
+            {
+                Lan = hello.Lan ?? row.Lan,
+            },
+            _ => new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen)
+            {
+                Lan = row.Lan,
+            },
         };
 
     private readonly Dictionary<string, KnownDevice> _devices = [];
@@ -125,7 +157,12 @@ public sealed class DeviceRegistry(
             _devices[deviceId] = known switch
             {
                 null => new(deviceId, ownerId, 1, null, time.GetUtcNow()),
-                _ => known with { OwnerId = ownerId, Connections = known.Connections + 1, LastSeen = time.GetUtcNow() },
+                _ => known with
+                {
+                    OwnerId = ownerId,
+                    Connections = known.Connections + 1,
+                    LastSeen = time.GetUtcNow(),
+                },
             };
         }
 
@@ -143,9 +180,17 @@ public sealed class DeviceRegistry(
             if (!_devices.TryGetValue(deviceId, out KnownDevice? known) || known.Connections == 0)
                 return Task.CompletedTask;
 
-            KnownDevice left = known with { Connections = known.Connections - 1, LastSeen = time.GetUtcNow() };
+            KnownDevice left = known with
+            {
+                Connections = known.Connections - 1,
+                LastSeen = time.GetUtcNow(),
+            };
             _devices[deviceId] = left;
-            gone = left.IsOnline switch { true => null, false => left };
+            gone = left.IsOnline switch
+            {
+                true => null,
+                false => left,
+            };
         }
 
         return gone switch
@@ -160,9 +205,24 @@ public sealed class DeviceRegistry(
         await Stored(() => store.Seen(gone.Id, gone.LastSeen), gone.Id);
 
         if (gone.Hello is { } hello)
-            uplink.Changed(new(gone.OwnerId, gone.Id, hello.Name!, hello.Kind!, gone.Kinds, hello.Lan, false, gone.LastSeen));
+            uplink.Changed(
+                new(
+                    gone.OwnerId,
+                    gone.Id,
+                    hello.Name!,
+                    hello.Kind!,
+                    gone.Kinds,
+                    hello.Lan,
+                    false,
+                    gone.LastSeen
+                )
+            );
 
-        await publisher.ToUser(gone.OwnerId, DeviceEvents.Offline, new DeviceOffline(gone.Id, gone.LastSeen));
+        await publisher.ToUser(
+            gone.OwnerId,
+            DeviceEvents.Offline,
+            new DeviceOffline(gone.Id, gone.LastSeen)
+        );
     }
 
     // A failed row write never drops the connection: the device stays known in memory.
@@ -195,9 +255,26 @@ public sealed class DeviceRegistry(
         }
 
         await Stored(() => store.Save(ownerId, deviceId, hello, time.GetUtcNow()), deviceId);
-        uplink.Changed(new(ownerId, deviceId, hello.Name!, hello.Kind!, hello.Capabilities!.Kinds, hello.Lan, true, time.GetUtcNow()));
+        uplink.Changed(
+            new(
+                ownerId,
+                deviceId,
+                hello.Name!,
+                hello.Kind!,
+                hello.Capabilities!.Kinds,
+                hello.Lan,
+                true,
+                time.GetUtcNow()
+            )
+        );
 
-        DeviceOnline online = new(deviceId, hello.Name!, hello.Kind!, hello.Capabilities!.Kinds, hello.Lan);
+        DeviceOnline online = new(
+            deviceId,
+            hello.Name!,
+            hello.Kind!,
+            hello.Capabilities!.Kinds,
+            hello.Lan
+        );
         await publisher.ToUser(ownerId, DeviceEvents.Online, online);
     }
 }

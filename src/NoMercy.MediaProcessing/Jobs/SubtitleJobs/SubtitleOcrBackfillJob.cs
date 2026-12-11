@@ -85,8 +85,7 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
     {
         _ocrEngine = serviceProvider.GetRequiredService<ISubtitleOcrEngine>();
         _storageFactory = serviceProvider.GetRequiredService<IStorageFactory>();
-        _shutdownToken =
-            serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
+        _shutdownToken = serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
             ?? CancellationToken.None;
     }
 

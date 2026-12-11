@@ -90,18 +90,15 @@ public class PluginMediaDeviceTicketTests
     public async Task A_playlist_a_device_plays_hands_it_children_bound_to_it()
     {
         PluginMediaTicketMinter minter = Minter();
-        PluginMediaProxy proxy = Proxy(
-            minter,
-            Tuner,
-            answer: _ =>
-                new(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(
-                        "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXTINF:6,\nseg2.ts\n",
-                        Encoding.UTF8,
-                        "application/vnd.apple.mpegurl"
-                    ),
-                }
+        PluginMediaProxy proxy = Proxy(minter, Tuner, answer: _ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXTINF:6,\nseg2.ts\n",
+                    Encoding.UTF8,
+                    "application/vnd.apple.mpegurl"
+                ),
+            }
         );
 
         HttpResponseMessage response = await proxy.FetchAsync(

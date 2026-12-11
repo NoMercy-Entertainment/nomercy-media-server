@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -18,5 +17,4 @@
     <ProjectReference Include="..\..\src\NoMercy.Database\NoMercy.Database.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.NmSystem\NoMercy.NmSystem.csproj" />
   </ItemGroup>
-
 </Project>

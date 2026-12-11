@@ -90,15 +90,13 @@ public class LyricsAggregatorTests : IDisposable
     {
         ServiceCollection services = new();
         services
-            .AddHttpClient(
-                HttpClientNames.Lrclib,
-                client => client.BaseAddress = new("https://lrclib.net/api/")
+            .AddHttpClient(HttpClientNames.Lrclib, client =>
+                client.BaseAddress = new("https://lrclib.net/api/")
             )
             .ConfigurePrimaryHttpMessageHandler(() => lrclibHandler);
         services
-            .AddHttpClient(
-                HttpClientNames.MusixMatch,
-                client => client.BaseAddress = new("https://apic-desktop.musixmatch.com/ws/1.1/")
+            .AddHttpClient(HttpClientNames.MusixMatch, client =>
+                client.BaseAddress = new("https://apic-desktop.musixmatch.com/ws/1.1/")
             )
             .ConfigurePrimaryHttpMessageHandler(() => musixmatchHandler);
 

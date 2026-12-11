@@ -65,9 +65,8 @@ public class SqliteNormalizeSearchInterceptor : DbConnectionInterceptor
 
     private static void RegisterFunction(SqliteConnection connection)
     {
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch().OrEmpty()
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch().OrEmpty()
         );
     }
 }

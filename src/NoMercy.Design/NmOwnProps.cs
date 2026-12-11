@@ -170,7 +170,6 @@ public record NmOwnCarouselProps : NmOwnProps
     /// </summary>
     [JsonProperty("loadMore", NullValueHandling = NullValueHandling.Ignore)]
     public object? LoadMore { get; set; }
-
 }
 
 /// <summary>
@@ -248,7 +247,6 @@ public record NmOwnContainerProps : NmOwnProps
     /// </summary>
     [JsonProperty("properties", NullValueHandling = NullValueHandling.Ignore)]
     public object? Properties { get; set; }
-
 }
 
 /// <summary>
@@ -333,7 +331,6 @@ public record NmOwnHeroProps : NmOwnProps
     /// </summary>
     [JsonProperty("slides", NullValueHandling = NullValueHandling.Ignore)]
     public IReadOnlyList<string>? Slides { get; set; }
-
 }
 
 /// <summary>
@@ -399,7 +396,6 @@ public record NmOwnHomeCardProps : NmOwnProps
     /// </summary>
     [JsonProperty("extra", NullValueHandling = NullValueHandling.Ignore)]
     public List<NmComponent>? Extra { get; set; }
-
 }
 
 /// <summary>The data of a NMHomeCard.</summary>
@@ -511,5 +507,4 @@ public record NMHomeCardData
     /// </summary>
     [JsonProperty("videoID")]
     public string? VideoId { get; set; }
-
 }

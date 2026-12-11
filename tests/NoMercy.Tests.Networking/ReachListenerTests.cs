@@ -98,7 +98,12 @@ public sealed class ReachListenerTests
     public async Task AfterDispose_ThePortIsFreeForKestrel()
     {
         int port = FreePort();
-        ReachListener? listener = ReachListener.TryStart(port, new(), NullLogger.Instance, Loopbacks);
+        ReachListener? listener = ReachListener.TryStart(
+            port,
+            new(),
+            NullLogger.Instance,
+            Loopbacks
+        );
         Assert.NotNull(listener);
 
         await listener.DisposeAsync();
@@ -129,7 +134,12 @@ public sealed class ReachListenerTests
 
         try
         {
-            ReachListener? listener = ReachListener.TryStart(port, new(), NullLogger.Instance, Loopbacks);
+            ReachListener? listener = ReachListener.TryStart(
+                port,
+                new(),
+                NullLogger.Instance,
+                Loopbacks
+            );
 
             Assert.Null(listener);
         }

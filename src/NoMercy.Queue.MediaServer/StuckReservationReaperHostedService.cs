@@ -162,8 +162,8 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             IQueueContext context = scope.ServiceProvider.GetRequiredService<IQueueContext>();
 
             // Read before the rows: a run that ends in between must not look like nobody runs it.
-            IReadOnlySet<int> running =
-                QueueRunner.Current?.Queue.GetRunningJobIds() ?? new HashSet<int>();
+            IReadOnlySet<int> running = QueueRunner.Current?.Queue.GetRunningJobIds()
+                ?? new HashSet<int>();
 
             DateTime cutoffUtc = DateTime.UtcNow.Subtract(_cutoff);
             IReadOnlyList<QueueJobModel> reserved = context.GetReservedJobsOlderThan(cutoffUtc);
@@ -175,7 +175,14 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
                 .. reserved.Where(job =>
                     IsReclaimable(job)
                     && RunningSince(job) is { } since
-                    && since < (running.Contains(job.Id) ? hungUtc : cutoffUtc)
+                    && since
+                        < (
+                            running.Contains(job.Id) switch
+                            {
+                                true => hungUtc,
+                                false => cutoffUtc,
+                            }
+                        )
                 ),
             ];
 
@@ -215,9 +222,12 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
 
     /// <summary>The reservation time moved up by the time the server was paused since then.</summary>
     private DateTime? RunningSince(QueueJobModel job) =>
-        job.ReservedAt is { } reservedAt
-            ? reservedAt + (_backgroundPause?.PausedTimeSince(reservedAt) ?? TimeSpan.Zero)
-            : null;
+        job.ReservedAt switch
+        {
+            { } reservedAt => reservedAt
+                + (_backgroundPause?.PausedTimeSince(reservedAt) ?? TimeSpan.Zero),
+            _ => null,
+        };
 
     /// <summary>
     /// Clears rows that are unreserved and out of attempts. Unlike the

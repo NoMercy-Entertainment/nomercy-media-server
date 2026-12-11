@@ -239,15 +239,11 @@ public class MusicPlaybackService
         // every tick kept adding 100ms, so the position ran at double speed.
         // Swap atomically and dispose exactly the timer this one replaced.
         Timer? replacedTimer = null;
-        _timers.AddOrUpdate(
-            user.Id,
-            timer,
-            (_, existing) =>
-            {
-                replacedTimer = existing;
-                return timer;
-            }
-        );
+        _timers.AddOrUpdate(user.Id, timer, (_, existing) =>
+        {
+            replacedTimer = existing;
+            return timer;
+        });
         replacedTimer?.Dispose();
     }
 

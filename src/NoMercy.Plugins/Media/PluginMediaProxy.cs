@@ -498,27 +498,24 @@ public partial class PluginMediaProxy(
 
             if (trimmed.StartsWith('#'))
                 written = UriAttribute()
-                    .Replace(
-                        line,
-                        match =>
-                        {
-                            string reference = match.Groups[1].Value;
-                            string? ticket = ChildTicket(
-                                request,
-                                answered,
-                                baseUri,
-                                reference,
-                                hosts,
-                                out bool outside
-                            );
-                            refused |= outside;
+                    .Replace(line, match =>
+                    {
+                        string reference = match.Groups[1].Value;
+                        string? ticket = ChildTicket(
+                            request,
+                            answered,
+                            baseUri,
+                            reference,
+                            hosts,
+                            out bool outside
+                        );
+                        refused |= outside;
 
-                            return $"URI=\"{ticket ?? reference}\"";
-                        }
-                    );
+                        return $"URI=\"{ticket ?? reference}\"";
+                    });
             else if (trimmed.Length > 0)
-                written =
-                    ChildTicket(request, answered, baseUri, trimmed, hosts, out refused) ?? line;
+                written = ChildTicket(request, answered, baseUri, trimmed, hosts, out refused)
+                    ?? line;
 
             // Dropped whole, never passed on: the raw line would hand the
             // client the upstream address this proxy exists to keep from it.

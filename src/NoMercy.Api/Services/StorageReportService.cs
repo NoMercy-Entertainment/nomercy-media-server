@@ -116,9 +116,8 @@ public sealed class StorageReportService(
     {
         long sets = FolderBytes(Path.Combine(locations.BackupRoot, "sets"));
         long copies = TopLevelFileBytes(locations.BackupRoot, _ => true);
-        long handMade = TopLevelFileBytes(
-            locations.DataRoot,
-            name => DatabaseCopyName.TryParseHandMade(name, out string _)
+        long handMade = TopLevelFileBytes(locations.DataRoot, name =>
+            DatabaseCopyName.TryParseHandMade(name, out string _)
         );
 
         yield return new("backup_sets", "backups", sets, 0);

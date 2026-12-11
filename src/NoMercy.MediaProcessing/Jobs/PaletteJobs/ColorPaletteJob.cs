@@ -47,8 +47,8 @@ public class ColorPaletteJob : IShouldQueue
         bool ownsDb = dbOverride is null;
         try
         {
-            PaletteSourceRegistry registry =
-                registryOverride ?? DefaultPaletteSourceRegistry.Instance;
+            PaletteSourceRegistry registry = registryOverride
+                ?? DefaultPaletteSourceRegistry.Instance;
 
             IPaletteSource? source = registry.Resolve(EntityType);
             if (source is null)

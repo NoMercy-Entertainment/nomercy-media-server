@@ -11,8 +11,8 @@
 
 using System.Linq.Expressions;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.NmSystem.Domain;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.TvShows;
 
@@ -23,8 +23,10 @@ public static class TvShapes
         shows.Select(AsCardRow(language));
 
     /// <summary>The shows as cards with their library and added time, as the last brick of a chain.</summary>
-    public static IQueryable<TitleCardRow> AsPlacedCardRow(this IQueryable<Tv> shows, string? language) =>
-        shows.Select(AsCardRow(language).Placed());
+    public static IQueryable<TitleCardRow> AsPlacedCardRow(
+        this IQueryable<Tv> shows,
+        string? language
+    ) => shows.Select(AsCardRow(language).Placed());
 
     /// <summary>
     /// The card of a show. With a <paramref name="language"/>, its translated title and
@@ -35,19 +37,19 @@ public static class TvShapes
         {
             Kind = MediaTypes.TvMediaType,
             Id = tv.Id,
-            Title =
-                tv.Translations.Where(t =>
-                        t.Iso6391 == language && t.Title != null && t.Title != ""
-                    )
-                    .Select(t => t.Title)
-                    .FirstOrDefault() ?? tv.Title,
+            Title = tv.Translations.Where(t =>
+                    t.Iso6391 == language && t.Title != null && t.Title != ""
+                )
+                .Select(t => t.Title)
+                .FirstOrDefault()
+                ?? tv.Title,
             TitleSort = tv.TitleSort,
-            Overview =
-                tv.Translations.Where(t =>
-                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                    )
-                    .Select(t => t.Overview)
-                    .FirstOrDefault() ?? tv.Overview,
+            Overview = tv.Translations.Where(t =>
+                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                )
+                .Select(t => t.Overview)
+                .FirstOrDefault()
+                ?? tv.Overview,
             Poster = tv.Poster,
             Backdrop = tv.Backdrop,
             Logo = tv

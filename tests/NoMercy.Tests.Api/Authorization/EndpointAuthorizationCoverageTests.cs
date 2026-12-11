@@ -496,8 +496,10 @@ public sealed class EndpointAuthorizationCoverageTests(
 
     private static string Describe(RouteEndpoint endpoint)
     {
-        IReadOnlyList<string> methods =
-            endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
+        IReadOnlyList<string> methods = endpoint
+            .Metadata.GetMetadata<IHttpMethodMetadata>()
+            ?.HttpMethods
+            ?? [];
         string verb = methods.Count switch
         {
             0 => "ANY",

@@ -42,8 +42,7 @@ public class WhisperTranscriber(
     )
     {
         // A blank override means "no override", so the configured model applies.
-        string modelPath =
-            FirstNonBlank(options_?.ModelPath, options.WhisperModelPath)
+        string modelPath = FirstNonBlank(options_?.ModelPath, options.WhisperModelPath)
             ?? throw new InvalidOperationException(
                 "WhisperModelPath is not configured on EncoderOptions and no override supplied."
             );
@@ -56,8 +55,7 @@ public class WhisperTranscriber(
             );
         }
 
-        string outputDirectory =
-            Path.GetDirectoryName(inputPath)
+        string outputDirectory = Path.GetDirectoryName(inputPath)
             ?? throw new InvalidOperationException("Input path has no parent directory.");
 
         string outputName = $"{Path.GetFileNameWithoutExtension(inputPath)}.{language}.whisper";

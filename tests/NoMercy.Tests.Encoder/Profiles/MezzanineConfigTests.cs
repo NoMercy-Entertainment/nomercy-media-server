@@ -38,10 +38,7 @@ public class MezzanineConfigTests
 
         noMezzanine.Mezzanine.Should().BeNull("default = no mezzanine, unchanged behaviour");
 
-        EncodingProfile withMezzanine = noMezzanine with
-        {
-            Mezzanine = new(Codec: "ffv1", Crf: 0),
-        };
+        EncodingProfile withMezzanine = noMezzanine with { Mezzanine = new(Codec: "ffv1", Crf: 0) };
 
         withMezzanine.Mezzanine.Should().NotBeNull();
         withMezzanine.Mezzanine!.Codec.Should().Be("ffv1");

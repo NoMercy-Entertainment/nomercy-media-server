@@ -22,20 +22,33 @@ using NoMercy.Rune.Realtime;
 namespace NoMercy.Realtime.Devices;
 
 /// <summary>The commands sent to a device room: the device's hello, and the transfer events.</summary>
-public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator transfers) : IRealtimeFeature
+public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator transfers)
+    : IRealtimeFeature
 {
     private const string TransferPrefix = "transfer.";
     private static readonly JsonSerializer Rune = JsonSerializer.Create(RuneJson.Settings);
 
     public string Kind => RoomNames.DeviceKind;
 
-    public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope) =>
+    public Task<RealtimeReply> Handle(
+        RealtimeCaller caller,
+        string connectionId,
+        Envelope envelope
+    ) =>
         envelope.Event switch
         {
             DeviceEvents.Hello => Hello(caller, envelope),
-            _ when envelope.Event.StartsWith(TransferPrefix, StringComparison.Ordinal) => transfers.Handle(caller, envelope),
+            _ when envelope.Event.StartsWith(TransferPrefix, StringComparison.Ordinal) =>
+                transfers.Handle(caller, envelope),
             _ => Task.FromResult(
-                RealtimeReply.Refused(new Problem { Status = 404, Title = "Unknown device event", Detail = envelope.Event })
+                RealtimeReply.Refused(
+                    new Problem
+                    {
+                        Status = 404,
+                        Title = "Unknown device event",
+                        Detail = envelope.Event,
+                    }
+                )
             ),
         };
 
@@ -44,11 +57,20 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
         DeviceHello? hello = Read(envelope.Payload);
 
         if (DeviceHelloRules.FirstInvalidField(hello) is { } field)
-            return RealtimeReply.Refused(new Problem { Status = 400, Title = "Invalid device hello", Detail = field });
+            return RealtimeReply.Refused(
+                new Problem
+                {
+                    Status = 400,
+                    Title = "Invalid device hello",
+                    Detail = field,
+                }
+            );
 
         // A device describes only itself.
         if (caller.DeviceId != RoomNames.IdOf(envelope.Topic))
-            return RealtimeReply.Refused(new Problem { Status = 403, Title = "A device describes only itself" });
+            return RealtimeReply.Refused(
+                new Problem { Status = 403, Title = "A device describes only itself" }
+            );
 
         await devices.Describe(caller, hello!);
         return RealtimeReply.Accepted();

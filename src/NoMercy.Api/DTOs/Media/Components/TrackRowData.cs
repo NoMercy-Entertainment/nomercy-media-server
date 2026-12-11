@@ -108,11 +108,9 @@ public record TrackRowData
     {
         Id = track.Id.ToString();
         Name = track.Name;
-        ColorPalette =
-            track.AlbumTrack.FirstOrDefault()?.Album.ColorPalette
+        ColorPalette = track.AlbumTrack.FirstOrDefault()?.Album.ColorPalette
             ?? track.ArtistTrack.FirstOrDefault()?.Artist.ColorPalette;
-        string? cover =
-            track.AlbumTrack.FirstOrDefault()?.Album.Cover
+        string? cover = track.AlbumTrack.FirstOrDefault()?.Album.Cover
             ?? track.ArtistTrack.FirstOrDefault()?.Artist.Cover;
         Cover = MusicCover.UrlWhenSet(cover);
         Path = $"/{track.FolderId}{track.Folder}{track.Filename}";

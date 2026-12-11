@@ -32,14 +32,23 @@ public static class MusicListingDiff
         HashSet<string> currentPaths = [.. current.Select(entry => entry.Path)];
         HashSet<string> previousPaths = [.. previous.Select(entry => entry.Path)];
 
-        List<TrackFileEntry> gone = [.. previous.Where(entry => !currentPaths.Contains(entry.Path))];
-        List<TrackFileEntry> added = [.. current.Where(entry => !previousPaths.Contains(entry.Path))];
+        List<TrackFileEntry> gone =
+        [
+            .. previous.Where(entry => !currentPaths.Contains(entry.Path)),
+        ];
+        List<TrackFileEntry> added =
+        [
+            .. current.Where(entry => !previousPaths.Contains(entry.Path)),
+        ];
 
         // An identity shared by two vanished or two new files proves nothing; those
         // are left to the caller's content check.
-        ILookup<(long, long), TrackFileEntry> goneByIdentity = gone.Where(e => e.Identity is not null)
+        ILookup<(long, long), TrackFileEntry> goneByIdentity = gone.Where(e =>
+                e.Identity is not null
+            )
             .ToLookup(e => e.Identity!.Value);
-        ILookup<(long, long), TrackFileEntry> addedByIdentity = added.Where(e => e.Identity is not null)
+        ILookup<(long, long), TrackFileEntry> addedByIdentity = added
+            .Where(e => e.Identity is not null)
             .ToLookup(e => e.Identity!.Value);
 
         List<(TrackFileEntry From, TrackFileEntry To)> moves = [];

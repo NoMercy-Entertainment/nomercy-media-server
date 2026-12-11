@@ -53,8 +53,8 @@ public sealed class SourceStager(
 {
     public const string StagingDirectoryName = "source-staging";
 
-    private readonly string _stagingRoot =
-        stagingRoot ?? Path.Combine(StoragePaths.TranscodeRoot, StagingDirectoryName);
+    private readonly string _stagingRoot = stagingRoot
+        ?? Path.Combine(StoragePaths.TranscodeRoot, StagingDirectoryName);
     private readonly Func<string, bool> _isNetworkPath = isNetworkPath ?? IsOnNetwork;
     private readonly Func<string, long> _freeBytes = freeBytes ?? FreeBytesOf;
 
@@ -92,16 +92,12 @@ public sealed class SourceStager(
             _stagingRoot,
             $"{StableName(localPath, size, writeTimeUtc)}{Path.GetExtension(path: localPath)}"
         );
-        LocalPathLease LeaseFor() =>
-            new(
-                path: stagedPath,
-                onDispose: () =>
-                {
-                    if (!keepAfterDispose && !hostStopping.IsCancellationRequested)
-                        TryDelete(path: stagedPath);
-                    return ValueTask.CompletedTask;
-                }
-            );
+        LocalPathLease LeaseFor() => new(path: stagedPath, onDispose: () =>
+            {
+                if (!keepAfterDispose && !hostStopping.IsCancellationRequested)
+                    TryDelete(path: stagedPath);
+                return ValueTask.CompletedTask;
+            });
 
         FileInfo existing = new(fileName: stagedPath);
         if (existing.Exists && existing.Length == size && existing.LastWriteTimeUtc == writeTimeUtc)

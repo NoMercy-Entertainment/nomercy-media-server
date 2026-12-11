@@ -137,33 +137,31 @@ public class PluginUiController(
             .Where(HasUi)
             .Where(info => AccessTo(info.Id) != PluginAccess.None)
             .SelectMany(info =>
-                WithoutStalePlugins(
-                    info,
-                    () =>
-                        (pluginManager.GetPluginInstance(info.Id) as IUiPlugin)
-                            ?.NavEntries.Where(entry => viewer.Admits(entry.Access))
-                            .Select(entry => new
+                WithoutStalePlugins(info, () =>
+                    (pluginManager.GetPluginInstance(info.Id) as IUiPlugin)
+                        ?.NavEntries.Where(entry => viewer.Admits(entry.Access))
+                        .Select(entry => new
+                        {
+                            PluginId = info.Id,
+                            PluginName = info.Name,
+                            entry.Label,
+                            entry.Icon,
+                            Kind = PluginKind.IsKnown(entry.Section) switch
                             {
-                                PluginId = info.Id,
-                                PluginName = info.Name,
-                                entry.Label,
-                                entry.Icon,
-                                Kind = PluginKind.IsKnown(entry.Section) switch
-                                {
-                                    true => entry.Section,
-                                    false => PluginKind.Dashboard,
-                                },
-                                entry.Route,
-                                // Where inside the kind it draws. A client
-                                // reserves the space for a slot before any
-                                // plugin is seen, so browsing has to say which
-                                // one each entry asked for.
-                                entry.Slot,
-                                Access = entry.Access.ToString().ToLowerInvariant(),
-                                // Offered here at all, which is a different question from
-                                // what it looks like once opened.
-                                AppearsHere = entry.AppearsOn(asking),
-                            })
+                                true => entry.Section,
+                                false => PluginKind.Dashboard,
+                            },
+                            entry.Route,
+                            // Where inside the kind it draws. A client
+                            // reserves the space for a slot before any
+                            // plugin is seen, so browsing has to say which
+                            // one each entry asked for.
+                            entry.Slot,
+                            Access = entry.Access.ToString().ToLowerInvariant(),
+                            // Offered here at all, which is a different question from
+                            // what it looks like once opened.
+                            AppearsHere = entry.AppearsOn(asking),
+                        })
                 ) ?? []
             )
             // A kind the server does not place is dropped rather than listed
@@ -222,14 +220,12 @@ public class PluginUiController(
             .Select(info => (Info: info, Access: AccessTo(info.Id)))
             .Where(entry => entry.Access != PluginAccess.None)
             .Select(entry =>
-                WithoutStalePlugins(
-                    entry.Info,
-                    () =>
-                        PluginUiDescriptorDto.From(
-                            entry.Info,
-                            pluginManager.GetPluginInstance(entry.Info.Id) as IUiPlugin,
-                            entry.Access
-                        )
+                WithoutStalePlugins(entry.Info, () =>
+                    PluginUiDescriptorDto.From(
+                        entry.Info,
+                        pluginManager.GetPluginInstance(entry.Info.Id) as IUiPlugin,
+                        entry.Access
+                    )
                 )
             )
             .OfType<PluginUiDescriptorDto>()

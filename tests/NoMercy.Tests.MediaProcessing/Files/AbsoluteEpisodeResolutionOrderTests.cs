@@ -451,8 +451,8 @@ public class AbsoluteEpisodeResolutionOrderTests : ProviderHttpHarness
                     int id = idBase + offset;
                     int order = orderStart + offset;
                     return $$"""
-                    {"id":{{id}},"episode_number":{{episodeNumber}},"season_number":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}","overview":"","air_date":null,"order":{{order}}}
-                    """;
+                        {"id":{{id}},"episode_number":{{episodeNumber}},"season_number":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}","overview":"","air_date":null,"order":{{order}}}
+                        """;
                 })
         );
 
@@ -466,8 +466,8 @@ public class AbsoluteEpisodeResolutionOrderTests : ProviderHttpHarness
                     int episodeNumber = firstEpisode + offset;
                     int id = idBase + offset;
                     return $$"""
-                    {"id":{{id}},"episode_number":{{episodeNumber}},"season_number":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}","overview":"","air_date":null,"order":{{offset}}}
-                    """;
+                        {"id":{{id}},"episode_number":{{episodeNumber}},"season_number":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}","overview":"","air_date":null,"order":{{offset}}}
+                        """;
                 })
         );
 
@@ -1230,8 +1230,8 @@ public class AbsoluteEpisodeResolutionOrderTests : ProviderHttpHarness
                     int episodeNumber = firstEpisode + offset;
                     int id = idBase + offset;
                     return $$"""
-                    {"id":{{id}},"seriesId":78920,"number":{{episodeNumber}},"seasonNumber":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}"}
-                    """;
+                        {"id":{{id}},"seriesId":78920,"number":{{episodeNumber}},"seasonNumber":{{seasonNumber}},"name":"S{{seasonNumber}}E{{episodeNumber}}"}
+                        """;
                 })
         );
 

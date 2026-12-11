@@ -185,62 +185,53 @@ public class ClientIpResolverTests
     [Fact]
     public void ClientIp_UnsetList_StillTrustsPrivatePeerAsRelay()
     {
-        WithTrustedProxies(
-            "",
-            () =>
-            {
-                DefaultHttpContext context = ContextFrom(
-                    "192.168.1.2",
-                    ("X-Forwarded-For", "203.0.113.9")
-                );
+        WithTrustedProxies("", () =>
+        {
+            DefaultHttpContext context = ContextFrom(
+                "192.168.1.2",
+                ("X-Forwarded-For", "203.0.113.9")
+            );
 
-                context.ClientIp().Should().Be(IPAddress.Parse("203.0.113.9"));
-                context.IsProxied().Should().BeTrue();
-            }
-        );
+            context.ClientIp().Should().Be(IPAddress.Parse("203.0.113.9"));
+            context.IsProxied().Should().BeTrue();
+        });
     }
 
     [Fact]
     public void ClientIp_SetList_TrustsListedPeer_ByRangeAndBySingleAddress()
     {
-        WithTrustedProxies(
-            "203.0.113.0/24, 2001:db8::1",
-            () =>
-            {
-                DefaultHttpContext fromRange = ContextFrom(
-                    "203.0.113.5",
-                    ("X-Forwarded-For", "198.51.100.7")
-                );
-                DefaultHttpContext fromSingle = ContextFrom(
-                    "2001:db8::1",
-                    ("X-Real-IP", "198.51.100.8")
-                );
+        WithTrustedProxies("203.0.113.0/24, 2001:db8::1", () =>
+        {
+            DefaultHttpContext fromRange = ContextFrom(
+                "203.0.113.5",
+                ("X-Forwarded-For", "198.51.100.7")
+            );
+            DefaultHttpContext fromSingle = ContextFrom(
+                "2001:db8::1",
+                ("X-Real-IP", "198.51.100.8")
+            );
 
-                fromRange.ClientIp().Should().Be(IPAddress.Parse("198.51.100.7"));
-                fromRange.IsProxied().Should().BeTrue();
-                fromSingle.ClientIp().Should().Be(IPAddress.Parse("198.51.100.8"));
-                fromSingle.IsProxied().Should().BeTrue();
-            }
-        );
+            fromRange.ClientIp().Should().Be(IPAddress.Parse("198.51.100.7"));
+            fromRange.IsProxied().Should().BeTrue();
+            fromSingle.ClientIp().Should().Be(IPAddress.Parse("198.51.100.8"));
+            fromSingle.IsProxied().Should().BeTrue();
+        });
     }
 
     [Fact]
     public void ClientIp_SetList_IgnoresHeaderFromUnlistedPrivatePeer()
     {
-        WithTrustedProxies(
-            "203.0.113.0/24",
-            () =>
-            {
-                DefaultHttpContext context = ContextFrom(
-                    "192.168.1.2",
-                    ("X-Forwarded-For", "198.51.100.7"),
-                    ("CF-Connecting-IP", "198.51.100.7")
-                );
+        WithTrustedProxies("203.0.113.0/24", () =>
+        {
+            DefaultHttpContext context = ContextFrom(
+                "192.168.1.2",
+                ("X-Forwarded-For", "198.51.100.7"),
+                ("CF-Connecting-IP", "198.51.100.7")
+            );
 
-                context.ClientIp().Should().Be(IPAddress.Parse("192.168.1.2"));
-                context.IsProxied().Should().BeFalse();
-            }
-        );
+            context.ClientIp().Should().Be(IPAddress.Parse("192.168.1.2"));
+            context.IsProxied().Should().BeFalse();
+        });
     }
 
     [Fact]

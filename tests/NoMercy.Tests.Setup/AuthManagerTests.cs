@@ -173,11 +173,10 @@ public class AuthManagerTests : IDisposable
     [Fact]
     public void ParseExpiresAt_RoundTripUtcString_PreservesUtcKindAndValueOnAnyHost()
     {
-        MethodInfo parseExpiresAt =
-            typeof(AuthManager).GetMethod(
-                "ParseExpiresAt",
-                BindingFlags.NonPublic | BindingFlags.Static
-            ) ?? throw new InvalidOperationException("ParseExpiresAt not found via reflection");
+        MethodInfo parseExpiresAt = typeof(AuthManager).GetMethod(
+            "ParseExpiresAt",
+            BindingFlags.NonPublic | BindingFlags.Static
+        ) ?? throw new InvalidOperationException("ParseExpiresAt not found via reflection");
 
         DateTime expectedUtc = new(2030, 6, 15, 12, 30, 0, DateTimeKind.Utc);
         string metadataJson = $"{{\"expires_at\":\"{expectedUtc:O}\",\"token_type\":\"Bearer\"}}";

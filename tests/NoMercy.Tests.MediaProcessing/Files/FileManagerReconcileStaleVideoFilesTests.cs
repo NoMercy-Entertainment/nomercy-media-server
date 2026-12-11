@@ -57,30 +57,29 @@ public sealed class FileManagerReconcileStaleVideoFilesTests : IDisposable
 
     private static void SetPrivateProperty(FileManager manager, string name, object? value)
     {
-        PropertyInfo property =
-            typeof(FileManager).GetProperty(name, BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{name} not found");
+        PropertyInfo property = typeof(FileManager).GetProperty(
+            name,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{name} not found");
         property.SetValue(manager, value);
     }
 
     private static async Task<bool> InvokeStoreVideoItem(FileManager manager, MediaFile item)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "StoreVideoItem",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("StoreVideoItem not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "StoreVideoItem",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("StoreVideoItem not found");
 
         return await (Task<bool>)method.Invoke(manager, [item])!;
     }
 
     private static async Task InvokeReconcile(FileManager manager, Library library)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "ReconcileStaleVideoFilesAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("ReconcileStaleVideoFilesAsync not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "ReconcileStaleVideoFilesAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("ReconcileStaleVideoFilesAsync not found");
 
         await (Task)method.Invoke(manager, [library])!;
     }

@@ -177,9 +177,7 @@ public class AnimeCarouselOrderQueryTests : IDisposable
 
         // Drama holds the March show, Action only the February one. The empty
         // theme (no video) and the hidden theme (other library) do not appear.
-        (await TopThemeIdsAsync(AnimeCarouselOrder.Newest))
-            .Should()
-            .Equal(2, 1);
+        (await TopThemeIdsAsync(AnimeCarouselOrder.Newest)).Should().Equal(2, 1);
     }
 
     [Fact]

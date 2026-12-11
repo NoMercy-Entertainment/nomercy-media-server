@@ -293,11 +293,7 @@ public class StringExtensionsAdvancedTests
         // the running platform's.
         string result = "path/to/file".PathName();
 
-        result
-            .Should()
-            .Be(
-                $"path{Path.DirectorySeparatorChar}to{Path.DirectorySeparatorChar}file"
-            );
+        result.Should().Be($"path{Path.DirectorySeparatorChar}to{Path.DirectorySeparatorChar}file");
     }
 
     [Fact]
@@ -305,11 +301,7 @@ public class StringExtensionsAdvancedTests
     {
         string result = "path\\to\\file".PathName();
 
-        result
-            .Should()
-            .Be(
-                $"path{Path.DirectorySeparatorChar}to{Path.DirectorySeparatorChar}file"
-            );
+        result.Should().Be($"path{Path.DirectorySeparatorChar}to{Path.DirectorySeparatorChar}file");
     }
 
     [Theory]
@@ -446,7 +438,6 @@ public class StringExtensionsAdvancedTests
         result.Should().Contain("C");
     }
 
-
     [Theory]
     [InlineData(["café naïve", "cafe naive"])]
     [InlineData(["résumé", "resume"])]
@@ -461,7 +452,11 @@ public class StringExtensionsAdvancedTests
     [InlineData(["Café", "café", true])]
     [InlineData(["HELLO World", "hello world", true])]
     [InlineData(["one", "two", false])]
-    public void ContainsSanitized_ComparesNormalizedStrings(string haystack, string needle, bool expected)
+    public void ContainsSanitized_ComparesNormalizedStrings(
+        string haystack,
+        string needle,
+        bool expected
+    )
     {
         bool result = haystack.ContainsSanitized(needle);
         result.Should().Be(expected);
@@ -503,11 +498,9 @@ public class StringExtensionsAdvancedTests
     [Fact]
     public void ToQueryUri_AppendsQueryParameters()
     {
-        string result = "http://example.com".ToQueryUri(new Dictionary<string, string>
-        {
-            ["key1"] = "value1",
-            ["key2"] = "value2"
-        });
+        string result = "http://example.com".ToQueryUri(
+            new Dictionary<string, string> { ["key1"] = "value1", ["key2"] = "value2" }
+        );
         result.Should().Contain("?");
         result.Should().Contain("key1=value1");
     }
@@ -596,7 +589,10 @@ public class StringExtensionsAdvancedTests
     [InlineData(["Hello שלום", StringExtensions.TextDirection.RTL])]
     [InlineData(["مرحبا Hello", StringExtensions.TextDirection.RTL])]
     [InlineData(["Hello World", StringExtensions.TextDirection.LTR])]
-    public void GetTextDirection_IdentifiesTextDirection(string input, StringExtensions.TextDirection expected)
+    public void GetTextDirection_IdentifiesTextDirection(
+        string input,
+        StringExtensions.TextDirection expected
+    )
     {
         StringExtensions.TextDirection result = input.GetTextDirection();
         result.Should().Be(expected);

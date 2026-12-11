@@ -28,8 +28,7 @@ internal static class PluginRevocationListReader
 
     private static PluginRevocationEntry ReadEntry(JsonElement entry)
     {
-        string id =
-            Text(entry, "listing_id")
+        string id = Text(entry, "listing_id")
             ?? Text(entry, "plugin_id")
             ?? throw new FormatException("A revocation entry names no listing.");
 

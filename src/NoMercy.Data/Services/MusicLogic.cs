@@ -445,8 +445,8 @@ public partial class MusicLogic : IAsyncDisposable
             if (!matchesTrackCount)
                 continue;
 
-            string fileNameSanitized =
-                file.Parsed?.Title?.RemoveDiacritics().RemoveNonAlphaNumericCharacters()
+            string fileNameSanitized = file.Parsed?.Title?.RemoveDiacritics()
+                .RemoveNonAlphaNumericCharacters()
                 ?? string.Empty;
             string recordNameSanitized = (
                 recording.Title?.RemoveDiacritics().RemoveNonAlphaNumericCharacters()
@@ -593,8 +593,8 @@ public partial class MusicLogic : IAsyncDisposable
             out string relativeFolder,
             out _
         );
-        string folder =
-            StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
+        string folder = StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/'))
+            ?? string.Empty;
 
         Album insert = new()
         {
@@ -801,8 +801,7 @@ public partial class MusicLogic : IAsyncDisposable
         {
             Id = musicBrainzTrack.Id,
             Name = musicBrainzTrack.Title,
-            Date =
-                musicBrainzRelease.DateTime
+            Date = musicBrainzRelease.DateTime
                 ?? musicBrainzRelease.ReleaseEvents?.FirstOrDefault()?.DateTime,
             DiscNumber = musicBrainzMedia.Position,
             TrackNumber = musicBrainzTrack.Position,

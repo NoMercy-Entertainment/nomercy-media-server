@@ -30,18 +30,17 @@ public static class CountriesSeed
 
         TmdbConfigClient tmdbConfigClient = new();
 
-        Country[] countries =
-            (await tmdbConfigClient.Countries())
-                ?.ToList()
-                .ConvertAll<Country>(country =>
-                    new()
-                    {
-                        Iso31661 = country.Iso31661,
-                        EnglishName = country.EnglishName,
-                        NativeName = country.NativeName,
-                    }
-                )
-                .ToArray()
+        Country[] countries = (await tmdbConfigClient.Countries())
+            ?.ToList()
+            .ConvertAll<Country>(country =>
+                new()
+                {
+                    Iso31661 = country.Iso31661,
+                    EnglishName = country.EnglishName,
+                    NativeName = country.NativeName,
+                }
+            )
+            .ToArray()
             ?? [];
 
         try

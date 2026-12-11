@@ -211,8 +211,8 @@ public partial class RecordingManager(
                 continue;
             }
 
-            string path =
-                StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
+            string path = StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/'))
+                ?? string.Empty;
 
             string trackHostFolder = path.PathName();
 
@@ -237,8 +237,7 @@ public partial class RecordingManager(
             {
                 Id = musicBrainzTrack.Id,
                 Name = musicBrainzTrack.Title,
-                Date =
-                    releaseAppends.DateTime
+                Date = releaseAppends.DateTime
                     ?? releaseAppends.ReleaseEvents?.FirstOrDefault()?.DateTime
                     ?? releaseAppends.MusicBrainzReleaseGroup?.FirstReleaseDate,
                 DiscNumber = musicBrainzMedia.Position,
@@ -282,14 +281,13 @@ public partial class RecordingManager(
                 libraryFolder.FolderLibraries.FirstOrDefault()!.Library
             );
 
-            List<MusicGenreTrack> genres =
-                musicBrainzTrack
-                    .Genres?.Select(genre => new MusicGenreTrack
-                    {
-                        TrackId = musicBrainzTrack.Id,
-                        GenreId = genre.Id,
-                    })
-                    .ToList()
+            List<MusicGenreTrack> genres = musicBrainzTrack
+                .Genres?.Select(genre => new MusicGenreTrack
+                {
+                    TrackId = musicBrainzTrack.Id,
+                    GenreId = genre.Id,
+                })
+                .ToList()
                 ?? [];
 
             await musicGenreRepository.LinkToRecording(genres);
@@ -932,8 +930,8 @@ public partial class RecordingManager(
                 $"Recording '{trackAppends.Title}' was not placed in the selected music library. The source '{mediaFile.Path}' is preserved; check its title and duration match before retrying."
             );
 
-        string path =
-            StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
+        string path = StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/'))
+            ?? string.Empty;
         string trackHostFolder = path.PathName();
         if (HostFolderPath.TrySplitAtSecondRoot(trackHostFolder, out _, out _))
             throw new InvalidOperationException(
@@ -1009,8 +1007,7 @@ public partial class RecordingManager(
         {
             Id = trackAppends.Id,
             Name = trackAppends.Title,
-            Date =
-                trackAppends.Recording.FirstReleaseDate
+            Date = trackAppends.Recording.FirstReleaseDate
                 ?? releaseAppends.DateTime
                 ?? releaseAppends.ReleaseEvents?.FirstOrDefault()?.DateTime
                 ?? releaseAppends.MusicBrainzReleaseGroup?.FirstReleaseDate,

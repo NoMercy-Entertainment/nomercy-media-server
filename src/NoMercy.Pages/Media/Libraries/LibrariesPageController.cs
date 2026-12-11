@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
@@ -19,7 +20,6 @@ using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -198,7 +198,12 @@ public class LibrariesPageController(
 
     // The kit row fits itself to the screen: its see-all words, how many cards a TV shows,
     // and that a TV leaves an empty row out.
-    private static NMCarousel Row(string id, Text title, string link, IEnumerable<PageCard> cards) =>
+    private static NMCarousel Row(
+        string id,
+        Text title,
+        string link,
+        IEnumerable<PageCard> cards
+    ) =>
         new NMCarousel()
             .WithId(id)
             .WithTitle(title)

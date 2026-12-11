@@ -105,8 +105,8 @@ public class LiveEncoderTests
         IResourceBudget budget = MakeBudget();
         LiveQuality defaultQuality = MakeQuality();
 
-        ILiveQualitySelector selector =
-            qualitySelector ?? CreateAlwaysReturnSelector(defaultQuality);
+        ILiveQualitySelector selector = qualitySelector
+            ?? CreateAlwaysReturnSelector(defaultQuality);
 
         ISessionManager manager = sessionManager ?? CreateUnlimitedSessionManager();
 

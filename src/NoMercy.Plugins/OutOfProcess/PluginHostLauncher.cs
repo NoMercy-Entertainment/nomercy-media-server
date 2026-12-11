@@ -120,8 +120,7 @@ public sealed class PluginHostLauncher(
         foreach ((string key, string value) in plan.Environment)
             start.Environment[key] = value;
 
-        Process process =
-            Process.Start(start)
+        Process process = Process.Start(start)
             ?? throw new PluginRefusedException(
                 new PluginRefusal(
                     PluginRefusalCodes.HostServicesRemoved,

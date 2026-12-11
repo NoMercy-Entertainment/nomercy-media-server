@@ -27,7 +27,12 @@ internal sealed class PlayerStateMusicSessions(MusicPlayerStateManager states) :
         if (state.CurrentItem is not { } current)
             return null;
 
-        List<MusicTrack> queue = [.. state.Backlog.Select(Track), Track(current), .. state.Playlist.Select(Track)];
+        List<MusicTrack> queue =
+        [
+            .. state.Backlog.Select(Track),
+            Track(current),
+            .. state.Playlist.Select(Track),
+        ];
         return new(queue, state.Backlog.Count, state.Time / MillisecondsPerSecond);
     }
 
@@ -37,5 +42,6 @@ internal sealed class PlayerStateMusicSessions(MusicPlayerStateManager states) :
 
     public void StopOn(Guid ownerId, string deviceId) { }
 
-    private static MusicTrack Track(PlaylistTrackDto track) => new(track.Id.ToString(), track.Name, track.Path, track.Cover);
+    private static MusicTrack Track(PlaylistTrackDto track) =>
+        new(track.Id.ToString(), track.Name, track.Path, track.Cover);
 }

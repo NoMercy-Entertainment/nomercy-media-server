@@ -144,10 +144,9 @@ public static class DecodeAwareBundlePlanner
 
         IReadOnlyList<DecodeGroup> decodeGroups = GroupByDecodeClass(stamped, plan);
 
-        int[] copyVideoIndexes =
-            decodeGroups
-                .FirstOrDefault(group => group.Class == DecodeClass.Copy)
-                ?.VideoTaskIndexes.ToArray()
+        int[] copyVideoIndexes = decodeGroups
+            .FirstOrDefault(group => group.Class == DecodeClass.Copy)
+            ?.VideoTaskIndexes.ToArray()
             ?? [];
 
         // Transcode (HDR-preserve 4K master) bundles are ordered BEFORE Tonemap
@@ -360,9 +359,8 @@ public static class DecodeAwareBundlePlanner
 
         if (thumbsForBundle)
         {
-            int[] thumbnailTaskIndex = IndexesOf(
-                allTasks,
-                task => task.Kind == EncodeTaskKind.Thumbnails
+            int[] thumbnailTaskIndex = IndexesOf(allTasks, task =>
+                task.Kind == EncodeTaskKind.Thumbnails
             );
             containedTaskIndexes = containedTaskIndexes.Concat(thumbnailTaskIndex).ToArray();
         }

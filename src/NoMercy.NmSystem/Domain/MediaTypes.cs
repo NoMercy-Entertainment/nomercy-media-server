@@ -19,6 +19,7 @@ public static class MediaTypes
     public const string MusicMediaType = "music";
     public const string InboxMediaType = "inbox";
     public const string CollectionMediaType = "collection";
+
     // Wire/stored value is the plural "specials" everywhere else (all the
     // Special* DTOs, SpecialController, and UserData.Type rows persisted from
     // the client). The singular "special" here silently failed every

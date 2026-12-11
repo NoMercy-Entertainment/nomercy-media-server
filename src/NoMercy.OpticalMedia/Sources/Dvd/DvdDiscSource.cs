@@ -78,9 +78,8 @@ public sealed class DvdDiscSource(
     {
         while (true)
         {
-            ProbeCacheEntry entry = _probeCache.GetOrAdd(
-                drive.Path,
-                _ => NewProbeCacheEntry(drive, ct)
+            ProbeCacheEntry entry = _probeCache.GetOrAdd(drive.Path, _ =>
+                NewProbeCacheEntry(drive, ct)
             );
 
             if (entry.ExpiresAtUtc > DateTime.UtcNow)

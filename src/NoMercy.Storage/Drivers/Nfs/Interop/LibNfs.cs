@@ -48,59 +48,55 @@ internal static class LibNfs
     /// </summary>
     static LibNfs()
     {
-        NativeLibrary.SetDllImportResolver(
-            typeof(LibNfs).Assembly,
-            (name, asm, searchPath) =>
-            {
-                if (name != LibName)
-                    return IntPtr.Zero;
-
-                string assemblyDir =
-                    Path.GetDirectoryName(asm.Location) ?? AppContext.BaseDirectory;
-                string rid = true switch
-                {
-                    _ when OperatingSystem.IsWindows() => "win-x64",
-                    _ when OperatingSystem.IsLinux() => (
-                        RuntimeInformation.OSArchitecture switch
-                        {
-                            Architecture.Arm64 => "linux-arm64",
-                            _ => "linux-x64",
-                        }
-                    ),
-                    _ when OperatingSystem.IsMacOS() => (
-                        RuntimeInformation.OSArchitecture switch
-                        {
-                            Architecture.Arm64 => "osx-arm64",
-                            _ => "osx-x64",
-                        }
-                    ),
-                    _ => "win-x64",
-                };
-
-                string fileName = true switch
-                {
-                    _ when OperatingSystem.IsWindows() => "nfs.dll",
-                    _ when OperatingSystem.IsMacOS() => "libnfs.dylib",
-                    _ => "libnfs.so",
-                };
-
-                string[] candidates =
-                [
-                    Path.Combine(assemblyDir, "runtimes", rid, "native", fileName),
-                    Path.Combine(assemblyDir, fileName),
-                    Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", fileName),
-                    Path.Combine(AppContext.BaseDirectory, fileName),
-                ];
-
-                foreach (string candidate in candidates)
-                {
-                    if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr h))
-                        return h;
-                }
-
+        NativeLibrary.SetDllImportResolver(typeof(LibNfs).Assembly, (name, asm, searchPath) =>
+        {
+            if (name != LibName)
                 return IntPtr.Zero;
+
+            string assemblyDir = Path.GetDirectoryName(asm.Location) ?? AppContext.BaseDirectory;
+            string rid = true switch
+            {
+                _ when OperatingSystem.IsWindows() => "win-x64",
+                _ when OperatingSystem.IsLinux() => (
+                    RuntimeInformation.OSArchitecture switch
+                    {
+                        Architecture.Arm64 => "linux-arm64",
+                        _ => "linux-x64",
+                    }
+                ),
+                _ when OperatingSystem.IsMacOS() => (
+                    RuntimeInformation.OSArchitecture switch
+                    {
+                        Architecture.Arm64 => "osx-arm64",
+                        _ => "osx-x64",
+                    }
+                ),
+                _ => "win-x64",
+            };
+
+            string fileName = true switch
+            {
+                _ when OperatingSystem.IsWindows() => "nfs.dll",
+                _ when OperatingSystem.IsMacOS() => "libnfs.dylib",
+                _ => "libnfs.so",
+            };
+
+            string[] candidates =
+            [
+                Path.Combine(assemblyDir, "runtimes", rid, "native", fileName),
+                Path.Combine(assemblyDir, fileName),
+                Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", fileName),
+                Path.Combine(AppContext.BaseDirectory, fileName),
+            ];
+
+            foreach (string candidate in candidates)
+            {
+                if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr h))
+                    return h;
             }
-        );
+
+            return IntPtr.Zero;
+        });
     }
 
     // -----------------------------------------------------------------------

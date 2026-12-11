@@ -89,7 +89,8 @@ public class ContinueWatchingLifecycleTests : IDisposable
                     x.UserId,
                     x.MovieId,
                 })
-                .WhenMatched((uds, udi) =>
+                .WhenMatched(
+                    (uds, udi) =>
                         new()
                         {
                             Id = uds.Id,

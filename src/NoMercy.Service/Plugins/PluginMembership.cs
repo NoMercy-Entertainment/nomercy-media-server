@@ -62,9 +62,9 @@ public class PluginMembership(IUserCache userCache) : IPluginMembership
         try
         {
             return JsonSerializer.Deserialize<Dictionary<string, List<Guid>>>(
-                    System.IO.File.ReadAllText(File),
-                    Json
-                ) ?? [];
+                System.IO.File.ReadAllText(File),
+                Json
+            ) ?? [];
         }
         catch (JsonException)
         {

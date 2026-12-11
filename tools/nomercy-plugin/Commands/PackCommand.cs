@@ -98,9 +98,10 @@ public static class PackCommand
             );
 
         byte[] manifestBytes = await File.ReadAllBytesAsync(manifestPath, ct);
-        PluginManifest manifest =
-            JsonSerializer.Deserialize<PluginManifest>(manifestBytes, ManifestOptions)
-            ?? throw new PackException("plugin.json is empty.");
+        PluginManifest manifest = JsonSerializer.Deserialize<PluginManifest>(
+            manifestBytes,
+            ManifestOptions
+        ) ?? throw new PackException("plugin.json is empty.");
 
         string zipName =
             $"{Path.GetFileNameWithoutExtension(manifest.Assembly)}-{manifest.Version}.zip";

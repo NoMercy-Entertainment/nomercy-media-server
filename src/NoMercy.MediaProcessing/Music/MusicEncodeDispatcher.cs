@@ -128,8 +128,8 @@ public static class MusicEncodeDispatcher
                 // the encoder refuses a rooted OutputDirectory, and 3,817 music
                 // encodes failed on that one line without ever writing a byte.
                 BasePath = albumFolder.Replace('\\', '/'),
-                ArtistName =
-                    release.ArtistCredit.FirstOrDefault()?.MusicBrainzArtist.Name ?? string.Empty,
+                ArtistName = release.ArtistCredit.FirstOrDefault()?.MusicBrainzArtist.Name
+                    ?? string.Empty,
                 ReleaseName = release.Title,
                 Year = release.ResolvedYear() ?? 0,
             }
@@ -171,8 +171,8 @@ public static class MusicEncodeDispatcher
             AlbumName = release.Title,
             Year = release.ResolvedYear(),
             AlbumArtistId = albumArtist?.MusicBrainzArtist.Id.ToString(),
-            AlbumArtistSort =
-                albumArtist?.MusicBrainzArtist.SortName ?? albumArtist?.MusicBrainzArtist.Name,
+            AlbumArtistSort = albumArtist?.MusicBrainzArtist.SortName
+                ?? albumArtist?.MusicBrainzArtist.Name,
             AlbumArtistPrimary = albumArtist?.MusicBrainzArtist.Name,
             TrackTitle = track.Title,
             TrackArtistPrimary = trackArtist?.MusicBrainzArtist.Name,

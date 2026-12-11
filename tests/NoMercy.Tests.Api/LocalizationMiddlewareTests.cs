@@ -80,9 +80,8 @@ public partial class LocalizationMiddlewareTests
     [Fact]
     public async Task InvokeAsync_UsesTheRequestLanguage()
     {
-        string language = await InsideRequest(
-            "nl-NL",
-            () => LocalizationHelper.CurrentLocalizer.TargetLanguage
+        string language = await InsideRequest("nl-NL", () =>
+            LocalizationHelper.CurrentLocalizer.TargetLanguage
         );
 
         Assert.Equal("nl", language);
@@ -135,9 +134,8 @@ public partial class LocalizationMiddlewareTests
     [Fact]
     public async Task InvokeAsync_CreatesDifferentLocalizer_ForDifferentLanguage()
     {
-        ILocalizer english = await InsideRequest(
-            "en-US",
-            () => LocalizationHelper.CurrentLocalizer
+        ILocalizer english = await InsideRequest("en-US", () =>
+            LocalizationHelper.CurrentLocalizer
         );
         ILocalizer dutch = await InsideRequest("nl-NL", () => LocalizationHelper.CurrentLocalizer);
 
@@ -151,9 +149,8 @@ public partial class LocalizationMiddlewareTests
 
         for (int i = 0; i < 1000; i++)
         {
-            ILocalizer seen = await InsideRequest(
-                $"xq{i}-ZZ",
-                () => LocalizationHelper.CurrentLocalizer
+            ILocalizer seen = await InsideRequest($"xq{i}-ZZ", () =>
+                LocalizationHelper.CurrentLocalizer
             );
             Assert.Same(english, seen);
         }
@@ -193,9 +190,8 @@ public partial class LocalizationMiddlewareTests
     [Fact]
     public async Task InvokeAsync_HandlesLanguageWithoutRegion()
     {
-        string language = await InsideRequest(
-            "nl",
-            () => LocalizationHelper.CurrentLocalizer.TargetLanguage
+        string language = await InsideRequest("nl", () =>
+            LocalizationHelper.CurrentLocalizer.TargetLanguage
         );
 
         Assert.Equal("nl", language);

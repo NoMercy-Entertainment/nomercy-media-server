@@ -73,10 +73,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_AnimeDemographicMovie",
-                        x => new { x.AnimeDemographicId, x.MovieId }
-                    );
+                    table.PrimaryKey("PK_AnimeDemographicMovie", x => new
+                    {
+                        x.AnimeDemographicId,
+                        x.MovieId,
+                    });
                     table.ForeignKey(
                         name: "FK_AnimeDemographicMovie_AnimeDemographics_AnimeDemographicId",
                         column: x => x.AnimeDemographicId,
@@ -103,10 +104,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_AnimeDemographicTv",
-                        x => new { x.AnimeDemographicId, x.TvId }
-                    );
+                    table.PrimaryKey("PK_AnimeDemographicTv", x => new
+                    {
+                        x.AnimeDemographicId,
+                        x.TvId,
+                    });
                     table.ForeignKey(
                         name: "FK_AnimeDemographicTv_AnimeDemographics_AnimeDemographicId",
                         column: x => x.AnimeDemographicId,
@@ -133,10 +135,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_AnimeSeasonMovie",
-                        x => new { x.AnimeSeasonId, x.MovieId }
-                    );
+                    table.PrimaryKey("PK_AnimeSeasonMovie", x => new
+                    {
+                        x.AnimeSeasonId,
+                        x.MovieId,
+                    });
                     table.ForeignKey(
                         name: "FK_AnimeSeasonMovie_AnimeSeasons_AnimeSeasonId",
                         column: x => x.AnimeSeasonId,

@@ -331,11 +331,10 @@ public class VideoPlaylistResponseDto
                     true => "video/mp4",
                     false => "application/x-mpegURL",
                 },
-                Languages =
-                    JsonConvert
-                        .DeserializeObject<string?[]>(videoFile.Languages)
-                        ?.Where(lang => lang != null)
-                        .ToArray()
+                Languages = JsonConvert
+                    .DeserializeObject<string?[]>(videoFile.Languages)
+                    ?.Where(lang => lang != null)
+                    .ToArray()
                     ?? [],
             },
         ];
@@ -378,15 +377,14 @@ public class VideoPlaylistResponseDto
         );
 
         Chapters = videoFile.Metadata?.Chapters ?? [];
-        Fonts =
-            videoFile
-                .Metadata?.Fonts?.Select(font => new IFont
-                {
-                    FileName = $"{baseFolder}{font.FileName.EncodePath()}",
-                    FileHash = font.FileHash,
-                    FileSize = font.FileSize,
-                })
-                .ToList()
+        Fonts = videoFile
+            .Metadata?.Fonts?.Select(font => new IFont
+            {
+                FileName = $"{baseFolder}{font.FileName.EncodePath()}",
+                FileHash = font.FileHash,
+                FileSize = font.FileSize,
+            })
+            .ToList()
             ?? [];
 
         Audio = videoFile.Metadata?.Audio ?? [];

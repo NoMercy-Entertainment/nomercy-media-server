@@ -37,7 +37,9 @@ public sealed class RealtimePublisherTests
 
     private string? Sent()
     {
-        IInvocation? send = _room.Invocations.SingleOrDefault(call => call.Method.Name == nameof(IClientProxy.SendCoreAsync));
+        IInvocation? send = _room.Invocations.SingleOrDefault(call =>
+            call.Method.Name == nameof(IClientProxy.SendCoreAsync)
+        );
 
         send?.Arguments[0].Should().Be(RealtimeHub.Message);
 
@@ -53,9 +55,11 @@ public sealed class RealtimePublisherTests
     {
         await _publisher.ToUser(Me, "RuneChange", new { changed = new[] { "MusicLike" } });
 
-        Sent().Should().Be(
-            $"{{\"topic\":\"{RoomNames.User(Me)}\",\"event\":\"RuneChange\",\"payload\":{{\"changed\":[\"MusicLike\"]}},\"version\":1}}"
-        );
+        Sent()
+            .Should()
+            .Be(
+                $"{{\"topic\":\"{RoomNames.User(Me)}\",\"event\":\"RuneChange\",\"payload\":{{\"changed\":[\"MusicLike\"]}},\"version\":1}}"
+            );
     }
 
     [Fact]

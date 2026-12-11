@@ -370,8 +370,8 @@ public class CastProxyController(
             );
 
             Response.StatusCode = (int)upstream.StatusCode;
-            Response.ContentType =
-                upstream.Content.Headers.ContentType?.ToString() ?? "application/json";
+            Response.ContentType = upstream.Content.Headers.ContentType?.ToString()
+                ?? "application/json";
             await Response.Body.WriteAsync(body);
             return new EmptyResult();
         }

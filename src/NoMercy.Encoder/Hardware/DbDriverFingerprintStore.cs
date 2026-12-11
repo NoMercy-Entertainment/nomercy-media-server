@@ -43,8 +43,7 @@ public class DbDriverFingerprintStore(
 
     private string LegacyJsonPath()
     {
-        string dir =
-            Path.GetDirectoryName(options.SpeedIndexCachePath ?? "speed_index.json")
+        string dir = Path.GetDirectoryName(options.SpeedIndexCachePath ?? "speed_index.json")
             ?? Path.GetTempPath();
         return Path.Combine(dir, "driver_fingerprint.json");
     }

@@ -104,8 +104,7 @@ internal static class Program
 
         // Bind to the real database. Default to the dev app root; override with
         // --app-path or NOMERCY_APP_PATH to benchmark a production data directory.
-        string appPath =
-            opts.GetValueOrDefault("app-path")
+        string appPath = opts.GetValueOrDefault("app-path")
             ?? Environment.GetEnvironmentVariable("NOMERCY_APP_PATH")
             ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -177,225 +176,166 @@ internal static class Program
 
         List<BenchmarkCase> cases =
         [
-            new(
-                "genres        GetGenresWithCountsAsync",
-                async () =>
-                {
-                    await using MediaContext c = factory.CreateDbContext();
-                    return await new GenreRepository(c).GetGenresWithCountsAsync(
-                        userId,
-                        language,
-                        21,
-                        0
-                    );
-                }
+            new("genres        GetGenresWithCountsAsync", async () =>
+            {
+                await using MediaContext c = factory.CreateDbContext();
+                return await new GenreRepository(c).GetGenresWithCountsAsync(
+                    userId,
+                    language,
+                    21,
+                    0
+                );
+            }),
+            new("home          GetHome", async () =>
+            {
+                await using MediaContext c = factory.CreateDbContext();
+                return await new HomeRepository(c, factory).GetHome(userId, language, 21, 0);
+            }),
+            new("home          GetHomeParallelDataAsync", async () =>
+            {
+                await using MediaContext c = factory.CreateDbContext();
+                return await new HomeRepository(c, factory).GetHomeParallelDataAsync(
+                    userId,
+                    language,
+                    country
+                );
+            }),
+            new("home          GetHomeGenresAsync", async () =>
+            {
+                await using MediaContext c = factory.CreateDbContext();
+                return await new HomeRepository(c, factory).GetHomeGenresAsync(
+                    userId,
+                    language,
+                    21,
+                    0
+                );
+            }),
+            new("screensaver   GetScreensaverImagesAsync", async () =>
+            {
+                await using MediaContext c = factory.CreateDbContext();
+                return await new HomeRepository(c, factory).GetScreensaverImagesAsync(userId);
+            }),
+            new("libraries     GetRandomTvCardAsync", async () =>
+                await new LibraryRepository(factory).GetRandomTvCardAsync(userId, language, country)
             ),
-            new(
-                "home          GetHome",
-                async () =>
-                {
-                    await using MediaContext c = factory.CreateDbContext();
-                    return await new HomeRepository(c, factory).GetHome(userId, language, 21, 0);
-                }
+            new("libraries     GetRandomMovieCardAsync", async () =>
+                await new LibraryRepository(factory).GetRandomMovieCardAsync(
+                    userId,
+                    language,
+                    country
+                )
             ),
-            new(
-                "home          GetHomeParallelDataAsync",
-                async () =>
-                {
-                    await using MediaContext c = factory.CreateDbContext();
-                    return await new HomeRepository(c, factory).GetHomeParallelDataAsync(
-                        userId,
-                        language,
-                        country
-                    );
-                }
+            new("libraries     GetLibraryMovieCardsAsync", async () =>
+                await new LibraryRepository(factory).GetLibraryMovieCardsAsync(
+                    userId,
+                    libraryId,
+                    country,
+                    10,
+                    0
+                )
             ),
-            new(
-                "home          GetHomeGenresAsync",
-                async () =>
-                {
-                    await using MediaContext c = factory.CreateDbContext();
-                    return await new HomeRepository(c, factory).GetHomeGenresAsync(
-                        userId,
-                        language,
-                        21,
-                        0
-                    );
-                }
+            new("libraries/tv  GetLibraryTvCardsAsync", async () =>
+                await new LibraryRepository(factory).GetLibraryTvCardsAsync(
+                    userId,
+                    libraryId,
+                    country,
+                    50,
+                    0
+                )
             ),
-            new(
-                "screensaver   GetScreensaverImagesAsync",
-                async () =>
-                {
-                    await using MediaContext c = factory.CreateDbContext();
-                    return await new HomeRepository(c, factory).GetScreensaverImagesAsync(userId);
-                }
-            ),
-            new(
-                "libraries     GetRandomTvCardAsync",
-                async () =>
-                    await new LibraryRepository(factory).GetRandomTvCardAsync(
-                        userId,
-                        language,
-                        country
+            new("video/tv      GetTvAsync", async () =>
+                await new TvShowRepository(
+                    factory,
+                    new MediaTypeClassifier(
+                        new AniListMetadataProvider(),
+                        new JikanMetadataProvider()
                     )
+                ).GetTvAsync(userId, tvId, language, country)
             ),
-            new(
-                "libraries     GetRandomMovieCardAsync",
-                async () =>
-                    await new LibraryRepository(factory).GetRandomMovieCardAsync(
-                        userId,
-                        language,
-                        country
-                    )
+            new("video/movie   GetMovieAsync", async () =>
+                await new MovieRepository(
+                    factory,
+                    NullLogger<MovieRepository>.Instance
+                ).GetMovieAsync(userId, movieId, language, country)
             ),
-            new(
-                "libraries     GetLibraryMovieCardsAsync",
-                async () =>
-                    await new LibraryRepository(factory).GetLibraryMovieCardsAsync(
-                        userId,
-                        libraryId,
-                        country,
-                        10,
-                        0
-                    )
-            ),
-            new(
-                "libraries/tv  GetLibraryTvCardsAsync",
-                async () =>
-                    await new LibraryRepository(factory).GetLibraryTvCardsAsync(
-                        userId,
-                        libraryId,
-                        country,
-                        50,
-                        0
-                    )
-            ),
-            new(
-                "video/tv      GetTvAsync",
-                async () =>
-                    await new TvShowRepository(
-                        factory,
-                        new MediaTypeClassifier(
-                            new AniListMetadataProvider(),
-                            new JikanMetadataProvider()
-                        )
-                    ).GetTvAsync(userId, tvId, language, country)
-            ),
-            new(
-                "video/movie   GetMovieAsync",
-                async () =>
-                    await new MovieRepository(
-                        factory,
-                        NullLogger<MovieRepository>.Instance
-                    ).GetMovieAsync(userId, movieId, language, country)
-            ),
-            new(
-                "music/artist  GetArtistAsync",
-                async () => await new MusicRepository(factory).GetArtistAsync(userId, artistId)
+            new("music/artist  GetArtistAsync", async () =>
+                await new MusicRepository(factory).GetArtistAsync(userId, artistId)
             ),
             // Full server-side response cost for the artist endpoint: load + build the
             // exact ArtistResponseItemDto the controller returns + serialize it with the
             // API's Newtonsoft settings. This is everything except HTTP/auth/network, so
             // it is the honest "is the endpoint under the budget" number.
-            new(
-                "music/artist  full response build+serialize",
-                async () =>
+            new("music/artist  full response build+serialize", async () =>
+            {
+                Artist? artist = await new MusicRepository(factory).GetArtistAsync(
+                    userId,
+                    artistId
+                );
+                if (artist is null)
+                    return 0;
+                Api.DTOs.Music.ArtistResponseItemDto dto = new(artist, userId, country);
+                Newtonsoft.Json.JsonSerializerSettings settings = new()
                 {
-                    Artist? artist = await new MusicRepository(factory).GetArtistAsync(
-                        userId,
-                        artistId
-                    );
-                    if (artist is null)
-                        return 0;
-                    Api.DTOs.Music.ArtistResponseItemDto dto = new(artist, userId, country);
-                    Newtonsoft.Json.JsonSerializerSettings settings = new()
-                    {
-                        ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore,
-                        Converters = { new Newtonsoft.Json.Converters.StringEnumConverter() },
-                    };
-                    return Newtonsoft.Json.JsonConvert.SerializeObject(dto, settings).Length;
-                }
-            ),
+                    ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore,
+                    Converters = { new Newtonsoft.Json.Converters.StringEnumConverter() },
+                };
+                return Newtonsoft.Json.JsonConvert.SerializeObject(dto, settings).Length;
+            }),
             // A/B for the color-palette response cost. Both serialize with Newtonsoft
             // (as the real response does); the only difference is how the stored JSON
             // string becomes a serializable value. Old: parse into a typed ColorPalette
             // then reflect it back to JSON. New: parse straight to a JToken and emit it
             // verbatim. Same output, one fewer reflection pass per palette.
-            new(
-                "palette       roundtrip Deserialize+Serialize (old)",
-                () =>
-                    Task.FromResult<object?>(
-                        artistPalettes.Count(palette =>
-                            Newtonsoft.Json.JsonConvert.SerializeObject(
-                                ColorPalette.FromJsonOrNull(palette)
-                            )
-                                is not null
+            new("palette       roundtrip Deserialize+Serialize (old)", () =>
+                Task.FromResult<object?>(
+                    artistPalettes.Count(palette =>
+                        Newtonsoft.Json.JsonConvert.SerializeObject(
+                            ColorPalette.FromJsonOrNull(palette)
                         )
+                            is not null
                     )
+                )
             ),
-            new(
-                "palette       ToRaw passthrough (new)",
-                () =>
-                    Task.FromResult<object?>(
-                        artistPalettes.Count(palette =>
-                            Newtonsoft.Json.JsonConvert.SerializeObject(palette.ToRaw()) is not null
-                        )
+            new("palette       ToRaw passthrough (new)", () =>
+                Task.FromResult<object?>(
+                    artistPalettes.Count(palette =>
+                        Newtonsoft.Json.JsonConvert.SerializeObject(palette.ToRaw()) is not null
                     )
+                )
             ),
-            new(
-                "search        SearchTrackIdsAsync",
-                async () =>
-                    await new MusicRepository(factory).SearchTrackIdsAsync(searchTerm, userId)
+            new("search        SearchTrackIdsAsync", async () =>
+                await new MusicRepository(factory).SearchTrackIdsAsync(searchTerm, userId)
             ),
-            new(
-                "search        SearchArtistIdsAsync",
-                async () =>
-                    await new MusicRepository(factory).SearchArtistIdsAsync(searchTerm, userId)
+            new("search        SearchArtistIdsAsync", async () =>
+                await new MusicRepository(factory).SearchArtistIdsAsync(searchTerm, userId)
             ),
-            new(
-                "search        SearchAlbumIdsAsync",
-                async () =>
-                    await new MusicRepository(factory).SearchAlbumIdsAsync(searchTerm, userId)
+            new("search        SearchAlbumIdsAsync", async () =>
+                await new MusicRepository(factory).SearchAlbumIdsAsync(searchTerm, userId)
             ),
-            new(
-                "search        SearchPlaylistIdsAsync",
-                async () =>
-                    await new MusicRepository(factory).SearchPlaylistIdsAsync(searchTerm, userId)
+            new("search        SearchPlaylistIdsAsync", async () =>
+                await new MusicRepository(factory).SearchPlaylistIdsAsync(searchTerm, userId)
             ),
-            new(
-                "search        SearchTrackCards(uncapped)",
-                async () =>
-                {
-                    MusicRepository repo = new(factory);
-                    List<Guid> t = await repo.SearchTrackIdsAsync(searchTerm, userId);
-                    return await repo.SearchTrackCardsAsync(t, userId, country);
-                }
-            ),
-            new(
-                "search        SearchTrackCards(cap50)",
-                async () =>
-                {
-                    MusicRepository repo = new(factory);
-                    List<Guid> t =
-                    [
-                        .. (await repo.SearchTrackIdsAsync(searchTerm, userId)).Take(50),
-                    ];
-                    return await repo.SearchTrackCardsAsync(t, userId, country);
-                }
-            ),
-            new(
-                "search        SearchMusicFullDataAsync",
-                async () =>
-                {
-                    MusicRepository repo = new(factory);
-                    List<Guid> a = await repo.SearchArtistIdsAsync(searchTerm, userId);
-                    List<Guid> al = await repo.SearchAlbumIdsAsync(searchTerm, userId);
-                    List<Guid> p = await repo.SearchPlaylistIdsAsync(searchTerm, userId);
-                    List<Guid> t = await repo.SearchTrackIdsAsync(searchTerm, userId);
-                    return await repo.SearchMusicFullDataAsync(a, al, p, t);
-                }
-            ),
+            new("search        SearchTrackCards(uncapped)", async () =>
+            {
+                MusicRepository repo = new(factory);
+                List<Guid> t = await repo.SearchTrackIdsAsync(searchTerm, userId);
+                return await repo.SearchTrackCardsAsync(t, userId, country);
+            }),
+            new("search        SearchTrackCards(cap50)", async () =>
+            {
+                MusicRepository repo = new(factory);
+                List<Guid> t = [.. (await repo.SearchTrackIdsAsync(searchTerm, userId)).Take(50)];
+                return await repo.SearchTrackCardsAsync(t, userId, country);
+            }),
+            new("search        SearchMusicFullDataAsync", async () =>
+            {
+                MusicRepository repo = new(factory);
+                List<Guid> a = await repo.SearchArtistIdsAsync(searchTerm, userId);
+                List<Guid> al = await repo.SearchAlbumIdsAsync(searchTerm, userId);
+                List<Guid> p = await repo.SearchPlaylistIdsAsync(searchTerm, userId);
+                List<Guid> t = await repo.SearchTrackIdsAsync(searchTerm, userId);
+                return await repo.SearchMusicFullDataAsync(a, al, p, t);
+            }),
         ];
 
         if (filter is not null)

@@ -159,16 +159,12 @@ public class PluginRegistryTests
         const int concurrentWriters = 50;
         ConcurrentBag<DisposalTrackingPlugin> instances = [];
 
-        Parallel.For(
-            0,
-            concurrentWriters,
-            i =>
-            {
-                DisposalTrackingPlugin instance = new();
-                instances.Add(instance);
-                registry[id] = new(MakeInfo(id), instance, null);
-            }
-        );
+        Parallel.For(0, concurrentWriters, i =>
+        {
+            DisposalTrackingPlugin instance = new();
+            instances.Add(instance);
+            registry[id] = new(MakeInfo(id), instance, null);
+        });
 
         int disposedCount = instances.Count(i => i.WasDisposed);
         disposedCount

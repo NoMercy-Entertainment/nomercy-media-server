@@ -33,8 +33,8 @@ public class CollectionManager(
     Func<int, ITmdbMovieClient>? movieClientFactory = null
 ) : BaseManager, ICollectionManager
 {
-    private readonly Func<int, ITmdbMovieClient> _movieClientFactory =
-        movieClientFactory ?? (movieId => new TmdbMovieClient(movieId));
+    private readonly Func<int, ITmdbMovieClient> _movieClientFactory = movieClientFactory
+        ?? (movieId => new TmdbMovieClient(movieId));
 
     public async Task<TmdbCollectionAppends?> Add(int id, Library library)
     {

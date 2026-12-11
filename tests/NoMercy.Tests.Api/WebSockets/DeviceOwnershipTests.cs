@@ -131,9 +131,7 @@ public class DeviceOwnershipTests
         previousOwner.Should().Be(userB);
         (await ctx.Devices.SingleAsync(d => d.DeviceId == "fp-1")).OwnerUserId.Should().Be(userB);
         // no second row appears (DeviceId is unique)
-        (await ctx.Devices.CountAsync(d => d.DeviceId == "fp-1"))
-            .Should()
-            .Be(1);
+        (await ctx.Devices.CountAsync(d => d.DeviceId == "fp-1")).Should().Be(1);
     }
 
     [Fact]

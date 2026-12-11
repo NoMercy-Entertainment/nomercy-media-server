@@ -223,22 +223,16 @@ public class MusicBroadcastPayloadTests
 
         foreach (PlaylistTrackDto track in broadcast.Playlist.Concat(broadcast.Backlog))
         {
-            Assert.All(
-                track.Album,
-                album =>
-                {
-                    Assert.Null(album.ColorPalette);
-                    Assert.Null(album.Description);
-                }
-            );
-            Assert.All(
-                track.Artist,
-                artist =>
-                {
-                    Assert.Null(artist.ColorPalette);
-                    Assert.Null(artist.Description);
-                }
-            );
+            Assert.All(track.Album, album =>
+            {
+                Assert.Null(album.ColorPalette);
+                Assert.Null(album.Description);
+            });
+            Assert.All(track.Artist, artist =>
+            {
+                Assert.Null(artist.ColorPalette);
+                Assert.Null(artist.Description);
+            });
         }
     }
 
@@ -262,15 +256,12 @@ public class MusicBroadcastPayloadTests
 
         state.CloneForBroadcast();
 
-        Assert.All(
-            state.Playlist,
-            track =>
-            {
-                Assert.NotNull(track.ColorPalette);
-                Assert.All(track.Album, album => Assert.NotNull(album.ColorPalette));
-                Assert.All(track.Artist, artist => Assert.NotNull(artist.ColorPalette));
-            }
-        );
+        Assert.All(state.Playlist, track =>
+        {
+            Assert.NotNull(track.ColorPalette);
+            Assert.All(track.Album, album => Assert.NotNull(album.ColorPalette));
+            Assert.All(track.Artist, artist => Assert.NotNull(artist.ColorPalette));
+        });
     }
 
     [Fact]

@@ -119,9 +119,8 @@ public class EncodingPresetRepositoryTests : IDisposable
         );
 
         await Task.Delay(5); // Ensure UtcNow moves forward.
-        EncodingPreset? updated = await _repository.UpdateAsync(
-            original.Id,
-            p => p.Description = "after"
+        EncodingPreset? updated = await _repository.UpdateAsync(original.Id, p =>
+            p.Description = "after"
         );
 
         Assert.NotNull(updated);

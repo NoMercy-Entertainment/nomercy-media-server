@@ -202,18 +202,14 @@ public class ShowImportJob : AbstractMediaJob
         );
 
         ConcurrentBag<Episode> episodes = [];
-        await Parallel.ForEachAsync(
-            seasons,
-            SystemParallelism.Options,
-            async (season, _) =>
+        await Parallel.ForEachAsync(seasons, SystemParallelism.Options, async (season, _) =>
+        {
+            IEnumerable<Episode> eps = await episodeManager.Add(show, season, HighPriority);
+            foreach (Episode episode in eps)
             {
-                IEnumerable<Episode> eps = await episodeManager.Add(show, season, HighPriority);
-                foreach (Episode episode in eps)
-                {
-                    episodes.Add(episode);
-                }
+                episodes.Add(episode);
             }
-        );
+        });
 
         await episodeRepository.StoreEpisodes(episodes);
 

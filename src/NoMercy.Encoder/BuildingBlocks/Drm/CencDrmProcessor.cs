@@ -105,8 +105,7 @@ public class CencDrmProcessor(
                 nameof(config)
             );
 
-        IReadOnlyList<CencKeyEntry> keys =
-            config.CencKeys
+        IReadOnlyList<CencKeyEntry> keys = config.CencKeys
             ?? throw new ArgumentException(
                 "DrmConfig.CencKeys must be set for CENC packaging",
                 nameof(config)

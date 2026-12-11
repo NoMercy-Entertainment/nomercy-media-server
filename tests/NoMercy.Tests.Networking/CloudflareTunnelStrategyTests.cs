@@ -126,9 +126,8 @@ public sealed class CloudflareTunnelStrategyTests
     {
         bool binaryPresent = false;
         ConnectivityStatus status = new() { CloudflareTunnelToken = "assigned-token" };
-        CloudflareTunnelStrategy strategy = BuildStrategy(
-            status,
-            binaryExists: () => binaryPresent
+        CloudflareTunnelStrategy strategy = BuildStrategy(status, binaryExists: () =>
+            binaryPresent
         );
 
         Assert.False(strategy.IsReady);
@@ -196,14 +195,11 @@ public sealed class CloudflareTunnelStrategyTests
     {
         bool called = false;
         ConnectivityStatus status = new() { CloudflareTunnelToken = null };
-        CloudflareTunnelStrategy strategy = BuildStrategy(
-            status,
-            checkAvailability: () =>
-            {
-                called = true;
-                return Task.CompletedTask;
-            }
-        );
+        CloudflareTunnelStrategy strategy = BuildStrategy(status, checkAvailability: () =>
+        {
+            called = true;
+            return Task.CompletedTask;
+        });
 
         await strategy.TryEstablishAsync(CancellationToken.None);
 
@@ -337,9 +333,8 @@ public sealed class CloudflareTunnelStrategyTests
         // try/catch wraps that call), matching the paid-feature-gate contract
         // the connectivity manager relies on to log the real cause.
         ConnectivityStatus status = new() { CloudflareTunnelToken = "token" };
-        CloudflareTunnelStrategy strategy = BuildStrategy(
-            status,
-            checkAvailability: () => throw new InvalidOperationException("gate check failed")
+        CloudflareTunnelStrategy strategy = BuildStrategy(status, checkAvailability: () =>
+            throw new InvalidOperationException("gate check failed")
         );
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>

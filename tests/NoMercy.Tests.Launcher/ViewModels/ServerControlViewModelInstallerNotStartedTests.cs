@@ -121,11 +121,8 @@ public sealed class ServerControlViewModelInstallerNotStartedTests
             ServerControlViewModel viewModel = new(connection, launcher)
             {
                 UpdateStartTimeout = TimeSpan.FromSeconds(5),
-                InstallerUpdater = release.CreateUpdater(
-                    connection,
-                    cacheDir,
-                    startInstaller,
-                    () => exits++
+                InstallerUpdater = release.CreateUpdater(connection, cacheDir, startInstaller, () =>
+                    exits++
                 ),
             };
 

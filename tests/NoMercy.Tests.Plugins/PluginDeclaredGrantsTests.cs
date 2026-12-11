@@ -25,18 +25,17 @@ namespace NoMercy.Tests.Plugins;
 /// </summary>
 public class PluginDeclaredGrantsTests
 {
-    private static string ManifestWith(string grantsJson) =>
-        $$"""
-            {
-              "id": "01J9ZK5V8Y0000000000000020",
-              "name": "Example",
-              "description": "Example.",
-              "version": "1.0.0",
-              "targetAbi": "13.1",
-              "assembly": "Example.dll",
-              "capabilities": { "rest": true, "grants": {{grantsJson}} }
-            }
-            """;
+    private static string ManifestWith(string grantsJson) => $$"""
+        {
+          "id": "01J9ZK5V8Y0000000000000020",
+          "name": "Example",
+          "description": "Example.",
+          "version": "1.0.0",
+          "targetAbi": "13.1",
+          "assembly": "Example.dll",
+          "capabilities": { "rest": true, "grants": {{grantsJson}} }
+        }
+        """;
 
     [Fact]
     public void Parse_ListedGrants_KeepKindValueAndReason()

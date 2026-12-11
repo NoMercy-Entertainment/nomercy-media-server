@@ -311,10 +311,8 @@ public class BufferAdaptiveService(
             return false;
         }
 
-        int sweepCount = _raiseSweepCounts.AddOrUpdate(
-            session.SessionId,
-            1,
-            (_, previous) => previous + 1
+        int sweepCount = _raiseSweepCounts.AddOrUpdate(session.SessionId, 1, (_, previous) =>
+            previous + 1
         );
 
         if (sweepCount < thresholds.RaiseSustainSweeps)

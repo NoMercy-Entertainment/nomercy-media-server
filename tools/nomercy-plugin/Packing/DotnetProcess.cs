@@ -43,8 +43,8 @@ internal static class DotnetProcess
         if (packagesFolder is not null)
             start.Environment["NUGET_PACKAGES"] = packagesFolder;
 
-        using Process process =
-            Process.Start(start) ?? throw new PackException("dotnet could not be started.");
+        using Process process = Process.Start(start)
+            ?? throw new PackException("dotnet could not be started.");
 
         Task<string> output = process.StandardOutput.ReadToEndAsync(ct);
         Task<string> error = process.StandardError.ReadToEndAsync(ct);

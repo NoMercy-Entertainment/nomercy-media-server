@@ -233,20 +233,18 @@ public partial class FileManager
             });
 
         List<IPreview> previews = sprites
-            .Zip(
-                times,
-                (sprite, time) =>
-                    new IPreview
-                    {
-                        Width = time.Width,
-                        Height = time.Height,
-                        ImageFileName = sprite.ImageFileName,
-                        ImageFileSize = sprite.ImageFileSize,
-                        ImageFileHash = sprite.ImageFileHash,
-                        TimeFileName = time.TimeFileName,
-                        TimeFileSize = time.TimeFileSize,
-                        TimeFileHash = time.TimeFileHash,
-                    }
+            .Zip(times, (sprite, time) =>
+                new IPreview
+                {
+                    Width = time.Width,
+                    Height = time.Height,
+                    ImageFileName = sprite.ImageFileName,
+                    ImageFileSize = sprite.ImageFileSize,
+                    ImageFileHash = sprite.ImageFileHash,
+                    TimeFileName = time.TimeFileName,
+                    TimeFileSize = time.TimeFileSize,
+                    TimeFileHash = time.TimeFileHash,
+                }
             )
             .ToList();
         return previews;

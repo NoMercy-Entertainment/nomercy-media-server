@@ -25,7 +25,11 @@ public class RuneChangePublisherTests
 
     private sealed record MusicLike;
 
-    private static (RuneChangePublisher Publisher, Mock<IClientProxy> User, Mock<IClientProxy> All) Build()
+    private static (
+        RuneChangePublisher Publisher,
+        Mock<IClientProxy> User,
+        Mock<IClientProxy> All
+    ) Build()
     {
         Mock<IClientProxy> user = new();
         Mock<IClientProxy> all = new();
@@ -44,7 +48,9 @@ public class RuneChangePublisherTests
             value =>
                 value.SendCoreAsync(
                     RuneChangePublisher.Method,
-                    It.Is<object?[]>(args => args.Length == 1 && (string?)args[0] == RuneJson.Write(change)),
+                    It.Is<object?[]>(args =>
+                        args.Length == 1 && (string?)args[0] == RuneJson.Write(change)
+                    ),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once

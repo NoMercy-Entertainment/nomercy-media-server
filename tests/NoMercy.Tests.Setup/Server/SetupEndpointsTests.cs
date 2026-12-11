@@ -345,9 +345,8 @@ public sealed class SetupEndpointsTests : IDisposable
             .ToArray();
         Assert.Equal(Enum.GetValues<BootStep>().Length, page.Length);
         Assert.Equal(launcher, page);
-        Assert.Contains(
-            body["steps"]!,
-            s => (string?)s["state"] == "running" && (string?)s["detail"] == "Applying 3 migrations"
+        Assert.Contains(body["steps"]!, s =>
+            (string?)s["state"] == "running" && (string?)s["detail"] == "Applying 3 migrations"
         );
         BootProgress.Shared.ResetForTests();
     }

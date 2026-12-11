@@ -36,8 +36,8 @@ public class EncodingOrchestrator(
     ISourceStager? sourceStager = null
 ) : IEncodingOrchestrator
 {
-    private readonly ISourceStager _sourceStager =
-        sourceStager ?? new SourceStager(options: new(), logger: logger);
+    private readonly ISourceStager _sourceStager = sourceStager
+        ?? new SourceStager(options: new(), logger: logger);
 
     public async Task<EncodingResult> EncodeAsync(
         EncodingRequest request,
@@ -118,8 +118,9 @@ public class EncodingOrchestrator(
         // Cross-backend: source staged via AcquireLocalPathAsync; remote destination
         // gets a local temp working dir, then artifacts upload via destinationStorage.
         IStorage sourceStorage = request.SourceStorage ?? storage;
-        IStorage destinationStorage =
-            request.DestinationStorage ?? request.SourceStorage ?? storage;
+        IStorage destinationStorage = request.DestinationStorage
+            ?? request.SourceStorage
+            ?? storage;
 
         Stopwatch wall = Stopwatch.StartNew();
 
@@ -324,8 +325,7 @@ public class EncodingOrchestrator(
                 return result with
                 {
                     Status = "failed",
-                    EnrichedError =
-                        result.EnrichedError
+                    EnrichedError = result.EnrichedError
                         ?? new EncoderErrorShape(
                             Id: EncoderRuleId.EncoderInitFailed,
                             Message: result.Error?.Message ?? "Encode failed with no details.",

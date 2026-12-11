@@ -179,17 +179,16 @@ public class PluginSideloadMarkerUpdateTests : IDisposable
             TestStorageHelper.CreateBackend()
         );
 
-    private static string Manifest(string version) =>
-        $$"""
-            {
-              "id": "{{PluginId}}",
-              "name": "Echo",
-              "version": "{{version}}",
-              "description": "Sample plugin for the test suite",
-              "assembly": "{{AssemblyName}}",
-              "autoEnabled": true
-            }
-            """;
+    private static string Manifest(string version) => $$"""
+        {
+          "id": "{{PluginId}}",
+          "name": "Echo",
+          "version": "{{version}}",
+          "description": "Sample plugin for the test suite",
+          "assembly": "{{AssemblyName}}",
+          "autoEnabled": true
+        }
+        """;
 
     private void StageEcho(bool marked)
     {

@@ -35,8 +35,7 @@ public static class RestrictedChildren
         if (parentIds.Count == 0)
             return;
 
-        IEntityType parent =
-            mediaContext.Model.FindEntityType(parentType)
+        IEntityType parent = mediaContext.Model.FindEntityType(parentType)
             ?? throw new InvalidOperationException($"{parentType.Name} is not a mapped entity.");
 
         foreach (Guid[] batch in parentIds.Chunk(BatchSize))

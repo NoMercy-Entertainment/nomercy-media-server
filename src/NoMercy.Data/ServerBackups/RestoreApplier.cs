@@ -715,8 +715,7 @@ public sealed class RestoreApplier(
             )
             {
                 string twin = Path.Combine(step.Live, Path.GetRelativePath(step.Staged, entry));
-                UnixFileMode? mode =
-                    storage.TryGetUnixMode(twin)
+                UnixFileMode? mode = storage.TryGetUnixMode(twin)
                     ?? (
                         storage.DirectoryExists(entry) switch
                         {

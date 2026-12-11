@@ -85,9 +85,10 @@ public sealed class FileManagerPathsTests : IDisposable
         Tv? show
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod("Paths", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException("Paths not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "Paths",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("Paths not found");
 
         return (List<Folder>)method.Invoke(manager, [library, movie, show])!;
     }

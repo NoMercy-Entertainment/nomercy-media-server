@@ -19,7 +19,8 @@ using NoMercy.Rune.Realtime;
 
 namespace NoMercy.Realtime;
 
-internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionStore versions) : IRealtimePublisher
+internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionStore versions)
+    : IRealtimePublisher
 {
     private static readonly JsonSerializer Rune = JsonSerializer.Create(RuneJson.Settings);
 
@@ -27,17 +28,27 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
         hub.Clients.Group(room).SendAsync(RealtimeHub.Message, Text(room, @event, payload));
 
     public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
-        hub.Clients.Client(connectionId).SendAsync(RealtimeHub.Message, Text(topic, @event, payload));
+        hub
+            .Clients.Client(connectionId)
+            .SendAsync(RealtimeHub.Message, Text(topic, @event, payload));
 
-    public async Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload)
+    public async Task<Envelope> ToRoomExcept(
+        string room,
+        string connectionId,
+        string @event,
+        object? payload
+    )
     {
         Envelope stamped = Stamped(room, @event, payload);
-        await hub.Clients.GroupExcept(room, [connectionId]).SendAsync(RealtimeHub.Message, RuneJson.Write(stamped));
+        await hub
+            .Clients.GroupExcept(room, [connectionId])
+            .SendAsync(RealtimeHub.Message, RuneJson.Write(stamped));
         return stamped;
     }
 
     // The engine's own JSON text, not the hub's settings: every client reads it with the engine.
-    private string Text(string topic, string @event, object? payload) => RuneJson.Write(Stamped(topic, @event, payload));
+    private string Text(string topic, string @event, object? payload) =>
+        RuneJson.Write(Stamped(topic, @event, payload));
 
     private Envelope Stamped(string topic, string @event, object? payload)
     {
@@ -46,13 +57,22 @@ internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionSto
             null => null,
             _ => JToken.FromObject(payload, Rune),
         };
-        return versions.Stamp(new() { Topic = topic, Event = @event, Payload = body });
+        return versions.Stamp(
+            new()
+            {
+                Topic = topic,
+                Event = @event,
+                Payload = body,
+            }
+        );
     }
 
-    public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);
+    public Task ToUser(Guid userId, string @event, object? payload) =>
+        ToRoom(RoomNames.User(userId), @event, payload);
 
     public Task ToDevice(string deviceId, string @event, object? payload) =>
         ToRoom(RoomNames.Device(deviceId), @event, payload);
 
-    public Task ToEveryone(string @event, object? payload) => ToRoom(RoomNames.Server, @event, payload);
+    public Task ToEveryone(string @event, object? payload) =>
+        ToRoom(RoomNames.Server, @event, payload);
 }

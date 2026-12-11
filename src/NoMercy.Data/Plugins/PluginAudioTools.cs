@@ -115,7 +115,11 @@ public sealed class PluginAudioTools(
 
     /// <summary>In background work the limits stand still while a server pause holds ffmpeg.</summary>
     private TimeProvider RunClock =>
-        BackgroundWork.Current is { } work ? new PausableClock(work.Pause) : Clock;
+        BackgroundWork.Current switch
+        {
+            { } work => new PausableClock(work.Pause),
+            _ => Clock,
+        };
 
     /// <summary>
     /// Where a graph too long for the command line is written for ffmpeg to
@@ -142,8 +146,8 @@ public sealed class PluginAudioTools(
 
     private readonly SemaphoreSlim _oneRunAtATime = new(1, 1);
 
-    private readonly ILogger<PluginAudioTools> _logger =
-        logger ?? NullLogger<PluginAudioTools>.Instance;
+    private readonly ILogger<PluginAudioTools> _logger = logger
+        ?? NullLogger<PluginAudioTools>.Instance;
 
     public Task<PluginAudioRunResult> RunFilterGraphAsync(
         PluginAudioInput input,

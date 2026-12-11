@@ -92,7 +92,12 @@ public static class AnswerShape
         }
     }
 
-    private static void AddValue(string component, string path, JToken value, SortedSet<string> shape)
+    private static void AddValue(
+        string component,
+        string path,
+        JToken value,
+        SortedSet<string> shape
+    )
     {
         switch (value)
         {

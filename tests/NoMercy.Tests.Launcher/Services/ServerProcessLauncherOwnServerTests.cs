@@ -19,15 +19,11 @@ public class ServerProcessLauncherOwnServerTests
     private static (ServerProcessLauncher Launcher, List<string?> Routes) Create()
     {
         List<string?> routes = [];
-        ServerProcessLauncher launcher = new(
-            null,
-            null,
-            launchApp: route =>
-            {
-                routes.Add(route);
-                return Task.FromResult(true);
-            }
-        );
+        ServerProcessLauncher launcher = new(null, null, launchApp: route =>
+        {
+            routes.Add(route);
+            return Task.FromResult(true);
+        });
         return (launcher, routes);
     }
 

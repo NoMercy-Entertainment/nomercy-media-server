@@ -167,65 +167,62 @@ public class Queue(QueueOptions options)
             while (bucket.ContainsKey(uniqueId))
                 uniqueId = Ulid.NewUlid().ToString();
 
-            bucket.Add(
-                uniqueId,
-                async () =>
+            bucket.Add(uniqueId, async () =>
+            {
+                try
                 {
-                    try
+                    int maxRetries = Options.MaxRetries;
+                    for (int attempt = 0; attempt <= maxRetries; attempt++)
                     {
-                        int maxRetries = Options.MaxRetries;
-                        for (int attempt = 0; attempt <= maxRetries; attempt++)
+                        try
                         {
+                            await WaitForRateSlotAsync();
+                            T result = await task();
+                            tcs.SetResult(result);
+                            return;
+                        }
+                        catch (HttpRequestException ex)
+                            when (attempt < maxRetries
+                                && (
+                                    ex.StatusCode == HttpStatusCode.TooManyRequests
+                                    || (int?)ex.StatusCode is >= 500 and <= 599
+                                )
+                            )
+                        {
+                            TimeSpan delay = RetryDelay(ex, attempt);
+                            Postpone(delay);
+                            Logger.App(
+                                $"Provider {ex.StatusCode} ({url}), retrying in {delay.TotalSeconds:F1}s (attempt {attempt + 1}/{maxRetries})",
+                                LogEventLevel.Debug
+                            );
+                        }
+                        catch (Exception ex)
+                        {
+                            // Log first: SetException resumes the caller, which
+                            // may stop listening before a later log line is written.
                             try
                             {
-                                await WaitForRateSlotAsync();
-                                T result = await task();
-                                tcs.SetResult(result);
-                                return;
+                                LogFailure(ex, url);
                             }
-                            catch (HttpRequestException ex)
-                                when (attempt < maxRetries
-                                    && (
-                                        ex.StatusCode == HttpStatusCode.TooManyRequests
-                                        || (int?)ex.StatusCode is >= 500 and <= 599
-                                    )
-                                )
+                            finally
                             {
-                                TimeSpan delay = RetryDelay(ex, attempt);
-                                Postpone(delay);
-                                Logger.App(
-                                    $"Provider {ex.StatusCode} ({url}), retrying in {delay.TotalSeconds:F1}s (attempt {attempt + 1}/{maxRetries})",
-                                    LogEventLevel.Debug
-                                );
+                                tcs.SetException(ex);
                             }
-                            catch (Exception ex)
-                            {
-                                // Log first: SetException resumes the caller, which
-                                // may stop listening before a later log line is written.
-                                try
-                                {
-                                    LogFailure(ex, url);
-                                }
-                                finally
-                                {
-                                    tcs.SetException(ex);
-                                }
 
-                                return;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        Semaphore.Release();
-                        lock (_tasks)
-                        {
-                            _priorityTasks.Remove(uniqueId);
-                            _tasks.Remove(uniqueId);
+                            return;
                         }
                     }
                 }
-            );
+                finally
+                {
+                    Semaphore.Release();
+                    lock (_tasks)
+                    {
+                        _priorityTasks.Remove(uniqueId);
+                        _tasks.Remove(uniqueId);
+                    }
+                }
+            });
         }
 
         if (Options.Start)

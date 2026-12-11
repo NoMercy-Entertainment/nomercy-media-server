@@ -155,9 +155,7 @@ public class TmdbSearchErrorHandlingTests : TmdbTestBase
         await Task.WhenAll([movieTask, tvTask, personTask, multiTask]);
 
         // Assert
-        (await movieTask)
-            .Should()
-            .NotBeNull();
+        (await movieTask).Should().NotBeNull();
         (await tvTask).Should().NotBeNull();
         (await personTask).Should().NotBeNull();
         (await multiTask).Should().NotBeNull();

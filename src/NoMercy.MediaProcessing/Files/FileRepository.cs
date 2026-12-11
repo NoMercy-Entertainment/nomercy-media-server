@@ -281,12 +281,8 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             );
 
         releases = await FetchReleaseAppends(lookupReleaseIds, musicBrainzReleaseClient, releases);
-        List<FileItem> files = await GenerateResponse(
-            folder,
-            releases,
-            mediaFiles,
-            year,
-            id => CoverArtImageManagerManager.GetCoverUrl(id, true)
+        List<FileItem> files = await GenerateResponse(folder, releases, mediaFiles, year, id =>
+            CoverArtImageManagerManager.GetCoverUrl(id, true)
         );
         return files;
     }
@@ -309,40 +305,36 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
         ConcurrentBag<ReleaseCandidate> fingerprintCandidates = [];
         ConcurrentBag<AudioTagModel> tagModels = [];
 
-        await Parallel.ForEachAsync(
-            mediaFiles,
-            SystemParallelism.Options,
-            async (mediaFile, _) =>
+        await Parallel.ForEachAsync(mediaFiles, SystemParallelism.Options, async (mediaFile, _) =>
+        {
+            AudioTagModel audioTagModel = await AudioTagModel.Create(mediaFile);
+
+            if (audioTagModel.Tags == null)
+                return;
+
+            tagModels.Add(audioTagModel);
+            if (!string.IsNullOrEmpty(audioTagModel.Tags.MusicBrainzReleaseId))
             {
-                AudioTagModel audioTagModel = await AudioTagModel.Create(mediaFile);
-
-                if (audioTagModel.Tags == null)
-                    return;
-
-                tagModels.Add(audioTagModel);
-                if (!string.IsNullOrEmpty(audioTagModel.Tags.MusicBrainzReleaseId))
-                {
-                    (prevMusicBrainzReleaseId, year) = await FromMusicBrainzRelease(
-                        musicBrainzReleaseClient,
-                        audioTagModel,
-                        lockObject,
-                        releases,
-                        prevMusicBrainzReleaseId,
-                        year
-                    );
-                }
-                else
-                {
-                    foreach (
-                        ReleaseCandidate candidate in await FromFingerprint(
-                            mediaFile,
-                            audioFingerprinter
-                        )
-                    )
-                        fingerprintCandidates.Add(candidate);
-                }
+                (prevMusicBrainzReleaseId, year) = await FromMusicBrainzRelease(
+                    musicBrainzReleaseClient,
+                    audioTagModel,
+                    lockObject,
+                    releases,
+                    prevMusicBrainzReleaseId,
+                    year
+                );
             }
-        );
+            else
+            {
+                foreach (
+                    ReleaseCandidate candidate in await FromFingerprint(
+                        mediaFile,
+                        audioFingerprinter
+                    )
+                )
+                    fingerprintCandidates.Add(candidate);
+            }
+        });
 
         foreach (
             Guid releaseId in RankCandidates(
@@ -609,56 +601,52 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
             );
         }
 
-        await Parallel.ForEachAsync(
-            releases,
-            SystemParallelism.Options,
-            async (release, _) =>
+        await Parallel.ForEachAsync(releases, SystemParallelism.Options, async (release, _) =>
+        {
+            Uri? coverPaletteUrl = await getCoverUrl(release.Id);
+
+            FileItem file = new()
             {
-                Uri? coverPaletteUrl = await getCoverUrl(release.Id);
-
-                FileItem file = new()
+                Size = mediaFiles.Sum(x => x.Size),
+                Mode = 0,
+                Name = release.Title,
+                Parent = folder,
+                Parsed = new(folder)
                 {
-                    Size = mediaFiles.Sum(x => x.Size),
-                    Mode = 0,
-                    Name = release.Title,
-                    Parent = folder,
-                    Parsed = new(folder)
-                    {
-                        Title = release.Title,
-                        Year = release.DateTime?.Year.ToString() ?? year,
-                        IsSeries = false,
-                        IsSuccess = true,
-                    },
-                    Match = new()
-                    {
-                        Id = release.Id,
-                        Title = release.Title,
-                        Still = coverPaletteUrl?.ToString(),
-                    },
-                    Path = folder,
-                    Tracks = release.Media.Sum(m => m.TrackCount),
-                    Streams = new()
-                    {
-                        Audio =
-                        [
-                            new()
-                            {
-                                Index = 0,
-                                Language =
-                                    $"Formats: {string.Join(", ", release.Media.Select(m => m.Format))}",
-                            },
-                        ],
-                    },
-                };
-
-                lock (filesLock)
+                    Title = release.Title,
+                    Year = release.DateTime?.Year.ToString() ?? year,
+                    IsSeries = false,
+                    IsSuccess = true,
+                },
+                Match = new()
                 {
-                    if (files.Any(x => x.Match.Id == release.Id))
-                        return;
-                    files.Add(file);
-                }
+                    Id = release.Id,
+                    Title = release.Title,
+                    Still = coverPaletteUrl?.ToString(),
+                },
+                Path = folder,
+                Tracks = release.Media.Sum(m => m.TrackCount),
+                Streams = new()
+                {
+                    Audio =
+                    [
+                        new()
+                        {
+                            Index = 0,
+                            Language =
+                                $"Formats: {string.Join(", ", release.Media.Select(m => m.Format))}",
+                        },
+                    ],
+                },
+            };
+
+            lock (filesLock)
+            {
+                if (files.Any(x => x.Match.Id == release.Id))
+                    return;
+                files.Add(file);
             }
-        );
+        });
 
         return files;
     }
@@ -822,10 +810,10 @@ public class FileRepository(MediaContext context, IStorageDriver storageDriver) 
     private static bool CompareTrackName(MediaFile mediaFile, MusicBrainzTrack track)
     {
         string trackTitle = track.Title;
-        string tagTitle =
-            mediaFile.TagFile?.Tag?.Title ?? Path.GetFileNameWithoutExtension(mediaFile.Name);
-        string fileTitle =
-            mediaFile.Parsed?.Title ?? Path.GetFileNameWithoutExtension(mediaFile.Name);
+        string tagTitle = mediaFile.TagFile?.Tag?.Title
+            ?? Path.GetFileNameWithoutExtension(mediaFile.Name);
+        string fileTitle = mediaFile.Parsed?.Title
+            ?? Path.GetFileNameWithoutExtension(mediaFile.Name);
 
         if (
             string.IsNullOrEmpty(trackTitle)

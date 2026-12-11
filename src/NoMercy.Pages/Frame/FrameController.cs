@@ -24,12 +24,17 @@ namespace NoMercy.Pages.Frame;
 [ApiController]
 [Authorize]
 [Route("api/v{version:apiVersion}/frame")]
-public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollectionProvider actions) : ControllerBase
+public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollectionProvider actions)
+    : ControllerBase
 {
     [HttpGet]
     public async Task<FrameAnswer> Get(CancellationToken ct)
     {
-        FrameFacts read = await facts.ReadAsync(User.UserId(), LanguageOf(Request.Headers.AcceptLanguage), ct);
+        FrameFacts read = await facts.ReadAsync(
+            User.UserId(),
+            LanguageOf(Request.Headers.AcceptLanguage),
+            ct
+        );
         Screen screen = HttpContext.RequestServices.GetRequiredService<ClientInfo>().Device.Screen;
         return AppFrame.Build(read, PageRoutes(), screen);
     }
@@ -46,7 +51,10 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
     // "nl-NL,nl;q=0.9" -> "nl", the form a plugin names its word files.
     private static string LanguageOf(string? header)
     {
-        string tag = (header ?? string.Empty).Split(['-', '_', ',', ';'])[0].Trim().ToLowerInvariant();
+        string tag = (header ?? string.Empty)
+            .Split(['-', '_', ',', ';'])[0]
+            .Trim()
+            .ToLowerInvariant();
         if (tag.Length == 0)
             return "en";
 

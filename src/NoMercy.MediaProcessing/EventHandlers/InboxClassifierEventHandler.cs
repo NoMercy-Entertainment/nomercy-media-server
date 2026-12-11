@@ -154,10 +154,9 @@ public class InboxClassifierEventHandler : EventSubscriber
             return;
         }
 
-        FolderLibrary? folderLibrary =
-            library.FolderLibraries.FirstOrDefault(fl =>
-                @event.FolderPath.StartsWith(fl.Folder.Path, StringComparison.OrdinalIgnoreCase)
-            ) ?? library.FolderLibraries.FirstOrDefault();
+        FolderLibrary? folderLibrary = library.FolderLibraries.FirstOrDefault(fl =>
+            @event.FolderPath.StartsWith(fl.Folder.Path, StringComparison.OrdinalIgnoreCase)
+        ) ?? library.FolderLibraries.FirstOrDefault();
 
         if (folderLibrary is null)
         {

@@ -43,11 +43,10 @@ public class PluginGuestInstallStore(string? folder = null) : IPluginGuestInstal
 
             try
             {
-                _cached =
-                    JsonSerializer.Deserialize<Dictionary<string, Guid>>(
-                        System.IO.File.ReadAllText(File),
-                        Json
-                    ) ?? [];
+                _cached = JsonSerializer.Deserialize<Dictionary<string, Guid>>(
+                    System.IO.File.ReadAllText(File),
+                    Json
+                ) ?? [];
             }
             catch (JsonException)
             {

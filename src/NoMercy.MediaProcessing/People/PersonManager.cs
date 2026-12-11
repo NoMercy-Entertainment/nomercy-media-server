@@ -665,34 +665,30 @@ public class PersonManager(
         {
             ConcurrentBag<TmdbPersonAppends> personAppends = [];
 
-            await Parallel.ForEachAsync(
-                ids,
-                SystemParallelism.Options,
-                async (id, _) =>
+            await Parallel.ForEachAsync(ids, SystemParallelism.Options, async (id, _) =>
+            {
+                try
                 {
-                    try
-                    {
-                        using TmdbPersonClient personClient = new(id);
-                        TmdbPersonAppends? personTask = await personClient.WithAppends([
-                            "external_ids",
-                            "images",
-                            "translations",
-                        ]);
+                    using TmdbPersonClient personClient = new(id);
+                    TmdbPersonAppends? personTask = await personClient.WithAppends([
+                        "external_ids",
+                        "images",
+                        "translations",
+                    ]);
 
-                        if (personTask?.Name is null)
-                        {
-                            logger.LogWarning("Person {Id} not found", id);
-                            return;
-                        }
-
-                        personAppends.Add(personTask);
-                    }
-                    catch (Exception e)
+                    if (personTask?.Name is null)
                     {
-                        logger.LogError(e.Message);
+                        logger.LogWarning("Person {Id} not found", id);
+                        return;
                     }
+
+                    personAppends.Add(personTask);
                 }
-            );
+                catch (Exception e)
+                {
+                    logger.LogError(e.Message);
+                }
+            });
 
             return [.. personAppends.Where(f => f is { Name: not null }).OrderBy(f => f!.Name)];
         }

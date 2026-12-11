@@ -102,15 +102,11 @@ public class RemotePluginTests
         RecordingHost host = new();
         int stopped = 0;
 
-        RemotePlugin plugin = new(
-            Described(),
-            host,
-            () =>
-            {
-                stopped++;
-                return Task.CompletedTask;
-            }
-        );
+        RemotePlugin plugin = new(Described(), host, () =>
+        {
+            stopped++;
+            return Task.CompletedTask;
+        });
 
         plugin.Dispose();
 
@@ -127,15 +123,11 @@ public class RemotePluginTests
     {
         int stopped = 0;
 
-        RemotePlugin plugin = new(
-            Described(),
-            new RecordingHost(throws: true),
-            () =>
-            {
-                stopped++;
-                return Task.CompletedTask;
-            }
-        );
+        RemotePlugin plugin = new(Described(), new RecordingHost(throws: true), () =>
+        {
+            stopped++;
+            return Task.CompletedTask;
+        });
 
         plugin.Dispose();
 

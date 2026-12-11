@@ -461,8 +461,8 @@ public partial class VideoHub
         if (activeDevice is not null)
         {
             videoPlayerState.DeviceId = activeDevice.DeviceId;
-            videoPlayerState.VolumePercentage =
-                activeDevice.VolumePercent ?? Device.DefaultVolumePercent;
+            videoPlayerState.VolumePercentage = activeDevice.VolumePercent
+                ?? Device.DefaultVolumePercent;
         }
 
         _videoPlayerStateManager.UpdateState(user.Id, videoPlayerState);

@@ -88,10 +88,9 @@ public record ArtistResponseItemDto
 
     public ArtistResponseItemDto(Artist artist, Guid userId, string? country = "US")
     {
-        string? description =
-            artist
-                .Translations.FirstOrDefault(translation => translation.Iso31661 == country)
-                ?.Description
+        string? description = artist
+            .Translations.FirstOrDefault(translation => translation.Iso31661 == country)
+            ?.Description
             ?? artist.Description;
 
         Image? thumb = artist

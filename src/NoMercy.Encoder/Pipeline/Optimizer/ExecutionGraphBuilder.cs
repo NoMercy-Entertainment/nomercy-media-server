@@ -89,8 +89,7 @@ public class ExecutionGraphBuilder
                         int ow and > 0 => ow,
                         _ => media.VideoStreams[0].Width,
                     };
-                    int height =
-                        output.Height
+                    int height = output.Height
                         ?? (width * media.VideoStreams[0].Height / media.VideoStreams[0].Width);
 
                     string scaleId = $"node_{nodeId++}";
@@ -136,8 +135,7 @@ public class ExecutionGraphBuilder
                     int ow and > 0 => ow,
                     _ => media.VideoStreams[0].Width,
                 };
-                int height =
-                    output.Height
+                int height = output.Height
                     ?? (width * media.VideoStreams[0].Height / media.VideoStreams[0].Width);
 
                 bool needsScale =

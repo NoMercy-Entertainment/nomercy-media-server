@@ -30,10 +30,7 @@ public class ColorQuantizerPaletteTests
     [Fact]
     public void ExtractPalette_FourSolidBlocks_ReturnsRecordedPalette()
     {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            $"nomercy-quantizer-{Guid.NewGuid():N}.png"
-        );
+        string path = Path.Combine(Path.GetTempPath(), $"nomercy-quantizer-{Guid.NewGuid():N}.png");
 
         try
         {
@@ -86,7 +83,9 @@ public class ColorQuantizerPaletteTests
             && Math.Abs(e.b - a.b) <= Tolerance;
 
         if (!close)
-            mismatches.Add($"{slot}: expected {expected} within {Tolerance} per channel, got {actual}");
+            mismatches.Add(
+                $"{slot}: expected {expected} within {Tolerance} per channel, got {actual}"
+            );
     }
 
     private static (int r, int g, int b) ParseHex(string hex)

@@ -102,8 +102,8 @@ public class HealthController(
             Status = status,
             Timestamp = DateTime.UtcNow,
             Version = Software.GetReleaseVersion(),
-            Environment =
-                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production",
+            Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                ?? "Production",
             UptimeSeconds = (long)(DateTime.UtcNow - Info.StartTime).TotalSeconds,
             Components = new()
             {

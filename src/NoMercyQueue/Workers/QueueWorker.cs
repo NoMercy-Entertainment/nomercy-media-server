@@ -291,7 +291,11 @@ public class QueueWorker(
 
             if (shouldLog)
             {
-                int gpuAvailable = requirement.GpuDeviceKey switch { not null => resourceBudget.AvailableGpuEncoderSlots(requirement.GpuDeviceKey), _ => -1 };
+                int gpuAvailable = requirement.GpuDeviceKey switch
+                {
+                    not null => resourceBudget.AvailableGpuEncoderSlots(requirement.GpuDeviceKey),
+                    _ => -1,
+                };
                 int cpuAvailable = resourceBudget.AvailableCpuThreads();
 
                 logger?.LogInformation(
@@ -534,7 +538,11 @@ public class QueueWorker(
 
         try
         {
-            return failure switch { null => RecordSuccess(run, executed), _ => RecordFailure(run, failure, stopToken) };
+            return failure switch
+            {
+                null => RecordSuccess(run, executed),
+                _ => RecordFailure(run, failure, stopToken),
+            };
         }
         finally
         {
@@ -630,12 +638,14 @@ public class QueueWorker(
 
         TimeSpan remaining = failAfter - runLimits.DetachAfter;
         if (
-            await EndsWithinAsync(execution, (remaining > TimeSpan.Zero) switch
-            {
-                true => remaining,
-                false => TimeSpan.Zero
-            })
-            || !run.TrySettle()
+            await EndsWithinAsync(
+                execution,
+                (remaining > TimeSpan.Zero) switch
+                {
+                    true => remaining,
+                    false => TimeSpan.Zero,
+                }
+            ) || !run.TrySettle()
         )
             return await execution;
 

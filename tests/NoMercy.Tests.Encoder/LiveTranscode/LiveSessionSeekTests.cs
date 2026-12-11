@@ -56,9 +56,7 @@ public class LiveSessionSeekTests
         await session.SeekAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
 
         // Spawn happens via Task.Run inside SeekAsync — wait for it.
-        (await spawned.WaitAsync(TimeSpan.FromSeconds(2)))
-            .Should()
-            .BeTrue();
+        (await spawned.WaitAsync(TimeSpan.FromSeconds(2))).Should().BeTrue();
         spawnCount.Should().Be(1);
     }
 

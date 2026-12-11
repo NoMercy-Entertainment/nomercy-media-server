@@ -30,40 +30,35 @@ internal static class ReflectionHelpers
 
     public static object? InvokeStatic(Type type, string methodName, params object?[] args)
     {
-        MethodInfo method =
-            type.GetMethod(methodName, PrivateStatic)
+        MethodInfo method = type.GetMethod(methodName, PrivateStatic)
             ?? throw new MissingMethodException(type.FullName, methodName);
         return method.Invoke(null, args);
     }
 
     public static object? InvokeInstance(object instance, string methodName, params object?[] args)
     {
-        MethodInfo method =
-            instance.GetType().GetMethod(methodName, PrivateInstance)
+        MethodInfo method = instance.GetType().GetMethod(methodName, PrivateInstance)
             ?? throw new MissingMethodException(instance.GetType().FullName, methodName);
         return method.Invoke(instance, args);
     }
 
     public static void SetField(object instance, string fieldName, object? value)
     {
-        FieldInfo field =
-            instance.GetType().GetField(fieldName, PrivateInstance)
+        FieldInfo field = instance.GetType().GetField(fieldName, PrivateInstance)
             ?? throw new MissingFieldException(instance.GetType().FullName, fieldName);
         field.SetValue(instance, value);
     }
 
     public static T GetField<T>(object instance, string fieldName)
     {
-        FieldInfo field =
-            instance.GetType().GetField(fieldName, PrivateInstance)
+        FieldInfo field = instance.GetType().GetField(fieldName, PrivateInstance)
             ?? throw new MissingFieldException(instance.GetType().FullName, fieldName);
         return (T)field.GetValue(instance)!;
     }
 
     public static T GetField<T>(Type type, string fieldName)
     {
-        FieldInfo field =
-            type.GetField(fieldName, PrivateStatic)
+        FieldInfo field = type.GetField(fieldName, PrivateStatic)
             ?? throw new MissingFieldException(type.FullName, fieldName);
         return (T)field.GetValue(null)!;
     }
@@ -75,16 +70,12 @@ internal static class ReflectionHelpers
     /// </summary>
     public static object CreateNested(Type outerType, string nestedTypeName, params object?[] args)
     {
-        Type nestedType =
-            outerType.GetNestedType(nestedTypeName, BindingFlags.NonPublic)
+        Type nestedType = outerType.GetNestedType(nestedTypeName, BindingFlags.NonPublic)
             ?? throw new MissingMemberException(outerType.FullName, nestedTypeName);
 
-        ConstructorInfo constructor =
-            nestedType
-                .GetConstructors(
-                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
-                )
-                .First(c => c.GetParameters().Length == args.Length)
+        ConstructorInfo constructor = nestedType
+            .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .First(c => c.GetParameters().Length == args.Length)
             ?? throw new MissingMethodException(nestedType.FullName, ".ctor");
 
         return constructor.Invoke(args);
