@@ -18,6 +18,7 @@ using NoMercy.Api.Hubs.Filters;
 using NoMercy.Api.Middleware;
 using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.NewtonSoftConverters;
+using NoMercy.NmSystem.Unions;
 using NoMercy.Service.Configuration.Swagger;
 
 namespace NoMercy.Service.Configuration;
@@ -40,7 +41,11 @@ public static partial class ServiceConfiguration
                 options.SerializerSettings.DateFormatHandling = DateFormatHandling.IsoDateFormat;
                 options.SerializerSettings.DateTimeZoneHandling = DateTimeZoneHandling.Utc;
                 options.SerializerSettings.Converters.Add(new StringEnumConverter());
+                options.SerializerSettings.Converters.Add(new UnionNewtonsoftConverter());
             });
+        services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new UnionJsonConverterFactory())
+        );
 
         ConfigurePluginMvc(services, mvc);
         ConfigureRune(mvc);
