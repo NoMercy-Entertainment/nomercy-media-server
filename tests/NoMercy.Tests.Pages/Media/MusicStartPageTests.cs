@@ -10,15 +10,16 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
-using NoMercy.Api.Controllers.V1.Music;
 using NoMercy.Database.Queries.Music;
+using NoMercy.Pages.Media.Music;
 using NoMercy.Rune;
 using Xunit;
 
-namespace NoMercy.Tests.Api.Music;
+namespace NoMercy.Tests.Pages.Media;
 
 /// <summary>The music start page: which slots a change refreshes, in today's order.</summary>
 [Trait("Category", "Music")]
+[Collection(SeededTests.Name)]
 public class MusicStartPageTests
 {
     private static readonly MethodInfo[] Slots =
@@ -79,6 +80,54 @@ public class MusicStartPageTests
         MusicCardRow row = new(MusicKind.Album, "made-up-id", "Made-up", "", null, null, 3);
 
         Assert.Null(MusicStartPageController.Card(row).Cover);
+    }
+
+    private static MusicCardRow[] Row(int count) =>
+        [
+            .. Enumerable
+                .Range(1, count)
+                .Select(n => new MusicCardRow(
+                    MusicKind.Album,
+                    $"made-up-{n}",
+                    $"Made-up {n}",
+                    "",
+                    null,
+                    null,
+                    n
+                )),
+        ];
+
+    // Today's route shuffles a row with Random.Shuffle from the seed (MusicController.MusicCarousel): the page does the same.
+    [Fact]
+    public void ARow_WithTheTestSeed_IsShuffledAsTodaysRouteShufflesIt()
+    {
+        SeededTests.With(7, () =>
+        {
+            MusicCardRow[] today = Row(12);
+            new Random(7).Shuffle(today);
+
+            Assert.Equal(today, MusicStartPageController.Shuffled(Row(12)));
+            Assert.NotEqual(Row(12), MusicStartPageController.Shuffled(Row(12)));
+        });
+    }
+
+    // Today's route sends the "Most listened" cards to web and phone; its TV rows (version=lolomo) hold none.
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, true)]
+    [InlineData(Screen.Desktop, true)]
+    [InlineData(Screen.Tv, false)]
+    [InlineData(Screen.Cast, false)]
+    public void TheTopItems_AreForTheScreensTodaysRouteSendsThemTo(Screen screen, bool shown) =>
+        Assert.Equal(
+            shown,
+            LibrariesPageSlotTests.Fits(typeof(MusicStartPageController), "TopItems", screen)
+        );
+
+    [Fact]
+    public void ARow_KeepsEveryCardItGets_AsTodaysRouteDoes()
+    {
+        Assert.Equal(36, MusicStartPageController.Shuffled(Row(36)).Length);
     }
 
     [Fact]

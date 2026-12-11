@@ -11,29 +11,30 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Components;
-using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Kit.Own;
-using NoMercy.Pages.Media;
+using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Testing;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using Playlist = NoMercy.Database.Models.Music.Playlist;
 
-namespace NoMercy.Api.Controllers.V1.Music;
+namespace NoMercy.Pages.Media.Music;
 
 /// <summary>The music start page as a Rune page, beside today's GET /music/start, which old clients keep reading.</summary>
 [Tags("Music")]
 [Page("pages/music", Title = "Music")]
-public class MusicStartPageController(MusicQueries queries, Random shuffle) : MediaPage
+public class MusicStartPageController(MusicQueries queries) : MediaPage
 {
     // The most listened artist, album and playlist. A like or a play moves them.
+    // Today's TV rows ("version=lolomo") leave them out, so a TV and a cast screen get none.
     [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words("Most listened artist", "Most listened album", "Most listened playlist")]
     public async Task<NMContainer> TopItems()
@@ -117,19 +118,40 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
             .WithId("genres")
             .WithTitle(new Text("Genres"))
             .WithMoreLink("/music/genres/letter/_")
-            .WithItems(genres.OrderBy(_ => shuffle.Next()).Select(GenreCard));
+            .WithItems(Shuffled(genres).Select(GenreCard));
 
         return row;
     }
 
-    private int RowSize => NMCarousel.MostItems(ClientInfo.Device.Screen);
+    // Today's GET /music/start loads this many cards per row for every screen, and sends them all.
+    private const int RowSize = UiLimits.MaximumCardsInCarousel;
+
+    // The store keeps "/name.jpg"; the server serves music images under this folder.
+    private const string MusicImages = "/images/music";
+
+    private static string? Served(string? cover) =>
+        string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => MusicImages + cover,
+        };
+
+    // The rows keep their order; the cards of a row come in a new order per load, as on today's route.
+    // With the test seed the order is the same each time, and the same as the old route's.
+    internal static MusicCardRow[] Shuffled(IEnumerable<MusicCardRow> cards)
+    {
+        MusicCardRow[] shuffled = [.. cards];
+        RandomSeed.NewRandom().Shuffle(shuffled);
+
+        return shuffled;
+    }
 
     private NMCarousel Row(string id, string title, string? moreLink, List<MusicCardRow> cards)
     {
         NMCarousel row = new NMCarousel()
             .WithId(id)
             .WithTitle(new Text(title))
-            .WithItems(cards.OrderBy(_ => shuffle.Next()).Select(Card));
+            .WithItems(Shuffled(cards).Select(Card));
 
         if (moreLink is not null)
             row = row.WithMoreLink(moreLink);
@@ -167,7 +189,7 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
             .WithSubtitle(new Text(TracksLine(row.Kind), new { count = row.TrackCount }))
             .WithLink(row.Link);
 
-        if (MusicCover.Url(row.Cover) is { } cover)
+        if (Served(row.Cover) is { } cover)
             card = card.WithCover(cover);
         if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
             card = card.WithColor(color);
