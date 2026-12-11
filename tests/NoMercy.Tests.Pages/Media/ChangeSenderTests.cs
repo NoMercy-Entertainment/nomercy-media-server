@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -20,6 +21,8 @@ using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Realtime;
+using NoMercy.Realtime.Features;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -148,6 +151,25 @@ public sealed class ChangeSenderTests
             value => value.ToUser(BudgetDatabase.Caller.ToString(), It.IsAny<Change>()),
             Times.Exactly(sent)
         );
+        _publisher.VerifyNoOtherCalls();
+    }
+
+    // The host puts CoalescedChanges before the wire: its window is RealtimeOptions.Changes.Window.
+    [Fact]
+    public async Task A_big_import_reaches_a_viewer_as_one_change_inside_the_window()
+    {
+        CoalescedChanges gathered = new(
+            _publisher.Object,
+            new RealtimeOptions { Changes = new() { Window = TimeSpan.FromHours(1) } },
+            TimeProvider.System,
+            NullLogger<CoalescedChanges>.Instance
+        );
+        using LibraryChange sender = new(_bus, gathered, new(TwoViewers));
+
+        foreach (int _ in Enumerable.Range(0, 40))
+            await _bus.PublishAsync(FilmAddedTo(BudgetDatabase.FilmsId));
+
+        SentOnce<Library>(BudgetDatabase.Caller);
         _publisher.VerifyNoOtherCalls();
     }
 

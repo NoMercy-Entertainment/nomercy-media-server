@@ -18,10 +18,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using Newtonsoft.Json.Linq;
+using NoMercy.Api.Services.Cast;
 using NoMercy.Database;
+using NoMercy.Database.Models.Users;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Service;
+using NoMercy.Setup.Cast;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 
@@ -141,6 +144,108 @@ public sealed class DevicesLedgerEndpointTests(NoMercyApiFactory factory)
             publisher => publisher.ToUser(Other, It.IsAny<string>(), It.IsAny<object?>()),
             Times.Never
         );
+    }
+
+    private static string WakeUrl(string deviceId, string kind) =>
+        $"/api/v1/devices/{deviceId}/wake?for={kind}";
+
+    // The device is off the old device bus in a test, so the wake goes to the server's own Cast wake.
+    private WebApplicationFactory<Startup> WithCastWake(Mock<IServerCastWaker> cast) =>
+        factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IServerCastWaker>();
+                services.AddSingleton(cast.Object);
+            })
+        );
+
+    private static Mock<IServerCastWaker> CastWake(bool reaches)
+    {
+        Mock<IServerCastWaker> cast = new();
+        cast.Setup(waker =>
+                waker.WakeAsync(
+                    It.IsAny<Device>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<CastIntent>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<bool>()
+                )
+            )
+            .ReturnsAsync(reaches);
+
+        return cast;
+    }
+
+    [Theory]
+    [InlineData("music", true, "wake_sent")]
+    [InlineData("video", true, "wake_sent")]
+    [InlineData("music", false, "no_route")]
+    public async Task Wake_OfTheCallersOwnDevice_AnswersWhatTheWakeDid(
+        string kind,
+        bool reaches,
+        string status
+    )
+    {
+        Mock<IServerCastWaker> cast = CastWake(reaches);
+        using WebApplicationFactory<Startup> host = WithCastWake(cast);
+        string deviceId = await SeedDevice(Owner);
+
+        HttpResponseMessage response = await host.CreateClient()
+            .AsAuthenticated()
+            .PostAsync(WakeUrl(deviceId, kind), null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JObject answer = JObject.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(status, answer.Value<string>("status"));
+        cast.Verify(
+            waker =>
+                waker.WakeAsync(
+                    It.Is<Device>(device => device.DeviceId == deviceId),
+                    Owner,
+                    It.IsAny<CastIntent>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<bool>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task Wake_OfAnotherUsersDevice_IsNotFoundAndWakesNothing()
+    {
+        Mock<IServerCastWaker> cast = CastWake(reaches: true);
+        using WebApplicationFactory<Startup> host = WithCastWake(cast);
+        string deviceId = await SeedDevice(Owner);
+
+        HttpResponseMessage response = await host.CreateClient()
+            .AsSecondaryUser()
+            .PostAsync(WakeUrl(deviceId, "music"), null);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        cast.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Wake_ForAnUnknownSessionKind_IsABadRequest()
+    {
+        string deviceId = await SeedDevice(Owner);
+
+        HttpResponseMessage response = await AsOwner.PostAsync(WakeUrl(deviceId, "radio"), null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Wake_WithoutALogin_IsRefused()
+    {
+        string deviceId = await SeedDevice(Owner);
+
+        HttpResponseMessage response = await factory
+            .CreateClient()
+            .AsUnauthenticated()
+            .PostAsync(WakeUrl(deviceId, "music"), null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

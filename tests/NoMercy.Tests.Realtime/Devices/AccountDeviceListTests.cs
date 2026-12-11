@@ -167,18 +167,37 @@ public sealed class AccountDeviceListTests
     }
 
     [Fact]
-    public async Task A_local_device_wins_over_its_own_account_row_and_the_same_id_on_another_server_stays()
+    public async Task No_two_entries_of_one_answer_share_an_id_and_the_local_device_wins()
     {
         await LocalTv();
+        _signs.Signs.Add(new("tv-1", "fingerprint-tv-1"));
+        _signs.Signs.Add(new("cast:abc", "cast:abc") { IsRegisteredClient = false });
         _account.Remote.Add(Remote("tv-1", _account.ThisServer, "Stale name"));
         _account.Remote.Add(Remote("tv-1", Elsewhere, "Same id elsewhere"));
+        _account.Remote.Add(Remote("tv-9", Elsewhere, "Bedroom"));
+        _account.Remote.Add(Remote("tv-9", _account.ThisServer, "Bedroom again"));
 
         AccountDeviceList.Answer answer = await _list.For(Me, Token, null);
 
-        answer.Devices.Should().HaveCount(2);
+        answer.Devices.Select(device => device.Id).Should().OnlyHaveUniqueItems();
+        answer.Devices.Select(device => device.Id).Should().Equal("tv-1", "cast:abc", "tv-9");
         answer.Devices[0].Name.Should().Be("Living room");
         answer.Devices[0].Online.Should().BeTrue();
-        answer.Devices[1].Server.Should().Be(Elsewhere);
+    }
+
+    [Fact]
+    public async Task Only_a_device_of_the_old_list_carries_its_mark()
+    {
+        await LocalTv();
+        _signs.Signs.Add(new("cast:abc", "cast:abc") { IsRegisteredClient = false });
+
+        AccountDeviceList.Answer unmarked = await _list.For(Me, Token, null);
+        _signs.Signs.Add(new("tv-1", "fingerprint-tv-1"));
+        AccountDeviceList.Answer marked = await _list.For(Me, Token, null);
+
+        unmarked.Devices.Single(device => device.Id == "tv-1").InOldList.Should().BeFalse();
+        unmarked.Devices.Single(device => device.Id == "cast:abc").InOldList.Should().BeTrue();
+        marked.Devices.Single(device => device.Id == "tv-1").InOldList.Should().BeTrue();
     }
 
     [Fact]

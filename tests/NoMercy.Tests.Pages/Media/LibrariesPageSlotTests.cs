@@ -116,7 +116,7 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task Tabs_AreTheLibrarySectionOfTheFrame_WithTheOpenLibraryActive()
     {
-        NMTabs tabs = await OneLibrary(Screen.Phone).Tabs(LibrariesGoldenTests.FilmsId);
+        NMSectionTabs tabs = await OneLibrary(Screen.Phone).Tabs(LibrariesGoldenTests.FilmsId);
 
         List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
         Assert.Equal(
@@ -132,7 +132,27 @@ public class LibrariesPageSlotTests
             items.Select(tab => tab.Link)
         );
         Assert.Equal("Films", items[1].Label.Key);
-        Assert.Equal("1", tabs.ActiveIndex);
+        Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}", tabs.Active);
+        Assert.Equal("Libraries", tabs.AriaLabel?.Key);
+    }
+
+    // Each pill carries the icon the frame's menu shows for the same entry.
+    [Fact]
+    public async Task Tabs_CarryTheIconOfTheSameEntryInTheFramesMenu()
+    {
+        NMSectionTabs tabs = await OneLibrary(Screen.Phone).Tabs(LibrariesGoldenTests.FilmsId);
+        FrameFacts facts = await new TwoLibraries().ReadAsync(
+            Guid.Empty,
+            "en",
+            CancellationToken.None
+        );
+
+        List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
+        Assert.All(items, tab => Assert.False(string.IsNullOrWhiteSpace(tab.Icon)));
+        Assert.Equal(
+            AppFrame.LibraryEntries(facts).Select(entry => entry.Icon),
+            items.Select(tab => tab.Icon)
+        );
     }
 
     [Theory]

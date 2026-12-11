@@ -30,7 +30,35 @@ public static class DevicesEndpoint
         endpoints.MapGet(NoticesPath, Notices).RequireAuthorization();
         endpoints.MapPost(TakenPath, Taken).RequireAuthorization();
         endpoints.MapDelete(DevicePath, Forget).RequireAuthorization();
+        endpoints.MapPost(WakePath, Wake).RequireAuthorization();
         return endpoints;
+    }
+
+    public const string WakePath = DevicePath + "/wake";
+
+    // ?for=music or ?for=video. Another user's device answers as an unknown one.
+    private static async Task<IResult> Wake(
+        HttpContext http,
+        IDeviceWake wake,
+        IMediaAuthorizationPolicy policy,
+        string deviceId,
+        string? @for
+    )
+    {
+        if (Caller(http, policy) is not { } userId)
+            return Results.Forbid();
+
+        return await wake.Wake(
+            userId,
+            deviceId,
+            @for ?? string.Empty,
+            BearerOf(http.Request)
+        ) switch
+        {
+            DeviceWoken woken => Results.Content(RuneJson.Write(woken), "application/json"),
+            NotFound => Results.NotFound(),
+            Refused refused => Results.BadRequest(refused.Reason),
+        };
     }
 
     public const string NoticesPath = Path + "/notices";

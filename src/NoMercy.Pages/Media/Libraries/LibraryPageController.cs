@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
@@ -43,7 +42,8 @@ public class LibraryPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet)]
     [UpdateOn<Library>]
-    public async Task<NMTabs> Tabs(Ulid libraryId)
+    [Words("Libraries")]
+    public async Task<NMSectionTabs> Tabs(Ulid libraryId)
     {
         FrameFacts facts = await frame.ReadAsync(
             ClientInfo.Account.UserId(),
@@ -54,13 +54,13 @@ public class LibraryPageController(
         [
             .. AppFrame
                 .LibraryEntries(facts)
-                .Select(entry => new PageTab(entry.Title, entry.Route)),
+                .Select(entry => new PageTab(entry.Title, entry.Route, entry.Icon)),
         ];
-        int open = tabs.FindIndex(tab => tab.Link == $"/libraries/{libraryId}");
 
-        return new NMTabs()
+        return new NMSectionTabs()
             .WithItems(tabs)
-            .WithActiveIndex(Math.Max(open, 0).ToString(CultureInfo.InvariantCulture));
+            .WithActive($"/libraries/{libraryId}")
+            .WithAriaLabel("Libraries");
     }
 
     // The letter index of today's library: every letter, the ones with no title dim.
