@@ -15,6 +15,9 @@ using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Testing;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Pages.Media.Home;
@@ -33,10 +36,11 @@ public class HomePageSlotTests
         Screen screen,
         Guid? user = null,
         bool manager = false,
-        string language = "en"
+        string language = "en",
+        BudgetDatabase? over = null
     )
     {
-        BudgetDatabase database = PageDatabases.Home;
+        BudgetDatabase database = over ?? PageDatabases.Home;
 
         return new(
             new LibraryQueries(database),
@@ -190,6 +194,57 @@ public class HomePageSlotTests
         Assert.Equal("/genres/28", row.MoreLink);
         Assert.Single(row.Items);
     }
+
+    // Today's home shuffles a genre's films in id order, so one test seed gives the old and the new home one row order.
+    [Fact]
+    public async Task Genres_WithTheTestSeed_ShufflesTheFilmsFromTheirIdOrder()
+    {
+        RandomSeed.Value = 7;
+        try
+        {
+            HomePageController page = PageFor(Screen.Phone, over: PageDatabases.GenreOrder);
+            NMCarousel row = Assert.Single(await page.Genres());
+
+            Assert.Equal(
+                PageDatabases.ActionFilms.Order().Randomize().Select(id => $"/movie/{id}"),
+                row.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link)
+            );
+        }
+        finally
+        {
+            RandomSeed.Value = null;
+        }
+    }
+
+    [Fact]
+    public void GenreTitles_InAnyOrder_ComeOutAsMoviesByIdThenShowsById()
+    {
+        GenreTitle[] titles =
+        [
+            Title(MediaTypes.TvMediaType, 9),
+            Title(MediaTypes.MovieMediaType, 31),
+            Title(MediaTypes.TvMediaType, 4),
+            Title(MediaTypes.MovieMediaType, 12),
+        ];
+
+        Assert.Equal(
+            [
+                (MediaTypes.MovieMediaType, 12),
+                (MediaTypes.MovieMediaType, 31),
+                (MediaTypes.TvMediaType, 4),
+                (MediaTypes.TvMediaType, 9),
+            ],
+            titles.MoviesThenShowsById().Select(title => (title.Kind, title.TitleId))
+        );
+    }
+
+    private static GenreTitle Title(string kind, int id) =>
+        new()
+        {
+            GenreId = 28,
+            Kind = kind,
+            TitleId = id,
+        };
 
     // Today's web home writes "See all" next to a row title; the page sends the words as a key the app translates.
     [Fact]
