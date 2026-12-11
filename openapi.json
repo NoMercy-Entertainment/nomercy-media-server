@@ -3946,7 +3946,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdateCheckDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdateCheckDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdateCheckDto"
+                }
+              }
+            }
           }
         }
       }
@@ -17274,6 +17291,37 @@
             "nullable": true
           },
           "mode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServerUpdateCheckDto": {
+        "type": "object",
+        "properties": {
+          "updateAvailable": {
+            "type": "boolean"
+          },
+          "latestVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "restartNeeded": {
+            "type": "boolean"
+          },
+          "canInstall": {
+            "type": "boolean"
+          },
+          "deployment": {
             "type": "string",
             "nullable": true
           }

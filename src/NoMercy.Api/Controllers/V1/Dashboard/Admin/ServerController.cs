@@ -49,6 +49,7 @@ using NoMercy.NmSystem.Wallpaper;
 using NoMercy.Providers.AcoustId;
 using NoMercy.Providers.Helpers;
 using NoMercy.Providers.TMDB.Client;
+using NoMercy.Setup.Server;
 using NoMercy.Storage;
 using NoMercyQueue;
 using Serilog.Events;
@@ -89,6 +90,7 @@ public partial class ServerController(
     IFilenameParserPipeline filenameParser,
     IServerRestarter serverRestarter,
     IServerWorkloadReader serverWorkload,
+    RuntimeServerSettings runtimeSettings,
     SingleFlightCache<List<StorageDto>>? storageUsage = null
 ) : BaseController
 {
@@ -208,13 +210,31 @@ public partial class ServerController(
     /// known status, which the scheduled check keeps fresh.
     /// </summary>
     [HttpGet("update/check")]
+    [ProducesResponseType(typeof(ServerUpdateCheckDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> CheckForUpdate()
     {
         bool updateAvailable = AuthPolicy.IsModerator(User)
             ? await updateChecker.RefreshAsync()
             : updateStatus.UpdateAvailable;
 
-        return Ok(new { updateAvailable });
+        ServerDeployment deployment = ServerDeploymentDetector.Detect(
+            Screen.IsDocker,
+            AppContext.BaseDirectory,
+            Environment.GetEnvironmentVariable
+        );
+
+        return Ok(
+            new ServerUpdateCheckDto
+            {
+                UpdateAvailable = updateAvailable,
+                LatestVersion = updateStatus.LatestVersion,
+                CurrentVersion = Software.GetReleaseVersion(),
+                Channel = runtimeSettings.UpdateChannel.ToString().ToLowerInvariant(),
+                RestartNeeded = updateStatus.RestartNeeded,
+                CanInstall = AuthPolicy.IsOwner(User),
+                Deployment = ServerDeploymentDetector.Name(deployment),
+            }
+        );
     }
 
     [HttpPost]
