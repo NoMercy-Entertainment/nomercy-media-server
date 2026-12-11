@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using NoMercy.Api.Components.Player;
 using NoMercy.Authorization;
@@ -23,7 +24,11 @@ namespace NoMercy.Api.Controllers.V1.Media;
 /// <summary>The watch page of a title: one player host that carries the player setup (SPEC 12.2, 12.3).</summary>
 [Tags("Media Watch")]
 [Page("pages/{type}/{id}/watch")]
-public class WatchPageController(SegmentQueries segments, ProgressQueries progress) : MediaPage
+public class WatchPageController(
+    SegmentQueries segments,
+    ProgressQueries progress,
+    WatchResumeSettings resumeSettings
+) : MediaPage
 {
     [Slot]
     public async Task<NMPlayerHost?> Player(string type, string id)
@@ -32,18 +37,20 @@ public class WatchPageController(SegmentQueries segments, ProgressQueries progre
         if (hasSegments is null)
             return null;
 
+        ResumePoint? resume = await Resume(type, id);
+        string? start = resume?.ItemId.ToString(CultureInfo.InvariantCulture);
+
         return new NMPlayerHost()
             .WithKind("video")
-            .WithItem(new PlayerItem(type, id))
-            .WithStartAtS(await StartSeconds(type, id))
+            .WithItem(new PlayerItem(type, id, start))
+            .WithStartAtS(resume?.Seconds ?? await MovieSeconds(type, id))
             .WithMode("fullscreen")
             .WithAutoplay(true)
             .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value));
     }
 
-    // A movie starts where the user stopped. A show, a collection and a special hold many items:
-    // the player picks the item to resume from its playlist, with that item's own position.
-    private async Task<int> StartSeconds(string type, string id) =>
+    // A movie is one item: it starts where the user stopped.
+    private async Task<int> MovieSeconds(string type, string id) =>
         type switch
         {
             "movie" when int.TryParse(id, out int movieId) => await progress.MovieSeconds(
@@ -53,6 +60,25 @@ public class WatchPageController(SegmentQueries segments, ProgressQueries progre
             ),
             _ => 0,
         };
+
+    // A show, a collection and a special hold many items: the item and its second, as today's players pick them.
+    private async Task<ResumePoint?> Resume(string type, string id)
+    {
+        Guid userId = ClientInfo.Account.UserId();
+        int rollover = resumeSettings.RolloverPercent;
+
+        switch (type)
+        {
+            case "tv" when int.TryParse(id, out int tvId):
+                return await progress.ShowResume(userId, tvId, rollover, Aborted);
+            case "collection" when int.TryParse(id, out int collectionId):
+                return await progress.CollectionResume(userId, collectionId, rollover, Aborted);
+            case "specials" when Ulid.TryParse(id, out Ulid specialId):
+                return await progress.SpecialResume(userId, specialId, rollover, Aborted);
+            default:
+                return null;
+        }
+    }
 
     // A collection and a special keep segment skip as today; movies and shows ask for markers.
     private async Task<bool?> HasSegments(string type, string id)
