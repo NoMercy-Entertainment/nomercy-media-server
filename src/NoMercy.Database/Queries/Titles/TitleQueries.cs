@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Titles;
@@ -38,7 +39,8 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
             _ => context.Images.Where(image => image.MovieId == id),
         };
 
-        string? logo = await InLanguage(images, "logo", language).FirstOrDefaultAsync(ct);
+        string? logo = await InLanguage(images, ArtRules.LogoType, language)
+            .FirstOrDefaultAsync(ct);
         string? textless = await images
             .Where(image => image.Type == "poster" && image.Iso6391 == null)
             .OrderByDescending(image => image.VoteAverage)
@@ -88,7 +90,7 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
         images
             .AsNoTracking()
             .Where(image => image.Type == type)
-            .Where(image => image.Iso6391 == language || image.Iso6391 == "en")
+            .Where(image => image.Iso6391 == language || image.Iso6391 == ArtRules.FallbackLanguage)
             .OrderByDescending(image => image.Iso6391 == language)
             .ThenByDescending(image => image.VoteAverage)
             .ThenBy(image => image.Id)

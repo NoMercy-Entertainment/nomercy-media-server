@@ -14,7 +14,6 @@ using NoMercy.Database.Models;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
-using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Overview;
 
@@ -80,120 +79,31 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        IQueryable<OverviewCardRow> movies = context
-            .Movies.Where(movie => movie.MovieUser.Any(like => like.UserId == userId))
-            .Playable()
-            .Select(movie => new OverviewCardRow
-            {
-                Kind = MediaTypes.MovieMediaType,
-                TitleId = movie.Id,
-                Title = movie
-                    .Translations.Where(t =>
-                        t.Iso6391 == language && t.Title != null && t.Title != ""
-                    )
-                    .Select(t => t.Title)
-                    .FirstOrDefault()
-                    ?? movie.Title,
-                Overview = movie
-                    .Translations.Where(t =>
-                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                    )
-                    .Select(t => t.Overview)
-                    .FirstOrDefault()
-                    ?? movie.Overview,
-                Poster = movie.Poster,
-                Backdrop = movie.Backdrop,
-                Logo = movie
-                    .Images.Where(i => i.Type == "logo" && i.Iso6391 == "en")
-                    .OrderByDescending(i => i.VoteAverage)
-                    .ThenBy(i => i.Id)
-                    .Select(i => i.FilePath)
-                    .FirstOrDefault(),
-                ColorPalette = movie._colorPalette,
-                HaveItems = movie.VideoFiles.Count(v => v.Folder != null),
-                NumberOfItems = 1,
-            });
-
-        IQueryable<OverviewCardRow> shows = context
-            .Tvs.Where(tv => tv.TvUser.Any(like => like.UserId == userId))
-            .Playable()
-            .Select(tv => new OverviewCardRow
-            {
-                Kind = MediaTypes.TvMediaType,
-                TitleId = tv.Id,
-                Title = tv.Translations.Where(t =>
-                        t.Iso6391 == language && t.Title != null && t.Title != ""
-                    )
-                    .Select(t => t.Title)
-                    .FirstOrDefault()
-                    ?? tv.Title,
-                Overview = tv.Translations.Where(t =>
-                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                    )
-                    .Select(t => t.Overview)
-                    .FirstOrDefault()
-                    ?? tv.Overview,
-                Poster = tv.Poster,
-                Backdrop = tv.Backdrop,
-                Logo = tv
-                    .Images.Where(i => i.Type == "logo" && i.Iso6391 == "en")
-                    .OrderByDescending(i => i.VoteAverage)
-                    .ThenBy(i => i.Id)
-                    .Select(i => i.FilePath)
-                    .FirstOrDefault(),
-                ColorPalette = tv._colorPalette,
-                HaveItems = tv.Episodes.Count(e =>
-                    e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
-                ),
-                NumberOfItems = tv.NumberOfEpisodes,
-            });
-
-        IQueryable<OverviewCardRow> collections = context
-            .Collections.Where(collection =>
-                collection.CollectionUser.Any(like => like.UserId == userId)
-            )
-            .Where(collection =>
-                collection.CollectionMovies.Any(cm =>
-                    cm.Movie.VideoFiles.Any(v => v.Folder != null)
-                )
-            )
-            .Select(CollectionCard(language));
-
-        IQueryable<OverviewCardRow> specials = context
-            .Specials.Where(special => special.SpecialUser.Any(like => like.UserId == userId))
-            .Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            )
-            .Select(special => new OverviewCardRow
-            {
-                Kind = MediaTypes.SpecialMediaType,
-                SpecialId = special.Id,
-                Title = special.Title ?? string.Empty,
-                Overview = special.Overview,
-                Poster = special.Poster,
-                Backdrop = special.Backdrop,
-                Logo = special.Logo,
-                ColorPalette = special._colorPalette,
-                // Today's favorites count an item with any file, placed or not.
-                HaveItems = special.Items.Count(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any())
-                    || (item.Episode != null && item.Episode.VideoFiles.Any())
-                ),
-                NumberOfItems = special.Items.Count,
-            });
-
         // A special has another kind of id than a title, so it cannot join the same set: two queries.
-        List<OverviewCardRow> titles = await movies
-            .Concat(shows)
-            .Concat(collections)
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        List<OverviewCardRow> titles = await Read(
+            context
+                .LikedMovies(userId)
+                .AsCards(language)
+                .Concat(context.LikedShows(userId).AsCards(language))
+                .Concat(
+                    context
+                        .Collections.Where(collection =>
+                            collection.CollectionUser.Any(like => like.UserId == userId)
+                        )
+                        .Playable()
+                        .AsCards(language)
+                ),
+            ct
+        );
+        List<OverviewCardRow> specials = await Read(
+            context
+                .Specials.Where(special => special.SpecialUser.Any(like => like.UserId == userId))
+                .Playable()
+                .AsCards(OverviewBricks.HasAnyFile),
+            ct
+        );
 
-        return [.. titles, .. await specials.AsNoTracking().AsSingleQuery().ToListAsync(ct)];
+        return [.. titles, .. specials];
     }
 
     /// <summary>The lists of <paramref name="userId"/>, each with its item count.</summary>
@@ -201,20 +111,22 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .UserPlaylists.Where(list => list.UserId == userId)
-            .Select(list => new OverviewCardRow
-            {
-                Kind = OverviewCardRow.PlaylistKind,
-                ListId = list.Id,
-                Title = list.Name,
-                Poster = list.Cover,
-                HaveItems = context.PlaylistItems.Count(item => item.UserPlaylistId == list.Id),
-                NumberOfItems = context.PlaylistItems.Count(item => item.UserPlaylistId == list.Id),
-            })
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        return await Read(
+            context
+                .UserPlaylists.Where(list => list.UserId == userId)
+                .Select(list => new OverviewCardRow
+                {
+                    Kind = OverviewCardRow.PlaylistKind,
+                    ListId = list.Id,
+                    Title = list.Name,
+                    Poster = list.Cover,
+                    HaveItems = context.PlaylistItems.Count(item => item.UserPlaylistId == list.Id),
+                    NumberOfItems = context.PlaylistItems.Count(item =>
+                        item.UserPlaylistId == list.Id
+                    ),
+                }),
+            ct
+        );
     }
 
     /// <summary>The first <paramref name="count"/> collections with a playable movie, by title.</summary>
@@ -227,20 +139,16 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Collections.VisibleTo(userId)
-            .Where(collection =>
-                collection.CollectionMovies.Any(cm =>
-                    cm.Movie.VideoFiles.Any(v => v.Folder != null)
-                )
-            )
-            .OrderBy(collection => collection.TitleSort)
-            .ThenBy(collection => collection.Id)
-            .Take(count)
-            .Select(CollectionCard(language))
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        return await Read(
+            context
+                .Collections.VisibleTo(userId)
+                .Playable()
+                .OrderBy(collection => collection.TitleSort)
+                .ThenBy(collection => collection.Id)
+                .Take(count)
+                .AsCards(language),
+            ct
+        );
     }
 
     /// <summary>The first <paramref name="count"/> specials with a playable item, in the owner's order.</summary>
@@ -248,72 +156,21 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Specials.Where(special =>
-                special.Items.Any(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                )
-            )
-            .OrderBy(special => special.Order)
-            .ThenBy(special => special.TitleSort)
-            .ThenBy(special => special.Id)
-            .Take(count)
-            .Select(special => new OverviewCardRow
-            {
-                Kind = MediaTypes.SpecialMediaType,
-                SpecialId = special.Id,
-                Title = special.Title ?? string.Empty,
-                Overview = special.Overview,
-                Poster = special.Poster,
-                Backdrop = special.Backdrop,
-                Logo = special.Logo,
-                ColorPalette = special._colorPalette,
-                HaveItems = special.Items.Count(item =>
-                    (item.Movie != null && item.Movie.VideoFiles.Any(v => v.Folder != null))
-                    || (item.Episode != null && item.Episode.VideoFiles.Any(v => v.Folder != null))
-                ),
-                NumberOfItems = special.Items.Count,
-            })
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        return await Read(
+            context
+                .Specials.Playable()
+                .OrderBy(special => special.Order)
+                .ThenBy(special => special.TitleSort)
+                .ThenBy(special => special.Id)
+                .Take(count)
+                .AsCards(OverviewBricks.HasPlacedFile),
+            ct
+        );
     }
 
-    // The title in the language, else English, else the original; the page strips the " Collection" suffix.
-    private static System.Linq.Expressions.Expression<
-        Func<Models.Movies.Collection, OverviewCardRow>
-    > CollectionCard(string? language) =>
-        collection => new OverviewCardRow
-        {
-            Kind = MediaTypes.CollectionMediaType,
-            TitleId = collection.Id,
-            Title = collection
-                .Translations.Where(t => t.Iso6391 == language)
-                .Select(t => t.Title)
-                .FirstOrDefault()
-                ?? collection
-                    .Translations.Where(t => t.Iso6391 == "en")
-                    .Select(t => t.Title)
-                    .FirstOrDefault()
-                ?? collection.Title,
-            Overview = collection
-                .Translations.Where(t =>
-                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                )
-                .Select(t => t.Overview)
-                .FirstOrDefault()
-                ?? collection.Overview,
-            Poster = collection.Poster,
-            Backdrop = collection.Backdrop,
-            Logo = collection
-                .Images.Where(i => i.Type == "logo")
-                .Select(i => i.FilePath)
-                .FirstOrDefault(),
-            ColorPalette = collection._colorPalette,
-            HaveItems = collection.CollectionMovies.Count(cm =>
-                cm.Movie.VideoFiles.Any(v => v.Folder != null)
-            ),
-            NumberOfItems = collection.CollectionMovies.Count,
-        };
+    // One command: scalar rows only, so a list of cards never multiplies in SQL.
+    private static Task<List<OverviewCardRow>> Read(
+        IQueryable<OverviewCardRow> cards,
+        CancellationToken ct
+    ) => cards.AsNoTracking().AsSingleQuery().ToListAsync(ct);
 }
