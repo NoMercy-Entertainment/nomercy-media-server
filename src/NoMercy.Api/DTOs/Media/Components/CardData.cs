@@ -161,11 +161,10 @@ public record CardData
             Overview = item.Collection.Overview;
             Logo = item.Collection.Images.FirstOrDefault(i => i.Type == "logo")?.FilePath;
             Duration = item.VideoFile.Duration?.ToSeconds();
-            Year =
-                item.Collection.CollectionMovies.MinBy(movie =>
-                        movie.Movie.ReleaseDate?.ParseYear()
-                    )
-                    ?.Movie.ReleaseDate.ParseYear()
+            Year = item.Collection.CollectionMovies.MinBy(movie =>
+                    movie.Movie.ReleaseDate?.ParseYear()
+                )
+                ?.Movie.ReleaseDate.ParseYear()
                 ?? 0;
             Type = MediaTypes.CollectionMediaType;
             Link = new($"/collection/{Id}/watch", UriKind.Relative);
@@ -259,7 +258,11 @@ public record CardData
         Title = card.Title;
         TitleSort = card.TitleSort!;
         Overview = card.Overview;
-        Link = watch ? new($"{card.Link.OriginalString}/watch", UriKind.Relative) : card.Link;
+        Link = watch switch
+        {
+            true => new($"{card.Link.OriginalString}/watch", UriKind.Relative),
+            false => card.Link,
+        };
         Rating = card.Rating;
         Year = card.Year;
         Duration = card.Duration;

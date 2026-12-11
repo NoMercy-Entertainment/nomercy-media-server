@@ -635,9 +635,11 @@ public sealed class RestoreApplierTests : IDisposable
         await RequestRestoreAsync(id);
         Dictionary<string, byte[]> before = LiveState();
         FakeVolumes volumes = new(path =>
-            path.StartsWith(_folder.ConfigRoot, StringComparison.OrdinalIgnoreCase)
-                ? "/mnt/b/"
-                : "/mnt/a/"
+            path.StartsWith(_folder.ConfigRoot, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => "/mnt/b/",
+                false => "/mnt/a/",
+            }
         );
 
         RestoreResult? result = await CreateApplier(
@@ -1067,9 +1069,11 @@ public sealed class RestoreApplierTests : IDisposable
         string id = await BackUpThenChangeServerAsync();
         await RequestRestoreAsync(id);
         FakeVolumes volumes = new(path =>
-            path.StartsWith(_options.BackupRoot, StringComparison.OrdinalIgnoreCase)
-                ? "/mnt/b/"
-                : "/mnt/a/"
+            path.StartsWith(_options.BackupRoot, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => "/mnt/b/",
+                false => "/mnt/a/",
+            }
         );
 
         RestoreResult? result = await CreateApplier(

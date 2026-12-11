@@ -33,9 +33,13 @@ internal static class DocumentedSnippets
             Id = "avatar-1",
             Size = "xl",
             Status = "busy",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("avatar-1", props);
 
@@ -49,9 +53,13 @@ internal static class DocumentedSnippets
             Id = "badge-1",
             Mode = "icon-only",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("badge-1", props);
 
@@ -65,9 +73,13 @@ internal static class DocumentedSnippets
             Id = "divider-1",
             Line = "dotted",
             Placement = "right",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("divider-1", props);
 
@@ -80,9 +92,13 @@ internal static class DocumentedSnippets
         {
             Id = "form-label-1",
             Marker = "custom",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("form-label-1", props);
 
@@ -95,9 +111,13 @@ internal static class DocumentedSnippets
         {
             Id = "helper-1",
             Status = "disabled",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("helper-1", props);
 
@@ -111,9 +131,13 @@ internal static class DocumentedSnippets
             Id = "image-1",
             AspectRatio = "landscape",
             Fit = "none",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("image-1", props);
 
@@ -127,9 +151,13 @@ internal static class DocumentedSnippets
             Id = "link-1",
             IconPosition = "right",
             Size = "inherit",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("link-1", props);
 
@@ -143,9 +171,13 @@ internal static class DocumentedSnippets
             Id = "progress-1",
             LabelPos = "tooltip-below",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("progress-1", props);
 
@@ -158,9 +190,13 @@ internal static class DocumentedSnippets
         {
             Id = "skeleton-1",
             Variant = "rectangle",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("skeleton-1", props);
 
@@ -173,9 +209,13 @@ internal static class DocumentedSnippets
         {
             Id = "spinner-1",
             Size = "xl",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("spinner-1", props);
 
@@ -188,9 +228,13 @@ internal static class DocumentedSnippets
         {
             Id = "tag-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("tag-1", props);
 
@@ -204,9 +248,13 @@ internal static class DocumentedSnippets
             Id = "button-1",
             Layout = "full",
             Size = "2xl",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("button-1", props);
 
@@ -219,9 +267,13 @@ internal static class DocumentedSnippets
         {
             Id = "checkbox-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("checkbox-1", props);
 
@@ -234,9 +286,13 @@ internal static class DocumentedSnippets
         {
             Id = "input-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("input-1", props);
 
@@ -249,9 +305,13 @@ internal static class DocumentedSnippets
         {
             Id = "radio-1",
             Size = "md",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("radio-1", props);
 
@@ -265,9 +325,13 @@ internal static class DocumentedSnippets
             Id = "rating-1",
             Mode = "interactive",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("rating-1", props);
 
@@ -281,9 +345,13 @@ internal static class DocumentedSnippets
             Id = "slider-1",
             LabelMode = "tooltip",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("slider-1", props);
 
@@ -297,9 +365,13 @@ internal static class DocumentedSnippets
             Id = "textarea-1",
             Resize = "both",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("textarea-1", props);
 
@@ -312,9 +384,13 @@ internal static class DocumentedSnippets
         {
             Id = "toggle-1",
             Size = "md",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("toggle-1", props);
 
@@ -328,9 +404,13 @@ internal static class DocumentedSnippets
             Id = "badge-group-1",
             BadgePos = "right",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("badge-group-1", props);
 
@@ -343,9 +423,13 @@ internal static class DocumentedSnippets
         {
             Id = "breadcrumb-1",
             Separator = "dot",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("breadcrumb-1", props);
 
@@ -357,9 +441,13 @@ internal static class DocumentedSnippets
         NMButtonGroupProps props = new()
         {
             Id = "button-group-1",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("button-group-1", props);
 
@@ -373,9 +461,13 @@ internal static class DocumentedSnippets
             Id = "checkbox-group-1",
             Layout = "inline",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("checkbox-group-1", props);
 
@@ -388,9 +480,13 @@ internal static class DocumentedSnippets
         {
             Id = "pagination-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("pagination-1", props);
 
@@ -404,9 +500,13 @@ internal static class DocumentedSnippets
             Id = "radio-group-1",
             Layout = "inline",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("radio-group-1", props);
 
@@ -419,9 +519,13 @@ internal static class DocumentedSnippets
         {
             Id = "segmented-1",
             Size = "md",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("segmented-1", props);
 
@@ -435,9 +539,13 @@ internal static class DocumentedSnippets
             Id = "step-indicator-1",
             Size = "lg",
             Variant = "numbers",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("step-indicator-1", props);
 
@@ -451,9 +559,13 @@ internal static class DocumentedSnippets
             Id = "toggles-1",
             Size = "lg",
             State = "indeterminate",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("toggles-1", props);
 
@@ -467,9 +579,13 @@ internal static class DocumentedSnippets
             Id = "alert-1",
             Severity = "error",
             Size = "compact",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("alert-1", props);
 
@@ -483,9 +599,13 @@ internal static class DocumentedSnippets
             Id = "card-1",
             FooterVariant = "helper",
             Padding = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("card-1", props);
 
@@ -497,9 +617,13 @@ internal static class DocumentedSnippets
         NMChatProps props = new()
         {
             Id = "chat-1",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("chat-1", props);
 
@@ -512,9 +636,13 @@ internal static class DocumentedSnippets
         {
             Id = "content-footer-1",
             Variant = "helper",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("content-footer-1", props);
 
@@ -526,9 +654,13 @@ internal static class DocumentedSnippets
         NMContentHeaderProps props = new()
         {
             Id = "content-header-1",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("content-header-1", props);
 
@@ -541,9 +673,13 @@ internal static class DocumentedSnippets
         {
             Id = "empty-state-1",
             Variant = "card",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("empty-state-1", props);
 
@@ -557,9 +693,13 @@ internal static class DocumentedSnippets
             Id = "list-1",
             Bullet = "dash",
             Order = "upper-roman",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("list-1", props);
 
@@ -573,9 +713,13 @@ internal static class DocumentedSnippets
             Id = "metrics-1",
             Trend = "neutral",
             Variant = "compact",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("metrics-1", props);
 
@@ -589,9 +733,13 @@ internal static class DocumentedSnippets
             Id = "table-1",
             Size = "lg",
             Variant = "minimal",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("table-1", props);
 
@@ -604,9 +752,13 @@ internal static class DocumentedSnippets
         {
             Id = "color-picker-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("color-picker-1", props);
 
@@ -619,9 +771,13 @@ internal static class DocumentedSnippets
         {
             Id = "combobox-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("combobox-1", props);
 
@@ -633,9 +789,13 @@ internal static class DocumentedSnippets
         NMCommandPaletteProps props = new()
         {
             Id = "command-palette-1",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("command-palette-1", props);
 
@@ -649,9 +809,13 @@ internal static class DocumentedSnippets
             Id = "date-picker-1",
             Mode = "dual",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("date-picker-1", props);
 
@@ -665,9 +829,13 @@ internal static class DocumentedSnippets
             Id = "drawer-1",
             Position = "bottom",
             Size = "full",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("drawer-1", props);
 
@@ -680,9 +848,13 @@ internal static class DocumentedSnippets
         {
             Id = "dropdown-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("dropdown-1", props);
 
@@ -696,9 +868,13 @@ internal static class DocumentedSnippets
             Id = "modal-1",
             FooterVariant = "helper",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("modal-1", props);
 
@@ -712,9 +888,13 @@ internal static class DocumentedSnippets
             Id = "popover-1",
             Position = "left",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("popover-1", props);
 
@@ -727,9 +907,13 @@ internal static class DocumentedSnippets
         {
             Id = "search-input-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("search-input-1", props);
 
@@ -742,9 +926,13 @@ internal static class DocumentedSnippets
         {
             Id = "select-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("select-1", props);
 
@@ -758,9 +946,13 @@ internal static class DocumentedSnippets
             Id = "toast-1",
             Position = "bottom-right",
             Variant = "error",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("toast-1", props);
 
@@ -773,9 +965,13 @@ internal static class DocumentedSnippets
         {
             Id = "tooltip-1",
             Position = "left",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("tooltip-1", props);
 
@@ -789,9 +985,13 @@ internal static class DocumentedSnippets
             Id = "accordion-1",
             Size = "lg",
             Variant = "ghost",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("accordion-1", props);
 
@@ -803,9 +1003,13 @@ internal static class DocumentedSnippets
         NMFileUploadProps props = new()
         {
             Id = "file-upload-1",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("file-upload-1", props);
 
@@ -818,9 +1022,13 @@ internal static class DocumentedSnippets
         {
             Id = "navigation-1",
             Variant = "pills",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("navigation-1", props);
 
@@ -834,9 +1042,13 @@ internal static class DocumentedSnippets
             Id = "stepper-1",
             Orientation = "vertical",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("stepper-1", props);
 
@@ -850,9 +1062,13 @@ internal static class DocumentedSnippets
             Id = "tabs-1",
             Size = "lg",
             Variant = "enclosed",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("tabs-1", props);
 
@@ -865,9 +1081,13 @@ internal static class DocumentedSnippets
         {
             Id = "tree-view-1",
             Size = "lg",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("tree-view-1", props);
 
@@ -880,9 +1100,13 @@ internal static class DocumentedSnippets
         {
             Id = "icon-picker-1",
             Size = "md",
-            Box = new() { Margin = new() { Y = NmSpace.X4 }, Padding = new() { All = NmSpace.X3 } },
+            Box = new()
+            {
+                Margin = new() { Y = NmSpace.X4 },
+                Padding = new() { All = NmSpace.X3 },
+            },
         };
-        
+
         // In a plugin, the record becomes a node the client draws:
         PluginComponent node = PluginDesign.Node("icon-picker-1", props);
 

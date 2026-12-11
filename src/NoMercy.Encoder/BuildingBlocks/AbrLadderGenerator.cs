@@ -146,24 +146,36 @@ public class AbrLadderGenerator : IAbrLadderGenerator
 
             long srcPx = (long)source.Width * source.Height;
             long refPx = (long)referenceTier.Width * referenceTier.Height;
-            double ratio = refPx == 0 ? 1.0 : (double)srcPx / refPx;
+            double ratio = refPx switch
+            {
+                0 => 1.0,
+                _ => (double)srcPx / refPx,
+            };
 
             LadderTier sourceRung = new(
                 Width: source.Width,
                 Height: source.Height,
                 Label: "source",
-                RecommendedBitrateH264Kbps: referenceTier.RecommendedBitrateH264Kbps is int h264
-                    ? (int)Math.Round(h264 * ratio)
-                    : null,
-                RecommendedBitrateHevcKbps: referenceTier.RecommendedBitrateHevcKbps is int hevc
-                    ? (int)Math.Round(hevc * ratio)
-                    : null,
-                RecommendedBitrateAv1Kbps: referenceTier.RecommendedBitrateAv1Kbps is int av1
-                    ? (int)Math.Round(av1 * ratio)
-                    : null,
-                RecommendedBitrateVp9Kbps: referenceTier.RecommendedBitrateVp9Kbps is int vp9
-                    ? (int)Math.Round(vp9 * ratio)
-                    : null
+                RecommendedBitrateH264Kbps: referenceTier.RecommendedBitrateH264Kbps switch
+                {
+                    int h264 => (int)Math.Round(h264 * ratio),
+                    _ => null,
+                },
+                RecommendedBitrateHevcKbps: referenceTier.RecommendedBitrateHevcKbps switch
+                {
+                    int hevc => (int)Math.Round(hevc * ratio),
+                    _ => null,
+                },
+                RecommendedBitrateAv1Kbps: referenceTier.RecommendedBitrateAv1Kbps switch
+                {
+                    int av1 => (int)Math.Round(av1 * ratio),
+                    _ => null,
+                },
+                RecommendedBitrateVp9Kbps: referenceTier.RecommendedBitrateVp9Kbps switch
+                {
+                    int vp9 => (int)Math.Round(vp9 * ratio),
+                    _ => null,
+                }
             );
 
             effectiveTiers = effectiveTiers.Append(sourceRung).ToArray();
@@ -217,14 +229,17 @@ public class AbrLadderGenerator : IAbrLadderGenerator
             // for the profile's primary codec. When a Mixed-policy rung selects a
             // different codec, those settings must be overridden to safe per-codec
             // defaults so we don't emit invalid combos like H.264 + Main10 + 10-bit.
-            (int bitDepth, string? pixelFormat, CodecProfile codecProfile) =
+            (int bitDepth, string? pixelFormat, CodecProfile codecProfile) = (
                 codec == profileCodec
-                    ? (
-                        reference?.BitDepth ?? 8,
-                        reference?.PixelFormat,
-                        reference?.CodecProfile ?? CodecProfile.Auto
-                    )
-                    : CodecDefaults(codec);
+            ) switch
+            {
+                true => (
+                    reference?.BitDepth ?? 8,
+                    reference?.PixelFormat,
+                    reference?.CodecProfile ?? CodecProfile.Auto
+                ),
+                false => CodecDefaults(codec),
+            };
 
             rungs.Add(
                 new(
@@ -433,9 +448,11 @@ public class AbrLadderGenerator : IAbrLadderGenerator
                     + "ProfileValidator should have rejected this profile before reaching the generator."
             );
 
-        return tierHeight <= config.MixedPolicySplitHeight
-            ? config.LowTierCodec.Value
-            : config.HighTierCodec.Value;
+        return (tierHeight <= config.MixedPolicySplitHeight) switch
+        {
+            true => config.LowTierCodec.Value,
+            false => config.HighTierCodec.Value,
+        };
     }
 
     // ── Gap collapse ───────────────────────────────────────────────────────
@@ -513,7 +530,11 @@ public class AbrLadderGenerator : IAbrLadderGenerator
 
         double computed = outputWidth * (double)source.Height / source.Width;
         int rounded = (int)Math.Round(computed);
-        return rounded % 2 == 0 ? rounded : rounded + 1;
+        return (rounded % 2) switch
+        {
+            0 => rounded,
+            _ => rounded + 1,
+        };
     }
 
     private record LegacyTierDef(int Height, int DefaultBitrateKbps);

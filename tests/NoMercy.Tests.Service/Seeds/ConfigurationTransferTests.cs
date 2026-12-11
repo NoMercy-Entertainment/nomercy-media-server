@@ -141,6 +141,10 @@ public sealed class ConfigurationTransferTests
         await using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "SELECT SecureValue FROM Configuration LIMIT 1";
         object? value = await command.ExecuteScalarAsync();
-        return value is DBNull ? null : (string?)value;
+        return value switch
+        {
+            DBNull => null,
+            _ => (string?)value,
+        };
     }
 }

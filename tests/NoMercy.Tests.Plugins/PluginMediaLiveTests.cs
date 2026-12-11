@@ -38,9 +38,13 @@ public class PluginMediaLiveTests
             StreamKind = PluginLiveStreamKind.Hls,
             Links =
             [
-                .. (urls.Length == 0 ? ["https://a.example.com/one.m3u8"] : urls).Select(
-                    url => new PluginProxyLink { Url = new(url) }
-                ),
+                .. (
+                    urls.Length switch
+                    {
+                        0 => ["https://a.example.com/one.m3u8"],
+                        _ => urls,
+                    }
+                ).Select(url => new PluginProxyLink { Url = new(url) }),
             ],
         };
 
@@ -290,7 +294,11 @@ public class PluginMediaLiveTests
         : IPluginCapabilityBroker
     {
         public PluginRefusal? Check(Ulid pluginId, string capability, string? scope = null) =>
-            onlyFor is null || onlyFor == capability ? refusal : null;
+            (onlyFor is null || onlyFor == capability) switch
+            {
+                true => refusal,
+                false => null,
+            };
     }
 
     private sealed class CountingBroker : IPluginCapabilityBroker

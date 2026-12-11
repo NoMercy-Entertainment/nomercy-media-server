@@ -59,10 +59,10 @@ public sealed class ReachabilityChecker(
     private static readonly TimeSpan BootReportLifetime = TimeSpan.FromMinutes(2);
 
     private readonly ReachCodes _codes = codes ?? ReachCodes.Shared;
-    private readonly Func<int> _internalPort =
-        internalPort ?? (() => RuntimeServerSettings.Current.InternalServerPort);
-    private readonly Func<int> _externalPort =
-        externalPort ?? (() => RuntimeServerSettings.Current.ExternalServerPort);
+    private readonly Func<int> _internalPort = internalPort
+        ?? (() => RuntimeServerSettings.Current.InternalServerPort);
+    private readonly Func<int> _externalPort = externalPort
+        ?? (() => RuntimeServerSettings.Current.ExternalServerPort);
     private readonly Func<DateTime> _now = now ?? (() => DateTime.UtcNow);
 
     private ReachabilityReport? _bootReport;
@@ -98,9 +98,11 @@ public sealed class ReachabilityChecker(
     public ReachabilityReport? TakeBootReport()
     {
         ReachabilityReport? report = Interlocked.Exchange(ref _bootReport, null);
-        return report is not null && _now() - report.CheckedAtUtc < BootReportLifetime
-            ? report
-            : null;
+        return (report is not null && _now() - report.CheckedAtUtc < BootReportLifetime) switch
+        {
+            true => report,
+            false => null,
+        };
     }
 
     private async Task<ReachabilityReport> RunAsync(CancellationToken ct)

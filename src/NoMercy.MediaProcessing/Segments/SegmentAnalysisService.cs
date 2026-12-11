@@ -66,9 +66,11 @@ public sealed class SegmentAnalysisService(
             items.Count,
             sources.Count
         );
-        return items.Count < sources.Count
-            ? SegmentAnalysisOutcome.PartlyMeasured
-            : SegmentAnalysisOutcome.Analysed;
+        return (items.Count < sources.Count) switch
+        {
+            true => SegmentAnalysisOutcome.PartlyMeasured,
+            false => SegmentAnalysisOutcome.Analysed,
+        };
     }
 
     public async Task<SegmentAnalysisOutcome> AnalyseMovieAsync(int movieId, CancellationToken ct)

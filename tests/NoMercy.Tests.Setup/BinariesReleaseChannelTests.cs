@@ -113,7 +113,11 @@ public class BinariesReleaseChannelTests
                 RegexOptions.None,
                 TimeSpan.FromSeconds(1)
             );
-            return match.Success ? int.Parse(match.Groups[1].Value) : 1;
+            return match.Success switch
+            {
+                true => int.Parse(match.Groups[1].Value),
+                false => 1,
+            };
         }
     }
 

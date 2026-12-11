@@ -66,11 +66,17 @@ public sealed class PluginEvents(
                         return Task.CompletedTask;
                     }
 
-                    T? payload = message.Payload is null
-                        ? default
-                        : message.Payload.Deserialize<T>(JsonSerializerOptions.Web);
+                    T? payload = message.Payload switch
+                    {
+                        null => default,
+                        _ => message.Payload.Deserialize<T>(JsonSerializerOptions.Web),
+                    };
 
-                    return payload is null ? Task.CompletedTask : handler(payload, ct);
+                    return payload switch
+                    {
+                        null => Task.CompletedTask,
+                        _ => handler(payload, ct),
+                    };
                 }
             )
         );

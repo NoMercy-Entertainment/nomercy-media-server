@@ -153,25 +153,25 @@ internal sealed class FileWatcherTmdbMockFactory : IHttpClientFactory
                 _ => null,
             };
 
-            HttpResponseMessage response = body is null
-                ? new(HttpStatusCode.NotFound)
-                : new HttpResponseMessage(HttpStatusCode.OK)
+            HttpResponseMessage response = body switch
+            {
+                null => new(HttpStatusCode.NotFound),
+                _ => new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                };
+                },
+            };
 
             return Task.FromResult(response);
         }
 
-        private static string SearchMovieJson() =>
-            $$"""
-                {"page":1,"results":[{"id":{{MovieId}},"title":"Fight Club","original_title":"Fight Club","release_date":"1999-10-15","overview":"","popularity":10.0,"vote_average":8.4,"vote_count":10000,"backdrop_path":null,"poster_path":null,"original_language":"en","adult":false,"video":false}],"total_pages":1,"total_results":1}
-                """;
+        private static string SearchMovieJson() => $$"""
+            {"page":1,"results":[{"id":{{MovieId}},"title":"Fight Club","original_title":"Fight Club","release_date":"1999-10-15","overview":"","popularity":10.0,"vote_average":8.4,"vote_count":10000,"backdrop_path":null,"poster_path":null,"original_language":"en","adult":false,"video":false}],"total_pages":1,"total_results":1}
+            """;
 
-        private static string SearchTvJson() =>
-            $$"""
-                {"page":1,"results":[{"id":{{ShowId}},"name":"Breaking Bad","original_name":"Breaking Bad","first_air_date":"2008-01-20","overview":"","popularity":10.0,"vote_average":9.5,"vote_count":10000,"backdrop_path":null,"poster_path":null,"original_language":"en","origin_country":["US"],"genre_ids":[],"type":""}],"total_pages":1,"total_results":1}
-                """;
+        private static string SearchTvJson() => $$"""
+            {"page":1,"results":[{"id":{{ShowId}},"name":"Breaking Bad","original_name":"Breaking Bad","first_air_date":"2008-01-20","overview":"","popularity":10.0,"vote_average":9.5,"vote_count":10000,"backdrop_path":null,"poster_path":null,"original_language":"en","origin_country":["US"],"genre_ids":[],"type":""}],"total_pages":1,"total_results":1}
+            """;
 
         private static string MovieDetailJson() =>
             $$"""{"id":{{MovieId}},"title":"Fight Club","release_date":"1999-10-15","overview":""}""";

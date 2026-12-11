@@ -48,53 +48,55 @@ internal static class LibNfs
     /// </summary>
     static LibNfs()
     {
-        NativeLibrary.SetDllImportResolver(
-            typeof(LibNfs).Assembly,
-            (name, asm, searchPath) =>
-            {
-                if (name != LibName)
-                    return IntPtr.Zero;
-
-                string assemblyDir =
-                    Path.GetDirectoryName(asm.Location) ?? AppContext.BaseDirectory;
-                string rid =
-                    OperatingSystem.IsWindows() ? "win-x64"
-                    : OperatingSystem.IsLinux()
-                        ? (
-                            RuntimeInformation.OSArchitecture == Architecture.Arm64
-                                ? "linux-arm64"
-                                : "linux-x64"
-                        )
-                    : OperatingSystem.IsMacOS()
-                        ? (
-                            RuntimeInformation.OSArchitecture == Architecture.Arm64
-                                ? "osx-arm64"
-                                : "osx-x64"
-                        )
-                    : "win-x64";
-
-                string fileName =
-                    OperatingSystem.IsWindows() ? "nfs.dll"
-                    : OperatingSystem.IsMacOS() ? "libnfs.dylib"
-                    : "libnfs.so";
-
-                string[] candidates =
-                [
-                    Path.Combine(assemblyDir, "runtimes", rid, "native", fileName),
-                    Path.Combine(assemblyDir, fileName),
-                    Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", fileName),
-                    Path.Combine(AppContext.BaseDirectory, fileName),
-                ];
-
-                foreach (string candidate in candidates)
-                {
-                    if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr h))
-                        return h;
-                }
-
+        NativeLibrary.SetDllImportResolver(typeof(LibNfs).Assembly, (name, asm, searchPath) =>
+        {
+            if (name != LibName)
                 return IntPtr.Zero;
+
+            string assemblyDir = Path.GetDirectoryName(asm.Location) ?? AppContext.BaseDirectory;
+            string rid = true switch
+            {
+                _ when OperatingSystem.IsWindows() => "win-x64",
+                _ when OperatingSystem.IsLinux() => (
+                    RuntimeInformation.OSArchitecture switch
+                    {
+                        Architecture.Arm64 => "linux-arm64",
+                        _ => "linux-x64",
+                    }
+                ),
+                _ when OperatingSystem.IsMacOS() => (
+                    RuntimeInformation.OSArchitecture switch
+                    {
+                        Architecture.Arm64 => "osx-arm64",
+                        _ => "osx-x64",
+                    }
+                ),
+                _ => "win-x64",
+            };
+
+            string fileName = true switch
+            {
+                _ when OperatingSystem.IsWindows() => "nfs.dll",
+                _ when OperatingSystem.IsMacOS() => "libnfs.dylib",
+                _ => "libnfs.so",
+            };
+
+            string[] candidates =
+            [
+                Path.Combine(assemblyDir, "runtimes", rid, "native", fileName),
+                Path.Combine(assemblyDir, fileName),
+                Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", fileName),
+                Path.Combine(AppContext.BaseDirectory, fileName),
+            ];
+
+            foreach (string candidate in candidates)
+            {
+                if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr h))
+                    return h;
             }
-        );
+
+            return IntPtr.Zero;
+        });
     }
 
     // -----------------------------------------------------------------------
@@ -193,9 +195,11 @@ internal static class LibNfs
     internal static string GetError(IntPtr nfs)
     {
         IntPtr ptr = GetErrorPtr(nfs);
-        return ptr == IntPtr.Zero
-            ? "unknown error"
-            : Marshal.PtrToStringUTF8(ptr) ?? "unknown error";
+        return (ptr == IntPtr.Zero) switch
+        {
+            true => "unknown error",
+            false => Marshal.PtrToStringUTF8(ptr) ?? "unknown error",
+        };
     }
 
     // -----------------------------------------------------------------------
@@ -342,15 +346,23 @@ internal static class LibNfs
     internal const int O_RDONLY = 0;
     internal const int O_WRONLY = 1;
     internal const int O_RDWR = 2;
-    internal static readonly int O_CREAT =
-        OperatingSystem.IsWindows() ? 0x100
-        : OperatingSystem.IsMacOS() ? 0x200
-        : 0x40;
-    internal static readonly int O_TRUNC = OperatingSystem.IsMacOS() ? 0x400 : 0x200;
-    internal static readonly int O_EXCL =
-        OperatingSystem.IsWindows() ? 0x400
-        : OperatingSystem.IsMacOS() ? 0x800
-        : 0x80;
+    internal static readonly int O_CREAT = true switch
+    {
+        _ when OperatingSystem.IsWindows() => 0x100,
+        _ when OperatingSystem.IsMacOS() => 0x200,
+        _ => 0x40,
+    };
+    internal static readonly int O_TRUNC = OperatingSystem.IsMacOS() switch
+    {
+        true => 0x400,
+        false => 0x200,
+    };
+    internal static readonly int O_EXCL = true switch
+    {
+        _ when OperatingSystem.IsWindows() => 0x400,
+        _ when OperatingSystem.IsMacOS() => 0x800,
+        _ => 0x80,
+    };
 
     internal const int DefaultFileMode = 0x1A4; // 0644
 
@@ -437,5 +449,9 @@ internal static class LibNfs
     /// non-ASCII filenames intact (e.g. "Käärijä", "東京").
     /// </summary>
     internal static string? ReadDirentName(NfsDirent entry) =>
-        entry.Name == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(entry.Name);
+        (entry.Name == IntPtr.Zero) switch
+        {
+            true => null,
+            false => Marshal.PtrToStringUTF8(entry.Name),
+        };
 }

@@ -188,8 +188,11 @@ public class PlaylistGenerator : IPlaylistGenerator
             {
                 AudioMediaEntry entry = groupEntries[i];
                 int channels = entry.Plan.OutputChannels;
-                string channelsAttribute =
-                    channels > 0 ? $",CHANNELS=\"{channels}\"" : string.Empty;
+                string channelsAttribute = (channels > 0) switch
+                {
+                    true => $",CHANNELS=\"{channels}\"",
+                    false => string.Empty,
+                };
                 sb.AppendLine(
                     $"#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"{groupId}\",LANGUAGE=\"{entry.Language}\",AUTOSELECT=YES,DEFAULT={YesNo(i == defaultAudioIndex)}{channelsAttribute},URI=\"{entry.Uri}\",NAME=\"{entry.DisplayName}\""
                 );
@@ -232,18 +235,26 @@ public class PlaylistGenerator : IPlaylistGenerator
         // Video variants with measured bandwidth, group-major: every video for
         // the first audio group, then every video for the next, so the head of
         // the master matches what single-codec masters always listed.
-        List<string?> variantGroupIds = audioGroupEmitted ? [.. audioGroupIds] : [null];
+        List<string?> variantGroupIds = audioGroupEmitted switch
+        {
+            true => [.. audioGroupIds],
+            false => [null],
+        };
         foreach (string? audioGroupId in variantGroupIds)
         foreach (VideoOutputPlan video in plan.VideoOutputs)
         {
-            AudioOutputPlan? primaryAudio = audioGroupId is null
-                ? plan.AudioOutputs.FirstOrDefault()
-                : plan.AudioOutputs.First(a => $"audio_{a.CodecToken}" == audioGroupId);
+            AudioOutputPlan? primaryAudio = audioGroupId switch
+            {
+                null => plan.AudioOutputs.FirstOrDefault(),
+                _ => plan.AudioOutputs.First(a => $"audio_{a.CodecToken}" == audioGroupId),
+            };
 
             string? videoCodecTag = GetVideoCodecTag(video);
-            string? audioCodecTag = primaryAudio is null
-                ? null
-                : GetAudioCodecTag(primaryAudio, multipleAudioGroups);
+            string? audioCodecTag = primaryAudio switch
+            {
+                null => null,
+                _ => GetAudioCodecTag(primaryAudio, multipleAudioGroups),
+            };
             string codecsAttr = BuildCodecsAttribute(videoCodecTag, audioCodecTag);
 
             // Resolve this variant's own playlist path up front — it is the key
@@ -301,16 +312,20 @@ public class PlaylistGenerator : IPlaylistGenerator
             // CLOSED-CAPTIONS=NONE is written on every variant, also next to a
             // subtitle group: the server never publishes a caption group, and
             // without it a player probes the video for CEA-608/708 captions.
-            string subsAttr = subtitleGroupEmitted
-                ? ",SUBTITLES=\"subs\",CLOSED-CAPTIONS=NONE"
-                : ",CLOSED-CAPTIONS=NONE";
+            string subsAttr = subtitleGroupEmitted switch
+            {
+                true => ",SUBTITLES=\"subs\",CLOSED-CAPTIONS=NONE",
+                false => ",CLOSED-CAPTIONS=NONE",
+            };
 
             // Never point AUDIO="..." at a group with zero EXT-X-MEDIA members —
             // a title with genuinely no audio must emit neither the group nor
             // this reference, not a dangling one a player fails to resolve.
-            string audioAttr = audioGroupId is not null
-                ? $",AUDIO=\"{audioGroupId}\""
-                : string.Empty;
+            string audioAttr = audioGroupId switch
+            {
+                not null => $",AUDIO=\"{audioGroupId}\"",
+                _ => string.Empty,
+            };
 
             sb.AppendLine(
                 $"#EXT-X-STREAM-INF:BANDWIDTH={peakBandwidth},AVERAGE-BANDWIDTH={avgBandwidth},RESOLUTION={video.Width}x{video.Height},FRAME-RATE={frameRate}{codecsAttr},VIDEO-RANGE={videoRange}{audioAttr}{subsAttr}"
@@ -329,10 +344,11 @@ public class PlaylistGenerator : IPlaylistGenerator
             {
                 ChapterInfo chapter = chapters[i];
                 double startSeconds = chapter.Start.TotalSeconds;
-                double endSeconds =
-                    i + 1 < chapters.Count
-                        ? chapters[i + 1].Start.TotalSeconds
-                        : chapter.End.TotalSeconds;
+                double endSeconds = (i + 1 < chapters.Count) switch
+                {
+                    true => chapters[i + 1].Start.TotalSeconds,
+                    false => chapter.End.TotalSeconds,
+                };
                 double durationSeconds = endSeconds - startSeconds;
 
                 DateTimeOffset startDate = epoch.AddSeconds(startSeconds);
@@ -405,10 +421,19 @@ public class PlaylistGenerator : IPlaylistGenerator
         if (audioCodec is not null)
             parts.Add(audioCodec);
 
-        return parts.Count > 0 ? $",CODECS=\"{string.Join(",", parts)}\"" : string.Empty;
+        return (parts.Count > 0) switch
+        {
+            true => $",CODECS=\"{string.Join(",", parts)}\"",
+            false => string.Empty,
+        };
     }
 
-    private static string YesNo(bool value) => value ? "YES" : "NO";
+    private static string YesNo(bool value) =>
+        value switch
+        {
+            true => "YES",
+            false => "NO",
+        };
 
     // ------------------------------------------------------------------
     // Subtitle helpers
@@ -434,7 +459,11 @@ public class PlaylistGenerator : IPlaylistGenerator
     internal static string GetSubtitlePlaylistUri(SubtitleOutputPlan sub)
     {
         string lang = sub.Language ?? "und";
-        string variant = string.IsNullOrEmpty(sub.Variant) ? "full" : sub.Variant;
+        string variant = string.IsNullOrEmpty(sub.Variant) switch
+        {
+            true => "full",
+            false => sub.Variant,
+        };
 
         return sub.OutputCodec switch
         {
@@ -458,7 +487,11 @@ public class PlaylistGenerator : IPlaylistGenerator
         string segmentUriPrefix = ""
     )
     {
-        string variant = string.IsNullOrEmpty(sub.Variant) ? "full" : sub.Variant;
+        string variant = string.IsNullOrEmpty(sub.Variant) switch
+        {
+            true => "full",
+            false => sub.Variant,
+        };
 
         StringBuilder sb = new();
         sb.AppendLine("#EXTM3U");
@@ -470,9 +503,11 @@ public class PlaylistGenerator : IPlaylistGenerator
         {
             double actualDuration = (seg.EndTime - seg.StartTime).TotalSeconds;
             string segFile = $"{variant}_{seg.Index:D5}.vtt";
-            string uri = string.IsNullOrEmpty(segmentUriPrefix)
-                ? segFile
-                : $"{segmentUriPrefix}/{segFile}";
+            string uri = string.IsNullOrEmpty(segmentUriPrefix) switch
+            {
+                true => segFile,
+                false => $"{segmentUriPrefix}/{segFile}",
+            };
 
             sb.AppendLine(
                 $"#EXTINF:{actualDuration.ToString("F3", CultureInfo.InvariantCulture)},"

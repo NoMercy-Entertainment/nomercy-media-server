@@ -31,7 +31,11 @@ public static class CastAddress
         if (IsOnThisNetwork(lanIp))
             return lanIp;
 
-        return IsOnThisNetwork(connectedFromIp) ? connectedFromIp : null;
+        return IsOnThisNetwork(connectedFromIp) switch
+        {
+            true => connectedFromIp,
+            false => null,
+        };
     }
 
     // LanIp, then Ip, then the one fresh Cast mDNS hit named like the row, then the one
@@ -48,10 +52,18 @@ public static class CastAddress
 
         List<CastMdnsHit> fresh = NamedLike(tv, seen);
         if (fresh.Count == 1)
-            return IsOnThisNetwork(fresh[0].Ip) ? fresh[0].Ip : null;
+            return IsOnThisNetwork(fresh[0].Ip) switch
+            {
+                true => fresh[0].Ip,
+                false => null,
+            };
 
         List<CastMdnsHit> stale = NamedLike(tv, lastKnown);
-        return stale.Count == 1 && IsOnThisNetwork(stale[0].Ip) ? stale[0].Ip : null;
+        return (stale.Count == 1 && IsOnThisNetwork(stale[0].Ip)) switch
+        {
+            true => stale[0].Ip,
+            false => null,
+        };
     }
 
     private static List<CastMdnsHit> NamedLike(Device tv, IEnumerable<CastMdnsHit>? hits)

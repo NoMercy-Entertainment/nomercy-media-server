@@ -38,7 +38,11 @@ public sealed class QsvQualityScaler : IQualityScaler
     {
         // QSV global_quality range: 1–51.
         int qsvMin = 1;
-        int qsvMax = targetMax > 0 ? targetMax : 51;
+        int qsvMax = (targetMax > 0) switch
+        {
+            true => targetMax,
+            false => 51,
+        };
 
         if (sourceMax <= 0)
             return qsvMin;

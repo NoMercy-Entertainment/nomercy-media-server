@@ -91,8 +91,7 @@ public class V3SubscriberActivatorTests
 
         // Reflect the internal type so we can construct it directly with a
         // provider that can't resolve any of the V3 subscribers.
-        Type activatorType =
-            typeof(V3SubscriberActivator)
+        Type activatorType = typeof(V3SubscriberActivator)
             ?? throw new InvalidOperationException("activator type missing");
         IHostedService activator = (IHostedService)
             Activator.CreateInstance(

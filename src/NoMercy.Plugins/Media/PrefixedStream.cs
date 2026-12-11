@@ -45,7 +45,11 @@ internal sealed class PrefixedStream(byte[] prefix, int prefixLength, Stream res
     {
         int fromPrefix = FromPrefix(buffer);
 
-        return fromPrefix > 0 ? fromPrefix : rest.Read(buffer);
+        return (fromPrefix > 0) switch
+        {
+            true => fromPrefix,
+            false => rest.Read(buffer),
+        };
     }
 
     public override Task<int> ReadAsync(
@@ -62,9 +66,11 @@ internal sealed class PrefixedStream(byte[] prefix, int prefixLength, Stream res
     {
         int fromPrefix = FromPrefix(buffer.Span);
 
-        return fromPrefix > 0
-            ? ValueTask.FromResult(fromPrefix)
-            : rest.ReadAsync(buffer, cancellationToken);
+        return (fromPrefix > 0) switch
+        {
+            true => ValueTask.FromResult(fromPrefix),
+            false => rest.ReadAsync(buffer, cancellationToken),
+        };
     }
 
     public override void Flush() { }

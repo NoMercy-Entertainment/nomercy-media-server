@@ -96,23 +96,37 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
     {
         // A copy started with NOMERCY_SKIP_REGISTER never opens a tunnel: the address it
         // would publish belongs to the first copy that shares its device id.
-        IEnumerable<IConnectivityStrategy> strategies = ServerRegistrationSwitch.IsSet
-            ? _strategies.Where(s =>
+        IEnumerable<IConnectivityStrategy> strategies = ServerRegistrationSwitch.IsSet switch
+        {
+            true => _strategies.Where(s =>
                 s.Type is not (ConnectivityType.CloudflareTunnel or ConnectivityType.QuickTunnel)
-            )
-            : _strategies;
+            ),
+            false => _strategies,
+        };
 
-        return string.IsNullOrEmpty(_connectivityStatus.CloudflareTunnelToken)
-            ? strategies
-            : strategies
-                .OrderBy(s => s.Type is ConnectivityType.CloudflareTunnel ? 0 : 1)
-                .ThenBy(s => s.Priority);
+        return string.IsNullOrEmpty(_connectivityStatus.CloudflareTunnelToken) switch
+        {
+            true => strategies,
+            false => strategies
+                .OrderBy(s =>
+                    s.Type switch
+                    {
+                        ConnectivityType.CloudflareTunnel => 0,
+                        _ => 1,
+                    }
+                )
+                .ThenBy(s => s.Priority),
+        };
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _executingTask = ExecuteAsync(_stoppingCts.Token);
-        return _executingTask.IsCompleted ? _executingTask : Task.CompletedTask;
+        return _executingTask.IsCompleted switch
+        {
+            true => _executingTask,
+            false => Task.CompletedTask,
+        };
     }
 
     private async Task ExecuteAsync(CancellationToken cancellationToken)
@@ -374,9 +388,12 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
                 bool pinned =
                     RuntimeServerSettings.Current.ConnectivityMode is ConnectivityMode.LocalOnly;
 
-                TimeSpan delay = pinned
-                    ? _delayOverride ?? SupervisionInterval
-                    : _delayOverride ?? RetryBackoff[Math.Min(attempt, RetryBackoff.Length - 1)];
+                TimeSpan delay = pinned switch
+                {
+                    true => _delayOverride ?? SupervisionInterval,
+                    false => _delayOverride
+                        ?? RetryBackoff[Math.Min(attempt, RetryBackoff.Length - 1)],
+                };
 
                 if (pinned)
                 {

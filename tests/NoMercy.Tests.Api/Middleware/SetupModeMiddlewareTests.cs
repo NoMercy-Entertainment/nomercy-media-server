@@ -53,8 +53,7 @@ public class SetupModeMiddlewareTests : IClassFixture<NoMercyApiFactory>
         setupState.DetermineInitialPhase(hasValidToken: !setupRequired);
 
         bool called = false;
-        RequestDelegate finalNext =
-            next
+        RequestDelegate finalNext = next
             ?? (
                 ctx =>
                 {
@@ -139,15 +138,11 @@ public class SetupModeMiddlewareTests : IClassFixture<NoMercyApiFactory>
     public async Task SetupNotRequired_UnrelatedRoute_CallsNext()
     {
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            setupRequired: false,
-            out _,
-            next: _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(setupRequired: false, out _, next: _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = MakeContext("/api/v1/media/movies");
 
         await middleware.InvokeAsync(context);
@@ -166,15 +161,11 @@ public class SetupModeMiddlewareTests : IClassFixture<NoMercyApiFactory>
     public async Task SetupRequired_PassthroughRoute_CallsNext(string path)
     {
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            setupRequired: true,
-            out _,
-            next: _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(setupRequired: true, out _, next: _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = MakeContext(path);
 
         await middleware.InvokeAsync(context);
@@ -190,15 +181,11 @@ public class SetupModeMiddlewareTests : IClassFixture<NoMercyApiFactory>
     public async Task SetupRequired_UnrelatedRoute_Returns503WithSetupRequiredBody()
     {
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            setupRequired: true,
-            out _,
-            next: _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(setupRequired: true, out _, next: _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = MakeContext("/api/v1/media/movies");
 
         await middleware.InvokeAsync(context);

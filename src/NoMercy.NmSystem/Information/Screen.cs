@@ -20,7 +20,11 @@ public static class Screen
 
     public static int ScreenWidth()
     {
-        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? ScreenWidthWindows() : 1666;
+        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+        {
+            true => ScreenWidthWindows(),
+            false => 1666,
+        };
     }
 
     [DllImport("user32.dll")]

@@ -52,7 +52,12 @@ public class PluginListRefusalTests
 
     private sealed class RefusesTheRevoked : IPluginRunCheck
     {
-        public PluginRefusal? Check(PluginInfo plugin) => plugin.Id == Revoked ? Refusal : null;
+        public PluginRefusal? Check(PluginInfo plugin) =>
+            (plugin.Id == Revoked) switch
+            {
+                true => Refusal,
+                false => null,
+            };
     }
 
     private static List<PluginInfoDto> List()

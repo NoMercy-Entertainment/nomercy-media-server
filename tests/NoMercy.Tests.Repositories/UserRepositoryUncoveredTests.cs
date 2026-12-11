@@ -72,8 +72,10 @@ public class UserRepositoryUncoveredTests : IDisposable
         Ulid libraryId = Ulid.NewUlid();
 
         await using MediaContext seedCtx = OpenContext();
-        seedCtx.Users.AddRange([MakeUser(withLibrary, "haslib@example.com"), MakeUser(withoutLibrary, "nolib@example.com")]
-        );
+        seedCtx.Users.AddRange([
+            MakeUser(withLibrary, "haslib@example.com"),
+            MakeUser(withoutLibrary, "nolib@example.com"),
+        ]);
         seedCtx.Libraries.Add(
             new()
             {
@@ -176,8 +178,10 @@ public class UserRepositoryUncoveredTests : IDisposable
         Ulid notificationId = Ulid.NewUlid();
 
         await using MediaContext seedCtx = OpenContext();
-        seedCtx.Users.AddRange([MakeUser(userId, "notif@example.com"), MakeUser(otherUserId, "other@example.com")]
-        );
+        seedCtx.Users.AddRange([
+            MakeUser(userId, "notif@example.com"),
+            MakeUser(otherUserId, "other@example.com"),
+        ]);
         seedCtx.Notifications.Add(new() { Id = notificationId });
         seedCtx.NotificationUser.Add(new(notificationId, userId));
         await seedCtx.SaveChangesAsync();
@@ -343,8 +347,6 @@ public class UserRepositoryUncoveredTests : IDisposable
         (await verifyCtx.ActivityLogs.AnyAsync(al => al.UserId == userId)).Should().BeFalse();
         (await verifyCtx.DeviceDropNotices.AnyAsync(dn => dn.UserId == userId)).Should().BeFalse();
         // The movie itself, owned by nobody in particular, must survive the user delete.
-        (await verifyCtx.Movies.AnyAsync(m => m.Id == 900))
-            .Should()
-            .BeTrue();
+        (await verifyCtx.Movies.AnyAsync(m => m.Id == 900)).Should().BeTrue();
     }
 }

@@ -54,11 +54,13 @@ public sealed class ServerBootstrapper
                 string exeDir = AppContext.BaseDirectory;
                 Directory.SetCurrentDirectory(exeDir);
 
-                string platform =
-                    Software.IsWindows ? "Windows service"
-                    : Software.IsLinux ? "systemd service"
-                    : Software.IsMac ? "launchd service"
-                    : "service";
+                string platform = true switch
+                {
+                    _ when Software.IsWindows => "Windows service",
+                    _ when Software.IsLinux => "systemd service",
+                    _ when Software.IsMac => "launchd service",
+                    _ => "service",
+                };
                 Logger.App($"Running as {platform}, content root: {exeDir}");
                 break;
             }
@@ -456,12 +458,15 @@ public sealed class ServerBootstrapper
         bool previousServerStopped,
         ServerInstanceLockAttempt lockAttempt
     ) =>
-        !previousServerStopped
-            ? "The server process this one replaces had not exited, so its files could still be open."
-        : lockAttempt.Lock is not null ? null
-        : lockAttempt.HeldElsewhere ? "Another server process holds the data folder."
-        : $"The data folder could not be locked ({lockAttempt.Problem}), so another server "
-            + "process using it cannot be ruled out.";
+        true switch
+        {
+            _ when !previousServerStopped =>
+                "The server process this one replaces had not exited, so its files could still be open.",
+            _ when lockAttempt.Lock is not null => null,
+            _ when lockAttempt.HeldElsewhere => "Another server process holds the data folder.",
+            _ => $"The data folder could not be locked ({lockAttempt.Problem}), so another server "
+                + "process using it cannot be ruled out.",
+        };
 
     private static RestoreApplier CreateRestoreApplier(
         IStorageDriver storage,
@@ -510,9 +515,11 @@ public sealed class ServerBootstrapper
 
         Logger.Setup(
             $"Restore of backup {result.BackupId}: {result.Status}. {result.Message}",
-            result.Status == RestoreStatus.Applied
-                ? LogEventLevel.Information
-                : LogEventLevel.Warning
+            result.Status switch
+            {
+                RestoreStatus.Applied => LogEventLevel.Information,
+                _ => LogEventLevel.Warning,
+            }
         );
         return true;
     }

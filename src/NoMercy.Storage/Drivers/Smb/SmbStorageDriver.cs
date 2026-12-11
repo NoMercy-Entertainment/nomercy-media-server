@@ -72,10 +72,12 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
     private string ToSmbPath(string path)
     {
         string rel = (path ?? string.Empty).Replace('\\', '/').Trim('/');
-        string combined =
-            string.IsNullOrEmpty(_config.BasePath) ? rel
-            : string.IsNullOrEmpty(rel) ? _config.BasePath
-            : $"{_config.BasePath}/{rel}";
+        string combined = true switch
+        {
+            _ when string.IsNullOrEmpty(_config.BasePath) => rel,
+            _ when string.IsNullOrEmpty(rel) => _config.BasePath,
+            _ => $"{_config.BasePath}/{rel}",
+        };
         return combined.Replace('/', '\\');
     }
 
@@ -87,7 +89,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
     {
         string rel = (path ?? string.Empty).Replace('\\', '/').Trim('/');
         int slash = rel.LastIndexOf('/');
-        return slash < 0 ? string.Empty : rel[..slash];
+        return (slash < 0) switch
+        {
+            true => string.Empty,
+            false => rel[..slash],
+        };
     }
 
     // ── connection ───────────────────────────────────────────────────────────
@@ -133,8 +139,8 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
             return ip;
         IPAddress[] addresses = Dns.GetHostAddresses(host);
         return addresses.FirstOrDefault(a =>
-                a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
-            ) ?? addresses.First();
+            a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+        ) ?? addresses.First();
     }
 
     private SmbSession Rent()
@@ -361,7 +367,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
             string current = string.Empty;
             foreach (string segment in segments)
             {
-                current = current.Length == 0 ? segment : $"{current}\\{segment}";
+                current = current.Length switch
+                {
+                    0 => segment,
+                    _ => $"{current}\\{segment}",
+                };
                 NTStatus st = s.Store.CreateFile(
                     out object handle,
                     out FileStatus _,
@@ -406,7 +416,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
                 out FileStatus _,
                 smbPath,
                 AccessMask.DELETE,
-                directory ? FileAttributes.Directory : FileAttributes.Normal,
+                directory switch
+                {
+                    true => FileAttributes.Directory,
+                    false => FileAttributes.Normal,
+                },
                 // Tolerate a still-open read stream (which shares Read | Delete):
                 // the delete-open must itself allow those to coexist, otherwise a
                 // delete-while-reading raises SHARING_VIOLATION.
@@ -414,9 +428,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
                     | ShareAccess.Write
                     | ShareAccess.Delete,
                 CreateDisposition.FILE_OPEN,
-                directory
-                    ? CreateOptions.FILE_DIRECTORY_FILE
-                    : CreateOptions.FILE_NON_DIRECTORY_FILE,
+                directory switch
+                {
+                    true => CreateOptions.FILE_DIRECTORY_FILE,
+                    false => CreateOptions.FILE_NON_DIRECTORY_FILE,
+                },
                 null
             );
             SmbStatus.EnsureSuccess(st, $"open-for-delete '{FromSmbPath(smbPath)}'");
@@ -570,7 +586,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
                             (
                                 info.FileName,
                                 isDir,
-                                isDir ? 0L : info.EndOfFile,
+                                isDir switch
+                                {
+                                    true => 0L,
+                                    false => info.EndOfFile,
+                                },
                                 info.LastWriteTime.ToUniversalTime()
                             )
                         );
@@ -586,7 +606,11 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
 
         foreach ((string name, bool isDir, long size, DateTime lastWriteUtc) in children)
         {
-            string childRel = dirRel.Length == 0 ? name : $"{dirRel}/{name}";
+            string childRel = dirRel.Length switch
+            {
+                0 => name,
+                _ => $"{dirRel}/{name}",
+            };
             if (StoragePatternMatcher.Matches(name, searchPattern))
                 results.Add(new("/" + childRel, isDir, size, lastWriteUtc));
             if (option == SearchOption.AllDirectories && isDir)

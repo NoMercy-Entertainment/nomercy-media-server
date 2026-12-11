@@ -74,7 +74,11 @@ public sealed class LinuxCgroupSandbox : IPluginSandbox, IDisposable
     {
         string? line = Read("cpu.max");
 
-        return line is null ? null : Number(line.Split(' ')[0]);
+        return line switch
+        {
+            null => null,
+            _ => Number(line.Split(' ')[0]),
+        };
     }
 
     private static string? CreateSlice()
@@ -140,9 +144,16 @@ public sealed class LinuxCgroupSandbox : IPluginSandbox, IDisposable
     }
 
     private static long? Number(string? value) =>
-        long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)
-            ? parsed
-            : null;
+        long.TryParse(
+            value,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out long parsed
+        ) switch
+        {
+            true => parsed,
+            false => null,
+        };
 
     /// <summary>
     /// Kills what is still in the slice and removes it. A child left running

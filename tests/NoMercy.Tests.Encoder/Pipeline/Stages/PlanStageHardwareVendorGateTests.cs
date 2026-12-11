@@ -67,13 +67,27 @@ public class PlanStageHardwareVendorGateTests
         Mock<IHardwareCapabilities> hardware = new();
         hardware.Setup(h => h.HasGpu).Returns(nvidiaGpuPresent);
         hardware.Setup(h => h.CpuCores).Returns(16);
-        hardware.Setup(h => h.Gpus).Returns(nvidiaGpuPresent ? [nvidiaGpu] : []);
+        hardware
+            .Setup(h => h.Gpus)
+            .Returns(
+                nvidiaGpuPresent switch
+                {
+                    true => [nvidiaGpu],
+                    false => [],
+                }
+            );
         hardware
             .Setup(h => h.SupportsHardwareEncoding(It.IsAny<VideoCodecType>()))
             .Returns(nvidiaGpuPresent);
         hardware
             .Setup(h => h.GetGpuForCodec(It.IsAny<VideoCodecType>()))
-            .Returns(nvidiaGpuPresent ? nvidiaGpu : null);
+            .Returns(
+                nvidiaGpuPresent switch
+                {
+                    true => nvidiaGpu,
+                    false => null,
+                }
+            );
         // The authoritative gate: only encoders that survived the real
         // hardware-encoder init probe (HardwareEncoderProbe) are selectable.
         // A physically detected NVIDIA GPU only makes h264_nvenc/hevc_nvenc
@@ -82,9 +96,11 @@ public class PlanStageHardwareVendorGateTests
         hardware
             .Setup(h => h.UsableHardwareEncoders)
             .Returns(
-                nvidiaGpuPresent
-                    ? new HashSet<string> { "h264_nvenc", "hevc_nvenc" }
-                    : new HashSet<string>()
+                nvidiaGpuPresent switch
+                {
+                    true => new HashSet<string> { "h264_nvenc", "hevc_nvenc" },
+                    false => new HashSet<string>(),
+                }
             );
 
         // The NoMercy ffmpeg fork's binary capability list — every hardware

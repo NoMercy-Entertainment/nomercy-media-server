@@ -47,15 +47,13 @@ public static class TestMediaContextFactory
             $"DataSource={dbName};Mode=Memory;Cache=Shared;Foreign Keys=True"
         );
         connection.Open();
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -83,16 +81,14 @@ public static class TestMediaContextFactory
             $"DataSource={dbName};Mode=Memory;Cache=Shared;Foreign Keys=True"
         );
         connection.Open();
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         SqlCaptureInterceptor interceptor = new();
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors([interceptor, new SqliteNormalizeSearchInterceptor()])
             .Options;
@@ -125,9 +121,8 @@ public static class TestMediaContextFactory
         // Keep a connection open to prevent the in-memory database from being destroyed
         SqliteConnection keepAliveConnection = new(connectionString);
         keepAliveConnection.Open();
-        keepAliveConnection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        keepAliveConnection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         // Enable WAL mode so concurrent connections don't block on CreateFunction
@@ -138,9 +133,8 @@ public static class TestMediaContextFactory
         }
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connectionString,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connectionString, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -166,9 +160,8 @@ public static class TestMediaContextFactory
 
         SqliteConnection keepAliveConnection = new(connectionString);
         keepAliveConnection.Open();
-        keepAliveConnection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        keepAliveConnection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         using (SqliteCommand walCmd = keepAliveConnection.CreateCommand())
@@ -178,9 +171,8 @@ public static class TestMediaContextFactory
         }
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connectionString,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connectionString, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors([interceptor, new SqliteNormalizeSearchInterceptor()])
             .Options;
@@ -220,9 +212,8 @@ public static class TestMediaContextFactory
 
         SqliteConnection keepAliveConnection = new(connectionString);
         keepAliveConnection.Open();
-        keepAliveConnection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        keepAliveConnection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         using (SqliteCommand walCmd = keepAliveConnection.CreateCommand())
@@ -233,9 +224,8 @@ public static class TestMediaContextFactory
 
         SqlCaptureInterceptor interceptor = new();
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connectionString,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connectionString, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors([interceptor, new SqliteNormalizeSearchInterceptor()])
             .Options;
@@ -364,8 +354,10 @@ public static class TestMediaContextFactory
         };
         context.Movies.AddRange([movie1, movie2]);
 
-        context.LibraryMovie.AddRange([new LibraryMovie(SeedConstants.MovieLibraryId, 129), new LibraryMovie(SeedConstants.MovieLibraryId, 680)]
-        );
+        context.LibraryMovie.AddRange([
+            new LibraryMovie(SeedConstants.MovieLibraryId, 129),
+            new LibraryMovie(SeedConstants.MovieLibraryId, 680),
+        ]);
 
         VideoFile movieVideoFile1 = new()
         {
@@ -391,8 +383,11 @@ public static class TestMediaContextFactory
         };
         context.VideoFiles.AddRange([movieVideoFile1, movieVideoFile2]);
 
-        context.GenreMovie.AddRange([new GenreMovie { GenreId = 28, MovieId = 129 }, new GenreMovie { GenreId = 18, MovieId = 129 }, new GenreMovie { GenreId = 18, MovieId = 680 }]
-        );
+        context.GenreMovie.AddRange([
+            new GenreMovie { GenreId = 28, MovieId = 129 },
+            new GenreMovie { GenreId = 18, MovieId = 129 },
+            new GenreMovie { GenreId = 18, MovieId = 680 },
+        ]);
 
         Tv show1 = new()
         {
@@ -475,39 +470,38 @@ public static class TestMediaContextFactory
 
         // UserData for continue watching tests
         context.UserData.AddRange([
-                new UserData
-                {
-                    Id = Ulid.Parse("01JABC0000000000000000MOVI"),
-                    UserId = SeedConstants.UserId,
-                    MovieId = 129,
-                    VideoFileId = SeedConstants.MovieVideoFile1Id,
-                    Type = "movie",
-                    Time = 3600,
-                    LastPlayedDate = "2026-02-01T10:00:00Z",
-                },
-                // Duplicate entry for same movie (different video file)
-                new UserData
-                {
-                    Id = Ulid.Parse("01JDBC0000000000000000MDUP"),
-                    UserId = SeedConstants.UserId,
-                    MovieId = 129,
-                    VideoFileId = SeedConstants.MovieVideoFile2Id,
-                    Type = "movie",
-                    Time = 1800,
-                    LastPlayedDate = "2026-01-15T08:00:00Z",
-                },
-                new UserData
-                {
-                    Id = Ulid.Parse("01JBBC0000000000000000TVSH"),
-                    UserId = SeedConstants.UserId,
-                    TvId = 1399,
-                    VideoFileId = SeedConstants.TvVideoFile1Id,
-                    Type = "tv",
-                    Time = 2400,
-                    LastPlayedDate = "2026-02-02T14:00:00Z",
-                }
-            ]
-        );
+            new UserData
+            {
+                Id = Ulid.Parse("01JABC0000000000000000MOVI"),
+                UserId = SeedConstants.UserId,
+                MovieId = 129,
+                VideoFileId = SeedConstants.MovieVideoFile1Id,
+                Type = "movie",
+                Time = 3600,
+                LastPlayedDate = "2026-02-01T10:00:00Z",
+            },
+            // Duplicate entry for same movie (different video file)
+            new UserData
+            {
+                Id = Ulid.Parse("01JDBC0000000000000000MDUP"),
+                UserId = SeedConstants.UserId,
+                MovieId = 129,
+                VideoFileId = SeedConstants.MovieVideoFile2Id,
+                Type = "movie",
+                Time = 1800,
+                LastPlayedDate = "2026-01-15T08:00:00Z",
+            },
+            new UserData
+            {
+                Id = Ulid.Parse("01JBBC0000000000000000TVSH"),
+                UserId = SeedConstants.UserId,
+                TvId = 1399,
+                VideoFileId = SeedConstants.TvVideoFile1Id,
+                Type = "tv",
+                Time = 2400,
+                LastPlayedDate = "2026-02-02T14:00:00Z",
+            },
+        ]);
 
         context.SaveChanges();
     }

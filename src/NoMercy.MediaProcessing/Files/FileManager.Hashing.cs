@@ -11,11 +11,11 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
+using ImageMagick;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.NmSystem.Extensions;
-using ImageMagick;
 using NoMercy.Storage;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
 
@@ -98,7 +98,11 @@ public partial class FileManager
             string language = match.Groups["lang"].Value;
             // Old-naming dirs (`audio_jpn`) carry no codec token — default to aac,
             // the group the master's video stream references (AUDIO="audio_aac").
-            string codec = match.Groups["codec"].Success ? match.Groups["codec"].Value : "aac";
+            string codec = match.Groups["codec"].Success switch
+            {
+                true => match.Groups["codec"].Value,
+                false => "aac",
+            };
 
             // Single listing for playlist lookup and size sum — see GetVideoHashList.
             IReadOnlyList<StorageEntry> dirEntries = storage.List(dir.Path, null, recursive: false);
@@ -228,20 +232,18 @@ public partial class FileManager
             });
 
         List<IPreview> previews = sprites
-            .Zip(
-                times,
-                (sprite, time) =>
-                    new IPreview
-                    {
-                        Width = time.Width,
-                        Height = time.Height,
-                        ImageFileName = sprite.ImageFileName,
-                        ImageFileSize = sprite.ImageFileSize,
-                        ImageFileHash = sprite.ImageFileHash,
-                        TimeFileName = time.TimeFileName,
-                        TimeFileSize = time.TimeFileSize,
-                        TimeFileHash = time.TimeFileHash,
-                    }
+            .Zip(times, (sprite, time) =>
+                new IPreview
+                {
+                    Width = time.Width,
+                    Height = time.Height,
+                    ImageFileName = sprite.ImageFileName,
+                    ImageFileSize = sprite.ImageFileSize,
+                    ImageFileHash = sprite.ImageFileHash,
+                    TimeFileName = time.TimeFileName,
+                    TimeFileSize = time.TimeFileSize,
+                    TimeFileHash = time.TimeFileHash,
+                }
             )
             .ToList();
         return previews;
@@ -336,9 +338,14 @@ public partial class FileManager
             if (entry.IsDirectory)
                 continue;
 
-            string relativePath = entry.Path.StartsWith(sourceFolder, StringComparison.Ordinal)
-                ? entry.Path[sourceFolder.Length..].TrimStart('/', '\\')
-                : entry.Path;
+            string relativePath = entry.Path.StartsWith(
+                sourceFolder,
+                StringComparison.Ordinal
+            ) switch
+            {
+                true => entry.Path[sourceFolder.Length..].TrimStart('/', '\\'),
+                false => entry.Path,
+            };
 
             string destPath = string.Join(
                 '/',
@@ -402,7 +409,11 @@ public partial class FileManager
         string text = await reader.ReadToEndAsync();
 
         List<IChapter> chapters = ParseChaptersVtt(text);
-        return chapters.Count == 0 ? null : chapters;
+        return chapters.Count switch
+        {
+            0 => null,
+            _ => chapters,
+        };
     }
 
     // Chapter files are WEBVTT (see ChapterWriter): a WEBVTT header, then cues
@@ -432,8 +443,16 @@ public partial class FileManager
             if (start < 0 || end < 0)
                 continue;
 
-            string next = lineIndex + 1 < lines.Length ? lines[lineIndex + 1].Trim() : string.Empty;
-            string title = ChapterTimingRegex().IsMatch(next) ? string.Empty : next;
+            string next = (lineIndex + 1 < lines.Length) switch
+            {
+                true => lines[lineIndex + 1].Trim(),
+                false => string.Empty,
+            };
+            string title = ChapterTimingRegex().IsMatch(next) switch
+            {
+                true => string.Empty,
+                false => next,
+            };
 
             chapters.Add(
                 new()

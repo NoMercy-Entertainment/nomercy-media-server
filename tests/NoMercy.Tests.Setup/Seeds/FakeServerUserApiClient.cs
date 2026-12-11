@@ -35,8 +35,10 @@ internal sealed class FakeServerUserApiClient(
     )
     {
         WasCalled = true;
-        return throwInstead is not null
-            ? Task.FromException<ServerUserDtoData[]>(throwInstead)
-            : Task.FromResult(response);
+        return throwInstead switch
+        {
+            not null => Task.FromException<ServerUserDtoData[]>(throwInstead),
+            _ => Task.FromResult(response),
+        };
     }
 }

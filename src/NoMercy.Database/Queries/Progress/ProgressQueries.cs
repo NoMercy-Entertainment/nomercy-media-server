@@ -33,16 +33,28 @@ public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFacto
     }
 
     /// <summary>Where the user carries on in a show: the episodes in season order, the extras (season 0) last.</summary>
-    public Task<ResumePoint?> ShowResume(Guid userId, int tvId, int rollover, CancellationToken ct) =>
-        Resume(context => context.ShowPlaylist(userId, tvId), rollover, ct);
+    public Task<ResumePoint?> ShowResume(
+        Guid userId,
+        int tvId,
+        int rollover,
+        CancellationToken ct
+    ) => Resume(context => context.ShowPlaylist(userId, tvId), rollover, ct);
 
     /// <summary>Where the user carries on in a collection: its movies by release date.</summary>
-    public Task<ResumePoint?> CollectionResume(Guid userId, int collectionId, int rollover, CancellationToken ct) =>
-        Resume(context => context.CollectionPlaylist(userId, collectionId), rollover, ct);
+    public Task<ResumePoint?> CollectionResume(
+        Guid userId,
+        int collectionId,
+        int rollover,
+        CancellationToken ct
+    ) => Resume(context => context.CollectionPlaylist(userId, collectionId), rollover, ct);
 
     /// <summary>Where the user carries on in a special: its items in the special's own order.</summary>
-    public Task<ResumePoint?> SpecialResume(Guid userId, Ulid specialId, int rollover, CancellationToken ct) =>
-        Resume(context => context.SpecialPlaylist(userId, specialId), rollover, ct);
+    public Task<ResumePoint?> SpecialResume(
+        Guid userId,
+        Ulid specialId,
+        int rollover,
+        CancellationToken ct
+    ) => Resume(context => context.SpecialPlaylist(userId, specialId), rollover, ct);
 
     // Past the rollover percent of the item played last, the next item starts fresh.
     private async Task<ResumePoint?> Resume(

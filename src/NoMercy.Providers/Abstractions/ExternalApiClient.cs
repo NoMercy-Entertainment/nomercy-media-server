@@ -123,7 +123,11 @@ public abstract class ExternalApiClient : IExternalProvider
         where T : class
     {
         // Copy so AugmentQuery / our own additions never mutate the caller's dict.
-        Dictionary<string, string?> effectiveQuery = query is null ? new() : new(query);
+        Dictionary<string, string?> effectiveQuery = query switch
+        {
+            null => new(),
+            _ => new(query),
+        };
         AugmentQuery(effectiveQuery);
 
         // Cache key and log line are built WITHOUT secrets.
@@ -131,9 +135,11 @@ public abstract class ExternalApiClient : IExternalProvider
 
         if (!skipCache)
         {
-            (bool found, T? result) = maxCacheAge is { } age
-                ? await CacheController.ReadAsync<T>(newUrl, age)
-                : await CacheController.ReadAsync<T>(newUrl);
+            (bool found, T? result) = maxCacheAge switch
+            {
+                { } age => await CacheController.ReadAsync<T>(newUrl, age),
+                _ => await CacheController.ReadAsync<T>(newUrl),
+            };
             if (found)
                 return result;
         }
@@ -143,8 +149,11 @@ public abstract class ExternalApiClient : IExternalProvider
         // Secrets are appended to the outgoing request URL only.
         Dictionary<string, string?> secretQuery = new();
         AddSecretQuery(secretQuery);
-        string requestUrl =
-            secretQuery.Count == 0 ? newUrl : QueryHelpers.AddQueryString(newUrl, secretQuery);
+        string requestUrl = secretQuery.Count switch
+        {
+            0 => newUrl,
+            _ => QueryHelpers.AddQueryString(newUrl, secretQuery),
+        };
 
         try
         {

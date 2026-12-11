@@ -16,7 +16,8 @@ namespace NoMercy.Database.Migrations
                 table: "Libraries",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.CreateTable(
                 name: "TrackAudioAnalysis",
@@ -25,7 +26,11 @@ namespace NoMercy.Database.Migrations
                     TrackId = table.Column<Guid>(type: "TEXT", nullable: false),
                     AnalyzerVersion = table.Column<int>(type: "INTEGER", nullable: false),
                     State = table.Column<int>(type: "INTEGER", nullable: false),
-                    FailureReason = table.Column<string>(type: "TEXT", maxLength: 1024, nullable: true),
+                    FailureReason = table.Column<string>(
+                        type: "TEXT",
+                        maxLength: 1024,
+                        nullable: true
+                    ),
                     Bpm = table.Column<double>(type: "REAL", nullable: true),
                     BpmConfidence = table.Column<double>(type: "REAL", nullable: true),
                     BeatOffsetMs = table.Column<int>(type: "INTEGER", nullable: true),
@@ -40,7 +45,7 @@ namespace NoMercy.Database.Migrations
                     SpectralCentroid = table.Column<double>(type: "REAL", nullable: true),
                     IntroEndMs = table.Column<int>(type: "INTEGER", nullable: true),
                     OutroStartMs = table.Column<int>(type: "INTEGER", nullable: true),
-                    AnalyzedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    AnalyzedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -50,19 +55,18 @@ namespace NoMercy.Database.Migrations
                         column: x => x.TrackId,
                         principalTable: "Tracks",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "TrackAudioAnalysis");
+            migrationBuilder.DropTable(name: "TrackAudioAnalysis");
 
-            migrationBuilder.DropColumn(
-                name: "AnalyzeAudio",
-                table: "Libraries");
+            migrationBuilder.DropColumn(name: "AnalyzeAudio", table: "Libraries");
         }
     }
 }

@@ -54,9 +54,8 @@ builder.WebHost.ConfigureKestrel(options =>
     // this process is not allowed to serve on.
     if (Software.IsWindows)
     {
-        options.ListenNamedPipe(
-            launch!.HostEndpoint,
-            listen => listen.Protocols = HttpProtocols.Http2
+        options.ListenNamedPipe(launch!.HostEndpoint, listen =>
+            listen.Protocols = HttpProtocols.Http2
         );
 
         return;

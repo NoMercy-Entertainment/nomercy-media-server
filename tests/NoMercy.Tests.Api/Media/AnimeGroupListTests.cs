@@ -217,9 +217,8 @@ public class AnimeGroupListTests
             ["Action", "Adventure"],
             Props(rows[1]).Items.Select(card => Data(card).Title)
         );
-        Assert.All(
-            rows.SelectMany(row => Props(row).Items),
-            card => Assert.Equal("NMGroupCard", card.Component)
+        Assert.All(rows.SelectMany(row => Props(row).Items), card =>
+            Assert.Equal("NMGroupCard", card.Component)
         );
     }
 
@@ -261,9 +260,8 @@ public class AnimeGroupListTests
         Assert.Equal("J", (string?)Props(rows[1]).PreviousId);
         Assert.Null(Props(rows[1]).NextId);
         Assert.Equal(["Seinen", "Shounen"], Props(rows[1]).Items.Select(card => Data(card).Title));
-        Assert.All(
-            rows.SelectMany(row => Props(row).Items),
-            card => Assert.Equal("NMGroupCard", card.Component)
+        Assert.All(rows.SelectMany(row => Props(row).Items), card =>
+            Assert.Equal("NMGroupCard", card.Component)
         );
     }
 

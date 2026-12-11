@@ -24,32 +24,63 @@ namespace NoMercy.Service.Devices;
 /// The nomercy-tv account devices: POST server/devices with the server token, GET devices with the user's token.
 /// Field names are the account's own (AccountDeviceController and AccountDeviceResource).
 /// </summary>
-internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthTokenStore tokens) : IAccountDevices
+internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthTokenStore tokens)
+    : IAccountDevices
 {
     public DeviceServer ThisServer => new(Info.DeviceId.ToString(), Info.DeviceName, true);
 
-    public async Task<UplinkReply> Report(IReadOnlyList<UplinkDevice> devices, CancellationToken cancellationToken = default)
+    public async Task<UplinkReply> Report(
+        IReadOnlyList<UplinkDevice> devices,
+        CancellationToken cancellationToken = default
+    )
     {
         // A second copy on this machine shares the server id; it never speaks for the first copy.
         if (ServerRegistrationSwitch.IsSet)
             return new(0, []);
 
-        string token = tokens.AccessToken is { Length: > 0 } accessToken
-            ? accessToken
-            : throw new InvalidOperationException("This server has no token for the account yet");
+        string token = tokens.AccessToken switch
+        {
+            { Length: > 0 } accessToken => accessToken,
+            _ => throw new InvalidOperationException(
+                "This server has no token for the account yet"
+            ),
+        };
 
         ReportBody body = new(ThisServer.Id, devices.Select(Row).ToList());
-        using HttpRequestMessage request = Request(HttpMethod.Post, $"{ExternalServicesConfig.Current.ApiServerBaseUrl}devices", token);
-        request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
+        using HttpRequestMessage request = Request(
+            HttpMethod.Post,
+            $"{ExternalServicesConfig.Current.ApiServerBaseUrl}devices",
+            token
+        );
+        request.Content = new StringContent(
+            JsonConvert.SerializeObject(body),
+            Encoding.UTF8,
+            "application/json"
+        );
 
         ReportData data = await Send<ReportData>(request, cancellationToken);
-        return new(data.Accepted, data.Refused.Select(row => new RefusedDevice(row.DeviceId, row.Reason)).ToList());
+        return new(
+            data.Accepted,
+            data.Refused.Select(row => new RefusedDevice(row.DeviceId, row.Reason)).ToList()
+        );
     }
 
-    public async Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(string userToken, string? kind, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(
+        string userToken,
+        string? kind,
+        CancellationToken cancellationToken = default
+    )
     {
-        string query = kind is null ? string.Empty : $"?for={Uri.EscapeDataString(kind)}";
-        using HttpRequestMessage request = Request(HttpMethod.Get, $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices{query}", userToken);
+        string query = kind switch
+        {
+            null => string.Empty,
+            _ => $"?for={Uri.EscapeDataString(kind)}",
+        };
+        using HttpRequestMessage request = Request(
+            HttpMethod.Get,
+            $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices{query}",
+            userToken
+        );
 
         List<AccountDevice> rows = await Send<List<AccountDevice>>(request, cancellationToken);
         return rows.Select(Listed).ToList();
@@ -71,7 +102,11 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"The account answered {(int)response.StatusCode} on {request.RequestUri}", null, response.StatusCode);
+            throw new HttpRequestException(
+                $"The account answered {(int)response.StatusCode} on {request.RequestUri}",
+                null,
+                response.StatusCode
+            );
 
         return JsonConvert.DeserializeObject<Envelope<T>>(body)?.Data
             ?? throw new JsonException($"The account answer of {request.RequestUri} has no data");
@@ -84,7 +119,11 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
             device.Name,
             device.Kind,
             device.Kinds,
-            device.Lan is { } lan ? new(lan.Ip, lan.Port) : null,
+            device.Lan switch
+            {
+                { } lan => new(lan.Ip, lan.Port),
+                _ => null,
+            },
             device.Online,
             device.LastSeen
         );
@@ -92,7 +131,11 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
     private static DeviceRegistry.ListedDevice Listed(AccountDevice row) =>
         new(row.DeviceId, row.Name, row.Kind, row.Kinds, row.Online, row.LastSeen)
         {
-            Lan = row.Lan is { Ip: { } ip, Port: { } port } ? new() { Ip = ip, Port = port } : null,
+            Lan = row.Lan switch
+            {
+                { Ip: { } ip, Port: { } port } => new() { Ip = ip, Port = port },
+                _ => null,
+            },
             Server = new(row.Server.Id, row.Server.Name, row.Server.Online),
         };
 
@@ -115,14 +158,20 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
         [property: JsonProperty("lastSeen")] DateTimeOffset? LastSeen
     );
 
-    private sealed record WireLan([property: JsonProperty("ip")] string? Ip, [property: JsonProperty("port")] int? Port);
+    private sealed record WireLan(
+        [property: JsonProperty("ip")] string? Ip,
+        [property: JsonProperty("port")] int? Port
+    );
 
     private sealed record ReportData(
         [property: JsonProperty("accepted")] int Accepted,
         [property: JsonProperty("refused")] IReadOnlyList<WireRefusal> Refused
     );
 
-    private sealed record WireRefusal([property: JsonProperty("deviceId")] string DeviceId, [property: JsonProperty("reason")] string Reason);
+    private sealed record WireRefusal(
+        [property: JsonProperty("deviceId")] string DeviceId,
+        [property: JsonProperty("reason")] string Reason
+    );
 
     private sealed record AccountDevice(
         [property: JsonProperty("deviceId")] string DeviceId,

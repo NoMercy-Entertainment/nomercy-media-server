@@ -21,7 +21,11 @@ internal sealed class InMemoryConsentStore : IPluginConsentStore
     public bool Contains(Ulid pluginId) => _granted.ContainsKey(pluginId);
 
     public PluginConsentGrant? Get(Ulid pluginId) =>
-        _granted.TryGetValue(pluginId, out PluginConsentGrant? grant) ? grant : null;
+        _granted.TryGetValue(pluginId, out PluginConsentGrant? grant) switch
+        {
+            true => grant,
+            false => null,
+        };
 
     public void Add(Ulid pluginId, PluginCapabilities? capabilities, Version manifestVersion)
     {

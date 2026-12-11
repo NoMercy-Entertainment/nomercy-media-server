@@ -80,10 +80,13 @@ public static class DecodeAwareBundlePlanner
                 continue;
             }
 
-            VideoOutputPlan? output =
+            VideoOutputPlan? output = (
                 task.OutputIndex >= 0 && task.OutputIndex < plan.VideoOutputs.Length
-                    ? plan.VideoOutputs[task.OutputIndex]
-                    : null;
+            ) switch
+            {
+                true => plan.VideoOutputs[task.OutputIndex],
+                false => null,
+            };
 
             bool isTonemap =
                 output is { ConvertHdrToSdr: true }
@@ -141,10 +144,9 @@ public static class DecodeAwareBundlePlanner
 
         IReadOnlyList<DecodeGroup> decodeGroups = GroupByDecodeClass(stamped, plan);
 
-        int[] copyVideoIndexes =
-            decodeGroups
-                .FirstOrDefault(group => group.Class == DecodeClass.Copy)
-                ?.VideoTaskIndexes.ToArray()
+        int[] copyVideoIndexes = decodeGroups
+            .FirstOrDefault(group => group.Class == DecodeClass.Copy)
+            ?.VideoTaskIndexes.ToArray()
             ?? [];
 
         // Transcode (HDR-preserve 4K master) bundles are ordered BEFORE Tonemap
@@ -174,7 +176,11 @@ public static class DecodeAwareBundlePlanner
         // bundle; fall back to bundle 0 only when the plan has no tonemap at all
         // (a pure-SDR ladder, where bundle 0 is already Rec.709).
         int firstTonemapUnit = orderedRealUnits.FindIndex(unit => unit.IsTonemap);
-        int spriteUnit = firstTonemapUnit >= 0 ? firstTonemapUnit : 0;
+        int spriteUnit = (firstTonemapUnit >= 0) switch
+        {
+            true => firstTonemapUnit,
+            false => 0,
+        };
 
         List<DecomposedTask> bundles = new();
         bool auxAttached = orderedRealUnits.Count > 0;
@@ -353,9 +359,8 @@ public static class DecodeAwareBundlePlanner
 
         if (thumbsForBundle)
         {
-            int[] thumbnailTaskIndex = IndexesOf(
-                allTasks,
-                task => task.Kind == EncodeTaskKind.Thumbnails
+            int[] thumbnailTaskIndex = IndexesOf(allTasks, task =>
+                task.Kind == EncodeTaskKind.Thumbnails
             );
             containedTaskIndexes = containedTaskIndexes.Concat(thumbnailTaskIndex).ToArray();
         }
@@ -387,7 +392,11 @@ public static class DecodeAwareBundlePlanner
             VideoSliceIndexes: videoSliceIndexes,
             AudioSliceIndexes: audioSliceIndexes,
             SubtitleSliceIndexes: subSliceIndexes,
-            IncludeThumbnails: thumbsForBundle ? null : false,
+            IncludeThumbnails: thumbsForBundle switch
+            {
+                true => null,
+                false => false,
+            },
             IsPartialTopUp: isPartialTopUp
         );
     }

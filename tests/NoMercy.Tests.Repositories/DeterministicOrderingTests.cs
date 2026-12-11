@@ -43,9 +43,8 @@ public class DeterministicOrderingTests : IDisposable
         _keepAlive.CreateFunction("normalize_search", (string? input) => input ?? string.Empty);
 
         _options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connectionString,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connectionString, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(_interceptor, new SqliteNormalizeSearchInterceptor())
             .Options;

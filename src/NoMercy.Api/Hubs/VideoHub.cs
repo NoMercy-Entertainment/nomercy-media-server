@@ -87,9 +87,11 @@ public partial class VideoHub : ConnectionHub
     private CastIntent ResolveVideoIntent(Guid userId) =>
         // If the user has a live video player state when handing off to the TV,
         // resume that exact item. Otherwise idle — receiver shows the splash.
-        _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? state)
-            ? IntentFor(state)
-            : CastIntent.Idle();
+        _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? state) switch
+        {
+            true => IntentFor(state),
+            false => CastIntent.Idle(),
+        };
 
     internal static CastIntent IntentFor(VideoPlayerState state)
     {
@@ -105,7 +107,11 @@ public partial class VideoHub : ConnectionHub
         string mediaType = parts[0];
         // The list id (the show or movie): receivers open /{type}/{id}/watch, and an episode id there is a 404.
         string mediaId = parts[1];
-        int? resumeAt = state.Time > 0 ? state.Time / 1000 : null;
+        int? resumeAt = (state.Time > 0) switch
+        {
+            true => state.Time / 1000,
+            false => null,
+        };
         // The language the handing-off device was playing travels with the
         // position, for the same reason the position does: the receiver opens
         // its own session and would otherwise start the episode over in whatever
@@ -123,8 +129,16 @@ public partial class VideoHub : ConnectionHub
             caption?.Language,
             caption?.Type,
             caption?.Codec,
-            isEpisode ? state.CurrentItem.Season : null,
-            isEpisode ? state.CurrentItem.Episode : null
+            isEpisode switch
+            {
+                true => state.CurrentItem.Season,
+                false => null,
+            },
+            isEpisode switch
+            {
+                true => state.CurrentItem.Episode,
+                false => null,
+            }
         );
     }
 

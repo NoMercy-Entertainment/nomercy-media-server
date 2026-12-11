@@ -316,9 +316,8 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
             device.DeviceCode,
             "verifier-abc"
         );
-        Assert.Contains(
-            tokenBody,
-            p => p.Key == "grant_type" && p.Value == "urn:ietf:params:oauth:grant-type:device_code"
+        Assert.Contains(tokenBody, p =>
+            p.Key == "grant_type" && p.Value == "urn:ietf:params:oauth:grant-type:device_code"
         );
 
         AuthResponse? tokens = null;
@@ -423,10 +422,8 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(kestrel =>
-            kestrel.Listen(
-                IPAddress.Loopback,
-                0,
-                listenOptions => freshContainerService.ConfigureHttpsListener(listenOptions)
+            kestrel.Listen(IPAddress.Loopback, 0, listenOptions =>
+                freshContainerService.ConfigureHttpsListener(listenOptions)
             )
         );
 
@@ -443,9 +440,11 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
             using HttpClientHandler tlsCapture = new();
             tlsCapture.ServerCertificateCustomValidationCallback = (_, cert, _, _) =>
             {
-                presented = cert is null
-                    ? null
-                    : X509CertificateLoader.LoadCertificate(cert.RawData);
+                presented = cert switch
+                {
+                    null => null,
+                    _ => X509CertificateLoader.LoadCertificate(cert.RawData),
+                };
                 return true;
             };
             using HttpClient httpsClient = new(tlsCapture);

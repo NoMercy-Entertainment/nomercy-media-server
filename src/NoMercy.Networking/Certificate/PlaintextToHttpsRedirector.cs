@@ -88,15 +88,17 @@ internal static class PlaintextToHttpsRedirector
         // work before a certificate exists. A redirect would read as "unreachable".
         string? reachCode = ReachCodes.Shared.Match(path);
 
-        byte[] response = reachCode is not null
-            ? ReachCodes.HttpAnswer(reachCode)
-            : Encoding.ASCII.GetBytes(
+        byte[] response = reachCode switch
+        {
+            not null => ReachCodes.HttpAnswer(reachCode),
+            _ => Encoding.ASCII.GetBytes(
                 "HTTP/1.1 301 Moved Permanently\r\n"
                     + $"Location: https://{host ?? "localhost"}:{httpsPort}{path}\r\n"
                     + "Connection: close\r\n"
                     + "Content-Length: 0\r\n"
                     + "\r\n"
-            );
+            ),
+        };
 
         await connectionContext.Transport.Output.WriteAsync(
             response,
@@ -117,7 +119,11 @@ internal static class PlaintextToHttpsRedirector
             string host = line["Host:".Length..].Trim();
             // Strip a plaintext-port suffix (":7626") — the redirect carries its own port.
             int colon = host.LastIndexOf(':');
-            return colon > 0 ? host[..colon] : host;
+            return (colon > 0) switch
+            {
+                true => host[..colon],
+                false => host,
+            };
         }
 
         return null;
@@ -127,9 +133,17 @@ internal static class PlaintextToHttpsRedirector
     {
         string text = Encoding.ASCII.GetString(buffer);
         int firstLineEnd = text.IndexOf("\r\n", StringComparison.Ordinal);
-        string requestLine = firstLineEnd >= 0 ? text[..firstLineEnd] : text;
+        string requestLine = (firstLineEnd >= 0) switch
+        {
+            true => text[..firstLineEnd],
+            false => text,
+        };
 
         string[] parts = requestLine.Split(' ');
-        return parts.Length >= 2 && parts[1].StartsWith('/') ? parts[1] : "/";
+        return (parts.Length >= 2 && parts[1].StartsWith('/')) switch
+        {
+            true => parts[1],
+            false => "/",
+        };
     }
 }

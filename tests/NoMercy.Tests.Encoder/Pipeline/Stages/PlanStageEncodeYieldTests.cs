@@ -112,9 +112,21 @@ public class PlanStageEncodeYieldTests
             EncoderInfo: new(
                 FfmpegName: ffmpegName,
                 RequiredVendor: null,
-                Presets: ffmpegName == "copy" ? [] : ["medium"],
-                Profiles: ffmpegName == "copy" ? [] : ["main", "main10"],
-                Levels: ffmpegName == "copy" ? [] : ["5.1"],
+                Presets: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["medium"],
+                },
+                Profiles: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["main", "main10"],
+                },
+                Levels: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["5.1"],
+                },
                 QualityRange: new(0, 51, 23),
                 SupportedRateControl: [RateControlMode.Crf],
                 Supports10Bit: true,

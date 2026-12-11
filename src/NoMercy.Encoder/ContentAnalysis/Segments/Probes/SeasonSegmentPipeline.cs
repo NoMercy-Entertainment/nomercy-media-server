@@ -45,10 +45,13 @@ public sealed class SeasonSegmentPipeline(
         if (signals.Count == 0)
             return [];
 
-        IReadOnlyList<PairMatches> matches =
+        IReadOnlyList<PairMatches> matches = (
             signals.Count >= SegmentRules.MinEpisodesForThemes
-                ? await analyzer.MatchAsync(signals, ct)
-                : [];
+        ) switch
+        {
+            true => await analyzer.MatchAsync(signals, ct),
+            false => [],
+        };
         SeasonCandidates candidates = analyzer.FindCandidates(signals, matches);
 
         SeasonEvidence evidence = new(signals.Count);
@@ -72,7 +75,11 @@ public sealed class SeasonSegmentPipeline(
             }
 
             evidence.EdgeProbes[i] = probes;
-            evidence.Thumbnails[i] = strips.Count > 0 ? ThumbnailStrip.Merge(strips) : null;
+            evidence.Thumbnails[i] = (strips.Count > 0) switch
+            {
+                true => ThumbnailStrip.Merge(strips),
+                false => null,
+            };
         }
 
         IReadOnlyList<EpisodeSegments> result = analyzer.Decide(candidates, evidence);

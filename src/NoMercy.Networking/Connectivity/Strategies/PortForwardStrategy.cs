@@ -116,8 +116,8 @@ public class PortForwardStrategy(
 
         // The first evaluation after start reuses the answer from before the host started;
         // every later one asks again, because the network may have changed since.
-        ReachabilityReport report =
-            reachabilityChecker.TakeBootReport() ?? await reachabilityChecker.CheckAsync(ct);
+        ReachabilityReport report = reachabilityChecker.TakeBootReport()
+            ?? await reachabilityChecker.CheckAsync(ct);
         return report.Ipv4;
     }
 

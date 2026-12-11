@@ -448,9 +448,7 @@ public class UserSettingsTests : IDisposable
 
         act.Should().NotThrow();
         // The guard must have flipped to true — proves the dump path was taken.
-        ((bool)field.GetValue(null)!)
-            .Should()
-            .BeTrue();
+        ((bool)field.GetValue(null)!).Should().BeTrue();
     }
 
     [Fact]

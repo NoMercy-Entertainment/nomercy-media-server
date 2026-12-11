@@ -30,7 +30,11 @@ public class UnixTrayCommandsTests
         string expectedCommand
     )
     {
-        string device = isMac ? "/dev/disk4" : "/dev/sr0";
+        string device = isMac switch
+        {
+            true => "/dev/disk4",
+            false => "/dev/sr0",
+        };
         FakeCommandRunner runner = new FakeCommandRunner().Respond(
             expectedCommand,
             "",

@@ -144,9 +144,12 @@ public sealed class AudioCdIdentifier(
             ct.ThrowIfCancellationRequested();
             MusicBrainzReleaseAppends release = releases[releaseIndex];
 
-            double confidence = isExactMatch
-                ? ExactMatchConfidence - (releaseIndex * MultiPressingsConfidencePenalty)
-                : FuzzyMatchBaseConfidence - (releaseIndex * MultiPressingsConfidencePenalty);
+            double confidence = isExactMatch switch
+            {
+                true => ExactMatchConfidence - (releaseIndex * MultiPressingsConfidencePenalty),
+                false => FuzzyMatchBaseConfidence
+                    - (releaseIndex * MultiPressingsConfidencePenalty),
+            };
 
             confidence = Math.Clamp(confidence, 0.0, 1.0);
 
@@ -155,9 +158,11 @@ public sealed class AudioCdIdentifier(
             TrackMapping[] trackMappings = BuildTrackMappings(release, toc);
 
             string artistCredit = FormatArtistCredit(release.ArtistCredit);
-            string fullTitle = string.IsNullOrWhiteSpace(artistCredit)
-                ? release.Title
-                : $"{artistCredit} — {release.Title}";
+            string fullTitle = string.IsNullOrWhiteSpace(artistCredit) switch
+            {
+                true => release.Title,
+                false => $"{artistCredit} — {release.Title}",
+            };
 
             candidates.Add(
                 new(
@@ -175,7 +180,11 @@ public sealed class AudioCdIdentifier(
 
         DiscCandidate[] ranked = candidates.OrderByDescending(c => c.Confidence).ToArray();
 
-        double topConfidence = ranked.Length > 0 ? ranked[0].Confidence : 0;
+        double topConfidence = (ranked.Length > 0) switch
+        {
+            true => ranked[0].Confidence,
+            false => 0,
+        };
         bool autoApply = topConfidence >= AutoApplyThreshold && releaseCount == 1;
 
         return new(

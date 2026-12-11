@@ -22,9 +22,11 @@ public static class VideoRangeMapping
     /// missing transfer, is PQ, the HDR transfer the encoder signals by default.
     /// </summary>
     public static VideoRange ForHdrTransfer(string? colorTransfer) =>
-        string.Equals(colorTransfer, HlgTransfer, StringComparison.OrdinalIgnoreCase)
-            ? VideoRange.Hlg
-            : VideoRange.Pq;
+        string.Equals(colorTransfer, HlgTransfer, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => VideoRange.Hlg,
+            false => VideoRange.Pq,
+        };
 
     /// <summary>The value of the HLS <c>VIDEO-RANGE</c> attribute: SDR, PQ or HLG.</summary>
     public static string ToHlsVideoRange(this VideoRange range) =>

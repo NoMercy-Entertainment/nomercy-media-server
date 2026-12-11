@@ -56,8 +56,18 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx264", 23, 8000, "medium", "high", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx264",
+                    23,
+                    8000,
+                    "medium",
+                    "high",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
             AudioOutputs: [],
@@ -79,8 +89,18 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx265", 23, 8000, "medium", "main", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx265",
+                    23,
+                    8000,
+                    "medium",
+                    "main",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
             AudioOutputs: [],
@@ -101,8 +121,18 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libsvtav1", 23, 8000, "medium", null, "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libsvtav1",
+                    23,
+                    8000,
+                    "medium",
+                    null,
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
             AudioOutputs: [],
@@ -123,14 +153,21 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx264", 23, 8000, "medium", "high", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx264",
+                    23,
+                    8000,
+                    "medium",
+                    "high",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
-            AudioOutputs:
-            [
-                new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -147,15 +184,9 @@ public class PlaylistGeneratorCodecHandlingTests
             Format: OutputFormat.Hls,
             VideoOutputs:
             [
-                new(
-                    1920, 1080, "copy", 23, 0, null, null, null, false,
-                    "yuv420p", "[v0]", new()
-                ),
+                new(1920, 1080, "copy", 23, 0, null, null, null, false, "yuv420p", "[v0]", new()),
             ],
-            AudioOutputs:
-            [
-                new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -176,14 +207,21 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx264", 23, 8000, "medium", "high", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx264",
+                    23,
+                    8000,
+                    "medium",
+                    "high",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
-            AudioOutputs:
-            [
-                new("copy", 0, 2, 48000, StreamAction.Copy, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("copy", 0, 2, 48000, StreamAction.Copy, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -204,14 +242,21 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx264", 23, 8000, "medium", "high", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx264",
+                    23,
+                    8000,
+                    "medium",
+                    "high",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
             ],
-            AudioOutputs:
-            [
-                new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -226,7 +271,12 @@ public class PlaylistGeneratorCodecHandlingTests
             _ => new VariantMetrics(192_000, 180_000)
         );
 
-        string master = generator.GenerateMasterPlaylist(plan, MediaTitle, videoMetrics, audioMetrics);
+        string master = generator.GenerateMasterPlaylist(
+            plan,
+            MediaTitle,
+            videoMetrics,
+            audioMetrics
+        );
 
         master.Should().Contain("mp4a.40.2");
     }
@@ -239,8 +289,18 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx265", 23, 8000, "medium", "main10", "4.1", true,
-                    "yuv420p10le", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx265",
+                    23,
+                    8000,
+                    "medium",
+                    "main10",
+                    "4.1",
+                    true,
+                    "yuv420p10le",
+                    "[v0]",
+                    new()
                 ),
             ],
             AudioOutputs: [],
@@ -262,18 +322,35 @@ public class PlaylistGeneratorCodecHandlingTests
             VideoOutputs:
             [
                 new(
-                    1920, 1080, "libx264", 23, 8000, "medium", "high", "4.0", false,
-                    "yuv420p", "[v0]", new()
+                    1920,
+                    1080,
+                    "libx264",
+                    23,
+                    8000,
+                    "medium",
+                    "high",
+                    "4.0",
+                    false,
+                    "yuv420p",
+                    "[v0]",
+                    new()
                 ),
                 new(
-                    1280, 720, "libx264", 23, 4000, "medium", "high", "3.1", false,
-                    "yuv420p", "[v1]", new()
+                    1280,
+                    720,
+                    "libx264",
+                    23,
+                    4000,
+                    "medium",
+                    "high",
+                    "3.1",
+                    false,
+                    "yuv420p",
+                    "[v1]",
+                    new()
                 ),
             ],
-            AudioOutputs:
-            [
-                new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -290,7 +367,12 @@ public class PlaylistGeneratorCodecHandlingTests
         );
 
         PlaylistGenerator generator = new();
-        string master = generator.GenerateMasterPlaylist(plan, MediaTitle, videoMetrics, audioMetrics);
+        string master = generator.GenerateMasterPlaylist(
+            plan,
+            MediaTitle,
+            videoMetrics,
+            audioMetrics
+        );
 
         master.Should().Contain("BANDWIDTH=8192000");
         master.Should().Contain("BANDWIDTH=3192000");

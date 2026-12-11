@@ -225,8 +225,7 @@ public sealed class AudioCdIdentifierHttpTests : ProviderHttpHarness
             ",",
             Enumerable
                 .Range(1, trackCount)
-                .Select(i =>
-                    $$"""
+                .Select(i => $$"""
                     {
                       "position": {{i}},
                       "id": "{{Guid.NewGuid()}}",
@@ -248,7 +247,13 @@ public sealed class AudioCdIdentifierHttpTests : ProviderHttpHarness
                   "artist-credit": [ { "name": "{{artist}}", "joinphrase": "" } ],
                   "date": "2020-05-01",
                   "media": [ { "track-count": {{trackCount}}, "tracks": [ {{tracksJson}} ] } ],
-                  "cover-art-archive": { "front": {{(hasFrontCover ? "true" : "false")}} }
+                  "cover-art-archive": { "front": {{(
+                hasFrontCover switch
+                {
+                    true => "true",
+                    false => "false",
+                }
+            )}} }
                 }
               ]
             }
@@ -257,12 +262,11 @@ public sealed class AudioCdIdentifierHttpTests : ProviderHttpHarness
 
     private static string EmptyReleasesJson() => """{"releases":[]}""";
 
-    private static string CoverArtJson(string imageUrl) =>
-        $$"""
-            {
-              "images": [ { "front": true, "types": ["Front"], "image": "{{imageUrl}}" } ]
-            }
-            """;
+    private static string CoverArtJson(string imageUrl) => $$"""
+        {
+          "images": [ { "front": true, "types": ["Front"], "image": "{{imageUrl}}" } ]
+        }
+        """;
 
     [Fact]
     public async Task IdentifyAsync_ExactMatch_ReturnsHighConfidenceCandidate()

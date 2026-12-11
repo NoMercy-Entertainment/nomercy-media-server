@@ -96,7 +96,11 @@ public record LibrariesResponseItemDto
         bool shouldPaginate = library.LibraryMovies.Count + library.LibraryTvs.Count > 500;
         Id = library.Id;
         AutoRefreshInterval = library.AutoRefreshInterval;
-        ChapterImages = library.ChapterImages ? 1 : 0;
+        ChapterImages = library.ChapterImages switch
+        {
+            true => 1,
+            false => 0,
+        };
         Image = library.Image;
         PerfectSubtitleMatch = library.PerfectSubtitleMatch;
         Realtime = library.Realtime;
@@ -109,10 +113,16 @@ public record LibrariesResponseItemDto
         Order = library.Order;
         CreatedAt = library.CreatedAt;
         UpdatedAt = library.UpdatedAt;
-        Pagination = shouldPaginate ? "letter" : "auto";
-        Link = shouldPaginate
-            ? new($"/libraries/{Id}/letter/A", UriKind.Relative)
-            : new($"/libraries/{Id}", UriKind.Relative);
+        Pagination = shouldPaginate switch
+        {
+            true => "letter",
+            false => "auto",
+        };
+        Link = shouldPaginate switch
+        {
+            true => new($"/libraries/{Id}/letter/A", UriKind.Relative),
+            false => new($"/libraries/{Id}", UriKind.Relative),
+        };
         Subtitles = library
             .LanguageLibraries.Select(languageLibrary => languageLibrary.Language.Iso6391)
             .ToArray();

@@ -60,7 +60,11 @@ public class PaletteBackfillState
             .Configuration.Where(c => c.Key == VersionKey)
             .Select(c => c.Value)
             .FirstOrDefaultAsync(ct);
-        return value is null ? 1 : int.Parse(value);
+        return value switch
+        {
+            null => 1,
+            _ => int.Parse(value),
+        };
     }
 
     public static async Task<bool> IsCompleteAsync(AppDbContext db, CancellationToken ct)
@@ -88,7 +92,11 @@ public class PaletteBackfillState
             .Configuration.Where(c => c.Key == key)
             .Select(c => c.Value)
             .FirstOrDefaultAsync(ct);
-        return value is null ? 0L : long.Parse(value);
+        return value switch
+        {
+            null => 0L,
+            _ => long.Parse(value),
+        };
     }
 
     public static async Task SetCursorAsync(

@@ -303,7 +303,11 @@ public class PluginLanMediaControllerTests
                             Capabilities = new()
                             {
                                 Rest = true,
-                                Lan = lanRoutes ? new() { Routes = ["hdhr/lineup.json"] } : null,
+                                Lan = lanRoutes switch
+                                {
+                                    true => new() { Routes = ["hdhr/lineup.json"] },
+                                    false => null,
+                                },
                             },
                         }
                 );

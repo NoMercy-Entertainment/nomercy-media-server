@@ -55,22 +55,19 @@ public class PluginAudioToolsFactory(
     private readonly ConcurrentDictionary<Ulid, PluginAudioTools> _perPlugin = new();
 
     public IPluginAudioTools CreateFor(Ulid pluginId, string dataFolderPath) =>
-        _perPlugin.GetOrAdd(
-            pluginId,
-            id => new PluginAudioTools(
-                id,
-                options,
-                processRunner,
-                storage,
-                storageDriver,
-                contextFactory,
-                capabilityProbe,
-                stemsplitSources,
-                roformerGpuSlot,
-                logger,
-                dataFolderPath,
-                quotas,
-                alignModelInstaller
-            )
-        );
+        _perPlugin.GetOrAdd(pluginId, id => new PluginAudioTools(
+            id,
+            options,
+            processRunner,
+            storage,
+            storageDriver,
+            contextFactory,
+            capabilityProbe,
+            stemsplitSources,
+            roformerGpuSlot,
+            logger,
+            dataFolderPath,
+            quotas,
+            alignModelInstaller
+        ));
 }

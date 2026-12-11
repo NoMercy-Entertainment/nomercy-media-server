@@ -541,9 +541,21 @@ public class LiveFfmpegRunnerTests
             FrameRate: 24,
             BitDepth: 10,
             PixelFormat: "yuv420p10le",
-            ColorPrimaries: isHdr ? "bt2020" : "bt709",
-            ColorTransfer: isHdr ? "smpte2084" : "bt709",
-            ColorSpace: isHdr ? "bt2020nc" : "bt709",
+            ColorPrimaries: isHdr switch
+            {
+                true => "bt2020",
+                false => "bt709",
+            },
+            ColorTransfer: isHdr switch
+            {
+                true => "smpte2084",
+                false => "bt709",
+            },
+            ColorSpace: isHdr switch
+            {
+                true => "bt2020nc",
+                false => "bt709",
+            },
             IsDefault: true,
             BitRateKbps: 40000
         );

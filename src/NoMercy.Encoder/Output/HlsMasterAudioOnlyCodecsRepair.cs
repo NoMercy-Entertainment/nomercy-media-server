@@ -68,7 +68,11 @@ public static partial class HlsMasterAudioOnlyCodecsRepair
             changed = true;
         }
 
-        return changed ? string.Join('\n', lines) : master;
+        return changed switch
+        {
+            true => string.Join('\n', lines),
+            false => master,
+        };
     }
 
     private static bool ListsVideoCodec(string codecs) =>

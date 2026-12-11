@@ -208,18 +208,24 @@ public sealed class DeviceBusEndpoint(
     {
         // Tolerate missing properties — legacy clients sometimes omit name /
         // device_type. Fingerprint is the only hard requirement.
-        string? fingerprint = root.TryGetProperty("fingerprint", out JsonElement fpEl)
-            ? fpEl.GetString()
-            : null;
+        string? fingerprint = root.TryGetProperty("fingerprint", out JsonElement fpEl) switch
+        {
+            true => fpEl.GetString(),
+            false => null,
+        };
         if (string.IsNullOrEmpty(fingerprint))
             return null;
 
-        string deviceName = root.TryGetProperty("name", out JsonElement nameEl)
-            ? nameEl.GetString() ?? "Android TV"
-            : "Android TV";
-        string deviceType = root.TryGetProperty("device_type", out JsonElement typeEl)
-            ? typeEl.GetString() ?? "tv"
-            : "tv";
+        string deviceName = root.TryGetProperty("name", out JsonElement nameEl) switch
+        {
+            true => nameEl.GetString() ?? "Android TV",
+            false => "Android TV",
+        };
+        string deviceType = root.TryGetProperty("device_type", out JsonElement typeEl) switch
+        {
+            true => typeEl.GetString() ?? "tv",
+            false => "tv",
+        };
 
         (Device? claimed, Guid? previousOwner) = await deviceStateRepository.ClaimAsync(
             fingerprint,

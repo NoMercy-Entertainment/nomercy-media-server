@@ -66,6 +66,10 @@ public sealed class NotificationDispatcher
     private static int PreferenceIndex(string name)
     {
         int index = Array.IndexOf(PreferenceOrder, name);
-        return index < 0 ? PreferenceOrder.Length : index;
+        return (index < 0) switch
+        {
+            true => PreferenceOrder.Length,
+            false => index,
+        };
     }
 }

@@ -59,10 +59,11 @@ internal static class PluginFileRetry
                 }
 
                 await Task.Delay(delay, ct);
-                delay =
-                    delay * 2 < TimeSpan.FromMilliseconds(500)
-                        ? delay * 2
-                        : TimeSpan.FromMilliseconds(500);
+                delay = (delay * 2 < TimeSpan.FromMilliseconds(500)) switch
+                {
+                    true => delay * 2,
+                    false => TimeSpan.FromMilliseconds(500),
+                };
             }
         }
     }

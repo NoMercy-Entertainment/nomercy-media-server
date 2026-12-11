@@ -347,12 +347,15 @@ public class TvShowRepository(
         // type-specific match entirely rather than querying for a library of type
         // null, and fall through to the same "tv" default used when no library of
         // the classified type exists.
-        Library? tvLibrary =
-            (
-                mediaType is not null
-                    ? await context.Libraries.Where(f => f.Type == mediaType).FirstOrDefaultAsync()
-                    : null
-            ) ?? await context.Libraries.Where(f => f.Type == "tv").FirstOrDefaultAsync();
+        Library? tvLibrary = (
+            mediaType switch
+            {
+                not null => await context
+                    .Libraries.Where(f => f.Type == mediaType)
+                    .FirstOrDefaultAsync(),
+                _ => null,
+            }
+        ) ?? await context.Libraries.Where(f => f.Type == "tv").FirstOrDefaultAsync();
 
         if (tvLibrary == null)
             return;

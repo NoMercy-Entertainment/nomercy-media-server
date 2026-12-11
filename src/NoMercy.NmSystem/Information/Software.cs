@@ -107,9 +107,7 @@ public static class Software
                 return null;
 
             FileVersionInfo fileInfo = FileVersionInfo.GetVersionInfo(exePath);
-            if (
-                fileInfo is { FileMajorPart: 0, FileMinorPart: 0, FileBuildPart: 0 }
-            )
+            if (fileInfo is { FileMajorPart: 0, FileMinorPart: 0, FileBuildPart: 0 })
                 return null;
 
             return $"{fileInfo.FileMajorPart}.{fileInfo.FileMinorPart}.{fileInfo.FileBuildPart}";
@@ -140,9 +138,11 @@ public static class Software
             string output = Shell.ExecCommand("sysctl -n kern.boottime");
             // Tolerate unexpected sysctl output rather than crashing the
             // diagnostic call; fall through to DateTime.UtcNow as a sentinel.
-            return long.TryParse(output.Split(' ').Last(), out long bootSec)
-                ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(bootSec)
-                : DateTime.UtcNow;
+            return long.TryParse(output.Split(' ').Last(), out long bootSec) switch
+            {
+                true => new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(bootSec),
+                false => DateTime.UtcNow,
+            };
         }
         else
         {
@@ -155,9 +155,11 @@ public static class Software
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None,
                 out DateTime bootTime
-            )
-                ? bootTime
-                : DateTime.UtcNow;
+            ) switch
+            {
+                true => bootTime,
+                false => DateTime.UtcNow,
+            };
         }
 
         return DateTime.MinValue;

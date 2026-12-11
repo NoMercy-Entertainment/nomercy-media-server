@@ -133,19 +133,31 @@ public static class PlaylistBricks
         };
 
     /// <summary>A show as today's playlist reads it: the progress of plays made as a show.</summary>
-    public static IQueryable<PlaylistFile> ShowPlaylist(this MediaContext context, Guid userId, int tvId) =>
+    public static IQueryable<PlaylistFile> ShowPlaylist(
+        this MediaContext context,
+        Guid userId,
+        int tvId
+    ) =>
         context
             .VideoFiles.OfShow(tvId)
             .WithProgress(context.UserData.PlayedBy(userId).As(MediaTypes.TvMediaType));
 
     /// <summary>A collection as today's playlist reads it: the progress of plays made as a collection.</summary>
-    public static IQueryable<PlaylistFile> CollectionPlaylist(this MediaContext context, Guid userId, int collectionId) =>
+    public static IQueryable<PlaylistFile> CollectionPlaylist(
+        this MediaContext context,
+        Guid userId,
+        int collectionId
+    ) =>
         context
             .VideoFiles.OfCollection(context.CollectionMovie, collectionId)
             .WithProgress(context.UserData.PlayedBy(userId).As(MediaTypes.CollectionMediaType));
 
     /// <summary>A special as today's playlist reads it: an episode's progress of any kind, a movie's only as a special.</summary>
-    public static IQueryable<PlaylistFile> SpecialPlaylist(this MediaContext context, Guid userId, Ulid specialId)
+    public static IQueryable<PlaylistFile> SpecialPlaylist(
+        this MediaContext context,
+        Guid userId,
+        Ulid specialId
+    )
     {
         IQueryable<UserData> plays = context.UserData.PlayedBy(userId);
 

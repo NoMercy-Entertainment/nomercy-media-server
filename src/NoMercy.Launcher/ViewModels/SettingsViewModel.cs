@@ -69,9 +69,12 @@ public class SettingsViewModel : INotifyPropertyChanged
         get
         {
             if (ConfigLoaded)
-                return IsServerRunning
-                    ? string.Empty
-                    : "The server is not running, so these settings cannot be changed. Start the server to edit them.";
+                return IsServerRunning switch
+                {
+                    true => string.Empty,
+                    false =>
+                        "The server is not running, so these settings cannot be changed. Start the server to edit them.",
+                };
 
             if (IsLoading)
                 return "Loading settings...";
@@ -79,7 +82,11 @@ public class SettingsViewModel : INotifyPropertyChanged
             if (!IsServerRunning)
                 return "The server is not running. Start it to see its settings.";
 
-            return LoadFailed ? "Could not load settings." : "Loading settings...";
+            return LoadFailed switch
+            {
+                true => "Could not load settings.",
+                false => "Loading settings...",
+            };
         }
     }
 
@@ -285,7 +292,11 @@ public class SettingsViewModel : INotifyPropertyChanged
                 cancellationToken
             );
 
-            ActionStatus = success ? "Saved" : StartupArgumentsViewModel.SaveFailedStatus;
+            ActionStatus = success switch
+            {
+                true => "Saved",
+                false => StartupArgumentsViewModel.SaveFailedStatus,
+            };
         }
         catch
         {

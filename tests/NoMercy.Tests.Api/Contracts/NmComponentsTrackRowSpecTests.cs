@@ -116,7 +116,11 @@ public class NmComponentsTrackRowSpecTests
             return null;
 
         string next = propertyLines[items + 1];
-        return next.StartsWith("$ref:") ? next["$ref:".Length..].Trim().Trim('\'', '"') : null;
+        return next.StartsWith("$ref:") switch
+        {
+            true => next["$ref:".Length..].Trim().Trim('\'', '"'),
+            false => null,
+        };
     }
 
     private static string SpecPath()

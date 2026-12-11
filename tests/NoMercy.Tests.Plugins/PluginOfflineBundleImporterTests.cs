@@ -92,9 +92,11 @@ public class PluginOfflineBundleImporterTests
             )
         )!;
 
-        string entitlementText = signedEntitlements is null
-            ? body["entitlements"]!.ToJsonString()
-            : JsonNode.Parse(signedEntitlements)!.ToJsonString();
+        string entitlementText = signedEntitlements switch
+        {
+            null => body["entitlements"]!.ToJsonString(),
+            _ => JsonNode.Parse(signedEntitlements)!.ToJsonString(),
+        };
 
         body["signature"] = new JsonObject
         {
@@ -116,11 +118,13 @@ public class PluginOfflineBundleImporterTests
         new(
             entitlements,
             revocations,
-            trusted
-                ? new PluginTrustedKeys(
+            trusted switch
+            {
+                true => new PluginTrustedKeys(
                     new Dictionary<string, string> { ["nomercy-1"] = _publicKey }
-                )
-                : PluginTrustedKeys.None,
+                ),
+                false => PluginTrustedKeys.None,
+            },
             new StubClock(Now)
         );
 
@@ -290,9 +294,12 @@ public class PluginOfflineBundleImporterTests
         $$"""{"server_id":"01J9ZK5V8Y000000000000000Z","issued_at":"{{issuedAt}}","refresh_by":"2026-10-20T11:00:00+00:00","entitlements":[]}""";
 
     private static string Revocations(string issuedAt, bool withdrawn) =>
-        withdrawn
-            ? $$"""{"issued_at":"{{issuedAt}}","entries":[{"plugin_id":"01J9ZK5V8Y0000000000000099","hash":"abc","reason":"malware"}]}"""
-            : $$"""{"issued_at":"{{issuedAt}}","entries":[]}""";
+        withdrawn switch
+        {
+            true =>
+                $$"""{"issued_at":"{{issuedAt}}","entries":[{"plugin_id":"01J9ZK5V8Y0000000000000099","hash":"abc","reason":"malware"}]}""",
+            false => $$"""{"issued_at":"{{issuedAt}}","entries":[]}""",
+        };
 
     [Fact]
     public void A_bundle_nobody_signed_is_refused_and_nothing_is_saved()

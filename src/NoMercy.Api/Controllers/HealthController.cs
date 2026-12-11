@@ -53,19 +53,29 @@ public class HealthController(
         bool databaseHealthy = await CheckDatabase();
 
         bool isReady = bootStatus.IsStarted && databaseHealthy;
-        string status = isReady ? "ready" : "not_ready";
+        string status = isReady switch
+        {
+            true => "ready",
+            false => "not_ready",
+        };
 
         ReadinessResponse response = new()
         {
             Status = status,
             Timestamp = DateTime.UtcNow,
-            Database = databaseHealthy ? "ok" : "unavailable",
+            Database = databaseHealthy switch
+            {
+                true => "ok",
+                false => "unavailable",
+            },
             ServerStarted = bootStatus.IsStarted,
         };
 
-        return isReady
-            ? Ok(response)
-            : StatusCode(StatusCodes.Status503ServiceUnavailable, response);
+        return isReady switch
+        {
+            true => Ok(response),
+            false => StatusCode(StatusCodes.Status503ServiceUnavailable, response),
+        };
     }
 
     /// <summary>
@@ -92,12 +102,16 @@ public class HealthController(
             Status = status,
             Timestamp = DateTime.UtcNow,
             Version = Software.GetReleaseVersion(),
-            Environment =
-                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production",
+            Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                ?? "Production",
             UptimeSeconds = (long)(DateTime.UtcNow - Info.StartTime).TotalSeconds,
             Components = new()
             {
-                Database = databaseHealthy ? "ok" : "unavailable",
+                Database = databaseHealthy switch
+                {
+                    true => "ok",
+                    false => "unavailable",
+                },
                 Authentication = ComponentState(isDegraded, recoveryStatus.Authenticated),
                 Network = ComponentState(isDegraded, recoveryStatus.NetworkDiscovered),
                 Registration = ComponentState(isDegraded, recoveryStatus.Registered),
@@ -105,9 +119,11 @@ public class HealthController(
             IsDegraded = isDegraded,
         };
 
-        return databaseHealthy
-            ? Ok(response)
-            : StatusCode(StatusCodes.Status503ServiceUnavailable, response);
+        return databaseHealthy switch
+        {
+            true => Ok(response),
+            false => StatusCode(StatusCodes.Status503ServiceUnavailable, response),
+        };
     }
 
     /// <summary>
@@ -117,7 +133,11 @@ public class HealthController(
     /// </summary>
     private static string ComponentState(bool isDegraded, bool componentRecovered)
     {
-        return !isDegraded || componentRecovered ? "ok" : "degraded";
+        return (!isDegraded || componentRecovered) switch
+        {
+            true => "ok",
+            false => "degraded",
+        };
     }
 
     private static string DetermineStatus(bool serverStarted, bool databaseHealthy, bool isDegraded)

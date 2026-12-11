@@ -112,14 +112,11 @@ public sealed class PluginPlaybackTopicGateTests
         RecordingBroker broker = new(Refused());
         List<PluginLyricsRequested> requested = [];
         using PluginEvents events = new(PluginId, _bus, null, () => broker);
-        events.Subscribe<PluginLyricsRequested>(
-            PluginTopics.LyricsRequested,
-            (payload, _) =>
-            {
-                requested.Add(payload);
-                return Task.CompletedTask;
-            }
-        );
+        events.Subscribe<PluginLyricsRequested>(PluginTopics.LyricsRequested, (payload, _) =>
+        {
+            requested.Add(payload);
+            return Task.CompletedTask;
+        });
 
         await _bus.PublishAsync(
             PluginMessageEvent.From(
@@ -140,15 +137,21 @@ public sealed class PluginPlaybackTopicGateTests
 
     private PluginEvents Subscribed(string topic, IPluginCapabilityBroker? broker)
     {
-        PluginEvents events = new(PluginId, _bus, null, broker is null ? null : () => broker);
-        events.Subscribe<PluginMusicPlaybackStopped>(
-            topic,
-            (payload, _) =>
+        PluginEvents events = new(
+            PluginId,
+            _bus,
+            null,
+            broker switch
             {
-                _heard.Add(payload);
-                return Task.CompletedTask;
+                null => null,
+                _ => () => broker,
             }
         );
+        events.Subscribe<PluginMusicPlaybackStopped>(topic, (payload, _) =>
+        {
+            _heard.Add(payload);
+            return Task.CompletedTask;
+        });
         return events;
     }
 

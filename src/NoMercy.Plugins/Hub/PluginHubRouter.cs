@@ -65,9 +65,11 @@ public class PluginHubRouter(Func<IPluginManager> pluginManager, ILogger<PluginH
         if (
             delegateHandler?.AccessFor(message.Method) is { } required
             && (
-                message.Caller is { } caller
-                    ? !caller.Admits(required)
-                    : required == PluginRouteAccess.Owner
+                message.Caller switch
+                {
+                    { } caller => !caller.Admits(required),
+                    _ => required == PluginRouteAccess.Owner,
+                }
             )
         )
             return false;

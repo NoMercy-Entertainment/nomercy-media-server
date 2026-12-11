@@ -74,16 +74,20 @@ public class VideoEncodeJobOcrOutcomeTests
                 )
             )
             .Returns(
-                ocrFails
-                    ? Task.FromException<SubtitleTrack>(new InvalidOperationException("no model"))
-                    : Task.FromResult(
+                ocrFails switch
+                {
+                    true => Task.FromException<SubtitleTrack>(
+                        new InvalidOperationException("no model")
+                    ),
+                    false => Task.FromResult(
                         new SubtitleTrack(
                             "/out/example.eng.vtt",
                             "eng",
                             SubtitleCodecType.WebVtt,
                             3
                         )
-                    )
+                    ),
+                }
             );
 
         VideoEncodeJob job = new() { LoggerFactory = NullLoggerFactory.Instance };
@@ -109,7 +113,11 @@ public class VideoEncodeJobOcrOutcomeTests
                 ]
             )!;
         await task;
-        object? result = method.ReturnType == typeof(Task<int>) ? ((Task<int>)task).Result : null;
+        object? result = (method.ReturnType == typeof(Task<int>)) switch
+        {
+            true => ((Task<int>)task).Result,
+            false => null,
+        };
         return (method, result);
     }
 

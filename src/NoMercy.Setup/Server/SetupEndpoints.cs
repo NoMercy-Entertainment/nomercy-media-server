@@ -73,7 +73,11 @@ public class SetupEndpoints
         _appStopping = appLifetime.ApplicationStopping;
         _timeProvider = timeProvider ?? TimeProvider.System;
 
-        _terminalUi = SetupTerminalUi.IsInteractiveTerminal ? new SetupTerminalUi() : null;
+        _terminalUi = SetupTerminalUi.IsInteractiveTerminal switch
+        {
+            true => new SetupTerminalUi(),
+            false => null,
+        };
 
         _codeVerifier = AuthManager.GenerateCodeVerifier();
         _codeChallenge = AuthManager.GenerateCodeChallenge(_codeVerifier);
@@ -245,9 +249,19 @@ public class SetupEndpoints
             {
                 steps = BootChannel
                     .StepsBody(BootProgress.Shared)
-                    .Select(s => local ? s : s with { Detail = null })
+                    .Select(s =>
+                        local switch
+                        {
+                            true => s,
+                            false => s with { Detail = null },
+                        }
+                    )
                     .ToList(),
-                last_error = local ? BootProgress.Shared.LastError : null,
+                last_error = local switch
+                {
+                    true => BootProgress.Shared.LastError,
+                    false => null,
+                },
             }
         );
     }
@@ -464,8 +478,7 @@ public class SetupEndpoints
                     $"Token exchange failed ({(int)tokenResponse.StatusCode}): {responseContent}"
                 );
 
-            AuthResponse tokens =
-                responseContent.FromJson<AuthResponse>()
+            AuthResponse tokens = responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
             NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
@@ -527,9 +540,11 @@ public class SetupEndpoints
         {
             string errorDescription = context.Request.Query["error_description"].ToString();
 
-            string displayMessage = !string.IsNullOrEmpty(errorDescription)
-                ? $"Authorization failed: {errorDescription}"
-                : $"Authorization failed: {error}";
+            string displayMessage = string.IsNullOrEmpty(errorDescription) switch
+            {
+                true => $"Authorization failed: {error}",
+                false => $"Authorization failed: {errorDescription}",
+            };
 
             Logger.Setup(
                 $"SSO callback error: {error} — {errorDescription}",
@@ -635,8 +650,7 @@ public class SetupEndpoints
                     $"Token exchange failed ({(int)tokenResponse.StatusCode}): {responseContent}"
                 );
 
-            AuthResponse tokens =
-                responseContent.FromJson<AuthResponse>()
+            AuthResponse tokens = responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
             NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
@@ -735,16 +749,26 @@ public class SetupEndpoints
         bool upgraded = false;
 
         if (!string.IsNullOrEmpty(error) || string.IsNullOrEmpty(code))
-            _authManager.FailSilentUpgrade(state, string.IsNullOrEmpty(error) ? "no_code" : error);
+            _authManager.FailSilentUpgrade(
+                state,
+                string.IsNullOrEmpty(error) switch
+                {
+                    true => "no_code",
+                    false => error,
+                }
+            );
         else
             upgraded = await _authManager.CompleteSilentUpgradeAsync(code, state);
 
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.StatusCode = StatusCodes.Status200OK;
         await context.Response.WriteAsync(
-            upgraded
-                ? "<!doctype html><title>NoMercy</title><p>Signed in. You can close this tab.</p>"
-                : "<!doctype html><title>NoMercy</title><p>You can close this tab.</p>",
+            upgraded switch
+            {
+                true =>
+                    "<!doctype html><title>NoMercy</title><p>Signed in. You can close this tab.</p>",
+                false => "<!doctype html><title>NoMercy</title><p>You can close this tab.</p>",
+            },
             Encoding.UTF8
         );
         return true;
@@ -780,22 +804,24 @@ public class SetupEndpoints
             (DeviceAuthResponse deviceData, string deviceVerifier) = await MintDeviceCodeAsync();
 
             bool codeOnPage = LocalSetupHost.IsLocal(context.Request.Host);
-            object pageData = codeOnPage
-                ? new
+            object pageData = codeOnPage switch
+            {
+                true => new
                 {
                     user_code = deviceData.UserCode,
                     verification_uri = deviceData.VerificationUri,
                     verification_uri_complete = deviceData.VerificationUriComplete,
                     expires_in = deviceData.ExpiresIn,
                     interval = deviceData.Interval,
-                }
-                : new
+                },
+                false => new
                 {
                     code_in_server_log = true,
                     verification_uri = deviceData.VerificationUri,
                     expires_in = deviceData.ExpiresIn,
                     interval = deviceData.Interval,
-                };
+                },
+            };
 
             context.Response.StatusCode = StatusCodes.Status200OK;
             await WriteJsonResponse(context.Response, pageData);
@@ -875,8 +901,7 @@ public class SetupEndpoints
                 $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
             );
 
-        DeviceAuthResponse deviceData =
-            deviceCodeResponse.FromJson<DeviceAuthResponse>()
+        DeviceAuthResponse deviceData = deviceCodeResponse.FromJson<DeviceAuthResponse>()
             ?? throw new InvalidOperationException("Failed to get device code");
 
         SignInPromptStore.Shared.Publish(
@@ -1064,8 +1089,7 @@ public class SetupEndpoints
                 // appended the port forward's port to an apex hostname, which a tunnelled
                 // server never serves, and it ignored the srv scheme entirely. Setup's closing
                 // screen was handing people a URL that could not load.
-                string serverUrl =
-                    Start.NetworkDiscovery?.ExternalAddress
+                string serverUrl = Start.NetworkDiscovery?.ExternalAddress
                     ?? $"https://{Info.DeviceId}.nomercy.tv:{RuntimeServerSettings.Current.ExternalServerPort}";
                 _state.SetServerUrl(serverUrl);
                 _state.TransitionTo(SetupPhase.CertificateAcquired);
@@ -1097,9 +1121,12 @@ public class SetupEndpoints
             // a registration failure — showing its raw message told the operator
             // their registration failed when the server was simply about to retry.
             bool isCooldown = ex is InvalidOperationException && ex.Message.Contains("cooldown");
-            string displayMessage = isCooldown
-                ? "Registration is briefly paused after a recent attempt. Retrying shortly — you can also retry now."
-                : $"Could not connect your server. {ex.DescribeConnectionFailureForUser()}";
+            string displayMessage = isCooldown switch
+            {
+                true =>
+                    "Registration is briefly paused after a recent attempt. Retrying shortly — you can also retry now.",
+                false => $"Could not connect your server. {ex.DescribeConnectionFailureForUser()}",
+            };
 
             Logger.Setup(
                 $"Post-auth registration failed: {ex.GetType().Name} — {ex.DescribeConnectionFailure()}",
@@ -1178,8 +1205,7 @@ public class SetupEndpoints
                 if (response.IsSuccessStatusCode)
                 {
                     string content = await response.Content.ReadAsStringAsync();
-                    AuthResponse data =
-                        content.FromJson<AuthResponse>()
+                    AuthResponse data = content.FromJson<AuthResponse>()
                         ?? throw new InvalidOperationException(
                             "Failed to deserialize token response"
                         );
@@ -1303,7 +1329,11 @@ public class SetupEndpoints
 
     internal static string BuildCallbackHtml(string title, string message, bool isError = false)
     {
-        string color = isError ? "#f08080" : "#CBAFFF";
+        string color = isError switch
+        {
+            true => "#f08080",
+            false => "#CBAFFF",
+        };
 
         if (isError)
         {

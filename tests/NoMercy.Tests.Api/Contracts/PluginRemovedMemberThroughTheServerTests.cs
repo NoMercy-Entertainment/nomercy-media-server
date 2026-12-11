@@ -149,10 +149,18 @@ public class PluginRemovedMemberThroughTheServerTests
             public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [Info];
 
             public PluginInfo? GetPluginInfo(Ulid pluginId) =>
-                pluginId == ThrowingPluginId ? Info : null;
+                (pluginId == ThrowingPluginId) switch
+                {
+                    true => Info,
+                    false => null,
+                };
 
             public IPlugin? GetPluginInstance(Ulid pluginId) =>
-                pluginId == ThrowingPluginId ? Plugin : null;
+                (pluginId == ThrowingPluginId) switch
+                {
+                    true => Plugin,
+                    false => null,
+                };
 
             public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
                 Task.CompletedTask;
@@ -171,7 +179,12 @@ public class PluginRemovedMemberThroughTheServerTests
             ) => Task.FromResult<IReadOnlyList<PluginLoadResult>>([]);
 
             public IEnumerable<T> GetPluginsOfType<T>()
-                where T : IPlugin => Plugin is T typed ? [typed] : [];
+                where T : IPlugin =>
+                Plugin switch
+                {
+                    T typed => [typed],
+                    _ => [],
+                };
         }
     }
 }

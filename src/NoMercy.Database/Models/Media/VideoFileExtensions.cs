@@ -18,9 +18,11 @@ public static class VideoFileExtensions
         Func<VideoFile, bool>? predicate = null
     )
     {
-        IEnumerable<VideoFile> candidates = predicate is null
-            ? videoFiles
-            : videoFiles.Where(predicate);
+        IEnumerable<VideoFile> candidates = predicate switch
+        {
+            null => videoFiles,
+            _ => videoFiles.Where(predicate),
+        };
 
         return candidates.OrderByDescending(videoFile => videoFile.Id).FirstOrDefault();
     }

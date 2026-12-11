@@ -60,7 +60,10 @@ public sealed class FileManagerRescanStorageCallTests : IDisposable
             "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,URI=\"audio_jpn_aac/audio.m3u8\"\n"
                 + "#EXT-X-STREAM-INF:BANDWIDTH=1\nvideo_1920x1080/video.m3u8\n"
         );
-        File.WriteAllText(Path.Combine(episodeDirectory, "video_1920x1080", "video.m3u8"), "#EXTM3U");
+        File.WriteAllText(
+            Path.Combine(episodeDirectory, "video_1920x1080", "video.m3u8"),
+            "#EXTM3U"
+        );
         File.WriteAllText(Path.Combine(episodeDirectory, "video_1920x1080", "seg0.ts"), "x");
         File.WriteAllText(Path.Combine(episodeDirectory, "audio_jpn_aac", "audio.m3u8"), "#EXTM3U");
         File.WriteAllText(Path.Combine(episodeDirectory, "audio_jpn_aac", "seg0.aac"), "x");
@@ -141,19 +144,19 @@ public sealed class FileManagerRescanStorageCallTests : IDisposable
 
     private static void SetPrivateProperty(FileManager manager, string name, object? value)
     {
-        PropertyInfo property =
-            typeof(FileManager).GetProperty(name, BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{name} not found");
+        PropertyInfo property = typeof(FileManager).GetProperty(
+            name,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{name} not found");
         property.SetValue(manager, value);
     }
 
     private static async Task<bool> StoreVideoItem(FileManager manager, string path)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "StoreVideoItem",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("StoreVideoItem not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "StoreVideoItem",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("StoreVideoItem not found");
 
         return await (Task<bool>)method.Invoke(manager, [new MediaFile { Path = path }])!;
     }
@@ -180,7 +183,8 @@ public sealed class FileManagerRescanStorageCallTests : IDisposable
 
         counter
             .Calls.Count(call =>
-                call.StartsWith("List ", StringComparison.Ordinal) && call.EndsWith("/Placeholder.Show.S01E01", StringComparison.Ordinal)
+                call.StartsWith("List ", StringComparison.Ordinal)
+                && call.EndsWith("/Placeholder.Show.S01E01", StringComparison.Ordinal)
             )
             .Should()
             .Be(1, string.Join(" ; ", counter.Calls));

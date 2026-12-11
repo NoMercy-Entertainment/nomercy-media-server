@@ -33,9 +33,8 @@ public class HubCommandResultFilterTests
         HubCommandResultFilter filter = NewFilter();
         HubInvocationContext invocation = Invocation("bad-id", "ping");
 
-        object? result = await filter.InvokeMethodAsync(
-            invocation,
-            _ => throw new InvalidOperationException("Plugin must not run")
+        object? result = await filter.InvokeMethodAsync(invocation, _ =>
+            throw new InvalidOperationException("Plugin must not run")
         );
 
         HubCommandResult commandResult = Assert.IsType<HubCommandResult>(result);
@@ -71,9 +70,8 @@ public class HubCommandResultFilterTests
         HubCommandResultFilter filter = NewFilter();
         HubInvocationContext invocation = Invocation(Ulid.NewUlid().ToString(), "ping");
 
-        object? result = await filter.InvokeMethodAsync(
-            invocation,
-            _ => throw new InvalidOperationException("private detail")
+        object? result = await filter.InvokeMethodAsync(invocation, _ =>
+            throw new InvalidOperationException("private detail")
         );
 
         HubCommandResult commandResult = Assert.IsType<HubCommandResult>(result);

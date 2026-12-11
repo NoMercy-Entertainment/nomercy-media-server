@@ -93,9 +93,11 @@ public class MoviesController(
     }
 
     private IActionResult InfoResponse(InfoResponseItemDto item, string? responseVersion) =>
-        responseVersion == "lolomo"
-            ? Ok(ComponentResponse.From(InfoPage.Build(item)))
-            : Ok(new InfoResponseDto { Data = item });
+        responseVersion switch
+        {
+            "lolomo" => Ok(ComponentResponse.From(InfoPage.Build(item))),
+            _ => Ok(new InfoResponseDto { Data = item }),
+        };
 
     [HttpDelete]
     [Authorize(Policy = "Moderator")]
@@ -195,7 +197,14 @@ public class MoviesController(
             {
                 Status = "ok",
                 Message = "{0}",
-                Args = new object[] { request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -221,9 +230,11 @@ public class MoviesController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = request.Add
-                    ? "Movie added to watch list"
-                    : "Movie removed from watch list",
+                Message = request.Add switch
+                {
+                    true => "Movie added to watch list",
+                    false => "Movie removed from watch list",
+                },
             }
         );
     }

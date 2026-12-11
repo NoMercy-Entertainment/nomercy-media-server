@@ -20,17 +20,18 @@ public static class AppFiles
 {
     public static readonly string ApplicationName = "NoMercy MediaServer";
 
-    public static readonly string AppDataPath =
-        Environment.OSVersion.Platform == PlatformID.Unix
-            ? Path.Combine(
-                Environment.GetEnvironmentVariable("HOME") ?? "/home/current",
-                ".local/share"
-            )
-            : AppDataRoot.ResolveBase(
-                AppDataRoot.IsLocalSystemAccount(),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
-            );
+    public static readonly string AppDataPath = Environment.OSVersion.Platform switch
+    {
+        PlatformID.Unix => Path.Combine(
+            Environment.GetEnvironmentVariable("HOME") ?? "/home/current",
+            ".local/share"
+        ),
+        _ => AppDataRoot.ResolveBase(
+            AppDataRoot.IsLocalSystemAccount(),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
+        ),
+    };
 
     // Set when the one-time service data move could not finish: the old root stays in use.
     private static string? _fallbackRoot;
@@ -38,28 +39,34 @@ public static class AppFiles
 
     // A normal user process (launcher, CLI) follows an installed service's data in ProgramData.
     private static string ProductionRoot =>
-        _productionRoot ??=
+        _productionRoot ??= (
             OperatingSystem.IsWindows() && !AppDataRoot.IsLocalSystemAccount()
-                ? AppDataRoot.ResolveUserRoot(
-                    Path.Combine(AppDataPath, "NoMercy"),
-                    Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                        "NoMercy"
-                    )
+        ) switch
+        {
+            true => AppDataRoot.ResolveUserRoot(
+                Path.Combine(AppDataPath, "NoMercy"),
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "NoMercy"
                 )
-                : Path.Combine(AppDataPath, "NoMercy");
+            ),
+            false => Path.Combine(AppDataPath, "NoMercy"),
+        };
 
     // An explicit NOMERCY_APP_PATH override lets each process (notably each
     // parallel test assembly) use a fully isolated app-data root — its own
     // database, cache and logs — so concurrent test processes never collide
     // on shared on-disk state. Unset in production, so behaviour is unchanged.
     public static string AppPath =>
-        Environment.GetEnvironmentVariable("NOMERCY_APP_PATH") is { Length: > 0 } appPathOverride
-            ? appPathOverride
-        : _fallbackRoot is not null ? _fallbackRoot
-        : Config.IsTest ? Path.Combine(AppDataPath, "NoMercy_test")
-        : Config.IsDev ? Path.Combine(AppDataPath, "NoMercy_dev")
-        : ProductionRoot;
+        true switch
+        {
+            _ when Environment.GetEnvironmentVariable("NOMERCY_APP_PATH")
+                    is { Length: > 0 } appPathOverride => appPathOverride,
+            _ when _fallbackRoot is not null => _fallbackRoot,
+            _ when Config.IsTest => Path.Combine(AppDataPath, "NoMercy_test"),
+            _ when Config.IsDev => Path.Combine(AppDataPath, "NoMercy_dev"),
+            _ => ProductionRoot,
+        };
 
     // ── Config ───────────────────────────────────────────────────────────
 
@@ -295,13 +302,15 @@ public static class AppFiles
         )
             return;
 
-        string legacyBase = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string legacyBase = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData
+        );
         if (string.Equals(legacyBase, AppDataPath, StringComparison.OrdinalIgnoreCase))
             return;
 
         string oldRoot = Path.Combine(legacyBase, Path.GetFileName(AppPath));
-        ServiceDataMigrationOutcome outcome = new ServiceDataMigration(
-            message => Logger.Setup(message)
+        ServiceDataMigrationOutcome outcome = new ServiceDataMigration(message =>
+            Logger.Setup(message)
         ).Run(oldRoot, AppPath);
 
         if (outcome is ServiceDataMigrationOutcome.Busy or ServiceDataMigrationOutcome.Failed)

@@ -34,10 +34,9 @@ public static class FolderRootsSeed
 
         Logger.Setup("Adding Folder Roots", LogEventLevel.Verbose);
 
-        Folder[] folders =
-            storage
-                .ReadAllTextAsync(AppFiles.FolderRootsSeedFile, CancellationToken.None)
-                .Result.FromJson<Folder[]>()
+        Folder[] folders = storage
+            .ReadAllTextAsync(AppFiles.FolderRootsSeedFile, CancellationToken.None)
+            .Result.FromJson<Folder[]>()
             ?? [];
 
         try

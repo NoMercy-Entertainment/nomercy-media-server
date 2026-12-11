@@ -311,7 +311,11 @@ public static class BuiltinPresets
             Level: level,
             Tune: tune,
             BitDepth: bitDepth ?? tuning.BitDepth,
-            PixelFormat: (bitDepth ?? tuning.BitDepth) == 10 ? "yuv420p10le" : "yuv420p",
+            PixelFormat: (bitDepth ?? tuning.BitDepth) switch
+            {
+                10 => "yuv420p10le",
+                _ => "yuv420p",
+            },
             KeyframeIntervalSeconds: 4,
             ConvertHdrToSdr: convertHdrToSdr,
             SegmentNameTemplate: "video_{label}/video_{label}",
@@ -691,8 +695,16 @@ public static class BuiltinPresets
             Subtitles: [DefaultSubs()],
             Thumbnails: null,
             Ladder: new() { Mode = LadderMode.Auto, AutoConfig = autoConfig },
-            Hls: container is Container.HlsTs or Container.HlsFmp4 ? new() : null,
-            HlsDerivatives: container is Container.HlsTs or Container.HlsFmp4 ? new() : null,
+            Hls: container switch
+            {
+                Container.HlsTs or Container.HlsFmp4 => new(),
+                _ => null,
+            },
+            HlsDerivatives: container switch
+            {
+                Container.HlsTs or Container.HlsFmp4 => new(),
+                _ => null,
+            },
             Dash: null,
             Drm: null
         )

@@ -48,9 +48,11 @@ public sealed class MarkerDamageSqlite : ISqliteFileOperations
             return _inner.FindDamage(databasePath);
 
         command.CommandText = "SELECT content FROM marker";
-        return command.ExecuteScalar() as string == CorruptMarker
-            ? Damage
-            : _inner.FindDamage(databasePath);
+        return (command.ExecuteScalar() as string) switch
+        {
+            CorruptMarker => Damage,
+            _ => _inner.FindDamage(databasePath),
+        };
     }
 
     public void ReleaseAllConnections() => _inner.ReleaseAllConnections();

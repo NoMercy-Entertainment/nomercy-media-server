@@ -29,6 +29,10 @@ public static class FfmpegStderr
         if (string.IsNullOrEmpty(stderr))
             return "<empty>";
 
-        return stderr.Length > MaxLength ? stderr[^MaxLength..] : stderr;
+        return (stderr.Length > MaxLength) switch
+        {
+            true => stderr[^MaxLength..],
+            false => stderr,
+        };
     }
 }

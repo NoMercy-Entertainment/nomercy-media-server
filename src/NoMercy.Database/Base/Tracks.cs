@@ -28,8 +28,13 @@ public class VideoTracks : Timestamps
     public VideoTrack[] Tracks
     {
         get =>
-            (_tracks != string.Empty ? JsonConvert.DeserializeObject<VideoTrack[]>(_tracks) : [])
-            ?? [];
+            (
+                (_tracks != string.Empty) switch
+                {
+                    true => JsonConvert.DeserializeObject<VideoTrack[]>(_tracks),
+                    false => [],
+                }
+            ) ?? [];
         set => _tracks = JsonConvert.SerializeObject(value);
     }
 }

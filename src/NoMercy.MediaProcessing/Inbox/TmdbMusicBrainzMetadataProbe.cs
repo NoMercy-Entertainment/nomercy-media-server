@@ -96,8 +96,16 @@ public sealed class TmdbMusicBrainzMetadataProbe : IInboxMetadataProbe
         {
             Provider = "musicbrainz",
             ExternalId = releaseId.ToString(),
-            Title = string.IsNullOrEmpty(artist) ? release.Title : $"{artist} – {release.Title}",
-            Year = year == 0 ? null : year,
+            Title = string.IsNullOrEmpty(artist) switch
+            {
+                true => release.Title,
+                false => $"{artist} – {release.Title}",
+            },
+            Year = year switch
+            {
+                0 => null,
+                _ => year,
+            },
             PosterPath = null,
             Score = 1.0,
         };
@@ -106,9 +114,11 @@ public sealed class TmdbMusicBrainzMetadataProbe : IInboxMetadataProbe
     private static async Task<CandidateMatch[]> SearchTvdbAsync(string title, int? year, bool isTv)
     {
         using TvdbSearchClient client = new();
-        TvdbSearchResponse? response = isTv
-            ? await client.Series(title, year)
-            : await client.Movie(title, year);
+        TvdbSearchResponse? response = isTv switch
+        {
+            true => await client.Series(title, year),
+            false => await client.Movie(title, year),
+        };
 
         if (response?.Data is null)
             return [];
@@ -136,7 +146,11 @@ public sealed class TmdbMusicBrainzMetadataProbe : IInboxMetadataProbe
                     Provider = "tmdb",
                     ExternalId = tmdbId.ToString(),
                     Title = result.Name,
-                    Year = int.TryParse(result.Year, out int resultYear) ? resultYear : null,
+                    Year = int.TryParse(result.Year, out int resultYear) switch
+                    {
+                        true => resultYear,
+                        false => null,
+                    },
                     // TVDB images are absolute URLs; the existing poster path is TMDB-relative.
                     PosterPath = null,
                     // A cross-reference identifies the work but carries no TMDB ranking signal.

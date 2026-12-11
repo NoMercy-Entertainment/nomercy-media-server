@@ -113,8 +113,6 @@ public class UiPluginContractTests
     {
         // IUiPlugin extends IPlugin rather than replacing it, so the loader,
         // the lifecycle and the teardown path all keep working unchanged.
-        new DownloaderPlugin()
-            .Should()
-            .BeAssignableTo<IPlugin>();
+        new DownloaderPlugin().Should().BeAssignableTo<IPlugin>();
     }
 }

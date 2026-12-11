@@ -68,7 +68,11 @@ public class PluginLanEndpoints(EndpointDataSource endpoints, IPluginAssemblyCat
 
         RouteEndpoint? endpoint = ActionFor(pluginId, chosen[0].Route);
 
-        return endpoint is null ? null : new(endpoint, chosen[0].Route, chosen[0].Values);
+        return endpoint switch
+        {
+            null => null,
+            _ => new(endpoint, chosen[0].Route, chosen[0].Values),
+        };
     }
 
     private RouteEndpoint? ActionFor(Ulid pluginId, string route)
@@ -85,7 +89,11 @@ public class PluginLanEndpoints(EndpointDataSource endpoints, IPluginAssemblyCat
                 ),
         ];
 
-        return candidates.Count == 1 ? candidates[0] : null;
+        return candidates.Count switch
+        {
+            1 => candidates[0],
+            _ => null,
+        };
     }
 
     private bool IsThisPluginsGetAction(RouteEndpoint endpoint, Ulid pluginId)

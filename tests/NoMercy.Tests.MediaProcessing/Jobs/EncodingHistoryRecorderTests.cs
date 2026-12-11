@@ -72,7 +72,10 @@ public class EncodingHistoryRecorderTests
         bool recorded = await EncodingHistoryRecorder.TryRecordAsync(context, Entry(), jobId, log);
 
         recorded.Should().BeFalse();
-        LogEntry warning = log.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning).Subject;
+        LogEntry warning = log
+            .Entries.Should()
+            .ContainSingle(e => e.Level == LogLevel.Warning)
+            .Subject;
         warning.Message.Should().Contain(jobId);
         warning.Exception.Should().BeOfType<InvalidOperationException>();
     }

@@ -49,9 +49,18 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         bool alive = false;
         int starts = 0;
         await using ScriptedManagementServer server = new(request =>
-            request == "GET /manage/status" && alive && !Volatile.Read(ref answering)
-                ? (503, "")
-                : (200, request == "POST /manage/update" ? """{"status":"ok"}""" : "{}")
+            (request == "GET /manage/status" && alive && !Volatile.Read(ref answering)) switch
+            {
+                true => (503, ""),
+                false => (
+                    200,
+                    request switch
+                    {
+                        "POST /manage/update" => """{"status":"ok"}""",
+                        _ => "{}",
+                    }
+                ),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
@@ -191,9 +200,18 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         string running = "old";
         List<string> started = [];
         await using ScriptedManagementServer server = new(request =>
-            request == "GET /manage/status" && running == "new" && !newServerAnswers
-                ? (503, "")
-                : (200, request == "POST /manage/update" ? """{"status":"ok"}""" : "{}")
+            (request == "GET /manage/status" && running == "new" && !newServerAnswers) switch
+            {
+                true => (503, ""),
+                false => (
+                    200,
+                    request switch
+                    {
+                        "POST /manage/update" => """{"status":"ok"}""",
+                        _ => "{}",
+                    }
+                ),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
@@ -211,9 +229,11 @@ public sealed class ServerControlViewModelUpdateRollbackTests
         {
             ServerStopTimeout = TimeSpan.FromMilliseconds(200),
             ForceKillTimeout = TimeSpan.FromMilliseconds(200),
-            MoveStagedBinary = swapFails
-                ? (_, _) => throw new IOException("swap failed")
-                : File.Move,
+            MoveStagedBinary = swapFails switch
+            {
+                true => (_, _) => throw new IOException("swap failed"),
+                false => File.Move,
+            },
         };
         ServerControlViewModel viewModel = new(connection, launcher)
         {

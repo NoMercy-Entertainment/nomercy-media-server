@@ -91,7 +91,11 @@ public partial class LrclibClient : LrclibBaseClient
 
         bool hasSynced = !string.IsNullOrEmpty(result.SyncedLyrics);
         LyricLine[]? lines = ConvertToMusixmatchLyrics(
-            hasSynced ? result.SyncedLyrics : result.PlainLyrics,
+            hasSynced switch
+            {
+                true => result.SyncedLyrics,
+                false => result.PlainLyrics,
+            },
             hasSynced
         );
         if (lines is null)
@@ -100,7 +104,11 @@ public partial class LrclibClient : LrclibBaseClient
         return new(
             result.TrackName,
             result.ArtistName,
-            result.Duration > 0 ? (int)Math.Round(result.Duration) : null,
+            (result.Duration > 0) switch
+            {
+                true => (int)Math.Round(result.Duration),
+                false => null,
+            },
             hasSynced,
             lines
         );
@@ -178,9 +186,17 @@ public partial class LrclibClient : LrclibBaseClient
 
     // \G chains each match to the end of the previous one, so only the run of
     // tags at the start of the line is read; whatever follows is the lyric text.
-    [GeneratedRegex(@"\G\s*\[(\d{1,2}):(\d{2})(?:[.:](\d{2,3}))?\]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"\G\s*\[(\d{1,2}):(\d{2})(?:[.:](\d{2,3}))?\]",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex LeadingTimestamps();
 
-    [GeneratedRegex(@"^\[[A-Za-z#][A-Za-z0-9_#]*:[^\]]*\]$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"^\[[A-Za-z#][A-Za-z0-9_#]*:[^\]]*\]$",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex IdTag();
 }

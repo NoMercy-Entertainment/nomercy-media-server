@@ -34,8 +34,8 @@ public static class UsersSeed
         {
             Logger.Setup("Adding Users", LogEventLevel.Verbose);
 
-            IServerUserSyncService service =
-                syncService ?? new ServerUserSyncService(new ServerUserApiClient());
+            IServerUserSyncService service = syncService
+                ?? new ServerUserSyncService(new ServerUserApiClient());
 
             await service.SyncAsync(dbContext, storage, accessToken);
         }

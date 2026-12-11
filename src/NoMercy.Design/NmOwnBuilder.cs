@@ -19,21 +19,16 @@ namespace NoMercy.Design;
 public static partial class Nm
 {
     /// <summary>Starts a NMCarousel.</summary>
-    public static NmOwnCarouselProps Carousel(string? id = null) =>
-        new() { Id = id };
+    public static NmOwnCarouselProps Carousel(string? id = null) => new() { Id = id };
 
     /// <summary>Starts a NMContainer.</summary>
-    public static NmOwnContainerProps Container(string? id = null) =>
-        new() { Id = id };
+    public static NmOwnContainerProps Container(string? id = null) => new() { Id = id };
 
     /// <summary>Starts a NMHero.</summary>
-    public static NmOwnHeroProps Hero(string? id = null) =>
-        new() { Id = id };
+    public static NmOwnHeroProps Hero(string? id = null) => new() { Id = id };
 
     /// <summary>Starts a NMHomeCard.</summary>
-    public static NmOwnHomeCardProps HomeCard(string? id = null) =>
-        new() { Id = id };
-
+    public static NmOwnHomeCardProps HomeCard(string? id = null) => new() { Id = id };
 }
 
 /// <summary>The setters a NMCarousel adds of its own.</summary>
@@ -97,7 +92,10 @@ public static class NmOwnCarouselExtensions
     }
 
     /// <summary>Appends components to items, after what is there.</summary>
-    public static NmOwnCarouselProps Add(this NmOwnCarouselProps props, params NmComponent[] children)
+    public static NmOwnCarouselProps Add(
+        this NmOwnCarouselProps props,
+        params NmComponent[] children
+    )
     {
         props.Items = [.. props.Items, .. children];
         return props;
@@ -106,7 +104,10 @@ public static class NmOwnCarouselExtensions
     /// <summary>
     /// The entries of the menu the row opens
     /// </summary>
-    public static NmOwnCarouselProps ContextMenuItems(this NmOwnCarouselProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnCarouselProps ContextMenuItems(
+        this NmOwnCarouselProps props,
+        IReadOnlyList<NmOwnContextMenuItem> value
+    )
     {
         props.ContextMenuItems = value;
         return props;
@@ -138,7 +139,6 @@ public static class NmOwnCarouselExtensions
         props.LoadMore = value;
         return props;
     }
-
 }
 
 /// <summary>The setters a NMContainer adds of its own.</summary>
@@ -199,7 +199,10 @@ public static class NmOwnContainerExtensions
     }
 
     /// <summary>Appends components to items, after what is there.</summary>
-    public static NmOwnContainerProps Add(this NmOwnContainerProps props, params NmComponent[] children)
+    public static NmOwnContainerProps Add(
+        this NmOwnContainerProps props,
+        params NmComponent[] children
+    )
     {
         props.Items = [.. props.Items, .. children];
         return props;
@@ -208,7 +211,10 @@ public static class NmOwnContainerExtensions
     /// <summary>
     /// The entries of the menu the container opens
     /// </summary>
-    public static NmOwnContainerProps ContextMenuItems(this NmOwnContainerProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnContainerProps ContextMenuItems(
+        this NmOwnContainerProps props,
+        IReadOnlyList<NmOwnContextMenuItem> value
+    )
     {
         props.ContextMenuItems = value;
         return props;
@@ -232,7 +238,6 @@ public static class NmOwnContainerExtensions
         props.Properties = value;
         return props;
     }
-
 }
 
 /// <summary>The setters a NMHero adds of its own.</summary>
@@ -336,7 +341,6 @@ public static class NmOwnHeroExtensions
         props.Slides = value;
         return props;
     }
-
 }
 
 /// <summary>The setters a NMHomeCard adds of its own.</summary>
@@ -372,7 +376,10 @@ public static class NmOwnHomeCardExtensions
     /// <summary>
     /// The entries of the menu the card opens
     /// </summary>
-    public static NmOwnHomeCardProps ContextMenuItems(this NmOwnHomeCardProps props, IReadOnlyList<NmOwnContextMenuItem> value)
+    public static NmOwnHomeCardProps ContextMenuItems(
+        this NmOwnHomeCardProps props,
+        IReadOnlyList<NmOwnContextMenuItem> value
+    )
     {
         props.ContextMenuItems = value;
         return props;
@@ -397,7 +404,10 @@ public static class NmOwnHomeCardExtensions
     }
 
     /// <summary>Appends components to extra, after what is there.</summary>
-    public static NmOwnHomeCardProps AddExtra(this NmOwnHomeCardProps props, params NmComponent[] children)
+    public static NmOwnHomeCardProps AddExtra(
+        this NmOwnHomeCardProps props,
+        params NmComponent[] children
+    )
     {
         props.Extra = [.. (props.Extra ?? []), .. children];
         return props;
@@ -546,7 +556,10 @@ public static class NmOwnHomeCardExtensions
     /// <summary>
     /// The trailers of the title
     /// </summary>
-    public static NmOwnHomeCardProps Videos(this NmOwnHomeCardProps props, IReadOnlyList<NmOwnVideo> value)
+    public static NmOwnHomeCardProps Videos(
+        this NmOwnHomeCardProps props,
+        IReadOnlyList<NmOwnVideo> value
+    )
     {
         props.Data.Videos = value;
         return props;
@@ -560,5 +573,4 @@ public static class NmOwnHomeCardExtensions
         props.Data.VideoId = value;
         return props;
     }
-
 }

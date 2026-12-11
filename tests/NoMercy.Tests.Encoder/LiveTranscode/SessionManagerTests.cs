@@ -295,15 +295,11 @@ public class SessionManagerTests
         SessionManager manager = new(new() { MaxConcurrentSessions = 3, MaxSessionsPerUser = 3 });
         int granted = 0;
 
-        Parallel.For(
-            0,
-            64,
-            _ =>
-            {
-                if (manager.TryReserve("user-1") is not null)
-                    Interlocked.Increment(ref granted);
-            }
-        );
+        Parallel.For(0, 64, _ =>
+        {
+            if (manager.TryReserve("user-1") is not null)
+                Interlocked.Increment(ref granted);
+        });
 
         granted.Should().Be(3);
     }

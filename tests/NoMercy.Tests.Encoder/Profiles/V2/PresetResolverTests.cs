@@ -22,9 +22,11 @@ public class PresetResolverTests
     private class FakeLookup(Dictionary<Ulid, (string Json, Ulid? Parent)> presets) : IPresetLookup
     {
         public (string ProfileJson, Ulid? ParentPresetId)? Get(Ulid id) =>
-            presets.TryGetValue(id, out (string Json, Ulid? Parent) entry)
-                ? (entry.Json, entry.Parent)
-                : null;
+            presets.TryGetValue(id, out (string Json, Ulid? Parent) entry) switch
+            {
+                true => (entry.Json, entry.Parent),
+                false => null,
+            };
     }
 
     private static EncodingProfile MinimalProfile(string name) =>
@@ -104,7 +106,11 @@ public class PresetResolverTests
         Ulid[] ids = [.. Enumerable.Range(0, 8).Select(_ => Ulid.NewUlid())];
         for (int i = 0; i < 8; i++)
         {
-            Ulid? parent = i == 7 ? null : ids[i + 1];
+            Ulid? parent = i switch
+            {
+                7 => null,
+                _ => ids[i + 1],
+            };
             EncodingProfile p = MinimalProfile($"level{i}") with { Id = ids[i] };
             presets[ids[i]] = (Json(p), parent);
         }
@@ -120,7 +126,11 @@ public class PresetResolverTests
         Ulid[] ids = [.. Enumerable.Range(0, 9).Select(_ => Ulid.NewUlid())];
         for (int i = 0; i < 9; i++)
         {
-            Ulid? parent = i == 8 ? null : ids[i + 1];
+            Ulid? parent = i switch
+            {
+                8 => null,
+                _ => ids[i + 1],
+            };
             EncodingProfile p = MinimalProfile($"level{i}") with { Id = ids[i] };
             presets[ids[i]] = (Json(p), parent);
         }

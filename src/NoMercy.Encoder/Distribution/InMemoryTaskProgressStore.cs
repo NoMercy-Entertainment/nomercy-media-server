@@ -41,7 +41,11 @@ public class InMemoryTaskProgressStore : ITaskProgressStore
     }
 
     public TaskProgressSnapshot? Get(string taskId) =>
-        _snapshots.TryGetValue(taskId, out TaskProgressSnapshot? snap) ? snap : null;
+        _snapshots.TryGetValue(taskId, out TaskProgressSnapshot? snap) switch
+        {
+            true => snap,
+            false => null,
+        };
 
     public IReadOnlyList<TaskProgressSnapshot> GetAll()
     {

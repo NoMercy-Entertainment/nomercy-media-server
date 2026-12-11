@@ -188,8 +188,10 @@ public record SpecialResponseItemDto
 
         TotalDuration = items.Sum(item => item.TotalDuration);
 
-        VoteAverage =
-            items.Where(item => item.VoteAverage != null).Select(item => item.VoteAverage).Average()
+        VoteAverage = items
+            .Where(item => item.VoteAverage != null)
+            .Select(item => item.VoteAverage)
+            .Average()
             ?? 0;
 
         ContentRatings = items
@@ -233,11 +235,10 @@ public record SpecialResponseItemDto
 
         TotalDuration = special.Items.Sum(item => item.Movie?.Runtime ?? 0);
 
-        VoteAverage =
-            special
-                .Items.Where(item => item.Movie?.VoteAverage != null)
-                .Select(item => item.Movie?.VoteAverage)
-                .Average()
+        VoteAverage = special
+            .Items.Where(item => item.Movie?.VoteAverage != null)
+            .Select(item => item.Movie?.VoteAverage)
+            .Average()
             ?? 0;
 
         ContentRatings = special
@@ -330,8 +331,10 @@ public record SpecialResponseItemDto
 
         TotalDuration = items.Sum(item => item.TotalDuration);
 
-        VoteAverage =
-            items.Where(item => item.VoteAverage != null).Select(item => item.VoteAverage).Average()
+        VoteAverage = items
+            .Where(item => item.VoteAverage != null)
+            .Select(item => item.VoteAverage)
+            .Average()
             ?? 0;
 
         ContentRatings = items

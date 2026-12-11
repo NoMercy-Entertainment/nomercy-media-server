@@ -166,14 +166,16 @@ public partial class PluginMediaProxy(
     /// name, the way every facade it does not carry does.
     /// </summary>
     private PluginDataFolder Folder() =>
-        dataFolder is not null && files is not null
-            ? new(pluginId, dataFolder, files)
-            : throw new PluginRefusedException(
+        (dataFolder is not null && files is not null) switch
+        {
+            true => new(pluginId, dataFolder, files),
+            false => throw new PluginRefusedException(
                 PluginRefusalMessages.FacadeNotOnThisHost(
                     pluginId.ToString(),
                     "IPluginContext.Media.Proxy.MintFileAsync"
                 )
-            );
+            ),
+        };
 
     /// <summary>
     /// Fetches what a ticket points at, trying each link in turn. A provider
@@ -249,7 +251,11 @@ public partial class PluginMediaProxy(
         // Resolved here rather than when the ticket was minted: a credential
         // in an address has a shorter life than the ticket does, and this runs
         // on the server where the answer never reaches a client.
-        Uri address = link.ResolveAsync is null ? link.Url : await link.ResolveAsync(ct);
+        Uri address = link.ResolveAsync switch
+        {
+            null => link.Url,
+            _ => await link.ResolveAsync(ct),
+        };
 
         HttpRequestMessage message = new(HttpMethod.Get, address);
 
@@ -492,27 +498,24 @@ public partial class PluginMediaProxy(
 
             if (trimmed.StartsWith('#'))
                 written = UriAttribute()
-                    .Replace(
-                        line,
-                        match =>
-                        {
-                            string reference = match.Groups[1].Value;
-                            string? ticket = ChildTicket(
-                                request,
-                                answered,
-                                baseUri,
-                                reference,
-                                hosts,
-                                out bool outside
-                            );
-                            refused |= outside;
+                    .Replace(line, match =>
+                    {
+                        string reference = match.Groups[1].Value;
+                        string? ticket = ChildTicket(
+                            request,
+                            answered,
+                            baseUri,
+                            reference,
+                            hosts,
+                            out bool outside
+                        );
+                        refused |= outside;
 
-                            return $"URI=\"{ticket ?? reference}\"";
-                        }
-                    );
+                        return $"URI=\"{ticket ?? reference}\"";
+                    });
             else if (trimmed.Length > 0)
-                written =
-                    ChildTicket(request, answered, baseUri, trimmed, hosts, out refused) ?? line;
+                written = ChildTicket(request, answered, baseUri, trimmed, hosts, out refused)
+                    ?? line;
 
             // Dropped whole, never passed on: the raw line would hand the
             // client the upstream address this proxy exists to keep from it.

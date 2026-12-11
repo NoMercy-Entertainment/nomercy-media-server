@@ -58,7 +58,11 @@ public class MediaTypeClassifier(
         {
             aniListMatch = await aniListMetadataProvider.SearchAsync(
                 title,
-                year == 0 ? null : year
+                year switch
+                {
+                    0 => null,
+                    _ => year,
+                }
             );
         }
         catch (Exception)
@@ -85,7 +89,14 @@ public class MediaTypeClassifier(
         JikanAnime? jikanMatch = null;
         try
         {
-            jikanMatch = await jikanMetadataProvider.SearchAsync(title, year == 0 ? null : year);
+            jikanMatch = await jikanMetadataProvider.SearchAsync(
+                title,
+                year switch
+                {
+                    0 => null,
+                    _ => year,
+                }
+            );
         }
         catch (Exception)
         {

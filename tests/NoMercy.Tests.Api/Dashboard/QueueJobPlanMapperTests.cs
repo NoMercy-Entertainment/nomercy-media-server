@@ -32,7 +32,11 @@ public class QueueJobPlanMapperTests
     {
         public (string ProfileJson, Ulid? ParentPresetId)? Get(Ulid presetId)
         {
-            return presetId == profile.Id ? (JsonConvert.SerializeObject(profile), null) : null;
+            return (presetId == profile.Id) switch
+            {
+                true => (JsonConvert.SerializeObject(profile), null),
+                false => null,
+            };
         }
     }
 

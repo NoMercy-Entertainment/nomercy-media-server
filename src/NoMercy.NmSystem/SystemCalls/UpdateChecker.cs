@@ -85,9 +85,11 @@ public class UpdateChecker : IUpdateChecker
             if (release is null || string.IsNullOrEmpty(release.TagName))
                 return false;
 
-            string latestVersion = release.TagName.StartsWith("v")
-                ? release.TagName[1..]
-                : release.TagName;
+            string latestVersion = release.TagName.StartsWith("v") switch
+            {
+                true => release.TagName[1..],
+                false => release.TagName,
+            };
 
             string currentVersion = Software.GetReleaseVersion();
 
@@ -210,7 +212,11 @@ public class UpdateChecker : IUpdateChecker
                 await GetJsonAsync(LatestReleaseInfoUrl)
             );
 
-            return string.IsNullOrEmpty(asset?.Version) ? null : new() { TagName = asset.Version };
+            return string.IsNullOrEmpty(asset?.Version) switch
+            {
+                true => null,
+                false => new() { TagName = asset.Version },
+            };
         }
         catch (Exception e)
             when (e is HttpRequestException or TaskCanceledException or JsonException)

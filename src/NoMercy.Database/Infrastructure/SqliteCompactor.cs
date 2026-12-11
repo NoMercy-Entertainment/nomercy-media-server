@@ -83,7 +83,11 @@ public sealed class SqliteCompactor
 
         long bytes = new FileInfo(databasePath).Length;
         FileInfo wal = new(databasePath + "-wal");
-        return wal.Exists ? bytes + wal.Length : bytes;
+        return wal.Exists switch
+        {
+            true => bytes + wal.Length,
+            false => bytes,
+        };
     }
 
     private static async Task<bool> ReturnSpaceToFileSystemAsync(

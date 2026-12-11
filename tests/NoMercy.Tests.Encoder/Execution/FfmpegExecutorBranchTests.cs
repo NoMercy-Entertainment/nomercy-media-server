@@ -455,10 +455,8 @@ public class FfmpegExecutorBranchTests
             )
             .ReturnsAsync(new ProcessResult(0, "", "", TimeSpan.FromSeconds(1)));
 
-        await _executor.ExecuteAsync(
-            BuildSimpleCommand(),
-            TimeSpan.FromMinutes(1),
-            onProgress: p => lastProgress = p
+        await _executor.ExecuteAsync(BuildSimpleCommand(), TimeSpan.FromMinutes(1), onProgress: p =>
+            lastProgress = p
         );
 
         lastProgress!.Bitrate.Should().Be("N/A");

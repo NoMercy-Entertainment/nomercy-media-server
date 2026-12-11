@@ -42,7 +42,11 @@ internal static class JobPayloadTypeReader
 
             string withoutAssembly = rawTypeName.Split(',')[0];
             int lastDot = withoutAssembly.LastIndexOf('.');
-            return lastDot >= 0 ? withoutAssembly[(lastDot + 1)..] : withoutAssembly;
+            return (lastDot >= 0) switch
+            {
+                true => withoutAssembly[(lastDot + 1)..],
+                false => withoutAssembly,
+            };
         }
         catch (JsonException)
         {

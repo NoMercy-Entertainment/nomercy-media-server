@@ -474,9 +474,11 @@ public static partial class EncodeFidelityOracle
             System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture,
             out double v
-        )
-            ? v
-            : 0.0;
+        ) switch
+        {
+            true => v,
+            false => 0.0,
+        };
 
     private static double Ratio(string aspect)
     {
@@ -535,7 +537,12 @@ public static partial class EncodeFidelityOracle
     private static bool IsBitmapSub(JObject s) =>
         (string?)s["codec_name"] is "hdmv_pgs_subtitle" or "dvd_subtitle" or "dvb_subtitle";
 
-    private static string Trim(string line) => line.Length > 90 ? line[..90] + "…" : line;
+    private static string Trim(string line) =>
+        (line.Length > 90) switch
+        {
+            true => line[..90] + "…",
+            false => line,
+        };
 
     [GeneratedRegex(
         @"#EXT-X-STREAM-INF:[^\r\n]+",

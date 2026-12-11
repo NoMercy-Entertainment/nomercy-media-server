@@ -99,9 +99,11 @@ internal static class StatusCommand
         return connectivity.State switch
         {
             "Tunneled" => "yes, through a Cloudflare tunnel",
-            "DirectAccess" => connectivity.PortForwarded
-                ? "yes, directly via port forwarding"
-                : "yes, directly (unverified port forward)",
+            "DirectAccess" => connectivity.PortForwarded switch
+            {
+                true => "yes, directly via port forwarding",
+                false => "yes, directly (unverified port forward)",
+            },
             "HolePunched" => "yes, via STUN hole punching",
             "LocalOnly" => "no — reachable on this network only",
             "Evaluating" => "still working it out",

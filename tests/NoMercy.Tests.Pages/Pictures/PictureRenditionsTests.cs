@@ -190,9 +190,8 @@ public sealed class PictureRenditionsTests
         Mock<EndpointFilterInvocationContext> invocation = new();
         invocation.SetupGet(context => context.HttpContext).Returns(http);
 
-        object? result = await new ServerErrorEndpointFilter().InvokeAsync(
-            invocation.Object,
-            _ => throw new ServerError(ProblemCatalogue.Picture.NotFound)
+        object? result = await new ServerErrorEndpointFilter().InvokeAsync(invocation.Object, _ =>
+            throw new ServerError(ProblemCatalogue.Picture.NotFound)
         );
         await ((IResult)result!).ExecuteAsync(http);
 

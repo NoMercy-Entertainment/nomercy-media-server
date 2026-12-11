@@ -37,10 +37,12 @@ public class LicenseTokenClientTests
             }
         );
 
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -54,9 +56,7 @@ public class LicenseTokenClientTests
     [Fact]
     public async Task RequestAsync_401Response_ReturnsUnauthenticated()
     {
-        ILicenseTokenClient sut = MakeClient(_ => new(
-            HttpStatusCode.Unauthorized
-        ));
+        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.Unauthorized));
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -68,9 +68,7 @@ public class LicenseTokenClientTests
     [Fact]
     public async Task RequestAsync_403Response_ReturnsEntitlementRevoked()
     {
-        ILicenseTokenClient sut = MakeClient(_ => new(
-            HttpStatusCode.Forbidden
-        ));
+        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.Forbidden));
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -130,10 +128,12 @@ public class LicenseTokenClientTests
             new { active = true, scopes = new[] { "distributed_encoding" } }
         );
 
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         IntrospectResult result = await sut.IntrospectAsync("some-token", CancellationToken.None);
 
@@ -148,10 +148,12 @@ public class LicenseTokenClientTests
             new { active = false, scopes = Array.Empty<string>() }
         );
 
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         IntrospectResult result = await sut.IntrospectAsync(
             "expired-token",

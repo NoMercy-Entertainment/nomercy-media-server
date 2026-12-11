@@ -228,11 +228,19 @@ public class EfQueueContextAdapter : IQueueContext
                     .QueueJobs.OrderByDescending(j => j.Priority)
                     .ThenBy(j => j.Id)
                     .FirstOrDefault();
-                return anyJob == null ? null : ToModel(anyJob);
+                return anyJob switch
+                {
+                    null => null,
+                    _ => ToModel(anyJob),
+                };
             }
 
             QueueJob? job = ReserveJobQuery(context, maxAttempts, queueName, currentJobId, now);
-            return job == null ? null : ToModel(job);
+            return job switch
+            {
+                null => null,
+                _ => ToModel(job),
+            };
         });
     }
 
@@ -241,7 +249,11 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<QueueJobModel?>(context =>
         {
             QueueJob? job = context.QueueJobs.Find(id);
-            return job == null ? null : ToModel(job);
+            return job switch
+            {
+                null => null,
+                _ => ToModel(job),
+            };
         });
     }
 
@@ -256,15 +268,18 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<QueueJobModel?>(context =>
         {
             // PayloadHash is the fallback for a row the migration did not backfill.
-            QueueJob? job =
-                context
-                    .QueueJobs.AsNoTracking()
-                    .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+            QueueJob? job = context
+                .QueueJobs.AsNoTracking()
+                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
                 ?? context
                     .QueueJobs.AsNoTracking()
                     .FirstOrDefault(entity => entity.PayloadHash == payloadHash);
 
-            return job == null ? null : ToModel(job);
+            return job switch
+            {
+                null => null,
+                _ => ToModel(job),
+            };
         });
     }
 
@@ -274,17 +289,20 @@ public class EfQueueContextAdapter : IQueueContext
         {
             // Failed rows from before the column existed have it empty and are
             // matched on their payload. The failed table is small.
-            FailedJob? failed =
-                context
-                    .FailedJobs.AsNoTracking()
-                    .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+            FailedJob? failed = context
+                .FailedJobs.AsNoTracking()
+                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
                 ?? context
                     .FailedJobs.AsNoTracking()
                     .Where(entity => entity.OriginalPayloadHash == string.Empty)
                     .AsEnumerable()
                     .FirstOrDefault(entity => QueuePayloadHash.For(entity.Payload) == payloadHash);
 
-            return failed == null ? null : ToFailedModel(failed);
+            return failed switch
+            {
+                null => null,
+                _ => ToFailedModel(failed),
+            };
         });
     }
 
@@ -434,9 +452,11 @@ public class EfQueueContextAdapter : IQueueContext
                 FailedAt = failedJob.FailedAt,
                 ParentJobId = failedJob.ParentJobId,
                 OriginalPayloadHash = QueuePayloadHash.Original(
-                    string.IsNullOrEmpty(failedJob.OriginalPayloadHash)
-                        ? job.OriginalPayloadHash
-                        : failedJob.OriginalPayloadHash,
+                    string.IsNullOrEmpty(failedJob.OriginalPayloadHash) switch
+                    {
+                        true => job.OriginalPayloadHash,
+                        false => failedJob.OriginalPayloadHash,
+                    },
                     failedJob.Payload
                 ),
             };
@@ -466,7 +486,11 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<FailedJobModel?>(context =>
         {
             FailedJob? entity = context.FailedJobs.Find((long)id);
-            return entity == null ? null : ToFailedModel(entity);
+            return entity switch
+            {
+                null => null,
+                _ => ToFailedModel(entity),
+            };
         });
     }
 
@@ -522,7 +546,11 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<CronJobModel?>(context =>
         {
             CronJob? entity = context.CronJobs.FirstOrDefault(c => c.Name == name);
-            return entity == null ? null : ToCronModel(entity);
+            return entity switch
+            {
+                null => null,
+                _ => ToCronModel(entity),
+            };
         });
     }
 

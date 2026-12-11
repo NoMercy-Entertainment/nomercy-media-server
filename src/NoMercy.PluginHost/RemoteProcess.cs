@@ -56,12 +56,11 @@ public sealed class RemoteProcess(
         CancellationToken ct = default
     )
     {
-        PluginSpawnPermit permit =
-            await call.AskAsync<PluginSpawnPermit>(
-                "process",
-                nameof(IPluginProcess.SpawnAsync),
-                new { binary }
-            )
+        PluginSpawnPermit permit = await call.AskAsync<PluginSpawnPermit>(
+            "process",
+            nameof(IPluginProcess.SpawnAsync),
+            new { binary }
+        )
             ?? throw new PluginRefusedException(
                 PluginRefusalMessages.ProcessSpawnUndeclared(pluginId.ToString(), binary)
             );

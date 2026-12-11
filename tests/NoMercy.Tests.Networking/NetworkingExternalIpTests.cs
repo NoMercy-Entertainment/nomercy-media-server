@@ -133,18 +133,18 @@ public class NetworkingExternalIpTests
     [Fact]
     public void ExternalIp_DefaultFallbackIsNotEmpty()
     {
-        // When _externalIp is null, getter must not return null or empty.
-        // We can verify by checking the source — the fallback is "0.0.0.0".
-        string sourceFile = FindSourceFile("src/NoMercy.Networking/Discovery/NetworkDiscovery.cs");
-        string source = File.ReadAllText(sourceFile);
-
-        string[] lines = source.Split('\n');
-        string? getterLine = lines.FirstOrDefault(l =>
-            l.Trim().StartsWith("get =>") && l.Contains("externalIp")
+        // An empty external IP (every lookup failed) reads back as the "0.0.0.0" sentinel.
+        NetworkDiscovery discovery = new(
+            NullLogger<NetworkDiscovery>.Instance,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            new ConnectivityStatus(),
+            new()
         );
 
-        Assert.NotNull(getterLine);
-        Assert.Contains("\"0.0.0.0\"", getterLine);
+        discovery.ExternalIp = "";
+
+        Assert.Equal("0.0.0.0", discovery.ExternalIp);
     }
 
     private static string FindSourceFile(string relativePath)

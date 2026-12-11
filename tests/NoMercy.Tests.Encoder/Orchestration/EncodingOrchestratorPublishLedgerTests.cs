@@ -95,7 +95,14 @@ public sealed class EncodingOrchestratorPublishLedgerTests : IDisposable
         string tempDir = Path.Combine(_root, "cache", "Synthetic Episode");
         for (int i = 0; i < 40; i++)
         {
-            string folder = Path.Combine(tempDir, i % 2 == 0 ? "video" : "subtitles");
+            string folder = Path.Combine(
+                tempDir,
+                (i % 2) switch
+                {
+                    0 => "video",
+                    _ => "subtitles",
+                }
+            );
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, $"segment-{i:D3}.ts"), "data");
         }

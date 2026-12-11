@@ -38,9 +38,8 @@ public class RecommendationLargeIdListTests : IDisposable
             $"DataSource={Guid.NewGuid()};Mode=Memory;Cache=Shared;Foreign Keys=True";
         _connection = new(connectionString);
         _connection.Open();
-        _connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        _connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()

@@ -753,7 +753,13 @@ public class EncodeResumeResolverTests : IDisposable
             string relative = segmentPath.Replace('\\', '/');
             relative = relative[(relative.LastIndexOf('/', relative.LastIndexOf('/') - 1) + 1)..];
             Calls.Add((relative, video));
-            return Task.FromResult(_pts.TryGetValue(relative, out double v) ? v : (double?)null);
+            return Task.FromResult(
+                _pts.TryGetValue(relative, out double v) switch
+                {
+                    true => v,
+                    false => (double?)null,
+                }
+            );
         }
 
         public Task<double?> FirstPtsAsync(string segmentPath, CancellationToken ct) =>

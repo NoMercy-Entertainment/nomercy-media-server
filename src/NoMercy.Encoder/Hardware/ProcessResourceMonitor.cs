@@ -210,10 +210,26 @@ public class ProcessResourceMonitor : IResourceMonitor
             long nice = long.Parse(parts[2]);
             long system = long.Parse(parts[3]);
             long idle = long.Parse(parts[4]);
-            long iowait = parts.Length > 5 ? long.Parse(parts[5]) : 0;
-            long irq = parts.Length > 6 ? long.Parse(parts[6]) : 0;
-            long softirq = parts.Length > 7 ? long.Parse(parts[7]) : 0;
-            long steal = parts.Length > 8 ? long.Parse(parts[8]) : 0;
+            long iowait = (parts.Length > 5) switch
+            {
+                true => long.Parse(parts[5]),
+                false => 0,
+            };
+            long irq = (parts.Length > 6) switch
+            {
+                true => long.Parse(parts[6]),
+                false => 0,
+            };
+            long softirq = (parts.Length > 7) switch
+            {
+                true => long.Parse(parts[7]),
+                false => 0,
+            };
+            long steal = (parts.Length > 8) switch
+            {
+                true => long.Parse(parts[8]),
+                false => 0,
+            };
 
             long idleAll = idle + iowait;
             long busy = user + nice + system + irq + softirq + steal;

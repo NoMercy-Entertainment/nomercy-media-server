@@ -485,7 +485,11 @@ public class FileWatcherEventHandler : IDisposable
     }
 
     private async Task<MediaContext> OpenContextAsync(CancellationToken ct) =>
-        _contextFactory is null ? new() : await _contextFactory.CreateDbContextAsync(ct);
+        _contextFactory switch
+        {
+            null => new(),
+            _ => await _contextFactory.CreateDbContextAsync(ct),
+        };
 
     private async Task HandleMovieFolder(FileCreatedEvent @event, MediaFolderExtend mediaFolder)
     {

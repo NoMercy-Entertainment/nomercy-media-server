@@ -21,9 +21,13 @@ public sealed class TransferHandlers
         foreach (ITransferHandler handler in handlers)
         {
             if (string.IsNullOrWhiteSpace(handler.Kind))
-                throw new InvalidOperationException($"{handler.GetType().Name} has no session kind.");
+                throw new InvalidOperationException(
+                    $"{handler.GetType().Name} has no session kind."
+                );
             if (!_byKind.TryAdd(handler.Kind, handler))
-                throw new InvalidOperationException($"Two transfer handlers for the session kind '{handler.Kind}'.");
+                throw new InvalidOperationException(
+                    $"Two transfer handlers for the session kind '{handler.Kind}'."
+                );
         }
     }
 

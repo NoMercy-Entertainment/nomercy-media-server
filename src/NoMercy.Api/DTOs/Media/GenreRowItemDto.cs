@@ -156,10 +156,16 @@ public record GenreRowItemDto
     public GenreRowItemDto(HomeMovieCardDto movie)
     {
         Id = movie.Id;
-        Title = !string.IsNullOrEmpty(movie.TranslatedTitle) ? movie.TranslatedTitle : movie.Title;
-        Overview = !string.IsNullOrEmpty(movie.TranslatedOverview)
-            ? movie.TranslatedOverview
-            : movie.Overview;
+        Title = string.IsNullOrEmpty(movie.TranslatedTitle) switch
+        {
+            true => movie.Title,
+            false => movie.TranslatedTitle,
+        };
+        Overview = string.IsNullOrEmpty(movie.TranslatedOverview) switch
+        {
+            true => movie.Overview,
+            false => movie.TranslatedOverview,
+        };
         Poster = movie.Poster;
         Backdrop = movie.Backdrop;
         Logo = movie.Logo;
@@ -191,10 +197,16 @@ public record GenreRowItemDto
     public GenreRowItemDto(HomeTvCardDto tv)
     {
         Id = tv.Id;
-        Title = !string.IsNullOrEmpty(tv.TranslatedTitle) ? tv.TranslatedTitle : tv.Title;
-        Overview = !string.IsNullOrEmpty(tv.TranslatedOverview)
-            ? tv.TranslatedOverview
-            : tv.Overview;
+        Title = string.IsNullOrEmpty(tv.TranslatedTitle) switch
+        {
+            true => tv.Title,
+            false => tv.TranslatedTitle,
+        };
+        Overview = string.IsNullOrEmpty(tv.TranslatedOverview) switch
+        {
+            true => tv.Overview,
+            false => tv.TranslatedOverview,
+        };
         Poster = tv.Poster;
         Backdrop = tv.Backdrop;
         Logo = tv.Logo;
@@ -279,8 +291,9 @@ public record GenreRowItemDto
         Logo = special.Logo;
         TitleSort = special.Title.TitleSort();
         Type = MediaTypes.CollectionMediaType;
-        Year =
-            special.Items.MinBy(movie => movie.Movie?.ReleaseDate)?.Movie?.ReleaseDate.ParseYear()
+        Year = special
+            .Items.MinBy(movie => movie.Movie?.ReleaseDate)
+            ?.Movie?.ReleaseDate.ParseYear()
             ?? special
                 .Items.Select(tv => tv.Episode?.Tv)
                 .FirstOrDefault()

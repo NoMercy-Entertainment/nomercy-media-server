@@ -218,7 +218,11 @@ public class LinuxWallpaperService : IWallpaperService
             if (!process.WaitForExit(5000))
                 return null;
 
-            return process.ExitCode == 0 ? output : null;
+            return process.ExitCode switch
+            {
+                0 => output,
+                _ => null,
+            };
         }
         catch
         {

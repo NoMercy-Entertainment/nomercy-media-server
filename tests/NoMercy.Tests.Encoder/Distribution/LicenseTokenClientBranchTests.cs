@@ -37,9 +37,7 @@ public class LicenseTokenClientBranchTests
     [Fact]
     public async Task RequestAsync_500_returns_NetworkError()
     {
-        ILicenseTokenClient sut = MakeClient(_ => new(
-            HttpStatusCode.InternalServerError
-        ));
+        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.InternalServerError));
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -51,9 +49,7 @@ public class LicenseTokenClientBranchTests
     [Fact]
     public async Task RequestAsync_502_returns_NetworkError()
     {
-        ILicenseTokenClient sut = MakeClient(_ => new(
-            HttpStatusCode.BadGateway
-        ));
+        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.BadGateway));
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -75,10 +71,12 @@ public class LicenseTokenClientBranchTests
                 scopes = new[] { "encode" },
             }
         );
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -98,10 +96,12 @@ public class LicenseTokenClientBranchTests
                 scopes = new[] { "encode" },
             }
         );
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -120,10 +120,12 @@ public class LicenseTokenClientBranchTests
                 scopes = new[] { "encode" },
             }
         );
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -139,10 +141,12 @@ public class LicenseTokenClientBranchTests
         string body = JsonSerializer.Serialize(
             new { secret = "abc", expires_at = DateTime.UtcNow.AddHours(1) }
         );
-        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        });
+        ILicenseTokenClient sut = MakeClient(_ =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
 
         ClusterTokenResult result = await sut.RequestAsync(CancellationToken.None);
 
@@ -169,9 +173,7 @@ public class LicenseTokenClientBranchTests
     [Fact]
     public async Task IntrospectAsync_non_200_returns_inactive_with_descriptive_message()
     {
-        ILicenseTokenClient sut = MakeClient(_ => new(
-            HttpStatusCode.InternalServerError
-        ));
+        ILicenseTokenClient sut = MakeClient(_ => new(HttpStatusCode.InternalServerError));
 
         IntrospectResult result = await sut.IntrospectAsync("any-token", CancellationToken.None);
 
@@ -204,10 +206,12 @@ public class LicenseTokenClientBranchTests
         ILicenseTokenClient sut = MakeClient(req =>
         {
             string requestBody = req.Content!.ReadAsStringAsync().Result;
-            string tokenKey =
-                requestBody.Contains("\"token\":\"t1\"") ? "t1"
-                : requestBody.Contains("\"token\":\"t2\"") ? "t2"
-                : "t3";
+            string tokenKey = true switch
+            {
+                _ when requestBody.Contains("\"token\":\"t1\"") => "t1",
+                _ when requestBody.Contains("\"token\":\"t2\"") => "t2",
+                _ => "t3",
+            };
             callCounts[tokenKey] = callCounts.GetValueOrDefault(tokenKey) + 1;
             return new(HttpStatusCode.OK)
             {

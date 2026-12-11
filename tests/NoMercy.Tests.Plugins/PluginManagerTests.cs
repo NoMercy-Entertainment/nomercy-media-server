@@ -892,17 +892,16 @@ public class PluginManagerTests : IDisposable
 
     private const string Echo = "NoMercy.Plugin.Samples.Echo";
 
-    private static string EchoManifest() =>
-        $$"""
-            {
-              "id": "{{Ulid.NewUlid()}}",
-              "name": "Echo",
-              "version": "1.2.0",
-              "description": "echoes",
-              "assembly": "{{Echo}}.dll",
-              "autoEnabled": true
-            }
-            """;
+    private static string EchoManifest() => $$"""
+        {
+          "id": "{{Ulid.NewUlid()}}",
+          "name": "Echo",
+          "version": "1.2.0",
+          "description": "echoes",
+          "assembly": "{{Echo}}.dll",
+          "autoEnabled": true
+        }
+        """;
 
     /// <summary>
     /// A release zip shaped like a published plugin build: the entry DLL, its

@@ -36,11 +36,31 @@ public class PlaybackDecisionEngineTests
             Width: width,
             Height: height,
             FrameRate: 24.0,
-            BitDepth: hdr ? 10 : 8,
-            PixelFormat: hdr ? "yuv420p10le" : "yuv420p",
-            ColorPrimaries: hdr ? "bt2020" : "bt709",
-            ColorTransfer: hdr ? "smpte2084" : "bt709",
-            ColorSpace: hdr ? "bt2020nc" : "bt709",
+            BitDepth: hdr switch
+            {
+                true => 10,
+                false => 8,
+            },
+            PixelFormat: hdr switch
+            {
+                true => "yuv420p10le",
+                false => "yuv420p",
+            },
+            ColorPrimaries: hdr switch
+            {
+                true => "bt2020",
+                false => "bt709",
+            },
+            ColorTransfer: hdr switch
+            {
+                true => "smpte2084",
+                false => "bt709",
+            },
+            ColorSpace: hdr switch
+            {
+                true => "bt2020nc",
+                false => "bt709",
+            },
             IsDefault: true,
             BitRateKbps: bitrateKbps
         );
@@ -63,8 +83,16 @@ public class PlaybackDecisionEngineTests
         AudioStreamInfo? audio = null
     )
     {
-        List<VideoStreamInfo> videos = video is not null ? [video] : [];
-        List<AudioStreamInfo> audios = audio is not null ? [audio] : [];
+        List<VideoStreamInfo> videos = video switch
+        {
+            not null => [video],
+            _ => [],
+        };
+        List<AudioStreamInfo> audios = audio switch
+        {
+            not null => [audio],
+            _ => [],
+        };
 
         return new(
             FilePath: "/media/test.file",

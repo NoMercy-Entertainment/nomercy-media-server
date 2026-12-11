@@ -127,9 +127,11 @@ internal sealed class PluginBrowserPage(
                 cookie.Value,
                 cookie.Domain,
                 cookie.Path,
-                cookie.Expires is null or <= 0
-                    ? null
-                    : DateTimeOffset.FromUnixTimeSeconds((long)cookie.Expires),
+                cookie.Expires switch
+                {
+                    null or <= 0 => null,
+                    _ => DateTimeOffset.FromUnixTimeSeconds((long)cookie.Expires),
+                },
                 cookie.Secure ?? false
             ))
             .ToArray();
@@ -169,7 +171,9 @@ internal sealed class PluginBrowserPage(
     internal Task CloseAsync() => page.CloseAsync();
 
     public ValueTask DisposeAsync() =>
-        Interlocked.Exchange(ref _disposed, 1) == 0
-            ? new ValueTask(owner.ReleaseAsync(this))
-            : ValueTask.CompletedTask;
+        Interlocked.Exchange(ref _disposed, 1) switch
+        {
+            0 => new ValueTask(owner.ReleaseAsync(this)),
+            _ => ValueTask.CompletedTask,
+        };
 }

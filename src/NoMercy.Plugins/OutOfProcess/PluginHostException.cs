@@ -28,6 +28,12 @@ public sealed class PluginHostException(string remote) : Exception(FirstLine(rem
     private static string FirstLine(string text)
     {
         int end = text.IndexOf('\n');
-        return (end < 0 ? text : text[..end]).TrimEnd('\r');
+        return (
+            (end < 0) switch
+            {
+                true => text,
+                false => text[..end],
+            }
+        ).TrimEnd('\r');
     }
 }

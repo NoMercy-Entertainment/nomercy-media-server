@@ -157,8 +157,8 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             IQueueContext context = scope.ServiceProvider.GetRequiredService<IQueueContext>();
 
             // Read before the rows: a run that ends in between must not look like nobody runs it.
-            IReadOnlySet<int> running =
-                QueueRunner.Current?.Queue.GetRunningJobIds() ?? new HashSet<int>();
+            IReadOnlySet<int> running = QueueRunner.Current?.Queue.GetRunningJobIds()
+                ?? new HashSet<int>();
 
             DateTime cutoffUtc = DateTime.UtcNow.Subtract(_cutoff);
             IReadOnlyList<QueueJobModel> reserved = context.GetReservedJobsOlderThan(cutoffUtc);
@@ -253,9 +253,11 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
 
     private void LogReclaim(QueueJobModel job, DateTime? reservedAt, string outcome)
     {
-        TimeSpan reservedFor = reservedAt.HasValue
-            ? DateTime.UtcNow - reservedAt.Value
-            : TimeSpan.Zero;
+        TimeSpan reservedFor = reservedAt.HasValue switch
+        {
+            true => DateTime.UtcNow - reservedAt.Value,
+            false => TimeSpan.Zero,
+        };
         string jobType = JobPayloadTypeReader.ReadShortTypeName(job.Payload);
 
         _logger.LogWarning(

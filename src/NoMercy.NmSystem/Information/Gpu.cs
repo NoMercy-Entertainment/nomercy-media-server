@@ -112,7 +112,11 @@ public static class Gpu
     private static List<string> GetGpuNamesLinux()
     {
         string output = Shell.ExecCommand("lspci | grep 'VGA'");
-        return output.Split('\n').Where(v => !string.IsNullOrEmpty(v)).Select(LinuxDisplayName).ToList();
+        return output
+            .Split('\n')
+            .Where(v => !string.IsNullOrEmpty(v))
+            .Select(LinuxDisplayName)
+            .ToList();
     }
 
     private static readonly (string Vendor, string Short)[] LinuxVendors =
@@ -152,7 +156,9 @@ public static class Gpu
     }
 
     private static bool IsPciSlot(string token) =>
-        token.Contains(':') && token.Contains('.') && token.All(c => char.IsAsciiHexDigit(c) || c is ':' or '.');
+        token.Contains(':')
+        && token.Contains('.')
+        && token.All(c => char.IsAsciiHexDigit(c) || c is ':' or '.');
 
     private static List<string> GetGpuNamesMac()
     {

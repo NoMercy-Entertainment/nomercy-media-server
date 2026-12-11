@@ -86,9 +86,20 @@ public class AutoEncodeSubscriber(
             _held.Add((sortKey, job));
 
             TimeSpan untilMaxHold = _firstHeldAt + MaxHold - DateTime.UtcNow;
-            TimeSpan due = untilMaxHold < quiet ? untilMaxHold : quiet;
+            TimeSpan due = (untilMaxHold < quiet) switch
+            {
+                true => untilMaxHold,
+                false => quiet,
+            };
             _flushTimer ??= new(_ => FlushHeld(), null, Timeout.Infinite, Timeout.Infinite);
-            _flushTimer.Change(due < TimeSpan.Zero ? TimeSpan.Zero : due, Timeout.InfiniteTimeSpan);
+            _flushTimer.Change(
+                (due < TimeSpan.Zero) switch
+                {
+                    true => TimeSpan.Zero,
+                    false => due,
+                },
+                Timeout.InfiniteTimeSpan
+            );
         }
     }
 
@@ -114,7 +125,9 @@ public class AutoEncodeSubscriber(
             _flushTimer?.Change(Timeout.Infinite, Timeout.Infinite);
         }
 
-        foreach ((_, VideoEncodeJob job) in batch.OrderBy(e => e.SortKey, NaturalStringComparer.Instance))
+        foreach (
+            (_, VideoEncodeJob job) in batch.OrderBy(e => e.SortKey, NaturalStringComparer.Instance)
+        )
             dispatcher.Dispatch(job, job.QueueName, job.Priority);
 
         if (batch.Count > 0)

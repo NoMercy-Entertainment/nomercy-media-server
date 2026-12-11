@@ -172,9 +172,10 @@ public class PluginCapabilityBrokerTests
         : IPluginManifestSource
     {
         public PluginInfo? Find(Ulid pluginId) =>
-            capabilities is null || pluginId != id
-                ? null
-                : new()
+            (capabilities is null || pluginId != id) switch
+            {
+                true => null,
+                false => new()
                 {
                     Id = id,
                     Name = "Sample",
@@ -182,9 +183,15 @@ public class PluginCapabilityBrokerTests
                     Version = new(1, 0, 0),
                     Status = PluginStatus.Active,
                     Capabilities = capabilities,
-                };
+                },
+            };
 
-        public IReadOnlyList<PluginInfo> All() => Find(id) is { } only ? [only] : [];
+        public IReadOnlyList<PluginInfo> All() =>
+            Find(id) switch
+            {
+                { } only => [only],
+                _ => [],
+            };
     }
 
     private sealed class StubConsentService(bool consented) : IPluginConsentService
@@ -212,7 +219,11 @@ public class PluginCapabilityBrokerTests
         public bool IsApproved(Ulid pluginId, string capability) => _approved.Contains(capability);
 
         public Version? ApprovedAt(Ulid pluginId, string capability) =>
-            _approved.Contains(capability) ? new Version(1, 0, 0) : null;
+            _approved.Contains(capability) switch
+            {
+                true => new Version(1, 0, 0),
+                false => null,
+            };
 
         public void GrantConsent(
             Ulid pluginId,

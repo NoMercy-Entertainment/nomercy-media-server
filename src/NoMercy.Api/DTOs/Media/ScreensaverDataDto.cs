@@ -36,14 +36,16 @@ public record ScreensaverDataDto
         ColorPalette = image.ColorPalette;
         Meta = new()
         {
-            Logo = logo is not null
-                ? new LogoDto
+            Logo = logo switch
+            {
+                not null => new LogoDto
                 {
                     AspectRatio = logo.AspectRatio,
                     Src = logo.FilePath,
                     ColorPalette = logo.ColorPalette,
-                }
-                : null,
+                },
+                _ => null,
+            },
         };
     }
 }

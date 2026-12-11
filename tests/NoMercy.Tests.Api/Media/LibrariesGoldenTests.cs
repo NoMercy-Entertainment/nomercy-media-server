@@ -100,9 +100,10 @@ public class LibrariesGoldenTests
                 }
             );
 
-        List<MovieCardDto> movies = empty
-            ? []
-            :
+        List<MovieCardDto> movies = empty switch
+        {
+            true => [],
+            false =>
             [
                 new()
                 {
@@ -115,10 +116,12 @@ public class LibrariesGoldenTests
                     VideoFileCount = 1,
                     CreatedAt = Added,
                 },
-            ];
-        List<TvCardDto> shows = empty
-            ? []
-            :
+            ],
+        };
+        List<TvCardDto> shows = empty switch
+        {
+            true => [],
+            false =>
             [
                 new()
                 {
@@ -130,7 +133,8 @@ public class LibrariesGoldenTests
                     EpisodesWithVideo = 3,
                     CreatedAt = Added,
                 },
-            ];
+            ],
+        };
 
         libraries
             .Setup(r =>
@@ -250,7 +254,11 @@ public class LibrariesGoldenTests
     {
         ((NoMercy.Rune.IForClient)row).For(Client(screen));
 
-        return row.Build() is null ? null : row;
+        return row.Build() switch
+        {
+            null => null,
+            _ => row,
+        };
     }
 
     internal static LibraryPagesService ServiceWith(

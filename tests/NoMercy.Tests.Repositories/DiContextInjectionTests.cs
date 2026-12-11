@@ -32,9 +32,8 @@ public class DiContextInjectionTests : IDisposable
     {
         _keepAliveConnection = new($"DataSource={_dbName};Mode=Memory;Cache=Shared");
         _keepAliveConnection.Open();
-        _keepAliveConnection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        _keepAliveConnection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         using MediaContext seedContext = CreateContext();
@@ -46,15 +45,13 @@ public class DiContextInjectionTests : IDisposable
     {
         SqliteConnection connection = new($"DataSource={_dbName};Mode=Memory;Cache=Shared");
         connection.Open();
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -66,9 +63,8 @@ public class DiContextInjectionTests : IDisposable
     private IDbContextFactory<MediaContext> CreateFactory()
     {
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                $"DataSource={_dbName};Mode=Memory;Cache=Shared",
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite($"DataSource={_dbName};Mode=Memory;Cache=Shared", o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -315,15 +311,13 @@ public class DiContextInjectionTests : IDisposable
             $"DataSource={isolatedDb};Mode=Memory;Cache=Shared"
         );
         isolatedConn.Open();
-        isolatedConn.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        isolatedConn.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                $"DataSource={isolatedDb};Mode=Memory;Cache=Shared",
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite($"DataSource={isolatedDb};Mode=Memory;Cache=Shared", o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;

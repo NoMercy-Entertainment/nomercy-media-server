@@ -65,9 +65,11 @@ public sealed partial class EmbeddedLyricsReader(IStorage storage) : IEmbeddedLy
                 return FromText(text, null);
         }
 
-        return string.IsNullOrWhiteSpace(tagFile.Tag?.Lyrics)
-            ? null
-            : FromText(tagFile.Tag!.Lyrics, null);
+        return string.IsNullOrWhiteSpace(tagFile.Tag?.Lyrics) switch
+        {
+            true => null,
+            false => FromText(tagFile.Tag!.Lyrics, null),
+        };
     }
 
     private static EmbeddedLyrics? FromSynchronisedFrame(TagLib.Id3v2.Tag id3)
@@ -82,7 +84,11 @@ public sealed partial class EmbeddedLyricsReader(IStorage storage) : IEmbeddedLy
             .Where(line => line.Length > 0)
             .ToList();
 
-        return lines.Count == 0 ? null : new(lines, true, Iso639Part1(frame.Language));
+        return lines.Count switch
+        {
+            0 => null,
+            _ => new(lines, true, Iso639Part1(frame.Language)),
+        };
     }
 
     /// <summary>
@@ -108,7 +114,11 @@ public sealed partial class EmbeddedLyricsReader(IStorage storage) : IEmbeddedLy
                 lines.Add(line);
         }
 
-        return lines.Count == 0 ? null : new(lines, synced, language);
+        return lines.Count switch
+        {
+            0 => null,
+            _ => new(lines, synced, language),
+        };
     }
 
     /// <summary>
@@ -117,8 +127,16 @@ public sealed partial class EmbeddedLyricsReader(IStorage storage) : IEmbeddedLy
     /// on; a three-letter one is dropped rather than guessed at.
     /// </summary>
     private static string? Iso639Part1(string? language) =>
-        language is { Length: 2 } && language.All(char.IsAsciiLetterLower) ? language : null;
+        (language is { Length: 2 } && language.All(char.IsAsciiLetterLower)) switch
+        {
+            true => language,
+            false => null,
+        };
 
-    [GeneratedRegex(@"^(\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\])+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"^(\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\])+",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex LrcTimestamp();
 }

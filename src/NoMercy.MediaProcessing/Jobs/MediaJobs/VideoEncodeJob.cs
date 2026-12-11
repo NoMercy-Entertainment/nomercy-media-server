@@ -117,8 +117,7 @@ public class VideoEncodeJob
         _subtitleOcrEngine = serviceProvider.GetRequiredService<ISubtitleOcrEngine>();
         _encodeReconciler = serviceProvider.GetRequiredService<IEncodeReconciler>();
         _sourceStager = serviceProvider.GetService<ISourceStager>();
-        _shutdownToken =
-            serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
+        _shutdownToken = serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
             ?? CancellationToken.None;
     }
 
@@ -171,10 +170,14 @@ public class VideoEncodeJob
     /// reserve-then-gate sequence instead of a second dispatch step.
     /// </summary>
     public ResourceRequirement? ResourceRequirement =>
-        Coordinator?.Bundles is { Length: > 0 } bundles
-        && Coordinator.CurrentBundleIndex < bundles.Length
-            ? bundles[Coordinator.CurrentBundleIndex].Resources
-            : null;
+        true switch
+        {
+            _ when Coordinator?.Bundles is { Length: > 0 } bundles
+                    && Coordinator.CurrentBundleIndex < bundles.Length => bundles[
+                Coordinator.CurrentBundleIndex
+            ].Resources,
+            _ => null,
+        };
 
     /// <summary>
     /// Re-plans the bundle this row is about to run without its GPU
@@ -604,8 +607,7 @@ public class VideoEncodeJob
         // collapse to the single Whole fallback handled above, so this can
         // never actually fire; it documents the invariant instead of casting
         // it away with a null-forgiving operator.
-        OutputPlan resolvedPlan =
-            plan
+        OutputPlan resolvedPlan = plan
             ?? throw new InvalidOperationException(
                 "DecomposeMergedWithPlanAsync returned decomposed tasks without a Plan — "
                     + "the decode-aware bundler cannot classify outputs without it."
@@ -733,8 +735,7 @@ public class VideoEncodeJob
 
         // See the matching guard in RunMergedEncodeAsync: non-Whole tasks
         // only ever come back from a plan that decomposed successfully.
-        OutputPlan resolvedPlan =
-            plan
+        OutputPlan resolvedPlan = plan
             ?? throw new InvalidOperationException(
                 "DecomposeWithPlanAsync returned decomposed tasks without a Plan — "
                     + "the decode-aware bundler cannot classify outputs without it."
@@ -830,18 +831,17 @@ public class VideoEncodeJob
                 o.GroupTag == state.GroupTag && o.Kind == nameof(EncodeTaskKind.Pass1)
             );
 
-        string pass1StatsPath =
-            anyPass1Outcome?.OutputArtifactsJson?.Split('\n').FirstOrDefault() ?? string.Empty;
+        string pass1StatsPath = anyPass1Outcome?.OutputArtifactsJson?.Split('\n').FirstOrDefault()
+            ?? string.Empty;
 
         DecomposedTask[] pass2AndOtherBundles =
         [
             .. (state.PendingBundles ?? []).Select(task =>
-                task.Kind == EncodeTaskKind.Pass2
-                    ? task with
-                    {
-                        StatsFilePath = pass1StatsPath,
-                    }
-                    : task
+                task.Kind switch
+                {
+                    EncodeTaskKind.Pass2 => task with { StatsFilePath = pass1StatsPath },
+                    _ => task,
+                }
             ),
         ];
 
@@ -1327,8 +1327,7 @@ public class VideoEncodeJob
                 );
                 if (!publishResult.Success)
                 {
-                    string err =
-                        publishResult.Error?.Message
+                    string err = publishResult.Error?.Message
                         ?? publishResult.EnrichedError?.Message
                         ?? "finalize-only pass failed with no details";
                     Log.LogError(
@@ -1517,9 +1516,15 @@ public class VideoEncodeJob
     private static async Task<bool> HasVideoFileAsync(int mediaId, string libraryType)
     {
         await using MediaContext context = new();
-        return libraryType == MediaTypes.MovieMediaType
-            ? await context.VideoFiles.AsNoTracking().AnyAsync(file => file.MovieId == mediaId)
-            : await context.VideoFiles.AsNoTracking().AnyAsync(file => file.EpisodeId == mediaId);
+        return libraryType switch
+        {
+            MediaTypes.MovieMediaType => await context
+                .VideoFiles.AsNoTracking()
+                .AnyAsync(file => file.MovieId == mediaId),
+            _ => await context
+                .VideoFiles.AsNoTracking()
+                .AnyAsync(file => file.EpisodeId == mediaId),
+        };
     }
 
     // ------------------------------------------------------------------
@@ -1546,14 +1551,17 @@ public class VideoEncodeJob
     /// </summary>
     internal static string DeriveScanFilter(string? outputPath, string fallbackFileName)
     {
-        string leaf =
-            outputPath
-                ?.Trim('/', '\\')
-                .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
-                .LastOrDefault()
+        string leaf = outputPath
+            ?.Trim('/', '\\')
+            .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault()
             ?? string.Empty;
 
-        return string.IsNullOrWhiteSpace(leaf) ? fallbackFileName : leaf;
+        return string.IsNullOrWhiteSpace(leaf) switch
+        {
+            true => fallbackFileName,
+            false => leaf,
+        };
     }
 
     private const string TruncationMarker = "Encode output is truncated";
@@ -1581,14 +1589,25 @@ public class VideoEncodeJob
             return null;
 
         int start = error.IndexOf(TruncationMarker, StringComparison.Ordinal);
-        return start < 0 ? null : error[start..];
+        return (start < 0) switch
+        {
+            true => null,
+            false => error[start..],
+        };
     }
 
     internal static string PlainFailureReason(int failedCount, IReadOnlyList<string> descriptors)
     {
-        string steps = failedCount == 1 ? "step" : "steps";
-        string which =
-            descriptors.Count > 0 ? $" ({string.Join(", ", descriptors)})" : string.Empty;
+        string steps = failedCount switch
+        {
+            1 => "step",
+            _ => "steps",
+        };
+        string which = (descriptors.Count > 0) switch
+        {
+            true => $" ({string.Join(", ", descriptors)})",
+            false => string.Empty,
+        };
         return $"The encode did not finish: {failedCount} {steps} failed{which}. You can retry it.";
     }
 
@@ -1605,7 +1624,13 @@ public class VideoEncodeJob
         }
 
         List<string> descriptors = kindCounts
-            .Select(pair => pair.Value > 1 ? $"{pair.Key} ({pair.Value}x)" : pair.Key)
+            .Select(pair =>
+                (pair.Value > 1) switch
+                {
+                    true => $"{pair.Key} ({pair.Value}x)",
+                    false => pair.Key,
+                }
+            )
             .ToList();
 
         string? lastError = failedOutcomes
@@ -1645,7 +1670,11 @@ public class VideoEncodeJob
     {
         string groupTag = tasks[0].GroupTag;
         Ulid primaryPresetId = presetIds[0];
-        Ulid[]? mergedPresetIds = presetIds.Length > 1 ? presetIds : null;
+        Ulid[]? mergedPresetIds = (presetIds.Length > 1) switch
+        {
+            true => presetIds,
+            false => null,
+        };
 
         Log.LogTrace(
             "[VideoEncodeJob] Decomposed into {Length} tasks (groupTag={GroupTag})",
@@ -1776,10 +1805,7 @@ public class VideoEncodeJob
         // Bump WakeSequence so the serialized payload differs from the row this
         // worker is currently processing. JobQueue.Enqueue dedups by Payload, and
         // the fallback path below still goes through it.
-        CoordinatorState bumped = newState with
-        {
-            WakeSequence = newState.WakeSequence + 1,
-        };
+        CoordinatorState bumped = newState with { WakeSequence = newState.WakeSequence + 1 };
 
         VideoEncodeJob continueJob = new()
         {
@@ -1792,8 +1818,7 @@ public class VideoEncodeJob
             Coordinator = bumped,
         };
 
-        JobQueue queue =
-            QueueRunner.Current?.Queue
+        JobQueue queue = QueueRunner.Current?.Queue
             ?? throw new InvalidOperationException(
                 "QueueRunner.Current.Queue is null — queue not initialized"
             );
@@ -2226,8 +2251,9 @@ public class VideoEncodeJob
 
             if (!result.Success)
             {
-                string errorMsg =
-                    result.Error?.Message ?? result.EnrichedError?.Message ?? "encode failed";
+                string errorMsg = result.Error?.Message
+                    ?? result.EnrichedError?.Message
+                    ?? "encode failed";
                 Log.LogWarning(
                     "[VideoEncodeJob] Bundle '{Label}' failed: {ErrorMsg}",
                     task.Label,
@@ -2302,7 +2328,11 @@ public class VideoEncodeJob
                 DurationSeconds = result.Stats?.DurationSeconds ?? 0,
                 InputSizeBytes = inputBytes,
                 OutputSizeBytes = outputBytes,
-                CompressionRatio = inputBytes > 0 ? (double)outputBytes / inputBytes : 0,
+                CompressionRatio = (inputBytes > 0) switch
+                {
+                    true => (double)outputBytes / inputBytes,
+                    false => 0,
+                },
                 AverageSpeed = result.Metrics?.AverageSpeed ?? 0,
                 AverageFps = result.Stats?.AvgFps ?? result.Metrics?.AverageFps ?? 0,
             },
@@ -2329,8 +2359,16 @@ public class VideoEncodeJob
         IReadOnlyList<string> artifacts
     )
     {
-        string[] taskIds = task.BundledTaskIds is { Length: > 0 } bundled ? bundled : [task.TaskId];
-        string? artifactsJson = artifacts.Count > 0 ? string.Join("\n", artifacts) : null;
+        string[] taskIds = task.BundledTaskIds switch
+        {
+            { Length: > 0 } bundled => bundled,
+            _ => [task.TaskId],
+        };
+        string? artifactsJson = (artifacts.Count > 0) switch
+        {
+            true => string.Join("\n", artifacts),
+            false => null,
+        };
 
         try
         {
@@ -2443,10 +2481,11 @@ public class VideoEncodeJob
         if (result.Metrics is null)
             return;
 
-        double ratio =
-            inputSize > 0 && result.Metrics.OutputSizeBytes > 0
-                ? (double)result.Metrics.OutputSizeBytes / inputSize
-                : 0;
+        double ratio = (inputSize > 0 && result.Metrics.OutputSizeBytes > 0) switch
+        {
+            true => (double)result.Metrics.OutputSizeBytes / inputSize,
+            false => 0,
+        };
 
         await EncodingHistoryRecorder.TryRecordAsync(
             context,
@@ -2731,9 +2770,11 @@ public class VideoEncodeJob
                 string extractedExtension = stream.Codec.Equals(
                     "dvd_subtitle",
                     StringComparison.OrdinalIgnoreCase
-                )
-                    ? ".idx"
-                    : ".mks";
+                ) switch
+                {
+                    true => ".idx",
+                    false => ".mks",
+                };
                 string extractedPath = target.SidecarKey(language, extractedExtension);
                 bool useExtracted = destinationStorage.Exists(extractedPath);
 
@@ -2782,14 +2823,22 @@ public class VideoEncodeJob
 
                             ocrInputPath = stagedCopy?.Path ?? inputPath;
                             ocrStreamIndex = subtitleIndex;
-                            ocrSourceStorage = stagedCopy is null ? sourceStorage : null;
+                            ocrSourceStorage = stagedCopy switch
+                            {
+                                null => sourceStorage,
+                                _ => null,
+                            };
                         }
 
                         Log.LogInformation(
                             "OCR {Language} subtitle {SubtitleIndex} reads {Input}",
                             language,
                             subtitleIndex,
-                            fromExtracted ? "the extracted file" : "the source"
+                            fromExtracted switch
+                            {
+                                true => "the extracted file",
+                                false => "the source",
+                            }
                         );
 
                         SubtitleTrack track = await ocrEngine.OcrAsync(
@@ -2852,15 +2901,25 @@ public class VideoEncodeJob
 
     internal async Task<FileMetadata> GetFileMetaData(Folder folder, MediaContext context)
     {
-        Movie? movie = folder.FolderLibraries.Any(x => x.Library.Type == MediaTypes.MovieMediaType)
-            ? await context.Movies.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == Id.ToInt())
-            : null;
+        Movie? movie = folder.FolderLibraries.Any(x =>
+            x.Library.Type == MediaTypes.MovieMediaType
+        ) switch
+        {
+            true => await context
+                .Movies.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(x => x.Id == Id.ToInt()),
+            false => null,
+        };
 
         Episode? episode = folder.FolderLibraries.Any(x =>
             x.Library.Type == MediaTypes.TvMediaType || x.Library.Type == MediaTypes.AnimeMediaType
-        )
-            ? await context.Episodes.Include(x => x.Tv).FirstOrDefaultAsync(x => x.Id == Id.ToInt())
-            : null;
+        ) switch
+        {
+            true => await context
+                .Episodes.Include(x => x.Tv)
+                .FirstOrDefaultAsync(x => x.Id == Id.ToInt()),
+            false => null,
+        };
 
         if (movie is null && episode is null)
         {
@@ -2874,8 +2933,7 @@ public class VideoEncodeJob
             return new() { Success = false };
         }
 
-        string folderName =
-            movie?.CreateFolderName().Replace("/", "")
+        string folderName = movie?.CreateFolderName().Replace("/", "")
             ?? episode!.Tv.CreateFolderName().Replace("/", "") + episode.CreateFolderName();
 
         string title = movie?.CreateTitle() ?? episode!.CreateTitle();
@@ -2931,11 +2989,19 @@ public class VideoEncodeJob
 
         /// <summary>The episode this job encodes, or null for a movie.</summary>
         public int? EpisodeId =>
-            MediaItem?.Type == NoMercy.Encoder.Naming.MediaType.Episode ? Id : null;
+            (MediaItem?.Type == NoMercy.Encoder.Naming.MediaType.Episode) switch
+            {
+                true => Id,
+                false => null,
+            };
 
         /// <summary>The movie this job encodes, or null for an episode.</summary>
         public int? MovieId =>
-            MediaItem?.Type == NoMercy.Encoder.Naming.MediaType.Movie ? Id : null;
+            (MediaItem?.Type == NoMercy.Encoder.Naming.MediaType.Movie) switch
+            {
+                true => Id,
+                false => null,
+            };
     }
 
     private sealed class DelegateProgress<T>(Action<T> report) : IProgress<T>
@@ -2955,7 +3021,11 @@ public class VideoEncodeJob
             return;
 
         double duration = mediaInfo.Duration.TotalSeconds;
-        double percent = duration > 0 ? Math.Min(100, position.TotalSeconds / duration * 100) : 0;
+        double percent = (duration > 0) switch
+        {
+            true => Math.Min(100, position.TotalSeconds / duration * 100),
+            false => 0,
+        };
 
         EventBusFireAndForget.Publish(
             new()

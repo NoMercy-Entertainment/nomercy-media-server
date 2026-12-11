@@ -64,9 +64,11 @@ public static class CredentialManager
     {
         bool exists = _driver.FileExists(AppFiles.SecretsStore);
 
-        using SecretsManager secretsManager = exists
-            ? SecretsManager.LoadStore(AppFiles.SecretsStore)
-            : SecretsManager.CreateStore();
+        using SecretsManager secretsManager = exists switch
+        {
+            true => SecretsManager.LoadStore(AppFiles.SecretsStore),
+            false => SecretsManager.CreateStore(),
+        };
         secretsManager.DefaultSerializer = new SecretSerializer();
         if (!exists)
         {

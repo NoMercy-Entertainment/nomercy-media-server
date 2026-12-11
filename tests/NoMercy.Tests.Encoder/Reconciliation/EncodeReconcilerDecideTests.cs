@@ -288,12 +288,11 @@ public class EncodeReconcilerDecideTests
         [
             .. AllPresentFiles()
                 .Select(f =>
-                    f.RelativePath.StartsWith("audio_", StringComparison.Ordinal)
-                        ? f with
-                        {
-                            SizeBytes = 0,
-                        }
-                        : f
+                    f.RelativePath.StartsWith("audio_", StringComparison.Ordinal) switch
+                    {
+                        true => f with { SizeBytes = 0 },
+                        false => f,
+                    }
                 ),
         ];
         ExistingOutputSnapshot existing = new(fingerprint, files, ValidOcrSidecarCount: 0);

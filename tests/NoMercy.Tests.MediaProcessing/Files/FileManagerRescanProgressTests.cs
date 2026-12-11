@@ -55,9 +55,10 @@ public sealed class FileManagerRescanProgressTests : IDisposable
 
     private static void SetPrivateProperty(FileManager manager, string name, object? value)
     {
-        PropertyInfo property =
-            typeof(FileManager).GetProperty(name, BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{name} not found");
+        PropertyInfo property = typeof(FileManager).GetProperty(
+            name,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{name} not found");
         property.SetValue(manager, value);
     }
 
@@ -166,11 +167,10 @@ public sealed class FileManagerRescanProgressTests : IDisposable
         Logger.LogEmitted += Capture;
         try
         {
-            MethodInfo method =
-                typeof(FileManager).GetMethod(
-                    "StoreTvShow",
-                    BindingFlags.NonPublic | BindingFlags.Instance
-                ) ?? throw new InvalidOperationException("StoreTvShow not found");
+            MethodInfo method = typeof(FileManager).GetMethod(
+                "StoreTvShow",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            ) ?? throw new InvalidOperationException("StoreTvShow not found");
             await (Task)method.Invoke(manager, [])!;
         }
         finally
@@ -190,7 +190,10 @@ public sealed class FileManagerRescanProgressTests : IDisposable
 
         List<string> lines = await StoreTvShow(manager);
 
-        List<string> progress = [.. lines.Where(line => line.Contains("(4242)") && line.Contains("storing"))];
+        List<string> progress =
+        [
+            .. lines.Where(line => line.Contains("(4242)") && line.Contains("storing")),
+        ];
         progress.Should().HaveCount(3);
         progress[0].Should().Contain("10 of 25 files");
         progress[1].Should().Contain("20 of 25 files");

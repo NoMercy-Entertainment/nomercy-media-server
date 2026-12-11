@@ -137,8 +137,8 @@ public sealed class PluginAudioTools(
 
     private readonly SemaphoreSlim _oneRunAtATime = new(1, 1);
 
-    private readonly ILogger<PluginAudioTools> _logger =
-        logger ?? NullLogger<PluginAudioTools>.Instance;
+    private readonly ILogger<PluginAudioTools> _logger = logger
+        ?? NullLogger<PluginAudioTools>.Instance;
 
     public Task<PluginAudioRunResult> RunFilterGraphAsync(
         PluginAudioInput input,
@@ -177,11 +177,17 @@ public sealed class PluginAudioTools(
     /// negative request is a mistake, not a wish for no time at all.
     /// </summary>
     internal static TimeSpan EffectiveTimeout(PluginAudioRunOptions? options, TimeSpan fallback) =>
-        options?.Timeout is { } requested && requested > TimeSpan.Zero
-            ? requested > PluginAudioRunOptions.MaxTimeout
-                ? PluginAudioRunOptions.MaxTimeout
-                : requested
-            : fallback;
+        true switch
+        {
+            _ when options?.Timeout is { } requested && requested > TimeSpan.Zero => (
+                requested > PluginAudioRunOptions.MaxTimeout
+            ) switch
+            {
+                true => PluginAudioRunOptions.MaxTimeout,
+                false => requested,
+            },
+            _ => fallback,
+        };
 
     private async Task<PluginAudioRunResult> RunFilterGraphCoreAsync(
         PluginAudioInput input,
@@ -270,9 +276,11 @@ public sealed class PluginAudioTools(
                 if (run.Result is null)
                 {
                     return new PluginAudioRunResult(
-                        run.Stalled
-                            ? PluginAudioRunResult.StalledExitCode
-                            : PluginAudioRunResult.TimedOutExitCode,
+                        run.Stalled switch
+                        {
+                            true => PluginAudioRunResult.StalledExitCode,
+                            false => PluginAudioRunResult.TimedOutExitCode,
+                        },
                         null
                     );
                 }
@@ -423,16 +431,20 @@ public sealed class PluginAudioTools(
         StemsplitSource full = graphText.Contains(
             PluginFilterGraphTokens.StemsSource,
             StringComparison.Ordinal
-        )
-            ? await stemsplitSources.ChooseAsync(RoformerPreset.Full, ct)
-            : StemsplitSource.Spleeter;
+        ) switch
+        {
+            true => await stemsplitSources.ChooseAsync(RoformerPreset.Full, ct),
+            false => StemsplitSource.Spleeter,
+        };
 
         StemsplitSource vocal = graphText.Contains(
             PluginFilterGraphTokens.StemsVocalSource,
             StringComparison.Ordinal
-        )
-            ? await stemsplitSources.ChooseAsync(RoformerPreset.VocalFull, ct)
-            : StemsplitSource.Spleeter;
+        ) switch
+        {
+            true => await stemsplitSources.ChooseAsync(RoformerPreset.VocalFull, ct),
+            false => StemsplitSource.Spleeter,
+        };
 
         return new(full, vocal);
     }
@@ -652,7 +664,11 @@ public sealed class PluginAudioTools(
     )
     {
         bool roformer = roformerFilters > 0;
-        using IDisposable? gpu = roformer ? await TakeTheGpuAsync(ct) : null;
+        using IDisposable? gpu = roformer switch
+        {
+            true => await TakeTheGpuAsync(ct),
+            false => null,
+        };
 
         // Disposed after the process is gone, on every way out of this run.
         using PluginGraphArgument graph = PluginGraphArgument.For(
@@ -685,9 +701,11 @@ public sealed class PluginAudioTools(
             pastQuota.Token
         );
         using CancellationTokenSource runIsOver = new();
-        using CancellationTokenRegistration startTheRest = roformer
-            ? progress.SplitDone.Register(watch.Start)
-            : default;
+        using CancellationTokenRegistration startTheRest = roformer switch
+        {
+            true => progress.SplitDone.Register(watch.Start),
+            false => default,
+        };
 
         void ObserveStdOut(string line)
         {
@@ -781,9 +799,11 @@ public sealed class PluginAudioTools(
             return PluginAudioRunResult.Refused(RoformerRefused);
         }
 
-        return result.ExitCode == 0
-            ? KeepRenderedFiles(files)
-            : new PluginAudioRunResult(result.ExitCode, null);
+        return result.ExitCode switch
+        {
+            0 => KeepRenderedFiles(files),
+            _ => new PluginAudioRunResult(result.ExitCode, null),
+        };
     }
 
     /// <summary>
@@ -1076,7 +1096,11 @@ public sealed class PluginAudioTools(
 
         try
         {
-            return storage.Exists(path) ? path : null;
+            return storage.Exists(path) switch
+            {
+                true => path,
+                false => null,
+            };
         }
         catch (Exception)
         {
@@ -1133,9 +1157,11 @@ public sealed class PluginAudioTools(
     /// </param>
     private string? MissingModel(string graphText, bool everyStemsplitNeedsTheServersModel)
     {
-        bool needsStemsModel = everyStemsplitNeedsTheServersModel
-            ? graphText.Contains("stemsplit", StringComparison.Ordinal)
-            : PluginGraphTokens.UsesStemsModel(graphText);
+        bool needsStemsModel = everyStemsplitNeedsTheServersModel switch
+        {
+            true => graphText.Contains("stemsplit", StringComparison.Ordinal),
+            false => PluginGraphTokens.UsesStemsModel(graphText),
+        };
 
         if (needsStemsModel && !StemsplitModelPresent())
         {
@@ -1152,7 +1178,11 @@ public sealed class PluginAudioTools(
             return VadModelMissing;
         }
 
-        return PluginGraphTokens.UsesAlignModel(graphText) ? MissingForLyricsAlign() : null;
+        return PluginGraphTokens.UsesAlignModel(graphText) switch
+        {
+            true => MissingForLyricsAlign(),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -1189,9 +1219,11 @@ public sealed class PluginAudioTools(
             return AlignModelOnItsWay;
         }
 
-        return FilePresent(options.EspeakDataMarkerPath, AppFiles.EspeakDataMarkerPath)
-            ? null
-            : EspeakDataMissing;
+        return FilePresent(options.EspeakDataMarkerPath, AppFiles.EspeakDataMarkerPath) switch
+        {
+            true => null,
+            false => EspeakDataMissing,
+        };
     }
 
     private bool ModelPresent(
@@ -1216,7 +1248,11 @@ public sealed class PluginAudioTools(
     /// </summary>
     private bool FilePresent(string? configuredPath, string fallbackPath)
     {
-        string path = string.IsNullOrWhiteSpace(configuredPath) ? fallbackPath : configuredPath;
+        string path = string.IsNullOrWhiteSpace(configuredPath) switch
+        {
+            true => fallbackPath,
+            false => configuredPath,
+        };
 
         try
         {

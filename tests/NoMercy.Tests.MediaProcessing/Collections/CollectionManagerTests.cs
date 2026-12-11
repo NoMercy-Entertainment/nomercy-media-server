@@ -78,7 +78,11 @@ public class CollectionManagerTests
                 // Finish on another thread, as a real fetch does, so the
                 // parallel loop really runs the parts side by side.
                 await Task.Yield();
-                return movieId == UnknownToTmdb ? null : new TmdbMovieAppends { Id = movieId };
+                return movieId switch
+                {
+                    UnknownToTmdb => null,
+                    _ => new TmdbMovieAppends { Id = movieId },
+                };
             });
 
         return client.Object;

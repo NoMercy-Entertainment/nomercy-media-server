@@ -19,10 +19,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
-using NoMercy.Events;
-using NoMercy.Events.Media;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -97,8 +97,16 @@ public class CollectionsController(
                         .WithId(letter)
                         .WithTitle(letter)
                         .WithNavigation(
-                            index == 0 ? null : Letters[index - 1],
-                            index == Letters.Length - 1 ? null : Letters[index + 1]
+                            index switch
+                            {
+                                0 => null,
+                                _ => Letters[index - 1],
+                            },
+                            (index == Letters.Length - 1) switch
+                            {
+                                true => null,
+                                false => Letters[index + 1],
+                            }
                         )
                         .WithItems(letterItems.Select(item => Component.Card().WithData(item)))
                         .Build();
@@ -152,9 +160,11 @@ public class CollectionsController(
         CollectionResponseItemDto item,
         string? responseVersion
     ) =>
-        responseVersion == "lolomo"
-            ? Ok(ComponentResponse.From(InfoPage.Build(item)))
-            : Ok(new CollectionResponseDto { Data = item });
+        responseVersion switch
+        {
+            "lolomo" => Ok(ComponentResponse.From(InfoPage.Build(item))),
+            _ => Ok(new CollectionResponseDto { Data = item }),
+        };
 
     [HttpGet]
     [Route("available")]
@@ -258,7 +268,14 @@ public class CollectionsController(
             {
                 Status = "ok",
                 Message = "{0}",
-                Args = new object[] { request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -284,9 +301,11 @@ public class CollectionsController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = request.Add
-                    ? "Collection added to watch list"
-                    : "Collection removed from watch list",
+                Message = request.Add switch
+                {
+                    true => "Collection added to watch list",
+                    false => "Collection removed from watch list",
+                },
             }
         );
     }

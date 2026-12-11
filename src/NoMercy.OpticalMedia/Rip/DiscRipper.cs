@@ -47,9 +47,11 @@ public partial class DiscRipper(
         CancellationToken ct
     )
     {
-        string lockKey = string.IsNullOrWhiteSpace(request.VolumeUuid)
-            ? request.DrivePath
-            : request.VolumeUuid;
+        string lockKey = string.IsNullOrWhiteSpace(request.VolumeUuid) switch
+        {
+            true => request.DrivePath,
+            false => request.VolumeUuid,
+        };
 
         if (!driveLockRegistry.TryAcquire(lockKey, out DriveLock? driveLock))
         {
@@ -192,10 +194,12 @@ public partial class DiscRipper(
 
         if (!result.IsSuccess)
         {
-            string stderrTail =
-                string.IsNullOrEmpty(result.StdErr) ? "(no stderr)"
-                : result.StdErr.Length > 800 ? result.StdErr[^800..]
-                : result.StdErr;
+            string stderrTail = true switch
+            {
+                _ when string.IsNullOrEmpty(result.StdErr) => "(no stderr)",
+                _ when result.StdErr.Length > 800 => result.StdErr[^800..],
+                _ => result.StdErr,
+            };
             logger.LogInformation(
                 "ffmpeg CD rip failed exit={Exit} args=[{Args}] stderr_tail={Stderr}",
                 result.ExitCode,
@@ -336,20 +340,22 @@ public partial class DiscRipper(
         Dictionary<string, string>? envOverrides = BuildBluRayEnvOverrides(request.DrivePath);
 
         Stopwatch stopwatch = Stopwatch.StartNew();
-        ProcessResult result = envOverrides is { Count: > 0 }
-            ? await processRunner.RunAsync(
+        ProcessResult result = envOverrides switch
+        {
+            { Count: > 0 } => await processRunner.RunAsync(
                 options.FfmpegPath,
                 [.. args],
                 envOverrides,
                 workingDirectory: outputDirectory,
                 cancellationToken: ct
-            )
-            : await processRunner.RunAsync(
+            ),
+            _ => await processRunner.RunAsync(
                 options.FfmpegPath,
                 [.. args],
                 workingDirectory: outputDirectory,
                 cancellationToken: ct
-            );
+            ),
+        };
         stopwatch.Stop();
 
         if (!result.IsSuccess)
@@ -360,10 +366,12 @@ public partial class DiscRipper(
                 DiscScanner.ClassifyBluRayStderr(request.DrivePath, result.StdErr);
             }
 
-            string stderrTail =
-                string.IsNullOrEmpty(result.StdErr) ? "(no stderr)"
-                : result.StdErr.Length > 800 ? result.StdErr[^800..]
-                : result.StdErr;
+            string stderrTail = true switch
+            {
+                _ when string.IsNullOrEmpty(result.StdErr) => "(no stderr)",
+                _ when result.StdErr.Length > 800 => result.StdErr[^800..],
+                _ => result.StdErr,
+            };
             logger.LogInformation(
                 "ffmpeg rip failed exit={Exit} args=[{Args}] stderr_tail={Stderr}",
                 result.ExitCode,
@@ -464,6 +472,10 @@ public partial class DiscRipper(
         if (!string.IsNullOrWhiteSpace(bluRay.AacsKeysOverridePath))
             env["LIBBDPLUS_DATABASE"] = bluRay.AacsKeysOverridePath;
 
-        return env.Count > 0 ? env : null;
+        return (env.Count > 0) switch
+        {
+            true => env,
+            false => null,
+        };
     }
 }

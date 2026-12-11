@@ -162,9 +162,11 @@ public class QueuePayloadCompactionTests : IAsyncLifetime
     /// <summary>Ids are JSON strings; JToken will not cast one to a Guid.</summary>
     private static Guid GuidOf(JObject payload, string property)
     {
-        return Guid.TryParse(payload.Value<string>(property), out Guid parsed)
-            ? parsed
-            : Guid.Empty;
+        return Guid.TryParse(payload.Value<string>(property), out Guid parsed) switch
+        {
+            true => parsed,
+            false => Guid.Empty,
+        };
     }
 
     [Fact]

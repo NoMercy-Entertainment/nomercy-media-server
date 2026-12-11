@@ -94,8 +94,7 @@ public class PluginRouteTable
     /// <summary>A path to one of this plugin's pages, by name.</summary>
     public string PathTo(string name, IReadOnlyDictionary<string, string>? parameters = null)
     {
-        PluginRoute route =
-            _routes.FirstOrDefault(candidate => candidate.Name == name)
+        PluginRoute route = _routes.FirstOrDefault(candidate => candidate.Name == name)
             ?? throw new ArgumentException($"no route named '{name}'", nameof(name));
 
         return route.Build(parameters);
@@ -123,7 +122,13 @@ public class PluginRouteTable
         return string.Join(
             '/',
             path.Split('/', StringSplitOptions.RemoveEmptyEntries)
-                .Select(part => part.StartsWith(':') ? ":" : part.ToLowerInvariant())
+                .Select(part =>
+                    part.StartsWith(':') switch
+                    {
+                        true => ":",
+                        false => part.ToLowerInvariant(),
+                    }
+                )
         );
     }
 }
@@ -134,6 +139,10 @@ public record PluginRouteMatch(PluginRoute Route, IReadOnlyDictionary<string, st
     /// <summary>One parameter, or null when the route does not take it.</summary>
     public string? Param(string name)
     {
-        return Parameters.TryGetValue(name, out string? value) ? value : null;
+        return Parameters.TryGetValue(name, out string? value) switch
+        {
+            true => value,
+            false => null,
+        };
     }
 }

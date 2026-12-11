@@ -148,23 +148,20 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
         if (endSeconds <= startSeconds)
             return BadRequestResponse("end_seconds must be greater than start_seconds");
 
-        ContentSegment? updated = await repository.UpdateAsync(
-            segmentId,
-            seg =>
-            {
-                if (request.SegmentType.HasValue)
-                    seg.SegmentType = request.SegmentType.Value;
-                if (request.StartSeconds.HasValue)
-                    seg.StartSeconds = request.StartSeconds.Value;
-                if (request.EndSeconds.HasValue)
-                    seg.EndSeconds = request.EndSeconds.Value;
-                if (request.Confidence.HasValue)
-                    seg.Confidence = request.Confidence.Value;
-                // Manual edits flip the source so the next detector run
-                // doesn't clobber the user's correction.
-                seg.Source = "manual";
-            }
-        );
+        ContentSegment? updated = await repository.UpdateAsync(segmentId, seg =>
+        {
+            if (request.SegmentType.HasValue)
+                seg.SegmentType = request.SegmentType.Value;
+            if (request.StartSeconds.HasValue)
+                seg.StartSeconds = request.StartSeconds.Value;
+            if (request.EndSeconds.HasValue)
+                seg.EndSeconds = request.EndSeconds.Value;
+            if (request.Confidence.HasValue)
+                seg.Confidence = request.Confidence.Value;
+            // Manual edits flip the source so the next detector run
+            // doesn't clobber the user's correction.
+            seg.Source = "manual";
+        });
 
         if (updated is null)
             return NotFoundResponse("Content segment not found");
@@ -180,6 +177,10 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
             return BadRequestResponse("Invalid segment id");
 
         bool deleted = await repository.DeleteAsync(segmentId);
-        return deleted ? NoContent() : NotFoundResponse("Content segment not found");
+        return deleted switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse("Content segment not found"),
+        };
     }
 }

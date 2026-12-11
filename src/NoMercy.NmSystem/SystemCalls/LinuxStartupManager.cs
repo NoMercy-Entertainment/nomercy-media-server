@@ -206,8 +206,7 @@ internal static class LinuxStartupManager
     [SupportedOSPlatform("linux")]
     public static string GetSystemdUnitPath()
     {
-        string configHome =
-            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
+        string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
             ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".config"
@@ -235,8 +234,7 @@ internal static class LinuxStartupManager
     [SupportedOSPlatform("linux")]
     public static string GetXdgAutostartPath()
     {
-        string configHome =
-            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
+        string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
             ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".config"

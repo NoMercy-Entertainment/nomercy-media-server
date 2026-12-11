@@ -17,7 +17,8 @@ using NoMercy.Realtime.Guests;
 
 namespace NoMercy.Realtime.Callers;
 
-internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGrants guests) : IRealtimeCallers
+internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGrants guests)
+    : IRealtimeCallers
 {
     // The apps already name their device with client_id when they open a hub.
     private const string DeviceQuery = "client_id";

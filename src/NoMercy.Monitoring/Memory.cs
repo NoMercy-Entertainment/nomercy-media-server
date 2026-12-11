@@ -25,5 +25,10 @@ public class Memory
     public double Total { get; set; }
 
     [JsonProperty("percentage")]
-    public double Percentage => Available + Use > 0 ? Use / (Available + Use) * 100 : 0;
+    public double Percentage =>
+        (Available + Use > 0) switch
+        {
+            true => Use / (Available + Use) * 100,
+            false => 0,
+        };
 }

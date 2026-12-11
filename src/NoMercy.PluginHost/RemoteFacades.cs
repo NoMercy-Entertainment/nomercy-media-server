@@ -148,7 +148,11 @@ internal sealed class RemoteHub(RemoteCall call) : IPluginHubContext
                 PluginCaller.RefuseRoute(caller, method, call.PluginId.ToString())
             );
 
-        return handler is null ? null : await handler(caller, payload, ct);
+        return handler switch
+        {
+            null => null,
+            _ => await handler(caller, payload, ct),
+        };
     }
 }
 

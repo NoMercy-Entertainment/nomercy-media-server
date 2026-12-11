@@ -42,7 +42,12 @@ public class HomeServiceCarouselTests : IDisposable
         await using MediaContext mainContext = await _factory.CreateDbContextAsync();
         HomeRepository homeRepository = new(mainContext, _factory);
         LibraryRepository libraryRepository = new(_factory);
-        HomeService service = new(homeRepository, libraryRepository, _factory, SeedConstants.Client);
+        HomeService service = new(
+            homeRepository,
+            libraryRepository,
+            _factory,
+            SeedConstants.Client
+        );
 
         ComponentResponse response = await service.GetHomeData(SeedConstants.UserId, "en", "US");
 
@@ -54,16 +59,13 @@ public class HomeServiceCarouselTests : IDisposable
     {
         List<ComponentEnvelope> components = await GetHomeComponentsAsync();
 
-        Assert.Contains(
-            components,
-            envelope =>
-                envelope.Component == ComponentTypes.Carousel
-                && GetComponentId(envelope)?.StartsWith("library_") == true
+        Assert.Contains(components, envelope =>
+            envelope.Component == ComponentTypes.Carousel
+            && GetComponentId(envelope)?.StartsWith("library_") == true
         );
 
-        Assert.Contains(
-            components,
-            envelope => GetComponentTitle(envelope)?.StartsWith("Latest in") == true
+        Assert.Contains(components, envelope =>
+            GetComponentTitle(envelope)?.StartsWith("Latest in") == true
         );
     }
 
@@ -74,18 +76,13 @@ public class HomeServiceCarouselTests : IDisposable
 
         Assert.Contains(components, envelope => envelope.Component == ComponentTypes.HomeCard);
 
-        Assert.Contains(
-            components,
-            envelope =>
-                envelope.Component == ComponentTypes.Carousel
-                && GetComponentId(envelope) == "continue"
+        Assert.Contains(components, envelope =>
+            envelope.Component == ComponentTypes.Carousel && GetComponentId(envelope) == "continue"
         );
 
-        Assert.Contains(
-            components,
-            envelope =>
-                envelope.Component == ComponentTypes.Carousel
-                && GetComponentId(envelope)?.StartsWith("genre_") == true
+        Assert.Contains(components, envelope =>
+            envelope.Component == ComponentTypes.Carousel
+            && GetComponentId(envelope)?.StartsWith("genre_") == true
         );
     }
 

@@ -59,15 +59,21 @@ public partial class VideoHub
             }
         );
 
-        return delivered > 0
-            ? HubCommandResult.Success()
-            : HubCommandResult.NotFound("Device is not connected.");
+        return (delivered > 0) switch
+        {
+            true => HubCommandResult.Success(),
+            false => HubCommandResult.NotFound("Device is not connected."),
+        };
     }
 
     // The hub protocol delivers a loose value as a JValue; a direct call passes the plain value.
     private static bool IsValidCastDeviceData(string command, object? data)
     {
-        object? value = data is JValue json ? json.Value : data;
+        object? value = data switch
+        {
+            JValue json => json.Value,
+            _ => data,
+        };
 
         return command switch
         {
@@ -158,11 +164,14 @@ public partial class VideoHub
         if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
             return;
 
-        bool? playState =
+        bool? playState = (
             _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? playerState)
             && ReportsFromActiveDevice(playerState)
-                ? playerState.PlayState
-                : null;
+        ) switch
+        {
+            true => playerState.PlayState,
+            false => null,
+        };
 
         await _clientMessenger.SendToOthers(
             "CastDeviceState",
@@ -200,9 +209,11 @@ public partial class VideoHub
         try
         {
             int removed = await RemoveWatchedCoreAsync(request);
-            return removed > 0
-                ? HubCommandResult.Success()
-                : HubCommandResult.NotFound("Watched item was not found.");
+            return (removed > 0) switch
+            {
+                true => HubCommandResult.Success(),
+                false => HubCommandResult.NotFound("Watched item was not found."),
+            };
         }
         catch (Exception exception)
         {
@@ -233,8 +244,11 @@ public partial class VideoHub
                 request.TmdbId,
             _ => null,
         };
-        Ulid? ulidId =
-            request.PlaylistType == MediaTypes.SpecialMediaType ? request.SpecialId : null;
+        Ulid? ulidId = request.PlaylistType switch
+        {
+            MediaTypes.SpecialMediaType => request.SpecialId,
+            _ => null,
+        };
 
         return await _userDataRepository.RemoveForItemAsync(
             user.Id,
@@ -286,7 +300,13 @@ public partial class VideoHub
                 "{Name}: [VideoHub.StartPlaybackCommand] ignored — null arg (type='{Null}', listId={Set})",
                 user.Name,
                 type ?? "<null>",
-                (listId is null ? "<null>" : "set")
+                (
+                    listId switch
+                    {
+                        null => "<null>",
+                        _ => "set",
+                    }
+                )
             );
             return;
         }
@@ -441,8 +461,8 @@ public partial class VideoHub
         if (activeDevice is not null)
         {
             videoPlayerState.DeviceId = activeDevice.DeviceId;
-            videoPlayerState.VolumePercentage =
-                activeDevice.VolumePercent ?? Device.DefaultVolumePercent;
+            videoPlayerState.VolumePercentage = activeDevice.VolumePercent
+                ?? Device.DefaultVolumePercent;
         }
 
         _videoPlayerStateManager.UpdateState(user.Id, videoPlayerState);
@@ -752,7 +772,11 @@ public partial class VideoHub
         // A TV only ever seen from outside this network has no address a Cast LAUNCH could
         // reach, so the panel wake is skipped — never the handoff itself, which is what the
         // rest of this method performs.
-        string? targetIp = targetTv is null ? null : _busRegistry.ResolveCastAddress(targetTv);
+        string? targetIp = targetTv switch
+        {
+            null => null,
+            _ => _busRegistry.ResolveCastAddress(targetTv),
+        };
 
         if (targetTv is not null && targetIp is null)
             _logger.LogWarning(
@@ -826,7 +850,11 @@ public partial class VideoHub
                         LogVideoCastLaunch(
                             deviceId,
                             UserLogText.Of(user),
-                            task.IsCompletedSuccessfully ? task.Result : CastLaunchOutcome.Failed
+                            task.IsCompletedSuccessfully switch
+                            {
+                                true => task.Result,
+                                false => CastLaunchOutcome.Failed,
+                            }
                         ),
                     TaskScheduler.Default
                 );
@@ -954,7 +982,11 @@ public partial class VideoHub
         )
             return null;
 
-        object? value = data is JValue token ? token.Value : data;
+        object? value = data switch
+        {
+            JValue token => token.Value,
+            _ => data,
+        };
         string? raw = Convert.ToString(value, CultureInfo.InvariantCulture);
         if (raw is null && command is "forward" or "backward")
             raw = "10";

@@ -236,6 +236,10 @@ public static class ClientIpResolver
         if (address is null)
             return null;
 
-        return address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        return address.IsIPv4MappedToIPv6 switch
+        {
+            true => address.MapToIPv4(),
+            false => address,
+        };
     }
 }

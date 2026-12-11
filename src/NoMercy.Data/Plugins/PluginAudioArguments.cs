@@ -42,8 +42,9 @@ internal static class PluginAudioArguments
         PluginGraphArgument graph,
         bool complex
     ) =>
-        complex
-            ?
+        complex switch
+        {
+            true =>
             [
                 "-nostdin",
                 "-i",
@@ -57,8 +58,8 @@ internal static class PluginAudioArguments
                 "-f",
                 "null",
                 "-",
-            ]
-            :
+            ],
+            false =>
             [
                 "-nostdin",
                 "-i",
@@ -70,7 +71,8 @@ internal static class PluginAudioArguments
                 "-f",
                 "null",
                 "-",
-            ];
+            ],
+        };
 
     /// <summary>
     /// Two stems in one pass, with Spleeter or RoFormer: the filter has two
@@ -241,6 +243,10 @@ internal static class PluginAudioArguments
         }
 
         string token = bannerLine[prefix.Length..].Split(' ')[0].Trim();
-        return token.Length == 0 ? "unknown" : token;
+        return token.Length switch
+        {
+            0 => "unknown",
+            _ => token,
+        };
     }
 }

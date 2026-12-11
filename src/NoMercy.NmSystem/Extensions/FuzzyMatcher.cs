@@ -38,7 +38,11 @@ public static class FuzzyMatcher
             curr[0] = i;
             for (int j = 1; j <= s2.Length; j++)
             {
-                int cost = s1[i - 1] == s2[j - 1] ? 0 : 1;
+                int cost = (s1[i - 1] == s2[j - 1]) switch
+                {
+                    true => 0,
+                    false => 1,
+                };
                 curr[j] = Math.Min(
                     Math.Min(
                         prev[j] + 1, // Deletion

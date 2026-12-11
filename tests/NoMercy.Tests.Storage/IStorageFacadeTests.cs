@@ -36,13 +36,21 @@ public class IStorageFacadeTests
             .Returns<string, string[]>(
                 (parent, segments) =>
                 {
-                    string result = string.IsNullOrEmpty(parent) ? "" : parent.TrimEnd('/', '\\');
+                    string result = string.IsNullOrEmpty(parent) switch
+                    {
+                        true => "",
+                        false => parent.TrimEnd('/', '\\'),
+                    };
                     foreach (string segment in segments)
                     {
                         if (string.IsNullOrEmpty(segment))
                             continue;
                         string trimmed = segment.Trim('/', '\\');
-                        result = string.IsNullOrEmpty(result) ? trimmed : $"{result}/{trimmed}";
+                        result = string.IsNullOrEmpty(result) switch
+                        {
+                            true => trimmed,
+                            false => $"{result}/{trimmed}",
+                        };
                     }
                     return result;
                 }

@@ -86,15 +86,12 @@ public sealed class DatabaseSeederMigrationTests
     [Fact]
     public async Task Migrate_LockLeftByAKilledStartWhileHoldingInstanceLock_StillApplies()
     {
-        await RunMigrateWithLeftoverLockAsync(
-            clearStaleMigrationLock: true,
-            async (run, _) =>
-            {
-                Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
-                Assert.Same(run, finished);
-                await run;
-            }
-        );
+        await RunMigrateWithLeftoverLockAsync(clearStaleMigrationLock: true, async (run, _) =>
+        {
+            Task finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+            Assert.Same(run, finished);
+            await run;
+        });
     }
 
     [Fact]

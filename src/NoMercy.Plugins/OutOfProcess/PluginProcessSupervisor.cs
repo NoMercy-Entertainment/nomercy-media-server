@@ -144,9 +144,11 @@ public sealed class PluginProcessSupervisor(
     internal string TokenFor(Ulid pluginId)
     {
         lock (_gate)
-            return _running.TryGetValue(pluginId, out IPluginHostProcess? process)
-                ? process.Token
-                : string.Empty;
+            return _running.TryGetValue(pluginId, out IPluginHostProcess? process) switch
+            {
+                true => process.Token,
+                false => string.Empty,
+            };
     }
 
     public PluginProcessState StateOf(Ulid pluginId)

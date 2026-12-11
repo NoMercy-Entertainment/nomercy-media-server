@@ -67,7 +67,11 @@ public class ARestartDoesNotSpendAnAttemptTests : IDisposable
             Priority = 4,
             Attempts = attempts,
             Interruptions = interruptions,
-            ReservedAt = reserved ? new DateTime(2026, 7, 27, 23, 11, 0, DateTimeKind.Utc) : null,
+            ReservedAt = reserved switch
+            {
+                true => new DateTime(2026, 7, 27, 23, 11, 0, DateTimeKind.Utc),
+                false => null,
+            },
             AvailableAt = new(2026, 7, 27, 23, 10, 21, DateTimeKind.Utc),
             CreatedAt = new(2026, 7, 27, 23, 10, 21, DateTimeKind.Utc),
         };

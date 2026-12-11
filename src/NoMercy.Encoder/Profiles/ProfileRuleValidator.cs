@@ -281,8 +281,16 @@ public static class ProfileRuleValidator
         if (!crfMissing && !bitrateMissing)
             return;
 
-        string field = isCrfMode ? "video.crf" : "video.bitrate_kbps";
-        string mode = isCrfMode ? "Crf" : video.RateControl.ToString();
+        string field = isCrfMode switch
+        {
+            true => "video.crf",
+            false => "video.bitrate_kbps",
+        };
+        string mode = isCrfMode switch
+        {
+            true => "Crf",
+            false => video.RateControl.ToString(),
+        };
 
         rules.Add(
             new(
@@ -291,9 +299,12 @@ public static class ProfileRuleValidator
                 Field: field,
                 Message: $"Rate control is {mode} but {field} is unset; the encoder has no quality "
                     + "target and would emit a stream nobody asked for.",
-                Fix: isCrfMode
-                    ? "Set video.crf to a value in 17..28 (23 is the typical default)."
-                    : "Set video.bitrate_kbps to a positive value matched to the resolution."
+                Fix: isCrfMode switch
+                {
+                    true => "Set video.crf to a value in 17..28 (23 is the typical default).",
+                    false =>
+                        "Set video.bitrate_kbps to a positive value matched to the resolution.",
+                }
             )
         );
     }
@@ -398,7 +409,7 @@ public static class ProfileRuleValidator
                     Message: $"Audio output for codec {audio.Codec} has bitrate_kbps={audio.BitrateKbps}; "
                         + "lossy encoders require a positive target bitrate.",
                     Fix: $"Set audio.bitrate_kbps to a positive value (typical: "
-                        + $"{(audio.Codec is AudioCodecType.Aac ? "128–256" : "192–448")} kbps)."
+                        + $"{(audio.Codec switch { AudioCodecType.Aac => "128–256", _ => "192–448" })} kbps)."
                 )
             );
         }
@@ -828,10 +839,12 @@ public static class ProfileRuleValidator
             lumaSamplesPerSec
         );
 
-        string fix = nextFit is not null
-            ? $"Raise video.level to {nextFit.Level} (supports up to "
-                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec)."
-            : "No standard level supports this resolution at 30 fps.";
+        string fix = nextFit switch
+        {
+            not null => $"Raise video.level to {nextFit.Level} (supports up to "
+                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec).",
+            _ => "No standard level supports this resolution at 30 fps.",
+        };
 
         rules.Add(
             new(
@@ -956,7 +969,13 @@ public static class ProfileRuleValidator
                 Severity: EncoderRuleSeverity.Warning,
                 Field: "video.crf",
                 Message: $"CRF {video.Crf} is outside the typical 17..28 range for {video.Codec}; "
-                    + (video.Crf < 17 ? "expect very large output." : "expect heavy artefacts."),
+                    + (
+                        (video.Crf < 17) switch
+                        {
+                            true => "expect very large output.",
+                            false => "expect heavy artefacts.",
+                        }
+                    ),
                 Fix: "Set video.crf to 23 for transparent quality, "
                     + "20 for archival, or 26 for size-constrained delivery."
             )
@@ -1064,9 +1083,11 @@ public static class ProfileRuleValidator
             int nearest = ladder.OrderBy(b => Math.Abs(b - audio.BitrateKbps)).First();
             rules.Add(
                 new(
-                    Id: audio.Codec == AudioCodecType.Ac3
-                        ? EncoderRuleId.AudioAc3OffLadderBitrate
-                        : EncoderRuleId.AudioEac3OffLadderBitrate,
+                    Id: audio.Codec switch
+                    {
+                        AudioCodecType.Ac3 => EncoderRuleId.AudioAc3OffLadderBitrate,
+                        _ => EncoderRuleId.AudioEac3OffLadderBitrate,
+                    },
                     Severity: EncoderRuleSeverity.Warning,
                     Field: "audio.bitrate_kbps",
                     Message: $"{audio.Codec} only supports a fixed bitrate ladder; {audio.BitrateKbps} kbps "
@@ -1256,11 +1277,23 @@ public static class ProfileRuleValidator
         if (profileImplies10Bit == bitDepthIs10)
             return; // consistent — no rule.
 
-        string impliedDepth = profileImplies10Bit ? "10-bit" : "8-bit";
-        string requestedDepth = bitDepthIs10 ? "10-bit" : "8-bit";
-        string fix = profileImplies10Bit
-            ? $"Either raise video.bit_depth to 10 (to use a VP9 profile2/3 encoder), or change video.codec_profile to Main or High (8-bit VP9 profile0/1)."
-            : $"Either set video.bit_depth to 8 (matching the 8-bit profile), or change video.codec_profile to Main10 or High10 (VP9 profile2/3 for 10-bit).";
+        string impliedDepth = profileImplies10Bit switch
+        {
+            true => "10-bit",
+            false => "8-bit",
+        };
+        string requestedDepth = bitDepthIs10 switch
+        {
+            true => "10-bit",
+            false => "8-bit",
+        };
+        string fix = profileImplies10Bit switch
+        {
+            true =>
+                $"Either raise video.bit_depth to 10 (to use a VP9 profile2/3 encoder), or change video.codec_profile to Main or High (8-bit VP9 profile0/1).",
+            false =>
+                $"Either set video.bit_depth to 8 (matching the 8-bit profile), or change video.codec_profile to Main10 or High10 (VP9 profile2/3 for 10-bit).",
+        };
 
         rules.Add(
             new(
@@ -1299,7 +1332,11 @@ public static class ProfileRuleValidator
         if (!profileIs8BitOnly)
             return;
 
-        string promoted = video.CodecProfile == CodecProfile.High ? "High10" : "Main10";
+        string promoted = video.CodecProfile switch
+        {
+            CodecProfile.High => "High10",
+            _ => "Main10",
+        };
 
         rules.Add(
             new(
@@ -1349,7 +1386,11 @@ public static class ProfileRuleValidator
         foreach (string key in customArgs.Keys)
         {
             // Normalize: callers may store keys with or without the leading dash.
-            string normalized = key.StartsWith('-') ? key : $"-{key}";
+            string normalized = key.StartsWith('-') switch
+            {
+                true => key,
+                false => $"-{key}",
+            };
             if (!ReservedFlags.Contains(normalized))
                 continue;
 
@@ -1437,7 +1478,11 @@ public static class ProfileRuleValidator
 
         // A null (or legacy 0) width means "keep source width" — resolve it
         // against the actual source here, since the source is available.
-        int effectiveWidth = video.Width is int w and > 0 ? w : primaryVideo.Width;
+        int effectiveWidth = video.Width switch
+        {
+            int w and > 0 => w,
+            _ => primaryVideo.Width,
+        };
         int effectiveHeight = video.Height ?? primaryVideo.Height;
         long lumaSamplesPerSec = (long)(effectiveWidth * effectiveHeight * fps);
 
@@ -1450,10 +1495,12 @@ public static class ProfileRuleValidator
             lumaSamplesPerSec
         );
 
-        string fix = nextFit is not null
-            ? $"Raise video.level to {nextFit.Level} (supports up to "
-                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec)."
-            : "No standard level supports this resolution × frame rate.";
+        string fix = nextFit switch
+        {
+            not null => $"Raise video.level to {nextFit.Level} (supports up to "
+                + $"{nextFit.MaxLumaSamplesPerSec.ToString("N0", CultureInfo.InvariantCulture)} luma samples/sec).",
+            _ => "No standard level supports this resolution × frame rate.",
+        };
 
         rules.Add(
             new(

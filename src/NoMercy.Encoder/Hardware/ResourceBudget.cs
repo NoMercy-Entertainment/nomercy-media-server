@@ -186,9 +186,11 @@ public class ResourceBudget : IResourceBudget
 
     public int AvailableGpuEncoderSlots(string gpuDeviceKey)
     {
-        return _gpuSemaphores.TryGetValue(gpuDeviceKey, out SemaphoreSlim? semaphore)
-            ? semaphore.CurrentCount
-            : 0;
+        return _gpuSemaphores.TryGetValue(gpuDeviceKey, out SemaphoreSlim? semaphore) switch
+        {
+            true => semaphore.CurrentCount,
+            false => 0,
+        };
     }
 
     public double CurrentGpuEncodeUtilization(string gpuDeviceKey) =>
@@ -527,10 +529,13 @@ public class ResourceBudget : IResourceBudget
     }
 
     private int RunningGpuSlots(string gpuDeviceKey) =>
-        _gpuSemaphores.TryGetValue(gpuDeviceKey, out SemaphoreSlim? semaphore)
-        && _gpuCapacities.TryGetValue(semaphore, out int capacity)
-            ? capacity - semaphore.CurrentCount
-            : 0;
+        true switch
+        {
+            _ when _gpuSemaphores.TryGetValue(gpuDeviceKey, out SemaphoreSlim? semaphore)
+                    && _gpuCapacities.TryGetValue(semaphore, out int capacity) => capacity
+                - semaphore.CurrentCount,
+            _ => 0,
+        };
 
     // Information, once a minute: a wait on this gate is otherwise invisible.
     private void LogHeadroomDenied(
@@ -545,7 +550,11 @@ public class ResourceBudget : IResourceBudget
             return;
 
         _lastDenialLoggedAt = now;
-        string comparison = invert ? "below" : "above";
+        string comparison = invert switch
+        {
+            true => "below",
+            false => "above",
+        };
         _logger?.LogInformation(
             "Headroom gate denied lease — {Signal} at {Current:F1} is {Cmp} threshold {Threshold:F1}",
             signal,

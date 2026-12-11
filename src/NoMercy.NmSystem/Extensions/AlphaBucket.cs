@@ -72,6 +72,10 @@ public static class AlphaBucket
             return "#";
 
         char first = char.ToLowerInvariant(name[0]);
-        return first is >= 'a' and <= 'z' ? first.ToString().ToUpperInvariant() : "#";
+        return first switch
+        {
+            >= 'a' and <= 'z' => first.ToString().ToUpperInvariant(),
+            _ => "#",
+        };
     }
 }

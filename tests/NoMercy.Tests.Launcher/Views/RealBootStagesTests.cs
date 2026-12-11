@@ -33,9 +33,11 @@ public sealed class RealBootStagesTests
         string.Concat(
             pascal.Select(
                 (c, i) =>
-                    i > 0 && char.IsUpper(c)
-                        ? "_" + char.ToLowerInvariant(c)
-                        : char.ToLowerInvariant(c).ToString()
+                    (i > 0 && char.IsUpper(c)) switch
+                    {
+                        true => "_" + char.ToLowerInvariant(c),
+                        false => char.ToLowerInvariant(c).ToString(),
+                    }
             )
         );
 

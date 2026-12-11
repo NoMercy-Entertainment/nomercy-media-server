@@ -92,9 +92,11 @@ public class ConfigPluginConsentStore(IPluginAtomicConfiguration configuration)
         // rather than returned empty, because an empty capability set compares
         // as "the owner approved nothing" and would disable every plugin they
         // had already said yes to.
-        return record.GrantedPluginIds.Contains(pluginId)
-            ? new PluginConsentGrant { PredatesCapabilityTracking = true }
-            : null;
+        return record.GrantedPluginIds.Contains(pluginId) switch
+        {
+            true => new PluginConsentGrant { PredatesCapabilityTracking = true },
+            false => null,
+        };
     }
 
     public void Add(Ulid pluginId, PluginCapabilities? capabilities, Version manifestVersion) =>
@@ -110,8 +112,8 @@ public class ConfigPluginConsentStore(IPluginAtomicConfiguration configuration)
             {
                 Capabilities = capabilities,
                 ManifestVersion = manifestVersion.ToString(),
-                ApprovedCapabilities =
-                    existing?.ApprovedCapabilities ?? new(StringComparer.Ordinal),
+                ApprovedCapabilities = existing?.ApprovedCapabilities
+                    ?? new(StringComparer.Ordinal),
             };
 
             return true;

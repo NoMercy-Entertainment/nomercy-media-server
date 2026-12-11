@@ -45,7 +45,14 @@ public class PluginProcessTests : IDisposable
     /// <summary>A real file, because an approved binary that is not there is not approved.</summary>
     private string Binary(string name)
     {
-        string path = Path.Combine(_folder, OperatingSystem.IsWindows() ? $"{name}.exe" : name);
+        string path = Path.Combine(
+            _folder,
+            OperatingSystem.IsWindows() switch
+            {
+                true => $"{name}.exe",
+                false => name,
+            }
+        );
         File.WriteAllText(path, "not really a program");
 
         return path;
@@ -56,9 +63,11 @@ public class PluginProcessTests : IDisposable
         params string[] approvedPaths
     )
     {
-        PluginCapabilities? capabilities = declared
-            ? new() { Hooks = [PluginCapabilityNames.ProcessSpawn] }
-            : null;
+        PluginCapabilities? capabilities = declared switch
+        {
+            true => new() { Hooks = [PluginCapabilityNames.ProcessSpawn] },
+            false => null,
+        };
 
         GrantingPlugin plugin = new(
             Plugin,
@@ -134,7 +143,11 @@ public class PluginProcessTests : IDisposable
 
         await Assert.ThrowsAsync<PluginRefusedException>(() =>
             process.SpawnAsync(
-                OperatingSystem.IsWindows() ? "C:/Windows/System32/cmd.exe" : "/bin/sh",
+                OperatingSystem.IsWindows() switch
+                {
+                    true => "C:/Windows/System32/cmd.exe",
+                    false => "/bin/sh",
+                },
                 []
             )
         );

@@ -17,7 +17,8 @@ namespace NoMercy.Database.Migrations
                 nullable: false,
                 defaultValue: true,
                 oldClrType: typeof(bool),
-                oldType: "INTEGER");
+                oldType: "INTEGER"
+            );
 
             // A store default only reaches rows written from now on. Every music
             // library that already exists was created while the column could
@@ -37,7 +38,8 @@ namespace NoMercy.Database.Migrations
                 nullable: false,
                 oldClrType: typeof(bool),
                 oldType: "INTEGER",
-                oldDefaultValue: true);
+                oldDefaultValue: true
+            );
         }
     }
 }

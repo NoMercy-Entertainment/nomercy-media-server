@@ -176,8 +176,9 @@ public class NmGenreCardDto
         Backdrop = special.Backdrop;
         Logo = special.Logo;
         TitleSort = special.Title.TitleSort();
-        Year =
-            special.Items.MinBy(movie => movie.Movie?.ReleaseDate)?.Movie?.ReleaseDate.ParseYear()
+        Year = special
+            .Items.MinBy(movie => movie.Movie?.ReleaseDate)
+            ?.Movie?.ReleaseDate.ParseYear()
             ?? special
                 .Items.Select(tv => tv.Episode?.Tv)
                 .FirstOrDefault()

@@ -150,15 +150,22 @@ public class FontExtractor(IStorage storage) : IFontExtractor
         foreach (StorageEntry fontFile in fontFiles)
         {
             string name = storage.GetName(fontFile.Path);
-            string[] family =
+            string[] family = (
                 storage.SizeOrZero(fontFile.Path) <= FontNameReader.MaxFontFileBytes
-                    ? [.. FontNameReader.ReadNames(await storage.ReadAsync(fontFile.Path, ct))]
-                    : [];
+            ) switch
+            {
+                true => [.. FontNameReader.ReadNames(await storage.ReadAsync(fontFile.Path, ct))],
+                false => [],
+            };
             entries.Add(
                 new(
                     File: $"fonts/{name}",
                     MimeType: GetFontMimeType(name),
-                    Family: family.Length > 0 ? family : null
+                    Family: (family.Length > 0) switch
+                    {
+                        true => family,
+                        false => null,
+                    }
                 )
             );
         }
@@ -184,8 +191,16 @@ public class FontExtractor(IStorage storage) : IFontExtractor
     {
         string original = attachment.Filename ?? $"attachment_{attachment.Index}";
         int dot = original.LastIndexOf('.');
-        string stem = dot < 0 ? original : original[..dot];
-        string ext = dot < 0 ? string.Empty : original[dot..];
+        string stem = (dot < 0) switch
+        {
+            true => original,
+            false => original[..dot],
+        };
+        string ext = (dot < 0) switch
+        {
+            true => string.Empty,
+            false => original[dot..],
+        };
 
         string safeStem = Sanitize(stem);
         if (safeStem.Length == 0)
@@ -209,10 +224,14 @@ public class FontExtractor(IStorage storage) : IFontExtractor
         StringBuilder builder = new(value.Length);
         foreach (char character in value)
             builder.Append(
-                character is '.' or '-' or '_'
-                || (char.IsAscii(character) && char.IsLetterOrDigit(character))
-                    ? character
-                    : '_'
+                (
+                    character is '.' or '-' or '_'
+                    || (char.IsAscii(character) && char.IsLetterOrDigit(character))
+                ) switch
+                {
+                    true => character,
+                    false => '_',
+                }
             );
         return builder.ToString();
     }
@@ -254,21 +273,33 @@ public class FontExtractor(IStorage storage) : IFontExtractor
     private static bool IsFontExtension(string fileName)
     {
         int dot = fileName.LastIndexOf('.');
-        string ext = dot < 0 ? string.Empty : fileName[dot..];
+        string ext = (dot < 0) switch
+        {
+            true => string.Empty,
+            false => fileName[dot..],
+        };
         return FontExtensions.Contains(ext);
     }
 
     private static bool IsLutExtension(string fileName)
     {
         int dot = fileName.LastIndexOf('.');
-        string ext = dot < 0 ? string.Empty : fileName[dot..];
+        string ext = (dot < 0) switch
+        {
+            true => string.Empty,
+            false => fileName[dot..],
+        };
         return LutExtensions.Contains(ext);
     }
 
     private static string GetFontMimeType(string fileName)
     {
         int dot = fileName.LastIndexOf('.');
-        string ext = dot < 0 ? string.Empty : fileName[dot..].ToLowerInvariant();
+        string ext = (dot < 0) switch
+        {
+            true => string.Empty,
+            false => fileName[dot..].ToLowerInvariant(),
+        };
         return ext switch
         {
             ".ttf" => "application/x-font-truetype",

@@ -51,7 +51,11 @@ public class LiveFfmpegRunner(
         // the error message; software encodes skip the check.
         bool requiresGpu =
             input.Quality.IsHardwareAccelerated && LiveFfmpegArgumentBuilder.EncodesVideo(input);
-        string gpuName = hardware.Gpus.Count > 0 ? hardware.Gpus[0].Name : "GPU";
+        string gpuName = (hardware.Gpus.Count > 0) switch
+        {
+            true => hardware.Gpus[0].Name,
+            false => "GPU",
+        };
 
         try
         {
@@ -76,15 +80,26 @@ public class LiveFfmpegRunner(
         // path has no GpuAccelPlan — so it reserves the same share a queued
         // GPU encode with a CPU filter graph does. Under-reserving here let a
         // queued software encode start alongside a live session and stall it.
-        int cpuThreads = input.AudioRenditionOnly ? 1 : 2;
-        ResourceRequirement requirement = requiresGpu
-            ? new(
+        int cpuThreads = input.AudioRenditionOnly switch
+        {
+            true => 1,
+            false => 2,
+        };
+        ResourceRequirement requirement = requiresGpu switch
+        {
+            true => new(
                 gpuName,
                 GpuSlots: 1,
                 CpuThreads: EncodeThreadBudget.GpuEncodeWithCpuFilters,
                 Interactive: true
-            )
-            : new ResourceRequirement(null, GpuSlots: 0, CpuThreads: cpuThreads, Interactive: true);
+            ),
+            false => new ResourceRequirement(
+                null,
+                GpuSlots: 0,
+                CpuThreads: cpuThreads,
+                Interactive: true
+            ),
+        };
 
         // Declared outside the try so the outer finally can always see whether
         // a lease was actually granted. Acquisition now happens INSIDE the try
@@ -504,7 +519,11 @@ public class LiveFfmpegRunner(
             {
                 string payload = line[8..];
                 int commaIdx = payload.IndexOf(',');
-                string durationToken = commaIdx >= 0 ? payload[..commaIdx] : payload;
+                string durationToken = (commaIdx >= 0) switch
+                {
+                    true => payload[..commaIdx],
+                    false => payload,
+                };
 
                 if (
                     double.TryParse(
@@ -543,11 +562,19 @@ public class LiveFfmpegRunner(
             return null;
 
         string digits = segmentLine[start..end];
-        return int.TryParse(digits, CultureInfo.InvariantCulture, out int value) ? value : null;
+        return int.TryParse(digits, CultureInfo.InvariantCulture, out int value) switch
+        {
+            true => value,
+            false => null,
+        };
     }
 
     private static string Truncate(string value, int max) =>
-        value.Length > max ? value[..max] : value;
+        (value.Length > max) switch
+        {
+            true => value[..max],
+            false => value,
+        };
 
     private async Task<ResourceLease?> AcquireWithinAsync(
         ResourceRequirement requirement,

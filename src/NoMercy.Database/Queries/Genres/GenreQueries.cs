@@ -83,13 +83,12 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
             .Select(genre => new GenreRow
             {
                 Id = genre.Id,
-                Name =
-                    genre
-                        .Translations.Where(t =>
-                            t.Iso6391 == language && t.Name != null && t.Name != ""
-                        )
-                        .Select(t => t.Name)
-                        .FirstOrDefault()
+                Name = genre
+                    .Translations.Where(t =>
+                        t.Iso6391 == language && t.Name != null && t.Name != ""
+                    )
+                    .Select(t => t.Name)
+                    .FirstOrDefault()
                     ?? genre.Name,
             })
             .AsNoTracking()

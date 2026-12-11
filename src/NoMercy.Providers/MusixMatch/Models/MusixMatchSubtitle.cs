@@ -35,9 +35,11 @@ public class MusixMatchSubtitle
     public MusixMatchFormattedLyric[]? SubtitleBody
     {
         get =>
-            _subtitle_body is null
-                ? null
-                : JsonConvert.DeserializeObject<MusixMatchFormattedLyric[]>(_subtitle_body);
+            _subtitle_body switch
+            {
+                null => null,
+                _ => JsonConvert.DeserializeObject<MusixMatchFormattedLyric[]>(_subtitle_body),
+            };
         set => _subtitle_body = JsonConvert.SerializeObject(value);
     }
 

@@ -19,7 +19,12 @@ public class LogBroadcastService(IClientMessenger clientMessenger) : ILogBroadca
     private readonly Lock _sync = new();
     private bool _broadcasting;
 
-    public int ActiveSubscribers => _broadcasting ? 1 : 0;
+    public int ActiveSubscribers =>
+        _broadcasting switch
+        {
+            true => 1,
+            false => 0,
+        };
 
     public void Start()
     {

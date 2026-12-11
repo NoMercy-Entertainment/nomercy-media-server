@@ -120,7 +120,11 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
     }
 
     /// <summary>The artists the user liked, by name.</summary>
-    public async Task<List<MusicCardRow>> FavoriteArtists(Guid userId, int rowSize, CancellationToken ct)
+    public async Task<List<MusicCardRow>> FavoriteArtists(
+        Guid userId,
+        int rowSize,
+        CancellationToken ct
+    )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
@@ -148,7 +152,11 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
     }
 
     /// <summary>The albums the user liked, by name.</summary>
-    public async Task<List<MusicCardRow>> FavoriteAlbums(Guid userId, int rowSize, CancellationToken ct)
+    public async Task<List<MusicCardRow>> FavoriteAlbums(
+        Guid userId,
+        int rowSize,
+        CancellationToken ct
+    )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
@@ -167,7 +175,8 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
                 album.Name,
                 album.Cover,
                 album._colorPalette,
-                album.AlbumArtist.OrderBy(link => link.Artist.Name)
+                album
+                    .AlbumArtist.OrderBy(link => link.Artist.Name)
                     .Select(link => link.Artist.Name)
                     .FirstOrDefault(),
                 album.AlbumTrack.AsQueryable().Count(TrackAvailability.AlbumTrackIsPlayable)
@@ -249,7 +258,8 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
                 album.Name,
                 album.Cover,
                 album._colorPalette,
-                album.AlbumArtist.OrderBy(link => link.Artist.Name)
+                album
+                    .AlbumArtist.OrderBy(link => link.Artist.Name)
                     .Select(link => link.Artist.Name)
                     .FirstOrDefault(),
                 album.AlbumTrack.AsQueryable().Count(TrackAvailability.AlbumTrackIsPlayable)

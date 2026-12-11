@@ -123,8 +123,11 @@ public class TasksControllerQueueTests : IClassFixture<NoMercyApiFactory>, IAsyn
         string json = await response.Content.ReadAsStringAsync();
         JsonDocument doc = JsonDocument.Parse(json);
         JsonElement root = doc.RootElement;
-        JsonElement array =
-            root.ValueKind == JsonValueKind.Object ? root.GetProperty("data") : root;
+        JsonElement array = root.ValueKind switch
+        {
+            JsonValueKind.Object => root.GetProperty("data"),
+            _ => root,
+        };
 
         return [.. array.EnumerateArray()];
     }

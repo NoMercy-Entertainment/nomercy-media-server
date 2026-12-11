@@ -245,12 +245,14 @@ public class CastHub : ConnectionHub
         HubCommandResult.ExecuteAsync(() => _chromeCast.Launch(), _logger);
 
     public Task<HubCommandResult> CastPlaylist(string value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? Task.FromResult(HubCommandResult.Invalid("Playlist is required."))
-            : HubCommandResult.ExecuteAsync(
+        string.IsNullOrWhiteSpace(value) switch
+        {
+            true => Task.FromResult(HubCommandResult.Invalid("Playlist is required.")),
+            false => HubCommandResult.ExecuteAsync(
                 () => _chromeCast.CastPlaylist(value, accessToken: _authTokenStore.AccessToken),
                 _logger
-            );
+            ),
+        };
 
     public ChromecastStatus? GetChromecastStatus()
     {

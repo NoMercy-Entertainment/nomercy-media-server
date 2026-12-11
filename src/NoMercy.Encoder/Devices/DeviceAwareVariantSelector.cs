@@ -112,7 +112,11 @@ public class DeviceAwareVariantSelector : IDeviceAwareVariantSelector
         if (audioMismatch)
         {
             int targetChannels = caps.MaxAudioChannels ?? 2;
-            string targetCodec = caps.AudioCodecs.Length > 0 ? caps.AudioCodecs[0] : "aac";
+            string targetCodec = (caps.AudioCodecs.Length > 0) switch
+            {
+                true => caps.AudioCodecs[0],
+                false => "aac",
+            };
             audioConstraint = new(targetChannels, targetCodec);
             reasons.Add($"audio downmix to {targetChannels}ch {targetCodec}");
         }
@@ -129,17 +133,22 @@ public class DeviceAwareVariantSelector : IDeviceAwareVariantSelector
 
         if (videoMismatch)
         {
-            string? targetCodec = caps.VideoCodecs.Length > 0 ? caps.VideoCodecs[0] : null;
+            string? targetCodec = (caps.VideoCodecs.Length > 0) switch
+            {
+                true => caps.VideoCodecs[0],
+                false => null,
+            };
             videoConstraint = new(caps.MaxVideoHeight, targetCodec);
             reasons.Add(
                 $"video constrained to {caps.MaxVideoHeight?.ToString() ?? "any"}px {targetCodec ?? "any codec"} within {caps.RamTier} ({ramCeiling} kbps)"
             );
         }
 
-        string reason =
-            reasons.Count > 0
-                ? string.Join("; ", reasons)
-                : $"no matching variant — {caps.RamTier} ceiling {ramCeiling} kbps";
+        string reason = (reasons.Count > 0) switch
+        {
+            true => string.Join("; ", reasons),
+            false => $"no matching variant — {caps.RamTier} ceiling {ramCeiling} kbps",
+        };
 
         // Always include RamTier in reason so tests can assert on it
         if (!reason.Contains(caps.RamTier.ToString()))
@@ -168,7 +177,14 @@ public class DeviceAwareVariantSelector : IDeviceAwareVariantSelector
 
         int? maxHeight = client.MaxHeight;
         if (deviceCaps.MaxVideoHeight is int declaredHeight)
-            maxHeight = Math.Min(maxHeight is > 0 ? maxHeight.Value : int.MaxValue, declaredHeight);
+            maxHeight = Math.Min(
+                maxHeight switch
+                {
+                    > 0 => maxHeight.Value,
+                    _ => int.MaxValue,
+                },
+                declaredHeight
+            );
 
         bool supportsHdr = client.SupportsHdr && deviceCaps.HdrSupport;
 

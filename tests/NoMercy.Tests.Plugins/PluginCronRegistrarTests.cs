@@ -312,9 +312,11 @@ public class PluginCronRegistrarTests
         public void Add(IScheduledTaskPlugin plugin, bool declaresHook)
         {
             _plugins.Add(plugin);
-            _capabilities[plugin.Id] = declaresHook
-                ? new() { Hooks = [PluginHookCapability.ScheduledTask] }
-                : new() { Hooks = [] };
+            _capabilities[plugin.Id] = declaresHook switch
+            {
+                true => new() { Hooks = [PluginHookCapability.ScheduledTask] },
+                false => new() { Hooks = [] },
+            };
         }
 
         public static FakePluginManager WithScheduledTask(
@@ -324,9 +326,11 @@ public class PluginCronRegistrarTests
         {
             FakePluginManager manager = new();
             manager._plugins.Add(plugin);
-            manager._capabilities[plugin.Id] = declaresHook
-                ? new() { Hooks = [PluginHookCapability.ScheduledTask] }
-                : new() { Hooks = [] };
+            manager._capabilities[plugin.Id] = declaresHook switch
+            {
+                true => new() { Hooks = [PluginHookCapability.ScheduledTask] },
+                false => new() { Hooks = [] },
+            };
             return manager;
         }
 

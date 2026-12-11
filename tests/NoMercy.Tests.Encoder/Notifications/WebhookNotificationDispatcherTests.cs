@@ -144,9 +144,8 @@ public class WebhookNotificationDispatcherTests
         await dispatcher.NotifyStartedAsync(new(1, "/in", "/out", "HLS"), cts.Token);
 
         // Good URL gets at least one request even though bad URL is failing.
-        Assert.Contains(
-            handler.Requests,
-            r => r is { url: "https://good.example/hook", statusCode: HttpStatusCode.OK }
+        Assert.Contains(handler.Requests, r =>
+            r is { url: "https://good.example/hook", statusCode: HttpStatusCode.OK }
         );
     }
 
@@ -228,9 +227,11 @@ public class WebhookNotificationDispatcherTests
             CancellationToken cancellationToken
         )
         {
-            string body = request.Content is null
-                ? string.Empty
-                : await request.Content.ReadAsStringAsync(cancellationToken);
+            string body = request.Content switch
+            {
+                null => string.Empty,
+                _ => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
             Requests.Add((request.RequestUri!.ToString(), body));
             return new(StatusCode);
         }
@@ -247,9 +248,11 @@ public class WebhookNotificationDispatcherTests
         )
         {
             string url = request.RequestUri!.ToString();
-            HttpStatusCode status = urlToStatus.TryGetValue(url, out HttpStatusCode s)
-                ? s
-                : HttpStatusCode.OK;
+            HttpStatusCode status = urlToStatus.TryGetValue(url, out HttpStatusCode s) switch
+            {
+                true => s,
+                false => HttpStatusCode.OK,
+            };
             Requests.Add((url, status));
             return Task.FromResult(new HttpResponseMessage(status));
         }

@@ -27,7 +27,11 @@ public class MusicPlayerStateManager
 
     public MusicPlayerState? GetState(Guid userId)
     {
-        return _playerStates.TryGetValue(userId, out MusicPlayerState? state) ? state : null;
+        return _playerStates.TryGetValue(userId, out MusicPlayerState? state) switch
+        {
+            true => state,
+            false => null,
+        };
     }
 
     public void UpdateState(Guid userId, MusicPlayerState state)
@@ -65,10 +69,8 @@ public class MusicPlayerStateManager
     public long NextSeq(Guid userId)
     {
         long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        return _lastSeq.AddOrUpdate(
-            userId,
-            nowMs,
-            (_, previousSeq) => Math.Max(previousSeq + 1, nowMs)
+        return _lastSeq.AddOrUpdate(userId, nowMs, (_, previousSeq) =>
+            Math.Max(previousSeq + 1, nowMs)
         );
     }
 }

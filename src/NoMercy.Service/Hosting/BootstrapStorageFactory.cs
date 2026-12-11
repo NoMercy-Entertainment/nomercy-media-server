@@ -22,7 +22,7 @@ public static class BootstrapStorageFactory
         IStorageDriver driver = new LocalStorageDriver();
         StoragePathGuard guard = new([], driver);
         IStorage storage = new LocalStorage(driver, guard);
-        
+
         return (storage, driver);
     }
 }

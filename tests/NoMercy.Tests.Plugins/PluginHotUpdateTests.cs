@@ -113,24 +113,25 @@ public class PluginHotUpdateTests : IDisposable
             "tests",
             project,
             "bin",
-            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase)
-                ? "Debug"
-                : "Release",
+            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => "Debug",
+                false => "Release",
+            },
             "net10.0"
         );
     }
 
-    private static string Manifest(string version) =>
-        $$"""
-            {
-              "id": "{{PluginId}}",
-              "name": "Echo",
-              "version": "{{version}}",
-              "description": "Sample plugin for the test suite",
-              "assembly": "{{AssemblyName}}",
-              "autoEnabled": true
-            }
-            """;
+    private static string Manifest(string version) => $$"""
+        {
+          "id": "{{PluginId}}",
+          "name": "Echo",
+          "version": "{{version}}",
+          "description": "Sample plugin for the test suite",
+          "assembly": "{{AssemblyName}}",
+          "autoEnabled": true
+        }
+        """;
 
     private void StageEchoInitial()
     {
@@ -510,17 +511,16 @@ public class PluginHotUpdateTests : IDisposable
             );
     }
 
-    private static string ManifestFor(Ulid id, string version) =>
-        $$"""
-            {
-              "id": "{{id}}",
-              "name": "Echo",
-              "version": "{{version}}",
-              "description": "Sample plugin for the test suite",
-              "assembly": "{{AssemblyName}}",
-              "autoEnabled": true
-            }
-            """;
+    private static string ManifestFor(Ulid id, string version) => $$"""
+        {
+          "id": "{{id}}",
+          "name": "Echo",
+          "version": "{{version}}",
+          "description": "Sample plugin for the test suite",
+          "assembly": "{{AssemblyName}}",
+          "autoEnabled": true
+        }
+        """;
 
     private sealed class MinimalServiceProvider : IServiceProvider
     {

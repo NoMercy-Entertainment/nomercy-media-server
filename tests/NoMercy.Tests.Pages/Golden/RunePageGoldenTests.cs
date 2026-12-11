@@ -29,21 +29,44 @@ public sealed class RunePageGoldenTests
 {
     private const string FilmsId = "01JZ0000000000000000000001";
 
-    private static string GoldenPath(string family, string name, [CallerFilePath] string source = "") =>
-        Path.Combine(Path.GetDirectoryName(source)!, family, name);
+    private static string GoldenPath(
+        string family,
+        string name,
+        [CallerFilePath] string source = ""
+    ) => Path.Combine(Path.GetDirectoryName(source)!, family, name);
 
-    private sealed record Case(string File, Func<PageController> Page, string Path, string? LibraryId);
+    private sealed record Case(
+        string File,
+        Func<PageController> Page,
+        string Path,
+        string? LibraryId
+    );
 
     private static readonly Dictionary<string, Case[]> Families = new()
     {
         ["home"] =
         [
-            new("home.desktop.json", () => HomePageSlotTests.PageFor(Screen.Desktop), "/api/v1/home", null),
+            new(
+                "home.desktop.json",
+                () => HomePageSlotTests.PageFor(Screen.Desktop),
+                "/api/v1/home",
+                null
+            ),
             new("home.tv.json", () => HomePageSlotTests.PageFor(Screen.Tv), "/api/v1/home", null),
-            new("home.no-libraries.json", () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.NoLibraries), "/api/v1/home", null),
+            new(
+                "home.no-libraries.json",
+                () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.NoLibraries),
+                "/api/v1/home",
+                null
+            ),
             new(
                 "home.no-libraries.manager.json",
-                () => HomePageSlotTests.PageFor(Screen.Desktop, PageDatabases.NoLibraries, manager: true),
+                () =>
+                    HomePageSlotTests.PageFor(
+                        Screen.Desktop,
+                        PageDatabases.NoLibraries,
+                        manager: true
+                    ),
                 "/api/v1/home",
                 null
             ),
@@ -62,14 +85,39 @@ public sealed class RunePageGoldenTests
         ],
         ["libraries"] =
         [
-            new("libraries.latest.json", () => LibrariesPageAnimeTests.PageWithNoAnime(Screen.Desktop, "en"), "/api/v1/libraries", null),
-            new("libraries.latest.tv.json", () => LibrariesPageAnimeTests.PageWithNoAnime(Screen.Tv, "en"), "/api/v1/libraries", null),
+            new(
+                "libraries.latest.json",
+                () => LibrariesPageAnimeTests.PageWithNoAnime(Screen.Desktop, "en"),
+                "/api/v1/libraries",
+                null
+            ),
+            new(
+                "libraries.latest.tv.json",
+                () => LibrariesPageAnimeTests.PageWithNoAnime(Screen.Tv, "en"),
+                "/api/v1/libraries",
+                null
+            ),
         ],
         ["library"] =
         [
-            new("library.movies.json", () => LibrariesPageSlotTests.OneLibraryIn(Screen.Desktop, "en"), $"/api/v1/libraries/{FilmsId}", FilmsId),
-            new("library.movies.tv.json", () => LibrariesPageSlotTests.OneLibraryIn(Screen.Tv, "en"), $"/api/v1/libraries/{FilmsId}", FilmsId),
-            new("library.empty.json", () => LibrariesPageSlotTests.EmptyLibraryIn(Screen.Desktop), $"/api/v1/libraries/{FilmsId}", FilmsId),
+            new(
+                "library.movies.json",
+                () => LibrariesPageSlotTests.OneLibraryIn(Screen.Desktop, "en"),
+                $"/api/v1/libraries/{FilmsId}",
+                FilmsId
+            ),
+            new(
+                "library.movies.tv.json",
+                () => LibrariesPageSlotTests.OneLibraryIn(Screen.Tv, "en"),
+                $"/api/v1/libraries/{FilmsId}",
+                FilmsId
+            ),
+            new(
+                "library.empty.json",
+                () => LibrariesPageSlotTests.EmptyLibraryIn(Screen.Desktop),
+                $"/api/v1/libraries/{FilmsId}",
+                FilmsId
+            ),
         ],
     };
 
@@ -83,7 +131,9 @@ public sealed class RunePageGoldenTests
 
         foreach (Case golden in Families[family])
         {
-            JObject engine = JObject.Parse(await File.ReadAllTextAsync(GoldenPath(family, golden.File)));
+            JObject engine = JObject.Parse(
+                await File.ReadAllTextAsync(GoldenPath(family, golden.File))
+            );
             JObject page = await Render(golden);
             found.AddRange(AnswerShape.Differences(golden.File, engine, page));
         }
@@ -93,7 +143,12 @@ public sealed class RunePageGoldenTests
             await File.WriteAllLinesAsync(known, found);
 
         string[] listed = await File.ReadAllLinesAsync(known);
-        found.Should().Equal(listed, $"every gap between the real {family} page and the engine answer is listed in {known}");
+        found
+            .Should()
+            .Equal(
+                listed,
+                $"every gap between the real {family} page and the engine answer is listed in {known}"
+            );
     }
 
     private static async Task<JObject> Render(Case golden)
@@ -110,7 +165,8 @@ public sealed class RunePageGoldenTests
             arguments["after"] = null;
         }
 
-        PageRenderer renderer = (PageRenderer)page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
+        PageRenderer renderer = (PageRenderer)
+            page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
         PageAnswer answer = await renderer.WholePage(page, arguments);
 
         return JObject.Parse(RuneJson.Write(answer));

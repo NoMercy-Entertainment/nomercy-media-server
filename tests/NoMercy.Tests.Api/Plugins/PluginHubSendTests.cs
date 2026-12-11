@@ -46,14 +46,11 @@ public class PluginHubSendTests
     {
         PluginDelegateHubHandler handler = new(Plugin);
         PluginCaller? seen = null;
-        handler.Register(
-            "ping",
-            (caller, _, _) =>
-            {
-                seen = caller;
-                return Task.FromResult<object?>("pong");
-            }
-        );
+        handler.Register("ping", (caller, _, _) =>
+        {
+            seen = caller;
+            return Task.FromResult<object?>("pong");
+        });
         Mock<ISingleClientProxy> client = new();
         PluginHub hub = Hub(new HandingRouter(handler), PluginAccess.Owned, client);
 

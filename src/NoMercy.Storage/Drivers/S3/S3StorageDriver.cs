@@ -83,8 +83,16 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
             throw new ArgumentException("region must not be empty", nameof(region));
 
         _bucket = bucket;
-        _prefix = string.IsNullOrWhiteSpace(prefix) ? string.Empty : prefix.TrimEnd('/') + "/";
-        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? null : endpoint;
+        _prefix = string.IsNullOrWhiteSpace(prefix) switch
+        {
+            true => string.Empty,
+            false => prefix.TrimEnd('/') + "/",
+        };
+        _endpoint = string.IsNullOrWhiteSpace(endpoint) switch
+        {
+            true => null,
+            false => endpoint,
+        };
         _region = region;
         _accessKey = accessKey;
         _secretKey = secretKey;
@@ -106,10 +114,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
             config = new() { RegionEndpoint = RegionEndpoint.GetBySystemName(region) };
         }
 
-        _client =
-            accessKey is not null && secretKey is not null
-                ? new AmazonS3Client(new BasicAWSCredentials(accessKey, secretKey), config)
-                : new AmazonS3Client(config);
+        _client = (accessKey is not null && secretKey is not null) switch
+        {
+            true => new AmazonS3Client(new BasicAWSCredentials(accessKey, secretKey), config),
+            false => new AmazonS3Client(config),
+        };
     }
 
     /// <summary>
@@ -122,7 +131,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _bucket = bucket ?? throw new ArgumentNullException(nameof(bucket));
-        _prefix = string.IsNullOrWhiteSpace(prefix) ? string.Empty : prefix.TrimEnd('/') + "/";
+        _prefix = string.IsNullOrWhiteSpace(prefix) switch
+        {
+            true => string.Empty,
+            false => prefix.TrimEnd('/') + "/",
+        };
     }
 
     // -----------------------------------------------------------------------
@@ -142,7 +155,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
     }
 
     private string FromKey(string key) =>
-        string.IsNullOrEmpty(_prefix) ? key : key.Substring(_prefix.Length);
+        string.IsNullOrEmpty(_prefix) switch
+        {
+            true => key,
+            false => key.Substring(_prefix.Length),
+        };
 
     // -----------------------------------------------------------------------
     // Raw-SigV4 HTTP helpers
@@ -181,9 +198,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
         const string payloadHash =
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-        Uri uri = string.IsNullOrEmpty(canonicalQs)
-            ? ObjectUrl(key)
-            : new(ObjectUrl(key).ToString() + "?" + canonicalQs);
+        Uri uri = string.IsNullOrEmpty(canonicalQs) switch
+        {
+            true => ObjectUrl(key),
+            false => new(ObjectUrl(key).ToString() + "?" + canonicalQs),
+        };
 
         HttpRequestMessage req = new(method, uri);
         req.Headers.TryAddWithoutValidation("Authorization", authHeader);
@@ -294,7 +313,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 return DateTime.UtcNow;
             res.EnsureSuccessStatusCode();
             DateTimeOffset? lastMod = res.Content.Headers.LastModified;
-            return lastMod.HasValue ? lastMod.Value.UtcDateTime : DateTime.UtcNow;
+            return lastMod.HasValue switch
+            {
+                true => lastMod.Value.UtcDateTime,
+                false => DateTime.UtcNow,
+            };
         }
 
         GetObjectMetadataRequest request = new() { BucketName = _bucket, Key = key };
@@ -548,16 +571,22 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
         {
             (List<string> files, List<string> dirs, string? next) = ListPageRaw(
                 prefix,
-                delimiter: recursive ? null : "/",
+                delimiter: recursive switch
+                {
+                    true => null,
+                    false => "/",
+                },
                 continuationToken
             );
 
             foreach (string key in files)
             {
                 string relPath = FromKey(key);
-                string fileName = relPath.Contains('/')
-                    ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                    : relPath;
+                string fileName = relPath.Contains('/') switch
+                {
+                    true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                    false => relPath,
+                };
                 if (StoragePatternMatcher.Matches(fileName, searchPattern))
                     results.Add(relPath);
             }
@@ -567,9 +596,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 foreach (string commonPrefix in dirs)
                 {
                     string relPath = FromKey(commonPrefix.TrimEnd('/'));
-                    string dirName = relPath.Contains('/')
-                        ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                        : relPath;
+                    string dirName = relPath.Contains('/') switch
+                    {
+                        true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                        false => relPath,
+                    };
                     if (StoragePatternMatcher.Matches(dirName, searchPattern))
                         results.Add(relPath);
                 }
@@ -610,9 +641,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                     continue;
 
                 string relPath = FromKey(obj.Key);
-                string fileName = relPath.Contains('/')
-                    ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                    : relPath;
+                string fileName = relPath.Contains('/') switch
+                {
+                    true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                    false => relPath,
+                };
 
                 if (StoragePatternMatcher.Matches(fileName, searchPattern))
                     results.Add(relPath);
@@ -623,17 +656,22 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 foreach (string commonPrefix in response.CommonPrefixes)
                 {
                     string relPath = FromKey(commonPrefix.TrimEnd('/'));
-                    string dirName = relPath.Contains('/')
-                        ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                        : relPath;
+                    string dirName = relPath.Contains('/') switch
+                    {
+                        true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                        false => relPath,
+                    };
 
                     if (StoragePatternMatcher.Matches(dirName, searchPattern))
                         results.Add(relPath);
                 }
             }
 
-            continuationToken =
-                response.IsTruncated == true ? response.NextContinuationToken : null;
+            continuationToken = response.IsTruncated switch
+            {
+                true => response.NextContinuationToken,
+                _ => null,
+            };
         } while (continuationToken is not null);
 
         return results;
@@ -657,9 +695,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
 
         bool recursive = option == SearchOption.AllDirectories;
 
-        return HasRawCredentials
-            ? EnumerateEntriesRaw(prefix, searchPattern, recursive)
-            : EnumerateEntriesSdk(prefix, searchPattern, recursive);
+        return HasRawCredentials switch
+        {
+            true => EnumerateEntriesRaw(prefix, searchPattern, recursive),
+            false => EnumerateEntriesSdk(prefix, searchPattern, recursive),
+        };
     }
 
     private IEnumerable<StorageEntryInfo> EnumerateEntriesSdk(
@@ -695,9 +735,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                     continue;
 
                 string relPath = FromKey(obj.Key);
-                string fileName = relPath.Contains('/')
-                    ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                    : relPath;
+                string fileName = relPath.Contains('/') switch
+                {
+                    true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                    false => relPath,
+                };
 
                 if (!StoragePatternMatcher.Matches(fileName, searchPattern))
                     continue;
@@ -707,9 +749,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                         relPath,
                         IsDirectory: false,
                         Size: obj.Size ?? 0L,
-                        LastWriteUtc: obj.LastModified is DateTime lm
-                            ? lm.ToUniversalTime()
-                            : DateTime.UtcNow
+                        LastWriteUtc: obj.LastModified switch
+                        {
+                            DateTime lm => lm.ToUniversalTime(),
+                            _ => DateTime.UtcNow,
+                        }
                     )
                 );
             }
@@ -719,9 +763,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 foreach (string commonPrefix in response.CommonPrefixes)
                 {
                     string relPath = FromKey(commonPrefix.TrimEnd('/'));
-                    string dirName = relPath.Contains('/')
-                        ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                        : relPath;
+                    string dirName = relPath.Contains('/') switch
+                    {
+                        true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                        false => relPath,
+                    };
 
                     if (StoragePatternMatcher.Matches(dirName, searchPattern))
                         results.Add(
@@ -730,8 +776,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 }
             }
 
-            continuationToken =
-                response.IsTruncated == true ? response.NextContinuationToken : null;
+            continuationToken = response.IsTruncated switch
+            {
+                true => response.NextContinuationToken,
+                _ => null,
+            };
         } while (continuationToken is not null);
 
         return results;
@@ -752,14 +801,24 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 List<(string Key, long Size, DateTime LastModified)> files,
                 List<string> dirs,
                 string? next
-            ) = ListPageRawWithMeta(prefix, delimiter: recursive ? null : "/", continuationToken);
+            ) = ListPageRawWithMeta(
+                prefix,
+                delimiter: recursive switch
+                {
+                    true => null,
+                    false => "/",
+                },
+                continuationToken
+            );
 
             foreach ((string key, long size, DateTime lastModified) in files)
             {
                 string relPath = FromKey(key);
-                string fileName = relPath.Contains('/')
-                    ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                    : relPath;
+                string fileName = relPath.Contains('/') switch
+                {
+                    true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                    false => relPath,
+                };
                 if (StoragePatternMatcher.Matches(fileName, searchPattern))
                     results.Add(
                         new(relPath, IsDirectory: false, Size: size, LastWriteUtc: lastModified)
@@ -771,9 +830,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 foreach (string commonPrefix in dirs)
                 {
                     string relPath = FromKey(commonPrefix.TrimEnd('/'));
-                    string dirName = relPath.Contains('/')
-                        ? relPath.Substring(relPath.LastIndexOf('/') + 1)
-                        : relPath;
+                    string dirName = relPath.Contains('/') switch
+                    {
+                        true => relPath.Substring(relPath.LastIndexOf('/') + 1),
+                        false => relPath,
+                    };
                     if (StoragePatternMatcher.Matches(dirName, searchPattern))
                         results.Add(
                             new(relPath, IsDirectory: true, Size: 0L, LastWriteUtc: DateTime.UtcNow)
@@ -794,7 +855,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
     public string GetFullPath(string path)
     {
         string normalized = path.Replace('\\', '/').Trim('/');
-        return string.IsNullOrEmpty(_prefix) ? normalized : _prefix.TrimEnd('/') + "/" + normalized;
+        return string.IsNullOrEmpty(_prefix) switch
+        {
+            true => normalized,
+            false => _prefix.TrimEnd('/') + "/" + normalized,
+        };
     }
 
     public string? ResolveLinkTarget(string path) => null;
@@ -1002,8 +1067,11 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
                 .ListObjectsV2Async(request)
                 .GetAwaiter()
                 .GetResult();
-            nextContinuationToken =
-                response.IsTruncated == true ? response.NextContinuationToken : null;
+            nextContinuationToken = response.IsTruncated switch
+            {
+                true => response.NextContinuationToken,
+                _ => null,
+            };
             return [.. response.S3Objects.Select(o => o.Key)];
         }
 
@@ -1122,16 +1190,22 @@ public sealed class S3StorageDriver : IStorageDriver, IDisposable
             if (string.IsNullOrEmpty(key) || key.EndsWith("/", StringComparison.Ordinal))
                 continue;
 
-            long size = long.TryParse(e.Element(ns + "Size")?.Value, out long s) ? s : 0L;
+            long size = long.TryParse(e.Element(ns + "Size")?.Value, out long s) switch
+            {
+                true => s,
+                false => 0L,
+            };
             DateTime lastModified = DateTime.TryParse(
                 e.Element(ns + "LastModified")?.Value,
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal
                     | System.Globalization.DateTimeStyles.AdjustToUniversal,
                 out DateTime lm
-            )
-                ? lm
-                : DateTime.UtcNow;
+            ) switch
+            {
+                true => lm,
+                false => DateTime.UtcNow,
+            };
 
             files.Add((key, size, lastModified));
         }

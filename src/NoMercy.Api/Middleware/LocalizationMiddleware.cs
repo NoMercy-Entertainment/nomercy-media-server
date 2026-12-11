@@ -58,17 +58,24 @@ public class LocalizationMiddleware
 
         string[] langParts = bestLanguage.Split('-');
 
-        context.Request.Headers.AcceptLanguage =
+        context.Request.Headers.AcceptLanguage = (
             langParts.Length > 0 && !string.IsNullOrEmpty(langParts[0])
-                ? langParts
-                : "en-US".Split('-');
+        ) switch
+        {
+            true => langParts,
+            false => "en-US".Split('-'),
+        };
 
         string language = langParts.FirstOrDefault() ?? "en";
         if (string.IsNullOrEmpty(language))
             language = "en";
 
         // AUD-1084: only supported languages reach the cache.
-        language = SupportedLanguages.Contains(language) ? language.ToLowerInvariant() : "en";
+        language = SupportedLanguages.Contains(language) switch
+        {
+            true => language.ToLowerInvariant(),
+            false => "en",
+        };
 
         Localizer localizer = LocalizerCache.GetOrAdd(language, LoadLocalizer);
 
@@ -88,28 +95,37 @@ public class LocalizationMiddleware
             return "en-US";
 
         return acceptLanguageHeader
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(part =>
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part =>
+            {
+                ReadOnlySpan<char> p = part.AsSpan().Trim();
+                int qIdx = p.IndexOf(";q=", StringComparison.OrdinalIgnoreCase);
+                string lang = (
+                    (qIdx >= 0) switch
+                    {
+                        true => p[..qIdx],
+                        false => p,
+                    }
+                )
+                    .ToString()
+                    .Trim();
+                double weight = true switch
                 {
-                    ReadOnlySpan<char> p = part.AsSpan().Trim();
-                    int qIdx = p.IndexOf(";q=", StringComparison.OrdinalIgnoreCase);
-                    string lang = (qIdx >= 0 ? p[..qIdx] : p).ToString().Trim();
-                    double weight =
-                        qIdx >= 0
-                        && double.TryParse(
-                            p[(qIdx + 3)..],
-                            System.Globalization.NumberStyles.Float,
-                            System.Globalization.CultureInfo.InvariantCulture,
-                            out double q
-                        )
-                            ? q
-                            : 1.0;
-                    return (lang, weight);
-                })
-                .Where(x => x.lang != "*")
-                .OrderByDescending(x => x.weight)
-                .Select(x => x.lang)
-                .FirstOrDefault()
+                    _ when qIdx >= 0
+                            && double.TryParse(
+                                p[(qIdx + 3)..],
+                                System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                out double q
+                            ) => q,
+                    _ => 1.0,
+                };
+                return (lang, weight);
+            })
+            .Where(x => x.lang != "*")
+            .OrderByDescending(x => x.weight)
+            .Select(x => x.lang)
+            .FirstOrDefault()
             ?? "en-US";
     }
 

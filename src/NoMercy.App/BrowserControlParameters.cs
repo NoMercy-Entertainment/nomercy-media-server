@@ -24,6 +24,10 @@ public static class BrowserControlParameters
             optIn is not null
             && (optIn == "1" || optIn.Equals("true", StringComparison.OrdinalIgnoreCase));
 
-        return debuggerAttached || optedIn ? "--remote-debugging-port=9222" : null;
+        return (debuggerAttached || optedIn) switch
+        {
+            true => "--remote-debugging-port=9222",
+            false => null,
+        };
     }
 }

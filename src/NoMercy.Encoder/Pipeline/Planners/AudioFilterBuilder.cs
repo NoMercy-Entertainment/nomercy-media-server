@@ -51,9 +51,11 @@ internal static class AudioFilterBuilder
                 "pan=stereo|FL<FL+0.707*FC+0.707*BL+0.707*SL|FR<FR+0.707*FC+0.707*BR+0.707*SR",
             // Simple equal-weight sum; safe for any input channel layout.
             DownmixMode.Mono => "pan=mono|c0<0.5*FL+0.5*FR+0.5*FC+0.25*BL+0.25*BR+0.25*SL+0.25*SR",
-            DownmixMode.Custom => string.IsNullOrWhiteSpace(customPanMatrix)
-                ? null
-                : $"pan={customPanMatrix}",
+            DownmixMode.Custom => string.IsNullOrWhiteSpace(customPanMatrix) switch
+            {
+                true => null,
+                false => $"pan={customPanMatrix}",
+            },
             _ => null,
         };
 

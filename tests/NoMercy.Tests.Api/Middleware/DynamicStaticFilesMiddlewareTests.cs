@@ -173,7 +173,15 @@ public sealed class DynamicStaticFilesMiddlewareTests
 
         await middleware.InvokeAsync(context, storageFactory.Object, activityMonitor);
 
-        context.Response.Body.Length.Should().Be(range is null ? length : length - 100);
+        context
+            .Response.Body.Length.Should()
+            .Be(
+                range switch
+                {
+                    null => length,
+                    _ => length - 100,
+                }
+            );
         file.LargestRead.Should().BeGreaterThanOrEqualTo(1024 * 1024);
     }
 

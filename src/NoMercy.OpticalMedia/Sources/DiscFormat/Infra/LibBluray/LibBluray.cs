@@ -65,13 +65,17 @@ public sealed class LibBlurayClient : ILibBluray
 
         BlurayDiscInfoNative native = Marshal.PtrToStructure<BlurayDiscInfoNative>(infoPtr);
 
-        string? discName =
-            native.DiscNamePtr != nint.Zero ? Marshal.PtrToStringUTF8(native.DiscNamePtr) : null;
+        string? discName = (native.DiscNamePtr != nint.Zero) switch
+        {
+            true => Marshal.PtrToStringUTF8(native.DiscNamePtr),
+            false => null,
+        };
 
-        string? udfVolumeId =
-            native.UdfVolumeIdPtr != nint.Zero
-                ? Marshal.PtrToStringUTF8(native.UdfVolumeIdPtr)
-                : null;
+        string? udfVolumeId = (native.UdfVolumeIdPtr != nint.Zero) switch
+        {
+            true => Marshal.PtrToStringUTF8(native.UdfVolumeIdPtr),
+            false => null,
+        };
 
         string discIdHex = ReadDiscIdHex(native);
 

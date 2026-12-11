@@ -95,9 +95,11 @@ public class BundleGarbageCollector(
 
                 orphans.Add(
                     new(
-                        Path: string.IsNullOrEmpty(encode.OutputLocation)
-                            ? mediaFolder
-                            : encode.OutputLocation,
+                        Path: string.IsNullOrEmpty(encode.OutputLocation) switch
+                        {
+                            true => mediaFolder,
+                            false => encode.OutputLocation,
+                        },
                         PresetSlug: encode.PresetSlug,
                         PresetId: encode.PresetId,
                         Reason: "preset deleted"

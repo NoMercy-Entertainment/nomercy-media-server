@@ -151,8 +151,7 @@ public class PluginSecretStore(
     /// </summary>
     private string ScopedForUser(string key)
     {
-        UserId? user =
-            caller?.Invoke()
+        UserId? user = caller?.Invoke()
             ?? throw new PluginRefusedException(
                 PluginRefusalMessages.SecretHasNoCaller(pluginId.ToString(), key)
             );

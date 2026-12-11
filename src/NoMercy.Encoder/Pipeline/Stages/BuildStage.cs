@@ -100,9 +100,8 @@ public class BuildStage(
         int main = -1;
         if (rebuilt is StageSuccess<FfmpegCommand[]> { Value: { Length: > 0 } resumedCommands })
         {
-            main = Array.FindIndex(
-                resumedCommands,
-                c => Array.IndexOf(c.Arguments, "-start_number") >= 0
+            main = Array.FindIndex(resumedCommands, c =>
+                Array.IndexOf(c.Arguments, "-start_number") >= 0
             );
             if (main >= 0)
                 resumedCommands[main] = resumedCommands[main] with
@@ -315,16 +314,19 @@ public class BuildStage(
             FfmpegCommandBuilder builder = new();
             builder.WithGlobalExtraFlags(input.Plan.OutputPlan.GlobalExtraFlags);
 
-            TimeSpan? resumeSeek =
-                input.ExactResume && input.ResumeFromMs is > 0
-                    ? TimeSpan.FromMilliseconds(input.ResumeFromMs.Value)
-                    : ResolveResumeSeek(input.ResumeFromMs);
+            TimeSpan? resumeSeek = (input.ExactResume && input.ResumeFromMs is > 0) switch
+            {
+                true => TimeSpan.FromMilliseconds(input.ResumeFromMs.Value),
+                false => ResolveResumeSeek(input.ResumeFromMs),
+            };
 
             // A seek would cut a sprite built on this command down to the tail, so a
             // seeked build moves it to its own command that reads the whole source.
-            ThumbnailOutputPlan? seekedSprite = resumeSeek is null
-                ? null
-                : input.Plan.OutputPlan.Thumbnails;
+            ThumbnailOutputPlan? seekedSprite = resumeSeek switch
+            {
+                null => null,
+                _ => input.Plan.OutputPlan.Thumbnails,
+            };
             if (seekedSprite is not null)
             {
                 input = input with
@@ -345,12 +347,16 @@ public class BuildStage(
                     input.InputPath,
                     SeekTo: resumeSeek,
                     Duration: input.DurationLimit,
-                    HwAccelDevice: useGpuResident
-                        ? input.Plan.OutputPlan.GpuAccel!.HwAccelDevice
-                        : null,
-                    HwAccelOutputFormat: useGpuResident
-                        ? input.Plan.OutputPlan.GpuAccel!.HwAccelOutputFormat
-                        : null
+                    HwAccelDevice: useGpuResident switch
+                    {
+                        true => input.Plan.OutputPlan.GpuAccel!.HwAccelDevice,
+                        false => null,
+                    },
+                    HwAccelOutputFormat: useGpuResident switch
+                    {
+                        true => input.Plan.OutputPlan.GpuAccel!.HwAccelOutputFormat,
+                        false => null,
+                    }
                 )
             );
 
@@ -358,8 +364,8 @@ public class BuildStage(
             // so the main command can copy the subtitle stream to the output directory.
             int acquiredInputIndex = 1;
             List<(int InputIndex, AcquiredSubtitle Sub)> exactMatchSubs = [];
-            IReadOnlyList<AcquiredSubtitle> acquired =
-                input.Plan.OutputPlan.AcquiredSubtitles ?? [];
+            IReadOnlyList<AcquiredSubtitle> acquired = input.Plan.OutputPlan.AcquiredSubtitles
+                ?? [];
             foreach (AcquiredSubtitle sub in acquired)
             {
                 if (!sub.IsExactMatch)
@@ -598,10 +604,13 @@ public class BuildStage(
                     && input.Plan.OutputPlan.VideoOutputs.Length == 0
                 );
 
-            IReadOnlyList<AttachmentInfo> attachmentsToExtract =
+            IReadOnlyList<AttachmentInfo> attachmentsToExtract = (
                 isFontOwner && context.MediaInfo is not null && context.MediaInfo.HasAttachments
-                    ? context.MediaInfo.Attachments
-                    : [];
+            ) switch
+            {
+                true => context.MediaInfo.Attachments,
+                false => [],
+            };
 
             // With subtitle files in the plan there is already a dedicated
             // extraction command reading the source, and the dump rides on that.
@@ -674,9 +683,11 @@ public class BuildStage(
             // one for fonts turns N+1 network reads into exactly one. Kept separate
             // from the main encode command so a subtitle extraction failure never
             // sinks an otherwise successful, hours-long encode.
-            IReadOnlyList<AttachmentInfo> attachmentsForExtractionCommand = dumpRidesOnEncode
-                ? []
-                : attachmentsToExtract;
+            IReadOnlyList<AttachmentInfo> attachmentsForExtractionCommand = dumpRidesOnEncode switch
+            {
+                true => [],
+                false => attachmentsToExtract,
+            };
 
             if (
                 context.MediaInfo is not null

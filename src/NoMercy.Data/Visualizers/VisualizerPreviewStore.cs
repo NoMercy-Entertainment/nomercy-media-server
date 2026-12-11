@@ -55,32 +55,34 @@ public static class VisualizerPreviewStore
         if (name is null)
             return null;
 
-        return state.Cache.GetOrAdd(
-            name,
-            n =>
+        return state.Cache.GetOrAdd(name, n =>
+        {
+            byte[]? bytes = state.Reader(n);
+            return bytes switch
             {
-                byte[]? bytes = state.Reader(n);
-                return bytes is null
-                    ? null
-                    : new(bytes, "image/webp", Convert.ToHexStringLower(SHA256.HashData(bytes)));
-            }
-        );
+                null => null,
+                _ => new(bytes, "image/webp", Convert.ToHexStringLower(SHA256.HashData(bytes))),
+            };
+        });
     }
 
     private static string? NameOf(State state, Ulid id, string kind) =>
-        state.Names.TryGetValue(id, out (string? Static, string? Animated) names)
-            ? kind switch
+        state.Names.TryGetValue(id, out (string? Static, string? Animated) names) switch
+        {
+            true => kind switch
             {
                 Static => names.Static,
                 Animated => names.Animated,
                 _ => null,
-            }
-            : null;
+            },
+            false => null,
+        };
 
     private static byte[]? ReadEmbedded(string name)
     {
-        using Stream? stream = typeof(VisualizerPreviewStore)
-            .Assembly.GetManifestResourceStream(Prefix + name);
+        using Stream? stream = typeof(VisualizerPreviewStore).Assembly.GetManifestResourceStream(
+            Prefix + name
+        );
         if (stream is null)
             return null;
 

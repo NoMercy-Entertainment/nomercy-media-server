@@ -62,8 +62,8 @@ public class LyricsTextCandidates(
         new();
     private readonly TimeSpan _cacheWindow = DefaultCacheWindow;
     private readonly TimeSpan _transientBackoff = DefaultTransientBackoff;
-    private readonly ILogger<LyricsTextCandidates> _logger =
-        logger ?? NullLogger<LyricsTextCandidates>.Instance;
+    private readonly ILogger<LyricsTextCandidates> _logger = logger
+        ?? NullLogger<LyricsTextCandidates>.Instance;
 
     // Test-only seam (NoMercy.Tests.Repositories has InternalsVisibleTo) so a
     // test can shrink the windows instead of waiting them out.

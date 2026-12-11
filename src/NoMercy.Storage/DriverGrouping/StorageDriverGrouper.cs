@@ -104,7 +104,11 @@ public static class StorageDriverGrouper
             string server = withoutLeading[..serverEnd];
             string rest = withoutLeading[(serverEnd + 1)..];
             int shareEnd = rest.IndexOf('\\');
-            string share = shareEnd < 0 ? rest : rest[..shareEnd];
+            string share = (shareEnd < 0) switch
+            {
+                true => rest,
+                false => rest[..shareEnd],
+            };
 
             string endpointKey = $@"\\{server}\{share}";
             return new(endpointKey, StorageEndpointKind.Smb);
@@ -136,7 +140,11 @@ public static class StorageDriverGrouper
         if (absolutePaths.Count == 1)
             return absolutePaths[0];
 
-        char separator = kind == StorageEndpointKind.Smb ? '\\' : LocalSeparator(absolutePaths[0]);
+        char separator = kind switch
+        {
+            StorageEndpointKind.Smb => '\\',
+            _ => LocalSeparator(absolutePaths[0]),
+        };
 
         List<string[]> splitPaths = [.. absolutePaths.Select(path => SplitPath(path, separator))];
 
@@ -157,7 +165,11 @@ public static class StorageDriverGrouper
         }
 
         if (commonSegments == 0)
-            return kind == StorageEndpointKind.Smb ? @"\\" : "/";
+            return kind switch
+            {
+                StorageEndpointKind.Smb => @"\\",
+                _ => "/",
+            };
 
         return JoinSegments(splitPaths[0][..commonSegments], separator, kind);
     }
@@ -173,7 +185,11 @@ public static class StorageDriverGrouper
         StorageEndpointKind kind
     )
     {
-        char separator = kind == StorageEndpointKind.Smb ? '\\' : LocalSeparator(absolutePath);
+        char separator = kind switch
+        {
+            StorageEndpointKind.Smb => '\\',
+            _ => LocalSeparator(absolutePath),
+        };
         string normalizedRoot = NormalizeSeparators(driverRoot, separator).TrimEnd(separator);
         string normalizedPath = NormalizeSeparators(absolutePath, separator).TrimEnd(separator);
 
@@ -193,7 +209,11 @@ public static class StorageDriverGrouper
 
     private static char LocalSeparator(string path)
     {
-        return path is [_, ':', ..] ? '\\' : '/';
+        return path switch
+        {
+            [_, ':', ..] => '\\',
+            _ => '/',
+        };
     }
 
     private static string[] SplitPath(string path, char separator)
@@ -206,7 +226,14 @@ public static class StorageDriverGrouper
     // forward slashes is common), so every comparison runs on one separator.
     private static string NormalizeSeparators(string path, char separator)
     {
-        return path.Replace(separator == '\\' ? '/' : '\\', separator);
+        return path.Replace(
+            separator switch
+            {
+                '\\' => '/',
+                _ => '\\',
+            },
+            separator
+        );
     }
 
     private static string JoinSegments(string[] segments, char separator, StorageEndpointKind kind)

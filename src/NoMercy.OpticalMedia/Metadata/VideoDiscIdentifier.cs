@@ -125,7 +125,11 @@ public sealed partial class VideoDiscIdentifier(ILogger<VideoDiscIdentifier> log
 
         DiscCandidate[] ranked = [.. resolved.OrderByDescending(c => c.Confidence)];
 
-        double topConfidence = ranked.Length > 0 ? ranked[0].Confidence : 0;
+        double topConfidence = (ranked.Length > 0) switch
+        {
+            true => ranked[0].Confidence,
+            false => 0,
+        };
         bool autoApply = topConfidence >= AutoApplyThreshold;
 
         logger.LogInformation(
@@ -395,7 +399,11 @@ public sealed partial class VideoDiscIdentifier(ILogger<VideoDiscIdentifier> log
         {
             TmdbMovieClient client = new(movieId);
             TmdbMovieDetails? details = await client.Details();
-            return details?.Runtime > 0 ? details.Runtime : null;
+            return (details?.Runtime > 0) switch
+            {
+                true => details.Runtime,
+                false => null,
+            };
         }
         catch
         {
@@ -410,7 +418,11 @@ public sealed partial class VideoDiscIdentifier(ILogger<VideoDiscIdentifier> log
             TmdbTvClient client = new(showId);
             TmdbTvShowDetails? details = await client.Details();
             int? firstRuntime = details?.EpisodeRunTime?.FirstOrDefault();
-            return firstRuntime is { } runtime and > 0 ? runtime : null;
+            return firstRuntime switch
+            {
+                { } runtime and > 0 => runtime,
+                _ => null,
+            };
         }
         catch
         {
@@ -475,7 +487,11 @@ public sealed partial class VideoDiscIdentifier(ILogger<VideoDiscIdentifier> log
 
         int intersection = aTokens.Intersect(bTokens).Count();
         int union = aTokens.Union(bTokens).Count();
-        return union == 0 ? 0 : (double)intersection / union;
+        return union switch
+        {
+            0 => 0,
+            _ => (double)intersection / union,
+        };
     }
 
     private static int? ParseYear(DateTime? date) => date?.Year;
@@ -506,6 +522,10 @@ public sealed partial class VideoDiscIdentifier(ILogger<VideoDiscIdentifier> log
     [GeneratedRegex(@"\s+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MultiSpaceRegex();
 
-    [GeneratedRegex(@"(\s+|^)disc\s*\d+\s*$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"(\s+|^)disc\s*\d+\s*$",
+        RegexOptions.IgnoreCase,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex DiscSuffixRegex();
 }

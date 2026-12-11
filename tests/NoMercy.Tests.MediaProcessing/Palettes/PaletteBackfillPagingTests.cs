@@ -79,8 +79,11 @@ public class PaletteBackfillPagingTests
         HashSet<Guid> dispatched = [];
         for (int pass = 0; pass < 3; pass++)
         {
-            object?[] arguments =
-                query.GetParameters().Length == 3 ? [db, entityType, new HashSet<Guid>()] : [db, entityType];
+            object?[] arguments = query.GetParameters().Length switch
+            {
+                3 => [db, entityType, new HashSet<Guid>()],
+                _ => [db, entityType],
+            };
             Task<List<(Guid Id, string? Palette)>> task =
                 (Task<List<(Guid Id, string? Palette)>>)query.Invoke(null, arguments)!;
             List<(Guid Id, string? Palette)> rows = await task;
@@ -117,8 +120,11 @@ public class PaletteBackfillPagingTests
         List<(Guid Id, string? Palette)> rows;
         do
         {
-            object?[] arguments =
-                query.GetParameters().Length == 3 ? [db, "track", attempted] : [db, "track"];
+            object?[] arguments = query.GetParameters().Length switch
+            {
+                3 => [db, "track", attempted],
+                _ => [db, "track"],
+            };
             rows = await (Task<List<(Guid Id, string? Palette)>>)query.Invoke(null, arguments)!;
             // No image: the palette job leaves the row empty, so it stays pending.
             foreach ((Guid id, string? _) in rows)

@@ -81,9 +81,11 @@ public class PluginNetworkAllowlistHandlerTests
     public async Task A_redirect_to_an_allowed_host_is_followed_Aud1055()
     {
         ScriptedHandler inner = new(request =>
-            request.RequestUri!.Host == "a.example.com"
-                ? Redirect(HttpStatusCode.Found, "http://b.example.com/next")
-                : new(HttpStatusCode.OK)
+            request.RequestUri!.Host switch
+            {
+                "a.example.com" => Redirect(HttpStatusCode.Found, "http://b.example.com/next"),
+                _ => new(HttpStatusCode.OK),
+            }
         );
         HttpClient client = RedirectClient(inner, "a.example.com", "b.example.com");
 
@@ -113,10 +115,12 @@ public class PluginNetworkAllowlistHandlerTests
                     paths.Add(path);
                 while (!string.IsNullOrEmpty(await reader.ReadLineAsync())) { }
 
-                string reply =
-                    path == "/first"
-                        ? $"HTTP/1.1 302 Found\r\nLocation: http://localhost:{port}/second\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                        : "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                string reply = path switch
+                {
+                    "/first" =>
+                        $"HTTP/1.1 302 Found\r\nLocation: http://localhost:{port}/second\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    _ => "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                };
                 await peer.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes(reply));
             }
         });
@@ -139,9 +143,11 @@ public class PluginNetworkAllowlistHandlerTests
     public async Task A_303_after_a_post_arrives_as_a_get_without_a_body_Aud1055()
     {
         ScriptedHandler inner = new(request =>
-            request.RequestUri!.AbsolutePath == "/post"
-                ? Redirect(HttpStatusCode.SeeOther, "/result")
-                : new(HttpStatusCode.OK)
+            request.RequestUri!.AbsolutePath switch
+            {
+                "/post" => Redirect(HttpStatusCode.SeeOther, "/result"),
+                _ => new(HttpStatusCode.OK),
+            }
         );
         HttpClient client = RedirectClient(inner, "a.example.com");
 
@@ -156,9 +162,11 @@ public class PluginNetworkAllowlistHandlerTests
     public async Task Authorization_is_dropped_when_a_redirect_changes_host_Aud1055()
     {
         ScriptedHandler inner = new(request =>
-            request.RequestUri!.Host == "a.example.com"
-                ? Redirect(HttpStatusCode.Found, "http://b.example.com/next")
-                : new(HttpStatusCode.OK)
+            request.RequestUri!.Host switch
+            {
+                "a.example.com" => Redirect(HttpStatusCode.Found, "http://b.example.com/next"),
+                _ => new(HttpStatusCode.OK),
+            }
         );
         HttpClient client = RedirectClient(inner, "a.example.com", "b.example.com");
         HttpRequestMessage request = new(HttpMethod.Get, "http://a.example.com/start");

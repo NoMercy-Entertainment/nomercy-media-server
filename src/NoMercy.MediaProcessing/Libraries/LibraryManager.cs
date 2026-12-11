@@ -93,8 +93,14 @@ public class LibraryManager(
         int itemsFound = 0;
         _importsQueued = 0;
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null)
         {
@@ -116,29 +122,25 @@ public class LibraryManager(
         int depth = GetDepth();
         ConcurrentBag<Folder> scannedMusicFolders = [];
 
-        await Parallel.ForEachAsync(
-            targets,
-            SystemParallelism.Options,
-            async (folder, _) =>
+        await Parallel.ForEachAsync(targets, SystemParallelism.Options, async (folder, _) =>
+        {
+            logger.LogInformation("Scanning {Path}", folder.Path);
+            switch (_library.Type)
             {
-                logger.LogInformation("Scanning {Path}", folder.Path);
-                switch (_library.Type)
-                {
-                    case MediaTypes.MusicMediaType:
-                        int audioCount = await ScanAudioFolder(folder, depth);
-                        Interlocked.Add(ref itemsFound, audioCount);
-                        if (audioCount > 0)
-                            scannedMusicFolders.Add(folder);
-                        break;
-                    case MediaTypes.AnimeMediaType:
-                    case MediaTypes.TvMediaType:
-                    case MediaTypes.MovieMediaType:
-                        int videoCount = await ScanVideoFolder(folder, depth);
-                        Interlocked.Add(ref itemsFound, videoCount);
-                        break;
-                }
+                case MediaTypes.MusicMediaType:
+                    int audioCount = await ScanAudioFolder(folder, depth);
+                    Interlocked.Add(ref itemsFound, audioCount);
+                    if (audioCount > 0)
+                        scannedMusicFolders.Add(folder);
+                    break;
+                case MediaTypes.AnimeMediaType:
+                case MediaTypes.TvMediaType:
+                case MediaTypes.MovieMediaType:
+                    int videoCount = await ScanVideoFolder(folder, depth);
+                    Interlocked.Add(ref itemsFound, videoCount);
+                    break;
             }
-        );
+        });
 
         await PruneMissingTracks(scannedMusicFolders);
         await PublishImportsQueued(bus);
@@ -228,8 +230,14 @@ public class LibraryManager(
         int itemsFound = 0;
         _importsQueued = 0;
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null)
         {
@@ -255,35 +263,31 @@ public class LibraryManager(
         ConcurrentBag<Folder> scannedMusicFolders = [];
         int foldersDone = 0;
 
-        await Parallel.ForEachAsync(
-            targets,
-            SystemParallelism.Options,
-            async (folder, _) =>
+        await Parallel.ForEachAsync(targets, SystemParallelism.Options, async (folder, _) =>
+        {
+            logger.LogInformation("Scanning for new items in {Path}", folder.Path);
+            switch (_library.Type)
             {
-                logger.LogInformation("Scanning for new items in {Path}", folder.Path);
-                switch (_library.Type)
-                {
-                    case MediaTypes.MusicMediaType:
-                        int audioCount = await ScanNewAudioFolder(
-                            folder,
-                            depth,
-                            existingFolders,
-                            scannedMusicFolders
-                        );
-                        Interlocked.Add(ref itemsFound, audioCount);
-                        break;
-                    case MediaTypes.AnimeMediaType:
-                    case MediaTypes.TvMediaType:
-                    case MediaTypes.MovieMediaType:
-                        int videoCount = await ScanNewVideoFolder(folder, depth, existingFolders);
-                        Interlocked.Add(ref itemsFound, videoCount);
-                        break;
-                }
-
-                int done = Interlocked.Increment(ref foldersDone);
-                progress?.Report(100.0 * done / targets.Count);
+                case MediaTypes.MusicMediaType:
+                    int audioCount = await ScanNewAudioFolder(
+                        folder,
+                        depth,
+                        existingFolders,
+                        scannedMusicFolders
+                    );
+                    Interlocked.Add(ref itemsFound, audioCount);
+                    break;
+                case MediaTypes.AnimeMediaType:
+                case MediaTypes.TvMediaType:
+                case MediaTypes.MovieMediaType:
+                    int videoCount = await ScanNewVideoFolder(folder, depth, existingFolders);
+                    Interlocked.Add(ref itemsFound, videoCount);
+                    break;
             }
-        );
+
+            int done = Interlocked.Increment(ref foldersDone);
+            progress?.Report(100.0 * done / targets.Count);
+        });
 
         await PruneMissingTracks(scannedMusicFolders);
         await PublishImportsQueued(bus);
@@ -339,8 +343,14 @@ public class LibraryManager(
             .. rootFolders.Where(f => !existingFolders.Contains(f.Name.NormalizeForComparison())),
         ];
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -405,8 +415,14 @@ public class LibraryManager(
             .. rootFolders.Where(f => !existingFolders.Contains(f.Name.NormalizeForComparison())),
         ];
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -453,8 +469,14 @@ public class LibraryManager(
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -503,8 +525,14 @@ public class LibraryManager(
             ),
         ];
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {

@@ -27,7 +27,12 @@ public class MetadataTracks : Timestamps
     [JsonProperty("video")]
     public List<IVideo>? Video
     {
-        get => _video != null ? JsonConvert.DeserializeObject<List<IVideo>>(_video) : null;
+        get =>
+            _video switch
+            {
+                not null => JsonConvert.DeserializeObject<List<IVideo>>(_video),
+                _ => null,
+            };
         init => _video = JsonConvert.SerializeObject(value);
     }
 
@@ -41,7 +46,12 @@ public class MetadataTracks : Timestamps
     [JsonProperty("audio")]
     public List<IAudio>? Audio
     {
-        get => _audio != null ? JsonConvert.DeserializeObject<List<IAudio>>(_audio) : null;
+        get =>
+            _audio switch
+            {
+                not null => JsonConvert.DeserializeObject<List<IAudio>>(_audio),
+                _ => null,
+            };
         init => _audio = JsonConvert.SerializeObject(value);
     }
 
@@ -56,7 +66,11 @@ public class MetadataTracks : Timestamps
     public List<ISubtitle>? Subtitles
     {
         get =>
-            _subtitles != null ? JsonConvert.DeserializeObject<List<ISubtitle>>(_subtitles) : null;
+            _subtitles switch
+            {
+                not null => JsonConvert.DeserializeObject<List<ISubtitle>>(_subtitles),
+                _ => null,
+            };
         init => _subtitles = JsonConvert.SerializeObject(value);
     }
 }

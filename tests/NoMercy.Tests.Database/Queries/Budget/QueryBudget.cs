@@ -121,7 +121,13 @@ public sealed class QueryBudget : DbCommandInterceptor
         Assert.True(extraKeys.Length == 0, $"Key query selected: {string.Join(", ", extraKeys)}");
 
         SentCommand[] cards = [.. commands.Skip(1)];
-        string[] unused = [.. cards.SelectMany(card => card.Columns).Distinct().Where(column => !usedColumns.Contains(column))];
+        string[] unused =
+        [
+            .. cards
+                .SelectMany(card => card.Columns)
+                .Distinct()
+                .Where(column => !usedColumns.Contains(column)),
+        ];
         Assert.True(unused.Length == 0, $"Selected unused columns: {string.Join(", ", unused)}");
         int rowsRead = cards.Sum(card => card.RowsRead);
         Assert.True(rowsRead == rowsBuilt, $"Read {rowsRead} rows to build {rowsBuilt}");

@@ -37,13 +37,15 @@ public class PluginPortMapTests
         MovableClock Clock
     ) Map(bool declared)
     {
-        PluginCapabilities? capabilities = declared
-            ? new()
+        PluginCapabilities? capabilities = declared switch
+        {
+            true => new()
             {
                 Hooks = [PluginCapabilityNames.NetworkListen],
                 Network = new() { Ports = ["6881-6889"] },
-            }
-            : null;
+            },
+            false => null,
+        };
 
         NetworkPlugin plugin = new(Plugin, capabilities);
         PluginCapabilityBroker broker = new(

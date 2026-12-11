@@ -295,19 +295,29 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
         switch (kind)
         {
             case PlaylistItemKind.Movie:
-                return int.TryParse(mediaId, out int movieId)
-                    ? PlaylistItemRef.ForMovie(movieId)
-                    : null;
+                return int.TryParse(mediaId, out int movieId) switch
+                {
+                    true => PlaylistItemRef.ForMovie(movieId),
+                    false => null,
+                };
             case PlaylistItemKind.Tv:
-                return int.TryParse(mediaId, out int tvId) ? PlaylistItemRef.ForTv(tvId) : null;
+                return int.TryParse(mediaId, out int tvId) switch
+                {
+                    true => PlaylistItemRef.ForTv(tvId),
+                    false => null,
+                };
             case PlaylistItemKind.Episode:
-                return int.TryParse(mediaId, out int episodeId)
-                    ? PlaylistItemRef.ForEpisode(episodeId)
-                    : null;
+                return int.TryParse(mediaId, out int episodeId) switch
+                {
+                    true => PlaylistItemRef.ForEpisode(episodeId),
+                    false => null,
+                };
             case PlaylistItemKind.Special:
-                return Ulid.TryParse(mediaId, out Ulid specialId)
-                    ? PlaylistItemRef.ForSpecial(specialId)
-                    : null;
+                return Ulid.TryParse(mediaId, out Ulid specialId) switch
+                {
+                    true => PlaylistItemRef.ForSpecial(specialId),
+                    false => null,
+                };
             default:
                 return null;
         }

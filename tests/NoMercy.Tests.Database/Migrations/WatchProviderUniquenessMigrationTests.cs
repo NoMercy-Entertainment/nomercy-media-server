@@ -98,8 +98,22 @@ public sealed class WatchProviderUniquenessMigrationTests
                 Type = "movie",
             };
             before.Libraries.Add(library);
-            before.Movies.Add(new Movie { Id = 1, Title = "Movie", LibraryId = library.Id });
-            before.Tvs.Add(new Tv { Id = 2, Title = "Show", LibraryId = library.Id });
+            before.Movies.Add(
+                new Movie
+                {
+                    Id = 1,
+                    Title = "Movie",
+                    LibraryId = library.Id,
+                }
+            );
+            before.Tvs.Add(
+                new Tv
+                {
+                    Id = 2,
+                    Title = "Show",
+                    LibraryId = library.Id,
+                }
+            );
             before.WatchProviders.Add(new WatchProvider { Id = 7, Name = "Provider" });
             await before.SaveChangesAsync();
 
@@ -110,7 +124,8 @@ public sealed class WatchProviderUniquenessMigrationTests
             await before.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO WatchProviderMedia (Id, WatchProviderId, CountryCode, ProviderType, MovieId, TvId, Link)
-                VALUES ({Ulid.NewUlid().ToString()}, {7}, {"NL"}, {"flatrate"}, {1}, {null as int?}, {"other country"})
+                VALUES ({Ulid.NewUlid().ToString()}, {7}, {"NL"}, {"flatrate"}, {1}, {null
+                    as int?}, {"other country"})
                 """
             );
         }
@@ -154,7 +169,14 @@ public sealed class WatchProviderUniquenessMigrationTests
             Type = "movie",
         };
         context.Libraries.Add(library);
-        context.Movies.Add(new Movie { Id = 1, Title = "Movie", LibraryId = library.Id });
+        context.Movies.Add(
+            new Movie
+            {
+                Id = 1,
+                Title = "Movie",
+                LibraryId = library.Id,
+            }
+        );
         context.WatchProviders.Add(new WatchProvider { Id = 7, Name = "Provider" });
         await context.SaveChangesAsync();
         await InsertRow(context, 1, null, "old");

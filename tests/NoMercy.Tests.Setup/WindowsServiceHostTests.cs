@@ -112,8 +112,18 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string usable = iss[iss.IndexOf("function WebView2Usable", StringComparison.Ordinal)..iss.IndexOf("procedure CancelButtonClick", StringComparison.Ordinal)];
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string usable = iss[
+            iss.IndexOf("function WebView2Usable", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CancelButtonClick",
+                StringComparison.Ordinal
+            )
+        ];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.Contains("msedgewebview2.exe", usable, StringComparison.Ordinal);
         Assert.Contains("FileExists", usable, StringComparison.Ordinal);
@@ -126,7 +136,12 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.Contains("WebView2SetupRunning", proc, StringComparison.Ordinal);
         Assert.DoesNotContain("not WebView2Installed", proc, StringComparison.Ordinal);
@@ -138,9 +153,18 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string runSection = iss[iss.IndexOf("[Run]", StringComparison.Ordinal)..iss.IndexOf("[UninstallRun]", StringComparison.Ordinal)];
+        string runSection = iss[
+            iss.IndexOf("[Run]", StringComparison.Ordinal)..iss.IndexOf(
+                "[UninstallRun]",
+                StringComparison.Ordinal
+            )
+        ];
 
-        Assert.DoesNotContain("MicrosoftEdgeWebview2Setup.exe", runSection, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "MicrosoftEdgeWebview2Setup.exe",
+            runSection,
+            StringComparison.Ordinal
+        );
         Assert.Contains("npbstMarquee", iss, StringComparison.Ordinal);
         Assert.Contains("WizardForm.StatusLabel.Caption", iss, StringComparison.Ordinal);
         Assert.Contains("WizardForm.FilenameLabel.Caption", iss, StringComparison.Ordinal);
@@ -152,7 +176,12 @@ public class WindowsServiceHostTests
         string iss = File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "NoMercy.Service", "NoMercyMediaServer.iss")
         );
-        string proc = iss[iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)];
+        string proc = iss[
+            iss.IndexOf("procedure InstallWebView2Runtime", StringComparison.Ordinal)..iss.IndexOf(
+                "procedure CurStepChanged",
+                StringComparison.Ordinal
+            )
+        ];
 
         Assert.DoesNotContain("ewWaitUntilTerminated", proc, StringComparison.Ordinal);
         Assert.Contains("ewNoWait", proc, StringComparison.Ordinal);
@@ -173,14 +202,11 @@ public class WindowsServiceHostTests
             .ToArray();
 
         Assert.Equal(3, entries.Length);
-        Assert.All(
-            entries,
-            l =>
-            {
-                Assert.Contains("skipifsilent", l);
-                Assert.DoesNotContain("unchecked", l);
-            }
-        );
+        Assert.All(entries, l =>
+        {
+            Assert.Contains("skipifsilent", l);
+            Assert.DoesNotContain("unchecked", l);
+        });
 
         string service = entries.Single(l => l.Contains("Check: ShouldOfferServiceStart"));
         Assert.Contains("start NoMercyMediaServer", service);

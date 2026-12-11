@@ -42,7 +42,11 @@ public class FileListServiceTitleCleanupTests
 
         List<StorageEntry> entries = fileNames
             .Select(name => new StorageEntry(
-                name.Contains('/') ? name : $"Anime/{name}",
+                name.Contains('/') switch
+                {
+                    true => name,
+                    false => $"Anime/{name}",
+                },
                 false,
                 1000,
                 DateTimeOffset.UtcNow

@@ -130,8 +130,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, "secrets") is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        SecretCall call =
-            JsonSerializer.Deserialize<SecretCall>(request.PayloadJson, Json) ?? new(null, null);
+        SecretCall call = JsonSerializer.Deserialize<SecretCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         switch (request.Member)
         {
@@ -189,8 +189,8 @@ public sealed class PluginBrokerService(
                 "Use a member the contract declares. Docs: " + PluginDocs.RuntimeAndIsolation
             );
 
-        SpawnCall call =
-            JsonSerializer.Deserialize<SpawnCall>(request.PayloadJson, Json) ?? new(null);
+        SpawnCall call = JsonSerializer.Deserialize<SpawnCall>(request.PayloadJson, Json)
+            ?? new(null);
 
         string binary = call.Binary ?? string.Empty;
 
@@ -234,8 +234,8 @@ public sealed class PluginBrokerService(
                 return Value(server.GrantedPaths);
 
             case nameof(IPluginServerInfo.FreeSpaceBytesAsync):
-                FolderCall call =
-                    JsonSerializer.Deserialize<FolderCall>(request.PayloadJson, Json) ?? new(null);
+                FolderCall call = JsonSerializer.Deserialize<FolderCall>(request.PayloadJson, Json)
+                    ?? new(null);
 
                 return Value(await server.FreeSpaceBytesAsync(call.FolderId ?? string.Empty));
 
@@ -275,9 +275,10 @@ public sealed class PluginBrokerService(
                 return await OwnerFolder(request);
 
             case nameof(IPluginStorage.OpenDatabaseAsync):
-                DatabaseCall database =
-                    JsonSerializer.Deserialize<DatabaseCall>(request.PayloadJson, Json)
-                    ?? new(null);
+                DatabaseCall database = JsonSerializer.Deserialize<DatabaseCall>(
+                    request.PayloadJson,
+                    Json
+                ) ?? new(null);
                 string name = database.Name ?? string.Empty;
                 if (
                     string.IsNullOrWhiteSpace(name)
@@ -307,8 +308,8 @@ public sealed class PluginBrokerService(
 
     private async Task<PluginCallResponse> OwnerFolder(PluginCallRequest request)
     {
-        FolderCall call =
-            JsonSerializer.Deserialize<FolderCall>(request.PayloadJson, Json) ?? new(null);
+        FolderCall call = JsonSerializer.Deserialize<FolderCall>(request.PayloadJson, Json)
+            ?? new(null);
 
         string folderId = call.FolderId ?? string.Empty;
 
@@ -351,8 +352,8 @@ public sealed class PluginBrokerService(
                     + PluginDocs.RuntimeAndIsolation
             );
 
-        DialCall call =
-            JsonSerializer.Deserialize<DialCall>(request.PayloadJson, Json) ?? new(null, 0);
+        DialCall call = JsonSerializer.Deserialize<DialCall>(request.PayloadJson, Json)
+            ?? new(null, 0);
 
         string host = call.Host ?? string.Empty;
 
@@ -384,8 +385,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.LibraryRead) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        LibraryCall call =
-            JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json) ?? new(null, 0);
+        LibraryCall call = JsonSerializer.Deserialize<LibraryCall>(request.PayloadJson, Json)
+            ?? new(null, 0);
 
         switch (request.Member)
         {
@@ -427,9 +428,10 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.MetadataQuery) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        PluginMetadataQuery query =
-            JsonSerializer.Deserialize<PluginMetadataQuery>(request.PayloadJson, Json)
-            ?? throw new PluginRefusedException(NotUnderstood("metadata", request.Member));
+        PluginMetadataQuery query = JsonSerializer.Deserialize<PluginMetadataQuery>(
+            request.PayloadJson,
+            Json
+        ) ?? throw new PluginRefusedException(NotUnderstood("metadata", request.Member));
 
         return Value(await metadata.QueryAsync(query));
     }
@@ -447,8 +449,7 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.NotificationsPush) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        PushCall call =
-            JsonSerializer.Deserialize<PushCall>(request.PayloadJson, Json)
+        PushCall call = JsonSerializer.Deserialize<PushCall>(request.PayloadJson, Json)
             ?? throw new PluginRefusedException(NotUnderstood("notifications", request.Member));
 
         if (call.Notification is null)
@@ -492,8 +493,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.Scheduler) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        ScheduleCall call =
-            JsonSerializer.Deserialize<ScheduleCall>(request.PayloadJson, Json) ?? new(null, null);
+        ScheduleCall call = JsonSerializer.Deserialize<ScheduleCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         string name = call.Name ?? string.Empty;
 
@@ -532,8 +533,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.Settings) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        SettingCall call =
-            JsonSerializer.Deserialize<SettingCall>(request.PayloadJson, Json) ?? new(null, null);
+        SettingCall call = JsonSerializer.Deserialize<SettingCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         string key = call.Key ?? string.Empty;
 
@@ -571,27 +572,23 @@ public sealed class PluginBrokerService(
         switch (request.Member)
         {
             case nameof(IPluginUserData.IdentityAsync):
-                return await Gated(
-                    PluginCapabilityNames.UserIdentity,
-                    async () => Value(await user.IdentityAsync())
+                return await Gated(PluginCapabilityNames.UserIdentity, async () =>
+                    Value(await user.IdentityAsync())
                 );
 
             case nameof(IPluginUserData.WatchAsync):
-                return await Gated(
-                    PluginCapabilityNames.UserWatch,
-                    async () => Value(await user.WatchAsync())
+                return await Gated(PluginCapabilityNames.UserWatch, async () =>
+                    Value(await user.WatchAsync())
                 );
 
             case nameof(IPluginUserData.PlaylistsAsync):
-                return await Gated(
-                    PluginCapabilityNames.UserPlaylists,
-                    async () => Value(await user.PlaylistsAsync())
+                return await Gated(PluginCapabilityNames.UserPlaylists, async () =>
+                    Value(await user.PlaylistsAsync())
                 );
 
             case nameof(IPluginUserData.PreferencesAsync):
-                return await Gated(
-                    PluginCapabilityNames.UserPreferences,
-                    async () => Value(await user.PreferencesAsync())
+                return await Gated(PluginCapabilityNames.UserPreferences, async () =>
+                    Value(await user.PreferencesAsync())
                 );
 
             default:
@@ -603,9 +600,11 @@ public sealed class PluginBrokerService(
         string capability,
         Func<Task<PluginCallResponse>> answer
     ) =>
-        capabilities.Check(pluginId, capability) is { } refusal
-            ? PluginCallResponse.Refused(Wire(refusal))
-            : await answer();
+        capabilities.Check(pluginId, capability) switch
+        {
+            { } refusal => PluginCallResponse.Refused(Wire(refusal)),
+            _ => await answer(),
+        };
 
     private async Task<PluginCallResponse> LibraryWriter(PluginCallRequest request)
     {
@@ -615,8 +614,8 @@ public sealed class PluginBrokerService(
         if (libraryWriter is null)
             return Absent("IPluginContext.LibraryWriter");
 
-        WriterCall call =
-            JsonSerializer.Deserialize<WriterCall>(request.PayloadJson, Json) ?? new(null, null);
+        WriterCall call = JsonSerializer.Deserialize<WriterCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         switch (request.Member)
         {
@@ -689,8 +688,8 @@ public sealed class PluginBrokerService(
         if (capabilities.Check(pluginId, PluginCapabilityNames.NativeCode) is { } refusal)
             return PluginCallResponse.Refused(Wire(refusal));
 
-        NativeCall call =
-            JsonSerializer.Deserialize<NativeCall>(request.PayloadJson, Json) ?? new(null);
+        NativeCall call = JsonSerializer.Deserialize<NativeCall>(request.PayloadJson, Json)
+            ?? new(null);
 
         string library = call.Library ?? string.Empty;
 
@@ -727,7 +726,11 @@ public sealed class PluginBrokerService(
         if (OperatingSystem.IsWindows())
             return $"{library}.dll";
 
-        return OperatingSystem.IsMacOS() ? $"lib{library}.dylib" : $"lib{library}.so";
+        return OperatingSystem.IsMacOS() switch
+        {
+            true => $"lib{library}.dylib",
+            false => $"lib{library}.so",
+        };
     }
 
     private async Task<PluginCallResponse> MediaProxy(PluginCallRequest request)
@@ -738,8 +741,8 @@ public sealed class PluginBrokerService(
         if (media is null)
             return Absent("IPluginContext.Media");
 
-        ProxyCall call =
-            JsonSerializer.Deserialize<ProxyCall>(request.PayloadJson, Json) ?? new(null, null);
+        ProxyCall call = JsonSerializer.Deserialize<ProxyCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         switch (request.Member)
         {
@@ -820,8 +823,7 @@ public sealed class PluginBrokerService(
         if (media is null)
             return Absent("IPluginContext.Media");
 
-        LiveCall call =
-            JsonSerializer.Deserialize<LiveCall>(request.PayloadJson, Json)
+        LiveCall call = JsonSerializer.Deserialize<LiveCall>(request.PayloadJson, Json)
             ?? new(null, null, null);
 
         switch (request.Member)
@@ -851,8 +853,8 @@ public sealed class PluginBrokerService(
         if (media is null)
             return Absent("IPluginContext.Media");
 
-        RecordCall call =
-            JsonSerializer.Deserialize<RecordCall>(request.PayloadJson, Json) ?? new(null, null);
+        RecordCall call = JsonSerializer.Deserialize<RecordCall>(request.PayloadJson, Json)
+            ?? new(null, null);
 
         switch (request.Member)
         {
@@ -892,7 +894,11 @@ public sealed class PluginBrokerService(
 
     /// <summary>A value that is already JSON, passed through rather than wrapped again.</summary>
     private static string Raw(JsonElement? value) =>
-        value is null ? "null" : value.Value.GetRawText();
+        value switch
+        {
+            null => "null",
+            _ => value.Value.GetRawText(),
+        };
 
     private PluginCallResponse NoSuchMember(string facade, string member) =>
         Refuse(

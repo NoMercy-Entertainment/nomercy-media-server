@@ -17,7 +17,12 @@ namespace NoMercy.Realtime;
 /// <summary>The open connections: who they are and which rooms they are in, so a revoked grant can be closed at once.</summary>
 public sealed class RealtimeConnections
 {
-    public sealed record Connection(string Id, RealtimeCaller Caller, HubCallerContext Context, HashSet<string> Rooms);
+    public sealed record Connection(
+        string Id,
+        RealtimeCaller Caller,
+        HubCallerContext Context,
+        HashSet<string> Rooms
+    );
 
     private readonly Dictionary<string, Connection> _open = [];
     private readonly HashSet<string> _revokedGrants = [];
@@ -62,7 +67,9 @@ public sealed class RealtimeConnections
         {
             _revokedGrants.Add(grantId);
 
-            List<Connection> revoked = _open.Values.Where(connection => connection.Caller.GrantId == grantId).ToList();
+            List<Connection> revoked = _open
+                .Values.Where(connection => connection.Caller.GrantId == grantId)
+                .ToList();
             foreach (Connection connection in revoked)
                 _open.Remove(connection.Id);
 

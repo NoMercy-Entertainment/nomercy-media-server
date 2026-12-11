@@ -213,10 +213,7 @@ public class OutputNamingResolverTests
     public void Resolve_ContainerString_DashedFriendlyForm(Container container, string expected)
     {
         EncodingProfile profile = TestProfiles.WithContainer(container);
-        BundleLayout layout = _resolver.Resolve(
-            new(MediaType.Movie, 1, "X", null),
-            profile
-        );
+        BundleLayout layout = _resolver.Resolve(new(MediaType.Movie, 1, "X", null), profile);
 
         layout.ContainerString.Should().Be(expected);
     }

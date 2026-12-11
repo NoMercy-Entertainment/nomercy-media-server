@@ -80,17 +80,25 @@ public static class PluginViewActionGuard
     {
         JToken? access = action.Properties().FirstOrDefault(Named("access"))?.Value;
 
-        return access is { Type: JTokenType.String }
-            ? string.Equals(access.Value<string>(), "owner", StringComparison.OrdinalIgnoreCase)
-            : access is { Type: JTokenType.Integer }
-                && access.Value<int>() == (int)PluginRouteAccess.Owner;
+        return access switch
+        {
+            { Type: JTokenType.String } => string.Equals(
+                access.Value<string>(),
+                "owner",
+                StringComparison.OrdinalIgnoreCase
+            ),
+            _ => access is { Type: JTokenType.Integer }
+                && access.Value<int>() == (int)PluginRouteAccess.Owner,
+        };
     }
 
     private static Func<JProperty, bool> Named(string name) =>
         property => string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase);
 
     private static string? Text(JObject node, string name) =>
-        node.Properties().FirstOrDefault(Named(name))?.Value is { Type: JTokenType.String } value
-            ? value.Value<string>()
-            : null;
+        node.Properties().FirstOrDefault(Named(name))?.Value switch
+        {
+            { Type: JTokenType.String } value => value.Value<string>(),
+            _ => null,
+        };
 }

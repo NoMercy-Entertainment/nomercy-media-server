@@ -54,7 +54,11 @@ public abstract class SingleFileAudioOutputStrategy(IStorage storage) : IOutputS
     {
         string outputPath = Path.Combine(outputDirectory, $"output{Extension}");
 
-        AudioOutputPlan? audio = plan.AudioOutputs.Length > 0 ? plan.AudioOutputs[0] : null;
+        AudioOutputPlan? audio = (plan.AudioOutputs.Length > 0) switch
+        {
+            true => plan.AudioOutputs[0],
+            false => null,
+        };
         string? audioCodec = ResolveAudioCodec(audio);
 
         List<string> mapStreams = [];
@@ -72,9 +76,11 @@ public abstract class SingleFileAudioOutputStrategy(IStorage storage) : IOutputS
             new(
                 FilePath: outputPath,
                 AudioCodec: audioCodec,
-                AudioBitrateKbps: audio?.Action == StreamAction.Transcode
-                    ? audio.BitrateKbps
-                    : null,
+                AudioBitrateKbps: audio?.Action switch
+                {
+                    StreamAction.Transcode => audio.BitrateKbps,
+                    _ => null,
+                },
                 MapStreams: mapStreams.ToArray(),
                 ExtraFlags: extraFlags
             )

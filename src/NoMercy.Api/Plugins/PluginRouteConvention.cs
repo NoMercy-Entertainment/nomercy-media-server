@@ -70,12 +70,14 @@ public class PluginRouteConvention(IPluginAssemblyCatalog catalog) : IApplicatio
 
             foreach (SelectorModel selector in controller.Selectors)
             {
-                selector.AttributeRouteModel = selector.AttributeRouteModel is null
-                    ? prefix
-                    : AttributeRouteModel.CombineAttributeRouteModel(
+                selector.AttributeRouteModel = selector.AttributeRouteModel switch
+                {
+                    null => prefix,
+                    _ => AttributeRouteModel.CombineAttributeRouteModel(
                         prefix,
                         selector.AttributeRouteModel
-                    );
+                    ),
+                };
             }
 
             Authorize(controller, catalog.AllowsAnonymousRest(controller.ControllerType.Assembly));
@@ -92,7 +94,11 @@ public class PluginRouteConvention(IPluginAssemblyCatalog catalog) : IApplicatio
         if (!anonymous)
             RemoveAnonymous(controller);
 
-        object decision = anonymous ? new AllowAnonymousAttribute() : new AuthorizeAttribute();
+        object decision = anonymous switch
+        {
+            true => new AllowAnonymousAttribute(),
+            false => new AuthorizeAttribute(),
+        };
 
         foreach (SelectorModel selector in controller.Selectors)
             selector.EndpointMetadata.Add(decision);

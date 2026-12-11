@@ -103,9 +103,7 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
 
         return
         [
-            .. albumFolders.Select(f =>
-                f?.TrimEnd('/', '\\').Split('/', '\\').LastOrDefault()
-            ),
+            .. albumFolders.Select(f => f?.TrimEnd('/', '\\').Split('/', '\\').LastOrDefault()),
         ];
     }
 

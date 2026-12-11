@@ -202,6 +202,12 @@ internal sealed class FakeStorageRoots(bool resolves = true) : IPluginStorageRoo
     {
         Lookups++;
 
-        return Task.FromResult(resolves ? "/media/movies" : null);
+        return Task.FromResult(
+            resolves switch
+            {
+                true => "/media/movies",
+                false => null,
+            }
+        );
     }
 }

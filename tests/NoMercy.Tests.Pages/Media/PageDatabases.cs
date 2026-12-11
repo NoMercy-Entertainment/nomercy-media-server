@@ -13,13 +13,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Components;
+using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 
@@ -38,7 +38,11 @@ internal static class PageDatabases
     public static readonly BudgetDatabase Home = new(movies: 0, shows: 0, extra: SeedHome);
 
     /// <summary>The film "Alpha Film" (11) and the caller's list "Weekend" of four items.</summary>
-    public static readonly BudgetDatabase Libraries = new(movies: 0, shows: 0, extra: SeedLibraries);
+    public static readonly BudgetDatabase Libraries = new(
+        movies: 0,
+        shows: 0,
+        extra: SeedLibraries
+    );
 
     // A user who sees no library, one who sees only an empty one, and one who sees only music.
     private static void SeedHome(MediaContext context)
@@ -46,7 +50,14 @@ internal static class PageDatabases
         AddFilm(context, "Test Film");
         context.Genres.Add(new() { Id = 28, Name = "Action" });
         context.GenreMovie.Add(new() { GenreId = 28, MovieId = 11 });
-        context.Libraries.Add(new Library { Id = EmptyFilms, Title = "Films", Type = MediaTypes.MovieMediaType });
+        context.Libraries.Add(
+            new Library
+            {
+                Id = EmptyFilms,
+                Title = "Films",
+                Type = MediaTypes.MovieMediaType,
+            }
+        );
         context.LibraryUser.AddRange(
             new(BudgetDatabase.FilmsId, Liker),
             new(EmptyFilms, Scanning),
@@ -59,9 +70,25 @@ internal static class PageDatabases
     {
         AddFilm(context, "Alpha Film");
         Guid weekend = Guid.Parse("00000000-0000-4000-8000-000000000101");
-        context.UserPlaylists.Add(new UserPlaylist { Id = weekend, Name = "Weekend", Cover = "/weekend.jpg", UserId = BudgetDatabase.Caller });
+        context.UserPlaylists.Add(
+            new UserPlaylist
+            {
+                Id = weekend,
+                Name = "Weekend",
+                Cover = "/weekend.jpg",
+                UserId = BudgetDatabase.Caller,
+            }
+        );
         context.PlaylistItems.AddRange(
-            Enumerable.Range(1, 4).Select(order => new PlaylistItem { UserPlaylistId = weekend, Kind = PlaylistItemKind.Movie, MovieId = 11, Order = order })
+            Enumerable
+                .Range(1, 4)
+                .Select(order => new PlaylistItem
+                {
+                    UserPlaylistId = weekend,
+                    Kind = PlaylistItemKind.Movie,
+                    MovieId = 11,
+                    Order = order,
+                })
         );
     }
 
@@ -72,9 +99,21 @@ internal static class PageDatabases
         film.Backdrop = "/backdrop.jpg";
     }
 
-    public static ClientInfo Client(Screen screen, string language = "en", Guid? user = null, bool manager = false) =>
+    public static ClientInfo Client(
+        Screen screen,
+        string language = "en",
+        Guid? user = null,
+        bool manager = false
+    ) =>
         new(
-            new((user ?? BudgetDatabase.Caller).ToString(), manager switch { true => [MediaPermission.Moderator], false => new HashSet<string>() }),
+            new(
+                (user ?? BudgetDatabase.Caller).ToString(),
+                manager switch
+                {
+                    true => [MediaPermission.Moderator],
+                    false => new HashSet<string>(),
+                }
+            ),
             new(screen, Input.Touch, new HashSet<string>()),
             language,
             "US"
@@ -92,7 +131,12 @@ internal static class PageDatabases
         };
     }
 
-    public static ControllerContext ContextFor(Screen screen, string language = "en", Guid? user = null, bool manager = false)
+    public static ControllerContext ContextFor(
+        Screen screen,
+        string language = "en",
+        Guid? user = null,
+        bool manager = false
+    )
     {
         ClientInfo client = Client(screen, language, user, manager);
 
@@ -103,7 +147,10 @@ internal static class PageDatabases
 
         return new()
         {
-            HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() },
+            HttpContext = new DefaultHttpContext
+            {
+                RequestServices = services.BuildServiceProvider(),
+            },
         };
     }
 }

@@ -222,7 +222,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             .FailedJobs.AsNoTracking()
             .FirstOrDefaultAsync(job => job.Id == id, cancellationToken);
 
-        return failedJob is null ? null : ToFailedModel(failedJob);
+        return failedJob switch
+        {
+            null => null,
+            _ => ToFailedModel(failedJob),
+        };
     }
 
     public async Task<QueueJobModel?> DeleteJobAsync(
@@ -299,8 +303,8 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             .ToListAsync(cancellationToken);
 
         int videoPending = counts.FirstOrDefault(row => row.Kind == "video")?.Pending ?? 0;
-        int maintenancePending =
-            counts.FirstOrDefault(row => row.Kind == "maintenance")?.Pending ?? 0;
+        int maintenancePending = counts.FirstOrDefault(row => row.Kind == "maintenance")?.Pending
+            ?? 0;
         int runningTotal = counts.Sum(row => row.Running);
 
         return new(videoPending, maintenancePending, runningTotal);

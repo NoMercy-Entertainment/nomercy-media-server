@@ -34,7 +34,10 @@ public static class DefaultPlayerSetups
                 new("subtitle-overlay"),
                 new("audio-focus"),
                 new("message"),
-                new("touch-zones", new Dictionary<string, object> { ["seek_seconds"] = TouchSeekSeconds }),
+                new(
+                    "touch-zones",
+                    new Dictionary<string, object> { ["seek_seconds"] = TouchSeekSeconds }
+                ),
                 .. SegmentSkip(hasSegments),
                 new("cast-sender", Services: ["castSender", "pause"]),
                 new("desktop-ui"),

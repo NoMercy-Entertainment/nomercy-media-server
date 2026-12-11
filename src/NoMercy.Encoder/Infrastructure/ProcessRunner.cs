@@ -325,7 +325,11 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
         // only when the kill really happened, so a process that exits on its
         // own in the same instant is still reported as a normal exit.
         bool timedOut = false;
-        using CancellationTokenSource? timeoutCts = timeout is { } limit ? new(limit) : null;
+        using CancellationTokenSource? timeoutCts = timeout switch
+        {
+            { } limit => new(limit),
+            _ => null,
+        };
         CancellationTokenRegistration timeoutRegistration = default;
         if (timeoutCts is not null)
         {
@@ -400,11 +404,21 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
             );
         }
 
-        int exitCode = killedBySignal ? 0 : process.ExitCode;
+        int exitCode = killedBySignal switch
+        {
+            true => 0,
+            false => process.ExitCode,
+        };
 
         ProcessResult result = new(
             ExitCode: exitCode,
-            StdOut: (keepWholeStdOut ? stdOutBuilder.ToString() : stdOutTail.ToString()).TrimEnd(),
+            StdOut: (
+                keepWholeStdOut switch
+                {
+                    true => stdOutBuilder.ToString(),
+                    false => stdOutTail.ToString(),
+                }
+            ).TrimEnd(),
             StdErr: stdErrBuilder.ToString().TrimEnd(),
             Duration: stopwatch.Elapsed,
             ProcessId: process.Id
@@ -415,7 +429,11 @@ public class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRunner
             executable,
             result.ExitCode,
             result.Duration.TotalMilliseconds,
-            killedBySignal ? " (killed by signal)" : ""
+            killedBySignal switch
+            {
+                true => " (killed by signal)",
+                false => "",
+            }
         );
 
         return result;

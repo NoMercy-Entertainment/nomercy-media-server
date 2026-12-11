@@ -81,9 +81,17 @@ public class UserProvisioningService : IUserProvisioningService
                 new()
                 {
                     Id = userId,
-                    Name = string.IsNullOrWhiteSpace(name) ? userId.ToString() : name,
+                    Name = string.IsNullOrWhiteSpace(name) switch
+                    {
+                        true => userId.ToString(),
+                        false => name,
+                    },
                     // Email is unique; the id keeps a missing claim from colliding.
-                    Email = string.IsNullOrWhiteSpace(email) ? userId.ToString() : email,
+                    Email = string.IsNullOrWhiteSpace(email) switch
+                    {
+                        true => userId.ToString(),
+                        false => email,
+                    },
                     Owner = true,
                     Allowed = true,
                     Manage = true,

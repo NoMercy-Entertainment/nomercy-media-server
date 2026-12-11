@@ -111,7 +111,11 @@ public static class FilterGraphAssembler
             .Select(v => v.CropFilter!)
             .Distinct()
             .ToArray();
-        string? sharedCrop = distinctCrops.Length == 1 ? distinctCrops[0] : null;
+        string? sharedCrop = distinctCrops.Length switch
+        {
+            1 => distinctCrops[0],
+            _ => null,
+        };
 
         // First text-based subtitle output with BurnIn mode (PGS burn-in uses
         // the overlay path handled before this method is called).
@@ -197,7 +201,11 @@ public static class FilterGraphAssembler
                 }
             }
 
-            return fg.HasFilters ? fg.Build() : null;
+            return fg.HasFilters switch
+            {
+                true => fg.Build(),
+                false => null,
+            };
         }
 
         // Tonemap once: when any SDR consumer (rung or sprite) needs the same
@@ -231,7 +239,15 @@ public static class FilterGraphAssembler
         }
 
         // Total split branches: one per video output + one for thumbnails (if enabled)
-        int totalBranches = videoOutputs.Length + (hasThumbnails ? 1 : 0);
+        int totalBranches =
+            videoOutputs.Length
+            + (
+                hasThumbnails switch
+                {
+                    true => 1,
+                    false => 0,
+                }
+            );
 
         if (totalBranches == 1 && !hasThumbnails)
         {
@@ -260,7 +276,11 @@ public static class FilterGraphAssembler
             // Thumbnails (SDR-friendly format) branch from [sdr] when present.
             int sdrBranchCount = needsTonemapPerBranch.Count(needs => needs);
             int hdrPassBranchCount = videoOutputs.Length - sdrBranchCount;
-            int thumbsFromSdr = hasThumbnails ? 1 : 0;
+            int thumbsFromSdr = hasThumbnails switch
+            {
+                true => 1,
+                false => 0,
+            };
 
             int sourceSplitCount = hdrPassBranchCount + 1; // +1 for tonemap source
 
@@ -311,13 +331,20 @@ public static class FilterGraphAssembler
 
                 if (needsTonemapPerBranch[i])
                 {
-                    inputLabel =
-                        sdrSplitCount == 1 ? sdrInputForSingleConsumer : sdrSplitLabels[sdrIdx++];
+                    inputLabel = sdrSplitCount switch
+                    {
+                        1 => sdrInputForSingleConsumer,
+                        _ => sdrSplitLabels[sdrIdx++],
+                    };
                     tonemapApplied = true;
                 }
                 else
                 {
-                    inputLabel = sourceSplitCount == 1 ? baseLabel : $"hdr{hdrIdx++}";
+                    inputLabel = sourceSplitCount switch
+                    {
+                        1 => baseLabel,
+                        _ => $"hdr{hdrIdx++}",
+                    };
                     tonemapApplied = false;
                 }
 
@@ -337,7 +364,11 @@ public static class FilterGraphAssembler
             if (hasThumbnails)
             {
                 ThumbnailOutputPlan thumbs = plan.Thumbnails!;
-                string thumbInput = sdrSplitCount == 1 ? sdrInputForSingleConsumer : "thumbsrc";
+                string thumbInput = sdrSplitCount switch
+                {
+                    1 => sdrInputForSingleConsumer,
+                    _ => "thumbsrc",
+                };
 
                 // Already tonemapped — this branch comes off [sdr] — so the
                 // resolver is asked for the plain chain. It is asked rather than
@@ -406,7 +437,11 @@ public static class FilterGraphAssembler
             }
         }
 
-        return fg.HasFilters ? fg.Build() : null;
+        return fg.HasFilters switch
+        {
+            true => fg.Build(),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -448,7 +483,11 @@ public static class FilterGraphAssembler
 
         // Determine whether we need to terminate the tonemap/scale/format chain on
         // an intermediate label (because burn-in goes after) or on the output label.
-        string videoChainEnd = needsBurnIn ? $"{outputLabel}_presub" : outputLabel;
+        string videoChainEnd = needsBurnIn switch
+        {
+            true => $"{outputLabel}_presub",
+            false => outputLabel,
+        };
 
         string currentLabel = inputLabel;
 
@@ -458,7 +497,11 @@ public static class FilterGraphAssembler
         {
             bool hasDownstreamWork =
                 needsTonemap || needsScale || needs8BitConversion || needsBurnIn;
-            string cropOut = hasDownstreamWork ? $"{outputLabel}_cropped" : videoChainEnd;
+            string cropOut = hasDownstreamWork switch
+            {
+                true => $"{outputLabel}_cropped",
+                false => videoChainEnd,
+            };
             fg.AddFilter(currentLabel, $"crop={video.CropFilter}", cropOut);
             currentLabel = cropOut;
 
@@ -469,7 +512,11 @@ public static class FilterGraphAssembler
         // Step 1: Tonemap (HDR→SDR) — outputs yuv420p, so 8-bit conversion is included
         if (needsTonemap)
         {
-            string nextLabel = needsScale ? $"{outputLabel}_tonemapped" : videoChainEnd;
+            string nextLabel = needsScale switch
+            {
+                true => $"{outputLabel}_tonemapped",
+                false => videoChainEnd,
+            };
             fg.AddFilter(currentLabel, video.TonemapFilterChain!, nextLabel);
             currentLabel = nextLabel;
 

@@ -64,7 +64,11 @@ public class PluginQuotaStore(
     private Dictionary<string, PluginQuota>? _cached;
 
     public PluginQuota For(Ulid pluginId) =>
-        Current().TryGetValue(pluginId.ToString(), out PluginQuota? quota) ? quota : _default;
+        Current().TryGetValue(pluginId.ToString(), out PluginQuota? quota) switch
+        {
+            true => quota,
+            false => _default,
+        };
 
     PluginResourceCeilings IPluginResourceCeilingSource.For(Ulid pluginId)
     {
@@ -92,11 +96,10 @@ public class PluginQuotaStore(
 
         try
         {
-            _cached =
-                JsonSerializer.Deserialize<Dictionary<string, PluginQuota>>(
-                    System.IO.File.ReadAllText(File),
-                    Json
-                ) ?? [];
+            _cached = JsonSerializer.Deserialize<Dictionary<string, PluginQuota>>(
+                System.IO.File.ReadAllText(File),
+                Json
+            ) ?? [];
         }
         catch (JsonException)
         {

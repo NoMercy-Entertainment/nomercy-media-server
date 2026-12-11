@@ -87,7 +87,11 @@ public static partial class CustomArgumentGuard
 
         string flag = key.Trim().TrimStart('-');
         int specifier = flag.IndexOf(':');
-        string flagName = specifier < 0 ? flag : flag[..specifier];
+        string flagName = (specifier < 0) switch
+        {
+            true => flag,
+            false => flag[..specifier],
+        };
 
         if (flagName.StartsWith('/') || DeniedFlags.Contains(flagName))
         {

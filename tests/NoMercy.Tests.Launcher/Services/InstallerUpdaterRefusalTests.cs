@@ -43,7 +43,14 @@ public sealed class InstallerUpdaterRefusalTests
         MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
         Break(release, fault);
 
-        UpdateRun run = await RunUpdateAsync(release, cached ? release.Installer : null);
+        UpdateRun run = await RunUpdateAsync(
+            release,
+            cached switch
+            {
+                true => release.Installer,
+                false => null,
+            }
+        );
 
         run.Thrown.Should().BeOfType<InvalidDataException>();
         run.InstallerStarts.Should().Be(0);
@@ -61,7 +68,14 @@ public sealed class InstallerUpdaterRefusalTests
     {
         MadeUpRelease release = new($"test-{Guid.NewGuid():N}");
 
-        UpdateRun run = await RunUpdateAsync(release, cached ? release.Installer : null);
+        UpdateRun run = await RunUpdateAsync(
+            release,
+            cached switch
+            {
+                true => release.Installer,
+                false => null,
+            }
+        );
 
         run.Thrown.Should().BeNull();
         run.InstallerStarts.Should().Be(1);

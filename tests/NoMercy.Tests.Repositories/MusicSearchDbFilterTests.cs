@@ -31,9 +31,8 @@ public class MusicSearchDbFilterTests : IDisposable
     {
         _keepAliveConnection = new($"DataSource={_dbName};Mode=Memory;Cache=Shared");
         _keepAliveConnection.Open();
-        _keepAliveConnection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        _keepAliveConnection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         using MediaContext seedContext = CreateContext();
@@ -45,15 +44,13 @@ public class MusicSearchDbFilterTests : IDisposable
     {
         SqliteConnection connection = new($"DataSource={_dbName};Mode=Memory;Cache=Shared");
         connection.Open();
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -64,9 +61,8 @@ public class MusicSearchDbFilterTests : IDisposable
     private IDbContextFactory<MediaContext> CreateFactory()
     {
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                $"DataSource={_dbName};Mode=Memory;Cache=Shared",
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite($"DataSource={_dbName};Mode=Memory;Cache=Shared", o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;
@@ -369,16 +365,14 @@ public class MusicSearchDbFilterTests : IDisposable
             $"DataSource={dbName};Mode=Memory;Cache=Shared"
         );
         connection.Open();
-        connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         SqlCaptureInterceptor interceptor = new();
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                $"DataSource={dbName};Mode=Memory;Cache=Shared",
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite($"DataSource={dbName};Mode=Memory;Cache=Shared", o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors([interceptor, new SqliteNormalizeSearchInterceptor()])
             .Options;

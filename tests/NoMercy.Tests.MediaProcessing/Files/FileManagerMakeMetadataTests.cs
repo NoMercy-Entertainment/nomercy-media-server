@@ -77,11 +77,10 @@ public sealed class FileManagerMakeMetadataTests : IDisposable
         List<VideoTrack> extraFiles
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "MakeMetadata",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("MakeMetadata not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "MakeMetadata",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("MakeMetadata not found");
 
         return await (Task<Metadata>)
             method.Invoke(manager, [storage, item, fileName, baseFolder, hostFolder, extraFiles])!;

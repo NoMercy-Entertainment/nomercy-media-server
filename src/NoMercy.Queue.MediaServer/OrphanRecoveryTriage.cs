@@ -127,9 +127,11 @@ public static class OrphanRecoveryTriage
             // A checkpoint never resets or exempts either budget: a job that hangs
             // or takes the process down on every run leaves a checkpoint behind
             // too, and would otherwise be resumed forever.
-            bool exhausted = interrupted
-                ? orphan.Interruptions >= MaxInterruptions
-                : orphan.Attempts > 1;
+            bool exhausted = interrupted switch
+            {
+                true => orphan.Interruptions >= MaxInterruptions,
+                false => orphan.Attempts > 1,
+            };
 
             if (exhausted)
             {

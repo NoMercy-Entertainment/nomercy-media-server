@@ -205,10 +205,16 @@ public class EncoderResumeStitchTests : IDisposable
             _finalize.Object,
             NullLogger<NoMercy.Encoder.Pipeline.Encoder>.Instance,
             resumeStitcher: new(_storage, prober, NullLogger<EncodeResumeStitcher>.Instance),
-            resumeMarker: withCleanup ? new EncodeResumeMarker(_storage) : null,
-            checkpointStore: withCleanup
-                ? new JsonCheckpointStore(_storage, NullLogger<JsonCheckpointStore>.Instance)
-                : null
+            resumeMarker: withCleanup switch
+            {
+                true => new EncodeResumeMarker(_storage),
+                false => null,
+            },
+            checkpointStore: withCleanup switch
+            {
+                true => new JsonCheckpointStore(_storage, NullLogger<JsonCheckpointStore>.Instance),
+                false => null,
+            }
         );
         EncodingProfile profile = new(Ulid.NewUlid(), "test", Container.HlsTs, null, [], []);
         OutputPlan plan = new(OutputFormat.Hls, [], [], [], null);
@@ -231,7 +237,13 @@ public class EncoderResumeStitchTests : IDisposable
         public Task<double?> FirstPtsAsync(string segmentPath, CancellationToken ct)
         {
             int index = int.Parse(Path.GetFileNameWithoutExtension(segmentPath)[^5..]);
-            return Task.FromResult(first is null ? null : first + index);
+            return Task.FromResult(
+                first switch
+                {
+                    null => null,
+                    _ => first + index,
+                }
+            );
         }
 
         public Task<double?> FirstPacketPtsAsync(

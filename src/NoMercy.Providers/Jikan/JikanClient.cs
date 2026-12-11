@@ -55,9 +55,11 @@ public static class JikanClient
     )
     {
         string query = Uri.EscapeDataString(title);
-        string url = year is not null
-            ? $"anime?q={query}&start_date={year}-01-01&limit=5"
-            : $"anime?q={query}&limit=5";
+        string url = year switch
+        {
+            not null => $"anime?q={query}&start_date={year}-01-01&limit=5",
+            _ => $"anime?q={query}&limit=5",
+        };
 
         using HttpResponseMessage response = await client.GetAsync(url);
         if (!response.IsSuccessStatusCode)

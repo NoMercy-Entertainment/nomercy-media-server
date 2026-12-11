@@ -126,14 +126,19 @@ public class OfflineTokenValidationTests : IDisposable
         ExternalServicesConfig.Current.AuthBaseUrl = "https://auth.example.test/realms/Test/";
         string jwks = TwoKeyJwks("kid-one", "kid-two");
         StubHandler handler = new(request =>
-            Json(request.RequestUri!.AbsolutePath.EndsWith("/certs") ? jwks : "{}")
+            Json(
+                request.RequestUri!.AbsolutePath.EndsWith("/certs") switch
+                {
+                    true => jwks,
+                    false => "{}",
+                }
+            )
         );
 
-        MethodInfo check =
-            typeof(BootOrchestrator).GetMethod(
-                "CheckKeycloakReachabilityAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("CheckKeycloakReachabilityAsync");
+        MethodInfo check = typeof(BootOrchestrator).GetMethod(
+            "CheckKeycloakReachabilityAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("CheckKeycloakReachabilityAsync");
         await (Task)check.Invoke(BuildOrchestrator(handler), null)!;
 
         Assert.Contains(

@@ -115,7 +115,11 @@ public class PageWordsTests
     public async Task Home_OfAnEmptyServer_HasTheSameWords()
     {
         Speak("nl");
-        PageController page = HomePageSlotTests.PageFor(Screen.Phone, PageDatabases.NoLibraries, language: "nl");
+        PageController page = HomePageSlotTests.PageFor(
+            Screen.Phone,
+            PageDatabases.NoLibraries,
+            language: "nl"
+        );
 
         Same(ByHand(HomeWords), (await page.Translations()).Texts);
     }

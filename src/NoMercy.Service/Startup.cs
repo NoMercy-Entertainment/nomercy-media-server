@@ -20,7 +20,11 @@ public class Startup
     private readonly StartupOptions _options;
     private readonly IConfiguration _configuration;
 
-    public Startup(IApiVersionDescriptionProvider provider, StartupOptions options, IConfiguration configuration)
+    public Startup(
+        IApiVersionDescriptionProvider provider,
+        StartupOptions options,
+        IConfiguration configuration
+    )
     {
         _provider = provider;
         _options = options;

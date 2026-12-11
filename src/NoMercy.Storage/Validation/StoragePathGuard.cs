@@ -36,9 +36,11 @@ public sealed partial class StoragePathGuard
     public StoragePathGuard(IEnumerable<string> allowedRoots, IStorageDriver driver)
     {
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
-        _comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        _comparison = OperatingSystem.IsWindows() switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
         _normalizedRoots =
         [
             .. (allowedRoots ?? [])
@@ -212,7 +214,11 @@ public sealed partial class StoragePathGuard
                 root[^1] == Path.DirectorySeparatorChar
                 || root[^1] == Path.AltDirectorySeparatorChar
             );
-        string withSep = rootEndsWithSeparator ? root : root + Path.DirectorySeparatorChar;
+        string withSep = rootEndsWithSeparator switch
+        {
+            true => root,
+            false => root + Path.DirectorySeparatorChar,
+        };
         return fullPath.StartsWith(withSep, cmp);
     }
 }

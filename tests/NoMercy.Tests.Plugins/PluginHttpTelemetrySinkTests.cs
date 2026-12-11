@@ -51,7 +51,10 @@ public class PluginHttpTelemetrySinkTests
     [Fact]
     public async Task SendAsync_WhenHttpClientTimesOut_DoesNotThrow_WhenCallerTokenIsNotCancelled()
     {
-        using HttpClient http = new(new TimingOutHandler()) { BaseAddress = new("https://nomercy.tv") };
+        using HttpClient http = new(new TimingOutHandler())
+        {
+            BaseAddress = new("https://nomercy.tv"),
+        };
 
         PluginHttpTelemetrySink sink = new(
             http,
@@ -59,7 +62,12 @@ public class PluginHttpTelemetrySinkTests
             NullLogger<PluginHttpTelemetrySink>.Instance
         );
 
-        PluginTelemetryReport report = new(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, []);
+        PluginTelemetryReport report = new(
+            Guid.NewGuid(),
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow,
+            []
+        );
 
         // The caller's token (CancellationToken.None) was never asked to cancel;
         // only the HttpClient timeout fired. That must be swallowed and logged,

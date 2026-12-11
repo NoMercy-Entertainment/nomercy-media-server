@@ -55,9 +55,11 @@ public class CastTokenController(
 
         Device? tv = await deviceRepository.GetOwnedDeviceAsync(deviceId, userId, "tv");
         if (tv is null)
-            return await deviceRepository.GetByClientOrRowIdAsync(deviceId) is null
-                ? NotFoundResponse($"No device '{deviceId}' found")
-                : UnauthorizedResponse("This device is not in your device list");
+            return (await deviceRepository.GetByClientOrRowIdAsync(deviceId)) switch
+            {
+                null => NotFoundResponse($"No device '{deviceId}' found"),
+                _ => UnauthorizedResponse("This device is not in your device list"),
+            };
 
         if (string.IsNullOrWhiteSpace(tv.Fingerprint))
             return StatusCode(

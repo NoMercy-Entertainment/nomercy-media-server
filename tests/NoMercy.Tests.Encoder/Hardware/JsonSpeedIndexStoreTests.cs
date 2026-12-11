@@ -108,11 +108,7 @@ public class JsonSpeedIndexStoreTests : IDisposable
                     8.0,
                     measuredAt
                 ),
-                [new(VideoCodecType.H265, "libx265", 1280, null)] = new(
-                    60.0,
-                    2.0,
-                    measuredAt
-                ),
+                [new(VideoCodecType.H265, "libx265", 1280, null)] = new(60.0, 2.0, measuredAt),
             }
         );
 

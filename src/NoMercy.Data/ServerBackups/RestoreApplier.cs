@@ -403,9 +403,11 @@ public sealed class RestoreApplier(
         try
         {
             BackupManifest kept = await writer.WriteAsync(
-                commit.BackupId.Length > 0
-                    ? $"before restore of {commit.BackupId}"
-                    : "before an earlier restore",
+                (commit.BackupId.Length > 0) switch
+                {
+                    true => $"before restore of {commit.BackupId}",
+                    false => "before an earlier restore",
+                },
                 PreviousDatabases(),
                 Path.Combine(PreviousRoot, BackupSetWriter.ConfigFolder),
                 keepDamagedCopies: true,
@@ -713,9 +715,14 @@ public sealed class RestoreApplier(
             )
             {
                 string twin = Path.Combine(step.Live, Path.GetRelativePath(step.Staged, entry));
-                UnixFileMode? mode =
-                    storage.TryGetUnixMode(twin)
-                    ?? (storage.DirectoryExists(entry) ? liveMode : liveFileMode);
+                UnixFileMode? mode = storage.TryGetUnixMode(twin)
+                    ?? (
+                        storage.DirectoryExists(entry) switch
+                        {
+                            true => liveMode,
+                            false => liveFileMode,
+                        }
+                    );
                 if (mode is not null)
                     storage.TrySetUnixMode(entry, mode.Value);
             }
@@ -823,15 +830,17 @@ public sealed class RestoreApplier(
             journal = null;
         }
 
-        RestoreResult result = journal is null
-            ? Result(
+        RestoreResult result = journal switch
+        {
+            null => Result(
                 string.Empty,
                 null,
                 RestoreStatus.RollbackIncomplete,
                 $"A restore was cut off and its journal at '{JournalPath}' cannot be read, "
                     + $"so it cannot be undone automatically. The original files are in '{PreviousRoot}'."
-            )
-            : Undo(journal, "The server stopped while a restore was being put in place.");
+            ),
+            _ => Undo(journal, "The server stopped while a restore was being put in place."),
+        };
 
         logger.LogWarning(
             "Interrupted restore found: {Status}. {Message}",
@@ -904,7 +913,11 @@ public sealed class RestoreApplier(
         };
 
     private bool Exists(string path, bool isDirectory) =>
-        isDirectory ? storage.DirectoryExists(path) : storage.FileExists(path);
+        isDirectory switch
+        {
+            true => storage.DirectoryExists(path),
+            false => storage.FileExists(path),
+        };
 
     private void Move(string from, string to, bool isDirectory)
     {

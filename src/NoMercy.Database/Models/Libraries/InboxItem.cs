@@ -65,10 +65,17 @@ public class InboxItem : Timestamps
     public CandidateMatch? SelectedMatch
     {
         get =>
-            SelectedMatchJson is null
-                ? null
-                : JsonConvert.DeserializeObject<CandidateMatch>(SelectedMatchJson);
-        set => SelectedMatchJson = value is null ? null : JsonConvert.SerializeObject(value);
+            SelectedMatchJson switch
+            {
+                null => null,
+                _ => JsonConvert.DeserializeObject<CandidateMatch>(SelectedMatchJson),
+            };
+        set =>
+            SelectedMatchJson = value switch
+            {
+                null => null,
+                _ => JsonConvert.SerializeObject(value),
+            };
     }
 
     [JsonProperty("target_library_id")]

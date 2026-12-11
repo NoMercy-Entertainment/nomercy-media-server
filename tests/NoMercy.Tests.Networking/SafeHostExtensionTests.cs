@@ -34,7 +34,10 @@ public sealed class SafeHostExtensionTests
     [InlineData(["2001:db8::1", "2001-db8--1"])]
     [InlineData(["::1", "--1"])]
     [InlineData(["fe80::1", "fe80--1"])]
-    [InlineData(["2001:0db8:0000:0000:0000:0000:0000:0001", "2001-0db8-0000-0000-0000-0000-0000-0001"])]
+    [InlineData([
+        "2001:0db8:0000:0000:0000:0000:0000:0001",
+        "2001-0db8-0000-0000-0000-0000-0000-0001",
+    ])]
     public void SafeHost_ReplacesIpv6Colons_WithDashes(string ipv6, string expected)
     {
         string actual = ipv6.SafeHost();

@@ -88,7 +88,13 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         public ConnectivityType Type => ConnectivityType.PortForward;
 
         public Task<ConnectivityResult> TryEstablishAsync(CancellationToken ct) =>
-            Task.FromResult(succeeds ? ConnectivityResult.Verified() : ConnectivityResult.Failed());
+            Task.FromResult(
+                succeeds switch
+                {
+                    true => ConnectivityResult.Verified(),
+                    false => ConnectivityResult.Failed(),
+                }
+            );
 
         public Task TeardownAsync()
         {
@@ -131,9 +137,11 @@ public sealed class ConnectivityManagerLifecycleTests : IDisposable
         {
             Attempts++;
             return Task.FromResult(
-                Attempts > failuresBeforeSuccess
-                    ? ConnectivityResult.Verified()
-                    : ConnectivityResult.Failed()
+                (Attempts > failuresBeforeSuccess) switch
+                {
+                    true => ConnectivityResult.Verified(),
+                    false => ConnectivityResult.Failed(),
+                }
             );
         }
 

@@ -584,29 +584,23 @@ public class MusicPlaybackServiceLivenessTests
         int concurrentCount = 0;
         bool overlapped = false;
 
-        Task first = service.WithStateLockAsync(
-            userId,
-            async () =>
-            {
-                Interlocked.Increment(ref concurrentCount);
-                firstEntered.SetResult(true);
-                await releaseFirst.Task;
-                Interlocked.Decrement(ref concurrentCount);
-            }
-        );
+        Task first = service.WithStateLockAsync(userId, async () =>
+        {
+            Interlocked.Increment(ref concurrentCount);
+            firstEntered.SetResult(true);
+            await releaseFirst.Task;
+            Interlocked.Decrement(ref concurrentCount);
+        });
 
         await firstEntered.Task;
 
-        Task second = service.WithStateLockAsync(
-            userId,
-            () =>
-            {
-                if (Interlocked.Increment(ref concurrentCount) > 1)
-                    overlapped = true;
-                Interlocked.Decrement(ref concurrentCount);
-                return Task.CompletedTask;
-            }
-        );
+        Task second = service.WithStateLockAsync(userId, () =>
+        {
+            if (Interlocked.Increment(ref concurrentCount) > 1)
+                overlapped = true;
+            Interlocked.Decrement(ref concurrentCount);
+            return Task.CompletedTask;
+        });
 
         // Give the second call every chance to (wrongly) run while the first
         // still holds the lock, before releasing it.
@@ -651,14 +645,11 @@ public class MusicPlaybackServiceLivenessTests
             service.StartPlaybackTimer(user);
 
             bool ranUnderLock = false;
-            await service.WithStateLockAsync(
-                userId,
-                () =>
-                {
-                    ranUnderLock = true;
-                    return Task.CompletedTask;
-                }
-            );
+            await service.WithStateLockAsync(userId, () =>
+            {
+                ranUnderLock = true;
+                return Task.CompletedTask;
+            });
 
             ranUnderLock.Should().BeTrue();
         }

@@ -104,9 +104,11 @@ public class ImportFinishedEventTests
         List<MediaImportFinishedEvent> finished = Capture();
         int runs = 0;
         ProbeImportJob job = new(() =>
-            ++runs == 1
-                ? throw new InvalidOperationException("database is locked")
-                : Task.FromResult<int?>(1)
+            ++runs switch
+            {
+                1 => throw new InvalidOperationException("database is locked"),
+                _ => Task.FromResult<int?>(1),
+            }
         );
         job.ReceiveAttempt(3, 3);
 

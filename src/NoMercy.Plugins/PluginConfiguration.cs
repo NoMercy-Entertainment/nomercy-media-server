@@ -120,7 +120,13 @@ public class PluginConfiguration : IPluginAtomicConfiguration
             // Read under the same lock the write takes, so nothing can save
             // between this read and the write below.
             string? existing = ReadExisting();
-            T record = (existing is null ? null : TryDeserialize<T>(existing)) ?? new();
+            T record = (
+                existing switch
+                {
+                    null => null,
+                    _ => TryDeserialize<T>(existing),
+                }
+            ) ?? new();
 
             if (!change(record))
                 return;
@@ -186,9 +192,11 @@ public class PluginConfiguration : IPluginAtomicConfiguration
     }
 
     private string? ReadExisting() =>
-        _storage.Exists(_configFilePath)
-            ? Encoding.UTF8.GetString(_storage.Read(_configFilePath))
-            : null;
+        _storage.Exists(_configFilePath) switch
+        {
+            true => Encoding.UTF8.GetString(_storage.Read(_configFilePath)),
+            false => null,
+        };
 
     /// <summary>
     /// One file, several records: consent, grants and secrets are all written

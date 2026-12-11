@@ -180,11 +180,17 @@ public sealed partial class FfmpegChromaprintFingerprinter(
             NumberStyles.Float,
             CultureInfo.InvariantCulture,
             out double seconds
-        )
-            ? (int)Math.Round(seconds)
-            : 0;
+        ) switch
+        {
+            true => (int)Math.Round(seconds),
+            false => 0,
+        };
     }
 
     private static string Truncate(string value, int max) =>
-        value.Length <= max ? value : value[..max];
+        (value.Length <= max) switch
+        {
+            true => value,
+            false => value[..max],
+        };
 }

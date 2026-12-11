@@ -34,10 +34,9 @@ public static class LibrariesSeed
             return;
         Logger.Setup("Adding Libraries", LogEventLevel.Verbose);
 
-        List<LibrarySeedDto> librarySeed =
-            storage
-                .ReadAllTextAsync(AppFiles.LibrariesSeedFile, CancellationToken.None)
-                .Result.FromJson<List<LibrarySeedDto>>()
+        List<LibrarySeedDto> librarySeed = storage
+            .ReadAllTextAsync(AppFiles.LibrariesSeedFile, CancellationToken.None)
+            .Result.FromJson<List<LibrarySeedDto>>()
             ?? [];
 
         List<Library> libraries = librarySeed
@@ -92,10 +91,9 @@ public static class LibrariesSeed
             return;
         Logger.Setup("Adding Folder Roots", LogEventLevel.Verbose);
 
-        Folder[] folders =
-            storage
-                .ReadAllTextAsync(AppFiles.FolderRootsSeedFile, CancellationToken.None)
-                .Result.FromJson<Folder[]>()
+        Folder[] folders = storage
+            .ReadAllTextAsync(AppFiles.FolderRootsSeedFile, CancellationToken.None)
+            .Result.FromJson<Folder[]>()
             ?? [];
 
         try

@@ -48,15 +48,17 @@ public sealed class PreMigrationBackupTests : IDisposable
     }
 
     private string[] Copies(string name) =>
-        Directory.Exists(_folder.BackupRoot)
-            ? Directory
+        Directory.Exists(_folder.BackupRoot) switch
+        {
+            true => Directory
                 .GetFiles(_folder.BackupRoot)
                 .Where(path =>
                     Path.GetFileName(path).StartsWith(name + ".", StringComparison.Ordinal)
                     && path.EndsWith(".db", StringComparison.Ordinal)
                 )
-                .ToArray()
-            : [];
+                .ToArray(),
+            false => [],
+        };
 
     private const string ProgressTemplate = "Backing up {Database}: {Done} of {Total} ({Percent}%)";
 

@@ -112,30 +112,21 @@ public sealed class AuthorizationDenyPrecisionTests
         services.AddScoped<IAuthorizationHandler, MediaAuthorizationHandler>();
         services
             .AddAuthorizationBuilder()
-            .AddPolicy(
-                "Owner",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new OwnerRequirement());
-                }
-            )
-            .AddPolicy(
-                "Moderator",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new ModeratorRequirement());
-                }
-            )
-            .AddPolicy(
-                "MediaAccess",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new MediaAccessRequirement());
-                }
-            );
+            .AddPolicy("Owner", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new OwnerRequirement());
+            })
+            .AddPolicy("Moderator", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new ModeratorRequirement());
+            })
+            .AddPolicy("MediaAccess", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new MediaAccessRequirement());
+            });
         ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IAuthorizationService>();
     }

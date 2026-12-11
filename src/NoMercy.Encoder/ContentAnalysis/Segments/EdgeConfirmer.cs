@@ -40,12 +40,20 @@ public static class EdgeConfirmer
             )
                 continue;
 
-            double candidate = isStart ? silence.End : silence.Start;
+            double candidate = isStart switch
+            {
+                true => silence.End,
+                false => silence.Start,
+            };
             if (best is null || Math.Abs(candidate - t) < Math.Abs(best.Value - t))
                 best = candidate;
         }
 
-        return best is null ? (t, false) : (best.Value, true);
+        return best switch
+        {
+            null => (t, false),
+            _ => (best.Value, true),
+        };
     }
 
     /// <summary>True when plain black lies within 1 s of the edge (reported, not decided on).</summary>
@@ -86,7 +94,14 @@ public static class EdgeConfirmer
                 black.Start - SegmentRules.EdgeToleranceSeconds <= t
                 && t <= black.End + SegmentRules.EdgeToleranceSeconds
             )
-                return (isStart ? black.End : black.Start, EdgeEvidence.Black);
+                return (
+                    isStart switch
+                    {
+                        true => black.End,
+                        false => black.Start,
+                    },
+                    EdgeEvidence.Black
+                );
         }
 
         if (silences.Any(s => s.Start - 0.3 <= t && t <= s.End + 0.3))
@@ -95,7 +110,11 @@ public static class EdgeConfirmer
         List<double> inward = [];
         foreach (double c in probe.Cuts)
         {
-            double distance = isStart ? c - t : t - c;
+            double distance = isStart switch
+            {
+                true => c - t,
+                false => t - c,
+            };
             if (distance > 0 && distance <= SegmentRules.LeadSeconds)
                 inward.Add(c);
         }
@@ -109,7 +128,14 @@ public static class EdgeConfirmer
         }
 
         if (inward.Count > 0)
-            return (isStart ? inward.Min() : inward.Max(), EdgeEvidence.Lead);
+            return (
+                isStart switch
+                {
+                    true => inward.Min(),
+                    false => inward.Max(),
+                },
+                EdgeEvidence.Lead
+            );
 
         return (t, EdgeEvidence.None);
     }

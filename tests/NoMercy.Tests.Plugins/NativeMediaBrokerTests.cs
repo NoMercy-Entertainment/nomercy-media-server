@@ -36,10 +36,12 @@ public class NativeMediaBrokerTests : IDisposable
 
     private string Place(string library)
     {
-        string name =
-            OperatingSystem.IsWindows() ? $"{library}.dll"
-            : OperatingSystem.IsMacOS() ? $"lib{library}.dylib"
-            : $"lib{library}.so";
+        string name = true switch
+        {
+            _ when OperatingSystem.IsWindows() => $"{library}.dll",
+            _ when OperatingSystem.IsMacOS() => $"lib{library}.dylib",
+            _ => $"lib{library}.so",
+        };
         string path = Path.Combine(_bundle, name);
         File.WriteAllBytes(path, [1, 2, 3]);
         return path;

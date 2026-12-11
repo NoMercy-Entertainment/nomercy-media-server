@@ -125,7 +125,11 @@ public class PluginHostLoggingTests
         {
             FileName = Path.Combine(
                 AppContext.BaseDirectory,
-                Software.IsWindows ? "NoMercy.PluginHost.exe" : "NoMercy.PluginHost"
+                Software.IsWindows switch
+                {
+                    true => "NoMercy.PluginHost.exe",
+                    false => "NoMercy.PluginHost",
+                }
             ),
             UseShellExecute = false,
             RedirectStandardOutput = true,

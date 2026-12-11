@@ -189,9 +189,10 @@ public class ResourceBudgetTests
                 l.Log(
                     LogLevel.Information,
                     It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((state, _) =>
-                        state.ToString()!.Contains("Headroom gate denied")
-                        && state.ToString()!.Contains("system CPU")
+                    It.Is<It.IsAnyType>(
+                        (state, _) =>
+                            state.ToString()!.Contains("Headroom gate denied")
+                            && state.ToString()!.Contains("system CPU")
                     ),
                     null,
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()

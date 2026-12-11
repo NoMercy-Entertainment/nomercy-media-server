@@ -48,7 +48,11 @@ public class AudioHlsOutputStrategyTests
         new(
             Format: OutputFormat.AudioHls,
             VideoOutputs: [],
-            AudioOutputs: audio is null ? [] : [audio],
+            AudioOutputs: audio switch
+            {
+                null => [],
+                _ => [audio],
+            },
             SubtitleOutputs: [],
             Thumbnails: null
         )

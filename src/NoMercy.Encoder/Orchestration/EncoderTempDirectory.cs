@@ -29,12 +29,14 @@ public static class EncoderTempDirectory
     {
         string relativeOutputPath = (outputDirectory ?? string.Empty).Replace('\\', '/').Trim('/');
 
-        return string.IsNullOrEmpty(relativeOutputPath)
-            ? null
-            : Path.Combine(
+        return string.IsNullOrEmpty(relativeOutputPath) switch
+        {
+            true => null,
+            false => Path.Combine(
                 StoragePaths.TranscodeRoot,
                 relativeOutputPath.Replace('/', Path.DirectorySeparatorChar)
-            );
+            ),
+        };
     }
 
     /// <summary>

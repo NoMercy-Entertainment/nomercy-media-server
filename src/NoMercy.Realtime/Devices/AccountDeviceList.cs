@@ -25,12 +25,17 @@ public sealed class AccountDeviceList(
     ILogger<AccountDeviceList> logger
 )
 {
-    public sealed record Answer(IReadOnlyList<DeviceRegistry.ListedDevice> Devices, bool RemoteUnavailable);
+    public sealed record Answer(
+        IReadOnlyList<DeviceRegistry.ListedDevice> Devices,
+        bool RemoteUnavailable
+    );
 
     public async Task<Answer> For(Guid userId, string? userToken, string? kind)
     {
         DeviceServer here = account.ThisServer;
-        List<DeviceRegistry.ListedDevice> local = (await devices.For(userId, kind)).Select(device => device with { Server = here }).ToList();
+        List<DeviceRegistry.ListedDevice> local = (await devices.For(userId, kind))
+            .Select(device => device with { Server = here })
+            .ToList();
 
         if (string.IsNullOrEmpty(userToken))
             return new(local, true);
@@ -38,18 +43,26 @@ public sealed class AccountDeviceList(
         IReadOnlyList<DeviceRegistry.ListedDevice> remote;
         try
         {
-            using CancellationTokenSource timeout = new(options.DeviceUplink.RemoteListTimeout, time);
+            using CancellationTokenSource timeout = new(
+                options.DeviceUplink.RemoteListTimeout,
+                time
+            );
             remote = await account.Of(userToken, kind, timeout.Token).WaitAsync(timeout.Token);
         }
         catch (Exception exception)
         {
-            logger.LogInformation("The account device list is unavailable: {Message}", exception.Message);
+            logger.LogInformation(
+                "The account device list is unavailable: {Message}",
+                exception.Message
+            );
             return new(local, true);
         }
 
         // This server's own account rows are older than its live list.
         HashSet<string> localIds = local.Select(device => device.Id).ToHashSet();
-        IEnumerable<DeviceRegistry.ListedDevice> others = remote.Where(device => device.Server?.Id != here.Id || !localIds.Contains(device.Id));
+        IEnumerable<DeviceRegistry.ListedDevice> others = remote.Where(device =>
+            device.Server?.Id != here.Id || !localIds.Contains(device.Id)
+        );
 
         return new([.. local, .. others], false);
     }

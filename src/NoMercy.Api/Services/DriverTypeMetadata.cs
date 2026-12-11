@@ -26,7 +26,15 @@ public static class DriverTypeMetadata
     // pointing at e.g. an SMB/NFS mount surfaced by the OS (\\nas\share,
     // /mnt/movies). The single built-in system local driver remains
     // protected from user edit/delete.
-    public static readonly string[] AllUserCreatable = ["local", "nfs", "smb", "s3", "r2", "webdav"];
+    public static readonly string[] AllUserCreatable =
+    [
+        "local",
+        "nfs",
+        "smb",
+        "s3",
+        "r2",
+        "webdav",
+    ];
 
     public static readonly DriverMetadataDto[] All =
     [

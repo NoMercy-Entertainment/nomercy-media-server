@@ -11,8 +11,8 @@
 
 using System.Linq.Expressions;
 using NoMercy.Database.Models.Movies;
-using NoMercy.NmSystem.Domain;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Movies;
 
@@ -39,21 +39,19 @@ public static class MovieShapes
         {
             Kind = MediaTypes.MovieMediaType,
             Id = movie.Id,
-            Title =
-                movie
-                    .Translations.Where(t =>
-                        t.Iso6391 == language && t.Title != null && t.Title != ""
-                    )
-                    .Select(t => t.Title)
-                    .FirstOrDefault() ?? movie.Title,
+            Title = movie
+                .Translations.Where(t => t.Iso6391 == language && t.Title != null && t.Title != "")
+                .Select(t => t.Title)
+                .FirstOrDefault()
+                ?? movie.Title,
             TitleSort = movie.TitleSort,
-            Overview =
-                movie
-                    .Translations.Where(t =>
-                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                    )
-                    .Select(t => t.Overview)
-                    .FirstOrDefault() ?? movie.Overview,
+            Overview = movie
+                .Translations.Where(t =>
+                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                )
+                .Select(t => t.Overview)
+                .FirstOrDefault()
+                ?? movie.Overview,
             Poster = movie.Poster,
             Backdrop = movie.Backdrop,
             Logo = movie

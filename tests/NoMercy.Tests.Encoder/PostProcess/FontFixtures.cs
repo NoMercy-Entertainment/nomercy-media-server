@@ -22,10 +22,11 @@ internal static class FontFixtures
         List<(ushort Platform, ushort NameId, int Length, int Offset)> records = [];
         foreach ((ushort platform, ushort nameId, string value) in names)
         {
-            byte[] bytes =
-                platform is 3 or 0
-                    ? Encoding.BigEndianUnicode.GetBytes(value)
-                    : Encoding.Latin1.GetBytes(value);
+            byte[] bytes = platform switch
+            {
+                3 or 0 => Encoding.BigEndianUnicode.GetBytes(value),
+                _ => Encoding.Latin1.GetBytes(value),
+            };
             records.Add((platform, nameId, bytes.Length, (int)strings.Length));
             strings.Write(bytes);
         }

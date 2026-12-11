@@ -53,14 +53,26 @@ public class PluginNetTests
             Hooks = hooks,
             Network = new()
             {
-                Hosts = dialHost is null ? [] : [dialHost],
-                Ports = listenPorts is null ? [] : [listenPorts],
+                Hosts = dialHost switch
+                {
+                    null => [],
+                    _ => [dialHost],
+                },
+                Ports = listenPorts switch
+                {
+                    null => [],
+                    _ => [listenPorts],
+                },
             },
         };
 
         StubManifests manifests = new(
             Plugin,
-            hooks.Count == 0 && listenPorts is null ? null : capabilities
+            (hooks.Count == 0 && listenPorts is null) switch
+            {
+                true => null,
+                false => capabilities,
+            }
         );
         PluginCapabilityBroker broker = new(
             manifests,
@@ -441,10 +453,8 @@ public class PluginNetTests
     public async Task A_udp_dial_that_fails_disposes_its_client()
     {
         TrackedUdpClient client = new();
-        (PluginNet tracked, PluginResourceLedger _) = Net(
-            "nowhere.invalid",
-            null,
-            udp: () => client
+        (PluginNet tracked, PluginResourceLedger _) = Net("nowhere.invalid", null, udp: () =>
+            client
         );
 
         await Assert.ThrowsAnyAsync<SocketException>(() =>
@@ -492,9 +502,10 @@ public class PluginNetTests
         : IPluginManifestSource
     {
         public PluginInfo? Find(Ulid pluginId) =>
-            pluginId != id
-                ? null
-                : new()
+            (pluginId != id) switch
+            {
+                true => null,
+                false => new()
                 {
                     Id = id,
                     Name = "Sample",
@@ -502,9 +513,15 @@ public class PluginNetTests
                     Version = new(1, 0, 0),
                     Status = PluginStatus.Active,
                     Capabilities = capabilities,
-                };
+                },
+            };
 
-        public IReadOnlyList<PluginInfo> All() => Find(id) is { } only ? [only] : [];
+        public IReadOnlyList<PluginInfo> All() =>
+            Find(id) switch
+            {
+                { } only => [only],
+                _ => [],
+            };
     }
 
     private sealed class AlwaysConsented : IPluginConsentService

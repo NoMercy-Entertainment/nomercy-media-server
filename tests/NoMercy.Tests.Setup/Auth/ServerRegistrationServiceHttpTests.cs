@@ -121,7 +121,11 @@ public sealed class ServerRegistrationServiceHttpTests : IDisposable
 
         using LoopbackHttpServer server = new();
         server.Handler = req =>
-            req.Path.EndsWith("/assign") ? new(200, ServerRegisterResponseJson()) : new(404, "");
+            req.Path.EndsWith("/assign") switch
+            {
+                true => new(200, ServerRegisterResponseJson()),
+                false => new(404, ""),
+            };
         using ExternalServicesConfigScope scope = new(apiServerBaseUrl: server.BaseUrl);
 
         ServerRegistrationService service = Build(CreateFactory(), provisioning.Object);
@@ -140,9 +144,11 @@ public sealed class ServerRegistrationServiceHttpTests : IDisposable
     {
         using LoopbackHttpServer server = new();
         server.Handler = req =>
-            req.Path.EndsWith("/register")
-                ? new(200, ServerRegisterResponseJson())
-                : new(200, ServerRegisterResponseJson(status: "error"));
+            req.Path.EndsWith("/register") switch
+            {
+                true => new(200, ServerRegisterResponseJson()),
+                false => new(200, ServerRegisterResponseJson(status: "error")),
+            };
         using ExternalServicesConfigScope scope = new(apiServerBaseUrl: server.BaseUrl);
 
         ServerRegistrationService service = Build(CreateFactory());
@@ -245,7 +251,11 @@ public sealed class ServerRegistrationServiceHttpTests : IDisposable
             // would stack on top of ServerRegistrationService's outer retry and make
             // this test needlessly slow. A 400 fails the inner client immediately,
             // isolating the OUTER retry-then-succeed behavior this test targets.
-            return thisAttempt == 1 ? new(400, "bad request") : new(200, "{}");
+            return thisAttempt switch
+            {
+                1 => new(400, "bad request"),
+                _ => new(200, "{}"),
+            };
         };
         using ExternalServicesConfigScope scope = new(apiServerBaseUrl: server.BaseUrl);
 

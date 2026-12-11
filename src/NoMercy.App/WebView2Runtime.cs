@@ -46,9 +46,13 @@ public static class WebView2Runtime
         FindVersion(
             (hive, subKey) =>
             {
-                using RegistryKey? key = (hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(
-                    subKey
-                );
+                using RegistryKey? key = (
+                    hive switch
+                    {
+                        "HKLM" => Registry.LocalMachine,
+                        _ => Registry.CurrentUser,
+                    }
+                ).OpenSubKey(subKey);
                 return key?.GetValue("pv") as string;
             }
         );
@@ -89,7 +93,12 @@ public static class WebView2Runtime
         const uint MbYesNo = 0x4;
         const uint MbIconError = 0x10;
         const int IdYes = 6;
-        int answer = MessageBoxW(IntPtr.Zero, BuildFailureMessage(reason), "NoMercy App", MbYesNo | MbIconError);
+        int answer = MessageBoxW(
+            IntPtr.Zero,
+            BuildFailureMessage(reason),
+            "NoMercy App",
+            MbYesNo | MbIconError
+        );
         if (answer == IdYes)
             Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true })?.Dispose();
     }

@@ -30,15 +30,30 @@ public sealed class DeviceRealtimeTests
     private const string Tv = "device-tv";
 
     private readonly RecordingPublisher _publisher = new();
-    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider _time = new(
+        new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)
+    );
     private readonly DeviceRegistry _devices;
     private readonly DeviceRealtime _feature;
 
     public DeviceRealtimeTests()
     {
-        DeviceUplink uplink = new(new FakeAccountDevices(), _store, new RealtimeOptions(), _time, NullLogger<DeviceUplink>.Instance);
+        DeviceUplink uplink = new(
+            new FakeAccountDevices(),
+            _store,
+            new RealtimeOptions(),
+            _time,
+            NullLogger<DeviceUplink>.Instance
+        );
         _devices = new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
-        TransferCoordinator transfers = new(_devices, new([]), _publisher, new RecordingOldHub(), new RealtimeOptions(), _time);
+        TransferCoordinator transfers = new(
+            _devices,
+            new([]),
+            _publisher,
+            new RecordingOldHub(),
+            new RealtimeOptions(),
+            _time
+        );
         _feature = new(_devices, transfers);
     }
 
@@ -89,8 +104,24 @@ public sealed class DeviceRealtimeTests
         await _devices.Connected(OnTv);
         await Hello(TvHello());
         _store.OldClient("device-old", Me);
-        _store.Rows["device-speaker"] = new("device-speaker", Me, "Kitchen", "speaker", ["music"], true, null);
-        _store.Rows["device-theirs"] = new("device-theirs", Other, "Theirs", "tv", ["music", "video"], true, null);
+        _store.Rows["device-speaker"] = new(
+            "device-speaker",
+            Me,
+            "Kitchen",
+            "speaker",
+            ["music"],
+            true,
+            null
+        );
+        _store.Rows["device-theirs"] = new(
+            "device-theirs",
+            Other,
+            "Theirs",
+            "tv",
+            ["music", "video"],
+            true,
+            null
+        );
 
         IReadOnlyList<DeviceRegistry.ListedDevice> video = await _devices.For(Me, "video");
 
@@ -106,7 +137,10 @@ public sealed class DeviceRealtimeTests
     {
         _store.OldClient("8f1c2d3e-old-client-id", Me);
 
-        DeviceRegistry.ListedDevice listed = (await _devices.For(Me, "music")).Should().ContainSingle().Subject;
+        DeviceRegistry.ListedDevice listed = (await _devices.For(Me, "music"))
+            .Should()
+            .ContainSingle()
+            .Subject;
 
         listed.Id.Should().Be("8f1c2d3e-old-client-id");
         listed.Kind.Should().Be("tv");
@@ -135,7 +169,17 @@ public sealed class DeviceRealtimeTests
         );
 
     private Task<RealtimeReply> Hello(JObject payload) =>
-        _feature.Handle(OnTv, "connection-tv", new Envelope { Topic = RoomNames.Device(Tv), Event = DeviceEvents.Hello, Payload = payload, Version = 0 });
+        _feature.Handle(
+            OnTv,
+            "connection-tv",
+            new Envelope
+            {
+                Topic = RoomNames.Device(Tv),
+                Event = DeviceEvents.Hello,
+                Payload = payload,
+                Version = 0,
+            }
+        );
 
     [Fact]
     public async Task A_valid_hello_is_accepted_and_the_device_is_described()
@@ -151,7 +195,10 @@ public sealed class DeviceRealtimeTests
     [Theory]
     [InlineData("kind", "fridge")]
     [InlineData("name", "")]
-    public async Task A_hello_with_a_bad_field_is_refused_with_that_field(string field, string value)
+    public async Task A_hello_with_a_bad_field_is_refused_with_that_field(
+        string field,
+        string value
+    )
     {
         JObject hello = TvHello();
         hello[field] = value;
@@ -181,7 +228,11 @@ public sealed class DeviceRealtimeTests
         await _devices.Connected(OnTv);
         await Hello(TvHello());
 
-        RecordingPublisher.Sent online = _publisher.Of(DeviceEvents.Online).Should().ContainSingle().Subject;
+        RecordingPublisher.Sent online = _publisher
+            .Of(DeviceEvents.Online)
+            .Should()
+            .ContainSingle()
+            .Subject;
         online.Room.Should().Be(RoomNames.User(Me));
         online.Payload!["deviceId"]!.Value<string>().Should().Be(Tv);
         online.Payload["name"]!.Value<string>().Should().Be("Living room TV");
@@ -204,7 +255,11 @@ public sealed class DeviceRealtimeTests
         _time.Advance(TimeSpan.FromMinutes(1));
         await _devices.Disconnected(OnTv);
 
-        RecordingPublisher.Sent offline = _publisher.Of(DeviceEvents.Offline).Should().ContainSingle().Subject;
+        RecordingPublisher.Sent offline = _publisher
+            .Of(DeviceEvents.Offline)
+            .Should()
+            .ContainSingle()
+            .Subject;
         offline.Room.Should().Be(RoomNames.User(Me));
         offline.Payload!["deviceId"]!.Value<string>().Should().Be(Tv);
         offline.Payload["lastSeen"]!.ToObject<DateTimeOffset>().Should().Be(_time.GetUtcNow());
@@ -215,15 +270,32 @@ public sealed class DeviceRealtimeTests
     {
         await _devices.Connected(OnTv);
 
-        _devices.Owns(RealtimeCaller.Member(Me, "device-phone", isOwner: false), Tv).Should().BeTrue();
-        _devices.Owns(RealtimeCaller.Member(Guid.Parse("00000000-0000-4000-8000-000000000002"), "x", false), Tv).Should().BeFalse();
+        _devices
+            .Owns(RealtimeCaller.Member(Me, "device-phone", isOwner: false), Tv)
+            .Should()
+            .BeTrue();
+        _devices
+            .Owns(
+                RealtimeCaller.Member(
+                    Guid.Parse("00000000-0000-4000-8000-000000000002"),
+                    "x",
+                    false
+                ),
+                Tv
+            )
+            .Should()
+            .BeFalse();
         _devices.Owns(RealtimeCaller.Guest("grant-1", "party-1"), Tv).Should().BeFalse();
     }
 
     [Fact]
     public async Task An_unknown_device_event_is_refused()
     {
-        RealtimeReply reply = await _feature.Handle(OnTv, "connection-tv", new Envelope { Topic = RoomNames.Device(Tv), Event = "device.nope" });
+        RealtimeReply reply = await _feature.Handle(
+            OnTv,
+            "connection-tv",
+            new Envelope { Topic = RoomNames.Device(Tv), Event = "device.nope" }
+        );
 
         reply.Problem!.Status.Should().Be(404);
     }

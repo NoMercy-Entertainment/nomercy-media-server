@@ -21,18 +21,50 @@ public sealed class AppFrameTests
     // Today's web frame routes (Navbar.vue, Sidebar.vue, ProfileMenu.vue, BottomBar.vue, 2026-12-10).
     private static readonly string[] WebFrameRoutes =
     [
-        "/home", "/search", "/libraries", "/music/start", "/physical-media",
-        "/collection", "/specials", "/genres", "/favorites", "/lists",
-        "/music/artists", "/music/albums", "/music/genres", "/music/tracks",
-        "/preferences/display", "/preferences/playback", "/preferences/devices", "/preferences/notifications",
-        "/dashboard/system", "/dashboard/configuration", "/dashboard/users", "/dashboard/libraries",
-        "/dashboard/storage", "/dashboard/storage/usage",
-        "/dashboard/specials", "/dashboard/recommendations/movies", "/dashboard/ripper", "/dashboard/incomplete-encodes",
-        "/dashboard/activity", "/dashboard/devices", "/dashboard/live-sessions", "/dashboard/logs",
-        "/dashboard/notifications", "/dashboard/inbox",
-        "/dashboard/intake", "/dashboard/encoding-history", "/dashboard/encoderprofiles", "/dashboard/content-analysis",
-        "/dashboard/distribution", "/dashboard/reclaim", "/dashboard/hardware", "/dashboard/plugins",
-        "/settings/security/bans", "/setup/select-servers",
+        "/home",
+        "/search",
+        "/libraries",
+        "/music/start",
+        "/physical-media",
+        "/collection",
+        "/specials",
+        "/genres",
+        "/favorites",
+        "/lists",
+        "/music/artists",
+        "/music/albums",
+        "/music/genres",
+        "/music/tracks",
+        "/preferences/display",
+        "/preferences/playback",
+        "/preferences/devices",
+        "/preferences/notifications",
+        "/dashboard/system",
+        "/dashboard/configuration",
+        "/dashboard/users",
+        "/dashboard/libraries",
+        "/dashboard/storage",
+        "/dashboard/storage/usage",
+        "/dashboard/specials",
+        "/dashboard/recommendations/movies",
+        "/dashboard/ripper",
+        "/dashboard/incomplete-encodes",
+        "/dashboard/activity",
+        "/dashboard/devices",
+        "/dashboard/live-sessions",
+        "/dashboard/logs",
+        "/dashboard/notifications",
+        "/dashboard/inbox",
+        "/dashboard/intake",
+        "/dashboard/encoding-history",
+        "/dashboard/encoderprofiles",
+        "/dashboard/content-analysis",
+        "/dashboard/distribution",
+        "/dashboard/reclaim",
+        "/dashboard/hardware",
+        "/dashboard/plugins",
+        "/settings/security/bans",
+        "/setup/select-servers",
     ];
 
     private static FrameFacts Facts(FrameViewer viewer, bool opticalAccess = false) =>
@@ -59,7 +91,9 @@ public sealed class AppFrameTests
         FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Desktop);
 
         RoutesOf(frame).Should().Contain(WebFrameRoutes);
-        RoutesOf(frame).Should().Contain(["/libraries/01MOVIES", "/libraries/01SHOWS", "/plugins/01RADIO/stations"]);
+        RoutesOf(frame)
+            .Should()
+            .Contain(["/libraries/01MOVIES", "/libraries/01SHOWS", "/plugins/01RADIO/stations"]);
     }
 
     [Fact]
@@ -76,23 +110,35 @@ public sealed class AppFrameTests
     {
         List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.User), [], Screen.Desktop));
 
-        routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/settings"));
+        routes
+            .Should()
+            .NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/settings"));
         routes.Should().NotContain("/physical-media");
-        routes.Should().Contain(["/home", "/preferences/display", "/music/start", "/setup/select-servers"]);
+        routes
+            .Should()
+            .Contain(["/home", "/preferences/display", "/music/start", "/setup/select-servers"]);
     }
 
     [Fact]
     public void User_with_optical_access_gets_the_disc_entry()
     {
-        RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [], Screen.Desktop)).Should().Contain("/physical-media");
+        RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [], Screen.Desktop))
+            .Should()
+            .Contain("/physical-media");
     }
 
     [Fact]
     public void Guest_gets_no_dashboard_and_no_preferences()
     {
-        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.Guest), [], Screen.Desktop));
+        List<string> routes = RoutesOf(
+            AppFrame.Build(Facts(FrameViewer.Guest), [], Screen.Desktop)
+        );
 
-        routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/preferences"));
+        routes
+            .Should()
+            .NotContain(route =>
+                route.StartsWith("/dashboard") || route.StartsWith("/preferences")
+            );
         routes.Should().Contain(["/home", "/libraries/01MOVIES"]);
     }
 
@@ -102,23 +148,39 @@ public sealed class AppFrameTests
         FrameFacts withDisc = Facts(FrameViewer.Owner);
         FrameFacts withoutDisc = withDisc with { HasPlayableDisc = false };
 
-        RoutesOf(AppFrame.Build(withoutDisc, [], Screen.Desktop)).Should().NotContain("/physical-media");
-        AppFrame.Build(withoutDisc, [], Screen.Desktop).Version.Should().NotBe(AppFrame.Build(withDisc, [], Screen.Desktop).Version);
+        RoutesOf(AppFrame.Build(withoutDisc, [], Screen.Desktop))
+            .Should()
+            .NotContain("/physical-media");
+        AppFrame
+            .Build(withoutDisc, [], Screen.Desktop)
+            .Version.Should()
+            .NotBe(AppFrame.Build(withDisc, [], Screen.Desktop).Version);
     }
 
     [Fact]
     public void No_music_library_means_no_music_entries()
     {
-        FrameFacts facts = Facts(FrameViewer.Owner) with { Libraries = [new("01MOVIES", "Movies", "movie", 1)] };
+        FrameFacts facts = Facts(FrameViewer.Owner) with
+        {
+            Libraries = [new("01MOVIES", "Movies", "movie", 1)],
+        };
 
-        RoutesOf(AppFrame.Build(facts, [], Screen.Desktop)).Should().NotContain(route => route.StartsWith("/music"));
+        RoutesOf(AppFrame.Build(facts, [], Screen.Desktop))
+            .Should()
+            .NotContain(route => route.StartsWith("/music"));
     }
 
     [Theory]
     [InlineData("pages/home", "/home")]
-    [InlineData("pages/libraries/{libraryId}/letter/{letter}", "/libraries/{libraryId}/letter/{letter}")]
+    [InlineData(
+        "pages/libraries/{libraryId}/letter/{letter}",
+        "/libraries/{libraryId}/letter/{letter}"
+    )]
     [InlineData("/pages/libraries/", "/libraries")]
-    public void App_route_is_the_page_route_without_its_pages_prefix(string pageRoute, string appRoute)
+    public void App_route_is_the_page_route_without_its_pages_prefix(
+        string pageRoute,
+        string appRoute
+    )
     {
         AppFrame.AppRouteOf(pageRoute).Should().Be(appRoute);
     }
@@ -142,7 +204,10 @@ public sealed class AppFrameTests
     [InlineData(Screen.Desktop, new[] { "NMNavbar", "NMSidebar" })]
     [InlineData(Screen.Tablet, new string[0])]
     [InlineData(Screen.Cast, new string[0])]
-    public void The_frame_holds_only_the_kit_bars_of_the_screen_that_asks(Screen screen, string[] bars)
+    public void The_frame_holds_only_the_kit_bars_of_the_screen_that_asks(
+        Screen screen,
+        string[] bars
+    )
     {
         FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), [], screen);
 

@@ -68,7 +68,15 @@ public class InboxClassifierEventHandler : EventSubscriber
         try
         {
             await using Stream stream = storage.OpenRead(path);
-            int len = (int)Math.Min(65536, sizeBytes <= 0 ? 65536 : sizeBytes);
+            int len = (int)
+                Math.Min(
+                    65536,
+                    (sizeBytes <= 0) switch
+                    {
+                        true => 65536,
+                        false => sizeBytes,
+                    }
+                );
             byte[] buffer = new byte[len];
             int read = await stream.ReadAsync(buffer.AsMemory(0, len), ct);
             string hash = Convert.ToHexString(MD5.HashData(buffer.AsSpan(0, read)));
@@ -138,10 +146,9 @@ public class InboxClassifierEventHandler : EventSubscriber
             return;
         }
 
-        FolderLibrary? folderLibrary =
-            library.FolderLibraries.FirstOrDefault(fl =>
-                @event.FolderPath.StartsWith(fl.Folder.Path, StringComparison.OrdinalIgnoreCase)
-            ) ?? library.FolderLibraries.FirstOrDefault();
+        FolderLibrary? folderLibrary = library.FolderLibraries.FirstOrDefault(fl =>
+            @event.FolderPath.StartsWith(fl.Folder.Path, StringComparison.OrdinalIgnoreCase)
+        ) ?? library.FolderLibraries.FirstOrDefault();
 
         if (folderLibrary is null)
         {

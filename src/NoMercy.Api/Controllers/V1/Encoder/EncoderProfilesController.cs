@@ -382,7 +382,11 @@ public class EncoderProfilesController(
         }
 
         string profileJson = sparseJson.ToString(Formatting.None);
-        string? name = string.IsNullOrWhiteSpace(incoming.Name) ? null : incoming.Name.Trim();
+        string? name = string.IsNullOrWhiteSpace(incoming.Name) switch
+        {
+            true => null,
+            false => incoming.Name.Trim(),
+        };
         if (name is not null && name != row.Name)
         {
             EncodingPreset? sameName = await presetRepository.GetByNameAsync(name);
@@ -390,21 +394,18 @@ public class EncoderProfilesController(
                 return ConflictResponse($"A profile named '{name}' already exists.");
         }
 
-        await presetRepository.UpdateAsync(
-            id,
-            preset =>
-            {
-                preset.ProfileJson = profileJson;
-                if (name is not null)
-                    preset.Name = name;
-                if (incoming.Description is not null)
-                    preset.Description = incoming.Description;
-                if (author is not null)
-                    preset.Author = author;
-                if (tags is not null)
-                    preset.Tags = tags;
-            }
-        );
+        await presetRepository.UpdateAsync(id, preset =>
+        {
+            preset.ProfileJson = profileJson;
+            if (name is not null)
+                preset.Name = name;
+            if (incoming.Description is not null)
+                preset.Description = incoming.Description;
+            if (author is not null)
+                preset.Author = author;
+            if (tags is not null)
+                preset.Tags = tags;
+        });
 
         return NoContent();
     }

@@ -86,15 +86,17 @@ public sealed class SessionLogPolicy
     public static SessionLogPolicy FromEnvironment(Func<string, string?> getVariable)
     {
         string? methods = getVariable(QuietMethodsVariable);
-        List<string>? quiet = string.IsNullOrWhiteSpace(methods)
-            ? null
-            :
+        List<string>? quiet = string.IsNullOrWhiteSpace(methods) switch
+        {
+            true => null,
+            false =>
             [
                 .. methods.Split(
                     ',',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
                 ),
-            ];
+            ],
+        };
 
         TimeSpan? interval = null;
         if (
@@ -113,7 +115,11 @@ public sealed class SessionLogPolicy
 
     /// <summary>Information for a user request, Debug for a repeated report.</summary>
     public LogLevel RequestLevel(string method) =>
-        _quietMethods.Contains(method) ? LogLevel.Debug : LogLevel.Information;
+        _quietMethods.Contains(method) switch
+        {
+            true => LogLevel.Debug,
+            false => LogLevel.Information,
+        };
 
     /// <summary>
     /// Information for the first broadcast of a state event to a user in each interval,
@@ -131,6 +137,10 @@ public sealed class SessionLogPolicy
         if (first)
             _lastStateLog[key] = now;
 
-        return first ? LogLevel.Information : LogLevel.Debug;
+        return first switch
+        {
+            true => LogLevel.Information,
+            false => LogLevel.Debug,
+        };
     }
 }

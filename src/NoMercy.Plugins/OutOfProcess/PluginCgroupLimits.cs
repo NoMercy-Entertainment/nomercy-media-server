@@ -44,7 +44,11 @@ public static class PluginCgroupLimits
     /// the plugin as soon as it starts.
     /// </summary>
     private static string Memory(PluginQuota quota) =>
-        quota.MemoryBytes > 0 ? Text(quota.MemoryBytes) : "max";
+        (quota.MemoryBytes > 0) switch
+        {
+            true => Text(quota.MemoryBytes),
+            false => "max",
+        };
 
     /// <summary>
     /// The share is a percentage of one processor, and the kernel counts

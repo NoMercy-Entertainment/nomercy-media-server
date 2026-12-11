@@ -291,7 +291,13 @@ public class PluginRevokedBuildNeverLoadsTests : IDisposable
               "version": "0.1.0",
               "description": "Sample plugin for the test suite",
               "assembly": "{{EchoDll}}",
-              {{(capabilities is null ? string.Empty : $"\"capabilities\": {capabilities},")}}
+              {{(
+                capabilities switch
+                {
+                    null => string.Empty,
+                    _ => $"\"capabilities\": {capabilities},",
+                }
+            )}}
               "autoEnabled": true
             }
             """;
@@ -303,7 +309,11 @@ public class PluginRevokedBuildNeverLoadsTests : IDisposable
     private sealed class GateServiceProvider(IPluginRunGate gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 
     private sealed class StubRevocationStore(PluginRevocationList list) : IPluginRevocationStore

@@ -50,7 +50,9 @@ public sealed class CloudReachabilityProbeTests
         int port = ((IPEndPoint)v4.LocalEndpoint).Port;
         try
         {
-            using HttpClient client = CloudReachabilityProbe.CreateClient(AddressFamily.InterNetwork);
+            using HttpClient client = CloudReachabilityProbe.CreateClient(
+                AddressFamily.InterNetwork
+            );
             Task<HttpResponseMessage> send = client.GetAsync($"http://localhost:{port}/");
 
             using TcpClient accepted = await v4.AcceptTcpClientAsync()

@@ -57,10 +57,7 @@ public class PluginAssemblyTrackerTests : IDisposable
     {
         // Nothing was asked to unload, so nothing is in the way. Reporting
         // otherwise would make every fresh install claim it needs a restart.
-        new PluginAssemblyTracker()
-            .IsStillLoaded(PluginId)
-            .Should()
-            .BeFalse();
+        new PluginAssemblyTracker().IsStillLoaded(PluginId).Should().BeFalse();
     }
 
     [Fact]

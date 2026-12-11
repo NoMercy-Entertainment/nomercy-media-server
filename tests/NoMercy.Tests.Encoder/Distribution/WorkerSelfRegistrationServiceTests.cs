@@ -28,14 +28,11 @@ public class WorkerSelfRegistrationServiceTests
         // hitting the network. Useful on standalone installs where the
         // hosted service is registered but shouldn't activate.
         RecordingHandler handler = new();
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                // CoordinatorUrl intentionally not set.
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            // CoordinatorUrl intentionally not set.
+        });
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(1));
         await sut.StartAsync(cts.Token);
@@ -56,15 +53,12 @@ public class WorkerSelfRegistrationServiceTests
     )
     {
         RecordingHandler handler = new();
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = coordinatorUrl;
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = coordinatorUrl;
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+        });
 
         await sut.StartAsync(CancellationToken.None);
         Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
@@ -84,16 +78,13 @@ public class WorkerSelfRegistrationServiceTests
     public async Task ExecuteAsync_WorkerIdNotUrlSafe_StaysOffWithoutThrowing(string workerId)
     {
         RecordingHandler handler = new();
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = workerId;
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = workerId;
+        });
 
         await sut.StartAsync(CancellationToken.None);
         Func<Task> run = () => sut.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
@@ -115,17 +106,14 @@ public class WorkerSelfRegistrationServiceTests
                 registerSeen.TrySetResult();
             return new(HttpStatusCode.OK);
         });
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test/nomercy";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = "tw";
-                opts.WorkerHeartbeatInterval = TimeSpan.FromMinutes(5);
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test/nomercy";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = "tw";
+            opts.WorkerHeartbeatInterval = TimeSpan.FromMinutes(5);
+        });
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
@@ -183,17 +171,14 @@ public class WorkerSelfRegistrationServiceTests
             return new(HttpStatusCode.OK);
         });
 
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = "test-worker";
-                opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(50);
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = "test-worker";
+            opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(50);
+        });
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
@@ -218,17 +203,14 @@ public class WorkerSelfRegistrationServiceTests
             return new(HttpStatusCode.OK);
         });
 
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = "tw";
-                opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(50);
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = "tw";
+            opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(50);
+        });
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
@@ -265,17 +247,14 @@ public class WorkerSelfRegistrationServiceTests
             return new(HttpStatusCode.OK);
         });
 
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = "tw";
-                opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(30);
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = "tw";
+            opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(30);
+        });
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
@@ -311,17 +290,14 @@ public class WorkerSelfRegistrationServiceTests
             return new(HttpStatusCode.OK);
         });
 
-        WorkerSelfRegistrationService sut = MakeService(
-            handler,
-            opts =>
-            {
-                opts.DistributedEncodingSigningKey = "key";
-                opts.CoordinatorUrl = "http://coordinator.test";
-                opts.WorkerSelfBaseUrl = "http://worker.test";
-                opts.WorkerId = "tw";
-                opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(30);
-            }
-        );
+        WorkerSelfRegistrationService sut = MakeService(handler, opts =>
+        {
+            opts.DistributedEncodingSigningKey = "key";
+            opts.CoordinatorUrl = "http://coordinator.test";
+            opts.WorkerSelfBaseUrl = "http://worker.test";
+            opts.WorkerId = "tw";
+            opts.WorkerHeartbeatInterval = TimeSpan.FromMilliseconds(30);
+        });
 
         using CancellationTokenSource cts = new();
         await sut.StartAsync(cts.Token);
@@ -375,8 +351,15 @@ public class WorkerSelfRegistrationServiceTests
         private readonly List<(HttpMethod Method, string Path)> _log = [];
 
         public RecordingHandler(HashSet<string>? okOn = null)
-            : this(req => new(ShouldOk(req, okOn) ? HttpStatusCode.OK : HttpStatusCode.NotFound))
-        { }
+            : this(req =>
+                new(
+                    ShouldOk(req, okOn) switch
+                    {
+                        true => HttpStatusCode.OK,
+                        false => HttpStatusCode.NotFound,
+                    }
+                )
+            ) { }
 
         public RecordingHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         {

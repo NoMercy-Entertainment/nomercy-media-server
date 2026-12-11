@@ -141,9 +141,7 @@ public sealed class VideoPlaylistManagerTests
         // The manager re-parses the string listId to an int before handing it to
         // the DTO as the dynamic "playlist_id" -- movies serialize that field as
         // a JSON number, unlike tv/collection/special (see tests below).
-        ((object)item.PlaylistId)
-            .Should()
-            .Be(42);
+        ((object)item.PlaylistId).Should().Be(42);
     }
 
     [Fact]
@@ -204,9 +202,7 @@ public sealed class VideoPlaylistManagerTests
         item.Should().NotBeNull();
         // Unlike movie, tv/collection/special hand the ORIGINAL dynamic value
         // straight through as playlist_id -- here that is still the string.
-        ((object)item!.PlaylistId)
-            .Should()
-            .Be("1399");
+        ((object)item!.PlaylistId).Should().Be("1399");
     }
 
     [Fact]

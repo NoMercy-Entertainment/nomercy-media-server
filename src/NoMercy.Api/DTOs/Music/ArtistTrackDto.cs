@@ -86,12 +86,14 @@ public record ArtistTrackDto : ITrackLyricsDto
     {
         Id = artistTrack.Track.Id;
         Name = artistTrack.Track.Name;
-        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover is not null
-            ? new Uri(
+        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover switch
+        {
+            not null => new Uri(
                 $"/images/music{artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover}",
                 UriKind.Relative
-            ).ToString()
-            : null;
+            ).ToString(),
+            _ => null,
+        };
         Link = new($"/music/tracks/{artistTrack.Track.Id}", UriKind.Relative);
         Path = new Uri(
             $"/{artistTrack.Track.FolderId}{artistTrack.Track.Folder}{artistTrack.Track.Filename}",
@@ -125,11 +127,9 @@ public record ArtistTrackDto : ITrackLyricsDto
     {
         Id = track.Id;
         Name = track.Name;
-        ColorPalette =
-            track.AlbumTrack.FirstOrDefault()?.Album._colorPalette.ToRaw()
+        ColorPalette = track.AlbumTrack.FirstOrDefault()?.Album._colorPalette.ToRaw()
             ?? track.ArtistTrack.FirstOrDefault()?.Artist._colorPalette.ToRaw();
-        Cover =
-            track.AlbumTrack.FirstOrDefault()?.Album.Cover
+        Cover = track.AlbumTrack.FirstOrDefault()?.Album.Cover
             ?? track.ArtistTrack.FirstOrDefault()?.Artist.Cover;
         Cover = MusicCover.UrlWhenSet(Cover);
         Path = new Uri(

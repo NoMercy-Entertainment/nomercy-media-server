@@ -69,9 +69,11 @@ public sealed class BitDepthPolicyResolver : IBitDepthPolicyResolver
         // 10-bit request and encoder supports it — keep as-is.
         if (resolvedCodec.EncoderInfo.Supports10Bit)
         {
-            string pf = string.IsNullOrEmpty(resolvedCodec.EncoderInfo.PixelFormat10Bit)
-                ? "yuv420p10le"
-                : resolvedCodec.EncoderInfo.PixelFormat10Bit;
+            string pf = string.IsNullOrEmpty(resolvedCodec.EncoderInfo.PixelFormat10Bit) switch
+            {
+                true => "yuv420p10le",
+                false => resolvedCodec.EncoderInfo.PixelFormat10Bit,
+            };
 
             decisions.Add(
                 new(
@@ -194,9 +196,11 @@ public sealed class BitDepthPolicyResolver : IBitDepthPolicyResolver
         ResolvedCodec sw = softwareReResolver(codec);
         string toHandle = sw.FfmpegEncoderName;
 
-        string pf = string.IsNullOrEmpty(sw.EncoderInfo.PixelFormat10Bit)
-            ? "yuv420p10le"
-            : sw.EncoderInfo.PixelFormat10Bit;
+        string pf = string.IsNullOrEmpty(sw.EncoderInfo.PixelFormat10Bit) switch
+        {
+            true => "yuv420p10le",
+            false => sw.EncoderInfo.PixelFormat10Bit,
+        };
 
         decisions.Add(
             new(

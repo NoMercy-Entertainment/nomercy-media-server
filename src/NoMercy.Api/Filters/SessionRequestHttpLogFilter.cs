@@ -38,11 +38,14 @@ public sealed class SessionRequestHttpLogFilter(
         string method = request.Method;
         string path = request.Path.Value ?? string.Empty;
         string user = UserLogText.Of(context.HttpContext.User.UserId(), userCache);
-        string device =
-            SessionLogText.SafeIdentifierOrNull(
-                context.RouteData.Values.GetValueOrDefault("deviceId")?.ToString()
-            ) ?? SessionLogText.Unknown;
-        LogLevel level = HttpMethods.IsGet(method) ? LogLevel.Debug : LogLevel.Information;
+        string device = SessionLogText.SafeIdentifierOrNull(
+            context.RouteData.Values.GetValueOrDefault("deviceId")?.ToString()
+        ) ?? SessionLogText.Unknown;
+        LogLevel level = HttpMethods.IsGet(method) switch
+        {
+            true => LogLevel.Debug,
+            false => LogLevel.Information,
+        };
 
         logger.Log(
             level,
@@ -71,8 +74,7 @@ public sealed class SessionRequestHttpLogFilter(
             return;
         }
 
-        int status =
-            (executed.Result as IStatusCodeActionResult)?.StatusCode
+        int status = (executed.Result as IStatusCodeActionResult)?.StatusCode
             ?? context.HttpContext.Response.StatusCode;
         LogLevel resultLevel = status switch
         {

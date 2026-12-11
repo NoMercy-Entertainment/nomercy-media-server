@@ -103,9 +103,11 @@ public class DiscOnboardingCompletionEventHandler : EventSubscriber
     {
         if (session.ConfirmedMediaType == "movie")
         {
-            return @event.MediaId == session.ConfirmedTmdbId
-                ? ("movie", @event.MediaId.ToString())
-                : null;
+            return (@event.MediaId == session.ConfirmedTmdbId) switch
+            {
+                true => ("movie", @event.MediaId.ToString()),
+                false => null,
+            };
         }
 
         if (session.ConfirmedMediaType == "tv")
@@ -116,9 +118,11 @@ public class DiscOnboardingCompletionEventHandler : EventSubscriber
                 .Include(e => e.Tv)
                 .FirstOrDefaultAsync(e => e.Id == @event.MediaId, ct);
 
-            return episode is not null && episode.Tv.Id == session.ConfirmedTmdbId
-                ? ("tv", episode.Id.ToString())
-                : null;
+            return (episode is not null && episode.Tv.Id == session.ConfirmedTmdbId) switch
+            {
+                true => ("tv", episode.Id.ToString()),
+                false => null,
+            };
         }
 
         return null;

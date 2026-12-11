@@ -111,7 +111,11 @@ public class SqliteQueueContext : IQueueContext
                 .QueueJobs.OrderByDescending(j => j.Priority)
                 .ThenBy(j => j.Id)
                 .FirstOrDefault();
-            return anyJob == null ? null : ToModel(anyJob);
+            return anyJob switch
+            {
+                null => null,
+                _ => ToModel(anyJob),
+            };
         }
 
         QueueJobEntity? job = ReserveJobQuery(_context, maxAttempts, queueName, currentJobId, now);
@@ -124,7 +128,11 @@ public class SqliteQueueContext : IQueueContext
     public QueueJobModel? FindJob(int id)
     {
         QueueJobEntity? job = _context.QueueJobs.Find(id);
-        return job == null ? null : ToModel(job);
+        return job switch
+        {
+            null => null,
+            _ => ToModel(job),
+        };
     }
 
     public bool JobExists(string payload)
@@ -134,32 +142,38 @@ public class SqliteQueueContext : IQueueContext
 
     public QueueJobModel? FindJobByPayloadHash(string payloadHash)
     {
-        QueueJobEntity? job =
-            _context
-                .QueueJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+        QueueJobEntity? job = _context
+            .QueueJobs.AsNoTracking()
+            .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
             ?? _context
                 .QueueJobs.AsNoTracking()
                 .FirstOrDefault(entity => entity.PayloadHash == payloadHash);
 
-        return job == null ? null : ToModel(job);
+        return job switch
+        {
+            null => null,
+            _ => ToModel(job),
+        };
     }
 
     public FailedJobModel? FindFailedJobByPayloadHash(string payloadHash)
     {
         // Failed rows from before the column existed have it empty and are
         // matched on their payload. The failed table is small.
-        FailedJobEntity? failed =
-            _context
-                .FailedJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+        FailedJobEntity? failed = _context
+            .FailedJobs.AsNoTracking()
+            .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
             ?? _context
                 .FailedJobs.AsNoTracking()
                 .Where(entity => entity.OriginalPayloadHash == string.Empty)
                 .AsEnumerable()
                 .FirstOrDefault(entity => QueuePayloadHash.For(entity.Payload) == payloadHash);
 
-        return failed == null ? null : ToFailedModel(failed);
+        return failed switch
+        {
+            null => null,
+            _ => ToFailedModel(failed),
+        };
     }
 
     public void UpdateJob(QueueJobModel job)
@@ -303,9 +317,11 @@ public class SqliteQueueContext : IQueueContext
             FailedAt = failedJob.FailedAt,
             ParentJobId = failedJob.ParentJobId,
             OriginalPayloadHash = QueuePayloadHash.Original(
-                string.IsNullOrEmpty(failedJob.OriginalPayloadHash)
-                    ? job.OriginalPayloadHash
-                    : failedJob.OriginalPayloadHash,
+                string.IsNullOrEmpty(failedJob.OriginalPayloadHash) switch
+                {
+                    true => job.OriginalPayloadHash,
+                    false => failedJob.OriginalPayloadHash,
+                },
                 failedJob.Payload
             ),
         };
@@ -331,7 +347,11 @@ public class SqliteQueueContext : IQueueContext
     public FailedJobModel? FindFailedJob(int id)
     {
         FailedJobEntity? entity = _context.FailedJobs.Find((long)id);
-        return entity == null ? null : ToFailedModel(entity);
+        return entity switch
+        {
+            null => null,
+            _ => ToFailedModel(entity),
+        };
     }
 
     public IReadOnlyList<FailedJobModel> GetFailedJobs(long? failedJobId = null)
@@ -377,7 +397,11 @@ public class SqliteQueueContext : IQueueContext
     public CronJobModel? FindCronJobByName(string name)
     {
         CronJobEntity? entity = _context.CronJobs.FirstOrDefault(c => c.Name == name);
-        return entity == null ? null : ToCronModel(entity);
+        return entity switch
+        {
+            null => null,
+            _ => ToCronModel(entity),
+        };
     }
 
     public void AddCronJob(CronJobModel cronJob)

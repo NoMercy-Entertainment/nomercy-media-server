@@ -40,8 +40,16 @@ public class MkvOutputStrategy(IStorage storage) : IOutputStrategy
             if (sub.Action is StreamAction.Copy)
                 mapStreams.Add(sub.MapLabel ?? $"0:s:{sub.SourceIndex}");
 
-        VideoOutputPlan? primaryVideo = plan.VideoOutputs.Length > 0 ? plan.VideoOutputs[0] : null;
-        AudioOutputPlan? primaryAudio = plan.AudioOutputs.Length > 0 ? plan.AudioOutputs[0] : null;
+        VideoOutputPlan? primaryVideo = (plan.VideoOutputs.Length > 0) switch
+        {
+            true => plan.VideoOutputs[0],
+            false => null,
+        };
+        AudioOutputPlan? primaryAudio = (plan.AudioOutputs.Length > 0) switch
+        {
+            true => plan.AudioOutputs[0],
+            false => null,
+        };
 
         Dictionary<string, string>? extraFlags = null;
         if (
@@ -56,19 +64,33 @@ public class MkvOutputStrategy(IStorage storage) : IOutputStrategy
             new(
                 FilePath: outputPath,
                 VideoCodec: primaryVideo?.EncoderName,
-                AudioCodec: primaryAudio?.Action == StreamAction.Copy
-                    ? "copy"
-                    : primaryAudio?.EncoderName,
-                Crf: primaryVideo is { Crf: > 0 } ? primaryVideo.Crf : null,
-                VideoBitrateKbps: primaryVideo is { BitrateKbps: > 0 }
-                    ? primaryVideo.BitrateKbps
-                    : null,
+                AudioCodec: primaryAudio?.Action switch
+                {
+                    StreamAction.Copy => "copy",
+                    _ => primaryAudio?.EncoderName,
+                },
+                Crf: primaryVideo switch
+                {
+                    { Crf: > 0 } => primaryVideo.Crf,
+                    _ => null,
+                },
+                VideoBitrateKbps: primaryVideo switch
+                {
+                    { BitrateKbps: > 0 } => primaryVideo.BitrateKbps,
+                    _ => null,
+                },
                 Preset: primaryVideo?.Preset,
                 Profile: primaryVideo?.Profile,
-                PixelFormat: primaryVideo is { TenBit: true } ? primaryVideo.PixelFormat : null,
-                AudioBitrateKbps: primaryAudio?.Action == StreamAction.Transcode
-                    ? primaryAudio.BitrateKbps
-                    : null,
+                PixelFormat: primaryVideo switch
+                {
+                    { TenBit: true } => primaryVideo.PixelFormat,
+                    _ => null,
+                },
+                AudioBitrateKbps: primaryAudio?.Action switch
+                {
+                    StreamAction.Transcode => primaryAudio.BitrateKbps,
+                    _ => null,
+                },
                 MapStreams: [.. mapStreams],
                 ExtraFlags: extraFlags
             )

@@ -86,8 +86,12 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public void EveryBuildableDriverType_IsUserCreatableWithMetadata()
     {
-        Microsoft.Extensions.Logging.ILogger logger =
-            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        Microsoft.Extensions.Logging.ILogger logger = Microsoft
+            .Extensions
+            .Logging
+            .Abstractions
+            .NullLogger
+            .Instance;
         NoMercy.Storage.Factory.IStorageDriverBuilder[] builders =
         [
             new NoMercy.Storage.Factory.LocalDriverBuilder(null!),
@@ -103,7 +107,9 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
         foreach (string type in buildable)
         {
             Assert.Contains(type, DriverTypeMetadata.AllUserCreatable);
-            Assert.Contains(DriverTypeMetadata.All, m => m.Type == type && m.ConfigSchema.Count > 0);
+            Assert.Contains(DriverTypeMetadata.All, m =>
+                m.Type == type && m.ConfigSchema.Count > 0
+            );
         }
     }
 
@@ -112,9 +118,14 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
     {
         Assert.Contains("smb", DriverTypeMetadata.AllUserCreatable);
         Assert.NotNull(DriverTypeMetadata.ValidateConfig("smb", null));
-        Assert.NotNull(DriverTypeMetadata.ValidateConfig("smb", JObject.Parse("""{"host":"nas"}""")));
+        Assert.NotNull(
+            DriverTypeMetadata.ValidateConfig("smb", JObject.Parse("""{"host":"nas"}"""))
+        );
         Assert.Null(
-            DriverTypeMetadata.ValidateConfig("smb", JObject.Parse("""{"host":"nas","share":"media"}"""))
+            DriverTypeMetadata.ValidateConfig(
+                "smb",
+                JObject.Parse("""{"host":"nas","share":"media"}""")
+            )
         );
     }
 

@@ -80,9 +80,11 @@ public class ConfigPluginInstallSourceStore(IPluginAtomicConfiguration configura
         );
 
     public IReadOnlyList<string> StagedFolders() =>
-        configuration.GetConfiguration<PluginInstallSourceRecord>() is { } record
-            ? [.. record.StagedInstallSources.Keys]
-            : [];
+        configuration.GetConfiguration<PluginInstallSourceRecord>() switch
+        {
+            { } record => [.. record.StagedInstallSources.Keys],
+            _ => [],
+        };
 
     /// <summary>Reads, changes and saves under the file's one lock; saves only when something changed.</summary>
     private void Change(Func<PluginInstallSourceRecord, bool> change) =>

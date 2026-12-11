@@ -54,10 +54,11 @@ public static class RevokedDeviceExtensions
             return false;
 
         // A stored sid is decisive; without one on either side the sign-in time decides.
-        bool newSession =
-            sessionId is not null && revoked.SessionId is not null
-                ? sessionId != revoked.SessionId
-                : authTime > revoked.RevokedAt;
+        bool newSession = (sessionId is not null && revoked.SessionId is not null) switch
+        {
+            true => sessionId != revoked.SessionId,
+            false => authTime > revoked.RevokedAt,
+        };
         if (!newSession)
             return true;
 

@@ -56,7 +56,11 @@ public sealed record CapturedRequest(
                 .SelectMany(kv => kv.Value),
         ];
 
-        return values.Count == 0 ? null : string.Join(" ", values);
+        return values.Count switch
+        {
+            0 => null,
+            _ => string.Join(" ", values),
+        };
     }
 }
 
@@ -81,8 +85,11 @@ internal sealed class HandlerRoute(
 
     public HttpResponseMessage Respond(HttpRequestMessage request)
     {
-        Func<HttpRequestMessage, HttpResponseMessage> respond =
-            _responses.Count > 0 ? _responses.Dequeue() : _last!;
+        Func<HttpRequestMessage, HttpResponseMessage> respond = (_responses.Count > 0) switch
+        {
+            true => _responses.Dequeue(),
+            false => _last!,
+        };
         _last = respond;
         return respond(request);
     }

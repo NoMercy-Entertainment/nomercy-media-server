@@ -209,7 +209,11 @@ public class QueuePayloadCompaction(
         try
         {
             Guid releaseId = GuidOf(JObject.Parse(payload)["releaseId"]);
-            return releaseId == Guid.Empty ? null : SharedInputKeys.Release(releaseId);
+            return (releaseId == Guid.Empty) switch
+            {
+                true => null,
+                false => SharedInputKeys.Release(releaseId),
+            };
         }
         catch (JsonException)
         {
@@ -223,6 +227,10 @@ public class QueuePayloadCompaction(
     /// </summary>
     private static Guid GuidOf(JToken? token)
     {
-        return Guid.TryParse(token?.Value<string>(), out Guid parsed) ? parsed : Guid.Empty;
+        return Guid.TryParse(token?.Value<string>(), out Guid parsed) switch
+        {
+            true => parsed,
+            false => Guid.Empty,
+        };
     }
 }

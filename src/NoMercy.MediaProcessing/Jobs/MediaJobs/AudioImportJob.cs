@@ -755,7 +755,11 @@ public class AudioImportJob : AbstractMusicFolderJob
         bool durationMatches = Math.Abs(tag.Duration - track.Duration) < 5;
 
         if (string.IsNullOrWhiteSpace(fileTitle))
-            return positionMatches && durationMatches ? 1 : -1;
+            return (positionMatches && durationMatches) switch
+            {
+                true => 1,
+                false => -1,
+            };
 
         if (!track.Title.ContainsSanitized(fileTitle))
             return -1;
@@ -763,7 +767,27 @@ public class AudioImportJob : AbstractMusicFolderJob
         int fileDisc = (int)(tag.Tags?.Disc ?? 0);
         bool discMatches = trackDisc is null || fileDisc == 0 || fileDisc == trackDisc;
 
-        return (discMatches ? 4 : 0) + (positionMatches ? 2 : 0) + (durationMatches ? 1 : 0);
+        return (
+                discMatches switch
+                {
+                    true => 4,
+                    false => 0,
+                }
+            )
+            + (
+                positionMatches switch
+                {
+                    true => 2,
+                    false => 0,
+                }
+            )
+            + (
+                durationMatches switch
+                {
+                    true => 1,
+                    false => 0,
+                }
+            );
     }
 
     private static async Task AddGenres(

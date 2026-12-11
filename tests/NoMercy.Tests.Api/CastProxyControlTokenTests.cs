@@ -86,9 +86,8 @@ public class CastProxyControlTokenTests
         );
         using HttpClient client = new(handler);
 
-        CastProxyController.TvCredential credential = await Resolve(
-            client,
-            () => "minted-control-token"
+        CastProxyController.TvCredential credential = await Resolve(client, () =>
+            "minted-control-token"
         );
         using HttpRequestMessage forward = CastProxyController.BuildForward(
             UserContext(),
@@ -144,9 +143,8 @@ public class CastProxyControlTokenTests
             new StubHandler(HttpStatusCode.NotFound, """{"auth":["tv-control-token"]}""")
         );
 
-        CastProxyController.TvCredential credential = await Resolve(
-            client,
-            () => "minted-control-token"
+        CastProxyController.TvCredential credential = await Resolve(client, () =>
+            "minted-control-token"
         );
 
         Assert.Equal(new CastProxyController.TvCredential(false, null), credential);
@@ -157,9 +155,8 @@ public class CastProxyControlTokenTests
     {
         using HttpClient client = new(new ThrowingHandler());
 
-        CastProxyController.TvCredential credential = await Resolve(
-            client,
-            () => "minted-control-token"
+        CastProxyController.TvCredential credential = await Resolve(client, () =>
+            "minted-control-token"
         );
 
         Assert.Equal(new CastProxyController.TvCredential(false, null), credential);

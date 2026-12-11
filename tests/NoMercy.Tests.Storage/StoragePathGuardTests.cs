@@ -873,8 +873,8 @@ public class StoragePathGuardTests
         HashSet<string> testMethods = typeof(StoragePathGuardTests)
             .GetMethods(
                 System.Reflection.BindingFlags.Public
-                             | System.Reflection.BindingFlags.Instance
-                             | System.Reflection.BindingFlags.DeclaredOnly
+                    | System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.DeclaredOnly
             )
             .Where(m => m.GetCustomAttributes(typeof(FactAttribute), false).Length > 0)
             .Select(m => m.Name)
@@ -889,7 +889,7 @@ public class StoragePathGuardTests
                 .HaveCountGreaterThanOrEqualTo(
                     2,
                     "rule '{0}' must have at least a fires-on and a silent-on test; "
-                             + "when a new guard rule is added to the catalogue, add both forms here",
+                        + "when a new guard rule is added to the catalogue, add both forms here",
                     rule
                 );
         }

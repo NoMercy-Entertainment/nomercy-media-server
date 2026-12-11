@@ -82,14 +82,13 @@ public class UsersController(
             NoTranscoding = request.NoTranscoding,
             Manage = request.Manage,
             Owner = request.Owner,
-            LibraryUser =
-                request
-                    .Libraries?.Select(libraryId => new LibraryUser
-                    {
-                        LibraryId = libraryId,
-                        UserId = request.Id,
-                    })
-                    .ToList()
+            LibraryUser = request
+                .Libraries?.Select(libraryId => new LibraryUser
+                {
+                    LibraryId = libraryId,
+                    UserId = request.Id,
+                })
+                .ToList()
                 ?? [],
         };
 
@@ -230,7 +229,11 @@ public class UsersController(
                 "You do not have permission to manage this user's permissions"
             );
 
-        bool? manage = AuthPolicy.IsOwner(User) ? request.Manage : null;
+        bool? manage = AuthPolicy.IsOwner(User) switch
+        {
+            true => request.Manage,
+            false => null,
+        };
 
         await userRepository.UpdatePermissionsAsync(
             targetUserId: id,

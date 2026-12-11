@@ -112,7 +112,11 @@ public partial class MusicHub
             playlistStopwatch.Stop();
             long playlistFetchedMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             _logger.Log(
-                playlistStopwatch.ElapsedMilliseconds > 1000 ? LogLevel.Warning : LogLevel.Debug,
+                (playlistStopwatch.ElapsedMilliseconds > 1000) switch
+                {
+                    true => LogLevel.Warning,
+                    false => LogLevel.Debug,
+                },
                 "[MusicHub.StartPlaybackCommand] GetPlaylist({Type}) took {ElapsedMilliseconds}ms ({Count} tracks)",
                 type,
                 playlistStopwatch.ElapsedMilliseconds,
@@ -532,7 +536,11 @@ public partial class MusicHub
 
         if (command.Equals("seek", StringComparison.OrdinalIgnoreCase))
         {
-            object? value = data is JValue token ? token.Value : data;
+            object? value = data switch
+            {
+                JValue token => token.Value,
+                _ => data,
+            };
             if (
                 !double.TryParse(
                     Convert.ToString(value, CultureInfo.InvariantCulture),
@@ -660,12 +668,16 @@ public partial class MusicHub
 
     // See the untagged-vs-tagged note on CurrentTimeCommand above.
     public Task<HubCommandResult> ReportPositionCommand(int? positionMs) =>
-        positionMs is null or < 0
-            ? Task.FromResult(HubCommandResult.Invalid("Position must be non-negative."))
-            : HubCommandResult.ExecuteAsync(
+        positionMs switch
+        {
+            null or < 0 => Task.FromResult(
+                HubCommandResult.Invalid("Position must be non-negative.")
+            ),
+            _ => HubCommandResult.ExecuteAsync(
                 () => ReportPositionCoreAsync(positionMs, null),
                 _logger
-            );
+            ),
+        };
 
     private async Task ReportPositionCoreAsync(int? positionMs, long? capturedAtMs)
     {
@@ -680,43 +692,35 @@ public partial class MusicHub
         // mutate MusicPlayerState and broadcast it with no lock at all, the one
         // hub call in this file that didn't, racing StartPlaybackTimer's own
         // tick for the same object.
-        await _musicPlaybackService.WithStateLockAsync(
-            user.Id,
-            async () =>
+        await _musicPlaybackService.WithStateLockAsync(user.Id, async () =>
+        {
+            if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
             {
-                if (
-                    !_musicPlayerStateManager.TryGetValue(
-                        user.Id,
-                        out MusicPlayerState? playerState
-                    )
-                )
-                {
-                    await _musicPlaybackService.UpdatePlaybackState(user, playerState);
-                    return;
-                }
-
-                ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
-
-                // Liveness first, ahead of the ignore-window gate below: a report from the
-                // ACTIVE device that is about to be dropped for landing inside the ignore
-                // window still proves the device is alive right now. Only the device the
-                // server considers active may prove the session is genuinely still playing
-                // somewhere or move the authoritative position — a stray/passive report
-                // must never mask a truly-dead active device from MusicPlaybackService's
-                // staleness sweep, and must never snap everyone else's playback back to a
-                // passive mirror's own (possibly paused, torn down, or drifted) position. A
-                // passive report is a complete no-op for both liveness and position.
-                if (!MusicPlaybackService.TryRefreshHeartbeat(playerState, caller?.DeviceId))
-                    return;
-
-                if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
-                    return;
-
-                playerState.SetPosition(positionMs.Value, capturedAtMs ?? 0);
-
                 await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+                return;
             }
-        );
+
+            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
+
+            // Liveness first, ahead of the ignore-window gate below: a report from the
+            // ACTIVE device that is about to be dropped for landing inside the ignore
+            // window still proves the device is alive right now. Only the device the
+            // server considers active may prove the session is genuinely still playing
+            // somewhere or move the authoritative position — a stray/passive report
+            // must never mask a truly-dead active device from MusicPlaybackService's
+            // staleness sweep, and must never snap everyone else's playback back to a
+            // passive mirror's own (possibly paused, torn down, or drifted) position. A
+            // passive report is a complete no-op for both liveness and position.
+            if (!MusicPlaybackService.TryRefreshHeartbeat(playerState, caller?.DeviceId))
+                return;
+
+            if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
+                return;
+
+            playerState.SetPosition(positionMs.Value, capturedAtMs ?? 0);
+
+            await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+        });
     }
 
     /// <summary>
@@ -733,12 +737,16 @@ public partial class MusicHub
     /// working exactly as they did.
     /// </summary>
     public Task<HubCommandResult> ReportPositionAtCommand(int? positionMs, long? capturedAtMs) =>
-        positionMs is null or < 0 || capturedAtMs is < 0
-            ? Task.FromResult(HubCommandResult.Invalid("Position or capture time is out of range."))
-            : HubCommandResult.ExecuteAsync(
+        (positionMs is null or < 0 || capturedAtMs is < 0) switch
+        {
+            true => Task.FromResult(
+                HubCommandResult.Invalid("Position or capture time is out of range.")
+            ),
+            false => HubCommandResult.ExecuteAsync(
                 () => ReportPositionCoreAsync(positionMs, capturedAtMs),
                 _logger
-            );
+            ),
+        };
 
     /// <summary>
     /// Item-tagged twin of <see cref="CurrentTimeCommand"/> — seconds instead of
@@ -808,45 +816,37 @@ public partial class MusicHub
         // See MusicPlaybackService.WithStateLockAsync's own doc: this is the
         // item-tagged twin of ReportPositionCoreAsync and shares the same fix —
         // the same per-user lock StartPlaybackTimer's own tick takes.
-        await _musicPlaybackService.WithStateLockAsync(
-            user.Id,
-            async () =>
+        await _musicPlaybackService.WithStateLockAsync(user.Id, async () =>
+        {
+            if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
             {
-                if (
-                    !_musicPlayerStateManager.TryGetValue(
-                        user.Id,
-                        out MusicPlayerState? playerState
-                    )
-                )
-                {
-                    await _musicPlaybackService.UpdatePlaybackState(user, playerState);
-                    return;
-                }
-
-                ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
-
-                // Liveness first, ahead of both drop gates below: a report from the ACTIVE
-                // device that is about to be rejected as stale-item or as landing inside
-                // the ignore window still proves the device is alive right now. Only the
-                // device the server considers active may prove the session is genuinely
-                // still playing somewhere or move the authoritative position — a
-                // stray/passive report must never mask a truly-dead active device from
-                // MusicPlaybackService's staleness sweep. A passive report is a complete
-                // no-op for both liveness and position.
-                if (!MusicPlaybackService.TryRefreshHeartbeat(playerState, caller?.DeviceId))
-                    return;
-
-                if (!MusicPlaybackService.IsReportForCurrentItem(playerState, itemId))
-                    return;
-
-                if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
-                    return;
-
-                playerState.SetPosition((int)positionMs.Value);
-
                 await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+                return;
             }
-        );
+
+            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
+
+            // Liveness first, ahead of both drop gates below: a report from the ACTIVE
+            // device that is about to be rejected as stale-item or as landing inside
+            // the ignore window still proves the device is alive right now. Only the
+            // device the server considers active may prove the session is genuinely
+            // still playing somewhere or move the authoritative position — a
+            // stray/passive report must never mask a truly-dead active device from
+            // MusicPlaybackService's staleness sweep. A passive report is a complete
+            // no-op for both liveness and position.
+            if (!MusicPlaybackService.TryRefreshHeartbeat(playerState, caller?.DeviceId))
+                return;
+
+            if (!MusicPlaybackService.IsReportForCurrentItem(playerState, itemId))
+                return;
+
+            if (DateTime.UtcNow < playerState.IgnoreCurrentTimeUntil)
+                return;
+
+            playerState.SetPosition((int)positionMs.Value);
+
+            await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+        });
     }
 
     public long GetServerTime()
@@ -959,9 +959,11 @@ public partial class MusicHub
             _logger
         );
 
-        return result.Ok && completion == MusicCrossfadeCompletion.PositionOutsideTrack
-            ? HubCommandResult.Invalid("Position is outside the track.")
-            : result;
+        return (result.Ok && completion == MusicCrossfadeCompletion.PositionOutsideTrack) switch
+        {
+            true => HubCommandResult.Invalid("Position is outside the track."),
+            false => result,
+        };
     }
 
     private HubCommandResult? ValidateTaggedItem(string? itemId)
@@ -987,6 +989,10 @@ public partial class MusicHub
     )
     {
         HubCommandResult result = await HubCommandResult.ExecuteAsync(report, _logger);
-        return result.Ok && itemError is not null ? itemError : result;
+        return (result.Ok && itemError is not null) switch
+        {
+            true => itemError,
+            false => result,
+        };
     }
 }

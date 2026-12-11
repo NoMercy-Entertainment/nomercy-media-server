@@ -145,7 +145,12 @@ public class PluginAccessChangedTests
     private sealed class StubResolver(PluginAccess owner, PluginAccess member)
         : IPluginAccessResolver
     {
-        public PluginAccess Resolve(Ulid pluginId, Guid userId) => userId == Owner ? owner : member;
+        public PluginAccess Resolve(Ulid pluginId, Guid userId) =>
+            (userId == Owner) switch
+            {
+                true => owner,
+                false => member,
+            };
     }
 
     private sealed class StubMembership(params Guid[] everyone) : IPluginMembership

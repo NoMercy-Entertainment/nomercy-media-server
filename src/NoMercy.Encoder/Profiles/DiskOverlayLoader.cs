@@ -46,20 +46,20 @@ public static class DiskOverlayLoader
 
                 if (root["profile"] is JObject inner)
                 {
-                    profile =
-                        inner.ToObject<EncodingProfile>()
+                    profile = inner.ToObject<EncodingProfile>()
                         ?? throw new InvalidOperationException(
                             "profile object failed to deserialize"
                         );
-                    parentId = root["parentPresetId"]?.Value<string>() is { Length: > 0 } pid
-                        ? Ulid.Parse(pid)
-                        : null;
+                    parentId = root["parentPresetId"]?.Value<string>() switch
+                    {
+                        { Length: > 0 } pid => Ulid.Parse(pid),
+                        _ => null,
+                    };
                     description = root["description"]?.Value<string>();
                 }
                 else
                 {
-                    profile =
-                        root.ToObject<EncodingProfile>()
+                    profile = root.ToObject<EncodingProfile>()
                         ?? throw new InvalidOperationException("profile failed to deserialize");
                 }
 

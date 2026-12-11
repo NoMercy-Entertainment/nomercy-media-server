@@ -27,7 +27,10 @@ public class ServerControlViewModelAutoStartTests
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
         FakeUserAutoStart userAutoStart = new();
-        ServerControlViewModel viewModel = new(connection, new ServerProcessLauncher(() => Task.FromResult(true), null, () => false))
+        ServerControlViewModel viewModel = new(
+            connection,
+            new ServerProcessLauncher(() => Task.FromResult(true), null, () => false)
+        )
         {
             LiveStatus = false,
             UserAutoStart = userAutoStart,

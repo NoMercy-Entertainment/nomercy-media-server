@@ -60,7 +60,11 @@ public static class PluginLanRequest
             return true;
 
         int query = rawTarget.IndexOf('?');
-        string path = query < 0 ? rawTarget : rawTarget[..query];
+        string path = (query < 0) switch
+        {
+            true => rawTarget,
+            false => rawTarget[..query],
+        };
 
         if (!path.StartsWith('/'))
             return false;

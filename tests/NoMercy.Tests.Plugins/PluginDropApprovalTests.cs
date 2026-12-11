@@ -81,17 +81,16 @@ public class PluginDropApprovalTests : IDisposable
         return manager;
     }
 
-    private static string EchoManifest() =>
-        $$"""
-            {
-              "id": "{{EchoId}}",
-              "name": "Echo",
-              "version": "1.2.0",
-              "description": "echoes",
-              "assembly": "{{Echo}}.dll",
-              "autoEnabled": true
-            }
-            """;
+    private static string EchoManifest() => $$"""
+        {
+          "id": "{{EchoId}}",
+          "name": "Echo",
+          "version": "1.2.0",
+          "description": "echoes",
+          "assembly": "{{Echo}}.dll",
+          "autoEnabled": true
+        }
+        """;
 
     /// <summary>
     /// The Echo DLL copied into the plugins folder by hand: no record, no

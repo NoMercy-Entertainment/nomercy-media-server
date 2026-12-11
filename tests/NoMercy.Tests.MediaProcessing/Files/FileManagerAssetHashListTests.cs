@@ -68,11 +68,10 @@ public sealed class FileManagerAssetHashListTests : IDisposable
 
     private static object InvokePrivate(FileManager manager, string methodName, object?[] args)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                methodName,
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException($"{methodName} not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            methodName,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{methodName} not found");
         return method.Invoke(manager, args)!;
     }
 

@@ -87,21 +87,19 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             {
                 Kind = MediaTypes.MovieMediaType,
                 TitleId = movie.Id,
-                Title =
-                    movie
-                        .Translations.Where(t =>
-                            t.Iso6391 == language && t.Title != null && t.Title != ""
-                        )
-                        .Select(t => t.Title)
-                        .FirstOrDefault()
+                Title = movie
+                    .Translations.Where(t =>
+                        t.Iso6391 == language && t.Title != null && t.Title != ""
+                    )
+                    .Select(t => t.Title)
+                    .FirstOrDefault()
                     ?? movie.Title,
-                Overview =
-                    movie
-                        .Translations.Where(t =>
-                            t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                        )
-                        .Select(t => t.Overview)
-                        .FirstOrDefault()
+                Overview = movie
+                    .Translations.Where(t =>
+                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                    )
+                    .Select(t => t.Overview)
+                    .FirstOrDefault()
                     ?? movie.Overview,
                 Poster = movie.Poster,
                 Backdrop = movie.Backdrop,
@@ -123,19 +121,17 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             {
                 Kind = MediaTypes.TvMediaType,
                 TitleId = tv.Id,
-                Title =
-                    tv.Translations.Where(t =>
-                            t.Iso6391 == language && t.Title != null && t.Title != ""
-                        )
-                        .Select(t => t.Title)
-                        .FirstOrDefault()
+                Title = tv.Translations.Where(t =>
+                        t.Iso6391 == language && t.Title != null && t.Title != ""
+                    )
+                    .Select(t => t.Title)
+                    .FirstOrDefault()
                     ?? tv.Title,
-                Overview =
-                    tv.Translations.Where(t =>
-                            t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                        )
-                        .Select(t => t.Overview)
-                        .FirstOrDefault()
+                Overview = tv.Translations.Where(t =>
+                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                    )
+                    .Select(t => t.Overview)
+                    .FirstOrDefault()
                     ?? tv.Overview,
                 Poster = tv.Poster,
                 Backdrop = tv.Backdrop,
@@ -292,23 +288,21 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         {
             Kind = MediaTypes.CollectionMediaType,
             TitleId = collection.Id,
-            Title =
-                collection
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Title)
-                    .FirstOrDefault()
+            Title = collection
+                .Translations.Where(t => t.Iso6391 == language)
+                .Select(t => t.Title)
+                .FirstOrDefault()
                 ?? collection
                     .Translations.Where(t => t.Iso6391 == "en")
                     .Select(t => t.Title)
                     .FirstOrDefault()
                 ?? collection.Title,
-            Overview =
-                collection
-                    .Translations.Where(t =>
-                        t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                    )
-                    .Select(t => t.Overview)
-                    .FirstOrDefault()
+            Overview = collection
+                .Translations.Where(t =>
+                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                )
+                .Select(t => t.Overview)
+                .FirstOrDefault()
                 ?? collection.Overview,
             Poster = collection.Poster,
             Backdrop = collection.Backdrop,

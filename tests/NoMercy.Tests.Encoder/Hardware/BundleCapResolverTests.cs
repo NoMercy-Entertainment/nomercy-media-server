@@ -33,7 +33,14 @@ public class BundleCapResolverTests
         );
 
     private static IHardwareCapabilities MakeHardware(GpuDevice? gpu, int cpuCores = 16) =>
-        new HardwareCapabilities(gpu is null ? [] : [gpu], cpuCores);
+        new HardwareCapabilities(
+            gpu switch
+            {
+                null => [],
+                _ => [gpu],
+            },
+            cpuCores
+        );
 
     private static IHardwareBenchmark MakeBenchmark(SpeedIndex? index)
     {
@@ -167,9 +174,7 @@ public class BundleCapResolverTests
     public void Resolve_UnlimitedDriverCap_DoesNotConstrain()
     {
         // Professional/datacenter cards report MaxEncoderSessions = int.MaxValue.
-        SpeedIndex index = IndexWith(
-            (new(VideoCodecType.H265, "hevc_nvenc", 1920, "L40"), 30.0)
-        );
+        SpeedIndex index = IndexWith((new(VideoCodecType.H265, "hevc_nvenc", 1920, "L40"), 30.0));
         IHardwareBenchmark benchmark = MakeBenchmark(index);
         IHardwareCapabilities hw = MakeHardware(MakeGpu("L40", maxSessions: int.MaxValue));
         BundleCapResolver.PlannedRung[] rungs = [Rung("hevc_nvenc", 1920, isGpu: true)];
@@ -182,9 +187,7 @@ public class BundleCapResolverTests
     [Fact]
     public void Resolve_CpuRungsScoredSeparately()
     {
-        SpeedIndex index = IndexWith(
-            (new(VideoCodecType.H265, "libx265", 1920, null), 6.0)
-        );
+        SpeedIndex index = IndexWith((new(VideoCodecType.H265, "libx265", 1920, null), 6.0));
         IHardwareBenchmark benchmark = MakeBenchmark(index);
         IHardwareCapabilities hw = MakeHardware(MakeGpu());
         BundleCapResolver.PlannedRung[] rungs = [Rung("libx265", 1920, isGpu: false)];
@@ -214,11 +217,13 @@ public class BundleCapResolverTests
 
     private static BundleCapResolver.PlannedRung Rung(string encoder, int width, bool isGpu)
     {
-        VideoCodecType codec =
-            encoder.Contains("hevc") || encoder.Contains("x265") ? VideoCodecType.H265
-            : encoder.Contains("av1") ? VideoCodecType.Av1
-            : encoder.Contains("vp9") ? VideoCodecType.Vp9
-            : VideoCodecType.H264;
+        VideoCodecType codec = true switch
+        {
+            _ when encoder.Contains("hevc") || encoder.Contains("x265") => VideoCodecType.H265,
+            _ when encoder.Contains("av1") => VideoCodecType.Av1,
+            _ when encoder.Contains("vp9") => VideoCodecType.Vp9,
+            _ => VideoCodecType.H264,
+        };
         return new(Codec: codec, EncoderName: encoder, Width: width, IsGpu: isGpu);
     }
 }

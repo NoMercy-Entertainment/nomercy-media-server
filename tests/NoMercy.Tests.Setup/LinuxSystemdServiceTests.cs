@@ -103,17 +103,19 @@ public class LinuxSystemdServiceTests
         LinuxSystemdService service = new(
             (executable, _) =>
                 Task.FromResult(
-                    executable == "systemctl"
-                        ? new Shell.ExecResult
+                    executable switch
+                    {
+                        "systemctl" => new Shell.ExecResult
                         {
                             ExitCode = unitExitCode,
                             StandardOutput = unitOutput,
-                        }
-                        : new Shell.ExecResult
+                        },
+                        _ => new Shell.ExecResult
                         {
                             ExitCode = lingerExitCode,
                             StandardOutput = lingerOutput,
-                        }
+                        },
+                    }
                 )
         );
 

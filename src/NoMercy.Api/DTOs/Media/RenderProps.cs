@@ -33,7 +33,12 @@ public record RenderProps<T>
     public Uri? MoreLink { get; set; }
 
     [JsonProperty("more_link_text")]
-    public string? MoreText => MoreLink is not null ? "See all".Localize() : null;
+    public string? MoreText =>
+        MoreLink switch
+        {
+            not null => "See all".Localize(),
+            _ => null,
+        };
 
     [JsonProperty("items")]
     public IEnumerable<ComponentDto<T>>? Items { get; set; } = [];

@@ -310,23 +310,34 @@ public class DoubledHostFolderRepair(
                 string? singleFolder = HostFolderPath.RepairDoubled(candidate.HostFolder);
                 if (singleFolder is null)
                     continue;
-                string storedPath = folderOnly
-                    ? candidate.HostFolder
-                    : storageDriver.CombinePath(
+                string storedPath = folderOnly switch
+                {
+                    true => candidate.HostFolder,
+                    false => storageDriver.CombinePath(
                         candidate.HostFolder,
                         candidate.Filename ?? string.Empty
-                    );
-                string repairedPath = folderOnly
-                    ? singleFolder
-                    : storageDriver.CombinePath(singleFolder, candidate.Filename ?? string.Empty);
-                bool storedExists = folderOnly
-                    ? storageDriver.DirectoryExists(storedPath)
-                    : storageDriver.FileExists(storedPath);
+                    ),
+                };
+                string repairedPath = folderOnly switch
+                {
+                    true => singleFolder,
+                    false => storageDriver.CombinePath(
+                        singleFolder,
+                        candidate.Filename ?? string.Empty
+                    ),
+                };
+                bool storedExists = folderOnly switch
+                {
+                    true => storageDriver.DirectoryExists(storedPath),
+                    false => storageDriver.FileExists(storedPath),
+                };
                 if (storedExists)
                     continue;
-                bool repairedExists = folderOnly
-                    ? storageDriver.DirectoryExists(repairedPath)
-                    : storageDriver.FileExists(repairedPath);
+                bool repairedExists = folderOnly switch
+                {
+                    true => storageDriver.DirectoryExists(repairedPath),
+                    false => storageDriver.FileExists(repairedPath),
+                };
                 if (repairedExists)
                     repairs[candidate.Id] = singleFolder;
             }

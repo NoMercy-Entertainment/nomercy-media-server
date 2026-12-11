@@ -116,11 +116,19 @@ public static class TwoPassCommandBuilder
             new(
                 FilePath: "-",
                 VideoCodec: video.EncoderName,
-                VideoBitrateKbps: video.BitrateKbps > 0 ? video.BitrateKbps : null,
+                VideoBitrateKbps: (video.BitrateKbps > 0) switch
+                {
+                    true => video.BitrateKbps,
+                    false => null,
+                },
                 Preset: video.Preset,
                 Profile: video.Profile,
                 Level: video.Level,
-                PixelFormat: video.TenBit ? video.PixelFormat : null,
+                PixelFormat: video.TenBit switch
+                {
+                    true => video.PixelFormat,
+                    false => null,
+                },
                 MapStreams: [video.MapLabel],
                 ExtraFlags: extraFlags
             )

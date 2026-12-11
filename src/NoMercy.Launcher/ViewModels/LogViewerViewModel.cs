@@ -117,7 +117,11 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
     {
         ReadFailed = true;
         // An empty list says it itself; with old rows still shown, only the footer can.
-        StatusText = FilteredEntries.Count > 0 ? ReadErrorText : string.Empty;
+        StatusText = (FilteredEntries.Count > 0) switch
+        {
+            true => ReadErrorText,
+            false => string.Empty,
+        };
         StreamAnnouncement = ReadErrorText;
     }
 
@@ -146,7 +150,11 @@ public partial class LogViewerViewModel : INotifyPropertyChanged
                 return "Waiting for the server.";
 
             bool filtering = _selectedLevel != "All" || !string.IsNullOrWhiteSpace(_searchText);
-            return filtering ? NoMatchText : "No log entries yet.";
+            return filtering switch
+            {
+                true => NoMatchText,
+                false => "No log entries yet.",
+            };
         }
     }
 

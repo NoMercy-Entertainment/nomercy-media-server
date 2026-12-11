@@ -15,15 +15,14 @@ namespace NoMercy.Database.Migrations
                 table: "Libraries",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AutoConfirmDiscMatches",
-                table: "Libraries");
+            migrationBuilder.DropColumn(name: "AutoConfirmDiscMatches", table: "Libraries");
         }
     }
 }

@@ -353,12 +353,14 @@ public class PluginBrowserHostTests
             while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(_stop.Token))) { }
 
             bool data = first?.Contains(" /data ", StringComparison.Ordinal) == true;
-            string body = data
-                ? "{\"ok\":true}"
-                : "<html><body><main>solver-ready</main></body></html>";
+            string body = data switch
+            {
+                true => "{\"ok\":true}",
+                false => "<html><body><main>solver-ready</main></body></html>",
+            };
             byte[] bytes = Encoding.UTF8.GetBytes(body);
             string header =
-                $"HTTP/1.1 200 OK\r\nContent-Type: {(data ? "application/json" : "text/html")}; charset=utf-8\r\nContent-Length: {bytes.Length}\r\nSet-Cookie: cf_clearance=test; Path=/\r\nConnection: close\r\n\r\n";
+                $"HTTP/1.1 200 OK\r\nContent-Type: {(data switch { true => "application/json", false => "text/html" })}; charset=utf-8\r\nContent-Length: {bytes.Length}\r\nSet-Cookie: cf_clearance=test; Path=/\r\nConnection: close\r\n\r\n";
             await stream.WriteAsync(Encoding.ASCII.GetBytes(header), _stop.Token);
             await stream.WriteAsync(bytes, _stop.Token);
         }

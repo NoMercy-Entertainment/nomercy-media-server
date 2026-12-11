@@ -394,9 +394,11 @@ public sealed class ApiKeyLoaderTests : IDisposable
             // succeed — proves the retry loop actually loops, not just fires once.
             // 400 (not 5xx): avoids GenericHttpClient's own internal retry-on-transient
             // policy stacking its 2s/4s/8s backoff on top of this test's own retries.
-            return thisAttempt <= 2
-                ? new(400, "still down")
-                : new(200, ApiInfoJson("refreshed-token"));
+            return (thisAttempt <= 2) switch
+            {
+                true => new(400, "still down"),
+                false => new(200, ApiInfoJson("refreshed-token")),
+            };
         };
         using ExternalServicesConfigScope scope = new(apiBaseUrl: server.BaseUrl);
 

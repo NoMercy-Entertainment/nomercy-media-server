@@ -28,9 +28,11 @@ public class S3WriteStreamMultipartTests
             CancellationToken cancellationToken
         )
         {
-            byte[] body = request.Content is null
-                ? []
-                : await request.Content.ReadAsByteArrayAsync(cancellationToken);
+            byte[] body = request.Content switch
+            {
+                null => [],
+                _ => await request.Content.ReadAsByteArrayAsync(cancellationToken),
+            };
             string query = request.RequestUri!.Query;
             Calls.Add((request.Method.Method, query, body.LongLength));
 

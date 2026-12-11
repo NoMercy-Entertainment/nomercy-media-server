@@ -25,7 +25,8 @@ public sealed class DeviceRowStoreTests : IDisposable
     private readonly DbContextOptions<MediaContext> _options;
     private readonly DeviceRowStore _store;
 
-    private sealed class Factory(DbContextOptions<MediaContext> options) : IDbContextFactory<MediaContext>
+    private sealed class Factory(DbContextOptions<MediaContext> options)
+        : IDbContextFactory<MediaContext>
     {
         public MediaContext CreateDbContext() => new(options);
     }
@@ -48,7 +49,13 @@ public sealed class DeviceRowStoreTests : IDisposable
     {
         using MediaContext context = new(_options);
         context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF");
-        Device row = new() { DeviceId = deviceId, Type = type, Name = "Old " + type, OwnerUserId = owner };
+        Device row = new()
+        {
+            DeviceId = deviceId,
+            Type = type,
+            Name = "Old " + type,
+            OwnerUserId = owner,
+        };
         context.Devices.Add(row);
         context.SaveChanges();
         return row.Id;
@@ -66,7 +73,12 @@ public sealed class DeviceRowStoreTests : IDisposable
                 Input = ["dpad"],
                 Kinds = ["music", "video"],
                 Audio = new() { Codecs = ["aac"], Channels = 6 },
-                Video = new() { MaxHeight = 2160, Hdr = ["hdr10"], Codecs = ["hevc"] },
+                Video = new()
+                {
+                    MaxHeight = 2160,
+                    Hdr = ["hdr10"],
+                    Codecs = ["hevc"],
+                },
                 CastTarget = true,
             },
         };
@@ -118,7 +130,9 @@ public sealed class DeviceRowStoreTests : IDisposable
         IReadOnlyList<StoredDevice> all = await _store.All();
 
         all.Select(device => device.Id).Should().BeEquivalentTo("tv-new", "theirs-1");
-        all.Single(device => device.Id == "tv-new").Lan.Should().Be(new DeviceLan { Ip = "192.168.2.21", Port = 7700 });
+        all.Single(device => device.Id == "tv-new")
+            .Lan.Should()
+            .Be(new DeviceLan { Ip = "192.168.2.21", Port = 7700 });
         all.Single(device => device.Id == "theirs-1").Lan.Should().BeNull();
     }
 
@@ -154,11 +168,20 @@ public sealed class DeviceRowStoreTests : IDisposable
         Mock<IHubContext<DeviceHub>> hub = new();
         hub.SetupGet(context => context.Clients).Returns(hubClients.Object);
 
-        await new DeviceHubOldDevices(hub.Object, clients).Send("tv-1", "transfer.start", new { transferId = "tr-1" });
+        await new DeviceHubOldDevices(hub.Object, clients).Send(
+            "tv-1",
+            "transfer.start",
+            new { transferId = "tr-1" }
+        );
 
         reached.Should().Equal("c-1");
         proxy.Verify(
-            client => client.SendCoreAsync("transfer.start", It.Is<object?[]>(args => args.Length == 1), It.IsAny<CancellationToken>()),
+            client =>
+                client.SendCoreAsync(
+                    "transfer.start",
+                    It.Is<object?[]>(args => args.Length == 1),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Once
         );
     }

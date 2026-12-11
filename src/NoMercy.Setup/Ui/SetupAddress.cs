@@ -79,7 +79,11 @@ public sealed class SetupAddress
     /// </summary>
     public static SetupAddress Resolve(string? lanIp, int port, bool inContainer)
     {
-        string? networkUrl = IsLanAddress(lanIp) ? $"http://{lanIp}:{port}/setup" : null;
+        string? networkUrl = IsLanAddress(lanIp) switch
+        {
+            true => $"http://{lanIp}:{port}/setup",
+            false => null,
+        };
         string localhostUrl = $"http://localhost:{port}/setup";
         bool containerPortHint = inContainer && (networkUrl is null || IsBridgeAddress(lanIp!));
         return new SetupAddress(networkUrl, localhostUrl, containerPortHint);

@@ -59,16 +59,24 @@ public static class VisualizerCanonicalJson
                 break;
             case JTokenType.Integer:
             case JTokenType.Float:
-                double number = ((JValue)token).Value is System.Numerics.BigInteger big
-                    ? double.Parse(
+                double number = ((JValue)token).Value switch
+                {
+                    System.Numerics.BigInteger big => double.Parse(
                         big.ToString(CultureInfo.InvariantCulture),
                         CultureInfo.InvariantCulture
-                    )
-                    : token.Value<double>();
+                    ),
+                    _ => token.Value<double>(),
+                };
                 builder.Append(FormatNumber(number));
                 break;
             case JTokenType.Boolean:
-                builder.Append(token.Value<bool>() ? "true" : "false");
+                builder.Append(
+                    token.Value<bool>() switch
+                    {
+                        true => "true",
+                        false => "false",
+                    }
+                );
                 break;
             default:
                 builder.Append("null");
@@ -152,7 +160,11 @@ public static class VisualizerCanonicalJson
         if (value == 0)
             return "0";
 
-        string sign = value < 0 ? "-" : "";
+        string sign = (value < 0) switch
+        {
+            true => "-",
+            false => "",
+        };
         string shortest = Math.Abs(value).ToString("R", CultureInfo.InvariantCulture);
 
         int exponent = 0;
@@ -164,8 +176,16 @@ public static class VisualizerCanonicalJson
         }
 
         int dot = shortest.IndexOf('.');
-        string integerPart = dot >= 0 ? shortest[..dot] : shortest;
-        string fractionPart = dot >= 0 ? shortest[(dot + 1)..] : "";
+        string integerPart = (dot >= 0) switch
+        {
+            true => shortest[..dot],
+            false => shortest,
+        };
+        string fractionPart = (dot >= 0) switch
+        {
+            true => shortest[(dot + 1)..],
+            false => "",
+        };
 
         string digits = integerPart + fractionPart;
         int pointAt = integerPart.Length + exponent;
@@ -187,8 +207,18 @@ public static class VisualizerCanonicalJson
 
         int power = pointAt - 1;
         string powerText =
-            (power < 0 ? "-" : "+") + Math.Abs(power).ToString(CultureInfo.InvariantCulture);
-        string mantissa = count == 1 ? digits : digits[0] + "." + digits[1..];
+            (
+                (power < 0) switch
+                {
+                    true => "-",
+                    false => "+",
+                }
+            ) + Math.Abs(power).ToString(CultureInfo.InvariantCulture);
+        string mantissa = count switch
+        {
+            1 => digits,
+            _ => digits[0] + "." + digits[1..],
+        };
         return sign + mantissa + "e" + powerText;
     }
 }

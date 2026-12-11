@@ -38,9 +38,17 @@ public class MusicEncodeDispatcherYearFallbackTests
             $$"""
             {
               "title": "Appetite for Destruction",
-              "date": {{(date is null ? "null" : $"\"{date}\"")}},
+              "date": {{(date switch
+            {
+                null => "null",
+                _ => $"\"{date}\""
+            })}},
               "release-group": { "first-release-date": {{(
-                firstReleaseDate is null ? "null" : $"\"{firstReleaseDate}\""
+                firstReleaseDate switch
+                {
+                    null => "null",
+                    _ => $"\"{firstReleaseDate}\""
+                }
             )}} }
             }
             """

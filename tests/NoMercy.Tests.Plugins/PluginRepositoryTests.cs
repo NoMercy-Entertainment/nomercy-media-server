@@ -1202,10 +1202,20 @@ public class PluginRepositoryTests : IDisposable
             );
 
             HttpResponseMessage response = new(
-                isOk ? HttpStatusCode.OK : HttpStatusCode.InternalServerError
+                isOk switch
+                {
+                    true => HttpStatusCode.OK,
+                    false => HttpStatusCode.InternalServerError,
+                }
             )
             {
-                Content = new StringContent(isOk ? okJson : string.Empty),
+                Content = new StringContent(
+                    isOk switch
+                    {
+                        true => okJson,
+                        false => string.Empty,
+                    }
+                ),
             };
             return Task.FromResult(response);
         }

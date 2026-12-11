@@ -73,11 +73,18 @@ public class LibrariesPageSlotTests
     private static readonly BudgetDatabase OneFilmOneShow = new(movies: 1, shows: 1);
     private static readonly BudgetDatabase NoTitles = new(movies: 0, shows: 0);
 
-    internal static LibraryPageController EmptyLibraryIn(Screen screen) => OneLibrary(screen, empty: true);
+    internal static LibraryPageController EmptyLibraryIn(Screen screen) =>
+        OneLibrary(screen, empty: true);
 
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
-            new LibraryQueries(empty switch { true => NoTitles, false => OneFilmOneShow }),
+            new LibraryQueries(
+                empty switch
+                {
+                    true => NoTitles,
+                    false => OneFilmOneShow,
+                }
+            ),
             new(Mock.Of<NoMercy.Events.IEventBus>()),
             new TwoLibraries()
         )
@@ -93,7 +100,10 @@ public class LibrariesPageSlotTests
                 new FrameFacts(
                     FrameViewer.User,
                     OpticalAccess: false,
-                    [new("01SHOWS", "Shows", "tv", 1), new(LibrariesGoldenTests.FilmsId.ToString(), "Films", "movie", 2)],
+                    [
+                        new("01SHOWS", "Shows", "tv", 1),
+                        new(LibrariesGoldenTests.FilmsId.ToString(), "Films", "movie", 2),
+                    ],
                     HasAnime: false,
                     HasPlayableDisc: false,
                     DistributedEncoding: false,
@@ -110,7 +120,15 @@ public class LibrariesPageSlotTests
 
         List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
         Assert.Equal(
-            ["/libraries/01SHOWS", $"/libraries/{LibrariesGoldenTests.FilmsId}", "/collection", "/specials", "/genres", "/favorites", "/lists"],
+            [
+                "/libraries/01SHOWS",
+                $"/libraries/{LibrariesGoldenTests.FilmsId}",
+                "/collection",
+                "/specials",
+                "/genres",
+                "/favorites",
+                "/lists",
+            ],
             items.Select(tab => tab.Link)
         );
         Assert.Equal("Films", items[1].Label.Key);
@@ -133,7 +151,10 @@ public class LibrariesPageSlotTests
 
         List<IndexLetter> letters = Assert.IsType<List<IndexLetter>>(index.Letters);
         Assert.Equal(27, letters.Count);
-        Assert.Equal(["F", "S"], letters.Where(letter => letter.Enabled).Select(letter => letter.Letter));
+        Assert.Equal(
+            ["F", "S"],
+            letters.Where(letter => letter.Enabled).Select(letter => letter.Letter)
+        );
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/_", letters[0].Link);
         Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/F", letters[6].Link);
     }
@@ -148,10 +169,7 @@ public class LibrariesPageSlotTests
         Assert.Equal(shown, Fits(typeof(LibraryPageController), "Index", screen));
 
     private static LibraryLetterPageController OneLetter(Screen screen) =>
-        new(new LibraryQueries(OneFilmOneShow))
-        {
-            ControllerContext = ContextFor(screen),
-        };
+        new(new LibraryQueries(OneFilmOneShow)) { ControllerContext = ContextFor(screen) };
 
     // The rows of a slot as the engine sends them to a screen: each fitted by the kit, the left-out ones gone.
     private static List<NMCarousel> Sent(IEnumerable<NMCarousel> rows, Screen screen) =>
@@ -176,7 +194,9 @@ public class LibrariesPageSlotTests
     [InlineData(Screen.Desktop)]
     public async Task Libraries_OnATouchOrDesktopScreen_IsOneRowPerVideoLibrary(Screen screen)
     {
-        NMCarousel row = Assert.Single(Sent(await Overview(screen, OneFilmOneShow).Libraries(), screen));
+        NMCarousel row = Assert.Single(
+            Sent(await Overview(screen, OneFilmOneShow).Libraries(), screen)
+        );
 
         Assert.Equal("Films", row.Title?.Key);
         Assert.False(row.Title?.Translate);
@@ -193,9 +213,7 @@ public class LibrariesPageSlotTests
     [Fact]
     public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
     {
-        NMCarousel row = Assert.Single(
-            await Overview(Screen.Phone, BigLibrary).Libraries()
-        );
+        NMCarousel row = Assert.Single(await Overview(Screen.Phone, BigLibrary).Libraries());
 
         Assert.Equal($"/libraries/{Films}/letter/A", row.MoreLink);
     }
@@ -392,7 +410,6 @@ public class LibrariesPageSlotTests
         Assert.Equal("Show 0001", Assert.IsType<NMCard>(Assert.Single(next!.Items).Props).Title);
         Assert.Null(((IHasNext)next).After);
     }
-
 
     // Today's letter route is a grid of the titles of one letter, by title.
     [Fact]

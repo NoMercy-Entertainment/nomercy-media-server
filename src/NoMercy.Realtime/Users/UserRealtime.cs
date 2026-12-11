@@ -19,12 +19,19 @@ using NoMercy.Rune.Realtime;
 namespace NoMercy.Realtime.Users;
 
 /// <summary>The commands sent to a user room: a synced setting changed on one of the user's devices.</summary>
-public sealed class UserRealtime(IRealtimePublisher publisher, SyncedSettings settings, RealtimeOptions options)
-    : IRealtimeFeature
+public sealed class UserRealtime(
+    IRealtimePublisher publisher,
+    SyncedSettings settings,
+    RealtimeOptions options
+) : IRealtimeFeature
 {
     public string Kind => RoomNames.UserKind;
 
-    public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope) =>
+    public Task<RealtimeReply> Handle(
+        RealtimeCaller caller,
+        string connectionId,
+        Envelope envelope
+    ) =>
         envelope.Event switch
         {
             UserEvents.SettingChanged => SettingChanged(caller, connectionId, envelope),
@@ -38,23 +45,37 @@ public sealed class UserRealtime(IRealtimePublisher publisher, SyncedSettings se
             false => [],
         };
 
-    private async Task<RealtimeReply> SettingChanged(RealtimeCaller caller, string connectionId, Envelope envelope)
+    private async Task<RealtimeReply> SettingChanged(
+        RealtimeCaller caller,
+        string connectionId,
+        Envelope envelope
+    )
     {
         // The hub checks the room as well; a user changes only their own settings.
         if (!IsOwnRoom(caller, envelope.Topic))
             return Refused(403, "A user changes only their own settings", null);
 
-        if (SettingChangeRules.FirstInvalidField(envelope.Payload, options.UserSettings) is { } field)
+        if (
+            SettingChangeRules.FirstInvalidField(envelope.Payload, options.UserSettings) is
+            { } field
+        )
             return Refused(400, "Invalid setting change", field);
 
         string name = envelope.Payload!.Value<string>(SettingChangeRules.NameField)!;
         JObject change = new()
         {
             [SettingChangeRules.NameField] = name,
-            [SettingChangeRules.ValueField] = envelope.Payload[SettingChangeRules.ValueField]!.DeepClone(),
+            [SettingChangeRules.ValueField] = envelope.Payload[
+                SettingChangeRules.ValueField
+            ]!.DeepClone(),
         };
 
-        Envelope sent = await publisher.ToRoomExcept(envelope.Topic, connectionId, UserEvents.SettingChanged, change);
+        Envelope sent = await publisher.ToRoomExcept(
+            envelope.Topic,
+            connectionId,
+            UserEvents.SettingChanged,
+            change
+        );
         settings.Keep(caller.UserId!.Value, name, sent);
 
         return RealtimeReply.Accepted();
@@ -64,5 +85,12 @@ public sealed class UserRealtime(IRealtimePublisher publisher, SyncedSettings se
         caller.UserId is { } userId && room == RoomNames.User(userId);
 
     private static RealtimeReply Refused(int status, string title, string? detail) =>
-        RealtimeReply.Refused(new Problem { Status = status, Title = title, Detail = detail });
+        RealtimeReply.Refused(
+            new Problem
+            {
+                Status = status,
+                Title = title,
+                Detail = detail,
+            }
+        );
 }

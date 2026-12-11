@@ -39,7 +39,11 @@ public abstract class PluginControllerBase : ControllerBase
     /// constructed outside a request, as in a unit test.
     /// </summary>
     protected Ulid PluginId =>
-        Ulid.TryParse(RouteData.Values["pluginId"]?.ToString(), out Ulid id) ? id : Ulid.Empty;
+        Ulid.TryParse(RouteData.Values["pluginId"]?.ToString(), out Ulid id) switch
+        {
+            true => id,
+            false => Ulid.Empty,
+        };
 
     /// <summary>
     /// Who is asking, put there by the host before the action runs. A plugin

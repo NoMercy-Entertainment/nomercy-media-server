@@ -81,7 +81,15 @@ public static class ServerRestartPlan
         bool isDotnetHost = Path.GetFileNameWithoutExtension(processPath)
             .Equals("dotnet", StringComparison.OrdinalIgnoreCase);
 
-        foreach (string argument in commandLineArgs.Skip(isDotnetHost ? 0 : 1))
+        foreach (
+            string argument in commandLineArgs.Skip(
+                isDotnetHost switch
+                {
+                    true => 0,
+                    false => 1,
+                }
+            )
+        )
             startInfo.ArgumentList.Add(argument);
 
         startInfo.Environment[WaitPidVariable] = processId.ToString(CultureInfo.InvariantCulture);

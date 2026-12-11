@@ -99,18 +99,17 @@ public class PluginArchiveUpdateTests : IDisposable
         public object? GetService(Type serviceType) => null;
     }
 
-    private static string Manifest(string version) =>
-        $$"""
-            {
-              "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
-              "name": "Internet Radio",
-              "description": "Browse and play internet radio stations in the built-in player.",
-              "version": "{{version}}",
-              "targetAbi": "12.0",
-              "author": "NoMercy Community",
-              "assembly": "{{AssemblyName}}"
-            }
-            """;
+    private static string Manifest(string version) => $$"""
+        {
+          "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
+          "name": "Internet Radio",
+          "description": "Browse and play internet radio stations in the built-in player.",
+          "version": "{{version}}",
+          "targetAbi": "12.0",
+          "author": "NoMercy Community",
+          "assembly": "{{AssemblyName}}"
+        }
+        """;
 
     private static void Write(ZipArchive archive, string entryName, string content)
     {

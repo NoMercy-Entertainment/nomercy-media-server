@@ -20,7 +20,12 @@ public sealed class MaintenanceGate
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     /// <summary>Takes the lock when it is free; null when a pass is running.</summary>
-    public IDisposable? TryEnter() => _lock.Wait(0) ? new Lease(_lock) : null;
+    public IDisposable? TryEnter() =>
+        _lock.Wait(0) switch
+        {
+            true => new Lease(_lock),
+            false => null,
+        };
 
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {

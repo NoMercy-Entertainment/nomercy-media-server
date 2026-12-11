@@ -85,7 +85,11 @@ public sealed class PreMigrationBackup(
     {
         try
         {
-            long percent = total > 0 ? Math.Clamp(done * 100 / total, 0, 99) : 0;
+            long percent = (total > 0) switch
+            {
+                true => Math.Clamp(done * 100 / total, 0, 99),
+                false => 0,
+            };
             logger.LogInformation(
                 "Backing up {Database}: {Done} of {Total} ({Percent}%)",
                 databaseName,
@@ -104,7 +108,11 @@ public sealed class PreMigrationBackup(
     {
         try
         {
-            return storage.FileExists(path) ? storage.GetFileSize(path) : 0;
+            return storage.FileExists(path) switch
+            {
+                true => storage.GetFileSize(path),
+                false => 0,
+            };
         }
         catch (Exception)
         {

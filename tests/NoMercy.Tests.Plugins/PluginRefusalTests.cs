@@ -21,9 +21,7 @@ public class PluginRefusalTests
     [Fact]
     public void Every_code_is_declared_once()
     {
-        PluginRefusalCodes.All.Select(refusal => refusal.Code)
-            .Should()
-            .OnlyHaveUniqueItems();
+        PluginRefusalCodes.All.Select(refusal => refusal.Code).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -78,9 +76,14 @@ public class PluginRefusalTests
     [Fact]
     public void Every_code_that_names_a_capability_names_a_real_one()
     {
-        foreach (PluginRefusalDescriptor descriptor in PluginRefusalCodes.All.Where(refusal => refusal.Capability is not null))
+        foreach (
+            PluginRefusalDescriptor descriptor in PluginRefusalCodes.All.Where(refusal =>
+                refusal.Capability is not null
+            )
+        )
         {
-            PluginCapabilityVocabulary.ByName(descriptor.Capability!)
+            PluginCapabilityVocabulary
+                .ByName(descriptor.Capability!)
                 .Should()
                 .NotBeNull(descriptor.Code);
         }

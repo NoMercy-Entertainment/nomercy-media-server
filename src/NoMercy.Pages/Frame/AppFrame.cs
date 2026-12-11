@@ -24,9 +24,18 @@ public static class AppFrame
     public const string OpticalDriveData = "OpticalDrive";
 
     /// <summary>The data changes that make an app fetch the frame again.</summary>
-    public static readonly IReadOnlyList<string> UpdateOn = [LibraryData, PluginData, OpticalDriveData];
+    public static readonly IReadOnlyList<string> UpdateOn =
+    [
+        LibraryData,
+        PluginData,
+        OpticalDriveData,
+    ];
 
-    public static FrameAnswer Build(FrameFacts facts, IReadOnlyList<string> pageRoutes, Screen screen)
+    public static FrameAnswer Build(
+        FrameFacts facts,
+        IReadOnlyList<string> pageRoutes,
+        Screen screen
+    )
     {
         List<FrameSection> sections = [Main(facts), Library(facts)];
 
@@ -50,7 +59,8 @@ public static class AppFrame
     }
 
     /// <summary>The entries of the library section: the tabs above a library page of a phone.</summary>
-    public static IReadOnlyList<FrameEntry> LibraryEntries(FrameFacts facts) => Library(facts).Entries;
+    public static IReadOnlyList<FrameEntry> LibraryEntries(FrameFacts facts) =>
+        Library(facts).Entries;
 
     /// <summary>The app route of a page: "pages/libraries/{libraryId}" -> "/libraries/{libraryId}". The app asks "/pages" + its path.</summary>
     public static string AppRouteOf(string pageRoute)
@@ -64,11 +74,14 @@ public static class AppFrame
 
     private const string PagePrefix = "pages/";
 
-    private static bool MayManage(FrameViewer viewer) => viewer is FrameViewer.Owner or FrameViewer.Manager;
+    private static bool MayManage(FrameViewer viewer) =>
+        viewer is FrameViewer.Owner or FrameViewer.Manager;
 
-    private static bool HasMusic(FrameFacts facts) => facts.Libraries.Any(library => library.Type == "music");
+    private static bool HasMusic(FrameFacts facts) =>
+        facts.Libraries.Any(library => library.Type == "music");
 
-    private static bool HasVideo(FrameFacts facts) => facts.Libraries.Any(library => library.Type != "music");
+    private static bool HasVideo(FrameFacts facts) =>
+        facts.Libraries.Any(library => library.Type != "music");
 
     private static FrameSection Main(FrameFacts facts)
     {
@@ -104,7 +117,9 @@ public static class AppFrame
         ];
 
         if (facts.Libraries.Any(library => library.Type == "movie"))
-            entries.Add(Entry("collections", "library.base.collections", "collection1", "/collection"));
+            entries.Add(
+                Entry("collections", "library.base.collections", "collection1", "/collection")
+            );
 
         if (HasVideo(facts))
         {
@@ -116,9 +131,25 @@ public static class AppFrame
 
         if (HasVideo(facts) && facts.HasAnime)
         {
-            entries.Add(Entry("anime-themes", "library.base.anime_themes", "witchHat", "/anime/themes"));
-            entries.Add(Entry("anime-demographics", "library.base.anime_demographics", "user", "/anime/demographics"));
-            entries.Add(Entry("anime-seasons", "library.base.anime_seasons", "collection1", "/anime/seasons"));
+            entries.Add(
+                Entry("anime-themes", "library.base.anime_themes", "witchHat", "/anime/themes")
+            );
+            entries.Add(
+                Entry(
+                    "anime-demographics",
+                    "library.base.anime_demographics",
+                    "user",
+                    "/anime/demographics"
+                )
+            );
+            entries.Add(
+                Entry(
+                    "anime-seasons",
+                    "library.base.anime_seasons",
+                    "collection1",
+                    "/anime/seasons"
+                )
+            );
         }
 
         entries.AddRange(PluginsIn(facts, "library"));
@@ -146,9 +177,19 @@ public static class AppFrame
             "nav.preferences",
             [
                 Entry("preferences-display", "nav.display", "tv", "/preferences/display"),
-                Entry("preferences-playback", "preferences.display.section_playback", "playCircle", "/preferences/playback"),
+                Entry(
+                    "preferences-playback",
+                    "preferences.display.section_playback",
+                    "playCircle",
+                    "/preferences/playback"
+                ),
                 Entry("preferences-devices", "nav.devices", "devices", "/preferences/devices"),
-                Entry("preferences-notifications", "nav.notification_preferences", "bellNotification", "/preferences/notifications"),
+                Entry(
+                    "preferences-notifications",
+                    "nav.notification_preferences",
+                    "bellNotification",
+                    "/preferences/notifications"
+                ),
             ]
         );
 
@@ -171,10 +212,25 @@ public static class AppFrame
             "dashboard-content",
             "nav.content",
             [
-                Entry("dashboard-specials", "library.base.specials", "sparkles", "/dashboard/specials"),
-                Entry("recommendations", "nav.recommendations", "ticket", "/dashboard/recommendations/movies"),
+                Entry(
+                    "dashboard-specials",
+                    "library.base.specials",
+                    "sparkles",
+                    "/dashboard/specials"
+                ),
+                Entry(
+                    "recommendations",
+                    "nav.recommendations",
+                    "ticket",
+                    "/dashboard/recommendations/movies"
+                ),
                 Entry("ripper", "nav.ripper", "disk", "/dashboard/ripper"),
-                Entry("incomplete-encodes", "nav.incomplete_encodes", "alertCircle", "/dashboard/incomplete-encodes"),
+                Entry(
+                    "incomplete-encodes",
+                    "nav.incomplete_encodes",
+                    "alertCircle",
+                    "/dashboard/incomplete-encodes"
+                ),
             ]
         );
 
@@ -184,7 +240,12 @@ public static class AppFrame
             [
                 Entry("activity", "nav.activity", "tag", "/dashboard/activity"),
                 Entry("dashboard-devices", "nav.devices", "monitor", "/dashboard/devices"),
-                Entry("live-sessions", "nav.live_sessions", "liveStream", "/dashboard/live-sessions"),
+                Entry(
+                    "live-sessions",
+                    "nav.live_sessions",
+                    "liveStream",
+                    "/dashboard/live-sessions"
+                ),
                 Entry("logs", "nav.logs", "terminalBox", "/dashboard/logs"),
                 Entry("notifications", "nav.notifications", "bell", "/dashboard/notifications"),
                 Entry("inbox", "nav.inbox", "inbox", "/dashboard/inbox"),
@@ -194,31 +255,67 @@ public static class AppFrame
         List<FrameEntry> advanced =
         [
             Entry("intake", "nav.intake", "plugged", "/dashboard/intake"),
-            Entry("encoding-history", "nav.encoding_history", "clock", "/dashboard/encoding-history"),
-            Entry("encoder-profiles", "nav.encoder_profiles", "playCircle", "/dashboard/encoderprofiles"),
-            Entry("content-analysis", "nav.content_analysis", "scissors", "/dashboard/content-analysis"),
+            Entry(
+                "encoding-history",
+                "nav.encoding_history",
+                "clock",
+                "/dashboard/encoding-history"
+            ),
+            Entry(
+                "encoder-profiles",
+                "nav.encoder_profiles",
+                "playCircle",
+                "/dashboard/encoderprofiles"
+            ),
+            Entry(
+                "content-analysis",
+                "nav.content_analysis",
+                "scissors",
+                "/dashboard/content-analysis"
+            ),
         ];
 
         if (facts.DistributedEncoding)
-            advanced.Add(Entry("distribution", "dashboard.distribution.distribution", "serversRack", "/dashboard/distribution"));
+            advanced.Add(
+                Entry(
+                    "distribution",
+                    "dashboard.distribution.distribution",
+                    "serversRack",
+                    "/dashboard/distribution"
+                )
+            );
 
         advanced.Add(Entry("reclaim", "nav.reclaim", "disk", "/dashboard/reclaim"));
         advanced.Add(Entry("hardware", "nav.hardware", "speedometer", "/dashboard/hardware"));
         advanced.Add(Entry("plugins", "nav.plugins", "layers", "/dashboard/plugins"));
-        advanced.Add(Entry("security-bans", "nav.security_bans", "shield", "/settings/security/bans"));
+        advanced.Add(
+            Entry("security-bans", "nav.security_bans", "shield", "/settings/security/bans")
+        );
         advanced.AddRange(PluginsIn(facts, "dashboard"));
         yield return new("dashboard-advanced", "nav.advanced", advanced);
     }
 
     private static FrameSection Profile(FrameFacts facts)
     {
-        List<FrameEntry> entries = [Entry("switch-server", "nav.switch_server", "serverSwitch", "/setup/select-servers")];
+        List<FrameEntry> entries =
+        [
+            Entry("switch-server", "nav.switch_server", "serverSwitch", "/setup/select-servers"),
+        ];
 
         if (MayManage(facts.Viewer))
-            entries.Add(Entry("profile-dashboard", "nav.system", "gridMasonry", "/dashboard/system"));
+            entries.Add(
+                Entry("profile-dashboard", "nav.system", "gridMasonry", "/dashboard/system")
+            );
 
         if (facts.Viewer != FrameViewer.Guest)
-            entries.Add(Entry("profile-preferences", "nav.preferences", "paintSwatches", "/preferences/display"));
+            entries.Add(
+                Entry(
+                    "profile-preferences",
+                    "nav.preferences",
+                    "paintSwatches",
+                    "/preferences/display"
+                )
+            );
 
         entries.AddRange(PluginsIn(facts, "settings"));
         return new("profile", null, entries);
@@ -227,9 +324,15 @@ public static class AppFrame
     private static IEnumerable<FrameEntry> PluginsIn(FrameFacts facts, string section) =>
         facts
             .PluginEntries.Where(entry => entry.Section == section)
-            .Select(entry => new FrameEntry(entry.Id, Words.Verbatim(entry.Label), entry.Icon, entry.Route));
+            .Select(entry => new FrameEntry(
+                entry.Id,
+                Words.Verbatim(entry.Label),
+                entry.Icon,
+                entry.Route
+            ));
 
-    private static FrameEntry Entry(string id, string key, string icon, string route) => new(id, key, icon, route);
+    private static FrameEntry Entry(string id, string key, string icon, string route) =>
+        new(id, key, icon, route);
 
     private static string LibraryIcon(string type) =>
         type switch
@@ -247,7 +350,14 @@ public static class AppFrame
         IReadOnlyList<string> components
     )
     {
-        string shape = JsonSerializer.Serialize(new { sections, routes, components });
+        string shape = JsonSerializer.Serialize(
+            new
+            {
+                sections,
+                routes,
+                components,
+            }
+        );
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(shape)))[..16];
     }
 }

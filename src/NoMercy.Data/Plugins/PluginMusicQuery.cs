@@ -139,10 +139,8 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
     private static PluginTrack WithDetails(TrackRow row, TrackDetails details)
     {
         List<AlbumLink> albums = NamedFirst(details.Albums[row.Id], row.Album, album => album.Name);
-        List<ArtistLink> artists = NamedFirst(
-            details.Artists[row.Id],
-            row.Artist,
-            artist => artist.Name
+        List<ArtistLink> artists = NamedFirst(details.Artists[row.Id], row.Artist, artist =>
+            artist.Name
         );
 
         return new(
@@ -158,7 +156,11 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
         {
             Genres = GenresOf(row.Id, albums, details),
             Year = YearOf(row.Date, albums),
-            AlbumId = albums.Count > 0 ? albums[0].AlbumId : null,
+            AlbumId = (albums.Count > 0) switch
+            {
+                true => albums[0].AlbumId,
+                false => null,
+            },
             Albums = [.. albums.Select(album => new PluginTrackAlbum(album.AlbumId, album.Name))],
             Artists =
             [
@@ -228,11 +230,13 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
     )
     {
         List<T> ordered = entries.OrderBy(name, StringComparer.OrdinalIgnoreCase).ToList();
-        int first = shown is null
-            ? -1
-            : ordered.FindIndex(entry =>
+        int first = shown switch
+        {
+            null => -1,
+            _ => ordered.FindIndex(entry =>
                 string.Equals(name(entry), shown, StringComparison.Ordinal)
-            );
+            ),
+        };
 
         if (first > 0)
         {
@@ -269,7 +273,11 @@ public class PluginMusicQuery(IDbContextFactory<MediaContext> contextFactory) : 
             return date.Year;
         }
 
-        return albums.Count > 0 && albums[0].Year > 0 ? albums[0].Year : null;
+        return (albums.Count > 0 && albums[0].Year > 0) switch
+        {
+            true => albums[0].Year,
+            false => null,
+        };
     }
 
     /// <summary>

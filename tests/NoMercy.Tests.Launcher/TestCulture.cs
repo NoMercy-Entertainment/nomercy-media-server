@@ -33,5 +33,6 @@ internal static class TestCulture
     // A server running on the dev machine answered the render tests' boot pipe and opened a real sign-in code.
     [ModuleInitializer]
     internal static void NoRealServerPipe() =>
-        NoMercy.NmSystem.Information.Config.ManagementPipeName = "NoMercyLauncherTests-" + Guid.NewGuid().ToString("N");
+        NoMercy.NmSystem.Information.Config.ManagementPipeName =
+            "NoMercyLauncherTests-" + Guid.NewGuid().ToString("N");
 }

@@ -745,10 +745,14 @@ public class FilenameParserPipelineTests
         MediaCorpusEntry entry = MediaCorpus.Entries.Single(e => e.RelativePath == relativePath);
 
         string fileName = Path.GetFileName(entry.RelativePath);
-        string folderTitle =
-            Path.GetFileName(Path.GetDirectoryName(entry.RelativePath) ?? string.Empty)
-            ?? string.Empty;
-        string libraryType = entry.ExpectedIsMovie ? "movies" : "tv";
+        string folderTitle = Path.GetFileName(
+            Path.GetDirectoryName(entry.RelativePath) ?? string.Empty
+        ) ?? string.Empty;
+        string libraryType = entry.ExpectedIsMovie switch
+        {
+            true => "movies",
+            false => "tv",
+        };
 
         MovieFile result = Pipeline().Parse(Context(fileName, folderTitle, libraryType));
 

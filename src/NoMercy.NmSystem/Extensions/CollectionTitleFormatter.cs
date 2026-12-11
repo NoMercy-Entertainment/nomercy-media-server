@@ -44,9 +44,17 @@ public static partial class CollectionTitleFormatter
 
         string stripped = TrailingCollectionWordRegex().Replace(title, string.Empty).TrimEnd();
 
-        return string.IsNullOrWhiteSpace(stripped) ? title : stripped;
+        return string.IsNullOrWhiteSpace(stripped) switch
+        {
+            true => title,
+            false => stripped,
+        };
     }
 
-    [GeneratedRegex(@"\s*\bCollection\s*$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"\s*\bCollection\s*$",
+        RegexOptions.IgnoreCase,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex TrailingCollectionWordRegex();
 }

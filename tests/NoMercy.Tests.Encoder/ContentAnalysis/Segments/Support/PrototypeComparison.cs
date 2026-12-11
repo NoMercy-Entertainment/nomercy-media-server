@@ -104,9 +104,11 @@ public static class PrototypeComparison
             PairMatches? recorded = season.PrototypeMatches.SingleOrDefault(p =>
                 p.X == pair.X && p.Y == pair.Y
             );
-            List<AudioMatch> want = recorded is null
-                ? []
-                : [.. recorded.Matches.OrderBy(m => m.XStart)];
+            List<AudioMatch> want = recorded switch
+            {
+                null => [],
+                _ => [.. recorded.Matches.OrderBy(m => m.XStart)],
+            };
             List<AudioMatch> got = [.. pair.Matches.OrderBy(m => m.XStart)];
             if (want.Count != got.Count)
             {
@@ -168,7 +170,16 @@ public static class PrototypeComparison
             JToken w = want[k];
             SegmentCandidate g = mine.Candidates[k];
             List<string> fields = [];
-            if ((string)w["kind"]! != (g.Kind == ThemeKind.Intro ? "intro" : "outro"))
+            if (
+                (string)w["kind"]!
+                != (
+                    g.Kind switch
+                    {
+                        ThemeKind.Intro => "intro",
+                        _ => "outro",
+                    }
+                )
+            )
                 fields.Add("kind");
             if (
                 !Near((double)w["raw"]![0]!, g.Raw.Start, tolerance)
@@ -193,11 +204,16 @@ public static class PrototypeComparison
                 );
             if (!Near((double)w["coverage"]!, g.Coverage, 0.0005))
                 fields.Add($"coverage {g.Coverage} vs {w["coverage"]}");
-            string wantPicture =
-                w["visual"]!.Type == JTokenType.Null
-                    ? "none"
-                    : $"{w["visual"]![0]}/{w["visual"]![1]}";
-            string gotPicture = g.Picture is { } p ? $"{p.Matched}/{p.Checked}" : "none";
+            string wantPicture = w["visual"]!.Type switch
+            {
+                JTokenType.Null => "none",
+                _ => $"{w["visual"]![0]}/{w["visual"]![1]}",
+            };
+            string gotPicture = g.Picture switch
+            {
+                { } p => $"{p.Matched}/{p.Checked}",
+                _ => "none",
+            };
             if (wantPicture != gotPicture)
                 fields.Add($"picture {gotPicture} vs {wantPicture}");
             if ((bool)w["strong_audio"]! != g.StrongAudio)
@@ -213,7 +229,11 @@ public static class PrototypeComparison
     }
 
     private static string Edge(EdgeEvidence evidence) =>
-        evidence == EdgeEvidence.Unprobed ? "" : evidence.ToString().ToLowerInvariant();
+        evidence switch
+        {
+            EdgeEvidence.Unprobed => "",
+            _ => evidence.ToString().ToLowerInvariant(),
+        };
 
     private static string Sources(OutroSources sources)
     {
@@ -230,12 +250,19 @@ public static class PrototypeComparison
     }
 
     private static string Normalise(string? src) =>
-        src is null or "" ? ""
-        : src == "structure" ? "structure"
-        : string.Join('+', src.Split('+').Distinct().Order(StringComparer.Ordinal));
+        src switch
+        {
+            null or "" => "",
+            "structure" => "structure",
+            _ => string.Join('+', src.Split('+').Distinct().Order(StringComparer.Ordinal)),
+        };
 
     private static bool Near(double? a, double? b, double tolerance) =>
-        a is null ? b is null : b is not null && Math.Abs(a.Value - b.Value) <= tolerance;
+        a switch
+        {
+            null => b is null,
+            _ => b is not null && Math.Abs(a.Value - b.Value) <= tolerance,
+        };
 
     private static string Show(
         IEnumerable<(string Kind, double Start, double End, string Src)> segments

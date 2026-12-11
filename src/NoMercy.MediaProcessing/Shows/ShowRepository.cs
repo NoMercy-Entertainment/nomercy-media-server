@@ -224,9 +224,11 @@ public class ShowRepository(MediaContext context) : IShowRepository
     // membership is not this method's to invent.
     private async Task MoveLinksAsync(List<LibraryTv> links, Ulid targetLibraryId, int tvId)
     {
-        string addedBy = links.Any(link => link.AddedBy == LibraryLinkOrigin.Manual)
-            ? LibraryLinkOrigin.Manual
-            : LibraryLinkOrigin.File;
+        string addedBy = links.Any(link => link.AddedBy == LibraryLinkOrigin.Manual) switch
+        {
+            true => LibraryLinkOrigin.Manual,
+            false => LibraryLinkOrigin.File,
+        };
         DateTime? addedAt = links.Min(link => link.AddedAt);
 
         await context

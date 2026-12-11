@@ -81,7 +81,11 @@ public static class PluginLiveViews
                             $"{id}-{channel.ChannelId}",
                             $"{channel.Number} {channel.Name}",
                             intentFor(channel),
-                            variant: channel.ChannelId == current ? "primary" : "secondary"
+                            variant: (channel.ChannelId == current) switch
+                            {
+                                true => "primary",
+                                false => "secondary",
+                            }
                         )
                     ),
             ]
@@ -130,9 +134,11 @@ public static class PluginLiveViews
                     PluginViews.Row(
                         $"{id}-{row.ChannelId}",
                         Cells(row, slots, nothingScheduled),
-                        intentFor is null || row.Items.Count == 0
-                            ? null
-                            : intentFor(row, row.Items[0])
+                        (intentFor is null || row.Items.Count == 0) switch
+                        {
+                            true => null,
+                            false => intentFor(row, row.Items[0]),
+                        }
                     )
                 ),
             ]
@@ -162,8 +168,14 @@ public static class PluginLiveViews
                 one.OffsetMinutes <= minute && one.OffsetMinutes + one.WidthMinutes > minute
             );
 
-            cells[SlotKey(minute)] =
-                item?.Title ?? (row.Items.Count == 0 ? nothingScheduled : null);
+            cells[SlotKey(minute)] = item?.Title
+                ?? (
+                    row.Items.Count switch
+                    {
+                        0 => nothingScheduled,
+                        _ => null,
+                    }
+                );
         }
 
         return cells;

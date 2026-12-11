@@ -89,7 +89,11 @@ public class PluginMeteredStorageScope(
         // scope lists what is inside a folder, and a file has no inside. The
         // entry for the file itself is in its parent's listing.
         int slash = wanted.LastIndexOf('/');
-        string parent = slash < 0 ? string.Empty : wanted[..slash];
+        string parent = (slash < 0) switch
+        {
+            true => string.Empty,
+            false => wanted[..slash],
+        };
 
         await foreach (PluginStorageEntry entry in inner.ListAsync(parent, false, ct))
         {

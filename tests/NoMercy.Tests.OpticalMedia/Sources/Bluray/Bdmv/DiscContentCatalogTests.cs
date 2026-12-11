@@ -43,9 +43,8 @@ public sealed class DiscContentCatalogTests
         Assert.DoesNotContain(catalog, title => title.Playlist == 11);
 
         // The feature is the single longest playable title — NOT the longer index playlist.
-        DiscContentTitle feature = Assert.Single(
-            catalog,
-            title => title.Kind == DiscContentKind.Feature
+        DiscContentTitle feature = Assert.Single(catalog, title =>
+            title.Kind == DiscContentKind.Feature
         );
         Assert.Equal(800, feature.Playlist);
         Assert.Equal(18, feature.ChapterCount);

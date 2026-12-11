@@ -148,8 +148,11 @@ public class PluginActionIntent
                 ["target"] = target,
                 ["cursor"] = cursor,
                 ["limit"] = Math.Clamp(limit, 1, PluginPaging.MaximumPageSize),
-                ["mode"] =
-                    mode == PluginPaging.Replace ? PluginPaging.Replace : PluginPaging.Append,
+                ["mode"] = mode switch
+                {
+                    PluginPaging.Replace => PluginPaging.Replace,
+                    _ => PluginPaging.Append,
+                },
                 ["query"] = new Dictionary<string, string>(
                     (query ?? new Dictionary<string, string>()).Where(entry =>
                         !PluginPaging.ReservedQueryKeys.Contains(entry.Key)

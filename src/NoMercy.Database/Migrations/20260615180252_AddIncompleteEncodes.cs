@@ -26,34 +26,40 @@ namespace NoMercy.Database.Migrations
                 name: "IncompleteEncodes",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                    Id = table
+                        .Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     MediaId = table.Column<long>(type: "INTEGER", nullable: false),
                     FolderId = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
                     Title = table.Column<string>(type: "TEXT", maxLength: 512, nullable: false),
-                    MissingRenditions = table.Column<string>(type: "TEXT", maxLength: 2147483647, nullable: false),
+                    MissingRenditions = table.Column<string>(
+                        type: "TEXT",
+                        maxLength: 2147483647,
+                        nullable: false
+                    ),
                     LastError = table.Column<string>(type: "TEXT", maxLength: 4096, nullable: true),
                     AttemptsMade = table.Column<int>(type: "INTEGER", nullable: false),
                     FirstSeenAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    LastSeenAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    LastSeenAt = table.Column<DateTime>(type: "TEXT", nullable: false),
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_IncompleteEncodes", x => x.Id);
-                });
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_IncompleteEncodes_MediaId_FolderId",
                 table: "IncompleteEncodes",
                 columns: new[] { "MediaId", "FolderId" },
-                unique: true);
+                unique: true
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "IncompleteEncodes");
+            migrationBuilder.DropTable(name: "IncompleteEncodes");
         }
     }
 }

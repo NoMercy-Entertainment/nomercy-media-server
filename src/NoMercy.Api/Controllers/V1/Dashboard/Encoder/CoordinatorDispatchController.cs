@@ -94,7 +94,11 @@ public class CoordinatorDispatchController(
     }
 
     private static TimeSpan? Seconds(double? seconds) =>
-        seconds is > 0 ? TimeSpan.FromSeconds(seconds.Value) : null;
+        seconds switch
+        {
+            > 0 => TimeSpan.FromSeconds(seconds.Value),
+            _ => null,
+        };
 
     /// <summary>
     /// Poll the latest progress snapshot for a dispatched task.

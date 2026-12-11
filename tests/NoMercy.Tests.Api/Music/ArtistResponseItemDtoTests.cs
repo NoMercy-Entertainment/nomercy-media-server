@@ -124,7 +124,11 @@ public class ArtistResponseItemDtoTests
     }
 
     private static ColorPalette? ParsePalette(Newtonsoft.Json.Linq.JToken? token) =>
-        token is null ? null : ColorPalette.FromJsonOrNull(token.ToString());
+        token switch
+        {
+            null => null,
+            _ => ColorPalette.FromJsonOrNull(token.ToString()),
+        };
 
     // =========================================================================
     // Description: translation-match branch vs fallback (line ~92)
@@ -563,7 +567,11 @@ public class ArtistResponseItemDtoTests
         ArtistTrack artistTrack = BuildArtistTrack(
             artistId,
             linkedAlbum: album,
-            trackUsers: liked ? [new(Guid.NewGuid(), Guid.NewGuid())] : null,
+            trackUsers: liked switch
+            {
+                true => [new(Guid.NewGuid(), Guid.NewGuid())],
+                false => null,
+            },
             trackName: trackName
         );
         artistTrack.Track.Duration = duration;

@@ -77,7 +77,11 @@ public static partial class SpriteVttTrimmer
         }
 
         // Nothing recognisable as a cue means this is not a shape worth rewriting.
-        return sawCue ? kept.ToString().TrimEnd('\n') + "\n" : vtt;
+        return sawCue switch
+        {
+            true => kept.ToString().TrimEnd('\n') + "\n",
+            false => vtt,
+        };
     }
 
     private static TimeSpan ReadStart(Match match) =>

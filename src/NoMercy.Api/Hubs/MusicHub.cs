@@ -358,7 +358,11 @@ public partial class MusicHub : ConnectionHub
         string listType = MusicPlayerStateFactory.FromRouteSegment(parts[1]);
         string listId = parts[2];
         string trackId = state.CurrentItem.Id.ToString();
-        int? resumeAt = state.Time > 0 ? state.Time / 1000 : null;
+        int? resumeAt = (state.Time > 0) switch
+        {
+            true => state.Time / 1000,
+            false => null,
+        };
         return CastIntent.PlayMusic(listType, listId, trackId, resumeAt);
     }
 }

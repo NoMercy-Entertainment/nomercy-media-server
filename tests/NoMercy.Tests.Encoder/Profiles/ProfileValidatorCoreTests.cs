@@ -45,7 +45,11 @@ public class ProfileValidatorCoreTests
     ) =>
         new(
             Policy: policy,
-            Codec: policy == StreamPolicy.Copy ? VideoCodecType.Copy : codec,
+            Codec: policy switch
+            {
+                StreamPolicy.Copy => VideoCodecType.Copy,
+                _ => codec,
+            },
             Width: 1920,
             Height: 1080,
             RateControl: RateControlMode.Crf,
@@ -72,7 +76,11 @@ public class ProfileValidatorCoreTests
     ) =>
         new(
             Policy: policy,
-            Codec: policy == StreamPolicy.Copy ? AudioCodecType.Copy : codec,
+            Codec: policy switch
+            {
+                StreamPolicy.Copy => AudioCodecType.Copy,
+                _ => codec,
+            },
             BitrateKbps: bitrateKbps,
             Channels: 2,
             SampleRateHz: 48000,

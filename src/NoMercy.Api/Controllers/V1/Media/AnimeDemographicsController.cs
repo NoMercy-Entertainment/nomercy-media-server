@@ -85,10 +85,16 @@ public class AnimeDemographicsController(IAnimeDemographicRepository animeDemogr
                     .WithId(letter)
                     .WithTitle(letter)
                     .WithNavigation(
-                        index == 0 ? null : Letters.ElementAtOrDefault(index - 1) ?? null,
-                        index == Letters.Length - 1
-                            ? null
-                            : Letters.ElementAtOrDefault(index + 1) ?? null
+                        index switch
+                        {
+                            0 => null,
+                            _ => Letters.ElementAtOrDefault(index - 1) ?? null,
+                        },
+                        (index == Letters.Length - 1) switch
+                        {
+                            true => null,
+                            false => Letters.ElementAtOrDefault(index + 1) ?? null,
+                        }
                     )
                     .WithItems(carouselItems.Select(card => Component.GroupCard().WithData(card)))
             );
@@ -128,20 +134,21 @@ public class AnimeDemographicsController(IAnimeDemographicRepository animeDemogr
         if (demographicDetail is null || (movies.Count == 0 && tvShows.Count == 0))
             return NotFoundResponse("Anime demographic not found");
 
-        ComponentEnvelope response =
-            request.Version == "lolomo"
-                ? LolomoPage(
-                    "anime-demographic-carousels",
-                    [
-                        TitleCardCarousel(
-                            "anime-demographic-carousels",
-                            demographicDetail.TranslatedName ?? demographicDetail.Name,
-                            movies,
-                            tvShows
-                        ),
-                    ]
-                )
-                : TitleCardGrid("anime-demographic-items", movies, tvShows);
+        ComponentEnvelope response = request.Version switch
+        {
+            "lolomo" => LolomoPage(
+                "anime-demographic-carousels",
+                [
+                    TitleCardCarousel(
+                        "anime-demographic-carousels",
+                        demographicDetail.TranslatedName ?? demographicDetail.Name,
+                        movies,
+                        tvShows
+                    ),
+                ]
+            ),
+            _ => TitleCardGrid("anime-demographic-items", movies, tvShows),
+        };
 
         return Ok(ComponentResponse.From(response));
     }

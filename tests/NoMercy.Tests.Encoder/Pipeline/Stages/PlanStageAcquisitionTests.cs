@@ -40,9 +40,7 @@ public class PlanStageAcquisitionTests
         Mock<ISubtitleAcquisitionService> svc = new();
         PlanStage stage = BuildStage(acquisitionService: svc.Object);
 
-        EncodingProfile profile = BuildProfile(
-            new() { Enabled = false, Languages = ["en"] }
-        );
+        EncodingProfile profile = BuildProfile(new() { Enabled = false, Languages = ["en"] });
 
         OutputPlan plan = await RunPlan(stage, profile);
 
@@ -71,7 +69,9 @@ public class PlanStageAcquisitionTests
         svc.Setup(s =>
                 s.AcquireAsync(It.IsAny<AcquisitionRequest>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(new SubtitleAcquisitionResult(SubtitleAcquisitionOutcome.Acquired, [acquired]));
+            .ReturnsAsync(
+                new SubtitleAcquisitionResult(SubtitleAcquisitionOutcome.Acquired, [acquired])
+            );
 
         PlanStage stage = BuildStage(acquisitionService: svc.Object);
         EncodingProfile profile = BuildProfile(

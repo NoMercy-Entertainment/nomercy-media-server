@@ -55,24 +55,20 @@ public class PluginBasePathController(
 {
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/info")]
     public IActionResult Info(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: false,
-            plugin => new DataResponseDto<PluginInfoPageDto>
+        Answer(id, ownerOnly: false, plugin => new DataResponseDto<PluginInfoPageDto>
+        {
+            Data = new()
             {
-                Data = new()
-                {
-                    Id = plugin.Id.ToString(),
-                    Name = plugin.Name,
-                    Description = plugin.Description,
-                    Version = plugin.Version.ToString(),
-                    Author = plugin.Author,
-                    Status = plugin.Status.ToString().ToLowerInvariant(),
-                    Sideloaded = plugin.Sideloaded,
-                    ProjectUrl = plugin.ProjectUrl,
-                },
-            }
-        );
+                Id = plugin.Id.ToString(),
+                Name = plugin.Name,
+                Description = plugin.Description,
+                Version = plugin.Version.ToString(),
+                Author = plugin.Author,
+                Status = plugin.Status.ToString().ToLowerInvariant(),
+                Sideloaded = plugin.Sideloaded,
+                ProjectUrl = plugin.ProjectUrl,
+            },
+        });
 
     /// <summary>
     /// A link, never the fetched page. Rendering documentation an author
@@ -80,87 +76,69 @@ public class PluginBasePathController(
     /// </summary>
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/docs")]
     public IActionResult Docs(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: false,
-            plugin => new DataResponseDto<PluginDocsPageDto>
-            {
-                Data = new() { Url = plugin.Docs, ProjectUrl = plugin.ProjectUrl },
-            }
-        );
+        Answer(id, ownerOnly: false, plugin => new DataResponseDto<PluginDocsPageDto>
+        {
+            Data = new() { Url = plugin.Docs, ProjectUrl = plugin.ProjectUrl },
+        });
 
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/license")]
     public IActionResult License(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: false,
-            plugin => new DataResponseDto<PluginLicensePageDto>
+        Answer(id, ownerOnly: false, plugin => new DataResponseDto<PluginLicensePageDto>
+        {
+            Data = new()
             {
-                Data = new()
-                {
-                    License = plugin.License,
-                    Author = plugin.Author,
-                    ProjectUrl = plugin.ProjectUrl,
-                },
-            }
-        );
+                License = plugin.License,
+                Author = plugin.Author,
+                ProjectUrl = plugin.ProjectUrl,
+            },
+        });
 
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/permissions")]
     public IActionResult Permissions(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: true,
-            plugin => new DataResponseDto<PluginPermissionsPageDto>
+        Answer(id, ownerOnly: true, plugin => new DataResponseDto<PluginPermissionsPageDto>
+        {
+            Data = new()
             {
-                Data = new()
-                {
-                    Isolation = PluginIsolationLevel.Current,
-                    NoticeKey = PluginIsolationLevel.NoticeKey,
-                    Capabilities = states.For(plugin),
-                    Refusals = Counted(plugin.Id),
-                },
-            }
-        );
+                Isolation = PluginIsolationLevel.Current,
+                NoticeKey = PluginIsolationLevel.NoticeKey,
+                Capabilities = states.For(plugin),
+                Refusals = Counted(plugin.Id),
+            },
+        });
 
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/health")]
     public IActionResult Health(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: true,
-            plugin => new DataResponseDto<PluginHealthPageDto>
+        Answer(id, ownerOnly: true, plugin => new DataResponseDto<PluginHealthPageDto>
+        {
+            Data = new()
             {
-                Data = new()
+                Status = plugin.Status.ToString().ToLowerInvariant(),
+                Crashes = crashes.CrashesFor(plugin.Id),
+                CeilingHits = crashes.CeilingHitsFor(plugin.Id),
+                Refusals = Counted(plugin.Id),
+                Quota = Allowance(plugin.Id),
+                LastRefusal = watchdog.LastRefusal(plugin.Id) switch
                 {
-                    Status = plugin.Status.ToString().ToLowerInvariant(),
-                    Crashes = crashes.CrashesFor(plugin.Id),
-                    CeilingHits = crashes.CeilingHitsFor(plugin.Id),
-                    Refusals = Counted(plugin.Id),
-                    Quota = Allowance(plugin.Id),
-                    LastRefusal = watchdog.LastRefusal(plugin.Id) is { } last
-                        ? new() { Code = last.Code, Total = 1 }
-                        : null,
+                    { } last => new() { Code = last.Code, Total = 1 },
+                    _ => null,
                 },
-            }
-        );
+            },
+        });
 
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/update")]
     public IActionResult Update(Ulid id) =>
-        Answer(
-            id,
-            ownerOnly: true,
-            plugin => new DataResponseDto<PluginUpdatePageDto>
+        Answer(id, ownerOnly: true, plugin => new DataResponseDto<PluginUpdatePageDto>
+        {
+            Data = new()
             {
-                Data = new()
-                {
-                    InstalledVersion = plugin.Version.ToString(),
-                    // What the repository offers is Phase 3's answer. Said
-                    // as "nothing newer" rather than guessed, because a
-                    // made-up version is an owner clicking update on air.
-                    AvailableVersion = null,
-                    UpdateAvailable = false,
-                },
-            }
-        );
+                InstalledVersion = plugin.Version.ToString(),
+                // What the repository offers is Phase 3's answer. Said
+                // as "nothing newer" rather than guessed, because a
+                // made-up version is an owner clicking update on air.
+                AvailableVersion = null,
+                UpdateAvailable = false,
+            },
+        });
 
     /// <summary>
     /// The owner sees every field. A member sees only the ones the plugin
@@ -171,25 +149,23 @@ public class PluginBasePathController(
     {
         bool owner = policy.IsOwner(User);
 
-        return Answer(
-            id,
-            ownerOnly: false,
-            plugin => new DataResponseDto<PluginSettingsPageDto>
+        return Answer(id, ownerOnly: false, plugin => new DataResponseDto<PluginSettingsPageDto>
+        {
+            Data = new()
             {
-                Data = new()
+                Scope = owner switch
                 {
-                    Scope = owner ? "server" : "user",
-                    Fields =
-                    [
-                        .. plugin
-                            .Settings.Where(field =>
-                                owner || field.Scope == PluginSettingsScope.User
-                            )
-                            .Select(Describe),
-                    ],
+                    true => "server",
+                    false => "user",
                 },
-            }
-        );
+                Fields =
+                [
+                    .. plugin
+                        .Settings.Where(field => owner || field.Scope == PluginSettingsScope.User)
+                        .Select(Describe),
+                ],
+            },
+        });
     }
 
     private static PluginSettingsFieldDto Describe(PluginSettingsField field) =>
@@ -203,7 +179,11 @@ public class PluginBasePathController(
             Writable = field.Writable,
             // A password lives in the secret store. Echoing one back would put
             // it in every client's memory and every proxy's log.
-            Default = field.BackedBySecrets ? null : field.Default,
+            Default = field.BackedBySecrets switch
+            {
+                true => null,
+                false => field.Default,
+            },
         };
 
     private IReadOnlyList<PluginRefusalCountDto> Counted(Ulid id) =>

@@ -62,11 +62,8 @@ public class NfsConcurrencyTests
             for (int i = 0; i < 20; i++)
                 lib.Seed($"/file_{i}.bin", [(byte)i]);
 
-            Parallel.For(
-                0,
-                20,
-                new() { MaxDegreeOfParallelism = 8 },
-                i => driver.FileExists($"/file_{i}.bin").Should().BeTrue()
+            Parallel.For(0, 20, new() { MaxDegreeOfParallelism = 8 }, i =>
+                driver.FileExists($"/file_{i}.bin").Should().BeTrue()
             );
 
             lib.MaxConcurrentCalls.Should()
@@ -90,15 +87,10 @@ public class NfsConcurrencyTests
                 lib.Seed($"/f_{i}.bin", new byte[i + 1]);
 
             long[] sizes = new long[20];
-            Parallel.For(
-                0,
-                20,
-                new() { MaxDegreeOfParallelism = 8 },
-                i =>
-                {
-                    sizes[i] = driver.GetFileSize($"/f_{i}.bin");
-                }
-            );
+            Parallel.For(0, 20, new() { MaxDegreeOfParallelism = 8 }, i =>
+            {
+                sizes[i] = driver.GetFileSize($"/f_{i}.bin");
+            });
 
             sizes.Should().BeEquivalentTo(Enumerable.Range(1, 20).Select(n => (long)n));
             lib.MaxConcurrentCalls.Should().Be(1);
@@ -122,25 +114,20 @@ public class NfsConcurrencyTests
                 lib.Seed($"/p_{i}.bin", payload);
 
             byte[][] reads = new byte[8][];
-            Parallel.For(
-                0,
-                8,
-                new() { MaxDegreeOfParallelism = 8 },
-                i =>
+            Parallel.For(0, 8, new() { MaxDegreeOfParallelism = 8 }, i =>
+            {
+                using Stream s = driver.OpenRead($"/p_{i}.bin");
+                byte[] buf = new byte[256];
+                int read = 0;
+                while (read < buf.Length)
                 {
-                    using Stream s = driver.OpenRead($"/p_{i}.bin");
-                    byte[] buf = new byte[256];
-                    int read = 0;
-                    while (read < buf.Length)
-                    {
-                        int n = s.Read(buf, read, buf.Length - read);
-                        if (n == 0)
-                            break;
-                        read += n;
-                    }
-                    reads[i] = buf;
+                    int n = s.Read(buf, read, buf.Length - read);
+                    if (n == 0)
+                        break;
+                    read += n;
                 }
-            );
+                reads[i] = buf;
+            });
 
             foreach (byte[] r in reads)
                 r.Should().BeEquivalentTo(payload);
@@ -270,37 +257,32 @@ public class NfsConcurrencyTests
 
             // 16 worker threads, each doing 50 mixed ops — the kind of load the
             // scanner applies to a vault under a full library refresh.
-            Parallel.For(
-                0,
-                16,
-                new() { MaxDegreeOfParallelism = 16 },
-                worker =>
+            Parallel.For(0, 16, new() { MaxDegreeOfParallelism = 16 }, worker =>
+            {
+                for (int i = 0; i < 50; i++)
                 {
-                    for (int i = 0; i < 50; i++)
+                    int idx = (worker * 50 + i) % 50;
+                    switch (i % 4)
                     {
-                        int idx = (worker * 50 + i) % 50;
-                        switch (i % 4)
-                        {
-                            case 0:
-                                driver.FileExists($"/s_{idx}.bin");
-                                break;
-                            case 1:
-                                driver.GetFileSize($"/s_{idx}.bin");
-                                break;
-                            case 2:
-                                driver.GetLastWriteTimeUtc($"/s_{idx}.bin");
-                                break;
-                            case 3:
-                                using (Stream s = driver.OpenRead($"/s_{idx}.bin"))
-                                {
-                                    byte[] buf = new byte[10];
-                                    _ = s.Read(buf, 0, 10);
-                                }
-                                break;
-                        }
+                        case 0:
+                            driver.FileExists($"/s_{idx}.bin");
+                            break;
+                        case 1:
+                            driver.GetFileSize($"/s_{idx}.bin");
+                            break;
+                        case 2:
+                            driver.GetLastWriteTimeUtc($"/s_{idx}.bin");
+                            break;
+                        case 3:
+                            using (Stream s = driver.OpenRead($"/s_{idx}.bin"))
+                            {
+                                byte[] buf = new byte[10];
+                                _ = s.Read(buf, 0, 10);
+                            }
+                            break;
                     }
                 }
-            );
+            });
 
             lib.MaxConcurrentCalls.Should()
                 .Be(

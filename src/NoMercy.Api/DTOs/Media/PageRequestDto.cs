@@ -25,7 +25,12 @@ public class PageRequestDto
     public int Page
     {
         get => _page;
-        set => _page = value < 0 ? 0 : value;
+        set =>
+            _page = (value < 0) switch
+            {
+                true => 0,
+                false => value,
+            };
     }
 
     // Clamp so a caller can't force an unbounded materialization with e.g.
@@ -35,7 +40,12 @@ public class PageRequestDto
     public int Take
     {
         get => _take;
-        set => _take = value < 1 ? DefaultTake : Math.Min(value, MaxTake);
+        set =>
+            _take = (value < 1) switch
+            {
+                true => DefaultTake,
+                false => Math.Min(value, MaxTake),
+            };
     }
 
     [FromQuery(Name = "version")]

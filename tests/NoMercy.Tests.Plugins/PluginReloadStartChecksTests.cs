@@ -267,21 +267,27 @@ public class PluginReloadStartChecksTests : IDisposable
     private sealed class RefusingCheck(Ulid plugin) : IPluginRunCheck
     {
         public PluginRefusal? Check(PluginInfo info) =>
-            info.Id == plugin
-                ? new(
+            (info.Id == plugin) switch
+            {
+                true => new(
                     NotEntitled,
                     info.Name,
                     "The plugin does not run.",
                     "A start check said no.",
                     "Nothing to do in a test.",
                     PluginRefusalSeverity.Blocked
-                )
-                : null;
+                ),
+                false => null,
+            };
     }
 
     private sealed class GateServiceProvider(IPluginRunGate gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 }
