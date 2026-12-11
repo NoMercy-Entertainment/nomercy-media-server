@@ -16,11 +16,13 @@ namespace NoMercy.Pages.Frame;
 // The app shell as data. Each app draws the sections its screen has room for:
 // desktop navbar = "main", sidebar = the rest, profile menu = "profile";
 // phone bottom bar = "main", flyout = the rest; TV side menu = "main" and "profile".
+// Components names the kit bars this screen draws; a bar that is not named stays the app's own.
 
 /// <summary>The whole frame for the user who asks. <see cref="Version"/> changes when anything in it changes.</summary>
 public sealed record FrameAnswer(
     IReadOnlyList<FrameSection> Sections,
     IReadOnlyList<string> Routes,
+    IReadOnlyList<string> Components,
     IReadOnlyList<string> UpdateOn,
     string Version
 );

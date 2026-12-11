@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Pages.Frame;
+using NoMercy.Rune;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Frame;
@@ -55,7 +56,7 @@ public sealed class AppFrameTests
     [Fact]
     public void Owner_gets_every_entry_of_todays_web_frame()
     {
-        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), []);
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Desktop);
 
         RoutesOf(frame).Should().Contain(WebFrameRoutes);
         RoutesOf(frame).Should().Contain(["/libraries/01MOVIES", "/libraries/01SHOWS", "/plugins/01RADIO/stations"]);
@@ -64,8 +65,8 @@ public sealed class AppFrameTests
     [Fact]
     public void Manager_gets_the_same_frame_as_the_owner()
     {
-        FrameAnswer owner = AppFrame.Build(Facts(FrameViewer.Owner), []);
-        FrameAnswer manager = AppFrame.Build(Facts(FrameViewer.Manager), []);
+        FrameAnswer owner = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Desktop);
+        FrameAnswer manager = AppFrame.Build(Facts(FrameViewer.Manager), [], Screen.Desktop);
 
         manager.Version.Should().Be(owner.Version);
     }
@@ -73,7 +74,7 @@ public sealed class AppFrameTests
     [Fact]
     public void User_gets_no_dashboard_and_no_disc_entry()
     {
-        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.User), []));
+        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.User), [], Screen.Desktop));
 
         routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/settings"));
         routes.Should().NotContain("/physical-media");
@@ -83,13 +84,13 @@ public sealed class AppFrameTests
     [Fact]
     public void User_with_optical_access_gets_the_disc_entry()
     {
-        RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [])).Should().Contain("/physical-media");
+        RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [], Screen.Desktop)).Should().Contain("/physical-media");
     }
 
     [Fact]
     public void Guest_gets_no_dashboard_and_no_preferences()
     {
-        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.Guest), []));
+        List<string> routes = RoutesOf(AppFrame.Build(Facts(FrameViewer.Guest), [], Screen.Desktop));
 
         routes.Should().NotContain(route => route.StartsWith("/dashboard") || route.StartsWith("/preferences"));
         routes.Should().Contain(["/home", "/libraries/01MOVIES"]);
@@ -101,8 +102,8 @@ public sealed class AppFrameTests
         FrameFacts withDisc = Facts(FrameViewer.Owner);
         FrameFacts withoutDisc = withDisc with { HasPlayableDisc = false };
 
-        RoutesOf(AppFrame.Build(withoutDisc, [])).Should().NotContain("/physical-media");
-        AppFrame.Build(withoutDisc, []).Version.Should().NotBe(AppFrame.Build(withDisc, []).Version);
+        RoutesOf(AppFrame.Build(withoutDisc, [], Screen.Desktop)).Should().NotContain("/physical-media");
+        AppFrame.Build(withoutDisc, [], Screen.Desktop).Version.Should().NotBe(AppFrame.Build(withDisc, [], Screen.Desktop).Version);
     }
 
     [Fact]
@@ -110,7 +111,7 @@ public sealed class AppFrameTests
     {
         FrameFacts facts = Facts(FrameViewer.Owner) with { Libraries = [new("01MOVIES", "Movies", "movie", 1)] };
 
-        RoutesOf(AppFrame.Build(facts, [])).Should().NotContain(route => route.StartsWith("/music"));
+        RoutesOf(AppFrame.Build(facts, [], Screen.Desktop)).Should().NotContain(route => route.StartsWith("/music"));
     }
 
     [Theory]
@@ -125,8 +126,35 @@ public sealed class AppFrameTests
     [Fact]
     public void Routes_hold_every_page_route_once_and_no_plugin_route()
     {
-        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.User), ["/libraries/{id}", "/home", "/home"]);
+        FrameAnswer frame = AppFrame.Build(
+            Facts(FrameViewer.User),
+            ["/libraries/{id}", "/home", "/home"],
+            Screen.Desktop
+        );
 
         frame.Routes.Should().Equal("/home", "/libraries/{id}");
+    }
+
+    // Each screen class gets only the kit bars made for it; a tablet and a cast screen keep the app's own frame.
+    [Theory]
+    [InlineData(Screen.Tv, new[] { "NMTvMenu" })]
+    [InlineData(Screen.Phone, new[] { "NMBottomBar" })]
+    [InlineData(Screen.Desktop, new[] { "NMNavbar", "NMSidebar" })]
+    [InlineData(Screen.Tablet, new string[0])]
+    [InlineData(Screen.Cast, new string[0])]
+    public void The_frame_holds_only_the_kit_bars_of_the_screen_that_asks(Screen screen, string[] bars)
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), [], screen);
+
+        frame.Components.Should().Equal(bars);
+    }
+
+    [Fact]
+    public void The_version_differs_between_two_screens_with_other_bars()
+    {
+        FrameAnswer phone = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Phone);
+        FrameAnswer tv = AppFrame.Build(Facts(FrameViewer.Owner), [], Screen.Tv);
+
+        phone.Version.Should().NotBe(tv.Version);
     }
 }
