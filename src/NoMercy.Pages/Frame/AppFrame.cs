@@ -26,7 +26,7 @@ public static class AppFrame
     /// <summary>The data changes that make an app fetch the frame again.</summary>
     public static readonly IReadOnlyList<string> UpdateOn = [LibraryData, PluginData, OpticalDriveData];
 
-    public static FrameAnswer Build(FrameFacts facts, IReadOnlyList<string> pageRoutes)
+    public static FrameAnswer Build(FrameFacts facts, IReadOnlyList<string> pageRoutes, Screen screen)
     {
         List<FrameSection> sections = [Main(facts), Library(facts)];
 
@@ -44,8 +44,9 @@ public static class AppFrame
 
         // Only Rune pages: plugin entries open through the plugin routes every app already has.
         List<string> routes = [.. pageRoutes.Distinct().Order(StringComparer.Ordinal)];
+        IReadOnlyList<string> components = KitScreens.FrameOf(screen);
 
-        return new(sections, routes, UpdateOn, VersionOf(sections, routes));
+        return new(sections, routes, components, UpdateOn, VersionOf(sections, routes, components));
     }
 
     /// <summary>The entries of the library section: the tabs above a library page of a phone.</summary>
@@ -240,9 +241,13 @@ public static class AppFrame
         };
 
     // A hash of the frame itself: the app keeps its stored frame while the version matches.
-    private static string VersionOf(IReadOnlyList<FrameSection> sections, IReadOnlyList<string> routes)
+    private static string VersionOf(
+        IReadOnlyList<FrameSection> sections,
+        IReadOnlyList<string> routes,
+        IReadOnlyList<string> components
+    )
     {
-        string shape = JsonSerializer.Serialize(new { sections, routes });
+        string shape = JsonSerializer.Serialize(new { sections, routes, components });
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(shape)))[..16];
     }
 }

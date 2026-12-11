@@ -679,6 +679,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeGroupQueries>();
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeCarouselSettings>();
         services.AddScoped<NoMercy.Database.Queries.Segments.SegmentQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Progress.ProgressQueries>();
         services.AddScoped<NoMercy.Database.Queries.Activity.ActivityQueries>();
         services.AddScoped<NoMercy.Database.Queries.Jobs.JobQueries>();
         services.AddScoped<AnimeGroupRowsService>();
