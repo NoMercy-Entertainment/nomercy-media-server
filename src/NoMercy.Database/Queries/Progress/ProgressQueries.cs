@@ -10,27 +10,26 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.Users;
+using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Progress;
 
-/// <summary>Where a user stopped in a title.</summary>
+/// <summary>Where a user stopped in a title. Each read is one command, built from the playlist bricks.</summary>
 public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    /// <summary>
-    /// The second the user stopped at in the movie, from the play the user made last; 0 when the
-    /// user never played it.
-    /// </summary>
+    /// <summary>The second the user stopped at in the movie, from the play made last; 0 when never played.</summary>
     public async Task<int> MovieSeconds(Guid userId, int movieId, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
         return await context
             .UserData.AsNoTracking()
-            .Where(row =>
-                row.UserId == userId && row.MovieId == movieId && row.LastPlayedDate != null
-            )
-            .OrderByDescending(row => row.LastPlayedDate)
-            .Select(row => row.Time ?? 0)
+            .PlayedBy(userId)
+            .As(MediaTypes.MovieMediaType)
+            .Where(play => play.MovieId == movieId && play.LastPlayedDate != null)
+            .OrderByDescending(play => play.LastPlayedDate)
+            .Select(play => play.Time ?? 0)
             .FirstOrDefaultAsync(ct);
     }
 
@@ -43,50 +42,10 @@ public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFacto
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<UserData> plays = context.UserData.PlayedBy(userId).As(MediaTypes.TvMediaType);
 
-        List<PlaylistFile> files = await context
-            .VideoFiles.AsNoTracking()
-            .Where(file => file.Episode!.TvId == tvId)
-            .Select(file => new PlaylistFile(
-                file.EpisodeId!.Value,
-                file.Episode!.SeasonNumber,
-                file.Episode.EpisodeNumber,
-                file.Id,
-                file.Duration,
-                file.UserData.Where(data => data.UserId == userId && data.Type == "tv")
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.Time)
-                    .FirstOrDefault(),
-                file.UserData.Where(data => data.UserId == userId && data.Type == "tv")
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.LastPlayedDate)
-                    .FirstOrDefault()
-            ))
-            .ToListAsync(ct);
-
-        // Season 0 holds the extras: today's playlist puts them after the last season.
-        IEnumerable<PlaylistFile> placed = files.Select(file =>
-            file with
-            {
-                Place = file.Place switch
-                {
-                    0 => long.MaxValue,
-                    _ => file.Place,
-                },
-            }
-        );
-
-        return ResumeRule.Pick(PlaylistFile.InOrder(placed), rolloverPercent);
+        return await Pick(context.VideoFiles.OfShow(tvId).WithProgress(plays), rolloverPercent, ct);
     }
-
-    private sealed record CollectionFile(
-        int MovieId,
-        DateTime? ReleaseDate,
-        Ulid FileId,
-        string? Duration,
-        int? Seconds,
-        string? PlayedAt
-    );
 
     /// <summary>Where the user carries on in a collection: its movies by release date.</summary>
     public async Task<ResumePoint?> CollectionResume(
@@ -97,40 +56,17 @@ public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFacto
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<UserData> plays = context
+            .UserData.PlayedBy(userId)
+            .As(MediaTypes.CollectionMediaType);
 
-        List<CollectionFile> files = await (
-            from member in context.CollectionMovie.AsNoTracking()
-            where member.CollectionId == collectionId
-            join file in context.VideoFiles on member.MovieId equals file.MovieId
-            where file.Folder != null
-            select new CollectionFile(
-                member.MovieId,
-                member.Movie.ReleaseDate,
-                file.Id,
-                file.Duration,
-                file.UserData.Where(data => data.UserId == userId && data.Type == "collection")
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.Time)
-                    .FirstOrDefault(),
-                file.UserData.Where(data => data.UserId == userId && data.Type == "collection")
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.LastPlayedDate)
-                    .FirstOrDefault()
-            )
-        ).ToListAsync(ct);
-
-        // A movie with no release date sorts first, as in today's playlist.
-        IEnumerable<PlaylistFile> placed = files.Select(file => new PlaylistFile(
-            file.MovieId,
-            file.ReleaseDate?.Ticks ?? long.MinValue,
-            file.MovieId,
-            file.FileId,
-            file.Duration,
-            file.Seconds,
-            file.PlayedAt
-        ));
-
-        return ResumeRule.Pick(PlaylistFile.InOrder(placed), rolloverPercent);
+        return await Pick(
+            context
+                .VideoFiles.OfCollection(context.CollectionMovie, collectionId)
+                .WithProgress(plays),
+            rolloverPercent,
+            ct
+        );
     }
 
     /// <summary>Where the user carries on in a special: its items in the special's own order.</summary>
@@ -142,43 +78,30 @@ public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFacto
     )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        IQueryable<UserData> plays = context.UserData.PlayedBy(userId);
 
         // Today's playlist reads an episode's progress of any kind, and a movie's only when played as a special.
-        List<PlaylistFile> files = await (
-            from item in context.SpecialItems.AsNoTracking()
-            where item.SpecialId == specialId
-            from file in context.VideoFiles
-            where
-                file.Folder != null
-                && (
-                    (item.EpisodeId != null && file.EpisodeId == item.EpisodeId)
-                    || (
-                        item.EpisodeId == null
-                        && item.MovieId != null
-                        && file.MovieId == item.MovieId
-                    )
-                )
-            select new PlaylistFile(
-                item.EpisodeId ?? item.MovieId!.Value,
-                item.Order,
-                item.Id,
-                file.Id,
-                file.Duration,
-                file.UserData.Where(data =>
-                        data.UserId == userId && (item.EpisodeId != null || data.Type == "specials")
-                    )
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.Time)
-                    .FirstOrDefault(),
-                file.UserData.Where(data =>
-                        data.UserId == userId && (item.EpisodeId != null || data.Type == "specials")
-                    )
-                    .OrderBy(data => data.Id)
-                    .Select(data => data.LastPlayedDate)
-                    .FirstOrDefault()
-            )
-        ).ToListAsync(ct);
-
-        return ResumeRule.Pick(PlaylistFile.InOrder(files), rolloverPercent);
+        return await Pick(
+            context
+                .VideoFiles.OfSpecialEpisodes(context.SpecialItems, specialId)
+                .WithProgress(plays)
+                .Concat(
+                    context
+                        .VideoFiles.OfSpecialMovies(context.SpecialItems, specialId)
+                        .WithProgress(plays.As(MediaTypes.SpecialMediaType))
+                ),
+            rolloverPercent,
+            ct
+        );
     }
+
+    private static async Task<ResumePoint?> Pick(
+        IQueryable<PlaylistFile> files,
+        int rolloverPercent,
+        CancellationToken ct
+    ) =>
+        ResumeRule.Pick(
+            Playlist.InOrder(await files.AsNoTracking().ToListAsync(ct)),
+            rolloverPercent
+        );
 }
