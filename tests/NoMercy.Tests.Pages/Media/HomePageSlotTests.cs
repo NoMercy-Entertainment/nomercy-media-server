@@ -10,9 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json.Linq;
+using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
@@ -215,6 +217,41 @@ public class HomePageSlotTests
             RandomSeed.Value = null;
         }
     }
+
+    // The libraries page card: today's route and the new page read other rows, and one seed must still pick one title.
+    [Theory]
+    [InlineData(7)]
+    [InlineData(1234)]
+    public async Task RandomCard_WithTheTestSeed_IsTheSameShowAndFilmOnTheOldRouteAndTheNewPage(
+        int seed
+    )
+    {
+        RandomSeed.Value = seed;
+        try
+        {
+            using BudgetDatabase database = new(movies: 9, shows: 7);
+            LibraryRepository today = new(database);
+            HomeTvCardDto? show = await today.GetRandomTvCardAsync(Me, "en", "US");
+            HomeMovieCardDto? film = await today.GetRandomMovieCardAsync(Me, "en", "US");
+
+            List<TitleCardRow> picks = await new OverviewQueries(database).RandomTitles(
+                Me,
+                "en",
+                CancellationToken.None
+            );
+
+            Assert.Equal(
+                [(MediaTypes.TvMediaType, show!.Id), (MediaTypes.MovieMediaType, film!.Id)],
+                picks.Select(pick => (pick.Kind, pick.Id))
+            );
+        }
+        finally
+        {
+            RandomSeed.Value = null;
+        }
+    }
+
+    private static readonly Guid Me = BudgetDatabase.Caller;
 
     [Fact]
     public void GenreTitles_InAnyOrder_ComeOutAsMoviesByIdThenShowsById()
