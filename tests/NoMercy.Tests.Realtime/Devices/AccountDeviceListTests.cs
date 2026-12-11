@@ -40,7 +40,91 @@ public sealed class AccountDeviceListTests
             uplink,
             NullLogger<DeviceRegistry>.Instance
         );
-        _list = new(_devices, _account, options, _time, NullLogger<AccountDeviceList>.Instance);
+        _list = new(
+            _devices,
+            _account,
+            _signs,
+            options,
+            _time,
+            NullLogger<AccountDeviceList>.Instance
+        );
+    }
+
+    private readonly FakeDeviceSigns _signs = new();
+
+    [Fact]
+    public async Task A_device_carries_the_signs_of_the_old_list()
+    {
+        await LocalTv();
+        _signs.Signs.Add(
+            new("tv-1", "fingerprint-tv-1")
+            {
+                Foreground = true,
+                ScreenOn = true,
+                CastReachable = true,
+            }
+        );
+
+        AccountDeviceList.Answer answer = await _list.For(Me, Token, "video");
+
+        DeviceRegistry.ListedDevice tv = answer.Devices.Should().ContainSingle().Subject;
+        tv.Fingerprint.Should().Be("fingerprint-tv-1");
+        tv.Foreground.Should().BeTrue();
+        tv.ScreenOn.Should().BeTrue();
+        tv.CastReachable.Should().BeTrue();
+        tv.IsRegisteredClient.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_device_without_a_sign_is_listed_with_every_sign_off()
+    {
+        await LocalTv();
+
+        AccountDeviceList.Answer answer = await _list.For(Me, Token, "video");
+
+        DeviceRegistry.ListedDevice tv = answer.Devices.Should().ContainSingle().Subject;
+        tv.Fingerprint.Should().BeNull();
+        tv.Foreground.Should().BeFalse();
+        tv.ScreenOn.Should().BeFalse();
+        tv.CastReachable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_device_that_told_its_state_on_realtime_is_listed_with_it()
+    {
+        await LocalTv();
+        await _devices.State(RealtimeCaller.Member(Me, "tv-1", isOwner: false), new(true, true));
+
+        AccountDeviceList.Answer answer = await _list.For(Me, Token, "video");
+
+        DeviceRegistry.ListedDevice tv = answer.Devices.Should().ContainSingle().Subject;
+        tv.Foreground.Should().BeTrue();
+        tv.ScreenOn.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_cast_device_that_never_ran_the_app_is_listed_as_not_registered()
+    {
+        _signs.Signs.Add(
+            new("cast:abc", "cast:abc")
+            {
+                Name = "Kitchen speaker",
+                CastReachable = true,
+                IsRegisteredClient = false,
+                Lan = new() { Ip = "192.0.2.20", Port = 8009 },
+            }
+        );
+
+        AccountDeviceList.Answer answer = await _list.For(Me, Token, "music");
+
+        DeviceRegistry.ListedDevice cast = answer.Devices.Should().ContainSingle().Subject;
+        cast.Id.Should().Be("cast:abc");
+        cast.Name.Should().Be("Kitchen speaker");
+        cast.Kind.Should().Be(DeviceSigning.CastKind);
+        cast.Online.Should().BeFalse();
+        cast.CastReachable.Should().BeTrue();
+        cast.IsRegisteredClient.Should().BeFalse();
+        cast.Lan!.Ip.Should().Be("192.0.2.20");
     }
 
     private async Task LocalTv()

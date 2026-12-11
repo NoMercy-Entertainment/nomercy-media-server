@@ -20,6 +20,7 @@ namespace NoMercy.Realtime.Devices;
 public sealed class AccountDeviceList(
     DeviceRegistry devices,
     IAccountDevices account,
+    IDeviceSigns signs,
     RealtimeOptions options,
     TimeProvider time,
     ILogger<AccountDeviceList> logger
@@ -34,29 +35,12 @@ public sealed class AccountDeviceList(
     {
         DeviceServer here = account.ThisServer;
         List<DeviceRegistry.ListedDevice> local = (await devices.For(userId, kind))
+            .Signed(await signs.Of(userId), devices.Find, kind)
             .Select(device => device with { Server = here })
             .ToList();
 
-        if (string.IsNullOrEmpty(userToken))
+        if (string.IsNullOrEmpty(userToken) || await Remote(userToken, kind) is not { } remote)
             return new(local, true);
-
-        IReadOnlyList<DeviceRegistry.ListedDevice> remote;
-        try
-        {
-            using CancellationTokenSource timeout = new(
-                options.DeviceUplink.RemoteListTimeout,
-                time
-            );
-            remote = await account.Of(userToken, kind, timeout.Token).WaitAsync(timeout.Token);
-        }
-        catch (Exception exception)
-        {
-            logger.LogInformation(
-                "The account device list is unavailable: {Message}",
-                exception.Message
-            );
-            return new(local, true);
-        }
 
         // This server's own account rows are older than its live list.
         HashSet<string> localIds = local.Select(device => device.Id).ToHashSet();
@@ -65,5 +49,29 @@ public sealed class AccountDeviceList(
         );
 
         return new([.. local, .. others], false);
+    }
+
+    // Null when the account is unreachable or slow.
+    private async Task<IReadOnlyList<DeviceRegistry.ListedDevice>?> Remote(
+        string userToken,
+        string? kind
+    )
+    {
+        try
+        {
+            using CancellationTokenSource timeout = new(
+                options.DeviceUplink.RemoteListTimeout,
+                time
+            );
+            return await account.Of(userToken, kind, timeout.Token).WaitAsync(timeout.Token);
+        }
+        catch (Exception exception)
+        {
+            logger.LogInformation(
+                "The account device list is unavailable: {Message}",
+                exception.Message
+            );
+            return null;
+        }
     }
 }

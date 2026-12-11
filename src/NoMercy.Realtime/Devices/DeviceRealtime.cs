@@ -38,6 +38,7 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
         envelope.Event switch
         {
             DeviceEvents.Hello => Hello(caller, envelope),
+            DeviceEvents.State => State(caller, envelope),
             _ when envelope.Event.StartsWith(TransferPrefix, StringComparison.Ordinal) =>
                 transfers.Handle(caller, envelope),
             _ => Task.FromResult(
@@ -52,9 +53,26 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
             ),
         };
 
+    private async Task<RealtimeReply> State(RealtimeCaller caller, Envelope envelope)
+    {
+        if (Read<DeviceState>(envelope.Payload) is not { } state)
+            return RealtimeReply.Refused(
+                new Problem { Status = 400, Title = "Invalid device state" }
+            );
+
+        if (caller.DeviceId != RoomNames.IdOf(envelope.Topic))
+            return RealtimeReply.Refused(OnlyItself);
+
+        await devices.State(caller, state);
+        return RealtimeReply.Accepted();
+    }
+
+    private static Problem OnlyItself =>
+        new() { Status = 403, Title = "A device describes only itself" };
+
     private async Task<RealtimeReply> Hello(RealtimeCaller caller, Envelope envelope)
     {
-        DeviceHello? hello = Read(envelope.Payload);
+        DeviceHello? hello = Read<DeviceHello>(envelope.Payload);
 
         if (DeviceHelloRules.FirstInvalidField(hello) is { } field)
             return RealtimeReply.Refused(
@@ -68,19 +86,18 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
 
         // A device describes only itself.
         if (caller.DeviceId != RoomNames.IdOf(envelope.Topic))
-            return RealtimeReply.Refused(
-                new Problem { Status = 403, Title = "A device describes only itself" }
-            );
+            return RealtimeReply.Refused(OnlyItself);
 
         await devices.Describe(caller, hello!);
         return RealtimeReply.Accepted();
     }
 
-    private static DeviceHello? Read(JToken? payload)
+    private static T? Read<T>(JToken? payload)
+        where T : class
     {
         try
         {
-            return payload?.ToObject<DeviceHello>(Rune);
+            return payload?.ToObject<T>(Rune);
         }
         catch (JsonException)
         {

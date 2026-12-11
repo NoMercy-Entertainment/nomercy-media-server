@@ -48,14 +48,7 @@ public static class RealtimeSetup
         services.AddSingleton<GuestRevocation>();
         services.AddSingleton<IChangePublisher, RuneChangeRealtime>();
 
-        services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IDeviceStore, NoDeviceStore>();
-        services.TryAddSingleton<IOldDeviceHub, NoOldDeviceHub>();
-        services.TryAddSingleton<IAccountDevices, NoAccountDevices>();
-        services.AddSingleton<DeviceUplink>();
-        services.AddHostedService<DeviceUplinkStart>();
-        services.AddSingleton<DeviceRegistry>();
-        services.AddSingleton<AccountDeviceList>();
+        AddDevices(services);
         services.AddSingleton<ITransferHandler, MusicTransferHandler>();
         services.AddSingleton<ITransferHandler, VideoTransferHandler>();
         services.AddSingleton<TransferHandlers>();
@@ -74,6 +67,21 @@ public static class RealtimeSetup
         services.AddHostedService<JobProgressPump>();
 
         return services;
+    }
+
+    // The service side replaces the five "No" defaults with the real store, ledger, old hub and account.
+    private static void AddDevices(IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IDeviceStore, NoDeviceStore>();
+        services.TryAddSingleton<IDeviceLedger, NoDeviceLedger>();
+        services.TryAddSingleton<IDeviceSigns, NoDeviceSigns>();
+        services.TryAddSingleton<IOldDeviceHub, NoOldDeviceHub>();
+        services.TryAddSingleton<IAccountDevices, NoAccountDevices>();
+        services.AddSingleton<DeviceUplink>();
+        services.AddHostedService<DeviceUplinkStart>();
+        services.AddSingleton<DeviceRegistry>();
+        services.AddSingleton<AccountDeviceList>();
     }
 
     public static IEndpointRouteBuilder MapRealtime(this IEndpointRouteBuilder endpoints)
