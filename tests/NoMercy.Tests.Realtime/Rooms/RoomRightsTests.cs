@@ -21,8 +21,16 @@ public sealed class RoomRightsTests
     private static readonly Guid Me = Guid.Parse("00000000-0000-4000-8000-000000000001");
     private static readonly Guid Other = Guid.Parse("00000000-0000-4000-8000-000000000002");
 
-    private static readonly RealtimeCaller Member = RealtimeCaller.Member(Me, "device-1", isOwner: false);
-    private static readonly RealtimeCaller Owner = RealtimeCaller.Member(Me, "device-1", isOwner: true);
+    private static readonly RealtimeCaller Member = RealtimeCaller.Member(
+        Me,
+        "device-1",
+        isOwner: false
+    );
+    private static readonly RealtimeCaller Owner = RealtimeCaller.Member(
+        Me,
+        "device-1",
+        isOwner: true
+    );
     private static readonly RealtimeCaller Guest = RealtimeCaller.Guest("grant-1", "party-7");
 
     private sealed class WatchParty : IPluginRoomAccess
@@ -65,6 +73,15 @@ public sealed class RoomRightsTests
     }
 
     [Fact]
+    public void The_activity_room_needs_the_owner()
+    {
+        RoomRights rights = Rights();
+
+        rights.CanJoin(Member, RoomNames.Activity).Should().BeFalse();
+        rights.CanJoin(Owner, RoomNames.Activity).Should().BeTrue();
+    }
+
+    [Fact]
     public void An_unknown_room_kind_is_refused()
     {
         Rights().CanJoin(Owner, "nothing:1").Should().BeFalse();
@@ -73,7 +90,10 @@ public sealed class RoomRightsTests
     [Fact]
     public void A_plugin_room_is_refused_without_the_plugins_access_hook()
     {
-        Rights().CanJoin(Owner, RoomNames.Plugin("watch-party", "party:party-7")).Should().BeFalse();
+        Rights()
+            .CanJoin(Owner, RoomNames.Plugin("watch-party", "party:party-7"))
+            .Should()
+            .BeFalse();
     }
 
     [Fact]

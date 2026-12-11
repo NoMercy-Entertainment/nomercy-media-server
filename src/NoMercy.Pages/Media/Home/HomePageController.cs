@@ -21,6 +21,7 @@ using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -62,7 +63,7 @@ public class HomePageController(
 
         return data.Content switch
         {
-            HomeContent.NoLibraries => ClientInfo.Account.Can(Permission.Moderator) switch
+            HomeContent.NoLibraries => ClientInfo.Account.Can(MediaPermission.Moderator) switch
             {
                 true => new NMEmptyState()
                     .WithTitle("No libraries yet")
@@ -168,7 +169,7 @@ public class HomePageController(
     [Words("Latest in {library}")]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
     {
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
         Dictionary<Ulid, List<TitleCardRow>> cards = [];
         foreach (LibraryRow library in libraries)
@@ -217,7 +218,7 @@ public class HomePageController(
 
     private async Task<HomeLoad> LoadAsync()
     {
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         string language = ClientInfo.Language;
         List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
 

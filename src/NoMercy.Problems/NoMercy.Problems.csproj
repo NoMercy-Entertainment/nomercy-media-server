@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one error catalogue of the new code. No reference to NoMercy.Api or NoMercy.Data: new code does not lean on legacy. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="NoMercy.Rune" />
+  </ItemGroup>
+</Project>

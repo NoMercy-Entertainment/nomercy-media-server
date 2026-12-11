@@ -18,6 +18,7 @@ using NoMercy.Api.Hubs.Shared;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
+using NoMercy.Events.Music;
 using NoMercy.Events.Playback;
 using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
@@ -912,6 +913,30 @@ public class MusicPlaybackService
                 MediaIdentifier = state.CurrentItem.Id.ToString(),
                 MediaType = "music",
                 DeviceId = state.DeviceId,
+            }
+        );
+    }
+
+    internal async Task PublishListStartedEventAsync(
+        Guid userId,
+        string listType,
+        Guid listId,
+        string? firstTrack,
+        Ulid? deviceId = null
+    )
+    {
+        IEventBus? bus = _eventBus;
+        if (bus is null)
+            return;
+
+        await bus.PublishAsync(
+            new MusicListStartedEvent
+            {
+                UserId = userId,
+                DeviceId = deviceId,
+                ListType = listType,
+                ListId = listId,
+                FirstTrack = firstTrack,
             }
         );
     }

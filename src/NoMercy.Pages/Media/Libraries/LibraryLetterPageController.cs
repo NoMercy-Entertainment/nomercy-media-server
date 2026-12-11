@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -37,7 +38,7 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
     {
         int partSize = NMGrid.PartSize(ClientInfo.Device.Screen);
         List<TitleCardRow> part = await libraries.LetterTitles(
-            ClientInfo.Account.Id,
+            ClientInfo.Account.UserId(),
             libraryId,
             letter,
             ClientInfo.Language,

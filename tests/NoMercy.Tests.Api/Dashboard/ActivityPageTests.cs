@@ -1,0 +1,259 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NoMercy.Api.Components;
+using NoMercy.Api.Controllers.V1.Dashboard;
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Database;
+using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Activity;
+using NoMercy.Queue.MediaServer.Jobs;
+using NoMercy.Authorization;
+using NoMercy.Rune;
+using NoMercyQueue.Core.Interfaces;
+using Xunit;
+using Device = NoMercy.Database.Models.Users.Device;
+
+namespace NoMercy.Tests.Api.Dashboard;
+
+/// <summary>The activity page names people: only the owner may read anyone's rows or the filter lists.</summary>
+[Trait("Category", "Unit")]
+public class ActivityPageTests : IDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly DbContextOptions<MediaContext> _options;
+    private readonly IDbContextFactory<MediaContext> _factory;
+
+    private readonly Guid _viewer = Guid.NewGuid();
+    private readonly Guid _otherUser = Guid.NewGuid();
+    private readonly Ulid _viewerDevice = Ulid.NewUlid();
+    private readonly Ulid _otherDevice = Ulid.NewUlid();
+
+    public ActivityPageTests()
+    {
+        _connection = new("DataSource=:memory:;Foreign Keys=False");
+        _connection.Open();
+        _options = new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options;
+        using (MediaContext ctx = new(_options))
+        {
+            ctx.Database.EnsureCreated();
+            ctx.Users.AddRange(
+                new User
+                {
+                    Id = _viewer,
+                    Name = "Viewer Person",
+                    Email = "viewer@example.com",
+                },
+                new User
+                {
+                    Id = _otherUser,
+                    Name = "Other Person",
+                    Email = "other@example.com",
+                }
+            );
+            ctx.Devices.AddRange(
+                new Device
+                {
+                    Id = _viewerDevice,
+                    DeviceId = "device-0001",
+                    Name = "Phone",
+                    Type = "mobile",
+                    OwnerUserId = _viewer,
+                },
+                new Device
+                {
+                    Id = _otherDevice,
+                    DeviceId = "device-0002",
+                    Name = "Television",
+                    CustomName = "Living Room",
+                    Type = "tv",
+                    OwnerUserId = _otherUser,
+                }
+            );
+            ctx.SaveChanges();
+        }
+
+        Mock<IDbContextFactory<MediaContext>> factory = new();
+        factory
+            .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new(_options));
+        _factory = factory.Object;
+    }
+
+    public void Dispose() => _connection.Dispose();
+
+    [Fact]
+    public async Task Feed_NonOwnerNamesAnotherUser_SeesOnlyTheirOwnRows()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+        Seed(Row(null, null, "encoder.queued", ActivityCategory.Encoder));
+
+        List<NMActivityItem> items = await Feed(owner: false, new() { UserId = _otherUser });
+
+        items.Select(item => item.Kind).Should().Equal("playback.stream_started");
+        items[0].UserName.Should().Be("Viewer Person");
+    }
+
+    [Fact]
+    public async Task Feed_Owner_SeesEveryUsersRowsAndTheServersOwnWork()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+        Seed(Row(null, null, "encoder.queued", ActivityCategory.Encoder));
+
+        List<NMActivityItem> items = await Feed(owner: true, null);
+
+        items
+            .Select(item => item.Kind)
+            .Should()
+            .BeEquivalentTo("playback.stream_started", "playback.stream_resumed", "encoder.queued");
+    }
+
+    [Fact]
+    public async Task Feed_OwnerFiltersByUser_SeesOnlyThatUsersRows()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+
+        List<NMActivityItem> items = await Feed(owner: true, new() { UserId = _otherUser });
+
+        items.Select(item => item.Kind).Should().Equal("playback.stream_resumed");
+        items[0].DeviceName.Should().Be("Living Room");
+    }
+
+    [Fact]
+    public async Task Feed_OwnerFiltersByDeviceAndCategory_SeesOnlyRowsMatchingBoth()
+    {
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+        Seed(Row(_otherUser, _otherDevice, "connection.connected", ActivityCategory.Connection));
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+
+        List<NMActivityItem> items = await Feed(
+            owner: true,
+            new() { DeviceId = _otherDevice, Category = ActivityCategory.Playback }
+        );
+
+        items.Select(item => item.Kind).Should().Equal("playback.stream_resumed");
+    }
+
+    [Fact]
+    public async Task Feed_FeedSizeSettingIsTwo_ShowsTheTwoNewestRows()
+    {
+        Seed(Row(_viewer, _viewerDevice, "oldest", minutesAgo: 30));
+        Seed(Row(_viewer, _viewerDevice, "middle", minutesAgo: 20));
+        Seed(Row(_viewer, _viewerDevice, "newest", minutesAgo: 10));
+
+        List<NMActivityItem> items = await Feed(owner: true, null, feedSize: "2");
+
+        items.Select(item => item.Kind).Should().Equal("newest", "middle");
+    }
+
+    [Fact]
+    public async Task Filters_NonOwner_GetsNoFilterThatCouldNameOtherPeople()
+    {
+        IEnumerable<NMActivityFilter> filters = await Page(owner: false).Filters(null);
+
+        filters.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Filters_Owner_GetsUserDeviceAndCategoryOptionsAsValueAndLabel()
+    {
+        List<NMActivityFilter> filters =
+        [
+            .. await Page(owner: true).Filters(new() { DeviceId = _otherDevice }),
+        ];
+
+        filters.Select(filter => filter.Name).Should().Equal("user_id", "device_id", "category");
+        filters[0]
+            .Options.Should()
+            .Equal(
+                new ActivityFilterOption(_otherUser.ToString(), "Other Person"),
+                new ActivityFilterOption(_viewer.ToString(), "Viewer Person")
+            );
+        filters[1]
+            .Options.Should()
+            .Equal(
+                new ActivityFilterOption(_otherDevice.ToString(), "Living Room"),
+                new ActivityFilterOption(_viewerDevice.ToString(), "Phone")
+            );
+        filters[1].Selected.Should().Be(_otherDevice.ToString());
+        filters[2]
+            .Options.Select(option => option.Value)
+            .Should()
+            .Equal(Enum.GetNames<ActivityCategory>());
+    }
+
+    private async Task<List<NMActivityItem>> Feed(
+        bool owner,
+        ActivityFeedRequest? filter,
+        string? feedSize = null
+    ) => [.. await Page(owner, feedSize).Feed(filter)];
+
+    private ActivityPageController Page(bool owner, string? feedSize = null)
+    {
+        HashSet<string> permissions = [MediaPermission.MediaAccess];
+        if (owner)
+            permissions.Add(MediaPermission.Owner);
+
+        ClientInfo client = new(
+            new(_viewer.ToString(), permissions),
+            new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
+            "en",
+            "US"
+        );
+        ServiceCollection services = new();
+        services.AddSingleton(client);
+
+        Mock<IConfigurationStore> config = new();
+        config.Setup(c => c.GetValue(ActivityLogSettings.FeedSizeKey)).Returns(feedSize);
+
+        return new(new ActivityQueries(_factory), new ActivityLogSettings(config.Object))
+        {
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    RequestServices = services.BuildServiceProvider(),
+                },
+            },
+        };
+    }
+
+    private static ActivityLog Row(
+        Guid? userId,
+        Ulid? deviceId,
+        string type,
+        ActivityCategory category = ActivityCategory.Playback,
+        int minutesAgo = 1
+    ) =>
+        new()
+        {
+            Category = category,
+            Type = type,
+            Time = DateTime.UtcNow.AddMinutes(-minutesAgo),
+            UserId = userId,
+            DeviceId = deviceId,
+        };
+
+    private void Seed(ActivityLog row)
+    {
+        using MediaContext ctx = new(_options);
+        ctx.ActivityLogs.Add(row);
+        ctx.SaveChanges();
+    }
+}

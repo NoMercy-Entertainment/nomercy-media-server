@@ -30,5 +30,5 @@ public sealed class VideoLikeChange : EventSubscriber
     }
 
     private Task OnVideoItemLiked(VideoItemLikedEvent liked, CancellationToken ct) =>
-        _publisher.ToUser(liked.UserId, Change.Of<VideoLike>());
+        _publisher.ToUser(liked.UserId.ToString(), Change.Of<VideoLike>());
 }

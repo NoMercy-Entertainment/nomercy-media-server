@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.Providers.CoverArt.Models;
 using NoMercy.Providers.FanArt.Models;
+using NoMercy.Tests.MediaProcessing.Jobs;
 
 namespace NoMercy.Tests.MediaProcessing.Images;
 
@@ -386,5 +387,17 @@ public sealed class MusicCoverDownloadTests : IDisposable
 
         (await _context.Albums.AsNoTracking().SingleAsync()).Cover.Should().Be("/good.jpg");
         (await _context.Tracks.AsNoTracking().SingleAsync()).Cover.Should().Be("/good.jpg");
+    }
+
+    [Fact]
+    public async Task CoverArtJob_ReportsHalfwayOnceTheCoversAreFetched()
+    {
+        CoverArtImageJob job = new() { CoverFiles = new StubCoverFiles(downloadable: []) };
+        RecordingJobProgress progress = new();
+        job.UseProgress(progress);
+
+        await job.StoreCovers(_context, new CoverArtCovers());
+
+        progress.Percents.Should().Equal(50.0);
     }
 }

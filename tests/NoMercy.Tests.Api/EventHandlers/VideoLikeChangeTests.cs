@@ -52,7 +52,7 @@ public sealed class VideoLikeChangeTests
         publisher.Verify(
             value =>
                 value.ToUser(
-                    Owner,
+                    Owner.ToString(),
                     It.Is<Change>(change =>
                         change.Changed != null && change.Changed.SequenceEqual(new[] { nameof(VideoLike) })
                     )

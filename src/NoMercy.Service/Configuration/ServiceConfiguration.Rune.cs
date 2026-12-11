@@ -13,19 +13,22 @@ using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
+using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
+using NoMercy.Authorization;
+using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
+using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
-using NoMercy.Service.Frame;
+using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
-using NoMercy.Service.Transfer;
-using NoMercy.Realtime.Devices;
-using NoMercy.Service.Devices;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
+using NoMercy.Service.Devices;
+using NoMercy.Service.Frame;
+using NoMercy.Service.Transfer;
 
 namespace NoMercy.Service.Configuration;
 
@@ -38,6 +41,13 @@ public static partial class ServiceConfiguration
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
+        mvc.Services.AddSingleton(
+            new PictureOptions
+            {
+                SourceRoot = AppFiles.ImagesPath,
+                CacheRoot = AppFiles.TempImagesPath,
+            }
+        );
         mvc.Services.AddScoped<IFrameFacts, ServerFrameFacts>();
 
         // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
@@ -52,22 +62,23 @@ public static partial class ServiceConfiguration
         mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
         mvc.Services.AddSingleton<IVideoSessions, PlayerStateVideoSessions>();
         mvc.Services.Replace(ServiceDescriptor.Singleton<IDeviceStore, DeviceRowStore>());
+        mvc.Services.Replace(ServiceDescriptor.Singleton<IAccountDevices, AccountDevicesClient>());
         mvc.Services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
     }
 
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
         : IAccountPermissions
     {
-        public IReadOnlySet<Permission> For(ClaimsPrincipal user)
+        public IReadOnlySet<string> For(ClaimsPrincipal user)
         {
-            HashSet<Permission> permissions = [];
+            HashSet<string> permissions = [];
 
             if (policy.IsOwner(user))
-                permissions.Add(Permission.Owner);
+                permissions.Add(MediaPermission.Owner);
             if (policy.IsModerator(user))
-                permissions.Add(Permission.Moderator);
+                permissions.Add(MediaPermission.Moderator);
             if (policy.IsAllowed(user))
-                permissions.Add(Permission.MediaAccess);
+                permissions.Add(MediaPermission.MediaAccess);
 
             return permissions;
         }
