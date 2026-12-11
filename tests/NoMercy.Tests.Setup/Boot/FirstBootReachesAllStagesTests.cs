@@ -72,7 +72,8 @@ public sealed class FirstBootReachesAllStagesTests : IDisposable
                 _appContext,
                 new LocalStorageDriver(),
                 new AuthTokenStore(),
-                FakeServerOwners.None()
+                FakeServerOwners.None(),
+                openBrowser: new RecordingBrowser().Open
             ),
             new FakeApiKeyLoader(),
             new FakeDegradedModeRecovery(),

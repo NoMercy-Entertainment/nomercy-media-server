@@ -18,6 +18,7 @@ using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Launcher.ViewModels;
 
@@ -139,12 +140,7 @@ public class ServerControlViewModel : INotifyPropertyChanged
 
     internal Action<string> OpenUrl { get; init; } = OpenInBrowser;
 
-    private static void OpenInBrowser(string url)
-    {
-        using Process? process = Process.Start(
-            new ProcessStartInfo(url) { UseShellExecute = true }
-        );
-    }
+    private static void OpenInBrowser(string url) => BrowserLauncher.Open(url);
 
     public bool IsServerStopped
     {

@@ -187,7 +187,14 @@ public sealed class OwnerResetSignInTests : IDisposable
     }
 
     private AuthManager BuildAuthManager() =>
-        new(_appContext, new LocalStorageDriver(), new AuthTokenStore(), _owners, _allowance);
+        new(
+            _appContext,
+            new LocalStorageDriver(),
+            new AuthTokenStore(),
+            _owners,
+            _allowance,
+            openBrowser: new RecordingBrowser().Open
+        );
 
     private List<Guid> OwnerIds()
     {

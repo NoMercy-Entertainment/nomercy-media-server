@@ -85,7 +85,8 @@ public sealed class SetupEndpointsDeviceCodeHostTests : IDisposable
             _appContext,
             new LocalStorageDriver(),
             new AuthTokenStore(),
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
 
         using AppDbContext onDisk = new();

@@ -86,7 +86,8 @@ public sealed class SetupEndpointsTests : IDisposable
             _appContext,
             new LocalStorageDriver(),
             new AuthTokenStore(),
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
         _setupState = new();
 
@@ -335,7 +336,9 @@ public sealed class SetupEndpointsTests : IDisposable
 
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
         JObject body = JObject.Parse(ReadBody(context));
-        string[] page = body["steps"]!.Select(s => $"{s["id"]}|{s["label"]}|{s["state"]}").ToArray();
+        string[] page = body["steps"]!
+            .Select(s => $"{s["id"]}|{s["label"]}|{s["state"]}")
+            .ToArray();
         string[] launcher = BootChannel
             .StepsBody(BootProgress.Shared)
             .Select(s => $"{s.Id}|{s.Label}|{s.State}")
@@ -373,7 +376,11 @@ public sealed class SetupEndpointsTests : IDisposable
         BootProgress.Shared.ResetForTests();
         BootProgress.Shared.Fail(BootStep.Registering, "Could not reach 203.0.113.7");
         SetupEndpoints endpoints = BuildEndpoints();
-        DefaultHttpContext context = BuildContext("GET", "/setup/boot", host: "server.example.test");
+        DefaultHttpContext context = BuildContext(
+            "GET",
+            "/setup/boot",
+            host: "server.example.test"
+        );
 
         await endpoints.HandleRequestAsync(context);
 
