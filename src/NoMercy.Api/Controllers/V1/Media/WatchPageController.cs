@@ -30,7 +30,8 @@ public class WatchPageController(SegmentQueries segments) : MediaPage
 
         return new NMPlayerHost()
             .WithKind("video")
-            .WithPlaylist($"/{type}/{id}/watch")
+            .WithItem(new(type, id))
+            .WithStartAt(0)
             .WithMode("fullscreen")
             .WithAutoplay(true)
             .WithSetup(DefaultPlayerSetups.Video(hasSegments.Value));
