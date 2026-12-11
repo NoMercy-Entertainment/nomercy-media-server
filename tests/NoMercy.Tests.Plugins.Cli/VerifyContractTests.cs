@@ -44,14 +44,15 @@ public class VerifyContractTests : IDisposable
         catch (Exception) { }
     }
 
-    private static string Manifest(string targetAbi = "13.0", string label = "radio.nav.title") =>
+    // Without an ABI the manifest targets today's contract: an older major gets an advice line.
+    private static string Manifest(string? targetAbi = null, string label = "radio.nav.title") =>
         $$"""
             {
               "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
               "name": "Made Up",
               "description": "A made-up plugin.",
               "version": "1.0.0",
-              "targetAbi": "{{targetAbi}}",
+              "targetAbi": "{{targetAbi ?? PluginAbi.Current.ToString()}}",
               "assembly": "Made.Up.dll",
               "capabilities": {
                 "rest": true,
