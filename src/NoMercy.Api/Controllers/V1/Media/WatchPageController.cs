@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using NoMercy.Api.Components.Player;
 using NoMercy.Database.Queries.Segments;
+using NoMercy.Pages.Media;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Controllers.V1.Media;

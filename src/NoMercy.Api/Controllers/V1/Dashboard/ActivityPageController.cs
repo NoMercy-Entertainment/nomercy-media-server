@@ -13,10 +13,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Pages.Media;
 using NoMercy.Queue.MediaServer.Jobs;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard;
