@@ -20,17 +20,26 @@ public sealed record RealtimeCaller
     public Guid? UserId { get; private init; }
     public string? DeviceId { get; private init; }
     public bool IsOwner { get; private init; }
+
+    /// <summary>May manage the server. The owner always may.</summary>
+    public bool IsModerator { get; private init; }
     public string? GrantId { get; private init; }
     public string? PartyId { get; private init; }
 
     public bool IsGuest => GrantId is not null;
 
-    public static RealtimeCaller Member(Guid userId, string? deviceId, bool isOwner) =>
+    public static RealtimeCaller Member(
+        Guid userId,
+        string? deviceId,
+        bool isOwner,
+        bool isModerator = false
+    ) =>
         new()
         {
             UserId = userId,
             DeviceId = deviceId,
             IsOwner = isOwner,
+            IsModerator = isOwner || isModerator,
         };
 
     public static RealtimeCaller Guest(string grantId, string partyId) =>
