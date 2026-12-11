@@ -4,7 +4,6 @@
 !nuget.config
 !.editorconfig
 !LICENSE
-!src/NoMercy.Analyzers
 !src/NoMercy.Events
 !src/NoMercy.Design
 !src/NoMercy.PluginSdk.Abstractions
