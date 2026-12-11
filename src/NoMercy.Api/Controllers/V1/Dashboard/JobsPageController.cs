@@ -9,10 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
-using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database.Queries.Jobs;
+using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 
@@ -35,6 +36,18 @@ public class JobsPageController(JobQueries queries, JobsPageSettings settings) :
 
         List<RunningJobRow> rows = await queries.Running(settings.ListSize, Aborted);
 
-        return rows.Select(NMJobItem.From);
+        return rows.Select(Item);
     }
+
+    // The start goes out raw, as UTC ISO text; the app writes it for the reader.
+    private static NMJobItem Item(RunningJobRow row) =>
+        new NMJobItem()
+            .WithId($"job_{row.Id}")
+            .WithJobId(row.Id)
+            .WithQueue(row.Queue)
+            .WithStartedAt(
+                DateTime
+                    .SpecifyKind(row.StartedAt, DateTimeKind.Utc)
+                    .ToString("O", CultureInfo.InvariantCulture)
+            );
 }
