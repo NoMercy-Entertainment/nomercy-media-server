@@ -57,7 +57,7 @@ public sealed class PageSlotScreenTests
     }
 
     private static IEnumerable<MethodInfo> Slots() =>
-        new[] { typeof(HomePageController).Assembly, typeof(AppFrame).Assembly }
+        new[] { typeof(WatchPageController).Assembly, typeof(AppFrame).Assembly }
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => type.GetCustomAttribute<PageAttribute>() is not null)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
