@@ -9,12 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Anime;
 
-/// <summary>The kind of anime group a carousel lists.</summary>
-public enum AnimeGroupKind
+/// <summary>Which anime groups a carousel shows first.</summary>
+public enum AnimeCarouselOrder
 {
-    Theme,
-    Demographic,
-    Season,
+    RandomDaily,
+    Newest,
+    MostTitles,
+    MostWatched,
 }

@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 using FluentAssertions;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Anime;
 
 namespace NoMercy.Tests.Repositories;
 
