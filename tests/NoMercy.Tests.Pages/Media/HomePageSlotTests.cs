@@ -15,6 +15,7 @@ using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Pages.Media.Home;
 using NoMercy.Rune;
@@ -193,7 +194,7 @@ public class HomePageSlotTests
     [Fact]
     public async Task Genres_WithATitle_ItsRowCarriesTheSeeAllWordsAsAKey()
     {
-        NMCarousel? row = LibrariesGoldenTests.AsSent(
+        NMCarousel? row = PageDatabases.AsSent(
             Assert.Single(await PageFor(Screen.Desktop).Genres()),
             Screen.Desktop
         );
@@ -208,7 +209,7 @@ public class HomePageSlotTests
     [InlineData(Screen.Cast)]
     public async Task Genres_OnATvScreen_ItsRowCarriesTheShowAllWords(Screen screen)
     {
-        NMCarousel? row = LibrariesGoldenTests.AsSent(
+        NMCarousel? row = PageDatabases.AsSent(
             Assert.Single(await PageFor(screen).Genres()),
             screen
         );

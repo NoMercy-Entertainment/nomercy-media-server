@@ -11,7 +11,7 @@
 
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Components;
+namespace NoMercy.Pages.Media.Cards;
 
 /// <summary>What the page shows on a server with nothing to show yet.</summary>
 public sealed class NMEmptyState : Component<NMEmptyState>
@@ -27,8 +27,9 @@ public sealed class NMEmptyState : Component<NMEmptyState>
     public NMEmptyState WithTitle([System.Diagnostics.CodeAnalysis.ConstantExpected] string key) =>
         With(() => Title = new(key, null));
 
-    public NMEmptyState WithMessage([System.Diagnostics.CodeAnalysis.ConstantExpected] string key) =>
-        With(() => Message = new(key, null));
+    public NMEmptyState WithMessage(
+        [System.Diagnostics.CodeAnalysis.ConstantExpected] string key
+    ) => With(() => Message = new(key, null));
 
     public NMEmptyState WithIcon(string icon) => With(() => Icon = icon);
 }

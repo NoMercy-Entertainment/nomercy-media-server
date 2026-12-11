@@ -44,15 +44,21 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
             row.UserId == userId && !row.RemovedFromContinueWatching
         );
 
-        List<ContinueRow> rows = await Movies(mine)
+        // A special has another kind of id than a title, so it cannot join the same set: two queries.
+        List<ContinueRow> titles = await Movies(mine)
             .Concat(Shows(mine))
             .Concat(Collections(mine))
-            .Concat(Specials(mine))
-            .OrderByDescending(row => row.LastPlayed)
             .AsNoTracking()
             .ToListAsync(ct);
+        List<ContinueRow> specials = await Specials(mine).AsNoTracking().ToListAsync(ct);
 
-        return [.. rows.DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId))];
+        return
+        [
+            .. titles
+                .Concat(specials)
+                .OrderByDescending(row => row.LastPlayed)
+                .DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId)),
+        ];
     }
 
     private static IQueryable<ContinueRow> Movies(IQueryable<Models.Users.UserData> mine) =>
@@ -66,7 +72,6 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
             {
                 Kind = MediaTypes.MovieMediaType,
                 TitleId = row.Movie!.Id,
-                SpecialId = null,
                 Title = row.Movie.Title,
                 Overview = row.Movie.Overview,
                 Poster = row.Movie.Poster,
@@ -95,7 +100,6 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
             {
                 Kind = MediaTypes.TvMediaType,
                 TitleId = row.Tv!.Id,
-                SpecialId = null,
                 Title = row.Tv.Title,
                 Overview = row.Tv.Overview,
                 Poster = row.Tv.Poster,
@@ -124,7 +128,6 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
             {
                 Kind = MediaTypes.CollectionMediaType,
                 TitleId = row.Collection!.Id,
-                SpecialId = null,
                 Title = row.Collection.Title,
                 Overview = row.Collection.Overview,
                 Poster = row.Collection.Poster,
@@ -155,7 +158,6 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(row => new ContinueRow
             {
                 Kind = MediaTypes.SpecialMediaType,
-                TitleId = null,
                 SpecialId = row.Special!.Id,
                 Title = row.Special.Title ?? string.Empty,
                 Overview = row.Special.Overview,

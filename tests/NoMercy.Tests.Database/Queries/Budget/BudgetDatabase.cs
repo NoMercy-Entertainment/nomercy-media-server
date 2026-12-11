@@ -76,7 +76,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
         for (int i = 1; i <= shows; i++)
         {
             int id = 2000 + i;
-            context.Tvs.Add(new() { Id = id, Title = $"Show {i:D4}", TitleSort = $"show {i:D4}", LibraryId = FilmsId, NumberOfEpisodes = 2 });
+            context.Tvs.Add(new() { Id = id, Title = $"Show {i:D4}", TitleSort = $"show {i:D4}", Overview = "A made-up show.", LibraryId = FilmsId, NumberOfEpisodes = 2 });
             context.LibraryTv.Add(new(FilmsId, id));
             context.Episodes.Add(new() { Id = id * 10, TvId = id, SeasonNumber = 1, EpisodeNumber = 1, Title = "One" });
             context.Episodes.Add(new() { Id = id * 10 + 1, TvId = id, SeasonNumber = 1, EpisodeNumber = 2, Title = "Two" });
@@ -91,7 +91,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
     /// <summary>A playable made-up movie in <paramref name="library"/>, with a logo and a poster image.</summary>
     public static Movie AddMovie(MediaContext context, int id, string title, Ulid library)
     {
-        Movie movie = new() { Id = id, Title = title, TitleSort = title.ToLowerInvariant(), Poster = $"/p-{id}.jpg", Backdrop = $"/backdrop-{id}.jpg", LibraryId = library };
+        Movie movie = new() { Id = id, Title = title, TitleSort = title.ToLowerInvariant(), Overview = "A made-up film.", Poster = $"/p-{id}.jpg", Backdrop = $"/backdrop-{id}.jpg", LibraryId = library };
         context.Movies.Add(movie);
         context.LibraryMovie.Add(new(library, id));
         context.VideoFiles.Add(new() { Id = Ulid.NewUlid(), MovieId = id, Folder = "/m", HostFolder = "/m", Filename = $"m-{id}.mkv", Languages = "en", Quality = "1080p", Share = "m" });
