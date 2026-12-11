@@ -55,11 +55,7 @@ public static class GroupItemPosters
 {
     public const int Max = 9;
 
-    /// <summary>
-    /// How many posters keep their palette: the card puts the first poster
-    /// in front, or the second one in the fan look, and only the front one
-    /// draws a gradient while it loads.
-    /// </summary>
+    // Only a poster that can be in front keeps its palette: it draws a gradient while it loads.
     public const int FrontPosters = 2;
 
     // The TV hero slides through the backdrops of this many titles per group.
@@ -67,14 +63,8 @@ public static class GroupItemPosters
 
     public const string PosterType = "poster";
 
-    /// <summary>
-    /// The poster rows of the shows in <paramref name="links"/> that have a
-    /// playable episode: one query over the distinct shows, joined to the
-    /// links in memory. Testing playability inside the link query runs it
-    /// once per link row (4,223 rows for 409 shows on the dev library, 66 ms),
-    /// and a link query filtered on both group ids and show ids makes SQLite
-    /// probe the (group, show) index once per pair (115k probes, 30 ms).
-    /// </summary>
+    // One query over the distinct shows, joined to the links in memory: a playable test inside
+    // the link query runs once per link row, and a show sits in many groups.
     public static async Task<List<GroupPosterRow>> PlayableTvRowsAsync(
         MediaContext context,
         List<GroupLink> links,
@@ -89,8 +79,8 @@ public static class GroupItemPosters
             .Tvs.AsNoTracking()
             .Where(tv =>
                 tvIds.Contains(tv.Id)
-                && tv.Episodes.Any(e =>
-                    e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
+                && tv.Episodes.Any(episode =>
+                    episode.SeasonNumber > 0 && episode.VideoFiles.Any(file => file.Folder != null)
                 )
             )
             .Select(tv => new GroupPosterRow(0, tv.Id, tv.CreatedAt, tv.TitleSort, null, tv.Poster))
@@ -104,12 +94,8 @@ public static class GroupItemPosters
         ];
     }
 
-    /// <summary>
-    /// Fills <see cref="GroupPosterRow.TextlessPoster"/> for link rows fetched
-    /// without it: one image query per media kind over the distinct titles,
-    /// instead of a correlated subquery per link row (a title sits in many
-    /// groups, so there are far more link rows than titles).
-    /// </summary>
+    // One image query per media kind over the distinct titles, then the paths by primary key:
+    // a title sits in many groups, so there are far more link rows than titles.
     public static async Task<List<GroupPosterRow>> WithTextlessPostersAsync(
         MediaContext context,
         List<GroupPosterRow> tvRows,
@@ -117,66 +103,26 @@ public static class GroupItemPosters
         CancellationToken ct
     )
     {
-        List<int> tvIds = [.. tvRows.Select(row => row.ItemId).Distinct()];
-        List<int> movieIds = [.. movieRows.Select(row => row.ItemId).Distinct()];
-
-        // Queried from the title side on purpose: filtering Images by type and
-        // language first makes SQLite scan every textless poster in the library
-        // (89 ms on 460k images); per title it walks the (TvId, Type) index.
-        // The subquery picks only the image id: a subquery returning id and
-        // path becomes a window-function join that SQLite cannot run on the
-        // index, and a second scalar subquery for the path walks the index
-        // again per title. The paths come from one lookup by primary key.
-        Dictionary<int, int?> tvImageIds = (
-            await context
-                .Tvs.AsNoTracking()
-                .Where(tv => tvIds.Contains(tv.Id))
-                .Select(tv => new
-                {
-                    tv.Id,
-                    ImageId = tv
-                        .Images.Where(image => image.Type == PosterType && image.Iso6391 == null)
-                        .OrderByDescending(image => image.VoteAverage)
-                        .ThenBy(image => image.Id)
-                        .Select(image => (int?)image.Id)
-                        .FirstOrDefault(),
-                })
-                .ToListAsync(ct)
-        ).ToDictionary(title => title.Id, title => title.ImageId);
-        Dictionary<int, int?> movieImageIds = (
-            await context
-                .Movies.AsNoTracking()
-                .Where(movie => movieIds.Contains(movie.Id))
-                .Select(movie => new
-                {
-                    movie.Id,
-                    ImageId = movie
-                        .Images.Where(image => image.Type == PosterType && image.Iso6391 == null)
-                        .OrderByDescending(image => image.VoteAverage)
-                        .ThenBy(image => image.Id)
-                        .Select(image => (int?)image.Id)
-                        .FirstOrDefault(),
-                })
-                .ToListAsync(ct)
-        ).ToDictionary(title => title.Id, title => title.ImageId);
+        Dictionary<int, int?> tvImageIds = await context
+            .TvTitles(IdsOf(tvRows))
+            .TextlessPosterIds(ct);
+        Dictionary<int, int?> movieImageIds = await context
+            .MovieTitles(IdsOf(movieRows))
+            .TextlessPosterIds(ct);
 
         List<int> imageIds =
         [
             .. tvImageIds.Values.Concat(movieImageIds.Values).OfType<int>().Distinct(),
         ];
-        Dictionary<int, string> imagePaths =
-            imageIds.Count == 0
-                ? []
-                : await context
-                    .Images.AsNoTracking()
-                    .Where(image => imageIds.Contains(image.Id))
-                    .Select(image => new { image.Id, image.FilePath })
-                    .ToDictionaryAsync(image => image.Id, image => image.FilePath, ct);
+        Dictionary<int, string> paths = await TitleArt.ReadFor(
+            imageIds,
+            () => context.ImagePaths(imageIds, ct)
+        );
 
         return
         [
-            .. tvRows.Select(row => WithTextlessPoster(row, tvImageIds, imagePaths, false)),
-            .. movieRows.Select(row => WithTextlessPoster(row, movieImageIds, imagePaths, true)),
+            .. tvRows.Select(row => WithTextlessPoster(row, tvImageIds, paths, false)),
+            .. movieRows.Select(row => WithTextlessPoster(row, movieImageIds, paths, true)),
         ];
     }
 
@@ -191,121 +137,21 @@ public static class GroupItemPosters
     )
     {
         Dictionary<int, GroupPosterRow[]> picked = Pick(rows);
-        List<GroupPosterRow> shown = [.. picked.Values.SelectMany(group => group)];
-
-        // A textless poster has a palette of its own (key "image"); a title's
-        // own poster uses the title's palette (key "poster").
-        List<int> imageIds = [.. shown.Select(row => row.TextlessImageId).OfType<int>().Distinct()];
-        List<int> tvIds =
-        [
-            .. shown
-                .Where(row => row.TextlessImageId is null && !row.IsMovie)
-                .Select(row => row.ItemId)
-                .Distinct(),
-        ];
-        List<int> movieIds =
-        [
-            .. shown
-                .Where(row => row.TextlessImageId is null && row.IsMovie)
-                .Select(row => row.ItemId)
-                .Distinct(),
-        ];
-
-        Dictionary<int, PaletteColors?> imagePalettes =
-            imageIds.Count == 0
-                ? []
-                : (
-                    await context
-                        .Images.AsNoTracking()
-                        .Where(image => imageIds.Contains(image.Id))
-                        .Select(image => new { image.Id, image._colorPalette })
-                        .ToListAsync(ct)
-                ).ToDictionary(
-                    image => image.Id,
-                    image => ColorPalette.FromJsonOrNull(image._colorPalette)?.Image
-                );
-        Dictionary<int, PaletteColors?> tvPalettes =
-            tvIds.Count == 0
-                ? []
-                : (
-                    await context
-                        .Tvs.AsNoTracking()
-                        .Where(tv => tvIds.Contains(tv.Id))
-                        .Select(tv => new { tv.Id, tv._colorPalette })
-                        .ToListAsync(ct)
-                ).ToDictionary(
-                    tv => tv.Id,
-                    tv => ColorPalette.FromJsonOrNull(tv._colorPalette)?.Poster
-                );
-        Dictionary<int, PaletteColors?> moviePalettes =
-            movieIds.Count == 0
-                ? []
-                : (
-                    await context
-                        .Movies.AsNoTracking()
-                        .Where(movie => movieIds.Contains(movie.Id))
-                        .Select(movie => new { movie.Id, movie._colorPalette })
-                        .ToListAsync(ct)
-                ).ToDictionary(
-                    movie => movie.Id,
-                    movie => ColorPalette.FromJsonOrNull(movie._colorPalette)?.Poster
-                );
-
-        // Backdrops only for the titles the hero slides through: one query per
-        // media kind, like the palettes.
-        List<GroupPosterRow> hero = [.. picked.Values.SelectMany(group => group.Take(HeroItems))];
-        List<int> heroTvIds =
-        [
-            .. hero.Where(row => !row.IsMovie).Select(row => row.ItemId).Distinct(),
-        ];
-        List<int> heroMovieIds =
-        [
-            .. hero.Where(row => row.IsMovie).Select(row => row.ItemId).Distinct(),
-        ];
-        Dictionary<int, string?> tvBackdrops =
-            heroTvIds.Count == 0
-                ? []
-                : await context
-                    .Tvs.AsNoTracking()
-                    .Where(tv => heroTvIds.Contains(tv.Id))
-                    .Select(tv => new { tv.Id, tv.Backdrop })
-                    .ToDictionaryAsync(tv => tv.Id, tv => tv.Backdrop, ct);
-        Dictionary<int, string?> movieBackdrops =
-            heroMovieIds.Count == 0
-                ? []
-                : await context
-                    .Movies.AsNoTracking()
-                    .Where(movie => heroMovieIds.Contains(movie.Id))
-                    .Select(movie => new { movie.Id, movie.Backdrop })
-                    .ToDictionaryAsync(movie => movie.Id, movie => movie.Backdrop, ct);
+        PaletteSet palettes = await Palettes(
+            context,
+            [.. picked.Values.SelectMany(group => group)],
+            ct
+        );
+        BackdropSet backdrops = await Backdrops(
+            context,
+            [.. picked.Values.SelectMany(group => group.Take(HeroItems))],
+            ct
+        );
 
         return picked.ToDictionary(
             group => group.Key,
             group =>
-                group
-                    .Value.Select(
-                        (row, index) =>
-                        {
-                            PaletteColors? palette =
-                                row.TextlessImageId is { } imageId
-                                    ? imagePalettes.GetValueOrDefault(imageId)
-                                : row.IsMovie ? moviePalettes.GetValueOrDefault(row.ItemId)
-                                : tvPalettes.GetValueOrDefault(row.ItemId);
-
-                            string? backdrop =
-                                index >= HeroItems ? null
-                                : row.IsMovie ? movieBackdrops.GetValueOrDefault(row.ItemId)
-                                : tvBackdrops.GetValueOrDefault(row.ItemId);
-
-                            return new GroupPosterArt(
-                                row.Path!,
-                                index < FrontPosters ? palette : null,
-                                CardColor.Pick(palette),
-                                backdrop
-                            );
-                        }
-                    )
-                    .ToArray()
+                group.Value.Select((row, index) => Art(row, index, palettes, backdrops)).ToArray()
         );
     }
 
@@ -313,9 +159,6 @@ public static class GroupItemPosters
     /// Up to <see cref="Max"/> titles with a unique poster per group, first
     /// added title first. A new title only joins while the group has room, so
     /// once a group holds <see cref="Max"/> titles its posters stop changing.
-    /// The rows hold only titles the user can play. A poster without text (no
-    /// language) is preferred, because the cover tilts and crops it and
-    /// printed titles turn into noise.
     /// </summary>
     public static Dictionary<int, GroupPosterRow[]> Pick(IEnumerable<GroupPosterRow> rows) =>
         rows.GroupBy(row => row.GroupId)
@@ -332,17 +175,107 @@ public static class GroupItemPosters
                         .ToArray()
             );
 
+    // A textless poster has a palette of its own; a title's own poster uses the title's palette.
+    private sealed record PaletteSet(
+        Dictionary<int, PaletteColors?> Image,
+        Dictionary<int, PaletteColors?> Tv,
+        Dictionary<int, PaletteColors?> Movie
+    )
+    {
+        public PaletteColors? Of(GroupPosterRow row) =>
+            row switch
+            {
+                { TextlessImageId: { } imageId } => Image.GetValueOrDefault(imageId),
+                { IsMovie: true } => Movie.GetValueOrDefault(row.ItemId),
+                _ => Tv.GetValueOrDefault(row.ItemId),
+            };
+    }
+
+    private sealed record BackdropSet(Dictionary<int, string?> Tv, Dictionary<int, string?> Movie)
+    {
+        public string? Of(GroupPosterRow row) =>
+            row.IsMovie switch
+            {
+                true => Movie.GetValueOrDefault(row.ItemId),
+                false => Tv.GetValueOrDefault(row.ItemId),
+            };
+    }
+
+    private static List<int> IdsOf(IEnumerable<GroupPosterRow> rows) =>
+        [.. rows.Select(row => row.ItemId).Distinct()];
+
+    private static async Task<PaletteSet> Palettes(
+        MediaContext context,
+        List<GroupPosterRow> shown,
+        CancellationToken ct
+    )
+    {
+        List<int> imageIds = [.. shown.Select(row => row.TextlessImageId).OfType<int>().Distinct()];
+        List<int> tvIds = IdsOf(shown.Where(row => row.TextlessImageId is null && !row.IsMovie));
+        List<int> movieIds = IdsOf(shown.Where(row => row.TextlessImageId is null && row.IsMovie));
+
+        return new(
+            await TitleArt.ReadFor(imageIds, () => context.ImagePalettes(imageIds, ct)),
+            await TitleArt.ReadFor(tvIds, () => context.TvTitles(tvIds).PosterPalettes(ct)),
+            await TitleArt.ReadFor(movieIds, () => context.MovieTitles(movieIds).PosterPalettes(ct))
+        );
+    }
+
+    // Backdrops only for the titles the hero slides through: one query per media kind.
+    private static async Task<BackdropSet> Backdrops(
+        MediaContext context,
+        List<GroupPosterRow> hero,
+        CancellationToken ct
+    )
+    {
+        List<int> tvIds = IdsOf(hero.Where(row => !row.IsMovie));
+        List<int> movieIds = IdsOf(hero.Where(row => row.IsMovie));
+
+        return new(
+            await TitleArt.ReadFor(tvIds, () => context.TvTitles(tvIds).Backdrops(ct)),
+            await TitleArt.ReadFor(movieIds, () => context.MovieTitles(movieIds).Backdrops(ct))
+        );
+    }
+
+    private static GroupPosterArt Art(
+        GroupPosterRow row,
+        int index,
+        PaletteSet palettes,
+        BackdropSet backdrops
+    )
+    {
+        PaletteColors? palette = palettes.Of(row);
+        PaletteColors? front = (index < FrontPosters) switch
+        {
+            true => palette,
+            false => null,
+        };
+        string? backdrop = (index < HeroItems) switch
+        {
+            true => backdrops.Of(row),
+            false => null,
+        };
+
+        return new(row.Path!, front, CardColor.Pick(palette), backdrop);
+    }
+
     private static GroupPosterRow WithTextlessPoster(
         GroupPosterRow row,
         Dictionary<int, int?> imageIds,
-        Dictionary<int, string> imagePaths,
+        Dictionary<int, string> paths,
         bool isMovie
     )
     {
         int? imageId = imageIds.GetValueOrDefault(row.ItemId);
+        string? textless = imageId switch
+        {
+            { } id => paths.GetValueOrDefault(id),
+            null => null,
+        };
+
         return row with
         {
-            TextlessPoster = imageId is { } id ? imagePaths.GetValueOrDefault(id) : null,
+            TextlessPoster = textless,
             TextlessImageId = imageId,
             IsMovie = row.IsMovie || isMovie,
         };
