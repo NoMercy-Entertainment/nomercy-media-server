@@ -41,50 +41,67 @@ public sealed record PageGroup
     public static PageGroup Of(AnimeGroupRow row)
     {
         PagePoster[] posters = [.. row.Posters.Select(PagePoster.Of)];
-        bool isSeason = row.Kind == AnimeGroupKind.Season;
-        // A season has no name: its title is a sort key, and the card reads the season and the year.
-        string title = isSeason switch
-        {
-            true => $"{row.Year:D4}-{row.Quarter}",
-            false => row.Name.ToTitleCase(),
-        };
+        string title = TitleOf(row);
 
         return new()
         {
-            Kind = row.Kind switch
-            {
-                AnimeGroupKind.Theme => "anime-theme",
-                AnimeGroupKind.Demographic => "anime-demographic",
-                _ => "anime-season",
-            },
+            Kind = KindOf(row.Kind),
             Title = title,
             Link = $"/anime/{PathOf(row.Kind)}/{row.Id}",
-            Season = isSeason switch
-            {
-                true => row.Quarter.ToLowerInvariant(),
-                false => null,
-            },
-            Year = isSeason switch
-            {
-                true => row.Year,
-                false => null,
-            },
-            Overview = row.Kind switch
-            {
-                AnimeGroupKind.Theme => row.Description,
-                _ => null,
-            },
+            Season = SeasonOf(row),
+            Year = YearOf(row),
+            Overview = OverviewOf(row),
             Icon = GroupCardIcons.For(title),
-            AccentColor =
-                posters
-                    .Take(GroupItemPosters.FrontPosters)
-                    .Select(poster => poster.Color)
-                    .FirstOrDefault(color => !string.IsNullOrEmpty(color)) ?? NeutralAccentColor,
+            AccentColor = AccentOf(posters),
             ItemPosters = posters,
             HaveItems = row.MoviesWithVideo + row.TvShowsWithVideo,
             NumberOfItems = row.TotalMovies + row.TotalTvShows,
         };
     }
+
+    // A season has no name: its title is a sort key, and the card reads the season and the year.
+    private static string TitleOf(AnimeGroupRow row) =>
+        row.Kind switch
+        {
+            AnimeGroupKind.Season => $"{row.Year:D4}-{row.Quarter}",
+            _ => row.Name.ToTitleCase(),
+        };
+
+    private static string KindOf(AnimeGroupKind kind) =>
+        kind switch
+        {
+            AnimeGroupKind.Theme => "anime-theme",
+            AnimeGroupKind.Demographic => "anime-demographic",
+            _ => "anime-season",
+        };
+
+    private static string? SeasonOf(AnimeGroupRow row) =>
+        row.Kind switch
+        {
+            AnimeGroupKind.Season => row.Quarter.ToLowerInvariant(),
+            _ => null,
+        };
+
+    private static int? YearOf(AnimeGroupRow row) =>
+        row.Kind switch
+        {
+            AnimeGroupKind.Season => row.Year,
+            _ => null,
+        };
+
+    private static string? OverviewOf(AnimeGroupRow row) =>
+        row.Kind switch
+        {
+            AnimeGroupKind.Theme => row.Description,
+            _ => null,
+        };
+
+    // The card takes its accent from the first front poster that has a color.
+    private static string AccentOf(PagePoster[] posters) =>
+        posters
+            .Take(GroupItemPosters.FrontPosters)
+            .Select(poster => poster.Color)
+            .FirstOrDefault(color => !string.IsNullOrEmpty(color)) ?? NeutralAccentColor;
 
     /// <summary>The path part of the page that lists every group of <paramref name="kind"/>.</summary>
     public static string PathOf(AnimeGroupKind kind) =>

@@ -139,22 +139,11 @@ public class LibrariesPageController(
         if (!hasVideo || !await anime.AnyThemedTitles(Aborted))
             return [];
 
-        Guid userId = ClientInfo.Account.UserId();
-        DateOnly today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-        int take = NMCarousel.MostItems(ClientInfo.Device.Screen);
         List<NMCarousel> rows = [];
 
         foreach ((AnimeGroupKind kind, string id, string title) in AnimeRows)
         {
-            List<AnimeGroupRow> groups = await anime.Rows(
-                userId,
-                kind,
-                await animeOrder.Order(kind, Aborted),
-                today,
-                take,
-                ClientInfo.Language,
-                Aborted
-            );
+            List<AnimeGroupRow> groups = await AnimeGroups(kind);
             if (groups.Count == 0)
                 continue;
 
@@ -169,6 +158,18 @@ public class LibrariesPageController(
 
         return rows;
     }
+
+    // The groups of one kind in the stored order, as many as a row of this screen holds.
+    private async Task<List<AnimeGroupRow>> AnimeGroups(AnimeGroupKind kind) =>
+        await anime.Rows(
+            ClientInfo.Account.UserId(),
+            kind,
+            await animeOrder.Order(kind, Aborted),
+            DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime),
+            NMCarousel.MostItems(ClientInfo.Device.Screen),
+            ClientInfo.Language,
+            Aborted
+        );
 
     // The anime rows in the order of today's /libraries routes; a kind with no group has no row.
     private static readonly (AnimeGroupKind Kind, string Id, string Title)[] AnimeRows =
