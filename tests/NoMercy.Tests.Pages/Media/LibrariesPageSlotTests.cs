@@ -14,6 +14,7 @@ using Moq;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
@@ -78,7 +79,7 @@ public class LibrariesPageSlotTests
 
     // The rows of a slot as the engine sends them to a screen: each fitted by the kit, the left-out ones gone.
     private static List<NMCarousel> Sent(IEnumerable<NMCarousel> rows, Screen screen) =>
-        [.. rows.Select(row => LibrariesGoldenTests.AsSent(row, screen)).OfType<NMCarousel>()];
+        [.. rows.Select(row => PageDatabases.AsSent(row, screen)).OfType<NMCarousel>()];
 
     private static bool Fits(Type page, string slot, Screen screen) =>
         page.GetMethod(slot)!

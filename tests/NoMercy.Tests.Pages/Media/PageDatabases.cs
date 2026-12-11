@@ -17,6 +17,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -77,6 +78,18 @@ internal static class PageDatabases
             language,
             "US"
         );
+
+    /// <summary>A row as the engine sends it to a screen: fitted by the kit, or null when it is left out.</summary>
+    public static NMCarousel? AsSent(NMCarousel row, Screen screen)
+    {
+        ((IForClient)row).For(Client(screen));
+
+        return row.Build() switch
+        {
+            null => null,
+            _ => row,
+        };
+    }
 
     public static ControllerContext ContextFor(Screen screen, string language = "en", Guid? user = null, bool manager = false)
     {

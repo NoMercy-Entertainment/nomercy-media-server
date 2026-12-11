@@ -24,7 +24,12 @@ public sealed record OverviewCardRow
     public const string PlaylistKind = "playlist";
 
     public required string Kind { get; init; }
-    public required string Id { get; init; }
+
+    // Raw ids, so the database builds the whole row: a movie, show or collection; a special; a list.
+    public int? TitleId { get; init; }
+    public Ulid? SpecialId { get; init; }
+    public Guid? ListId { get; init; }
+    public string Id => TitleId?.ToString() ?? SpecialId?.ToString() ?? ListId?.ToString() ?? "";
     public required string Title { get; init; }
     public string? Overview { get; init; }
     public string? Poster { get; init; }
@@ -81,7 +86,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(movie => new OverviewCardRow
             {
                 Kind = MediaTypes.MovieMediaType,
-                Id = movie.Id.ToString(),
+                TitleId = movie.Id,
                 Title =
                     movie
                         .Translations.Where(t =>
@@ -117,7 +122,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(tv => new OverviewCardRow
             {
                 Kind = MediaTypes.TvMediaType,
-                Id = tv.Id.ToString(),
+                TitleId = tv.Id,
                 Title =
                     tv.Translations.Where(t =>
                             t.Iso6391 == language && t.Title != null && t.Title != ""
@@ -169,7 +174,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(special => new OverviewCardRow
             {
                 Kind = MediaTypes.SpecialMediaType,
-                Id = special.Id.ToString(),
+                SpecialId = special.Id,
                 Title = special.Title ?? string.Empty,
                 Overview = special.Overview,
                 Poster = special.Poster,
@@ -184,13 +189,15 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
                 NumberOfItems = special.Items.Count,
             });
 
-        return await movies
+        // A special has another kind of id than a title, so it cannot join the same set: two queries.
+        List<OverviewCardRow> titles = await movies
             .Concat(shows)
             .Concat(collections)
-            .Concat(specials)
             .AsNoTracking()
             .AsSingleQuery()
             .ToListAsync(ct);
+
+        return [.. titles, .. await specials.AsNoTracking().AsSingleQuery().ToListAsync(ct)];
     }
 
     /// <summary>The lists of <paramref name="userId"/>, each with its item count.</summary>
@@ -203,7 +210,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(list => new OverviewCardRow
             {
                 Kind = OverviewCardRow.PlaylistKind,
-                Id = list.Id.ToString(),
+                ListId = list.Id,
                 Title = list.Name,
                 Poster = list.Cover,
                 HaveItems = context.PlaylistItems.Count(item => item.UserPlaylistId == list.Id),
@@ -259,7 +266,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             .Select(special => new OverviewCardRow
             {
                 Kind = MediaTypes.SpecialMediaType,
-                Id = special.Id.ToString(),
+                SpecialId = special.Id,
                 Title = special.Title ?? string.Empty,
                 Overview = special.Overview,
                 Poster = special.Poster,
@@ -284,7 +291,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         collection => new OverviewCardRow
         {
             Kind = MediaTypes.CollectionMediaType,
-            Id = collection.Id.ToString(),
+            TitleId = collection.Id,
             Title =
                 collection
                     .Translations.Where(t => t.Iso6391 == language)

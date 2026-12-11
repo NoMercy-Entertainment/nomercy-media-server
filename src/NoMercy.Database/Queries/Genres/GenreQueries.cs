@@ -11,6 +11,8 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -28,28 +30,37 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
+        // A plain join per kind: SQLite cannot run the APPLY a SelectMany inside a set becomes.
         return await context
             .Movies.VisibleTo(userId)
             .Playable()
-            .SelectMany(movie =>
-                movie.GenreMovies.Select(link => new GenreTitle
-                {
-                    GenreId = link.GenreId,
-                    Kind = MediaTypes.MovieMediaType,
-                    TitleId = movie.Id,
-                })
+            .Join(
+                context.Set<GenreMovie>(),
+                movie => movie.Id,
+                link => link.MovieId,
+                (movie, link) =>
+                    new GenreTitle
+                    {
+                        GenreId = link.GenreId,
+                        Kind = MediaTypes.MovieMediaType,
+                        TitleId = movie.Id,
+                    }
             )
             .Concat(
                 context
                     .Tvs.VisibleTo(userId)
                     .Playable()
-                    .SelectMany(tv =>
-                        tv.GenreTvs.Select(link => new GenreTitle
-                        {
-                            GenreId = link.GenreId,
-                            Kind = MediaTypes.TvMediaType,
-                            TitleId = tv.Id,
-                        })
+                    .Join(
+                        context.Set<GenreTv>(),
+                        tv => tv.Id,
+                        link => link.TvId,
+                        (tv, link) =>
+                            new GenreTitle
+                            {
+                                GenreId = link.GenreId,
+                                Kind = MediaTypes.TvMediaType,
+                                TitleId = tv.Id,
+                            }
                     )
             )
             .AsNoTracking()
