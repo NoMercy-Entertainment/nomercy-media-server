@@ -17,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
 using Moq;
 using NoMercy.Api.Controllers;
+using NoMercy.Pages.Media;
 using NoMercy.Rune.Engine;
 using NoMercy.Service.Configuration.Swagger;
 using Swashbuckle.AspNetCore.Swagger;
@@ -40,6 +41,8 @@ public class OpenApiSnapshotTests
         services
             .AddControllers()
             .AddApplicationPart(typeof(HealthController).Assembly)
+            // The media pages live in their own assembly; the server describes them too.
+            .AddApplicationPart(typeof(MediaPage).Assembly)
             .AddNewtonsoftJson()
             // As the server sets Rune up: a slot address is not part of the described API.
             .AddRune(options => options.DescribeSlots = false);

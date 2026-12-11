@@ -303,6 +303,8 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId} [LibraryPage.WholePage]",
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/Grid [LibraryPage.Grid]",
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/Hero [LibraryPage.Hero]",
+        "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/Index [LibraryPage.Index]",
+        "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/Tabs [LibraryPage.Tabs]",
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/Letters [LibraryPage.Letters]",
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/NothingToShow [LibraryPage.NothingToShow]",
         "GET api/v{version:apiVersion}/pages/libraries/{libraryId}/letter/{letter} [LibraryLetterPage.WholePage]",

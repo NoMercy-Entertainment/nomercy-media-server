@@ -62,62 +62,91 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<GroupHeadRow> heads = await Heads(context, kind, userId, language).ToListAsync(ct);
+        List<GroupHeadRow> heads = await context.HeadsOf(kind, userId, language).ToListAsync(ct);
         if (heads.Count == 0)
             return [];
 
-        List<GroupLink> tvLinks = await TvLinks(context, kind, userId).ToListAsync(ct);
-        List<MovieLinkRow> movieLinks = await MovieLinks(context, kind, userId).ToListAsync(ct);
+        GroupTitles titles = await Titles(context, kind, userId, ct);
+        List<GroupRankRow> ranked = await Ranked(context, userId, kind, heads, titles, ct);
+        List<int> topIds = AnimeGroupRanking.TopIds(ranked, order, kind, today, take);
+        if (topIds.Count == 0)
+            return [];
 
-        List<GroupRankRow> rankRows = await AnimeGroupRankingQueries.RankRowsAsync(
+        GroupTitles top = titles.Of([.. topIds]);
+        GroupArt art = await Art(context, top, ct);
+        Dictionary<int, GroupHeadRow> headsById = heads.ToDictionary(head => head.Id);
+
+        return
+        [
+            .. topIds
+                .Select(id => Row(kind, headsById[id], top, art))
+                .Where(row => row.TvShowsWithVideo > 0 || row.MoviesWithVideo > 0),
+        ];
+    }
+
+    /// <summary>The shows and movies of the groups, as the user sees them.</summary>
+    private sealed record GroupTitles(List<GroupLink> Tv, List<MovieLinkRow> Movies)
+    {
+        public GroupTitles Of(HashSet<int> groups) =>
+            new(
+                [.. Tv.Where(link => groups.Contains(link.GroupId))],
+                [.. Movies.Where(link => groups.Contains(link.GroupId))]
+            );
+
+        public IEnumerable<MovieLinkRow> PlayableMovies() => Movies.Where(link => link.Playable);
+    }
+
+    /// <summary>The playable titles per group and the posters picked for each group.</summary>
+    private sealed record GroupArt(
+        ILookup<int, GroupPosterRow> Tv,
+        ILookup<int, GroupPosterRow> Movies,
+        Dictionary<int, GroupPosterArt[]> Posters
+    );
+
+    private static async Task<GroupTitles> Titles(
+        MediaContext context,
+        AnimeGroupKind kind,
+        Guid userId,
+        CancellationToken ct
+    ) =>
+        new(
+            await context.TvOf(kind).SeenBy(userId).AsLinks().ToListAsync(ct),
+            await context.MoviesOf(kind).SeenBy(userId).AsLinks().ToListAsync(ct)
+        );
+
+    private static Task<List<GroupRankRow>> Ranked(
+        MediaContext context,
+        Guid userId,
+        AnimeGroupKind kind,
+        List<GroupHeadRow> heads,
+        GroupTitles titles,
+        CancellationToken ct
+    ) =>
+        AnimeGroupRankingQueries.RankRowsAsync(
             context,
             userId,
+            [.. heads.Select(head => head.ForRanking(kind))],
+            titles.Tv,
             [
-                .. heads.Select(head => new GroupHead(
-                    head.Id,
-                    RankTitle(kind, head),
-                    head.Year,
-                    head.Quarter
-                )),
-            ],
-            tvLinks,
-            [
-                .. movieLinks
-                    .Where(link => link.Playable)
+                .. titles
+                    .PlayableMovies()
                     .Select(link => new GroupMovieLink(link.GroupId, link.MovieId, link.AddedAt)),
             ],
             ct
         );
-        List<int> topIds = AnimeGroupRanking.TopIds(rankRows, order, kind, today, take);
-        if (topIds.Count == 0)
-            return [];
 
-        HashSet<int> top = [.. topIds];
-        List<GroupLink> topTvLinks = [.. tvLinks.Where(link => top.Contains(link.GroupId))];
-        List<MovieLinkRow> topMovieLinks =
-        [
-            .. movieLinks.Where(link => top.Contains(link.GroupId)),
-        ];
-
+    private static async Task<GroupArt> Art(
+        MediaContext context,
+        GroupTitles top,
+        CancellationToken ct
+    )
+    {
         List<GroupPosterRow> tvRows = await GroupItemPosters.PlayableTvRowsAsync(
             context,
-            topTvLinks,
+            top.Tv,
             ct
         );
-        List<GroupPosterRow> movieRows =
-        [
-            .. topMovieLinks
-                .Where(link => link.Playable)
-                .Select(link => new GroupPosterRow(
-                    link.GroupId,
-                    link.MovieId,
-                    link.AddedAt,
-                    link.TitleSort,
-                    null,
-                    link.Poster
-                )),
-        ];
-
+        List<GroupPosterRow> movieRows = [.. top.PlayableMovies().Select(PosterRow)];
         List<GroupPosterRow> posterRows = await GroupItemPosters.WithTextlessPostersAsync(
             context,
             tvRows,
@@ -130,192 +159,33 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
             ct
         );
 
-        Dictionary<int, GroupHeadRow> headsById = heads.ToDictionary(head => head.Id);
-        ILookup<int, GroupLink> tvByGroup = topTvLinks.ToLookup(link => link.GroupId);
-        ILookup<int, MovieLinkRow> moviesByGroup = topMovieLinks.ToLookup(link => link.GroupId);
-        ILookup<int, GroupPosterRow> playableTvByGroup = tvRows.ToLookup(row => row.GroupId);
-        ILookup<int, GroupPosterRow> playableMoviesByGroup = movieRows.ToLookup(row => row.GroupId);
-
-        return
-        [
-            .. topIds
-                .Select(id => new AnimeGroupRow(
-                    kind,
-                    id,
-                    headsById[id].TranslatedName ?? headsById[id].Name,
-                    headsById[id].Description,
-                    headsById[id].Year,
-                    headsById[id].Quarter,
-                    moviesByGroup[id].Count(),
-                    tvByGroup[id].Count(),
-                    playableMoviesByGroup[id].Count(),
-                    playableTvByGroup[id].Count(),
-                    posters.GetValueOrDefault(id) ?? []
-                ))
-                .Where(row => row.TvShowsWithVideo > 0 || row.MoviesWithVideo > 0),
-        ];
+        return new(
+            tvRows.ToLookup(row => row.GroupId),
+            movieRows.ToLookup(row => row.GroupId),
+            posters
+        );
     }
 
-    private sealed record GroupHeadRow(
-        int Id,
-        string Name,
-        string? TranslatedName,
-        string? Description,
-        int Year,
-        string Quarter
-    );
+    private static GroupPosterRow PosterRow(MovieLinkRow link) =>
+        new(link.GroupId, link.MovieId, link.AddedAt, link.TitleSort, null, link.Poster);
 
-    private sealed record MovieLinkRow(
-        int GroupId,
-        int MovieId,
-        DateTime AddedAt,
-        string TitleSort,
-        string? Poster,
-        bool Playable
-    );
-
-    // The ranking sorts themes and demographics by their own name, seasons by "year quarter".
-    private static string RankTitle(AnimeGroupKind kind, GroupHeadRow head) =>
-        kind switch
-        {
-            AnimeGroupKind.Season => $"{head.Year} {head.Quarter}",
-            _ => head.Name,
-        };
-
-    private static IQueryable<GroupHeadRow> Heads(
-        MediaContext context,
+    private static AnimeGroupRow Row(
         AnimeGroupKind kind,
-        Guid userId,
-        string language
+        GroupHeadRow head,
+        GroupTitles top,
+        GroupArt art
     ) =>
-        kind switch
-        {
-            AnimeGroupKind.Theme => context
-                .AnimeThemes.AsNoTracking()
-                .Where(theme =>
-                    theme.AnimeThemeMovies.Any(link =>
-                        link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                    || theme.AnimeThemeTvShows.Any(link =>
-                        link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                )
-                .Select(theme => new GroupHeadRow(
-                    theme.Id,
-                    theme.Name,
-                    theme
-                        .Translations.Where(t => t.Iso6391 == language)
-                        .Select(t => t.Name)
-                        .FirstOrDefault(),
-                    theme.Description,
-                    0,
-                    string.Empty
-                )),
-            AnimeGroupKind.Demographic => context
-                .AnimeDemographics.AsNoTracking()
-                .Where(demographic =>
-                    demographic.AnimeDemographicMovies.Any(link =>
-                        link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                    || demographic.AnimeDemographicTvShows.Any(link =>
-                        link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                )
-                .Select(demographic => new GroupHeadRow(
-                    demographic.Id,
-                    demographic.Name,
-                    demographic
-                        .Translations.Where(t => t.Iso6391 == language)
-                        .Select(t => t.Name)
-                        .FirstOrDefault(),
-                    null,
-                    0,
-                    string.Empty
-                )),
-            AnimeGroupKind.Season => context
-                .AnimeSeasons.AsNoTracking()
-                .Where(season =>
-                    season.AnimeSeasonMovies.Any(link =>
-                        link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                    || season.AnimeSeasonTvShows.Any(link =>
-                        link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId)
-                    )
-                )
-                .Select(season => new GroupHeadRow(
-                    season.Id,
-                    string.Empty,
-                    null,
-                    null,
-                    season.Year,
-                    season.Quarter
-                )),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
-
-    private static IQueryable<GroupLink> TvLinks(
-        MediaContext context,
-        AnimeGroupKind kind,
-        Guid userId
-    ) =>
-        kind switch
-        {
-            AnimeGroupKind.Theme => context
-                .AnimeThemeTv.AsNoTracking()
-                .Where(link => link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new GroupLink(link.AnimeThemeId, link.TvId)),
-            AnimeGroupKind.Demographic => context
-                .AnimeDemographicTv.AsNoTracking()
-                .Where(link => link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new GroupLink(link.AnimeDemographicId, link.TvId)),
-            AnimeGroupKind.Season => context
-                .AnimeSeasonTv.AsNoTracking()
-                .Where(link => link.Tv.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new GroupLink(link.AnimeSeasonId, link.TvId)),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
-
-    // Every movie link the user sees: all of them count in the total, the playable ones rank and show.
-    private static IQueryable<MovieLinkRow> MovieLinks(
-        MediaContext context,
-        AnimeGroupKind kind,
-        Guid userId
-    ) =>
-        kind switch
-        {
-            AnimeGroupKind.Theme => context
-                .AnimeThemeMovie.AsNoTracking()
-                .Where(link => link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new MovieLinkRow(
-                    link.AnimeThemeId,
-                    link.MovieId,
-                    link.Movie.CreatedAt,
-                    link.Movie.TitleSort,
-                    link.Movie.Poster,
-                    link.Movie.VideoFiles.Any(v => v.Folder != null)
-                )),
-            AnimeGroupKind.Demographic => context
-                .AnimeDemographicMovie.AsNoTracking()
-                .Where(link => link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new MovieLinkRow(
-                    link.AnimeDemographicId,
-                    link.MovieId,
-                    link.Movie.CreatedAt,
-                    link.Movie.TitleSort,
-                    link.Movie.Poster,
-                    link.Movie.VideoFiles.Any(v => v.Folder != null)
-                )),
-            AnimeGroupKind.Season => context
-                .AnimeSeasonMovie.AsNoTracking()
-                .Where(link => link.Movie.Library.LibraryUsers.Any(u => u.UserId == userId))
-                .Select(link => new MovieLinkRow(
-                    link.AnimeSeasonId,
-                    link.MovieId,
-                    link.Movie.CreatedAt,
-                    link.Movie.TitleSort,
-                    link.Movie.Poster,
-                    link.Movie.VideoFiles.Any(v => v.Folder != null)
-                )),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
+        new(
+            kind,
+            head.Id,
+            head.TranslatedName ?? head.Name,
+            head.Description,
+            head.Year,
+            head.Quarter,
+            top.Movies.Count(link => link.GroupId == head.Id),
+            top.Tv.Count(link => link.GroupId == head.Id),
+            art.Movies[head.Id].Count(),
+            art.Tv[head.Id].Count(),
+            art.Posters.GetValueOrDefault(head.Id) ?? []
+        );
 }
