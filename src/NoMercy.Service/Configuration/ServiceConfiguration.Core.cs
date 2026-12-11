@@ -665,8 +665,14 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Continue.ContinueQueries>();
         services.AddScoped<NoMercy.Database.Queries.Titles.TitleQueries>();
         services.AddScoped<NoMercy.Database.Queries.Overview.OverviewQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Segments.SegmentQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Activity.ActivityQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Jobs.JobQueries>();
         services.AddScoped<AnimeGroupRowsService>();
         services.AddScoped<RecommendationService>();
+        services.AddScoped<NoMercy.Database.Queries.Music.MusicQueries>();
+        // The music start page shuffles its rows; tests pass a seeded one.
+        services.AddSingleton(Random.Shared);
         // Singleton: the ingest-key registry is shared across the scoped
         // LiveTranscodeService (mint/revoke) and the FolderAccessMiddleware
         // (validate), so its state must outlive any request scope.
@@ -887,7 +893,10 @@ public static partial class ServiceConfiguration
         services.AddVideoHubServices();
         services.AddMusicHubServices();
         services.AddLiveTranscodeHubServices();
+        // The old dashboard hub keeps its feed beside the owner room until web listens on /realtime.
         services.AddSingleton<IActivityHubBroadcaster, ActivityHubBroadcaster>();
+        services.AddSingleton<IActivityHubBroadcaster, NoMercy.Service.Activity.ActivityRealtime>();
+        services.AddSingleton<ActivityLogWriter>();
         services.AddSingleton<IActivityLogger, ActivityLogger>();
         services.AddSingleton<DatabaseActivity.IActivityLogger>(sp =>
             sp.GetRequiredService<IActivityLogger>()

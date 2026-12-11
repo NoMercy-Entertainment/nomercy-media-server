@@ -172,8 +172,14 @@ public class LiveTranscodeService(
             videoFileId,
             ct
         );
-        if (masterKbps is { } lightest && (maxKbps is null || (lightest > 0 && lightest <= maxKbps)))
-            return DirectPlayResult(
+        if (
+            masterKbps is { } lightest
+            && (maxKbps is null || (lightest > 0 && lightest <= maxKbps))
+        )
+            return await DirectPlayAsync(
+                userId,
+                deviceId,
+                request.StartTimeSeconds,
                 videoFileId,
                 resolved.File,
                 "HLS master codecs are compatible with client capabilities"
@@ -206,7 +212,10 @@ public class LiveTranscodeService(
                 "Live analyze failed for {VideoFileId}; falling back to direct-play of the static source",
                 videoFileId
             );
-            return DirectPlayResult(
+            return await DirectPlayAsync(
+                userId,
+                deviceId,
+                request.StartTimeSeconds,
                 videoFileId,
                 resolved.File,
                 "Source could not be analyzed; serving the original file"
@@ -223,7 +232,10 @@ public class LiveTranscodeService(
                     : StepDownForLink(mediaInfo, clientCaps, limit, videoFileId);
 
         if (playbackDecision.Action == PlaybackAction.DirectPlay && fittingQuality is null)
-            return DirectPlayResult(
+            return await DirectPlayAsync(
+                userId,
+                deviceId,
+                request.StartTimeSeconds,
                 videoFileId,
                 resolved.File,
                 "File is compatible with client capabilities"
@@ -297,7 +309,8 @@ public class LiveTranscodeService(
                 deviceId,
                 resolved.File,
                 session.CurrentQuality,
-                Math.Max(0, request.StartTimeSeconds)
+                Math.Max(0, request.StartTimeSeconds),
+                playbackDecision
             );
 
         // Assemble the master's audio list: the file's own renditions when it has
@@ -538,14 +551,15 @@ public class LiveTranscodeService(
                 speedIndexProvider.Current,
                 budget
             );
-            LiveQuality? fit = available.Length == 0
-                ? null
-                : qualitySelector.SelectForBandwidth(
-                    available,
-                    (int)Math.Floor(limitKbps),
-                    1.0,
-                    available[0]
-                );
+            LiveQuality? fit =
+                available.Length == 0
+                    ? null
+                    : qualitySelector.SelectForBandwidth(
+                        available,
+                        (int)Math.Floor(limitKbps),
+                        1.0,
+                        available[0]
+                    );
 
             // The lightest rung comes back when none fits; it still beats a heavier file.
             if (fit is not null && fit.BitrateKbps < fileKbps)
@@ -1186,6 +1200,27 @@ public class LiveTranscodeService(
 
         if (stalestId is not null)
             await streamingService.RemoveAsync(stalestId);
+    }
+
+    private async Task<LiveResult> DirectPlayAsync(
+        Guid userId,
+        string? deviceId,
+        double startSeconds,
+        Ulid videoFileId,
+        VideoFile file,
+        string reason
+    )
+    {
+        if (activity is not null)
+            await activity.RecordDirectPlayAsync(
+                userId,
+                deviceId,
+                file,
+                reason,
+                Math.Max(0, startSeconds)
+            );
+
+        return DirectPlayResult(videoFileId, file, reason);
     }
 
     private LiveResult DirectPlayResult(Ulid videoFileId, VideoFile file, string reason)

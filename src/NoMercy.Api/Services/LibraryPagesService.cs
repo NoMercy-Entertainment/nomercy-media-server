@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Authorization;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
@@ -58,7 +60,7 @@ public class LibraryPagesService(
     /// <summary>The overview with as many cards per row as the screen shows. A TV has the music libraries too.</summary>
     public Task<LibraryOverview> Overview(CancellationToken ct) =>
         _overview ??= LoadOverviewAsync(
-            client.Account.Id,
+            client.Account.UserId(),
             client.Language,
             client.Country,
             NoMercy.Kit.Own.NMCarousel.MostItems(client.Device.Screen),
@@ -67,7 +69,7 @@ public class LibraryPagesService(
         );
 
     public Task<NmCardDto?> RandomCard(CancellationToken ct) =>
-        RandomCardAsync(client.Account.Id, client.Language, client.Country, ct);
+        RandomCardAsync(client.Account.UserId(), client.Language, client.Country, ct);
 
     // ---- For today's routes and the loads above: every value is passed in. ----
 

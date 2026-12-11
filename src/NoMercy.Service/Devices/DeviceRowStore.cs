@@ -80,6 +80,14 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
         return rows.Select(Stored).ToList();
     }
 
+    public async Task<IReadOnlyList<StoredDevice>> All()
+    {
+        await using MediaContext context = await contexts.CreateDbContextAsync();
+        List<Device> rows = await context.Devices.AsNoTracking().Where(device => device.OwnerUserId != null).ToListAsync();
+
+        return rows.Select(Stored).ToList();
+    }
+
     private static StoredDevice Stored(Device row) =>
         new(
             row.DeviceId,
@@ -89,7 +97,10 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
             row.Kinds.Count > 0 ? row.Kinds : KindsOf(row.Type),
             row.LastSeen is not null,
             row.LastSeen is { } seen ? new DateTimeOffset(DateTime.SpecifyKind(seen, DateTimeKind.Utc)) : null
-        );
+        )
+        {
+            Lan = row is { LanIp: { } ip, LanPort: { } port } ? new() { Ip = ip, Port = port } : null,
+        };
 
     // The same mapping as the AddDeviceTypedCapabilities migration, for rows an old hub writes after it.
     private static string KindOf(string type) =>

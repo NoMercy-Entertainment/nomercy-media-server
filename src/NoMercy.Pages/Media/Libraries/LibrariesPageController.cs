@@ -18,6 +18,7 @@ using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -53,7 +54,7 @@ public class LibrariesPageController(LibraryQueries queries, OverviewQueries ove
     public async Task<NMHomeCard?> HomeCard()
     {
         TitleCardRow? pick = (
-            await overview.RandomTitles(ClientInfo.Account.Id, ClientInfo.Language, Aborted)
+            await overview.RandomTitles(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted)
         )
             .Where(row => !string.IsNullOrWhiteSpace(row.Title))
             .Randomize()
@@ -155,7 +156,7 @@ public class LibrariesPageController(LibraryQueries queries, OverviewQueries ove
     // A TV has the music libraries too.
     private async Task<List<LibraryCards>> LoadLibrariesAsync()
     {
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         List<LibraryCards> rows = [];
 
         foreach (
@@ -182,7 +183,7 @@ public class LibrariesPageController(LibraryQueries queries, OverviewQueries ove
     // Favorites by title and one card per link, as today's overview sorts them.
     private async Task<OverviewSections> LoadSectionsAsync()
     {
-        Guid userId = ClientInfo.Account.Id;
+        Guid userId = ClientInfo.Account.UserId();
         string language = ClientInfo.Language;
         int take = NMCarousel.MostItems(ClientInfo.Device.Screen);
 

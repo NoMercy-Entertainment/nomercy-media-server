@@ -19,6 +19,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 
@@ -73,7 +74,7 @@ internal static class PageDatabases
 
     public static ClientInfo Client(Screen screen, string language = "en", Guid? user = null, bool manager = false) =>
         new(
-            new(user ?? BudgetDatabase.Caller, manager switch { true => [Permission.Moderator], false => new HashSet<Permission>() }),
+            new((user ?? BudgetDatabase.Caller).ToString(), manager switch { true => [MediaPermission.Moderator], false => new HashSet<string>() }),
             new(screen, Input.Touch, new HashSet<string>()),
             language,
             "US"

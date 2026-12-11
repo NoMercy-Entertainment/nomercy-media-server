@@ -11,6 +11,7 @@
 
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
@@ -23,6 +24,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Services;
@@ -39,7 +41,7 @@ public class HomeService(
     /// <summary>The Rune home page for who asks; every slot of one request reads the same load.</summary>
     public Task<HomePageData> PageData() =>
         _page ??= GetHomePageData(
-            client.Account.Id,
+            client.Account.UserId(),
             client.Language,
             client.Country,
             withLibraryRows: false

@@ -1,0 +1,171 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.Components;
+using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Database;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Database.Queries.Shared;
+using NoMercy.Kit.Own;
+using NoMercy.Authorization;
+using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
+using Playlist = NoMercy.Database.Models.Music.Playlist;
+
+namespace NoMercy.Api.Controllers.V1.Music;
+
+/// <summary>The music start page as a Rune page, beside today's GET /music/start, which old clients keep reading.</summary>
+[Tags("Music")]
+[Page("pages/music", Title = "Music")]
+public class MusicStartPageController(MusicQueries queries, Random shuffle) : MediaPage
+{
+    // The most listened artist, album and playlist. A like or a play moves them.
+    [Slot]
+    [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
+    [Words("Most listened artist", "Most listened album", "Most listened playlist")]
+    public async Task<NMContainer> TopItems()
+    {
+        Guid userId = ClientInfo.Account.UserId();
+        MusicCardRow? artist = await queries.TopArtist(userId, Aborted);
+        MusicCardRow? album = await queries.TopAlbum(userId, Aborted);
+        MusicCardRow? playlist = await queries.TopPlaylist(userId, Aborted);
+
+        return new NMContainer()
+            .WithId("top-items")
+            .WithItems(
+            [
+                Top(artist, "favorite-artist", "Most listened artist"),
+                Top(album, "favorite-album", "Most listened album"),
+                Top(playlist, "favorite-playlist", "Most listened playlist"),
+            ]);
+    }
+
+    [Slot]
+    [UpdateOn<MusicLike>]
+    [Words("Favorite Artists")]
+    public async Task<NMCarousel> FavoriteArtists() =>
+        Row("favorite-artists", "Favorite Artists", null,
+            await queries.FavoriteArtists(ClientInfo.Account.UserId(), RowSize, Aborted));
+
+    [Slot]
+    [UpdateOn<MusicLike>]
+    [Words("Favorite Albums")]
+    public async Task<NMCarousel> FavoriteAlbums() =>
+        Row("favorite-albums", "Favorite Albums", null,
+            await queries.FavoriteAlbums(ClientInfo.Account.UserId(), RowSize, Aborted));
+
+    [Slot]
+    [UpdateOn<Playlist>]
+    [Words("Playlists")]
+    public async Task<NMCarousel> Playlists() =>
+        Row("playlists", "Playlists", "/music/playlists",
+            await queries.Playlists(ClientInfo.Account.UserId(), RowSize, Aborted));
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Artists")]
+    public async Task<NMCarousel> Artists() =>
+        Row("artists", "Artists", "/music/artists/letter/_", await queries.NewestArtists(RowSize, Aborted));
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Albums")]
+    public async Task<NMCarousel> Albums() =>
+        Row("albums", "Albums", "/music/albums/letter/_", await queries.NewestAlbums(RowSize, Aborted));
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Genres", KitCards.GroupItems)]
+    public async Task<NMCarousel> Genres()
+    {
+        List<MusicCardRow> genres = await queries.BiggestGenres(RowSize, Aborted);
+        NMCarousel row = new NMCarousel()
+            .WithId("genres")
+            .WithTitle(new Text("Genres"))
+            .WithMoreLink("/music/genres/letter/_")
+            .WithItems(genres.OrderBy(_ => shuffle.Next()).Select(GenreCard));
+
+        return row;
+    }
+
+    private int RowSize => NMCarousel.MostItems(ClientInfo.Device.Screen);
+
+    private NMCarousel Row(string id, string title, string? moreLink, List<MusicCardRow> cards)
+    {
+        NMCarousel row = new NMCarousel()
+            .WithId(id)
+            .WithTitle(new Text(title))
+            .WithItems(cards.OrderBy(_ => shuffle.Next()).Select(Card));
+
+        if (moreLink is not null)
+            row = row.WithMoreLink(moreLink);
+
+        return row;
+    }
+
+    private static NMMusicCard? Top(MusicCardRow? row, string id, string title)
+    {
+        if (row is null)
+            return null;
+
+        return Card(row).WithId(id).WithSubtitle(new Text(title));
+    }
+
+    /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
+    public const string ArtistTracks = "Artist • {count} tracks";
+    public const string AlbumTracks = "Album • {count} tracks";
+    public const string PlaylistTracks = "Playlist • {count} tracks";
+
+    private static string TracksLine(MusicKind kind) =>
+        kind switch
+        {
+            MusicKind.Artist => ArtistTracks,
+            MusicKind.Playlist => PlaylistTracks,
+            _ => AlbumTracks,
+        };
+
+    [Words(ArtistTracks, AlbumTracks, PlaylistTracks)]
+    internal static NMMusicCard Card(MusicCardRow row)
+    {
+        NMMusicCard card = new NMMusicCard()
+            .WithKind(row.Kind.ToString().ToLowerInvariant())
+            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
+            .WithSubtitle(new Text(TracksLine(row.Kind), new { count = row.TrackCount }))
+            .WithLink(row.Link);
+
+        if (row.Cover is not null)
+            card = card.WithCover(row.Cover);
+        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+            card = card.WithColor(color);
+
+        return card;
+    }
+
+    /// <summary>A genre is a group of tracks, so it takes the kit's group card with square covers.</summary>
+    internal static NMGroupCard GenreCard(MusicCardRow row)
+    {
+        NMGroupCard card = new NMGroupCard()
+            .WithKind("genre")
+            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
+            .WithSubtitle(new Text(KitCards.GroupItems, new { count = row.TrackCount }))
+            .WithLink(row.Link)
+            .WithItemShape("square")
+            .WithHaveItems(row.TrackCount)
+            .WithNumberOfItems(row.TrackCount);
+
+        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+            card = card.WithAccentColor(color);
+
+        return card;
+    }
+}
