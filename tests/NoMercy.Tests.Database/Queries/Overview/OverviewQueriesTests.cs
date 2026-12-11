@@ -18,6 +18,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Testing;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
@@ -206,6 +207,35 @@ public sealed class OverviewQueriesTests : IDisposable
         rows.Select(row => row.Id).Should().NotContain([9000, 7000]);
         _database.Budget.AssertWithin(TitleColumns, 2);
     }
+
+    [Fact]
+    public async Task RandomTitles_WithTheTestSeed_PicksTheSameTitlesEachTime()
+    {
+        RandomSeed.Value = 7;
+        try
+        {
+            List<int>[] picks =
+            [
+                await RandomTitleIds(),
+                await RandomTitleIds(),
+                await RandomTitleIds(),
+                await RandomTitleIds(),
+            ];
+
+            picks.Should().AllBeEquivalentTo(picks[0]);
+        }
+        finally
+        {
+            RandomSeed.Value = null;
+        }
+    }
+
+    private async Task<List<int>> RandomTitleIds() =>
+        [
+            .. (await _queries.RandomTitles(BudgetDatabase.Caller, "en", CancellationToken.None)).Select(
+                row => row.Id
+            ),
+        ];
 
     [Fact]
     public async Task RandomTitles_ForAUserWithNoLibrary_IsEmpty()

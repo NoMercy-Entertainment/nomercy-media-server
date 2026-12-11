@@ -72,6 +72,7 @@ public class MediaContext : DbContext
             new EntityBaseUpdatedAtInterceptor(),
             new SqliteNormalizeSearchInterceptor(),
             new SqliteConnectionInterceptor(),
+            new SqliteSeededRandomInterceptor(),
         ]);
     }
 

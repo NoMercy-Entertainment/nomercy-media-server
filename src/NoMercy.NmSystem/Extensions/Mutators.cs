@@ -9,13 +9,15 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.NmSystem.Testing;
+
 namespace NoMercy.NmSystem.Extensions;
 
 public static class Mutators
 {
     public static IEnumerable<T> Randomize<T>(this IEnumerable<T> source)
     {
-        Random rnd = new();
+        Random rnd = RandomSeed.NewRandom();
         return source.OrderBy(_ => rnd.Next());
     }
 }
