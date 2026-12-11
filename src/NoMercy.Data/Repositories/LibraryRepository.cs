@@ -21,6 +21,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Shared;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Data.Repositories;
@@ -1197,62 +1198,19 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             // direct test, so this TV-level "has a playable episode" filter needs only
             // the direct check.
             .Where(MediaAvailability.TvIsAvailable)
-            .OrderBy(tv => EF.Functions.Random())
-            .Select(tv => new HomeTvCardDto
-            {
-                Id = tv.Id,
-                Title = tv.Title,
-                TitleSort = tv.TitleSort,
-                TranslatedTitle = tv
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Title)
-                    .FirstOrDefault(),
-                Overview = tv.Overview,
-                TranslatedOverview = tv
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Overview)
-                    .FirstOrDefault(),
-                Poster = tv.Poster,
-                Backdrop = tv.Backdrop,
-                Logo = tv
-                    .Images.Where(i => i.Type == "logo" && i.Iso6391 == "en")
-                    .Select(i => i.FilePath)
-                    .FirstOrDefault(),
-                FirstAirDate = tv.FirstAirDate,
-                CreatedAt = tv.CreatedAt,
-                ColorPalette = tv._colorPalette,
-                NumberOfEpisodes = tv.NumberOfEpisodes,
-                EpisodesWithVideo = tv
-                    .Episodes.Where(e => e.SeasonNumber > 0)
-                    .Count(e =>
-                        (
-                            e.VideoFiles.Any(v => v.Folder != null)
-                            || e.Tv.Episodes.Any(o =>
-                                o.SeasonNumber == e.SeasonNumber
-                                && o.VideoFiles.Any(w =>
-                                    w.Folder != null
-                                    && w.LastEpisodeNumber != null
-                                    && o.EpisodeNumber <= e.EpisodeNumber
-                                    && e.EpisodeNumber <= (w.LastEpisodeNumber ?? 0)
-                                )
-                            )
-                        )
-                    ),
-                CertificationRating = tv
-                    .CertificationTvs.Where(c =>
-                        c.Certification.Iso31661 == "US" || c.Certification.Iso31661 == country
-                    )
-                    .Select(c => c.Certification.Rating)
-                    .FirstOrDefault(),
-                CertificationCountry = tv
-                    .CertificationTvs.Where(c =>
-                        c.Certification.Iso31661 == "US" || c.Certification.Iso31661 == country
-                    )
-                    .Select(c => c.Certification.Iso31661)
-                    .FirstOrDefault(),
-            })
-            .FirstOrDefaultAsync(ct);
+            .InPickOrder(tv => tv.Id)
+            .Select(tv => (int?)tv.Id)
+            .FirstOrDefaultAsync(ct) switch
+        {
+            null => null,
+            { } picked => (
+                await HomeCards(context).GetHomeTvs([picked], language, country, ct)
+            ).FirstOrDefault(),
+        };
     }
+
+    // The card of a pick is the home's own card read: one projection for both.
+    private HomeRepository HomeCards(MediaContext context) => new(context, contextFactory);
 
     private static readonly Func<MediaContext, Guid, string, Task<Movie?>> GetRandomMovieQuery =
         EF.CompileAsyncQuery(
@@ -1298,45 +1256,15 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .Movies.AsNoTracking()
             .Where(movie => movie.Library.LibraryUsers.Any(u => u.UserId == userId))
             .Where(movie => movie.VideoFiles.Any(v => v.Folder != null))
-            .OrderBy(movie => EF.Functions.Random())
-            .Select(movie => new HomeMovieCardDto
-            {
-                Id = movie.Id,
-                Title = movie.Title,
-                TitleSort = movie.TitleSort,
-                TranslatedTitle = movie
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Title)
-                    .FirstOrDefault(),
-                Overview = movie.Overview,
-                TranslatedOverview = movie
-                    .Translations.Where(t => t.Iso6391 == language)
-                    .Select(t => t.Overview)
-                    .FirstOrDefault(),
-                Poster = movie.Poster,
-                Backdrop = movie.Backdrop,
-                Logo = movie
-                    .Images.Where(i => i.Type == "logo" && i.Iso6391 == "en")
-                    .Select(i => i.FilePath)
-                    .FirstOrDefault(),
-                ReleaseDate = movie.ReleaseDate,
-                CreatedAt = movie.CreatedAt,
-                ColorPalette = movie._colorPalette,
-                VideoFileCount = movie.VideoFiles.Count(v => v.Folder != null),
-                CertificationRating = movie
-                    .CertificationMovies.Where(c =>
-                        c.Certification.Iso31661 == "US" || c.Certification.Iso31661 == country
-                    )
-                    .Select(c => c.Certification.Rating)
-                    .FirstOrDefault(),
-                CertificationCountry = movie
-                    .CertificationMovies.Where(c =>
-                        c.Certification.Iso31661 == "US" || c.Certification.Iso31661 == country
-                    )
-                    .Select(c => c.Certification.Iso31661)
-                    .FirstOrDefault(),
-            })
-            .FirstOrDefaultAsync(ct);
+            .InPickOrder(movie => movie.Id)
+            .Select(movie => (int?)movie.Id)
+            .FirstOrDefaultAsync(ct) switch
+        {
+            null => null,
+            { } picked => (
+                await HomeCards(context).GetHomeMovies([picked], language, country, ct)
+            ).FirstOrDefault(),
+        };
     }
 
     // public Task<Movie?> GetRandomMovie(Guid userId, string language)
