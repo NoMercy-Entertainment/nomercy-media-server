@@ -142,6 +142,13 @@ public sealed class DeviceRegistry(
             return _devices.GetValueOrDefault(deviceId);
     }
 
+    /// <summary>Drops a forgotten device from memory: the list must not show it while its last connection closes.</summary>
+    public void Forget(string deviceId)
+    {
+        lock (_lock)
+            _devices.Remove(deviceId);
+    }
+
     /// <summary>True when the device is known and belongs to the caller's account. A guest owns no device here.</summary>
     public bool Owns(RealtimeCaller caller, string deviceId) =>
         caller is { IsGuest: false, UserId: { } userId } && Find(deviceId)?.OwnerId == userId;
@@ -244,16 +251,7 @@ public sealed class DeviceRegistry(
         if (caller is not { DeviceId: { } deviceId, UserId: { } ownerId })
             return;
 
-        lock (_lock)
-        {
-            KnownDevice? known = _devices.GetValueOrDefault(deviceId);
-            _devices[deviceId] = known switch
-            {
-                null => new(deviceId, ownerId, 0, hello, time.GetUtcNow()),
-                _ => known with { Hello = hello },
-            };
-        }
-
+        Keep(deviceId, ownerId, hello);
         await Stored(() => store.Save(ownerId, deviceId, hello, time.GetUtcNow()), deviceId);
         uplink.Changed(
             new(
@@ -276,5 +274,18 @@ public sealed class DeviceRegistry(
             hello.Lan
         );
         await publisher.ToUser(ownerId, DeviceEvents.Online, online);
+    }
+
+    private void Keep(string deviceId, Guid ownerId, DeviceHello hello)
+    {
+        lock (_lock)
+        {
+            KnownDevice? known = _devices.GetValueOrDefault(deviceId);
+            _devices[deviceId] = known switch
+            {
+                null => new(deviceId, ownerId, 0, hello, time.GetUtcNow()),
+                _ => known with { Hello = hello },
+            };
+        }
     }
 }
