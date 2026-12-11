@@ -107,6 +107,50 @@ public class MusicStartGoldenTests : IDisposable
         );
     }
 
+    // Both sides shuffle a row from the same seed, so the row must hold the same cards in the same order before it.
+    private const int TodaysRowSize = 36;
+
+    private static string[] InOrder(IEnumerable<MusicCardRow> rows) =>
+        [.. rows.Select(row => row.Name)];
+
+    [Fact]
+    public async Task TheFavoriteRows_ComeInTodaysOrder()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.Equal(
+            today.FavoriteArtists.Select(artist => artist.Name),
+            InOrder(await Rune.FavoriteArtists(SeedConstants.UserId, TodaysRowSize, default))
+        );
+        Assert.Equal(
+            today.FavoriteAlbums.Select(album => album.Name),
+            InOrder(await Rune.FavoriteAlbums(SeedConstants.UserId, TodaysRowSize, default))
+        );
+        Assert.Equal(
+            today.Playlists.Select(playlist => playlist.Name),
+            InOrder(await Rune.Playlists(SeedConstants.UserId, TodaysRowSize, default))
+        );
+    }
+
+    [Fact]
+    public async Task TheLibraryRows_ComeInTodaysOrder()
+    {
+        MusicStartPageData today = await Today();
+
+        Assert.Equal(
+            today.LatestArtists.Select(artist => artist.Name),
+            InOrder(await Rune.NewestArtists(TodaysRowSize, default))
+        );
+        Assert.Equal(
+            today.LatestAlbums.Select(album => album.Name),
+            InOrder(await Rune.NewestAlbums(TodaysRowSize, default))
+        );
+        Assert.Equal(
+            today.LatestGenres.Select(genre => genre.Name),
+            InOrder(await Rune.BiggestGenres(TodaysRowSize, default))
+        );
+    }
+
     [Fact]
     public async Task TheSeed_FillsEveryLibraryRow()
     {

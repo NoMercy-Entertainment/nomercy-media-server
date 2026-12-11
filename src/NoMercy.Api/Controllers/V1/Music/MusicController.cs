@@ -22,6 +22,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.Music;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.NmSystem.Testing;
 
 namespace NoMercy.Api.Controllers.V1.Music;
 
@@ -154,7 +155,7 @@ public class MusicController : BaseController
         string? nextId,
         string? moreLink,
         IEnumerable<ComponentEnvelope> cards
-    ) => MusicCarousel(id, title, previousId, nextId, moreLink, cards, Random.Shared);
+    ) => MusicCarousel(id, title, previousId, nextId, moreLink, cards, RandomSeed.NewRandom());
 
     internal static ContainerComponentBuilder MusicCarousel(
         string id,

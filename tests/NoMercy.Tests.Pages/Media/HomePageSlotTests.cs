@@ -31,6 +31,7 @@ namespace NoMercy.Tests.Pages.Media;
 
 /// <summary>Each slot of the Rune home page, from the made-up home database.</summary>
 [Trait("Category", "Home")]
+[Collection(SeededTests.Name)]
 public class HomePageSlotTests
 {
     /// <summary>The home of <paramref name="user"/> (the caller by default) over <see cref="PageDatabases.Home"/>.</summary>

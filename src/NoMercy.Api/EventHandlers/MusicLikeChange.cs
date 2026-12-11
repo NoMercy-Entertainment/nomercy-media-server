@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.Components;
 using NoMercy.Events;
 using NoMercy.Events.Music;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.EventHandlers;
