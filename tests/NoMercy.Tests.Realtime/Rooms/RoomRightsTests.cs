@@ -64,12 +64,45 @@ public sealed class RoomRightsTests
     }
 
     [Fact]
-    public void The_dashboard_room_needs_the_owner()
+    public void The_dashboard_rooms_need_a_moderator_as_the_old_dashboard_hub_does()
     {
         RoomRights rights = Rights();
+        RealtimeCaller moderator = RealtimeCaller.Member(
+            Other,
+            "device-2",
+            isOwner: false,
+            isModerator: true
+        );
+        string[] rooms =
+        [
+            RoomNames.Dashboard,
+            RoomNames.DashboardResources,
+            RoomNames.DashboardLogs,
+        ];
 
-        rights.CanJoin(Member, RoomNames.Dashboard).Should().BeFalse();
-        rights.CanJoin(Owner, RoomNames.Dashboard).Should().BeTrue();
+        foreach (string room in rooms)
+        {
+            rights.CanJoin(Member, room).Should().BeFalse();
+            rights.CanJoin(Guest, room).Should().BeFalse();
+            rights.CanJoin(moderator, room).Should().BeTrue();
+            rights.CanJoin(Owner, room).Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void A_moderator_is_not_the_owner_in_the_owner_rooms()
+    {
+        RoomRights rights = Rights();
+        RealtimeCaller moderator = RealtimeCaller.Member(
+            Other,
+            "device-2",
+            isOwner: false,
+            isModerator: true
+        );
+
+        rights.CanJoin(moderator, RoomNames.Activity).Should().BeFalse();
+        rights.CanJoin(moderator, RoomNames.Ripper).Should().BeFalse();
+        rights.CanJoin(moderator, RoomNames.Drives).Should().BeFalse();
     }
 
     [Fact]

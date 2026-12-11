@@ -125,6 +125,31 @@ public sealed class RealtimeHubTests
     }
 
     [Fact]
+    public async Task A_plain_user_cannot_join_the_dashboard_rooms_and_a_moderator_can()
+    {
+        string rooms = RuneJson.Write(
+            new[] { RoomNames.Dashboard, RoomNames.DashboardResources, RoomNames.DashboardLogs }
+        );
+
+        string refused = await Hub(Member(Me)).Join(rooms);
+
+        Joined(RoomNames.Dashboard, Times.Never());
+        Joined(RoomNames.DashboardResources, Times.Never());
+        Joined(RoomNames.DashboardLogs, Times.Never());
+        refused.Should().Contain("\"status\":\"refused\"");
+
+        string accepted = await Hub(
+                RealtimeCaller.Member(Other, "device-2", isOwner: false, isModerator: true)
+            )
+            .Join(rooms);
+
+        Joined(RoomNames.Dashboard, Times.Once());
+        Joined(RoomNames.DashboardResources, Times.Once());
+        Joined(RoomNames.DashboardLogs, Times.Once());
+        accepted.Should().NotContain("refused");
+    }
+
+    [Fact]
     public async Task Join_adds_the_rooms_the_caller_may_join_and_refuses_the_others()
     {
         string reply = await Hub(Member(Me))

@@ -16,6 +16,12 @@ public static class RoomNames
 {
     public const string Server = "server";
     public const string Dashboard = "dashboard";
+
+    /// <summary>The server's load, one message each second while a connection is in the room.</summary>
+    public const string DashboardResources = "dashboard:resources";
+
+    /// <summary>The server's log lines, as they are written, while a connection is in the room.</summary>
+    public const string DashboardLogs = "dashboard:logs";
     public const string Ripper = "ripper";
     public const string Drives = "drives";
 
