@@ -100,6 +100,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "GET /api/v1/devices [(hub/other)]",
         "GET /api/v1/devices/notices [(hub/other)]",
         "POST /api/v1/devices/notices/taken [(hub/other)]",
+        "POST /api/v1/devices/{deviceId}/wake [(hub/other)]",
         "GET /pictures/{screen}/{width:int}/{type}/{name} [(hub/other)]",
         "GET Health [Health.GetLiveness]",
         "GET Health/detailed [Health.GetDetailed]",

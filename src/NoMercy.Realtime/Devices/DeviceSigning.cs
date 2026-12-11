@@ -55,6 +55,7 @@ public static class DeviceSigning
             Foreground = (live?.Foreground ?? false) || (sign?.Foreground ?? false),
             ScreenOn = (live?.ScreenOn ?? false) || (sign?.ScreenOn ?? false),
             CastReachable = sign?.CastReachable ?? false,
+            InOldList = sign is not null,
         };
 
     private static DeviceRegistry.ListedDevice CastOnly(DeviceSign sign) =>
@@ -64,5 +65,6 @@ public static class DeviceSigning
             Fingerprint = sign.Fingerprint,
             CastReachable = true,
             IsRegisteredClient = false,
+            InOldList = true,
         };
 }

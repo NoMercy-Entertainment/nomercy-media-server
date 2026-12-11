@@ -24,6 +24,7 @@ namespace NoMercy.Service.Devices;
 /// <summary>Forget and drop notices of /realtime, over the same device rows and repositories the old routes use.</summary>
 internal sealed class DeviceLedger(
     IDbContextFactory<MediaContext> contexts,
+    OwnedDevices owned,
     IServiceScopeFactory scopes,
     DeviceBusRegistry bus,
     IDeviceListChangeNotifier changes
@@ -31,7 +32,7 @@ internal sealed class DeviceLedger(
 {
     public async Task<Found<ForgottenDevice>> Forget(Guid ownerId, string deviceId)
     {
-        if (await Owned(ownerId, deviceId) is not { } device)
+        if (await owned.Find(ownerId, deviceId) is not { } device)
             return new NotFound();
 
         // The steps of the old forget route by row id, in its order: revoke, delete, close, tell.
@@ -79,14 +80,4 @@ internal sealed class DeviceLedger(
             true => id,
             false => null,
         };
-
-    // Another user's device is not found: the caller learns nothing about its id.
-    private async Task<Device?> Owned(Guid ownerId, string deviceId)
-    {
-        await using MediaContext context = await contexts.CreateDbContextAsync();
-
-        return await context
-            .Devices.AsNoTracking()
-            .FirstOrDefaultAsync(row => row.DeviceId == deviceId && row.OwnerUserId == ownerId);
-    }
 }

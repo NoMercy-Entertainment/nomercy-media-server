@@ -14,10 +14,11 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Libraries;
 
-/// <summary>One tab above a library page: what it says and the app route it opens.</summary>
+/// <summary>One pill above a library page: what it says, the app route it opens and its icon, as in the frame's menu.</summary>
 public sealed record PageTab(
     [property: JsonProperty("label")] Text Label,
-    [property: JsonProperty("link")] string Link
+    [property: JsonProperty("link")] string Link,
+    [property: JsonProperty("icon")] string Icon
 );
 
 /// <summary>One letter of the index. A letter with no title is drawn dim and opens nothing.</summary>
