@@ -142,10 +142,9 @@ public class SqliteQueueContext : IQueueContext
 
     public QueueJobModel? FindJobByPayloadHash(string payloadHash)
     {
-        QueueJobEntity? job =
-            _context
-                .QueueJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+        QueueJobEntity? job = _context
+            .QueueJobs.AsNoTracking()
+            .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
             ?? _context
                 .QueueJobs.AsNoTracking()
                 .FirstOrDefault(entity => entity.PayloadHash == payloadHash);
@@ -161,10 +160,9 @@ public class SqliteQueueContext : IQueueContext
     {
         // Failed rows from before the column existed have it empty and are
         // matched on their payload. The failed table is small.
-        FailedJobEntity? failed =
-            _context
-                .FailedJobs.AsNoTracking()
-                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+        FailedJobEntity? failed = _context
+            .FailedJobs.AsNoTracking()
+            .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
             ?? _context
                 .FailedJobs.AsNoTracking()
                 .Where(entity => entity.OriginalPayloadHash == string.Empty)

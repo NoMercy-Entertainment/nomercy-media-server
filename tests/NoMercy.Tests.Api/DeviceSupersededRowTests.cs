@@ -56,9 +56,8 @@ public class DeviceSupersededRowTests
         // and the one on the bus must stay in the picker.
         Device connected = Row("Tv in woonkamer");
 
-        List<Device> superseded = DeviceStateRepository.SelectSuperseded(
-            [connected],
-            id => id == connected.Id
+        List<Device> superseded = DeviceStateRepository.SelectSuperseded([connected], id =>
+            id == connected.Id
         );
 
         Assert.Empty(superseded);
@@ -70,9 +69,8 @@ public class DeviceSupersededRowTests
         Device connected = Row("Bedroom TV");
         Device stale = Row("Bedroom TV");
 
-        List<Device> superseded = DeviceStateRepository.SelectSuperseded(
-            [connected, stale],
-            id => id == connected.Id
+        List<Device> superseded = DeviceStateRepository.SelectSuperseded([connected, stale], id =>
+            id == connected.Id
         );
 
         Assert.Equal([stale], superseded);

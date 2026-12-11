@@ -87,8 +87,7 @@ public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector
         _state = serviceProvider.GetService<ISegmentAnalysisState>();
         _locks = serviceProvider.GetService<ISegmentAnalysisLocks>();
         _logger = serviceProvider.GetService<ILogger<SegmentAnalysisJob>>();
-        _stopping =
-            serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
+        _stopping = serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
             ?? CancellationToken.None;
     }
 

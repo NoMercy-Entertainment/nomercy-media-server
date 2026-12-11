@@ -52,8 +52,7 @@ public class ReleaseTagVocabularyTests
         StringExtensions.MatchAudioTag().IsMatch(token).Should().BeTrue();
 
     [Fact]
-    public void Sdr_Matches() =>
-        StringExtensions.MatchHdrTag().IsMatch("SDR").Should().BeTrue();
+    public void Sdr_Matches() => StringExtensions.MatchHdrTag().IsMatch("SDR").Should().BeTrue();
 
     [Theory]
     [InlineData("DIRFIX")]

@@ -176,8 +176,8 @@ public record PlaylistTrackDto : ITrackLyricsDto
         Id = artistTrack.Track.Id;
         Name = artistTrack.Track.Name;
         Backdrop = MusicCover.UrlWhenSet(img?.FilePath);
-        Cover =
-            artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover ?? artistTrack.Track.Cover;
+        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover
+            ?? artistTrack.Track.Cover;
         Cover = MusicCover.UrlWhenSet(Cover);
         Path = new Uri(
             $"/{artistTrack.Track.FolderId}{artistTrack.Track.Folder}{artistTrack.Track.Filename}",
@@ -257,8 +257,8 @@ public record PlaylistTrackDto : ITrackLyricsDto
         Id = artistTrack.Track.Id;
         Name = artistTrack.Track.Name;
         Backdrop = MusicCover.UrlWhenSet(img?.FilePath);
-        Cover =
-            artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover ?? artistTrack.Track.Cover;
+        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover
+            ?? artistTrack.Track.Cover;
         Cover = MusicCover.UrlWhenSet(Cover);
         Path = new Uri(
             $"/{artistTrack.Track.FolderId}{artistTrack.Track.Folder}{artistTrack.Track.Filename}",

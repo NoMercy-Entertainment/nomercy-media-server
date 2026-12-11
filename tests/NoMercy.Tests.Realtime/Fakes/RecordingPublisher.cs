@@ -27,26 +27,50 @@ internal sealed class RecordingPublisher : IRealtimePublisher
 
     public List<Sent> Messages { get; } = [];
 
-    public IEnumerable<Sent> Of(string @event) => Messages.Where(message => message.Event == @event);
+    public IEnumerable<Sent> Of(string @event) =>
+        Messages.Where(message => message.Event == @event);
 
     public Task ToRoom(string room, string @event, object? payload)
     {
-        Messages.Add(new(room, @event, payload switch { null => null, _ => JToken.FromObject(payload, Rune) }));
+        Messages.Add(
+            new(
+                room,
+                @event,
+                payload switch
+                {
+                    null => null,
+                    _ => JToken.FromObject(payload, Rune),
+                }
+            )
+        );
         return Task.CompletedTask;
     }
 
-    public async Task<Envelope> ToRoomExcept(string room, string connectionId, string @event, object? payload)
+    public async Task<Envelope> ToRoomExcept(
+        string room,
+        string connectionId,
+        string @event,
+        object? payload
+    )
     {
         await ToRoom(room, @event, payload);
-        return new() { Topic = room, Event = @event, Payload = Messages[^1].Payload, Version = Messages.Count };
+        return new()
+        {
+            Topic = room,
+            Event = @event,
+            Payload = Messages[^1].Payload,
+            Version = Messages.Count,
+        };
     }
 
-    public Task ToUser(Guid userId, string @event, object? payload) => ToRoom(RoomNames.User(userId), @event, payload);
+    public Task ToUser(Guid userId, string @event, object? payload) =>
+        ToRoom(RoomNames.User(userId), @event, payload);
 
     public Task ToDevice(string deviceId, string @event, object? payload) =>
         ToRoom(RoomNames.Device(deviceId), @event, payload);
 
-    public Task ToEveryone(string @event, object? payload) => ToRoom(RoomNames.Server, @event, payload);
+    public Task ToEveryone(string @event, object? payload) =>
+        ToRoom(RoomNames.Server, @event, payload);
 
     public Task ToConnection(string connectionId, string topic, string @event, object? payload) =>
         ToRoom($"connection:{connectionId}", @event, payload);

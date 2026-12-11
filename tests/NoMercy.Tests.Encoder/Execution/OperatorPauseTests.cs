@@ -131,9 +131,8 @@ public class OperatorPauseTests
     {
         ProcessThrottle throttle = BuildThrottle();
         using CancellationTokenSource playbackEnded = new();
-        Task<ExecutionResult> encode = StartEncode(
-            throttle,
-            () => !playbackEnded.IsCancellationRequested
+        Task<ExecutionResult> encode = StartEncode(throttle, () =>
+            !playbackEnded.IsCancellationRequested
         );
         SpinWait
             .SpinUntil(() => throttle.IsSuspended(ProcessId), TimeSpan.FromSeconds(1))

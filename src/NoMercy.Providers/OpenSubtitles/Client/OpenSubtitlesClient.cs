@@ -67,8 +67,7 @@ public class OpenSubtitlesClient : OpenSubtitlesBaseClient
                         {
                             Value = new()
                             {
-                                String =
-                                    AccessToken
+                                String = AccessToken
                                     ?? throw new InvalidOperationException(
                                         "Login() must be called before accessing the API"
                                     ),
@@ -132,8 +131,7 @@ public class OpenSubtitlesClient : OpenSubtitlesBaseClient
                         {
                             Value = new()
                             {
-                                String =
-                                    AccessToken
+                                String = AccessToken
                                     ?? throw new InvalidOperationException(
                                         "Login() must be called before accessing the API"
                                     ),

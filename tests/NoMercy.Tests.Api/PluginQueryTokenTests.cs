@@ -126,14 +126,11 @@ public class PluginQueryTokenTests
         ActionExecutingContext context = Request(query);
         bool ran = false;
 
-        await filter.OnActionExecutionAsync(
-            context,
-            () =>
-            {
-                ran = true;
-                return Task.FromResult<ActionExecutedContext>(new(context, [], context.Controller));
-            }
-        );
+        await filter.OnActionExecutionAsync(context, () =>
+        {
+            ran = true;
+            return Task.FromResult<ActionExecutedContext>(new(context, [], context.Controller));
+        });
 
         return (context, ran);
     }
@@ -156,9 +153,8 @@ public class PluginQueryTokenTests
         for (int attempt = 0; attempt < 3; attempt++)
         {
             ActionExecutingContext context = Request("?access_token=abc");
-            await filter.OnActionExecutionAsync(
-                context,
-                () => Task.FromResult<ActionExecutedContext>(new(context, [], context.Controller))
+            await filter.OnActionExecutionAsync(context, () =>
+                Task.FromResult<ActionExecutedContext>(new(context, [], context.Controller))
             );
         }
 

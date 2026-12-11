@@ -39,7 +39,9 @@ public sealed class RealtimeHub(
 {
     public const string Message = "Message";
 
-    private readonly Dictionary<string, IRealtimeFeature> _features = features.ToDictionary(feature => feature.Kind);
+    private readonly Dictionary<string, IRealtimeFeature> _features = features.ToDictionary(
+        feature => feature.Kind
+    );
 
     public override async Task OnConnectedAsync()
     {
@@ -90,7 +92,12 @@ public sealed class RealtimeHub(
         {
             0 => RealtimeReply.Accepted(),
             _ => RealtimeReply.Refused(
-                new() { Status = 403, Title = "Not allowed in these rooms", Detail = string.Join(", ", refused) }
+                new()
+                {
+                    Status = 403,
+                    Title = "Not allowed in these rooms",
+                    Detail = string.Join(", ", refused),
+                }
             ),
         };
 
@@ -115,7 +122,9 @@ public sealed class RealtimeHub(
         List<RoomResync> missed = caller switch
         {
             null => [],
-            _ => seen.Where(pair => rights.CanJoin(caller, pair.Key)).Select(pair => Missed(caller, pair.Key, pair.Value)).ToList(),
+            _ => seen.Where(pair => rights.CanJoin(caller, pair.Key))
+                .Select(pair => Missed(caller, pair.Key, pair.Value))
+                .ToList(),
         };
 
         return Task.FromResult(RuneJson.Write(missed));
@@ -126,10 +135,16 @@ public sealed class RealtimeHub(
     {
         RoomResync resync = versions.Since(room, seen);
 
-        if (!resync.Reload || !_features.TryGetValue(RoomNames.KindOf(room), out IRealtimeFeature? feature))
+        if (
+            !resync.Reload
+            || !_features.TryGetValue(RoomNames.KindOf(room), out IRealtimeFeature? feature)
+        )
             return resync;
 
-        return resync with { Envelopes = feature.CatchUp(caller, room, seen) };
+        return resync with
+        {
+            Envelopes = feature.CatchUp(caller, room, seen),
+        };
     }
 
     public async Task<string> Send(string envelopeText)
@@ -138,10 +153,14 @@ public sealed class RealtimeHub(
         Envelope? envelope = Read<Envelope>(envelopeText);
 
         if (caller is null || envelope is null || !CanSend(caller, envelope.Topic))
-            return RuneJson.Write(RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" }));
+            return RuneJson.Write(
+                RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" })
+            );
 
         if (!_features.TryGetValue(RoomNames.KindOf(envelope.Topic), out IRealtimeFeature? feature))
-            return RuneJson.Write(RealtimeReply.Refused(new() { Status = 404, Title = "No feature for this room" }));
+            return RuneJson.Write(
+                RealtimeReply.Refused(new() { Status = 404, Title = "No feature for this room" })
+            );
 
         return RuneJson.Write(await feature.Handle(caller, Context.ConnectionId, envelope));
     }
@@ -149,7 +168,10 @@ public sealed class RealtimeHub(
     // A picker may command another device of its own account (a transfer); joining that device's room stays refused.
     private bool CanSend(RealtimeCaller caller, string room) =>
         rights.CanJoin(caller, room)
-        || (RoomNames.KindOf(room) == RoomNames.DeviceKind && devices.Owns(caller, RoomNames.IdOf(room)));
+        || (
+            RoomNames.KindOf(room) == RoomNames.DeviceKind
+            && devices.Owns(caller, RoomNames.IdOf(room))
+        );
 
     // A revoked guest keeps no right, even on a connection that is still open.
     private RealtimeCaller? Caller()

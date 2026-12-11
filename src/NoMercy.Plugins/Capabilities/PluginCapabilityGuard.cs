@@ -45,8 +45,8 @@ public static class PluginCapabilityGuard
         if (current is null)
             return false;
 
-        List<string> consentedHooksBaseline =
-            consented?.Hooks ?? [.. PluginHookCapability.Baseline];
+        List<string> consentedHooksBaseline = consented?.Hooks
+            ?? [.. PluginHookCapability.Baseline];
 
         if (
             current.Hooks.Any(hook =>

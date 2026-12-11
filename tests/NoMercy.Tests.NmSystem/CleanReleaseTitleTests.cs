@@ -74,8 +74,7 @@ public class CleanReleaseTitleTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Handles_empty(string input) =>
-        input.CleanReleaseTitle().Should().BeEmpty();
+    public void Handles_empty(string input) => input.CleanReleaseTitle().Should().BeEmpty();
 
     [Theory]
     // expanded scene vocabulary (source/streaming/codec/audio/hdr)

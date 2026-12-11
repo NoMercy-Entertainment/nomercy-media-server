@@ -178,10 +178,7 @@ public class HardwareBenchmarkTests
         // libaom-av1 is in the slow-encoder list — gets the short probe
         // (60 frames) so a single tier doesn't block calibration for
         // multiple minutes.
-        EncoderInfo libaom = MakeSoftwareH264() with
-        {
-            FfmpegName = "libaom-av1",
-        };
+        EncoderInfo libaom = MakeSoftwareH264() with { FfmpegName = "libaom-av1" };
         string[] args = CalibrationArgumentBuilder.BuildCalibrationArguments(
             new(VideoCodecType.Av1, libaom, Device: null, VendorIndex: 0),
             1920,
@@ -418,10 +415,7 @@ public class HardwareBenchmarkTests
         // libaom-av1 / librav1e at 4K take 5+ minutes per probe — explicitly
         // excluded from the UHD tier so a single slow encoder doesn't block
         // the whole calibration.
-        EncoderInfo libaom = MakeSoftwareH264() with
-        {
-            FfmpegName = "libaom-av1",
-        };
+        EncoderInfo libaom = MakeSoftwareH264() with { FfmpegName = "libaom-av1" };
         CalibrationTarget target = new(VideoCodecType.Av1, libaom, Device: null, VendorIndex: 0);
         (int W, int H)[] tiers = [.. HardwareBenchmark.TiersForTarget(target)];
 
@@ -931,8 +925,8 @@ public class HardwareBenchmarkTests
         hw.Setup(h => h.Gpus).Returns([]);
         IHardwareCapabilities hwImpl = hardware ?? hw.Object;
 
-        IProcessRunner runner =
-            processRunner ?? new Mock<IProcessRunner>(MockBehavior.Loose).Object;
+        IProcessRunner runner = processRunner
+            ?? new Mock<IProcessRunner>(MockBehavior.Loose).Object;
         ISpeedIndexStore storeImpl = store ?? new Mock<ISpeedIndexStore>().Object;
 
         return new(

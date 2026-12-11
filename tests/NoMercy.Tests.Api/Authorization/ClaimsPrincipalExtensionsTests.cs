@@ -144,11 +144,7 @@ public sealed class ClaimsPrincipalExtensionsTests
     [Fact]
     public void UserName_FallsBackToGivenAndSurname_WhenNameClaimAbsent()
     {
-        List<Claim> claims =
-        [
-            new(ClaimTypes.GivenName, "Jane"),
-            new(ClaimTypes.Surname, "Doe"),
-        ];
+        List<Claim> claims = [new(ClaimTypes.GivenName, "Jane"), new(ClaimTypes.Surname, "Doe")];
         ClaimsPrincipal principal = new(new ClaimsIdentity(claims, "TestScheme"));
 
         string result = principal.UserName();

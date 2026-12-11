@@ -210,5 +210,4 @@ public class TmdbTvClient : TmdbBaseClient
     {
         return Get<TmdbTmdbNetworkDetails>("network/" + id, priority: priority);
     }
-
 }

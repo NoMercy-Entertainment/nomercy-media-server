@@ -157,33 +157,27 @@ public sealed class StorageThroughputBenchmark(StorageBackendsFixture fix, ITest
     {
         int payload = PayloadBytes;
 
-        double writeMBps = Time(
-            payload,
-            () =>
-            {
-                using Stream w = driver.OpenWrite(path, overwrite: true);
-                using GeneratedStream src = new(payload);
-                if (pipelined)
-                    src.CopyTo(w, BlockSize);
-                else
-                    CopySequential(src, w);
-            }
-        );
+        double writeMBps = Time(payload, () =>
+        {
+            using Stream w = driver.OpenWrite(path, overwrite: true);
+            using GeneratedStream src = new(payload);
+            if (pipelined)
+                src.CopyTo(w, BlockSize);
+            else
+                CopySequential(src, w);
+        });
 
-        double readMBps = Time(
-            payload,
-            () =>
-            {
-                using Stream r = driver.OpenRead(path);
-                using CountingSink sink = new();
-                if (pipelined)
-                    r.CopyTo(sink, BlockSize);
-                else
-                    CopySequential(r, sink);
-                if (sink.Total != payload)
-                    throw new IOException($"read {sink.Total} of {payload} bytes");
-            }
-        );
+        double readMBps = Time(payload, () =>
+        {
+            using Stream r = driver.OpenRead(path);
+            using CountingSink sink = new();
+            if (pipelined)
+                r.CopyTo(sink, BlockSize);
+            else
+                CopySequential(r, sink);
+            if (sink.Total != payload)
+                throw new IOException($"read {sink.Total} of {payload} bytes");
+        });
 
         long actualSize = driver.GetFileSize(path);
         if (actualSize != payload)

@@ -27,8 +27,17 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     // The values one kit card draws, and the keys that order and page it.
     internal static readonly string[] CardColumns =
     [
-        "Kind", "Id", "Title", "TitleSort", "Overview", "Poster", "Backdrop", "Logo",
-        "ColorPalette", "HaveItems", "NumberOfItems",
+        "Kind",
+        "Id",
+        "Title",
+        "TitleSort",
+        "Overview",
+        "Poster",
+        "Backdrop",
+        "Logo",
+        "ColorPalette",
+        "HaveItems",
+        "NumberOfItems",
     ];
 
     private readonly BudgetDatabase _database = new();
@@ -48,9 +57,7 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     [Fact]
     public async Task LetterGrid_IsOneQueryWithinBudget()
     {
-        LibraryLetterPageController page = new(
-            new LibraryQueries(_database)
-        )
+        LibraryLetterPageController page = new(new LibraryQueries(_database))
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Phone),
         };

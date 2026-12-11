@@ -40,14 +40,11 @@ public class LocalPathLeaseTests
         // The cleanup callback is how remote drivers unlink their temp
         // stage. It MUST fire on first dispose.
         int callCount = 0;
-        LocalPathLease lease = new(
-            "/tmp/remote-staged.mkv",
-            onDispose: () =>
-            {
-                callCount++;
-                return ValueTask.CompletedTask;
-            }
-        );
+        LocalPathLease lease = new("/tmp/remote-staged.mkv", onDispose: () =>
+        {
+            callCount++;
+            return ValueTask.CompletedTask;
+        });
 
         await lease.DisposeAsync();
 
@@ -61,14 +58,11 @@ public class LocalPathLeaseTests
         // — must NOT re-run the cleanup. Remote drivers rely on this to
         // avoid double-unlinking the temp file.
         int callCount = 0;
-        LocalPathLease lease = new(
-            "/tmp/remote-staged.mkv",
-            onDispose: () =>
-            {
-                callCount++;
-                return ValueTask.CompletedTask;
-            }
-        );
+        LocalPathLease lease = new("/tmp/remote-staged.mkv", onDispose: () =>
+        {
+            callCount++;
+            return ValueTask.CompletedTask;
+        });
 
         await lease.DisposeAsync();
         await lease.DisposeAsync();
@@ -94,9 +88,8 @@ public class LocalPathLeaseTests
         // The lease doesn't swallow callback errors — a remote driver
         // failing to unlink should surface to the caller, not silently
         // leak stage files.
-        LocalPathLease lease = new(
-            "/tmp/remote.mkv",
-            onDispose: () => throw new InvalidOperationException("unlink failed")
+        LocalPathLease lease = new("/tmp/remote.mkv", onDispose: () =>
+            throw new InvalidOperationException("unlink failed")
         );
 
         Func<Task> act = async () => await lease.DisposeAsync();

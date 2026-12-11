@@ -45,9 +45,9 @@ public class IpBanRepository(IDbContextFactory<MediaContext> contextFactory) : I
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
         return await context
-                .IpBans.AsNoTracking()
-                .Where(ban => ban.Address == address)
-                .MaxAsync(ban => (int?)ban.BanNumber, ct)
+            .IpBans.AsNoTracking()
+            .Where(ban => ban.Address == address)
+            .MaxAsync(ban => (int?)ban.BanNumber, ct)
             ?? 0;
     }
 

@@ -58,9 +58,10 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
 
     private static void SetPrivateProperty(FileManager manager, string name, object? value)
     {
-        PropertyInfo property =
-            typeof(FileManager).GetProperty(name, BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException($"{name} not found");
+        PropertyInfo property = typeof(FileManager).GetProperty(
+            name,
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException($"{name} not found");
         property.SetValue(manager, value);
     }
 
@@ -69,11 +70,10 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
     // directly here reproduces that without standing up a full scan.
     private static void SeedItemOrigin(FileManager manager, MediaFile item, Folder origin)
     {
-        FieldInfo field =
-            typeof(FileManager).GetField(
-                "_itemOriginFolder",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("_itemOriginFolder not found");
+        FieldInfo field = typeof(FileManager).GetField(
+            "_itemOriginFolder",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("_itemOriginFolder not found");
         Dictionary<MediaFile, Folder> dictionary =
             (Dictionary<MediaFile, Folder>)field.GetValue(manager)!;
         dictionary[item] = origin;
@@ -81,11 +81,10 @@ public sealed class FileManagerStoreVideoItemFolderTests : IDisposable
 
     private static async Task InvokeStoreVideoItem(FileManager manager, MediaFile item)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "StoreVideoItem",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("StoreVideoItem not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "StoreVideoItem",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("StoreVideoItem not found");
 
         await (Task)method.Invoke(manager, [item])!;
     }

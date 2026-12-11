@@ -101,26 +101,22 @@ public class ReleaseImportJob : AbstractMusicFolderJob
         }
 
         int dispatched = 0;
-        Parallel.ForEach(
-            rootFolders,
-            SystemParallelism.Options,
-            folder =>
+        Parallel.ForEach(rootFolders, SystemParallelism.Options, folder =>
+        {
+            Log.LogInformation("Processing folder: {Path}", folder.Path);
+            Folder? baseFolder = ResolveDestinationFolder(albumLibrary, folder.Path);
+            if (baseFolder is null)
             {
-                Log.LogInformation("Processing folder: {Path}", folder.Path);
-                Folder? baseFolder = ResolveDestinationFolder(albumLibrary, folder.Path);
-                if (baseFolder is null)
-                {
-                    Log.LogWarning(
-                        "ReleaseImportJob: no library folder contains {Path}; skipping",
-                        folder.Path
-                    );
-                    return;
-                }
-
-                DispatchAudioImport(jobDispatcher, baseFolder, folder.Path);
-                Interlocked.Increment(ref dispatched);
+                Log.LogWarning(
+                    "ReleaseImportJob: no library folder contains {Path}; skipping",
+                    folder.Path
+                );
+                return;
             }
-        );
+
+            DispatchAudioImport(jobDispatcher, baseFolder, folder.Path);
+            Interlocked.Increment(ref dispatched);
+        });
 
         return dispatched;
     }

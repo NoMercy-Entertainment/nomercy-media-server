@@ -353,9 +353,8 @@ public class ReclaimScanServiceTests
         );
         using SqliteConnection _ = connection;
 
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) => [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)]
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+            [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)]
         );
 
         service.State.Should().Be(ReclaimScanState.Idle);
@@ -392,15 +391,12 @@ public class ReclaimScanServiceTests
         using SemaphoreSlim gate = new(0, 1);
         int listCallCount = 0;
 
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) =>
-            {
-                Interlocked.Increment(ref listCallCount);
-                gate.Wait(TimeSpan.FromSeconds(5));
-                return [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)];
-            }
-        );
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+        {
+            Interlocked.Increment(ref listCallCount);
+            gate.Wait(TimeSpan.FromSeconds(5));
+            return [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)];
+        });
 
         await service.StartScanAsync(CancellationToken.None);
         service.State.Should().Be(ReclaimScanState.Scanning);
@@ -649,14 +645,11 @@ public class ReclaimScanServiceTests
         using SqliteConnection _ = connection;
 
         bool listWasCalled = false;
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) =>
-            {
-                listWasCalled = true;
-                return [];
-            }
-        );
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+        {
+            listWasCalled = true;
+            return [];
+        });
 
         await service.StartScanAsync(CancellationToken.None);
         await WaitUntilNotScanningAsync(service);

@@ -15,7 +15,8 @@ namespace NoMercy.Database.Migrations
                 name: "MissingSince",
                 table: "Tracks",
                 type: "TEXT",
-                nullable: true);
+                nullable: true
+            );
         }
 
         /// <inheritdoc />

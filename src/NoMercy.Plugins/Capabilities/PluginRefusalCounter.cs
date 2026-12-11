@@ -24,9 +24,8 @@ public sealed class PluginRefusalCounter : IPluginRefusalCounter
 
     public void Count(Ulid pluginId, PluginRefusal refusal)
     {
-        ConcurrentDictionary<string, int> forPlugin = _counts.GetOrAdd(
-            pluginId,
-            static _ => new(StringComparer.Ordinal)
+        ConcurrentDictionary<string, int> forPlugin = _counts.GetOrAdd(pluginId, static _ =>
+            new(StringComparer.Ordinal)
         );
 
         forPlugin.AddOrUpdate(refusal.Code, 1, static (_, existing) => existing + 1);

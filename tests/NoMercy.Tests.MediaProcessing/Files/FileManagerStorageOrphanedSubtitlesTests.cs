@@ -105,11 +105,10 @@ public sealed class FileManagerStorageOrphanedSubtitlesTests : IDisposable
 
     private static void InvokeDispatch(IStorage storage, Folder folder, string hostFolder)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "DispatchOrphanedBitmapOcrBackfill",
-                BindingFlags.NonPublic | BindingFlags.Static
-            ) ?? throw new InvalidOperationException("DispatchOrphanedBitmapOcrBackfill not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "DispatchOrphanedBitmapOcrBackfill",
+            BindingFlags.NonPublic | BindingFlags.Static
+        ) ?? throw new InvalidOperationException("DispatchOrphanedBitmapOcrBackfill not found");
         method.Invoke(null, [storage, folder, hostFolder]);
     }
 

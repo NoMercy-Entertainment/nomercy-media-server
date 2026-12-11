@@ -15,9 +15,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
-using NoMercy.Authorization;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -62,10 +62,7 @@ public class WorkersController_RegisterHttpsTests
         DefaultHttpContext httpContext = new()
         {
             User = new(
-                new ClaimsIdentity(
-                    [new(ClaimTypes.NameIdentifier, OwnerUserId.ToString())],
-                    "test"
-                )
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, OwnerUserId.ToString())], "test")
             ),
         };
         controller.ControllerContext = new() { HttpContext = httpContext };

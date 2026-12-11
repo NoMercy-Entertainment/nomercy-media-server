@@ -57,9 +57,8 @@ internal sealed class TmdbMockHttpClientFactory : IHttpClientFactory
             return Task.FromResult(response);
         }
 
-        private static string Company(int id, string name) =>
-            $$"""
-                {"id":{{id}},"name":"{{name}}","logo_path":"","origin_country":"US","headquarters":"","homepage":""}
-                """;
+        private static string Company(int id, string name) => $$"""
+            {"id":{{id}},"name":"{{name}}","logo_path":"","origin_country":"US","headquarters":"","homepage":""}
+            """;
     }
 }

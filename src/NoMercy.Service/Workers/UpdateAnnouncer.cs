@@ -62,8 +62,8 @@ public sealed class UpdateAnnouncer(
     private async Task AnnouncePluginsAsync(User owner, CancellationToken ct)
     {
         IReadOnlyList<PluginInfo> installed = pluginManager.GetInstalledPlugins();
-        UpdateAnnouncementRecord record =
-            configuration.GetConfiguration<UpdateAnnouncementRecord>() ?? new();
+        UpdateAnnouncementRecord record = configuration.GetConfiguration<UpdateAnnouncementRecord>()
+            ?? new();
 
         foreach (PluginRepositoryEntry entry in repository.GetAvailablePlugins())
         {

@@ -49,7 +49,10 @@ public sealed class VideoLikeEndpointTests
             {
                 RequestServices = services.BuildServiceProvider(),
                 User = new(
-                    new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Owner.ToString())], "test")
+                    new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, Owner.ToString())],
+                        "test"
+                    )
                 ),
             },
         };
@@ -99,7 +102,9 @@ public sealed class VideoLikeEndpointTests
                 .Like(11, new() { Value = true })
         );
 
-        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked).Should().Be((Owner, "11", "movie", true));
+        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked)
+            .Should()
+            .Be((Owner, "11", "movie", true));
     }
 
     [Fact]
@@ -125,7 +130,9 @@ public sealed class VideoLikeEndpointTests
                 .Like(12, new() { Value = false })
         );
 
-        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked).Should().Be((Owner, "12", "tv", false));
+        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked)
+            .Should()
+            .Be((Owner, "12", "tv", false));
     }
 
     [Fact]
@@ -150,7 +157,9 @@ public sealed class VideoLikeEndpointTests
                 .Like(13, new() { Value = true })
         );
 
-        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked).Should().Be((Owner, "13", "collection", true));
+        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked)
+            .Should()
+            .Be((Owner, "13", "collection", true));
     }
 
     [Fact]
@@ -163,10 +172,19 @@ public sealed class VideoLikeEndpointTests
             .ReturnsAsync(new NoMercy.Database.Models.TvShows.Special { Title = "Special" });
 
         VideoItemLikedEvent liked = await Published(bus =>
-            Wire(new SpecialController(repository.Object, null!, bus, NullLogger<SpecialController>.Instance))
+            Wire(
+                    new SpecialController(
+                        repository.Object,
+                        null!,
+                        bus,
+                        NullLogger<SpecialController>.Instance
+                    )
+                )
                 .Like(id, new() { Value = true })
         );
 
-        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked).Should().Be((Owner, id.ToString(), "special", true));
+        (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked)
+            .Should()
+            .Be((Owner, id.ToString(), "special", true));
     }
 }

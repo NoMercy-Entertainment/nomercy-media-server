@@ -27,10 +27,8 @@ namespace NoMercy.Tests.Storage;
 public sealed class SmbCollectEntriesTests
 {
     private static SmbStorageDriver DriverOver(FakeSmbFileStore store) =>
-        new(
-            SmbDriverConfig.For("fake-server", "media"),
-            NullLogger.Instance,
-            () => new SmbSession { Client = new SMB2Client(), Store = store }
+        new(SmbDriverConfig.For("fake-server", "media"), NullLogger.Instance, () =>
+            new SmbSession { Client = new SMB2Client(), Store = store }
         );
 
     [Fact]

@@ -55,8 +55,7 @@ public static class AutoLadderExpander
             };
         }
 
-        VideoOutput? reference =
-            profile.Video
+        VideoOutput? reference = profile.Video
             ?? (
                 existingRungs.Length switch
                 {

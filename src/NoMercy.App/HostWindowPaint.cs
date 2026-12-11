@@ -45,7 +45,11 @@ public static class HostWindowPaint
     /// <summary>"#RRGGBB" as the Win32 COLORREF, which stores blue first.</summary>
     public static uint ToColorRef(string hex)
     {
-        uint rgb = uint.Parse(hex.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        uint rgb = uint.Parse(
+            hex.TrimStart('#'),
+            NumberStyles.HexNumber,
+            CultureInfo.InvariantCulture
+        );
         return ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
     }
 
@@ -86,7 +90,11 @@ public static class HostWindowPaint
 
         _brush = CreateSolidBrush(ToColorRef(hexColor));
         _procedure = Paint;
-        _original = SetWindowLongPtr(hwnd, GwlpWndProc, Marshal.GetFunctionPointerForDelegate(_procedure));
+        _original = SetWindowLongPtr(
+            hwnd,
+            GwlpWndProc,
+            Marshal.GetFunctionPointerForDelegate(_procedure)
+        );
     }
 
     private static IntPtr Paint(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam)
@@ -133,7 +141,13 @@ public static class HostWindowPaint
     private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
 
     [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
-    private static extern IntPtr CallWindowProc(IntPtr previous, IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+    private static extern IntPtr CallWindowProc(
+        IntPtr previous,
+        IntPtr hwnd,
+        uint message,
+        IntPtr wParam,
+        IntPtr lParam
+    );
 
     [DllImport("user32.dll")]
     private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
@@ -151,13 +165,23 @@ public static class HostWindowPaint
     private static extern IntPtr CreateSolidBrush(uint color);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowsHookExW")]
-    private static extern IntPtr SetWindowsHookEx(int hookType, HookProc procedure, IntPtr module, uint threadId);
+    private static extern IntPtr SetWindowsHookEx(
+        int hookType,
+        HookProc procedure,
+        IntPtr module,
+        uint threadId
+    );
 
     [DllImport("user32.dll")]
     private static extern bool UnhookWindowsHookEx(IntPtr hook);
 
     [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+    private static extern IntPtr CallNextHookEx(
+        IntPtr hook,
+        int code,
+        IntPtr wParam,
+        IntPtr lParam
+    );
 
     [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int capacity);

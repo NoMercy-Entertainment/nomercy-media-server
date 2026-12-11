@@ -312,8 +312,7 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
         // Resources[0] is the directory itself — skip it.
         foreach (WebDavResource resource in response.Resources.Skip(1))
         {
-            string resourceUri =
-                resource.Uri
+            string resourceUri = resource.Uri
                 ?? throw new IOException(
                     $"WebDAV PROPFIND '{uri}' returned a resource with no URI."
                 );
@@ -504,8 +503,7 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
         // Resources[0] is the directory itself — skip it.
         foreach (WebDavResource resource in response.Resources.Skip(1))
         {
-            string resourceUri =
-                resource.Uri
+            string resourceUri = resource.Uri
                 ?? throw new IOException(
                     $"WebDAV PROPFIND '{uri}' returned a resource with no URI."
                 );

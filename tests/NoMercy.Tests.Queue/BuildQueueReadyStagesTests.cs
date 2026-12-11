@@ -70,9 +70,7 @@ public class BuildQueueReadyStagesTests
     {
         // Registered = SSL cert + cloud registration with nomercy-tv. Nothing
         // that scans a library, imports metadata, or spawns ffmpeg needs it.
-        (StageFor(queueName) & BootStage.Registered)
-            .Should()
-            .Be(BootStage.None);
+        (StageFor(queueName) & BootStage.Registered).Should().Be(BootStage.None);
     }
 
     [Theory]

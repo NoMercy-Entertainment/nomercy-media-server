@@ -60,8 +60,7 @@ public partial class SubtitleOcrEngine(
         // Pull the language model before invoking FFmpeg so the OCR filter
         // actually has training data when it runs.
         string modelPath = await modelManager.EnsureLanguageModelAsync(language, ct);
-        string modelDirectory =
-            Path.GetDirectoryName(modelPath)
+        string modelDirectory = Path.GetDirectoryName(modelPath)
             ?? throw new InvalidOperationException("Tesseract model has no parent directory");
 
         // OCR dumps its metadata to a file so we never have to parse FFmpeg's

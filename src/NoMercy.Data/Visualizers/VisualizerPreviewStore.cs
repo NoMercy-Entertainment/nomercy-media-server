@@ -55,18 +55,15 @@ public static class VisualizerPreviewStore
         if (name is null)
             return null;
 
-        return state.Cache.GetOrAdd(
-            name,
-            n =>
+        return state.Cache.GetOrAdd(name, n =>
+        {
+            byte[]? bytes = state.Reader(n);
+            return bytes switch
             {
-                byte[]? bytes = state.Reader(n);
-                return bytes switch
-                {
-                    null => null,
-                    _ => new(bytes, "image/webp", Convert.ToHexStringLower(SHA256.HashData(bytes))),
-                };
-            }
-        );
+                null => null,
+                _ => new(bytes, "image/webp", Convert.ToHexStringLower(SHA256.HashData(bytes))),
+            };
+        });
     }
 
     private static string? NameOf(State state, Ulid id, string kind) =>

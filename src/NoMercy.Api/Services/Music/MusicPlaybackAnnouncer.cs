@@ -321,10 +321,8 @@ public sealed class MusicPlaybackAnnouncer : IDisposable
         // delivers a host topic only under that sender.
         public static Announcement Of<T>(string topic, T payload)
             where T : notnull =>
-            new(
-                topic,
-                payload,
-                () => PluginMessageEvent.From(Ulid.Empty, topic, payload, JsonSerializerOptions.Web)
+            new(topic, payload, () =>
+                PluginMessageEvent.From(Ulid.Empty, topic, payload, JsonSerializerOptions.Web)
             );
     }
 

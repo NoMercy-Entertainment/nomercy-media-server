@@ -15,15 +15,14 @@ namespace NoMercy.Database.Migrations
                 table: "UserData",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "RemovedFromContinueWatching",
-                table: "UserData");
+            migrationBuilder.DropColumn(name: "RemovedFromContinueWatching", table: "UserData");
         }
     }
 }

@@ -215,9 +215,9 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector
         Artist dbArtist = await mediaContext.Artists.FirstAsync(a => a.Id == artistId);
 
         if (dbArtist.Cover is null || !await CoverFiles.IsStoredAsync(dbArtist.Cover))
-            dbArtist.Cover =
-                await CoverFiles.StoreFirstFanArtAsync(fanArt.Thumbs.Select(t => t.Url))
-                ?? dbArtist.Cover;
+            dbArtist.Cover = await CoverFiles.StoreFirstFanArtAsync(
+                fanArt.Thumbs.Select(t => t.Url)
+            ) ?? dbArtist.Cover;
 
         await mediaContext.SaveChangesAsync();
 

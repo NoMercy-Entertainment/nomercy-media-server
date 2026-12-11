@@ -48,8 +48,7 @@ public static partial class EpisodeClaims
                 continue;
             }
 
-            T winner =
-                claim.FirstOrDefault(file => DeclaresEpisode(Path.GetFileName(path(file))))
+            T winner = claim.FirstOrDefault(file => DeclaresEpisode(Path.GetFileName(path(file))))
                 ?? claim.First();
 
             selected.Add(winner);

@@ -100,11 +100,10 @@ public class PluginLanDeviceStore(string? folder = null) : IPluginLanDeviceStore
 
         try
         {
-            stored =
-                JsonSerializer.Deserialize<List<StoredDevice>>(
-                    System.IO.File.ReadAllText(File),
-                    Json
-                ) ?? [];
+            stored = JsonSerializer.Deserialize<List<StoredDevice>>(
+                System.IO.File.ReadAllText(File),
+                Json
+            ) ?? [];
         }
         catch (JsonException)
         {

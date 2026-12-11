@@ -19,25 +19,26 @@ namespace NoMercy.Database.Migrations
                     DeviceId = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
                     OwnerUserId = table.Column<Guid>(type: "TEXT", nullable: false),
                     RevokedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    SessionId = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true)
+                    SessionId = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_RevokedDevices", x => x.Id);
-                });
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_RevokedDevices_OwnerUserId_DeviceId",
                 table: "RevokedDevices",
                 columns: new[] { "OwnerUserId", "DeviceId" },
-                unique: true);
+                unique: true
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "RevokedDevices");
+            migrationBuilder.DropTable(name: "RevokedDevices");
         }
     }
 }

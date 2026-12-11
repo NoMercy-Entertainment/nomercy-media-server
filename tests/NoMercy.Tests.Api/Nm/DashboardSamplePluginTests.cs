@@ -18,7 +18,12 @@ public class DashboardSamplePluginTests
     private static async Task<PluginView> ViewFor(string surface)
     {
         return await Plugin.GetViewAsync(
-            new() { Route = "/", Surface = surface, Caller = PluginTestCaller.Any },
+            new()
+            {
+                Route = "/",
+                Surface = surface,
+                Caller = PluginTestCaller.Any,
+            },
             CancellationToken.None
         );
     }
@@ -69,13 +74,11 @@ public class DashboardSamplePluginTests
     [Fact]
     public async Task DropsTheDetailTableWhereThereIsNoRoomForIt()
     {
-        Assert.Contains(
-            await AllComponents(PluginSurface.Web),
-            component => component.Id == "details"
+        Assert.Contains(await AllComponents(PluginSurface.Web), component =>
+            component.Id == "details"
         );
-        Assert.DoesNotContain(
-            await AllComponents(PluginSurface.Mobile),
-            component => component.Id == "details"
+        Assert.DoesNotContain(await AllComponents(PluginSurface.Mobile), component =>
+            component.Id == "details"
         );
     }
 

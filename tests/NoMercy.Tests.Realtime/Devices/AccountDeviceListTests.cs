@@ -15,7 +15,9 @@ public sealed class AccountDeviceListTests
     private static readonly DeviceServer Elsewhere = new("server-elsewhere", "Elsewhere", true);
     private const string Token = "user-token";
 
-    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider _time = new(
+        new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)
+    );
     private readonly FakeDeviceStore _store = new();
     private readonly FakeAccountDevices _account = new();
     private readonly DeviceRegistry _devices;
@@ -24,8 +26,20 @@ public sealed class AccountDeviceListTests
     public AccountDeviceListTests()
     {
         RealtimeOptions options = new();
-        DeviceUplink uplink = new(_account, _store, options, _time, NullLogger<DeviceUplink>.Instance);
-        _devices = new(new RecordingPublisher(), _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
+        DeviceUplink uplink = new(
+            _account,
+            _store,
+            options,
+            _time,
+            NullLogger<DeviceUplink>.Instance
+        );
+        _devices = new(
+            new RecordingPublisher(),
+            _time,
+            _store,
+            uplink,
+            NullLogger<DeviceRegistry>.Instance
+        );
         _list = new(_devices, _account, options, _time, NullLogger<AccountDeviceList>.Instance);
     }
 
@@ -46,8 +60,11 @@ public sealed class AccountDeviceListTests
         );
     }
 
-    private static DeviceRegistry.ListedDevice Remote(string id, DeviceServer server, string name = "Remote") =>
-        new(id, name, "tv", ["video"], false, null) { Server = server };
+    private static DeviceRegistry.ListedDevice Remote(
+        string id,
+        DeviceServer server,
+        string name = "Remote"
+    ) => new(id, name, "tv", ["video"], false, null) { Server = server };
 
     [Fact]
     public async Task The_list_adds_the_users_devices_of_other_servers_marked_with_their_server()

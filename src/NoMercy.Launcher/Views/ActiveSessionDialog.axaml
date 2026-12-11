@@ -1,48 +1,74 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:icons="using:NoMercy.Launcher.Icons"
-        x:Class="NoMercy.Launcher.Views.ActiveSessionDialog"
-        Classes="launcher"
-        Title="Update: active sessions"
-        Width="460"
-        SizeToContent="Height"
-        WindowDecorations="None"
-        TransparencyLevelHint="Transparent"
-        WindowStartupLocation="CenterOwner"
-        CanResize="False"
-        ShowInTaskbar="False">
-
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:icons="using:NoMercy.Launcher.Icons"
+    x:Class="NoMercy.Launcher.Views.ActiveSessionDialog"
+    Classes="launcher"
+    Title="Update: active sessions"
+    Width="460"
+    SizeToContent="Height"
+    WindowDecorations="None"
+    TransparencyLevelHint="Transparent"
+    WindowStartupLocation="CenterOwner"
+    CanResize="False"
+    ShowInTaskbar="False"
+>
     <!-- The same frameless surface as the main window. -->
     <Panel>
         <Border Classes="surface">
             <Panel>
-            <!-- First child, so the grain lies on the card and under every control and line of text. -->
-            <Border Classes="surface-noise" />
-            <DockPanel>
-                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Launcher-Separator-Brush}"
-                        BorderThickness="0,1,0,0" Padding="{DynamicResource Nm-Space-3-Thickness}">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                Spacing="{DynamicResource Nm-Space-1}">
-                        <!-- Wait has the focus and is Escape. Interrupt is never the default. -->
-                        <Button x:Name="WaitButton" Classes="pill" IsCancel="True"
-                                Content="Update later" Click="OnWaitClick" />
-                        <Button x:Name="InterruptButton" Classes="pill primary"
-                                Content="Update now" Click="OnInterruptClick" />
-                    </StackPanel>
-                </Border>
-
-                <StackPanel Margin="24,12,24,16" Spacing="{DynamicResource Nm-Space-3}">
-                    <Border x:Name="TitleRow" Background="Transparent" Margin="0,0,36,0">
-                        <TextBlock Classes="page-title" Text="Server is busy" />
+                <!-- First child, so the grain lies on the card and under every control and line of text. -->
+                <Border Classes="surface-noise" />
+                <DockPanel>
+                    <Border
+                        DockPanel.Dock="Bottom"
+                        BorderBrush="{DynamicResource Launcher-Separator-Brush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="{DynamicResource Nm-Space-3-Thickness}"
+                    >
+                        <StackPanel
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Spacing="{DynamicResource Nm-Space-1}"
+                        >
+                            <!-- Wait has the focus and is Escape. Interrupt is never the default. -->
+                            <Button
+                                x:Name="WaitButton"
+                                Classes="pill"
+                                IsCancel="True"
+                                Content="Update later"
+                                Click="OnWaitClick"
+                            />
+                            <Button
+                                x:Name="InterruptButton"
+                                Classes="pill primary"
+                                Content="Update now"
+                                Click="OnInterruptClick"
+                            />
+                        </StackPanel>
                     </Border>
-                    <TextBlock x:Name="ActivitySummary" Classes="fact-value" TextWrapping="Wrap" />
-                </StackPanel>
-            </DockPanel>
+
+                    <StackPanel Margin="24,12,24,16" Spacing="{DynamicResource Nm-Space-3}">
+                        <Border x:Name="TitleRow" Background="Transparent" Margin="0,0,36,0">
+                            <TextBlock Classes="page-title" Text="Server is busy" />
+                        </Border>
+                        <TextBlock
+                            x:Name="ActivitySummary"
+                            Classes="fact-value"
+                            TextWrapping="Wrap"
+                        />
+                    </StackPanel>
+                </DockPanel>
             </Panel>
         </Border>
 
-        <Button x:Name="CloseButton" Classes="close" Click="OnWaitClick"
-                ToolTip.Tip="Close" AutomationProperties.Name="Close">
+        <Button
+            x:Name="CloseButton"
+            Classes="close"
+            Click="OnWaitClick"
+            ToolTip.Tip="Close"
+            AutomationProperties.Name="Close"
+        >
             <icons:MoooomIcon Kind="cross" />
         </Button>
     </Panel>

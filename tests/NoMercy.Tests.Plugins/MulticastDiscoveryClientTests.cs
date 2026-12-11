@@ -28,9 +28,8 @@ public class MulticastDiscoveryClientTests
         Task Send(byte[] message, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            MulticastDnsRecord service = Assert.Single(
-                MulticastDnsMessage.Read(message),
-                record => record.Type == MulticastDnsMessage.TypeSrv
+            MulticastDnsRecord service = Assert.Single(MulticastDnsMessage.Read(message), record =>
+                record.Type == MulticastDnsMessage.TypeSrv
             );
             int port = MulticastDnsMessage.ReadService(message, service).Port;
             ports.Enqueue(port);

@@ -40,7 +40,11 @@ public class HostWindowPaintTests
     [InlineData(3, "InfiniFrame", true)]
     [InlineData(3, "Chrome_WidgetWin_0", false)]
     [InlineData(5, "InfiniFrame", false)]
-    public void AttachesAt_OnlyTheCreationOfInfiniFramesOwnWindow(int hookCode, string windowClass, bool expected)
+    public void AttachesAt_OnlyTheCreationOfInfiniFramesOwnWindow(
+        int hookCode,
+        string windowClass,
+        bool expected
+    )
     {
         // InfiniFrame's constructor shows and paints its window before OnWindowCreated runs.
         HostWindowPaint.AttachesAt(hookCode, windowClass).Should().Be(expected);

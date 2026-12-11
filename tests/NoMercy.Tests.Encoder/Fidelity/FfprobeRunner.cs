@@ -135,8 +135,8 @@ public static class FfprobeRunner
         foreach (string arg in args)
             psi.ArgumentList.Add(arg);
 
-        using Process process =
-            Process.Start(psi) ?? throw new InvalidOperationException("ffprobe failed to start");
+        using Process process = Process.Start(psi)
+            ?? throw new InvalidOperationException("ffprobe failed to start");
         Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
         Task<string> stderrTask = process.StandardError.ReadToEndAsync();
         process.WaitForExit(60_000);

@@ -69,10 +69,8 @@ public class MusicPlayerStateManager
     public long NextSeq(Guid userId)
     {
         long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        return _lastSeq.AddOrUpdate(
-            userId,
-            nowMs,
-            (_, previousSeq) => Math.Max(previousSeq + 1, nowMs)
+        return _lastSeq.AddOrUpdate(userId, nowMs, (_, previousSeq) =>
+            Math.Max(previousSeq + 1, nowMs)
         );
     }
 }

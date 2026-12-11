@@ -117,8 +117,7 @@ public class VideoEncodeJob
         _subtitleOcrEngine = serviceProvider.GetRequiredService<ISubtitleOcrEngine>();
         _encodeReconciler = serviceProvider.GetRequiredService<IEncodeReconciler>();
         _sourceStager = serviceProvider.GetService<ISourceStager>();
-        _shutdownToken =
-            serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
+        _shutdownToken = serviceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping
             ?? CancellationToken.None;
     }
 
@@ -608,8 +607,7 @@ public class VideoEncodeJob
         // collapse to the single Whole fallback handled above, so this can
         // never actually fire; it documents the invariant instead of casting
         // it away with a null-forgiving operator.
-        OutputPlan resolvedPlan =
-            plan
+        OutputPlan resolvedPlan = plan
             ?? throw new InvalidOperationException(
                 "DecomposeMergedWithPlanAsync returned decomposed tasks without a Plan — "
                     + "the decode-aware bundler cannot classify outputs without it."
@@ -737,8 +735,7 @@ public class VideoEncodeJob
 
         // See the matching guard in RunMergedEncodeAsync: non-Whole tasks
         // only ever come back from a plan that decomposed successfully.
-        OutputPlan resolvedPlan =
-            plan
+        OutputPlan resolvedPlan = plan
             ?? throw new InvalidOperationException(
                 "DecomposeWithPlanAsync returned decomposed tasks without a Plan — "
                     + "the decode-aware bundler cannot classify outputs without it."
@@ -834,8 +831,8 @@ public class VideoEncodeJob
                 o.GroupTag == state.GroupTag && o.Kind == nameof(EncodeTaskKind.Pass1)
             );
 
-        string pass1StatsPath =
-            anyPass1Outcome?.OutputArtifactsJson?.Split('\n').FirstOrDefault() ?? string.Empty;
+        string pass1StatsPath = anyPass1Outcome?.OutputArtifactsJson?.Split('\n').FirstOrDefault()
+            ?? string.Empty;
 
         DecomposedTask[] pass2AndOtherBundles =
         [
@@ -1330,8 +1327,7 @@ public class VideoEncodeJob
                 );
                 if (!publishResult.Success)
                 {
-                    string err =
-                        publishResult.Error?.Message
+                    string err = publishResult.Error?.Message
                         ?? publishResult.EnrichedError?.Message
                         ?? "finalize-only pass failed with no details";
                     Log.LogError(
@@ -1555,11 +1551,10 @@ public class VideoEncodeJob
     /// </summary>
     internal static string DeriveScanFilter(string? outputPath, string fallbackFileName)
     {
-        string leaf =
-            outputPath
-                ?.Trim('/', '\\')
-                .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
-                .LastOrDefault()
+        string leaf = outputPath
+            ?.Trim('/', '\\')
+            .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault()
             ?? string.Empty;
 
         return string.IsNullOrWhiteSpace(leaf) switch
@@ -1810,10 +1805,7 @@ public class VideoEncodeJob
         // Bump WakeSequence so the serialized payload differs from the row this
         // worker is currently processing. JobQueue.Enqueue dedups by Payload, and
         // the fallback path below still goes through it.
-        CoordinatorState bumped = newState with
-        {
-            WakeSequence = newState.WakeSequence + 1,
-        };
+        CoordinatorState bumped = newState with { WakeSequence = newState.WakeSequence + 1 };
 
         VideoEncodeJob continueJob = new()
         {
@@ -1826,8 +1818,7 @@ public class VideoEncodeJob
             Coordinator = bumped,
         };
 
-        JobQueue queue =
-            QueueRunner.Current?.Queue
+        JobQueue queue = QueueRunner.Current?.Queue
             ?? throw new InvalidOperationException(
                 "QueueRunner.Current.Queue is null — queue not initialized"
             );
@@ -2260,8 +2251,9 @@ public class VideoEncodeJob
 
             if (!result.Success)
             {
-                string errorMsg =
-                    result.Error?.Message ?? result.EnrichedError?.Message ?? "encode failed";
+                string errorMsg = result.Error?.Message
+                    ?? result.EnrichedError?.Message
+                    ?? "encode failed";
                 Log.LogWarning(
                     "[VideoEncodeJob] Bundle '{Label}' failed: {ErrorMsg}",
                     task.Label,
@@ -2941,8 +2933,7 @@ public class VideoEncodeJob
             return new() { Success = false };
         }
 
-        string folderName =
-            movie?.CreateFolderName().Replace("/", "")
+        string folderName = movie?.CreateFolderName().Replace("/", "")
             ?? episode!.Tv.CreateFolderName().Replace("/", "") + episode.CreateFolderName();
 
         string title = movie?.CreateTitle() ?? episode!.CreateTitle();

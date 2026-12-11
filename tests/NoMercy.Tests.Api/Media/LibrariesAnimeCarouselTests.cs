@@ -347,9 +347,8 @@ public class LibrariesAnimeCarouselTests
             Assert.Equal(link, (string)carousel["props"]!["more_link"]!);
             JArray items = (JArray)carousel["props"]!["items"]!;
             Assert.NotEmpty(items);
-            Assert.All(
-                items,
-                item => Assert.Equal(ComponentTypes.GroupCard, (string)item["component"]!)
+            Assert.All(items, item =>
+                Assert.Equal(ComponentTypes.GroupCard, (string)item["component"]!)
             );
         }
     }
@@ -385,9 +384,8 @@ public class LibrariesAnimeCarouselTests
             .ReturnsAsync(false);
 
         Assert.DoesNotContain(Ids(Data(await Controller().Tv())), id => id.StartsWith("anime_"));
-        Assert.DoesNotContain(
-            Ids(Data(await Controller().Mobile())),
-            id => id.StartsWith("anime_")
+        Assert.DoesNotContain(Ids(Data(await Controller().Mobile())), id =>
+            id.StartsWith("anime_")
         );
     }
 

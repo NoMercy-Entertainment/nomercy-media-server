@@ -17,11 +17,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
-using NoMercy.Setup.Server;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Information;
+using NoMercy.Setup.Server;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 using Configuration = NoMercy.Database.Models.Common.Configuration;
@@ -128,7 +128,9 @@ public class ManagementControllerTests : IClassFixture<NoMercyApiFactory>
 
         HttpResponseMessage response = await client.GetAsync("/manage/status");
 
-        JsonElement root = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement root = JsonDocument
+            .Parse(await response.Content.ReadAsStringAsync())
+            .RootElement;
         Assert.True(root.TryGetProperty("api_keys_stale", out JsonElement value));
         Assert.Equal(stale, value.GetBoolean());
     }

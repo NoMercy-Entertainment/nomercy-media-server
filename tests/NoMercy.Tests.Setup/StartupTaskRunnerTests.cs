@@ -565,9 +565,8 @@ public class BuildStartupTasksTests
 
         List<StartupTask> phase1 = [.. tasks.Where(t => t.Phase == 1)];
 
-        Assert.All(
-            phase1,
-            t => Assert.False(t.CanDefer, $"Phase 1 task '{t.Name}' should not be deferrable")
+        Assert.All(phase1, t =>
+            Assert.False(t.CanDefer, $"Phase 1 task '{t.Name}' should not be deferrable")
         );
     }
 

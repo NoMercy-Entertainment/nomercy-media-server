@@ -67,26 +67,18 @@ public class LyricsAggregator : ILyricsAggregator
         Stopwatch total = Stopwatch.StartNew();
 
         ProviderAttempt[] single = await Task.WhenAll(
-            RunProvider(
-                "Lrclib-get",
-                LyricsSources.Lrclib,
-                () => FromLrclibGet(lrclibClient, query, artists)
+            RunProvider("Lrclib-get", LyricsSources.Lrclib, () =>
+                FromLrclibGet(lrclibClient, query, artists)
             ),
-            RunProvider(
-                "Musixmatch-tight",
-                LyricsSources.Musixmatch,
-                () => MusixmatchTight(musixmatchClient, query)
+            RunProvider("Musixmatch-tight", LyricsSources.Musixmatch, () =>
+                MusixmatchTight(musixmatchClient, query)
             ),
-            RunProvider(
-                "Musixmatch-relaxed",
-                LyricsSources.Musixmatch,
-                () => MusixmatchRelaxed(musixmatchClient, query)
+            RunProvider("Musixmatch-relaxed", LyricsSources.Musixmatch, () =>
+                MusixmatchRelaxed(musixmatchClient, query)
             )
         );
-        ProviderAttempts search = await RunProviderMany(
-            "Lrclib-search",
-            LyricsSources.Lrclib,
-            () => FromLrclibSearchAll(lrclibClient, query, artists)
+        ProviderAttempts search = await RunProviderMany("Lrclib-search", LyricsSources.Lrclib, () =>
+            FromLrclibSearchAll(lrclibClient, query, artists)
         );
 
         List<LyricsTextCandidate> candidates = [];
@@ -151,10 +143,8 @@ public class LyricsAggregator : ILyricsAggregator
         // When it yields a synced match that passes validation it's
         // authoritative, so skip the broader /search + Musixmatch calls
         // entirely: one provider round trip instead of up to four.
-        ProviderAttempt exact = await RunProvider(
-            "Lrclib-get",
-            LyricsSources.Lrclib,
-            () => FromLrclibGet(lrclibClient, query, artists)
+        ProviderAttempt exact = await RunProvider("Lrclib-get", LyricsSources.Lrclib, () =>
+            FromLrclibGet(lrclibClient, query, artists)
         );
         if (exact.Candidate is { HasSyncedLyrics: true })
             return Resolved(label, exact, total.ElapsedMilliseconds);
@@ -165,10 +155,8 @@ public class LyricsAggregator : ILyricsAggregator
         // still validate every candidate they see, and PickBest below scores
         // everything that came back (plus a lingering plain /get hit) and only
         // ever returns the best-scoring, still-valid candidate.
-        Task<ProviderAttempt> searchTask = RunProvider(
-            "Lrclib-search",
-            LyricsSources.Lrclib,
-            () => FromLrclibSearch(lrclibClient, query, artists)
+        Task<ProviderAttempt> searchTask = RunProvider("Lrclib-search", LyricsSources.Lrclib, () =>
+            FromLrclibSearch(lrclibClient, query, artists)
         );
         Task<ProviderAttempt> musixmatchTask = RunMusixmatch(musixmatchClient, query);
         ProviderAttempt[] raced = await Task.WhenAll(new[] { searchTask, musixmatchTask });
@@ -278,10 +266,8 @@ public class LyricsAggregator : ILyricsAggregator
         if (tight.Candidate is not null || tight.Errored)
             return tight;
 
-        return await RunProvider(
-            "Musixmatch-relaxed",
-            LyricsSources.Musixmatch,
-            () => MusixmatchRelaxed(client, query)
+        return await RunProvider("Musixmatch-relaxed", LyricsSources.Musixmatch, () =>
+            MusixmatchRelaxed(client, query)
         );
     }
 
@@ -380,8 +366,8 @@ public class LyricsAggregator : ILyricsAggregator
     )
     {
         string artistNames = string.Join(",", query.Artists);
-        string duration =
-            query.DurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        string duration = query.DurationSeconds?.ToString(CultureInfo.InvariantCulture)
+            ?? string.Empty;
 
         return Validate(
             query,

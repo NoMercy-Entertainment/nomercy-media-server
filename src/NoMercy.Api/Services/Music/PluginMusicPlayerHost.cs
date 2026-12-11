@@ -104,16 +104,13 @@ public sealed class PluginMusicPlayerHost(
 
         PluginMusicTransitionAnswer answer = PluginMusicTransitionAnswer.NothingPlaying;
 
-        await playbackService.WithStateLockAsync(
-            userId,
-            () =>
-            {
-                if (stateManager.TryGetValue(userId, out MusicPlayerState? state))
-                    answer = Take(pluginId, state, transition);
+        await playbackService.WithStateLockAsync(userId, () =>
+        {
+            if (stateManager.TryGetValue(userId, out MusicPlayerState? state))
+                answer = Take(pluginId, state, transition);
 
-                return Task.CompletedTask;
-            }
-        );
+            return Task.CompletedTask;
+        });
 
         return answer;
     }
@@ -126,19 +123,16 @@ public sealed class PluginMusicPlayerHost(
     {
         ct.ThrowIfCancellationRequested();
 
-        await playbackService.WithStateLockAsync(
-            userId,
-            () =>
-            {
-                if (
-                    stateManager.TryGetValue(userId, out MusicPlayerState? state)
-                    && state.Transition?.PluginId == pluginId
-                )
-                    state.Transition = null;
+        await playbackService.WithStateLockAsync(userId, () =>
+        {
+            if (
+                stateManager.TryGetValue(userId, out MusicPlayerState? state)
+                && state.Transition?.PluginId == pluginId
+            )
+                state.Transition = null;
 
-                return Task.CompletedTask;
-            }
-        );
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>
@@ -259,46 +253,43 @@ public sealed class PluginMusicPlayerHost(
 
         PluginMusicQueueAnswer answer = PluginMusicQueueAnswer.NothingPlaying;
 
-        await playbackService.WithStateLockAsync(
-            userId,
-            async () =>
+        await playbackService.WithStateLockAsync(userId, async () =>
+        {
+            if (
+                !stateManager.TryGetValue(userId, out MusicPlayerState? state)
+                || state.CurrentItem is null
+            )
+                return;
+
+            List<PlaylistTrackDto> queue = state.Playlist;
+            List<PlaylistTrackDto>? arranged = arrange(queue);
+            if (arranged is null)
             {
-                if (
-                    !stateManager.TryGetValue(userId, out MusicPlayerState? state)
-                    || state.CurrentItem is null
-                )
-                    return;
-
-                List<PlaylistTrackDto> queue = state.Playlist;
-                List<PlaylistTrackDto>? arranged = arrange(queue);
-                if (arranged is null)
-                {
-                    answer = PluginMusicQueueAnswer.NotInQueue;
-                    return;
-                }
-
-                answer = PluginMusicQueueAnswer.Accepted;
-                if (arranged.SequenceEqual(queue, ReferenceEqualityComparer.Instance))
-                    return;
-
-                if (
-                    !ReferenceEquals(arranged[0], queue[0])
-                    && MusicPlaybackService.NextTrackWasAnnounced(state)
-                )
-                {
-                    answer = PluginMusicQueueAnswer.TooLate;
-                    return;
-                }
-
-                // A new list, never a change inside the old one: a hub command
-                // that runs at the same moment reads either the old order or
-                // the new one, not a list that is being edited.
-                state.Playlist = arranged;
-                state.QueueVersion++;
-
-                await playbackService.UpdatePlaybackState(user, state);
+                answer = PluginMusicQueueAnswer.NotInQueue;
+                return;
             }
-        );
+
+            answer = PluginMusicQueueAnswer.Accepted;
+            if (arranged.SequenceEqual(queue, ReferenceEqualityComparer.Instance))
+                return;
+
+            if (
+                !ReferenceEquals(arranged[0], queue[0])
+                && MusicPlaybackService.NextTrackWasAnnounced(state)
+            )
+            {
+                answer = PluginMusicQueueAnswer.TooLate;
+                return;
+            }
+
+            // A new list, never a change inside the old one: a hub command
+            // that runs at the same moment reads either the old order or
+            // the new one, not a list that is being edited.
+            state.Playlist = arranged;
+            state.QueueVersion++;
+
+            await playbackService.UpdatePlaybackState(user, state);
+        });
 
         return answer;
     }

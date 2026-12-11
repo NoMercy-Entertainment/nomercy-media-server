@@ -108,9 +108,7 @@ public class FfmpegCommandBuilderOrderingTests
         // Without CultureInfo.InvariantCulture, TimeSpan.TotalSeconds.ToString("F3")
         // emits "12,345" on these cultures — ffmpeg then parses it as 12345 seconds.
         // This is a 4-hour seek when the user asked for 12.345 seconds.
-        System.Globalization.CultureInfo previous = Thread
-            .CurrentThread
-            .CurrentCulture;
+        System.Globalization.CultureInfo previous = Thread.CurrentThread.CurrentCulture;
         try
         {
             Thread.CurrentThread.CurrentCulture = new(culture);
@@ -132,9 +130,7 @@ public class FfmpegCommandBuilderOrderingTests
     [InlineData("nl-NL")]
     public void Duration_uses_invariant_culture_on_comma_decimal_locales(string culture)
     {
-        System.Globalization.CultureInfo previous = Thread
-            .CurrentThread
-            .CurrentCulture;
+        System.Globalization.CultureInfo previous = Thread.CurrentThread.CurrentCulture;
         try
         {
             Thread.CurrentThread.CurrentCulture = new(culture);

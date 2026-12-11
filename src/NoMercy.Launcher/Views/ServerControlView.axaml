@@ -1,80 +1,156 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:NoMercy.Launcher.ViewModels"
-        x:Class="NoMercy.Launcher.Views.ServerControlView"
-        x:DataType="vm:ServerControlViewModel">
-
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NoMercy.Launcher.ViewModels"
+    x:Class="NoMercy.Launcher.Views.ServerControlView"
+    x:DataType="vm:ServerControlViewModel"
+>
     <DockPanel Margin="36,0,24,12">
         <ScrollViewer x:Name="Rows">
             <!-- The right margin keeps the scrollbar clear of the pill and the switch. -->
             <StackPanel Margin="0,0,12,0">
-                <Grid ColumnDefinitions="112,*"
-                      RowDefinitions="24,24,24,24,24">
+                <Grid ColumnDefinitions="112,*" RowDefinitions="24,24,24,24,24">
                     <TextBlock Classes="fact-label" Text="Status" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                Spacing="{DynamicResource Nm-Space-2}">
-                        <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center"
-                                 Fill="{Binding StatusColor}" />
-                        <TextBlock Classes="fact-value" Text="{Binding ServerStatus}"
-                                   AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="{DynamicResource Nm-Space-2}"
+                    >
+                        <Ellipse
+                            x:Name="StatusDot"
+                            Width="8"
+                            Height="8"
+                            VerticalAlignment="Center"
+                            Fill="{Binding StatusColor}"
+                        />
+                        <TextBlock
+                            Classes="fact-value"
+                            Text="{Binding ServerStatus}"
+                            AutomationProperties.LiveSetting="Polite"
+                        />
                     </StackPanel>
 
                     <TextBlock Grid.Row="1" Classes="fact-label" Text="Server" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="fact-value" Text="{Binding ServerName}" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Classes="fact-value"
+                        Text="{Binding ServerName}"
+                    />
 
                     <TextBlock Grid.Row="2" Classes="fact-label" Text="Version" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="fact-value" Text="{Binding Version}" />
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Classes="fact-value"
+                        Text="{Binding Version}"
+                    />
 
                     <TextBlock Grid.Row="3" Classes="fact-label" Text="Platform" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="fact-value" Text="{Binding Platform}" />
+                    <TextBlock
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Classes="fact-value"
+                        Text="{Binding Platform}"
+                    />
 
                     <TextBlock Grid.Row="4" Classes="fact-label" Text="Uptime" />
-                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="fact-value" Text="{Binding Uptime}" />
+                    <TextBlock
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        Classes="fact-value"
+                        Text="{Binding Uptime}"
+                    />
                 </Grid>
 
-                <StackPanel Orientation="Horizontal" Margin="0,16,0,0" Spacing="{DynamicResource Nm-Space-2}">
-                    <Button x:Name="StartButton" Classes="pill primary" Content="Start server"
-                            IsVisible="{Binding IsServerStopped}" Click="OnStartClick" />
-                    <Button x:Name="OpenAppButton" Classes="pill primary" Content="Open app"
-                            IsVisible="{Binding IsServerRunning}" Click="OnOpenAppClick" />
-                    <Button x:Name="RestartButton" Classes="pill" Content="Restart"
-                            IsVisible="{Binding IsServerRunning}" Click="OnRestartClick" />
-                    <Button x:Name="StopButton" Classes="pill" Content="Stop server"
-                            IsVisible="{Binding IsServerRunning}" Click="OnStopClick" />
-                    <Button x:Name="RefreshButton" Classes="pill" Content="Refresh" Click="OnRefreshClick" />
+                <StackPanel
+                    Orientation="Horizontal"
+                    Margin="0,16,0,0"
+                    Spacing="{DynamicResource Nm-Space-2}"
+                >
+                    <Button
+                        x:Name="StartButton"
+                        Classes="pill primary"
+                        Content="Start server"
+                        IsVisible="{Binding IsServerStopped}"
+                        Click="OnStartClick"
+                    />
+                    <Button
+                        x:Name="OpenAppButton"
+                        Classes="pill primary"
+                        Content="Open app"
+                        IsVisible="{Binding IsServerRunning}"
+                        Click="OnOpenAppClick"
+                    />
+                    <Button
+                        x:Name="RestartButton"
+                        Classes="pill"
+                        Content="Restart"
+                        IsVisible="{Binding IsServerRunning}"
+                        Click="OnRestartClick"
+                    />
+                    <Button
+                        x:Name="StopButton"
+                        Classes="pill"
+                        Content="Stop server"
+                        IsVisible="{Binding IsServerRunning}"
+                        Click="OnStopClick"
+                    />
+                    <Button
+                        x:Name="RefreshButton"
+                        Classes="pill"
+                        Content="Refresh"
+                        Click="OnRefreshClick"
+                    />
                 </StackPanel>
 
                 <!-- Update offer -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36"
-                      ColumnSpacing="{DynamicResource Nm-Space-3}"
-                      IsVisible="{Binding UpdateAvailable}">
-                    <TextBlock Classes="fact-value" TextWrapping="Wrap"
-                               Text="{Binding LatestVersion, StringFormat='Update available: v{0}'}" />
-                    <Button Grid.Column="1" x:Name="UpdateButton" Classes="pill primary"
-                            Content="Restart to update" Click="OnApplyUpdate" />
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    Margin="0,8,0,0"
+                    MinHeight="36"
+                    ColumnSpacing="{DynamicResource Nm-Space-3}"
+                    IsVisible="{Binding UpdateAvailable}"
+                >
+                    <TextBlock
+                        Classes="fact-value"
+                        TextWrapping="Wrap"
+                        Text="{Binding LatestVersion, StringFormat='Update available: v{0}'}"
+                    />
+                    <Button
+                        Grid.Column="1"
+                        x:Name="UpdateButton"
+                        Classes="pill primary"
+                        Content="Restart to update"
+                        Click="OnApplyUpdate"
+                    />
                 </Grid>
 
                 <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="36">
                     <TextBlock Classes="fact-value" Text="Start automatically" />
                     <!-- IsCheckedChanged, not Click: dragging the knob switches without a click. -->
                     <!-- The template keeps 12 right of the track for its empty caption. -->
-                    <ToggleSwitch x:Name="AutoStartSwitch"
-                                  Grid.Column="1"
-                                  Margin="0,0,-12,0"
-                                  Classes="launcher"
-                                  OnContent=""
-                                  OffContent=""
-                                  AutomationProperties.Name="Start automatically"
-                                  IsChecked="{Binding AutoStartEnabled, Mode=OneWay}"
-                                  IsCheckedChanged="OnAutoStartToggle" />
+                    <ToggleSwitch
+                        x:Name="AutoStartSwitch"
+                        Grid.Column="1"
+                        Margin="0,0,-12,0"
+                        Classes="launcher"
+                        OnContent=""
+                        OffContent=""
+                        AutomationProperties.Name="Start automatically"
+                        IsChecked="{Binding AutoStartEnabled, Mode=OneWay}"
+                        IsCheckedChanged="OnAutoStartToggle"
+                    />
                 </Grid>
                 <TextBlock x:Name="AutoStartHelper" Classes="helper" />
-                <TextBlock x:Name="ActionStatusText"
-                           Classes="fact-value"
-                           TextWrapping="Wrap"
-                           Text="{Binding ActionStatus}"
-                           AutomationProperties.LiveSetting="Polite"
-                           Margin="0,16,0,0" />
+                <TextBlock
+                    x:Name="ActionStatusText"
+                    Classes="fact-value"
+                    TextWrapping="Wrap"
+                    Text="{Binding ActionStatus}"
+                    AutomationProperties.LiveSetting="Polite"
+                    Margin="0,16,0,0"
+                />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

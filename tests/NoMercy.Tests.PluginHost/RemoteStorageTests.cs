@@ -188,15 +188,11 @@ public class RemoteStorageTests : IDisposable
     {
         CountingBroker broker = Answering(_root);
         List<string> marked = [];
-        RemoteStorage storage = new(
-            PluginId,
-            new RemoteCall(PluginId, broker),
-            path =>
-            {
-                marked.Add(path);
-                return true;
-            }
-        );
+        RemoteStorage storage = new(PluginId, new RemoteCall(PluginId, broker), path =>
+        {
+            marked.Add(path);
+            return true;
+        });
         IPluginStorageScope scope = storage.Private;
         int asked = broker.Calls;
         await File.WriteAllBytesAsync(Path.Combine(_root, "piece.bin"), []);
@@ -217,15 +213,11 @@ public class RemoteStorageTests : IDisposable
     {
         CountingBroker broker = Answering(_root);
         List<string> marked = [];
-        RemoteStorage storage = new(
-            PluginId,
-            new RemoteCall(PluginId, broker),
-            path =>
-            {
-                marked.Add(path);
-                return true;
-            }
-        );
+        RemoteStorage storage = new(PluginId, new RemoteCall(PluginId, broker), path =>
+        {
+            marked.Add(path);
+            return true;
+        });
         string incomplete = Path.Combine(_root, "incomplete", "movie.mkv");
 
         (await storage.MarkSparseAsync(incomplete)).Should().BeTrue();
@@ -237,10 +229,8 @@ public class RemoteStorageTests : IDisposable
     [Fact]
     public async Task MarkingAFileOutsideTheFolderIsRefusedInThePluginsOwnProcess()
     {
-        RemoteStorage storage = new(
-            PluginId,
-            new RemoteCall(PluginId, Answering(_root)),
-            _ => true
+        RemoteStorage storage = new(PluginId, new RemoteCall(PluginId, Answering(_root)), _ =>
+            true
         );
 
         await Assert.ThrowsAsync<PluginRefusedException>(() =>

@@ -28,13 +28,16 @@ public sealed class ManagementRestartEndpointTests(NoMercyApiFactory factory)
     {
         RecordingServerRestarter restarter = new();
 
-        HttpResponseMessage response = await ClientWith(restarter).PostAsync("/manage/restart", null);
+        HttpResponseMessage response = await ClientWith(restarter)
+            .PostAsync("/manage/restart", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("ok", body.RootElement.GetProperty("status").GetString());
         Assert.Equal("Server is restarting", body.RootElement.GetProperty("message").GetString());
-        ServerRestartOutcome completed = await restarter.Completed.WaitAsync(TimeSpan.FromSeconds(2));
+        ServerRestartOutcome completed = await restarter.Completed.WaitAsync(
+            TimeSpan.FromSeconds(2)
+        );
         Assert.Equal(ServerRestartOutcome.Relaunch, completed.Mode);
     }
 
@@ -46,10 +49,14 @@ public sealed class ManagementRestartEndpointTests(NoMercyApiFactory factory)
             Outcome = new(ServerRestartOutcome.Relaunch, "The new server process did not start."),
         };
 
-        HttpResponseMessage response = await ClientWith(restarter).PostAsync("/manage/restart", null);
+        HttpResponseMessage response = await ClientWith(restarter)
+            .PostAsync("/manage/restart", null);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Contains("The new server process did not start.", await response.Content.ReadAsStringAsync());
+        Assert.Contains(
+            "The new server process did not start.",
+            await response.Content.ReadAsStringAsync()
+        );
         Assert.False(restarter.Completed.IsCompleted);
     }
 

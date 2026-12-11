@@ -122,16 +122,12 @@ public class DeviceCapabilityRegistryTests : IDisposable
         DeviceCapabilityRegistry registry = new(_contextFactory);
         DeviceCapabilities caps = MakeStereoNokiaCaps();
 
-        Parallel.For(
-            0,
-            100,
-            i =>
-            {
-                string key = $"device-{i % 10}";
-                registry.Set(key, caps);
-                registry.Get(key);
-            }
-        );
+        Parallel.For(0, 100, i =>
+        {
+            string key = $"device-{i % 10}";
+            registry.Set(key, caps);
+            registry.Get(key);
+        });
     }
 
     private sealed class TestDbContextFactory(DbContextOptions<MediaContext> options)

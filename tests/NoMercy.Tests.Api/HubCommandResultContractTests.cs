@@ -46,13 +46,11 @@ public class HubCommandResultContractTests
             .Where(method => method.ReturnType == typeof(void) || method.ReturnType == typeof(Task))
             .ToArray();
 
-        Assert.All(
-            commands,
-            method =>
-                Assert.Fail(
-                    $"{hubType.Name}.{method.Name} returns {method.ReturnType.Name}; "
-                        + "it needs a readable command result"
-                )
+        Assert.All(commands, method =>
+            Assert.Fail(
+                $"{hubType.Name}.{method.Name} returns {method.ReturnType.Name}; "
+                    + "it needs a readable command result"
+            )
         );
     }
 }

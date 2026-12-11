@@ -52,10 +52,11 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_EncodingPresetFolders",
-                        x => new { x.PresetId, x.FolderId }
-                    );
+                    table.PrimaryKey("PK_EncodingPresetFolders", x => new
+                    {
+                        x.PresetId,
+                        x.FolderId,
+                    });
                     table.ForeignKey(
                         name: "FK_EncodingPresetFolders_EncodingPresets_PresetId",
                         column: x => x.PresetId,

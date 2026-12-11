@@ -35,7 +35,7 @@ public class SpecialSeedFetchJob : AbstractJob
     {
         //
     }
-    
+
     public override async Task Handle()
     {
         Logger.Setup("Adding Special");
@@ -44,7 +44,7 @@ public class SpecialSeedFetchJob : AbstractJob
         {
             await using MediaContext mediaContext = new();
             JobDispatcher jobDispatcher = new();
-            
+
             Library movieLibrary = await mediaContext
                 .Libraries.Where(f => f.Type == MediaTypes.MovieMediaType)
                 .Include(l => l.FolderLibraries)
@@ -75,7 +75,8 @@ public class SpecialSeedFetchJob : AbstractJob
             await mediaContext
                 .Specials.Upsert(special)
                 .On(v => new { v.Id })
-                .WhenMatched((si, su) =>
+                .WhenMatched(
+                    (si, su) =>
                         new()
                         {
                             Id = su.Id,
@@ -111,17 +112,17 @@ public class SpecialSeedFetchJob : AbstractJob
                     case MediaTypes.TvMediaType:
                     case MediaTypes.AnimeMediaType:
                         await AddTvItem(
-                            mediaContext, 
-                            client, 
-                            tvLibrary, 
-                            item, 
-                            tvIds, 
+                            mediaContext,
+                            client,
+                            tvLibrary,
+                            item,
+                            tvIds,
                             jobDispatcher
                         );
                         break;
                 }
             }
-        
+
             jobDispatcher.DispatchJob<SpecialSeedStoreJob>();
         }
         catch (Exception e)
@@ -141,12 +142,12 @@ public class SpecialSeedFetchJob : AbstractJob
     )
     {
         Logger.Setup($"Searching for {item.Title} ({item.Year})");
-        
+
         TmdbPaginatedResponse<TmdbMovie>? result = await client.Movie(
             item.Title,
             item.Year.ToString()
         );
-        
+
         TmdbMovie? movie = result?.Results.FirstOrDefault(r =>
             !r.Title.ToLower().Contains("making of")
         );
@@ -180,12 +181,12 @@ public class SpecialSeedFetchJob : AbstractJob
     )
     {
         Logger.Setup($"Searching for {item.Title} ({item.Year})");
-        
+
         TmdbPaginatedResponse<TmdbTvShow>? result = await client.TvShow(
             item.Title,
             item.Year.ToString()
         );
-        
+
         TmdbTvShow? tv = result?.Results.FirstOrDefault(r =>
             !r.Name.Contains("making of", StringComparison.InvariantCultureIgnoreCase)
         );

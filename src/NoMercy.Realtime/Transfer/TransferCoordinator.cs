@@ -82,22 +82,49 @@ public sealed class TransferCoordinator(
         if (to is null || to.OwnerId != from.OwnerId)
             return Refused(404, "Unknown target device", target);
 
-        (ITransferHandler handler, TransferSnapshot snapshot)? session = await ActiveSession(from.OwnerId, source);
+        (ITransferHandler handler, TransferSnapshot snapshot)? session = await ActiveSession(
+            from.OwnerId,
+            source
+        );
         if (session is not { } active)
             return Refused(404, "Nothing plays on the source device", source);
 
         if (!to.Kinds.Contains(active.handler.Kind))
             return Refused(409, "The target cannot run this session", active.handler.Kind);
 
-        ITimer timer = time.CreateTimer(state => _ = TimedOut(transferId), null, options.Transfer.AckTimeout, Timeout.InfiniteTimeSpan);
-        if (!_pending.TryAdd(transferId, new(transferId, from.OwnerId, source, target, caller.DeviceId, active.handler, active.snapshot, timer)))
+        ITimer timer = time.CreateTimer(
+            state => _ = TimedOut(transferId),
+            null,
+            options.Transfer.AckTimeout,
+            Timeout.InfiniteTimeSpan
+        );
+        if (
+            !_pending.TryAdd(
+                transferId,
+                new(
+                    transferId,
+                    from.OwnerId,
+                    source,
+                    target,
+                    caller.DeviceId,
+                    active.handler,
+                    active.snapshot,
+                    timer
+                )
+            )
+        )
         {
             await timer.DisposeAsync();
             return Refused(409, "This transfer is already running", transferId);
         }
 
         long version = _versions.AddOrUpdate(active.snapshot.SessionId, 1, (_, last) => last + 1);
-        TransferSession sent = new(active.snapshot.SessionId, active.handler.Kind, active.snapshot.State, version);
+        TransferSession sent = new(
+            active.snapshot.SessionId,
+            active.handler.Kind,
+            active.snapshot.State,
+            version
+        );
         await ToDevice(target, TransferEvents.Start, new TransferStart(transferId, sent));
 
         return RealtimeReply.Accepted();
@@ -113,7 +140,11 @@ public sealed class TransferCoordinator(
         await transfer.Handler.Start(transfer.OwnerId, transfer.Target, transfer.Snapshot);
 
         string sessionId = transfer.Snapshot.SessionId;
-        await ToDevice(transfer.Source, TransferEvents.Stop, new TransferStop(transfer.TransferId, sessionId));
+        await ToDevice(
+            transfer.Source,
+            TransferEvents.Stop,
+            new TransferStop(transfer.TransferId, sessionId)
+        );
         await publisher.ToUser(
             transfer.OwnerId,
             TransferEvents.Done,
@@ -177,7 +208,10 @@ public sealed class TransferCoordinator(
         return new(transfer, null);
     }
 
-    private async Task<(ITransferHandler handler, TransferSnapshot snapshot)?> ActiveSession(Guid ownerId, string deviceId)
+    private async Task<(ITransferHandler handler, TransferSnapshot snapshot)?> ActiveSession(
+        Guid ownerId,
+        string deviceId
+    )
     {
         foreach (ITransferHandler handler in handlers.All)
             if (await handler.Read(ownerId, deviceId) is { } snapshot)
@@ -189,10 +223,18 @@ public sealed class TransferCoordinator(
     private static string? Text(JObject payload, string field) =>
         true switch
         {
-            _ when payload[field] is JValue { Type: JTokenType.String } value && value.Value<string>() is { Length: > 0 } text => text,
-            _ => null
+            _ when payload[field] is JValue { Type: JTokenType.String } value
+                    && value.Value<string>() is { Length: > 0 } text => text,
+            _ => null,
         };
 
     private static RealtimeReply Refused(int status, string title, string? detail = null) =>
-        RealtimeReply.Refused(new Problem { Status = status, Title = title, Detail = detail });
+        RealtimeReply.Refused(
+            new Problem
+            {
+                Status = status,
+                Title = title,
+                Detail = detail,
+            }
+        );
 }

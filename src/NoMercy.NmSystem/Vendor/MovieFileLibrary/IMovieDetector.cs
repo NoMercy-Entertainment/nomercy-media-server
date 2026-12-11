@@ -2,7 +2,7 @@
 // Copyright (c) Peyman Mohammadi — Licensed under the MIT License.
 // Imported into this repository to own the parsing logic and named regexes; behavior preserved.
 
-﻿namespace MovieFileLibrary
+namespace MovieFileLibrary
 {
     /// <summary>
     /// The <c>IMovieDetector</c> interface.

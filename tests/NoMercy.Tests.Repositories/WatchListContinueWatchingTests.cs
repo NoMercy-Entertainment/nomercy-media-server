@@ -172,9 +172,7 @@ public class WatchListContinueWatchingTests : IDisposable
 
         removed.Should().Be(0);
         await using MediaContext context = await _factory.CreateDbContextAsync();
-        (await context.WatchListItems.CountAsync(w => w.MovieId == PlayableMovieId))
-            .Should()
-            .Be(1);
+        (await context.WatchListItems.CountAsync(w => w.MovieId == PlayableMovieId)).Should().Be(1);
     }
 
     private async Task<HashSet<UserData>> GetContinueWatchingAsync(Guid userId)
@@ -184,11 +182,7 @@ public class WatchListContinueWatchingTests : IDisposable
         return await repository.GetContinueWatchingAsync(userId, "en", "US");
     }
 
-    private async Task AddWatchListItemAsync(
-        Guid userId,
-        int? movieId = null,
-        int? tvId = null
-    )
+    private async Task AddWatchListItemAsync(Guid userId, int? movieId = null, int? tvId = null)
     {
         await using MediaContext context = await _factory.CreateDbContextAsync();
         context.WatchListItems.Add(

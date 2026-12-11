@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
@@ -24,7 +25,6 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Services;
@@ -206,26 +206,26 @@ public class HomeService(
     private IEnumerable<GenreRowDto<GenreRowItemDto>> FetchGenres(List<Genre> genreItems)
     {
         return from genre in genreItems
-               let name = genre.Translations.FirstOrDefault()?.Name ?? genre.Name
-               select new GenreRowDto<GenreRowItemDto>
-               {
-                   Title = name,
-                   MoreLink = new($"/genres/{genre.Id}", UriKind.Relative),
-                   Id = genre.Id.ToString(),
-                   Source = genre
-                       .GenreMovies.Select(movie => new HomeSourceDto(
-                           movie.MovieId,
-                           MediaTypes.MovieMediaType
-                       ))
-                       .Concat(
-                           genre.GenreTvShows.Select(tv => new HomeSourceDto(
-                               tv.TvId,
-                               MediaTypes.TvMediaType
-                           ))
-                       )
-                       .Randomize()
-                       .Take(UiLimits.MaximumCardsInCarousel),
-               };
+            let name = genre.Translations.FirstOrDefault()?.Name ?? genre.Name
+            select new GenreRowDto<GenreRowItemDto>
+            {
+                Title = name,
+                MoreLink = new($"/genres/{genre.Id}", UriKind.Relative),
+                Id = genre.Id.ToString(),
+                Source = genre
+                    .GenreMovies.Select(movie => new HomeSourceDto(
+                        movie.MovieId,
+                        MediaTypes.MovieMediaType
+                    ))
+                    .Concat(
+                        genre.GenreTvShows.Select(tv => new HomeSourceDto(
+                            tv.TvId,
+                            MediaTypes.TvMediaType
+                        ))
+                    )
+                    .Randomize()
+                    .Take(UiLimits.MaximumCardsInCarousel),
+            };
     }
 
     public async Task<ComponentResponse> GetHomeData(
@@ -950,7 +950,7 @@ public class HomeService(
             withLibraryRows switch
             {
                 true => null,
-                false => LolomoVersion
+                false => LolomoVersion,
             },
             parallelData
         );
@@ -963,7 +963,7 @@ public class HomeService(
             heroItem switch
             {
                 null => null,
-                _ => await BuildHeroAsync(heroItem, language)
+                _ => await BuildHeroAsync(heroItem, language),
             },
             heroItem is not null
                 && heroId is int id
@@ -996,8 +996,9 @@ public class HomeService(
         true switch
         {
             _ when libraries.Count is 0 => HomeContent.NoLibraries,
-            _ when libraries.All(library => library.Type == MediaTypes.MusicMediaType) => HomeContent.MusicOnly,
-            _ => HomeContent.Scanning
+            _ when libraries.All(library => library.Type == MediaTypes.MusicMediaType) =>
+                HomeContent.MusicOnly,
+            _ => HomeContent.Scanning,
         };
 
     private static CardData? PickHeroItem(HomeCarousels carousels) =>

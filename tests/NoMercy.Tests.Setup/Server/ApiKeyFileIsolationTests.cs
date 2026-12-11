@@ -25,7 +25,10 @@ public class ApiKeyFileIsolationTests
                     .Any(a =>
                         a.AttributeType == typeof(CollectionAttribute)
                         && a.ConstructorArguments.Count == 1
-                        && Equals(a.ConstructorArguments[0].Value, ProcessWideSetupStateCollection.Name)
+                        && Equals(
+                            a.ConstructorArguments[0].Value,
+                            ProcessWideSetupStateCollection.Name
+                        )
                     )
             )
             .Select(t => t.Name)

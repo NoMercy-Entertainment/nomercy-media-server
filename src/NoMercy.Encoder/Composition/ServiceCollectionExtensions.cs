@@ -178,8 +178,8 @@ public static class ServiceCollectionExtensions
         {
             IHardwareCapabilities hw = sp.GetRequiredService<IHardwareCapabilities>();
             IResourceMonitor monitor = sp.GetRequiredService<IResourceMonitor>();
-            ResourceBudgetOptions options =
-                sp.GetService<ResourceBudgetOptions>() ?? ResourceBudgetOptions.Disabled;
+            ResourceBudgetOptions options = sp.GetService<ResourceBudgetOptions>()
+                ?? ResourceBudgetOptions.Disabled;
             ILogger<ResourceBudget> logger = sp.GetRequiredService<ILogger<ResourceBudget>>();
             return new ResourceBudget(hw, monitor, options, logger);
         });

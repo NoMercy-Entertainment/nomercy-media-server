@@ -197,36 +197,28 @@ public class RemoteWorkerDispatcherTests
         int beastCalls = 0;
         int laptopCalls = 0;
 
-        IRemoteWorker beast = MakeDynamicWorker(
-            "beast",
-            8,
-            t =>
-            {
-                Interlocked.Increment(ref beastCalls);
-                return new(
-                    t.TaskId,
-                    true,
-                    $"/beast/{t.TaskId}",
-                    TimeSpan.FromSeconds(1),
-                    WorkerId: "beast"
-                );
-            }
-        );
-        IRemoteWorker laptop = MakeDynamicWorker(
-            "laptop",
-            2,
-            t =>
-            {
-                Interlocked.Increment(ref laptopCalls);
-                return new(
-                    t.TaskId,
-                    true,
-                    $"/laptop/{t.TaskId}",
-                    TimeSpan.FromSeconds(1),
-                    WorkerId: "laptop"
-                );
-            }
-        );
+        IRemoteWorker beast = MakeDynamicWorker("beast", 8, t =>
+        {
+            Interlocked.Increment(ref beastCalls);
+            return new(
+                t.TaskId,
+                true,
+                $"/beast/{t.TaskId}",
+                TimeSpan.FromSeconds(1),
+                WorkerId: "beast"
+            );
+        });
+        IRemoteWorker laptop = MakeDynamicWorker("laptop", 2, t =>
+        {
+            Interlocked.Increment(ref laptopCalls);
+            return new(
+                t.TaskId,
+                true,
+                $"/laptop/{t.TaskId}",
+                TimeSpan.FromSeconds(1),
+                WorkerId: "laptop"
+            );
+        });
 
         FakeRegistry registry = new([beast, laptop]);
         RemoteWorkerDispatcher sut = NewRemote(local, registry);

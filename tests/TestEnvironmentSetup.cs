@@ -49,7 +49,8 @@ public static class TestEnvironmentSetup
 
         string root = Path.Combine(
             Path.GetTempPath(),
-            $"nomercy-test-{Environment.ProcessId}-{Guid.NewGuid():N}");
+            $"nomercy-test-{Environment.ProcessId}-{Guid.NewGuid():N}"
+        );
         Environment.SetEnvironmentVariable("NOMERCY_APP_PATH", root);
         Directory.CreateDirectory(root);
     }

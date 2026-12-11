@@ -174,8 +174,8 @@ public class PluginPortMap(
 
     private bool MayProbe(int externalPort)
     {
-        IReadOnlyList<string> declared =
-            manifests?.Find(pluginId)?.Capabilities?.Network?.Ports ?? [];
+        IReadOnlyList<string> declared = manifests?.Find(pluginId)?.Capabilities?.Network?.Ports
+            ?? [];
 
         if (PluginPortRange.Contains(declared, externalPort))
             return true;

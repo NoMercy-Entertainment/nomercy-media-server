@@ -79,9 +79,7 @@ public class ImageReferenceReader(IDbContextFactory<MediaContext> contextFactory
         Expression<Func<TEntity, string?>> column
     )
         where TEntity : class =>
-        new(
-            typeof(TEntity),
-            ((MemberExpression)column.Body).Member.Name,
-            context => set(context).Select(column)
+        new(typeof(TEntity), ((MemberExpression)column.Body).Member.Name, context =>
+            set(context).Select(column)
         );
 }

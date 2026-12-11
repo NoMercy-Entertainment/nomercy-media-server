@@ -41,13 +41,15 @@ public class GlobalExceptionHandlerMiddleware
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             _logger.LogDebug(
-                "[{TraceIdentifier}] Request cancelled by client: {Path}", [context.TraceIdentifier, context.Request.Path]
+                "[{TraceIdentifier}] Request cancelled by client: {Path}",
+                [context.TraceIdentifier, context.Request.Path]
             );
         }
         catch (Exception ex) when (IsClientDisconnect(ex, context))
         {
             _logger.LogDebug(
-                "[{TraceIdentifier}] Client disconnected mid-request: {Path} ({Name}: {Message})", [context.TraceIdentifier, context.Request.Path, ex.GetType().Name, ex.Message]
+                "[{TraceIdentifier}] Client disconnected mid-request: {Path} ({Name}: {Message})",
+                [context.TraceIdentifier, context.Request.Path, ex.GetType().Name, ex.Message]
             );
         }
         catch (Exception ex)

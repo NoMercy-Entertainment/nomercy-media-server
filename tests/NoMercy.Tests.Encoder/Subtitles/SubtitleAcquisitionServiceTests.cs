@@ -930,7 +930,10 @@ public class SubtitleAcquisitionServiceTests : IDisposable
     [Fact]
     public async Task AcquireAsync_SearchFindsNothing_ReportsNoCandidates()
     {
-        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out _
+        );
         HashSearch(adapter).ReturnsAsync([]);
 
         SubtitleAcquisitionResult result = await subject.AcquireAsync(
@@ -974,7 +977,9 @@ public class SubtitleAcquisitionServiceTests : IDisposable
         StubStorage(storage);
         SubtitleCandidate only = Candidate();
         HashSearch(adapter).ReturnsAsync([only]);
-        adapter.Setup(a => a.DownloadAsync(only, It.IsAny<CancellationToken>())).ReturnsAsync([1, 2, 3]);
+        adapter
+            .Setup(a => a.DownloadAsync(only, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([1, 2, 3]);
 
         SubtitleAcquisitionResult result = await subject.AcquireAsync(
             MakeRequest(HashOnlyConfig()),
@@ -988,7 +993,10 @@ public class SubtitleAcquisitionServiceTests : IDisposable
     [Fact]
     public async Task AcquireAsync_RateLimited_ReportsRateLimited()
     {
-        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out _
+        );
         HashSearch(adapter).ThrowsAsync(new OpenSubtitlesRateLimitException("429"));
 
         SubtitleAcquisitionResult result = await subject.AcquireAsync(
@@ -1002,7 +1010,10 @@ public class SubtitleAcquisitionServiceTests : IDisposable
     [Fact]
     public async Task AcquireAsync_Cancelled_ReportsCancelled()
     {
-        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out _
+        );
         HashSearch(adapter).ThrowsAsync(new OperationCanceledException());
 
         SubtitleAcquisitionResult result = await subject.AcquireAsync(
@@ -1016,7 +1027,10 @@ public class SubtitleAcquisitionServiceTests : IDisposable
     [Fact]
     public async Task AcquireAsync_AdapterThrows_ReportsFailed()
     {
-        SubtitleAcquisitionService subject = BuildService(out Mock<IOpenSubtitlesAdapter> adapter, out _);
+        SubtitleAcquisitionService subject = BuildService(
+            out Mock<IOpenSubtitlesAdapter> adapter,
+            out _
+        );
         HashSearch(adapter).ThrowsAsync(new HttpRequestException("DNS fail"));
 
         SubtitleAcquisitionResult result = await subject.AcquireAsync(

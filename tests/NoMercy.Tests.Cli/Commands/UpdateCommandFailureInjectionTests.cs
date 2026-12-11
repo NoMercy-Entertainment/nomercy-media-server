@@ -515,15 +515,12 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         int exitCode;
         try
         {
-            exitCode = await RunAsync(
-                versionAfterStart: null,
-                startServer: path =>
-                {
-                    startedBinaries.Add(File.ReadAllText(path));
-                    heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
-                    return () => true;
-                }
-            );
+            exitCode = await RunAsync(versionAfterStart: null, startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
+                return () => true;
+            });
         }
         finally
         {
@@ -543,14 +540,11 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         List<string> startedBinaries = [];
 
         using ConsoleCapture console = new();
-        int exitCode = await RunAsync(
-            versionAfterStart: null,
-            startServer: path =>
-            {
-                startedBinaries.Add(File.ReadAllText(path));
-                return () => true;
-            }
-        );
+        int exitCode = await RunAsync(versionAfterStart: null, startServer: path =>
+        {
+            startedBinaries.Add(File.ReadAllText(path));
+            return () => true;
+        });
 
         exitCode.Should().Be((int)ExitCode.RollbackFailed);
         startedBinaries.Should().Equal("NEW");

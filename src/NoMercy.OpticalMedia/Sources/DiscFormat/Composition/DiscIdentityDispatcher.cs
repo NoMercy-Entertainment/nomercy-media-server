@@ -28,8 +28,9 @@ public sealed class DiscIdentityDispatcher
 
     public DiscIdentity Read(DiscTranspileRequest request)
     {
-        IDiscIdentityReader reader =
-            _readers.FirstOrDefault(candidate => candidate.CanHandle(request.Kind))
+        IDiscIdentityReader reader = _readers.FirstOrDefault(candidate =>
+            candidate.CanHandle(request.Kind)
+        )
             ?? throw new NotSupportedException(
                 $"no identity reader handles disc kind '{request.Kind}'"
             );

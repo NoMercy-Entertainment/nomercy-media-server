@@ -96,11 +96,10 @@ public class PluginQuotaStore(
 
         try
         {
-            _cached =
-                JsonSerializer.Deserialize<Dictionary<string, PluginQuota>>(
-                    System.IO.File.ReadAllText(File),
-                    Json
-                ) ?? [];
+            _cached = JsonSerializer.Deserialize<Dictionary<string, PluginQuota>>(
+                System.IO.File.ReadAllText(File),
+                Json
+            ) ?? [];
         }
         catch (JsonException)
         {

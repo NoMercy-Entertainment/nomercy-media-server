@@ -24,8 +24,7 @@ public sealed class RetractReleaseWorkflowTests
             directory = directory.Parent;
 
         Assert.NotNull(directory);
-        string workflowPath =
-            Environment.GetEnvironmentVariable("NOMERCY_RETRACT_WORKFLOW")
+        string workflowPath = Environment.GetEnvironmentVariable("NOMERCY_RETRACT_WORKFLOW")
             ?? Path.Combine(directory.FullName, ".github", "workflows", "retract-release.yml");
         string[] lines = File.ReadAllLines(workflowPath);
 

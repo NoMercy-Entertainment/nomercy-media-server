@@ -31,8 +31,7 @@ public class BenchmarkJobTrackerTests
         IHostApplicationLifetime? lifetime = null
     )
     {
-        IHardwareBenchmark bench =
-            benchmark
+        IHardwareBenchmark bench = benchmark
             ?? Mock.Of<IHardwareBenchmark>(b =>
                 b.CalibrateAsync(It.IsAny<CancellationToken>())
                 == Task.FromResult(new SpeedIndex(new()))

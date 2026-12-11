@@ -1011,8 +1011,7 @@ internal sealed class PluginLoader(
                     // manifest names the hosts it needs.
                     _registry.TryGetValue(instance.Id, out LoadedPlugin? known);
 
-                    PluginInfo? before =
-                        known?.Info
+                    PluginInfo? before = known?.Info
                         ?? (
                             (previous?.Id == instance.Id) switch
                             {

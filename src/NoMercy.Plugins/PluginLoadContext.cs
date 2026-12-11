@@ -39,8 +39,7 @@ public class PluginLoadContext : AssemblyLoadContext
         : base(name: pluginPath, isCollectible: true)
     {
         _resolver = new(pluginPath);
-        _pluginDir =
-            Path.GetDirectoryName(pluginPath)
+        _pluginDir = Path.GetDirectoryName(pluginPath)
             ?? throw new InvalidOperationException("Plugin directory could not be determined.");
         _pluginName = Path.GetFileNameWithoutExtension(pluginPath);
 

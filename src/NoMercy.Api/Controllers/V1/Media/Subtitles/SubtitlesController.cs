@@ -137,14 +137,13 @@ public partial class SubtitlesController(
         if (candidates.Count == 0)
         {
             bool isTv = type == MediaTypes.TvMediaType;
-            string title =
-                (
-                    isTv switch
-                    {
-                        true => target.Show,
-                        false => target.Title,
-                    }
-                ) ?? file.Filename;
+            string title = (
+                isTv switch
+                {
+                    true => target.Show,
+                    false => target.Title,
+                }
+            ) ?? file.Filename;
             int? season = isTv switch
             {
                 true => target.Season,
@@ -499,10 +498,9 @@ public partial class SubtitlesController(
         List<VideoPlaylistResponseDto.Subtitle> subtitles;
         try
         {
-            subtitles =
-                JsonConvert.DeserializeObject<List<VideoPlaylistResponseDto.Subtitle>>(
-                    file.Subtitles ?? "[]"
-                ) ?? [];
+            subtitles = JsonConvert.DeserializeObject<List<VideoPlaylistResponseDto.Subtitle>>(
+                file.Subtitles ?? "[]"
+            ) ?? [];
         }
         catch (JsonException)
         {

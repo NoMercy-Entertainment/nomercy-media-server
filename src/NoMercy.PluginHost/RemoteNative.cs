@@ -48,12 +48,11 @@ public sealed class RemoteNative(Ulid pluginId, RemoteCall call, ILocalNativeLoa
         if (_loaded.ContainsKey(library))
             return;
 
-        PluginNativePermit permit =
-            await call.AskAsync<PluginNativePermit>(
-                "native",
-                nameof(IPluginNative.LoadAsync),
-                new { library }
-            )
+        PluginNativePermit permit = await call.AskAsync<PluginNativePermit>(
+            "native",
+            nameof(IPluginNative.LoadAsync),
+            new { library }
+        )
             ?? throw new PluginRefusedException(
                 PluginRefusalMessages.FileOutsideGrant(pluginId.ToString(), library)
             );

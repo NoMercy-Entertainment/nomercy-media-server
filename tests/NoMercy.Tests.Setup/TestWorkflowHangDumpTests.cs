@@ -13,13 +13,17 @@ namespace NoMercy.Tests.Setup;
 
 public sealed class TestWorkflowHangDumpTests
 {
-    private static string SourcePath([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+    private static string SourcePath(
+        [System.Runtime.CompilerServices.CallerFilePath] string path = ""
+    ) => path;
 
     [Fact]
     public void FastTestStepKeepsAFullHangDump()
     {
         // The source path keeps working when the build output lives outside the repo.
-        DirectoryInfo? directory = new(Path.GetDirectoryName(SourcePath()) ?? AppContext.BaseDirectory);
+        DirectoryInfo? directory = new(
+            Path.GetDirectoryName(SourcePath()) ?? AppContext.BaseDirectory
+        );
         while (
             directory is not null
             && !File.Exists(Path.Combine(directory.FullName, "NoMercy.Server.sln"))
@@ -32,9 +36,8 @@ public sealed class TestWorkflowHangDumpTests
         );
 
         // #669: a mini dump holds no heap, so the file path a hung read was on cannot be read.
-        int step = Array.FindIndex(
-            lines,
-            line => line.Contains("Run all tests", StringComparison.Ordinal)
+        int step = Array.FindIndex(lines, line =>
+            line.Contains("Run all tests", StringComparison.Ordinal)
         );
         Assert.True(step >= 0);
         string dumpType = lines

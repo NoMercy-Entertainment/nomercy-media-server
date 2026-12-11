@@ -39,9 +39,8 @@ public static class HttpClientExtensions
                 IPHostEntry hostEntry;
                 if (!string.IsNullOrEmpty(server))
                 {
-                    LookupClient dnsClient = DnsClients.GetOrAdd(
-                        server,
-                        s => new(IPAddress.Parse(s))
+                    LookupClient dnsClient = DnsClients.GetOrAdd(server, s =>
+                        new(IPAddress.Parse(s))
                     );
                     IDnsQueryResponse? result = await dnsClient.QueryAsync(
                         context.DnsEndPoint.Host,

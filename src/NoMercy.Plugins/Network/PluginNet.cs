@@ -115,8 +115,8 @@ public class PluginNet(
                 PluginRefusalMessages.ListenerUndeclared(pluginId.ToString(), port)
             );
 
-        IReadOnlyList<string> declared =
-            manifests.Find(pluginId)?.Capabilities?.Network?.Ports ?? [];
+        IReadOnlyList<string> declared = manifests.Find(pluginId)?.Capabilities?.Network?.Ports
+            ?? [];
 
         // Port zero is the plugin asking the host to pick one inside its range.
         if (port != 0 && !PluginPortRange.Contains(declared, port))

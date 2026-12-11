@@ -42,13 +42,16 @@ public sealed record StoredDevice(
 
 internal sealed class NoDeviceStore : IDeviceStore
 {
-    public Task Save(Guid ownerId, string deviceId, DeviceHello hello, DateTimeOffset seen) => Task.CompletedTask;
+    public Task Save(Guid ownerId, string deviceId, DeviceHello hello, DateTimeOffset seen) =>
+        Task.CompletedTask;
 
     public Task Seen(string deviceId, DateTimeOffset at) => Task.CompletedTask;
 
     public Task<StoredDevice?> Find(string deviceId) => Task.FromResult<StoredDevice?>(null);
 
-    public Task<IReadOnlyList<StoredDevice>> OwnedBy(Guid ownerId) => Task.FromResult<IReadOnlyList<StoredDevice>>([]);
+    public Task<IReadOnlyList<StoredDevice>> OwnedBy(Guid ownerId) =>
+        Task.FromResult<IReadOnlyList<StoredDevice>>([]);
 
-    public Task<IReadOnlyList<StoredDevice>> All() => Task.FromResult<IReadOnlyList<StoredDevice>>([]);
+    public Task<IReadOnlyList<StoredDevice>> All() =>
+        Task.FromResult<IReadOnlyList<StoredDevice>>([]);
 }

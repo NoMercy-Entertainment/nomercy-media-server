@@ -53,9 +53,8 @@ public class PluginTranslationValidatorTests
             )
         );
 
-        Assert.Contains(
-            problems,
-            problem => problem.Locale == "nl" && problem.Detail.Contains("empty")
+        Assert.Contains(problems, problem =>
+            problem.Locale == "nl" && problem.Detail.Contains("empty")
         );
     }
 

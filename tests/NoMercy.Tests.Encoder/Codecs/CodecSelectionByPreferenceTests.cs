@@ -165,8 +165,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferQuality_Returns_Software_Even_When_Hw_Available()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 100),
+            (VideoCodecType.H264, "h264_nvenc", 500),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -182,8 +184,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferQuality_Logs_That_Hw_Was_Available()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 100),
+            (VideoCodecType.H264, "h264_nvenc", 500),
+        ]);
 
         ScopedDecisionLog log = NewLog();
 
@@ -218,8 +222,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferHardware_Picks_Faster_Hardware_When_Benchmarked()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 100),
+            (VideoCodecType.H264, "h264_nvenc", 500),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -235,8 +241,12 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferHardware_Picks_Best_Hardware_Among_Multiple()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H265, "libx265", 80), (VideoCodecType.H265, "hevc_nvenc", 300), (VideoCodecType.H265, "hevc_qsv", 250), (VideoCodecType.H265, "hevc_amf", 400)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H265, "libx265", 80),
+            (VideoCodecType.H265, "hevc_nvenc", 300),
+            (VideoCodecType.H265, "hevc_qsv", 250),
+            (VideoCodecType.H265, "hevc_amf", 400),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H265,
@@ -282,8 +292,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferHardware_Ignores_Unavailable_Benchmarks()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 100),
+            (VideoCodecType.H264, "h264_nvenc", 500),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -301,8 +313,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void ForceHardware_Returns_Best_Hw_When_Benchmarked()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "h264_nvenc", 500), (VideoCodecType.H264, "h264_qsv", 300)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "h264_nvenc", 500),
+            (VideoCodecType.H264, "h264_qsv", 300),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -461,8 +475,10 @@ public class CodecSelectionByPreferenceTests
     [Fact]
     public void PreferHardware_Ignores_Benchmarked_But_Unavailable_Encoder()
     {
-        SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-        );
+        SpeedIndex index = MakeSpeedIndex([
+            (VideoCodecType.H264, "libx264", 100),
+            (VideoCodecType.H264, "h264_nvenc", 500),
+        ]);
 
         HardwareResolutionResult result = _resolver.Resolve(
             VideoCodecType.H264,
@@ -504,8 +520,10 @@ public class CodecSelectionByPreferenceTests
                 VideoCodecType.H264,
                 pref,
                 ["libx264", "h264_nvenc"],
-                MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 500)]
-                ),
+                MakeSpeedIndex([
+                    (VideoCodecType.H264, "libx264", 100),
+                    (VideoCodecType.H264, "h264_nvenc", 500),
+                ]),
                 log
             );
 

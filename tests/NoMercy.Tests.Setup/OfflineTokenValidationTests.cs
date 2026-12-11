@@ -135,11 +135,10 @@ public class OfflineTokenValidationTests : IDisposable
             )
         );
 
-        MethodInfo check =
-            typeof(BootOrchestrator).GetMethod(
-                "CheckKeycloakReachabilityAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("CheckKeycloakReachabilityAsync");
+        MethodInfo check = typeof(BootOrchestrator).GetMethod(
+            "CheckKeycloakReachabilityAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("CheckKeycloakReachabilityAsync");
         await (Task)check.Invoke(BuildOrchestrator(handler), null)!;
 
         Assert.Contains(

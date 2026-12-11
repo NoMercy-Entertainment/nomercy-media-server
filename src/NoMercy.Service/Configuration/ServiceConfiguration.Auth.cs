@@ -60,38 +60,26 @@ public static partial class ServiceConfiguration
         // declare [Authorize(Policy = ...)] instead of imperative permission checks.
         services
             .AddAuthorizationBuilder()
-            .AddPolicy(
-                "Owner",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new OwnerRequirement());
-                }
-            )
-            .AddPolicy(
-                "Moderator",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new ModeratorRequirement());
-                }
-            )
-            .AddPolicy(
-                "MediaAccess",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new MediaAccessRequirement());
-                }
-            )
-            .AddPolicy(
-                "OpticalAccess",
-                policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.AddRequirements(new OpticalAccessRequirement());
-                }
-            );
+            .AddPolicy("Owner", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new OwnerRequirement());
+            })
+            .AddPolicy("Moderator", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new ModeratorRequirement());
+            })
+            .AddPolicy("MediaAccess", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new MediaAccessRequirement());
+            })
+            .AddPolicy("OpticalAccess", policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.AddRequirements(new OpticalAccessRequirement());
+            });
 
         services.AddScoped<IAuthorizationHandler, MediaAuthorizationHandler>();
         services.AddSingleton<
@@ -228,8 +216,8 @@ public static partial class ServiceConfiguration
                         IPluginClaimsAugmentor augmentor =
                             context.HttpContext.RequestServices.GetRequiredService<IPluginClaimsAugmentor>();
 
-                        string token =
-                            (context.SecurityToken as JsonWebToken)?.EncodedToken ?? string.Empty;
+                        string token = (context.SecurityToken as JsonWebToken)?.EncodedToken
+                            ?? string.Empty;
                         IReadOnlyList<Claim> extraClaims =
                             await augmentor.CollectAdditionalClaimsAsync(
                                 token,
@@ -245,8 +233,7 @@ public static partial class ServiceConfiguration
                         HttpRequest req = context.Request;
 
                         // Extract client identity from query string (sent by all hub connections)
-                        string clientName =
-                            req.Query["client_name"].FirstOrDefault()
+                        string clientName = req.Query["client_name"].FirstOrDefault()
                             ?? req.Query["custom_name"].FirstOrDefault()
                             ?? "unknown-client";
                         string clientType = req.Query["client_type"].FirstOrDefault() ?? "unknown";
@@ -262,13 +249,12 @@ public static partial class ServiceConfiguration
                         };
 
                         // Extract the hub/endpoint name from the path
-                        string endpoint =
-                            req.Path.Value?.Split('/')
-                                .FirstOrDefault(s =>
-                                    s.EndsWith("Hub", StringComparison.OrdinalIgnoreCase)
-                                    || s == "negotiate"
-                                    || s.Length > 0
-                                )
+                        string endpoint = req.Path.Value?.Split('/')
+                            .FirstOrDefault(s =>
+                                s.EndsWith("Hub", StringComparison.OrdinalIgnoreCase)
+                                || s == "negotiate"
+                                || s.Length > 0
+                            )
                             ?? req.Path.Value
                             ?? "unknown";
                         // Get just the hub name from the path e.g. /videoHub/negotiate → videoHub

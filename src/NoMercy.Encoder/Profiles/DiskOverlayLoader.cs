@@ -46,8 +46,7 @@ public static class DiskOverlayLoader
 
                 if (root["profile"] is JObject inner)
                 {
-                    profile =
-                        inner.ToObject<EncodingProfile>()
+                    profile = inner.ToObject<EncodingProfile>()
                         ?? throw new InvalidOperationException(
                             "profile object failed to deserialize"
                         );
@@ -60,8 +59,7 @@ public static class DiskOverlayLoader
                 }
                 else
                 {
-                    profile =
-                        root.ToObject<EncodingProfile>()
+                    profile = root.ToObject<EncodingProfile>()
                         ?? throw new InvalidOperationException("profile failed to deserialize");
                 }
 

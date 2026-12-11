@@ -106,16 +106,12 @@ public sealed class DevicePresenceTrackingTests
         bool[] results = new bool[hubCount];
         using Barrier gate = new(hubCount);
 
-        Parallel.For(
-            0,
-            hubCount,
-            index =>
-            {
-                // Line every thread up so they contend rather than trickle through.
-                gate.SignalAndWait();
-                results[index] = clients.RegisterDeviceConnection(DeviceId);
-            }
-        );
+        Parallel.For(0, hubCount, index =>
+        {
+            // Line every thread up so they contend rather than trickle through.
+            gate.SignalAndWait();
+            results[index] = clients.RegisterDeviceConnection(DeviceId);
+        });
 
         results.Count(arrived => arrived).Should().Be(1);
     }
@@ -132,15 +128,11 @@ public sealed class DevicePresenceTrackingTests
         bool[] results = new bool[hubCount];
         using Barrier gate = new(hubCount);
 
-        Parallel.For(
-            0,
-            hubCount,
-            index =>
-            {
-                gate.SignalAndWait();
-                results[index] = clients.ReleaseDeviceConnection(DeviceId);
-            }
-        );
+        Parallel.For(0, hubCount, index =>
+        {
+            gate.SignalAndWait();
+            results[index] = clients.ReleaseDeviceConnection(DeviceId);
+        });
 
         results.Count(left => left).Should().Be(1);
     }
@@ -155,22 +147,18 @@ public sealed class DevicePresenceTrackingTests
         int departures = 0;
         using Barrier gate = new(workerCount);
 
-        Parallel.For(
-            0,
-            workerCount,
-            _ =>
+        Parallel.For(0, workerCount, _ =>
+        {
+            gate.SignalAndWait();
+            for (int i = 0; i < reconnectsPerWorker; i++)
             {
-                gate.SignalAndWait();
-                for (int i = 0; i < reconnectsPerWorker; i++)
-                {
-                    if (clients.RegisterDeviceConnection(DeviceId))
-                        Interlocked.Increment(ref arrivals);
+                if (clients.RegisterDeviceConnection(DeviceId))
+                    Interlocked.Increment(ref arrivals);
 
-                    if (clients.ReleaseDeviceConnection(DeviceId))
-                        Interlocked.Increment(ref departures);
-                }
+                if (clients.ReleaseDeviceConnection(DeviceId))
+                    Interlocked.Increment(ref departures);
             }
-        );
+        });
 
         arrivals.Should().Be(departures);
         clients.RegisterDeviceConnection(DeviceId).Should().BeTrue();

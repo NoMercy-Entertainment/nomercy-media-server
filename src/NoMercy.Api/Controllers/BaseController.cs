@@ -482,9 +482,9 @@ public class BaseController : Controller
     protected string Language()
     {
         return HttpContext
-                .Request.Headers.AcceptLanguage.FirstOrDefault()
-                ?.Split("_")
-                .FirstOrDefault()
+            .Request.Headers.AcceptLanguage.FirstOrDefault()
+            ?.Split("_")
+            .FirstOrDefault()
             ?? LocalizationHelper.CurrentLocalizer.TargetLanguage;
     }
 

@@ -84,10 +84,7 @@ public sealed class SetupPageStatesTests
         Assert.DoesNotContain("content: \"\\2713\"", css);
         Assert.DoesNotContain("content: \"\\00D7\"", css);
         Assert.DoesNotContain("&#10003;", html);
-        Assert.Matches(
-            @"\.check-icon\s*\{[^}]*position:\s*relative",
-            css
-        );
+        Assert.Matches(@"\.check-icon\s*\{[^}]*position:\s*relative", css);
         Assert.Contains("top: 50%; left: 50%", css);
     }
 

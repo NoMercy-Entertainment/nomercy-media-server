@@ -535,7 +535,11 @@ public class DashboardLibrariesControllerTests : IClassFixture<NoMercyApiFactory
 
         string body = await _authed.GetStringAsync("/api/v1/dashboard/libraries");
 
-        body.Should().Contain(inboxId.ToString(), "the owner manages an Inbox library from the dashboard list");
+        body.Should()
+            .Contain(
+                inboxId.ToString(),
+                "the owner manages an Inbox library from the dashboard list"
+            );
     }
 
     [Fact]
@@ -545,7 +549,11 @@ public class DashboardLibrariesControllerTests : IClassFixture<NoMercyApiFactory
 
         string body = await _authed.GetStringAsync("/api/v1/libraries");
 
-        body.Should().NotContain(inboxId.ToString(), "an Inbox library holds unsorted files, never a browsable library");
+        body.Should()
+            .NotContain(
+                inboxId.ToString(),
+                "an Inbox library holds unsorted files, never a browsable library"
+            );
     }
 
     private static async Task<Ulid> SeedInboxLibraryAsync()

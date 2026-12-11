@@ -56,15 +56,11 @@ public sealed class ServerControlViewModelOpenAppTests
         );
         using ServerConnection connection = new(server.PipeName);
         int localStarts = 0;
-        ServerProcessLauncher launcher = new(
-            null,
-            null,
-            launchApp: _ =>
-            {
-                localStarts++;
-                return Task.FromResult(true);
-            }
-        );
+        ServerProcessLauncher launcher = new(null, null, launchApp: _ =>
+        {
+            localStarts++;
+            return Task.FromResult(true);
+        });
         ServerControlViewModel model = new(connection, launcher) { OpenUrl = _ => { } };
         await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
 

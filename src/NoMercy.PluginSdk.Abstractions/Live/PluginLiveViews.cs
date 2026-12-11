@@ -168,8 +168,7 @@ public static class PluginLiveViews
                 one.OffsetMinutes <= minute && one.OffsetMinutes + one.WidthMinutes > minute
             );
 
-            cells[SlotKey(minute)] =
-                item?.Title
+            cells[SlotKey(minute)] = item?.Title
                 ?? (
                     row.Items.Count switch
                     {

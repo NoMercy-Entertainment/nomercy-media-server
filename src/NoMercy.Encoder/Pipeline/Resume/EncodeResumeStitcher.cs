@@ -98,9 +98,8 @@ public class EncodeResumeStitcher(
             throw new InvalidOperationException($"playlist {output.Playlist} is missing");
 
         string[] lines = (await storage.ReadAllTextAsync(playlistPath, ct)).Split('\n');
-        int firstEntry = Array.FindIndex(
-            lines,
-            l => l.StartsWith(ExtInfTag, StringComparison.Ordinal)
+        int firstEntry = Array.FindIndex(lines, l =>
+            l.StartsWith(ExtInfTag, StringComparison.Ordinal)
         );
         string? firstSegment = (firstEntry < 0) switch
         {

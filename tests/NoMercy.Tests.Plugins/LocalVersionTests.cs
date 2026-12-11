@@ -38,7 +38,9 @@ public class LocalVersionTests : IDisposable
     {
         try
         {
-            foreach (string file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+            foreach (
+                string file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)
+            )
                 File.SetAttributes(file, FileAttributes.Normal);
             Directory.Delete(_root, true);
         }

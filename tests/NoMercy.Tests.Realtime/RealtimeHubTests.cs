@@ -44,7 +44,11 @@ public sealed class RealtimeHubTests
 
         public string Kind { get; init; } = "music-session";
 
-        public Task<RealtimeReply> Handle(RealtimeCaller caller, string connectionId, Envelope envelope)
+        public Task<RealtimeReply> Handle(
+            RealtimeCaller caller,
+            string connectionId,
+            Envelope envelope
+        )
         {
             Got.Add(envelope);
             return Task.FromResult(RealtimeReply.Accepted());
@@ -80,16 +84,27 @@ public sealed class RealtimeHubTests
     }
 
     private RealtimeHub Hub(RealtimeCaller? caller) =>
-        new(new FixedCallers(caller), new RoomRights([]), _versions, _connections, _devices, [_seek, _device])
+        new(
+            new FixedCallers(caller),
+            new RoomRights([]),
+            _versions,
+            _connections,
+            _devices,
+            [_seek, _device]
+        )
         {
             Context = _context.Object,
             Groups = _groups.Object,
         };
 
     private void Joined(string room, Times times) =>
-        _groups.Verify(groups => groups.AddToGroupAsync("connection-1", room, It.IsAny<CancellationToken>()), times);
+        _groups.Verify(
+            groups => groups.AddToGroupAsync("connection-1", room, It.IsAny<CancellationToken>()),
+            times
+        );
 
-    private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", isOwner: false);
+    private static RealtimeCaller Member(Guid id) =>
+        RealtimeCaller.Member(id, "device-1", isOwner: false);
 
     [Fact]
     public async Task A_member_is_in_their_user_device_and_server_rooms_from_the_start()
@@ -112,7 +127,8 @@ public sealed class RealtimeHubTests
     [Fact]
     public async Task Join_adds_the_rooms_the_caller_may_join_and_refuses_the_others()
     {
-        string reply = await Hub(Member(Me)).Join(RuneJson.Write(new[] { RoomNames.Page("/pages/home"), RoomNames.User(Other) }));
+        string reply = await Hub(Member(Me))
+            .Join(RuneJson.Write(new[] { RoomNames.Page("/pages/home"), RoomNames.User(Other) }));
 
         Joined(RoomNames.Page("/pages/home"), Times.Once());
         Joined(RoomNames.User(Other), Times.Never());
@@ -125,7 +141,12 @@ public sealed class RealtimeHubTests
         await Hub(Member(Me)).Leave(RuneJson.Write(new[] { RoomNames.Page("/pages/home") }));
 
         _groups.Verify(
-            groups => groups.RemoveFromGroupAsync("connection-1", RoomNames.Page("/pages/home"), It.IsAny<CancellationToken>()),
+            groups =>
+                groups.RemoveFromGroupAsync(
+                    "connection-1",
+                    RoomNames.Page("/pages/home"),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Once
         );
     }
@@ -137,9 +158,16 @@ public sealed class RealtimeHubTests
         _versions.Stamp(new() { Topic = RoomNames.User(Me), Event = "two" });
         _versions.Stamp(new() { Topic = RoomNames.User(Other), Event = "secret" });
 
-        string reply = await Hub(Member(Me)).Resync(
-            RuneJson.Write(new Dictionary<string, long> { [RoomNames.User(Me)] = 1, [RoomNames.User(Other)] = 0 })
-        );
+        string reply = await Hub(Member(Me))
+            .Resync(
+                RuneJson.Write(
+                    new Dictionary<string, long>
+                    {
+                        [RoomNames.User(Me)] = 1,
+                        [RoomNames.User(Other)] = 0,
+                    }
+                )
+            );
 
         reply.Should().Contain("\"event\":\"two\"").And.NotContain("one").And.NotContain("secret");
     }
@@ -147,9 +175,12 @@ public sealed class RealtimeHubTests
     [Fact]
     public async Task Send_routes_a_command_to_the_feature_of_its_room_kind()
     {
-        string reply = await Hub(Member(Me)).Send(
-            RuneJson.Write(new Envelope { Topic = RoomNames.MusicSession("s-1"), Event = "seek" })
-        );
+        string reply = await Hub(Member(Me))
+            .Send(
+                RuneJson.Write(
+                    new Envelope { Topic = RoomNames.MusicSession("s-1"), Event = "seek" }
+                )
+            );
 
         reply.Should().Be("{\"status\":\"accepted\"}");
         _seek.Got.Should().ContainSingle(envelope => envelope.Event == "seek");
@@ -158,7 +189,8 @@ public sealed class RealtimeHubTests
     [Fact]
     public async Task Send_to_a_room_kind_no_feature_handles_is_refused()
     {
-        string reply = await Hub(Member(Me)).Send(RuneJson.Write(new Envelope { Topic = RoomNames.Dashboard, Event = "x" }));
+        string reply = await Hub(Member(Me))
+            .Send(RuneJson.Write(new Envelope { Topic = RoomNames.Dashboard, Event = "x" }));
 
         reply.Should().Contain("\"status\":\"refused\"");
     }
@@ -181,8 +213,26 @@ public sealed class RealtimeHubTests
         await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", isOwner: false));
         await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", isOwner: false));
 
-        string mine = await Hub(Member(Me)).Send(RuneJson.Write(new Envelope { Topic = RoomNames.Device("device-tv"), Event = "transfer.request" }));
-        string theirs = await Hub(Member(Me)).Send(RuneJson.Write(new Envelope { Topic = RoomNames.Device("device-theirs"), Event = "transfer.request" }));
+        string mine = await Hub(Member(Me))
+            .Send(
+                RuneJson.Write(
+                    new Envelope
+                    {
+                        Topic = RoomNames.Device("device-tv"),
+                        Event = "transfer.request",
+                    }
+                )
+            );
+        string theirs = await Hub(Member(Me))
+            .Send(
+                RuneJson.Write(
+                    new Envelope
+                    {
+                        Topic = RoomNames.Device("device-theirs"),
+                        Event = "transfer.request",
+                    }
+                )
+            );
 
         mine.Should().Be("{\"status\":\"accepted\"}");
         theirs.Should().Contain("\"status\":\"refused\"").And.Contain("403");
@@ -215,7 +265,11 @@ public sealed class RealtimeHubTests
         await new GuestRevocation(_connections, hub.Object, publisher).Revoke("grant-1");
         string again = await realtime.Join(RuneJson.Write(new[] { room }));
 
-        _groups.Verify(groups => groups.RemoveFromGroupAsync("connection-1", room, It.IsAny<CancellationToken>()), Times.Once);
+        _groups.Verify(
+            groups =>
+                groups.RemoveFromGroupAsync("connection-1", room, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
         _context.Verify(context => context.Abort(), Times.Once);
         again.Should().Contain("\"status\":\"refused\"");
     }
@@ -239,7 +293,14 @@ public sealed class RealtimeHubTests
             Context = _context.Object,
             Groups = _groups.Object,
         };
-        RealtimeHub member = new(new FixedCallers(Member(Me)), new RoomRights([]), _versions, _connections, _devices, [])
+        RealtimeHub member = new(
+            new FixedCallers(Member(Me)),
+            new RoomRights([]),
+            _versions,
+            _connections,
+            _devices,
+            []
+        )
         {
             Context = memberContext.Object,
             Groups = _groups.Object,
@@ -250,7 +311,11 @@ public sealed class RealtimeHubTests
 
         await new GuestRevocation(_connections, hub.Object, publisher).Revoke("grant-1");
 
-        RecordingPublisher.Sent stop = publisher.Of("transfer.stop").Should().ContainSingle().Subject;
+        RecordingPublisher.Sent stop = publisher
+            .Of("transfer.stop")
+            .Should()
+            .ContainSingle()
+            .Subject;
         stop.Room.Should().Be("connection:connection-1");
         stop.Payload!["transferId"]!.Value<string>().Should().Be("revoke:grant-1");
         stop.Payload["sessionId"]!.Value<string>().Should().Be("grant-1");
@@ -260,6 +325,7 @@ public sealed class RealtimeHubTests
     {
         public string PluginId => "watch-party";
 
-        public bool CanJoin(RealtimeCaller caller, string room) => room == $"party:{caller.PartyId}";
+        public bool CanJoin(RealtimeCaller caller, string room) =>
+            room == $"party:{caller.PartyId}";
     }
 }

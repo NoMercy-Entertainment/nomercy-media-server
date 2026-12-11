@@ -100,17 +100,11 @@ public class CustomLoggerTests
         CustomLogger<CustomLoggerTests> logger = new(provider);
         bool formatterCalled = false;
 
-        logger.Log(
-            LogLevel.Debug,
-            new EventId(0),
-            "state",
-            null,
-            (_, _) =>
-            {
-                formatterCalled = true;
-                return "irrelevant";
-            }
-        );
+        logger.Log(LogLevel.Debug, new EventId(0), "state", null, (_, _) =>
+        {
+            formatterCalled = true;
+            return "irrelevant";
+        });
 
         formatterCalled.Should().BeFalse();
         output.ToString().Should().BeEmpty();

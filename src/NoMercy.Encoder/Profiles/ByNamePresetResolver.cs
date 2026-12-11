@@ -86,8 +86,7 @@ public class ByNamePresetResolver : INamePresetResolver
                     $"Preset inheritance chain exceeds {MaxInheritanceDepth} levels"
                 );
 
-            PresetResolveRequest? parentPreset =
-                lookup.FindByName(parent)
+            PresetResolveRequest? parentPreset = lookup.FindByName(parent)
                 ?? throw new InvalidOperationException($"Parent preset '{parent}' not found");
 
             reversed.Add(parentPreset);

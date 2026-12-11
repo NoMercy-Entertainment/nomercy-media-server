@@ -36,22 +36,19 @@ public static class HubTestConnection
     {
         TestServer server = factory.Server;
         HubConnection connection = new HubConnectionBuilder()
-            .WithUrl(
-                new Uri(server.BaseAddress, hubPath),
-                options =>
+            .WithUrl(new Uri(server.BaseAddress, hubPath), options =>
+            {
+                options.Transports = HttpTransportType.WebSockets;
+                options.SkipNegotiation = true;
+                options.WebSocketFactory = async (context, cancellationToken) =>
                 {
-                    options.Transports = HttpTransportType.WebSockets;
-                    options.SkipNegotiation = true;
-                    options.WebSocketFactory = async (context, cancellationToken) =>
-                    {
-                        WebSocketClient client = server.CreateWebSocketClient();
-                        if (userId is { } id)
-                            client.ConfigureRequest = request =>
-                                request.Headers[TestAuthDefaults.TestUserIdHeader] = id.ToString();
-                        return await client.ConnectAsync(context.Uri, cancellationToken);
-                    };
-                }
-            )
+                    WebSocketClient client = server.CreateWebSocketClient();
+                    if (userId is { } id)
+                        client.ConfigureRequest = request =>
+                            request.Headers[TestAuthDefaults.TestUserIdHeader] = id.ToString();
+                    return await client.ConnectAsync(context.Uri, cancellationToken);
+                };
+            })
             .Build();
         await connection.StartAsync();
         return connection;

@@ -94,8 +94,7 @@ public class PluginRouteTable
     /// <summary>A path to one of this plugin's pages, by name.</summary>
     public string PathTo(string name, IReadOnlyDictionary<string, string>? parameters = null)
     {
-        PluginRoute route =
-            _routes.FirstOrDefault(candidate => candidate.Name == name)
+        PluginRoute route = _routes.FirstOrDefault(candidate => candidate.Name == name)
             ?? throw new ArgumentException($"no route named '{name}'", nameof(name));
 
         return route.Build(parameters);

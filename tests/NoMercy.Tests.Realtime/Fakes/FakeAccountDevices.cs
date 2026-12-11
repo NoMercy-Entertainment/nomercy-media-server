@@ -23,7 +23,10 @@ internal sealed class FakeAccountDevices : IAccountDevices
 
     public List<(string Token, string? Kind)> ListCalls { get; } = [];
 
-    public Task<UplinkReply> Report(IReadOnlyList<UplinkDevice> devices, CancellationToken cancellationToken = default)
+    public Task<UplinkReply> Report(
+        IReadOnlyList<UplinkDevice> devices,
+        CancellationToken cancellationToken = default
+    )
     {
         Reports.Add(devices);
 
@@ -33,17 +36,24 @@ internal sealed class FakeAccountDevices : IAccountDevices
             throw new HttpRequestException("account unreachable");
         }
 
-        List<RefusedDevice> refused = Refuse.Where(row => devices.Any(device => device.DeviceId == row.DeviceId)).ToList();
+        List<RefusedDevice> refused = Refuse
+            .Where(row => devices.Any(device => device.DeviceId == row.DeviceId))
+            .ToList();
         return Task.FromResult(new UplinkReply(devices.Count - refused.Count, refused));
     }
 
-    public Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(string userToken, string? kind, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(
+        string userToken,
+        string? kind,
+        CancellationToken cancellationToken = default
+    )
     {
         ListCalls.Add((userToken, kind));
 
         if (ListFails)
             throw new HttpRequestException("account unreachable");
 
-        return SlowList?.Task ?? Task.FromResult<IReadOnlyList<DeviceRegistry.ListedDevice>>(Remote);
+        return SlowList?.Task
+            ?? Task.FromResult<IReadOnlyList<DeviceRegistry.ListedDevice>>(Remote);
     }
 }

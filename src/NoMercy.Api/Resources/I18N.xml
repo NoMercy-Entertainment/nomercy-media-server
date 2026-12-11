@@ -130,7 +130,8 @@
   </Entry>
   <Entry>
     <Key>An error occurred while saving the entity changes. See the inner exception for details.</Key>
-    <Value lang="nl">Er is een fout opgetreden bij het opslaan van de entiteitswijzigingen. Zie de interne uitzondering voor details.</Value>
+    <Value lang="nl"
+      >Er is een fout opgetreden bij het opslaan van de entiteitswijzigingen. Zie de interne uitzondering voor details.</Value>
   </Entry>
   <Entry>
     <Key>Albums not found</Key>
@@ -410,7 +411,8 @@
   </Entry>
   <Entry>
     <Key>Something went wrong updating the library encoder profiles: {0}</Key>
-    <Value lang="nl">Er ging iets mis bij het bijwerken van de encoderprofielen van de bibliotheek: {0}</Value>
+    <Value lang="nl"
+      >Er ging iets mis bij het bijwerken van de encoderprofielen van de bibliotheek: {0}</Value>
   </Entry>
   <Entry>
     <Key>You do not have permission to update the library</Key>
@@ -630,15 +632,18 @@
   </Entry>
   <Entry>
     <Key>Invalid backend_type 'floppy'. Allowed values: local, smb, nfs, s3, r2.</Key>
-    <Value lang="nl">Ongeldige backend_type 'floppy'. Toegestane waarden: local, smb, nfs, s3, r2.</Value>
+    <Value lang="nl"
+      >Ongeldige backend_type 'floppy'. Toegestane waarden: local, smb, nfs, s3, r2.</Value>
   </Entry>
   <Entry>
     <Key>driver_config.endpoint is required for 'r2' (set to your R2 endpoint URL).</Key>
-    <Value lang="nl">driver_config.endpoint is vereist voor 'r2' (stel je R2-endpoint-URL in).</Value>
+    <Value lang="nl"
+      >driver_config.endpoint is vereist voor 'r2' (stel je R2-endpoint-URL in).</Value>
   </Entry>
   <Entry>
     <Key>Invalid driver_type 'banana'. Allowed values: local, smb, nfs, s3, r2, webdav.</Key>
-    <Value lang="nl">Ongeldige driver_type 'banana'. Toegestane waarden: local, smb, nfs, s3, r2, webdav.</Value>
+    <Value lang="nl"
+      >Ongeldige driver_type 'banana'. Toegestane waarden: local, smb, nfs, s3, r2, webdav.</Value>
   </Entry>
   <Entry>
     <Key>config.rootPath must be a non-empty string for 'local'.</Key>
@@ -690,11 +695,13 @@
   </Entry>
   <Entry>
     <Key>Movie is adult which is not allowed by the server configuration</Key>
-    <Value lang="nl">Film is voor volwassenen wat niet is toegestaan door de serverconfiguratie</Value>
+    <Value lang="nl"
+      >Film is voor volwassenen wat niet is toegestaan door de serverconfiguratie</Value>
   </Entry>
   <Entry>
     <Key>Person is adult which is not allowed by the server configuration</Key>
-    <Value lang="nl">Persoon is voor volwassenen wat niet is toegestaan door de serverconfiguratie</Value>
+    <Value lang="nl"
+      >Persoon is voor volwassenen wat niet is toegestaan door de serverconfiguratie</Value>
   </Entry>
   <Entry>
     <Key>Albums: #</Key>
@@ -886,7 +893,8 @@
   </Entry>
   <Entry>
     <Key>Could not reach TV 'Tv in woonkamer': An error occurred while sending the request.</Key>
-    <Value lang="nl">Kan tv 'Tv in woonkamer' niet bereiken: er is een fout opgetreden bij het verzenden van het verzoek.</Value>
+    <Value lang="nl"
+      >Kan tv 'Tv in woonkamer' niet bereiken: er is een fout opgetreden bij het verzenden van het verzoek.</Value>
   </Entry>
   <Entry>
     <Key>Re-queued</Key>
@@ -914,7 +922,8 @@
   </Entry>
   <Entry>
     <Key>The update to NoMercy.Plugin.InternetRadio is ready and applies when the server restarts: its files are still in use and cannot be changed until then.</Key>
-    <Value lang="nl">De update voor NoMercy.Plugin.InternetRadio staat klaar en wordt toegepast zodra de server opnieuw start: de bestanden zijn nog in gebruik en kunnen tot dan niet worden gewijzigd.</Value>
+    <Value lang="nl"
+      >De update voor NoMercy.Plugin.InternetRadio staat klaar en wordt toegepast zodra de server opnieuw start: de bestanden zijn nog in gebruik en kunnen tot dan niet worden gewijzigd.</Value>
   </Entry>
   <Entry>
     <Key>No repository offers this plugin</Key>
@@ -958,7 +967,8 @@
   </Entry>
   <Entry>
     <Key>download_url must be an absolute http(s) URL that resolves to a public host.</Key>
-    <Value lang="nl">download_url must be an absolute http(s) URL that resolves to a public host.</Value>
+    <Value lang="nl"
+      >download_url must be an absolute http(s) URL that resolves to a public host.</Value>
   </Entry>
   <Entry>
     <Key>Driver not found</Key>
@@ -1126,7 +1136,8 @@
   </Entry>
   <Entry>
     <Key>Content will appear as it's found. This usually takes a few minutes.</Key>
-    <Value lang="nl">Inhoud verschijnt zodra die gevonden wordt. Dit duurt meestal een paar minuten.</Value>
+    <Value lang="nl"
+      >Inhoud verschijnt zodra die gevonden wordt. Dit duurt meestal een paar minuten.</Value>
   </Entry>
   <Entry>
     <Key>Your music is in Music</Key>
@@ -1134,7 +1145,8 @@
   </Entry>
   <Entry>
     <Key>This server has music libraries only. Open Music to start listening.</Key>
-    <Value lang="nl">Deze server heeft alleen muziekbibliotheken. Open Muziek om te gaan luisteren.</Value>
+    <Value lang="nl"
+      >Deze server heeft alleen muziekbibliotheken. Open Muziek om te gaan luisteren.</Value>
   </Entry>
   <Entry>
     <Key>Start</Key>

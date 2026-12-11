@@ -65,36 +65,33 @@ public static partial class ServiceConfiguration
         // Configure CORS
         services.AddCors(options =>
         {
-            options.AddPolicy(
-                "AllowNoMercyOrigins",
-                builder =>
+            options.AddPolicy("AllowNoMercyOrigins", builder =>
+            {
+                // Dev boxes hit this from whatever host/port a dev server picks
+                // that day — Vite alone has cycled through 5501/5502/5503 across
+                // sessions, plus any LAN device on the network during real device
+                // testing. A fixed origin list means every new port/host silently
+                // 403s (reads as "the app has no data", not "CORS blocked it") and
+                // needs a hand-edit here to fix. Dev is never internet-facing, so
+                // there's no origin to actually restrict — accept all of them.
+                if (Config.IsDev)
                 {
-                    // Dev boxes hit this from whatever host/port a dev server picks
-                    // that day — Vite alone has cycled through 5501/5502/5503 across
-                    // sessions, plus any LAN device on the network during real device
-                    // testing. A fixed origin list means every new port/host silently
-                    // 403s (reads as "the app has no data", not "CORS blocked it") and
-                    // needs a hand-edit here to fix. Dev is never internet-facing, so
-                    // there's no origin to actually restrict — accept all of them.
-                    if (Config.IsDev)
-                    {
-                        builder
-                            .SetPreflightMaxAge(PreflightMaxAge)
-                            .SetIsOriginAllowed(_ => true)
-                            .AllowAnyMethod()
-                            .AllowCredentials()
-                            .AllowAnyHeader();
-                        return;
-                    }
-
                     builder
                         .SetPreflightMaxAge(PreflightMaxAge)
-                        .WithOrigins(ProductionCorsOrigins)
+                        .SetIsOriginAllowed(_ => true)
                         .AllowAnyMethod()
                         .AllowCredentials()
                         .AllowAnyHeader();
+                    return;
                 }
-            );
+
+                builder
+                    .SetPreflightMaxAge(PreflightMaxAge)
+                    .WithOrigins(ProductionCorsOrigins)
+                    .AllowAnyMethod()
+                    .AllowCredentials()
+                    .AllowAnyHeader();
+            });
         });
     }
 

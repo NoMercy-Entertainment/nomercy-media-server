@@ -34,7 +34,10 @@ public static class CompiledBricks
         Expression<Func<MediaContext, T1, T2, T3, T4, IQueryable<TResult>>> inlined = Inline(query);
 
         // EF runs a compiled query only on the model it was compiled for; tests build more than one.
-        ConcurrentDictionary<IModel, Func<MediaContext, T1, T2, T3, T4, IAsyncEnumerable<TResult>>> perModel = new();
+        ConcurrentDictionary<
+            IModel,
+            Func<MediaContext, T1, T2, T3, T4, IAsyncEnumerable<TResult>>
+        > perModel = new();
 
         return (context, first, second, third, fourth) =>
             perModel.GetOrAdd(context.Model, _ => EF.CompileAsyncQuery(inlined))(
@@ -60,7 +63,11 @@ public static class CompiledBricks
             if (!IsBrick(call.Method))
                 return call;
 
-            object?[] arguments = [Source(call.Arguments[0]), .. call.Arguments.Skip(1).Select(Value)];
+            object?[] arguments =
+            [
+                Source(call.Arguments[0]),
+                .. call.Arguments.Skip(1).Select(Value),
+            ];
             IQueryable built = (IQueryable)call.Method.Invoke(null, arguments)!;
 
             return new MarkerSwap(_markers).Visit(built.Expression);
@@ -76,12 +83,19 @@ public static class CompiledBricks
         // A stand-in source: the brick adds its steps on top of the expression it is given.
         private static IQueryable Source(Expression source)
         {
-            Type element = source.Type.GetInterfaces()
+            Type element = source
+                .Type.GetInterfaces()
                 .Append(source.Type)
-                .First(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IQueryable<>))
+                .First(type =>
+                    type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IQueryable<>)
+                )
                 .GetGenericArguments()[0];
 
-            return (IQueryable)Activator.CreateInstance(typeof(EnumerableQuery<>).MakeGenericType(element), source)!;
+            return (IQueryable)
+                Activator.CreateInstance(
+                    typeof(EnumerableQuery<>).MakeGenericType(element),
+                    source
+                )!;
         }
 
         // A query parameter goes into the brick as a unique marker value, swapped back afterwards.
@@ -103,15 +117,21 @@ public static class CompiledBricks
                 _ when type == typeof(Ulid) => Ulid.NewUlid(),
                 _ when type == typeof(string) => $"\u0001brick-{Guid.NewGuid()}",
                 _ when type == typeof(int) => int.MinValue + 1000 + _markers.Count,
-                _ => throw new NotSupportedException($"A compiled brick cannot take a {type.Name} parameter."),
+                _ => throw new NotSupportedException(
+                    $"A compiled brick cannot take a {type.Name} parameter."
+                ),
             };
     }
 
-    private sealed class MarkerSwap(Dictionary<object, ParameterExpression> markers) : ExpressionVisitor
+    private sealed class MarkerSwap(Dictionary<object, ParameterExpression> markers)
+        : ExpressionVisitor
     {
         protected override Expression VisitConstant(ConstantExpression node)
         {
-            if (node.Value is { } value && markers.TryGetValue(value, out ParameterExpression? parameter))
+            if (
+                node.Value is { } value
+                && markers.TryGetValue(value, out ParameterExpression? parameter)
+            )
                 return parameter;
 
             return node;
@@ -120,10 +140,12 @@ public static class CompiledBricks
         // A brick captures its argument in a closure field; that field read becomes the parameter.
         protected override Expression VisitMember(MemberExpression node)
         {
-            if (node.Expression is ConstantExpression { Value: { } closure }
+            if (
+                node.Expression is ConstantExpression { Value: { } closure }
                 && ReadMember(node.Member, closure) is { } value
                 && markers.TryGetValue(value, out ParameterExpression? parameter)
-                && parameter.Type == node.Type)
+                && parameter.Type == node.Type
+            )
                 return parameter;
 
             return base.VisitMember(node);

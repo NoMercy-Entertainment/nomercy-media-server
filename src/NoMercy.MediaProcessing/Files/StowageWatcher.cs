@@ -137,48 +137,45 @@ internal class StowageWatcher : IDisposable
 
         ConcurrentBag<string> foundPaths = [];
 
-        Parallel.ForEach(
-            files,
-            entry =>
-            {
-                foundPaths.Add(entry.Path);
+        Parallel.ForEach(files, entry =>
+        {
+            foundPaths.Add(entry.Path);
 
-                if (!_snapshot.TryGetValue(entry.Path, out IOEntry? oldEntry))
-                {
-                    _snapshot[entry.Path] = entry;
-                    if (initial)
-                        return;
-                    Created?.Invoke(
-                        new()
-                        {
-                            Path = entry.Path.ToString(),
-                            ChangeType = StowageChangeType.Created,
-                            Entry = entry,
-                            EventTimestamp = DateTime.UtcNow,
-                        }
-                    );
-                }
-                // Check op LastModification of Size (Stowage entries hebben deze eigenschappen ook)
-                else if (
-                    entry.LastModificationTime > oldEntry.LastModificationTime
-                    || entry.Size != oldEntry.Size
-                )
-                {
-                    _snapshot[entry.Path] = entry;
-                    if (initial)
-                        return;
-                    Changed?.Invoke(
-                        new()
-                        {
-                            Path = entry.Path.ToString(),
-                            ChangeType = StowageChangeType.Changed,
-                            Entry = entry,
-                            EventTimestamp = DateTime.UtcNow,
-                        }
-                    );
-                }
+            if (!_snapshot.TryGetValue(entry.Path, out IOEntry? oldEntry))
+            {
+                _snapshot[entry.Path] = entry;
+                if (initial)
+                    return;
+                Created?.Invoke(
+                    new()
+                    {
+                        Path = entry.Path.ToString(),
+                        ChangeType = StowageChangeType.Created,
+                        Entry = entry,
+                        EventTimestamp = DateTime.UtcNow,
+                    }
+                );
             }
-        );
+            // Check op LastModification of Size (Stowage entries hebben deze eigenschappen ook)
+            else if (
+                entry.LastModificationTime > oldEntry.LastModificationTime
+                || entry.Size != oldEntry.Size
+            )
+            {
+                _snapshot[entry.Path] = entry;
+                if (initial)
+                    return;
+                Changed?.Invoke(
+                    new()
+                    {
+                        Path = entry.Path.ToString(),
+                        ChangeType = StowageChangeType.Changed,
+                        Entry = entry,
+                        EventTimestamp = DateTime.UtcNow,
+                    }
+                );
+            }
+        });
 
         ICollection<string> snapshotKeys = _snapshot.Keys;
         HashSet<string> currentPathsSet = new(foundPaths);
@@ -187,27 +184,24 @@ internal class StowageWatcher : IDisposable
             return;
 
         _deletesHeld = false;
-        Parallel.ForEach(
-            snapshotKeys,
-            path =>
-            {
-                if (currentPathsSet.Contains(path))
-                    return;
-                if (!_snapshot.TryRemove(path, out IOEntry? oldEntry))
-                    return;
-                if (initial)
-                    return;
-                Deleted?.Invoke(
-                    new()
-                    {
-                        Path = path,
-                        ChangeType = StowageChangeType.Deleted,
-                        Entry = null,
-                        EventTimestamp = DateTime.UtcNow,
-                    }
-                );
-            }
-        );
+        Parallel.ForEach(snapshotKeys, path =>
+        {
+            if (currentPathsSet.Contains(path))
+                return;
+            if (!_snapshot.TryRemove(path, out IOEntry? oldEntry))
+                return;
+            if (initial)
+                return;
+            Deleted?.Invoke(
+                new()
+                {
+                    Path = path,
+                    ChangeType = StowageChangeType.Deleted,
+                    Entry = null,
+                    EventTimestamp = DateTime.UtcNow,
+                }
+            );
+        });
     }
 
     // An empty or short listing that still answered OK is an unmounted share, not deletes.

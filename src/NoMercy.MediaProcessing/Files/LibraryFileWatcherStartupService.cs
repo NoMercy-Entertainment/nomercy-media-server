@@ -49,7 +49,8 @@ public sealed class LibraryFileWatcherStartupService(
         await using CancellationTokenRegistration startedRegistration =
             lifetime.ApplicationStarted.Register(() => started.TrySetResult());
         await using CancellationTokenRegistration cancelRegistration = cancellationToken.Register(
-            () => started.TrySetCanceled(cancellationToken)
+            () =>
+                started.TrySetCanceled(cancellationToken)
         );
         await started.Task;
     }

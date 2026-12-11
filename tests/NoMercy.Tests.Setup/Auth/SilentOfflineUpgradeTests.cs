@@ -105,14 +105,11 @@ public sealed class SilentOfflineUpgradeTests : IDisposable
         _authTokenStore.SetAccessToken("online-access-token");
         SilentUpgradeSettings settings = new() { MaxAttempts = 3 };
         AuthManager manager = null!;
-        manager = CreateManager(
-            settings,
-            url =>
-            {
-                string state = HttpUtility.ParseQueryString(new Uri(url).Query)["state"]!;
-                manager.FailSilentUpgrade(state, "login_required");
-            }
-        );
+        manager = CreateManager(settings, url =>
+        {
+            string state = HttpUtility.ParseQueryString(new Uri(url).Query)["state"]!;
+            manager.FailSilentUpgrade(state, "login_required");
+        });
 
         bool upgraded = await manager.StartSilentUpgradeAsync(RedirectUri);
 

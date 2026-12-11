@@ -221,24 +221,21 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
         if (rules.Count > 0)
             return UnprocessableEntity(ValidationEnvelope.FromRules(rules));
 
-        Visualizer? updated = await repository.UpdateAsync(
-            id,
-            entity =>
-            {
-                if (request.Name is not null)
-                    entity.Name = request.Name.Trim();
-                if (request.Author is not null)
-                    entity.Author = request.Author.Trim();
-                if (request.License is not null)
-                    entity.License = request.License.Trim();
-                if (request.SourceUrl is not null)
-                    entity.SourceUrl = request.SourceUrl;
-                if (request.Tags is not null)
-                    entity.Tags = JoinTags(request.Tags);
-                if (request.Payload is not null && request.Payload.Type != JTokenType.Null)
-                    ApplyPayload(entity, request.Payload);
-            }
-        );
+        Visualizer? updated = await repository.UpdateAsync(id, entity =>
+        {
+            if (request.Name is not null)
+                entity.Name = request.Name.Trim();
+            if (request.Author is not null)
+                entity.Author = request.Author.Trim();
+            if (request.License is not null)
+                entity.License = request.License.Trim();
+            if (request.SourceUrl is not null)
+                entity.SourceUrl = request.SourceUrl;
+            if (request.Tags is not null)
+                entity.Tags = JoinTags(request.Tags);
+            if (request.Payload is not null && request.Payload.Type != JTokenType.Null)
+                ApplyPayload(entity, request.Payload);
+        });
         if (updated is null)
             return NotFoundResponse("Visualizer not found.");
 

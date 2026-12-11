@@ -268,10 +268,9 @@ public class EfQueueContextAdapter : IQueueContext
         return Execute<QueueJobModel?>(context =>
         {
             // PayloadHash is the fallback for a row the migration did not backfill.
-            QueueJob? job =
-                context
-                    .QueueJobs.AsNoTracking()
-                    .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+            QueueJob? job = context
+                .QueueJobs.AsNoTracking()
+                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
                 ?? context
                     .QueueJobs.AsNoTracking()
                     .FirstOrDefault(entity => entity.PayloadHash == payloadHash);
@@ -290,10 +289,9 @@ public class EfQueueContextAdapter : IQueueContext
         {
             // Failed rows from before the column existed have it empty and are
             // matched on their payload. The failed table is small.
-            FailedJob? failed =
-                context
-                    .FailedJobs.AsNoTracking()
-                    .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
+            FailedJob? failed = context
+                .FailedJobs.AsNoTracking()
+                .FirstOrDefault(entity => entity.OriginalPayloadHash == payloadHash)
                 ?? context
                     .FailedJobs.AsNoTracking()
                     .Where(entity => entity.OriginalPayloadHash == string.Empty)

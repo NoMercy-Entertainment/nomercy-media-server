@@ -52,7 +52,11 @@ internal static class EncodingHistoryRecorder
             }
             catch (Exception detachError)
             {
-                log.LogDebug(detachError, "Could not detach the failed history row of job {JobId}", jobId);
+                log.LogDebug(
+                    detachError,
+                    "Could not detach the failed history row of job {JobId}",
+                    jobId
+                );
             }
 
             return false;

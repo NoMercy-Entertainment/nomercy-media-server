@@ -19,13 +19,17 @@ namespace NoMercy.Database.Migrations
                     Codec = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
                     Profile = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
                     Channels = table.Column<int>(type: "INTEGER", nullable: false),
-                    ChannelLayout = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
+                    ChannelLayout = table.Column<string>(
+                        type: "TEXT",
+                        maxLength: 256,
+                        nullable: true
+                    ),
                     SampleRate = table.Column<int>(type: "INTEGER", nullable: false),
                     BitRateKbps = table.Column<long>(type: "INTEGER", nullable: false),
                     Language = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
                     IsDefault = table.Column<bool>(type: "INTEGER", nullable: false),
                     GroupId = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
-                    Uri = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true)
+                    Uri = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
                 },
                 constraints: table =>
                 {
@@ -35,25 +39,28 @@ namespace NoMercy.Database.Migrations
                         column: x => x.VideoFileId,
                         principalTable: "VideoFiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_VideoFileAudioTracks_Codec_Channels",
                 table: "VideoFileAudioTracks",
-                columns: new[] { "Codec", "Channels" });
+                columns: new[] { "Codec", "Channels" }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_VideoFileAudioTracks_VideoFileId",
                 table: "VideoFileAudioTracks",
-                column: "VideoFileId");
+                column: "VideoFileId"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "VideoFileAudioTracks");
+            migrationBuilder.DropTable(name: "VideoFileAudioTracks");
         }
     }
 }

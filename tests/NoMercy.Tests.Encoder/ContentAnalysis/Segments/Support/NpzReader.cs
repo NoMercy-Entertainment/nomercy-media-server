@@ -42,8 +42,8 @@ public static partial class NpzReader
 
     private static (string Dtype, int[] Shape, byte[] Data) ReadArray(ZipArchive zip, string name)
     {
-        ZipArchiveEntry entry =
-            zip.GetEntry(name) ?? throw new InvalidDataException($"npz has no {name}");
+        ZipArchiveEntry entry = zip.GetEntry(name)
+            ?? throw new InvalidDataException($"npz has no {name}");
         using Stream stream = entry.Open();
         using MemoryStream buffer = new();
         stream.CopyTo(buffer);

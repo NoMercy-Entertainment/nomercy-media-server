@@ -148,22 +148,19 @@ public interface IStorageDriver
             throw;
         }
 
-        return new(
-            tmp,
-            () =>
+        return new(tmp, () =>
+        {
+            try
             {
-                try
-                {
-                    if (File.Exists(tmp))
-                        File.Delete(tmp);
-                }
-                catch
-                {
-                    // best-effort cleanup
-                }
-                return ValueTask.CompletedTask;
+                if (File.Exists(tmp))
+                    File.Delete(tmp);
             }
-        );
+            catch
+            {
+                // best-effort cleanup
+            }
+            return ValueTask.CompletedTask;
+        });
     }
 
     /// <summary>

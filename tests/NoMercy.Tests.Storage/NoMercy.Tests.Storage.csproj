@@ -48,5 +48,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NoMercy.Storage\NoMercy.Storage.csproj" />
   </ItemGroup>
-
 </Project>

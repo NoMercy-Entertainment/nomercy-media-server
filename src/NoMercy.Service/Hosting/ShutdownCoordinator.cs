@@ -21,7 +21,7 @@ public class ShutdownCoordinator : IShutdownCoordinator, IDisposable
     public ShutdownCoordinator(ILogger<ShutdownCoordinator> logger)
     {
         _logger = logger;
-        
+
         Console.CancelKeyPress += OnCancelKeyPress;
     }
 
@@ -53,7 +53,9 @@ public class ShutdownCoordinator : IShutdownCoordinator, IDisposable
             if (_shutdownAttempts == 1)
             {
                 e.Cancel = true; // Prevent immediate termination
-                _logger.LogInformation("Graceful shutdown initiated... (Press Ctrl+C again to force shutdown)");
+                _logger.LogInformation(
+                    "Graceful shutdown initiated... (Press Ctrl+C again to force shutdown)"
+                );
                 RequestShutdown();
             }
             else if (_shutdownAttempts >= 2)

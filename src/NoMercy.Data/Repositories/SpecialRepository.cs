@@ -1007,9 +1007,9 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
                 .OrderBy(si => si.Order)
                 .FirstOrDefaultAsync(ct);
 
-            VideoFile? videoFile =
-                firstPlayableItem?.Movie?.VideoFiles.Newest(vf => vf.Folder != null)
-                ?? firstPlayableItem?.Episode?.VideoFiles.Newest(vf => vf.Folder != null);
+            VideoFile? videoFile = firstPlayableItem?.Movie?.VideoFiles.Newest(vf =>
+                vf.Folder != null
+            ) ?? firstPlayableItem?.Episode?.VideoFiles.Newest(vf => vf.Folder != null);
 
             if (videoFile is null)
                 return false;

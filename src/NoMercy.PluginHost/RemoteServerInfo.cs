@@ -38,8 +38,8 @@ public sealed class RemoteServerInfo(RemoteCall call) : IPluginServerInfo
         };
 
     public string Platform =>
-        _platform ??=
-            call.Ask<string>("server", nameof(IPluginServerInfo.Platform)) ?? string.Empty;
+        _platform ??= call.Ask<string>("server", nameof(IPluginServerInfo.Platform))
+            ?? string.Empty;
 
     public IReadOnlyList<PluginStorageLocation> GrantedPaths =>
         call.Ask<IReadOnlyList<PluginStorageLocation>>(

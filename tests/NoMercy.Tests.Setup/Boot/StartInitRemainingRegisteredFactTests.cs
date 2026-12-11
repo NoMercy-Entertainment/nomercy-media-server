@@ -53,8 +53,7 @@ public sealed class StartInitRemainingRegisteredFactTests : IDisposable
 
     private static void SetStaticField(Type type, string name, object? value)
     {
-        FieldInfo field =
-            type.GetField(name, BindingFlags.Static | BindingFlags.NonPublic)
+        FieldInfo field = type.GetField(name, BindingFlags.Static | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException($"{type.Name} has no static field '{name}'");
         field.SetValue(null, value);
     }

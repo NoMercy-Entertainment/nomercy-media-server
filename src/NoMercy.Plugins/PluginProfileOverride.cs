@@ -112,10 +112,10 @@ public class PluginProfileOverride(
 
     private static EncodingProfile ToEncodingProfile(PluginProfile profile)
     {
-        VideoCodecType videoCodec =
-            CodecFamilyClassifier.ClassifyVideo(profile.VideoCodec) ?? VideoCodecType.H264;
-        AudioCodecType audioCodec =
-            CodecFamilyClassifier.ClassifyAudio(profile.AudioCodec) ?? AudioCodecType.Aac;
+        VideoCodecType videoCodec = CodecFamilyClassifier.ClassifyVideo(profile.VideoCodec)
+            ?? VideoCodecType.H264;
+        AudioCodecType audioCodec = CodecFamilyClassifier.ClassifyAudio(profile.AudioCodec)
+            ?? AudioCodecType.Aac;
 
         return new(
             Id: Ulid.NewUlid(),

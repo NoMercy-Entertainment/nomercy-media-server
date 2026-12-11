@@ -34,15 +34,13 @@ public sealed class BlurayIdentityReader : IDiscIdentityReader
 
     public DiscIdentity Read(DiscTranspileRequest request)
     {
-        string devicePath =
-            request.DevicePath
+        string devicePath = request.DevicePath
             ?? throw new InvalidOperationException("Blu-ray identity needs a DevicePath.");
 
         using ILibBluray client = _clientFactory();
         client.Open(devicePath);
 
-        BlurayDiscInfo info =
-            client.DiscInfo
+        BlurayDiscInfo info = client.DiscInfo
             ?? throw new InvalidOperationException("libbluray returned no disc info.");
 
         string provider = (info.NumBdjTitles >= info.NumHdmvTitles) switch

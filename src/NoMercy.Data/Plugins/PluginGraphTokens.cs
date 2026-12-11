@@ -114,21 +114,15 @@ internal static partial class PluginGraphTokens
 
         string? refusal = null;
         resolved = PluginFileToken()
-            .Replace(
-                resolved,
-                match =>
-                {
-                    if (refusal is not null)
-                        return match.Value;
+            .Replace(resolved, match =>
+            {
+                if (refusal is not null)
+                    return match.Value;
 
-                    ResolvedGraphText file = ResolvePluginFile(
-                        match.Groups[1].Value,
-                        dataFolderPath
-                    );
-                    refusal = file.Refusal;
-                    return file.Text;
-                }
-            );
+                ResolvedGraphText file = ResolvePluginFile(match.Groups[1].Value, dataFolderPath);
+                refusal = file.Refusal;
+                return file.Text;
+            });
 
         return refusal switch
         {

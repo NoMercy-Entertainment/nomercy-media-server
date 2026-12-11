@@ -89,34 +89,33 @@ public class VideoPlaylistManager
             country
         );
 
-        List<VideoPlaylistResponseDto> playlist =
-            special
-                ?.Items.OrderBy(item => item.Order)
-                .Select(
-                    (item, index) =>
-                        item.EpisodeId switch
-                        {
-                            not null => (VideoPlaylistResponseDto?)
-                                VideoPlaylistResponseDto.TryCreate(
-                                    item.Episode ?? new Episode(),
-                                    MediaTypes.SpecialMediaType,
-                                    listId,
-                                    country,
-                                    index
-                                ),
-                            _ => (VideoPlaylistResponseDto?)
-                                VideoPlaylistResponseDto.TryCreate(
-                                    item.Movie ?? new Movie(),
-                                    MediaTypes.SpecialMediaType,
-                                    listId,
-                                    country,
-                                    index
-                                ),
-                        }
-                )
-                .Where(dto => dto is not null)
-                .Select(dto => dto!)
-                .ToList()
+        List<VideoPlaylistResponseDto> playlist = special
+            ?.Items.OrderBy(item => item.Order)
+            .Select(
+                (item, index) =>
+                    item.EpisodeId switch
+                    {
+                        not null => (VideoPlaylistResponseDto?)
+                            VideoPlaylistResponseDto.TryCreate(
+                                item.Episode ?? new Episode(),
+                                MediaTypes.SpecialMediaType,
+                                listId,
+                                country,
+                                index
+                            ),
+                        _ => (VideoPlaylistResponseDto?)
+                            VideoPlaylistResponseDto.TryCreate(
+                                item.Movie ?? new Movie(),
+                                MediaTypes.SpecialMediaType,
+                                listId,
+                                country,
+                                index
+                            ),
+                    }
+            )
+            .Where(dto => dto is not null)
+            .Select(dto => dto!)
+            .ToList()
             ?? [];
 
         VideoPlaylistResponseDto? item = playlist.FirstOrDefault(p => p.Id == itemId);
@@ -145,24 +144,23 @@ public class VideoPlaylistManager
             country
         );
 
-        List<VideoPlaylistResponseDto> playlist =
-            collection
-                ?.CollectionMovies.Where(movie => movie.Movie.VideoFiles.Any(v => v.Folder != null))
-                .Select(
-                    (movie, index) =>
-                        (VideoPlaylistResponseDto?)
-                            VideoPlaylistResponseDto.TryCreate(
-                                movie.Movie,
-                                MediaTypes.CollectionMediaType,
-                                listId,
-                                country,
-                                index + 1,
-                                collection
-                            )
-                )
-                .Where(dto => dto is not null)
-                .Select(dto => dto!)
-                .ToList()
+        List<VideoPlaylistResponseDto> playlist = collection
+            ?.CollectionMovies.Where(movie => movie.Movie.VideoFiles.Any(v => v.Folder != null))
+            .Select(
+                (movie, index) =>
+                    (VideoPlaylistResponseDto?)
+                        VideoPlaylistResponseDto.TryCreate(
+                            movie.Movie,
+                            MediaTypes.CollectionMediaType,
+                            listId,
+                            country,
+                            index + 1,
+                            collection
+                        )
+            )
+            .Where(dto => dto is not null)
+            .Select(dto => dto!)
+            .ToList()
             ?? [];
 
         VideoPlaylistResponseDto? item = playlist.FirstOrDefault(p => p.Id == itemId);
@@ -191,38 +189,36 @@ public class VideoPlaylistManager
             country
         );
 
-        VideoPlaylistResponseDto[] episodes =
-            tv?.Seasons.Where(season => season.SeasonNumber > 0)
-                .SelectMany(season => season.Episodes)
-                .Select(episode =>
-                    (VideoPlaylistResponseDto?)
-                        VideoPlaylistResponseDto.TryCreate(
-                            episode,
-                            MediaTypes.TvMediaType,
-                            listId,
-                            country
-                        )
-                )
-                .Where(dto => dto is not null)
-                .Select(dto => dto!)
-                .ToArray()
+        VideoPlaylistResponseDto[] episodes = tv?.Seasons.Where(season => season.SeasonNumber > 0)
+            .SelectMany(season => season.Episodes)
+            .Select(episode =>
+                (VideoPlaylistResponseDto?)
+                    VideoPlaylistResponseDto.TryCreate(
+                        episode,
+                        MediaTypes.TvMediaType,
+                        listId,
+                        country
+                    )
+            )
+            .Where(dto => dto is not null)
+            .Select(dto => dto!)
+            .ToArray()
             ?? [];
 
-        VideoPlaylistResponseDto[] extras =
-            tv?.Seasons.Where(season => season.SeasonNumber == 0)
-                .SelectMany(season => season.Episodes)
-                .Select(episode =>
-                    (VideoPlaylistResponseDto?)
-                        VideoPlaylistResponseDto.TryCreate(
-                            episode,
-                            MediaTypes.TvMediaType,
-                            listId,
-                            country
-                        )
-                )
-                .Where(dto => dto is not null)
-                .Select(dto => dto!)
-                .ToArray()
+        VideoPlaylistResponseDto[] extras = tv?.Seasons.Where(season => season.SeasonNumber == 0)
+            .SelectMany(season => season.Episodes)
+            .Select(episode =>
+                (VideoPlaylistResponseDto?)
+                    VideoPlaylistResponseDto.TryCreate(
+                        episode,
+                        MediaTypes.TvMediaType,
+                        listId,
+                        country
+                    )
+            )
+            .Where(dto => dto is not null)
+            .Select(dto => dto!)
+            .ToArray()
             ?? [];
 
         List<VideoPlaylistResponseDto> playlist = episodes.Concat(extras).ToList();
@@ -266,8 +262,8 @@ public class VideoPlaylistManager
             .Select(dto => dto!)
             .ToList();
 
-        VideoPlaylistResponseDto? item =
-            playlist.FirstOrDefault(p => p.Id == itemId) ?? playlist.FirstOrDefault();
+        VideoPlaylistResponseDto? item = playlist.FirstOrDefault(p => p.Id == itemId)
+            ?? playlist.FirstOrDefault();
 
         return (item, playlist);
     }

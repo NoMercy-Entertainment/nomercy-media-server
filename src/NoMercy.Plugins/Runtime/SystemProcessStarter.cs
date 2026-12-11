@@ -44,8 +44,7 @@ public class SystemProcessStarter : IPluginProcessStarter
         )
             start.Environment[key] = value;
 
-        Process process =
-            Process.Start(start)
+        Process process = Process.Start(start)
             ?? throw new InvalidOperationException(
                 $"The operating system started no process for {request.Binary}."
             );

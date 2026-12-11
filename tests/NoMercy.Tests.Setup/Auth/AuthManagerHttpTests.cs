@@ -87,8 +87,7 @@ public sealed class AuthManagerHttpTests : IDisposable
     private static string CreateJwt(DateTime validTo, DateTime? notBefore = null)
     {
         JwtSecurityTokenHandler handler = new();
-        DateTime nbf =
-            notBefore
+        DateTime nbf = notBefore
             ?? (
                 (validTo < DateTime.UtcNow) switch
                 {
@@ -409,9 +408,9 @@ public sealed class AuthManagerHttpTests : IDisposable
         Configuration? metaRow = await ReadConfig("auth_token_metadata");
         Assert.NotNull(metaRow);
         // Parse back the persisted expires_at and confirm it lands ~300s out (not 0, not huge).
-        PersistedTokenMetadata meta =
-            JsonConvert.DeserializeObject<PersistedTokenMetadata>(metaRow!.SecureValue!)
-            ?? throw new InvalidOperationException("metadata did not deserialize");
+        PersistedTokenMetadata meta = JsonConvert.DeserializeObject<PersistedTokenMetadata>(
+            metaRow!.SecureValue!
+        ) ?? throw new InvalidOperationException("metadata did not deserialize");
         DateTime expiresAt = DateTime.Parse(
             meta.ExpiresAt!,
             null,

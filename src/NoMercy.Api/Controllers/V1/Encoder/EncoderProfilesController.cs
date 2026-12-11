@@ -394,21 +394,18 @@ public class EncoderProfilesController(
                 return ConflictResponse($"A profile named '{name}' already exists.");
         }
 
-        await presetRepository.UpdateAsync(
-            id,
-            preset =>
-            {
-                preset.ProfileJson = profileJson;
-                if (name is not null)
-                    preset.Name = name;
-                if (incoming.Description is not null)
-                    preset.Description = incoming.Description;
-                if (author is not null)
-                    preset.Author = author;
-                if (tags is not null)
-                    preset.Tags = tags;
-            }
-        );
+        await presetRepository.UpdateAsync(id, preset =>
+        {
+            preset.ProfileJson = profileJson;
+            if (name is not null)
+                preset.Name = name;
+            if (incoming.Description is not null)
+                preset.Description = incoming.Description;
+            if (author is not null)
+                preset.Author = author;
+            if (tags is not null)
+                preset.Tags = tags;
+        });
 
         return NoContent();
     }

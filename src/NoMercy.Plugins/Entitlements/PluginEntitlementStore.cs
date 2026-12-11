@@ -46,11 +46,10 @@ public class PluginEntitlementStore(string? folder = null, IEventBus? events = n
 
             try
             {
-                _cached =
-                    JsonSerializer.Deserialize<PluginEntitlementBundle>(
-                        System.IO.File.ReadAllText(File),
-                        Json
-                    ) ?? PluginEntitlementBundle.None;
+                _cached = JsonSerializer.Deserialize<PluginEntitlementBundle>(
+                    System.IO.File.ReadAllText(File),
+                    Json
+                ) ?? PluginEntitlementBundle.None;
             }
             catch (JsonException)
             {

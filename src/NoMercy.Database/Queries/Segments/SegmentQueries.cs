@@ -20,7 +20,9 @@ public sealed class SegmentQueries(IDbContextFactory<MediaContext> contextFactor
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context.ContentSegments.AsNoTracking().AnyAsync(segment => segment.MovieId == movieId, ct);
+        return await context
+            .ContentSegments.AsNoTracking()
+            .AnyAsync(segment => segment.MovieId == movieId, ct);
     }
 
     public async Task<bool> ShowHasMarkers(int tvId, CancellationToken ct)

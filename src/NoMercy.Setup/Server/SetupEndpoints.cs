@@ -478,8 +478,7 @@ public class SetupEndpoints
                     $"Token exchange failed ({(int)tokenResponse.StatusCode}): {responseContent}"
                 );
 
-            AuthResponse tokens =
-                responseContent.FromJson<AuthResponse>()
+            AuthResponse tokens = responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
             NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
@@ -651,8 +650,7 @@ public class SetupEndpoints
                     $"Token exchange failed ({(int)tokenResponse.StatusCode}): {responseContent}"
                 );
 
-            AuthResponse tokens =
-                responseContent.FromJson<AuthResponse>()
+            AuthResponse tokens = responseContent.FromJson<AuthResponse>()
                 ?? throw new InvalidOperationException("Failed to deserialize token response");
 
             NewSignInOutcome outcome = await _authManager.StoreNewSignInAsync(tokens);
@@ -903,8 +901,7 @@ public class SetupEndpoints
                 $"Device code request failed ({(int)deviceResponse.StatusCode}): {deviceCodeResponse}"
             );
 
-        DeviceAuthResponse deviceData =
-            deviceCodeResponse.FromJson<DeviceAuthResponse>()
+        DeviceAuthResponse deviceData = deviceCodeResponse.FromJson<DeviceAuthResponse>()
             ?? throw new InvalidOperationException("Failed to get device code");
 
         SignInPromptStore.Shared.Publish(
@@ -1092,8 +1089,7 @@ public class SetupEndpoints
                 // appended the port forward's port to an apex hostname, which a tunnelled
                 // server never serves, and it ignored the srv scheme entirely. Setup's closing
                 // screen was handing people a URL that could not load.
-                string serverUrl =
-                    Start.NetworkDiscovery?.ExternalAddress
+                string serverUrl = Start.NetworkDiscovery?.ExternalAddress
                     ?? $"https://{Info.DeviceId}.nomercy.tv:{RuntimeServerSettings.Current.ExternalServerPort}";
                 _state.SetServerUrl(serverUrl);
                 _state.TransitionTo(SetupPhase.CertificateAcquired);
@@ -1209,8 +1205,7 @@ public class SetupEndpoints
                 if (response.IsSuccessStatusCode)
                 {
                     string content = await response.Content.ReadAsStringAsync();
-                    AuthResponse data =
-                        content.FromJson<AuthResponse>()
+                    AuthResponse data = content.FromJson<AuthResponse>()
                         ?? throw new InvalidOperationException(
                             "Failed to deserialize token response"
                         );

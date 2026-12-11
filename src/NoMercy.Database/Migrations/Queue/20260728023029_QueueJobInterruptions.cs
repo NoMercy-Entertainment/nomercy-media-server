@@ -15,15 +15,14 @@ namespace NoMercy.Database.Migrations.Queue
                 table: "QueueJobs",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: (byte)0);
+                defaultValue: (byte)0
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "Interruptions",
-                table: "QueueJobs");
+            migrationBuilder.DropColumn(name: "Interruptions", table: "QueueJobs");
         }
     }
 }

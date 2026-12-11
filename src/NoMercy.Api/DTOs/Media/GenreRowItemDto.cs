@@ -291,8 +291,9 @@ public record GenreRowItemDto
         Logo = special.Logo;
         TitleSort = special.Title.TitleSort();
         Type = MediaTypes.CollectionMediaType;
-        Year =
-            special.Items.MinBy(movie => movie.Movie?.ReleaseDate)?.Movie?.ReleaseDate.ParseYear()
+        Year = special
+            .Items.MinBy(movie => movie.Movie?.ReleaseDate)
+            ?.Movie?.ReleaseDate.ParseYear()
             ?? special
                 .Items.Select(tv => tv.Episode?.Tv)
                 .FirstOrDefault()

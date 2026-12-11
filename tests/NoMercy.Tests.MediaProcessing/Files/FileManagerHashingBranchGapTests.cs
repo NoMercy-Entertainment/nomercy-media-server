@@ -66,17 +66,16 @@ public sealed class FileManagerHashingBranchGapTests : IDisposable
 
     private static object InvokePrivate(string methodName, object?[] args, bool isStatic = false)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                methodName,
-                (
-                    isStatic switch
-                    {
-                        true => BindingFlags.Static,
-                        false => BindingFlags.Instance,
-                    }
-                ) | BindingFlags.NonPublic
-            ) ?? throw new InvalidOperationException($"{methodName} not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            methodName,
+            (
+                isStatic switch
+                {
+                    true => BindingFlags.Static,
+                    false => BindingFlags.Instance,
+                }
+            ) | BindingFlags.NonPublic
+        ) ?? throw new InvalidOperationException($"{methodName} not found");
         return method.Invoke(
             isStatic switch
             {
@@ -280,11 +279,10 @@ public sealed class FileManagerHashingBranchGapTests : IDisposable
         storage.Setup(s => s.SizeOrZero("some/path")).Returns(42);
         storage.Setup(s => s.LastModified("some/path")).Throws(new IOException("stat failed"));
 
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "ComputeFileHash",
-                BindingFlags.NonPublic | BindingFlags.Static
-            ) ?? throw new InvalidOperationException("ComputeFileHash not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "ComputeFileHash",
+            BindingFlags.NonPublic | BindingFlags.Static
+        ) ?? throw new InvalidOperationException("ComputeFileHash not found");
 
         string hash = (string)method.Invoke(null, [storage.Object, "some/path"])!;
 

@@ -68,14 +68,7 @@ public class HttpTaskProgressSinkTests
             .Returns(() => new(handler, disposeHandler: false));
         EncoderOptions options = new() { CoordinatorUrl = coordinatorUrl, WorkerId = "w1" };
 
-        return (
-            new(
-                factory.Object,
-                options,
-                NullLogger<HttpTaskProgressSink>.Instance
-            ),
-            handler
-        );
+        return (new(factory.Object, options, NullLogger<HttpTaskProgressSink>.Instance), handler);
     }
 
     [Fact]

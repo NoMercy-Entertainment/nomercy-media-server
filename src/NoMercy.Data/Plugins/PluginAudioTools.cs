@@ -137,8 +137,8 @@ public sealed class PluginAudioTools(
 
     private readonly SemaphoreSlim _oneRunAtATime = new(1, 1);
 
-    private readonly ILogger<PluginAudioTools> _logger =
-        logger ?? NullLogger<PluginAudioTools>.Instance;
+    private readonly ILogger<PluginAudioTools> _logger = logger
+        ?? NullLogger<PluginAudioTools>.Instance;
 
     public Task<PluginAudioRunResult> RunFilterGraphAsync(
         PluginAudioInput input,

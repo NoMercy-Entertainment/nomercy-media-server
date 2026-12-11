@@ -81,8 +81,7 @@ public class BootChannelTests : IAsyncLifetime
         string data = "";
         while (events.Count < count)
         {
-            string line =
-                await reader.ReadLineAsync(timeout.Token)
+            string line = await reader.ReadLineAsync(timeout.Token)
                 ?? throw new EndOfStreamException("The event stream ended early.");
             if (line.Length == 0)
             {

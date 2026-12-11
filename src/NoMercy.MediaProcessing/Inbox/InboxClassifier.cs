@@ -267,8 +267,8 @@ public sealed partial class InboxClassifier
             // A null verdict is an inconclusive lookup, not a "confirmed not
             // anime" — keep the structural "tv" guess rather than let an
             // AniList/Jikan hiccup silently stand in for a real answer.
-            structuralType =
-                await _mediaTypeClassifier.ClassifyAsync(title, year) ?? structuralType;
+            structuralType = await _mediaTypeClassifier.ClassifyAsync(title, year)
+                ?? structuralType;
         }
 
         // Probe both movie and tv to handle ambiguous cases

@@ -134,10 +134,9 @@ public record SpecialItemsDto
 
         Genres = movie.GenreMovies.Select(genreMovie => new GenreDto(genreMovie.Genre));
 
-        Rating =
-            movie
-                .CertificationMovies.Select(certificationMovie => certificationMovie.Certification)
-                .FirstOrDefault()
+        Rating = movie
+            .CertificationMovies.Select(certificationMovie => certificationMovie.Certification)
+            .FirstOrDefault()
             ?? new Certification();
 
         VoteAverage = movie.VoteAverage;
@@ -188,9 +187,8 @@ public record SpecialItemsDto
 
         Genres = tv.GenreTvs.Select(genreTv => new GenreDto(genreTv.Genre));
 
-        Rating =
-            tv.CertificationTvs.Select(certificationTv => certificationTv.Certification)
-                .FirstOrDefault()
+        Rating = tv.CertificationTvs.Select(certificationTv => certificationTv.Certification)
+            .FirstOrDefault()
             ?? new Certification();
 
         NumberOfItems = tv.Episodes.Count(e => e.SeasonNumber > 0);

@@ -93,7 +93,7 @@ public class TvdbBaseClientTests
         Assert.False(
             foundGetResult,
             "PROV-CRIT-03 regression: TvdbBaseClient.LoginAsync still calls .Result on a Task. "
-                         + "Use 'await' instead of '.Result' to avoid deadlocks."
+                + "Use 'await' instead of '.Result' to avoid deadlocks."
         );
     }
 
@@ -112,10 +112,10 @@ public class TvdbBaseClientTests
         Type returnType = loginMethod.ReturnType;
         Assert.True(
             returnType == typeof(Task)
-                       || (
-                           returnType.IsGenericType
-                           && returnType.GetGenericTypeDefinition() == typeof(Task<>)
-                       ),
+                || (
+                    returnType.IsGenericType
+                    && returnType.GetGenericTypeDefinition() == typeof(Task<>)
+                ),
             "LoginAsync should be async and return a Task or Task<T>"
         );
     }
@@ -184,7 +184,7 @@ public class TvdbBaseClientTests
         Assert.True(
             awaiterGetResultCount >= 2,
             $"Expected at least 2 await points (SendAsync + ReadAsStringAsync) in LoginAsync, "
-                         + $"but found {awaiterGetResultCount}. The .Result blocking call may still be present."
+                + $"but found {awaiterGetResultCount}. The .Result blocking call may still be present."
         );
     }
 }

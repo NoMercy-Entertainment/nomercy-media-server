@@ -81,11 +81,10 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
     /// </summary>
     private static async Task<string> RunOneAttempt(BootOrchestrator orchestrator)
     {
-        MethodInfo attempt =
-            typeof(BootOrchestrator).GetMethod(
-                "RunOneDeviceCodeAttemptAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
+        MethodInfo attempt = typeof(BootOrchestrator).GetMethod(
+            "RunOneDeviceCodeAttemptAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
         object task = attempt.Invoke(orchestrator, [cts.Token])!;

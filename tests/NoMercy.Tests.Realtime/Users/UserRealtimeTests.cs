@@ -47,8 +47,14 @@ public sealed class UserRealtimeTests
 
     public UserRealtimeTests()
     {
-        _clients.Setup(clients => clients.GroupExcept(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>())).Returns(_others.Object);
-        _clients.Setup(clients => clients.Group(It.IsAny<string>())).Returns(new Mock<IClientProxy>().Object);
+        _clients
+            .Setup(clients =>
+                clients.GroupExcept(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>())
+            )
+            .Returns(_others.Object);
+        _clients
+            .Setup(clients => clients.Group(It.IsAny<string>()))
+            .Returns(new Mock<IClientProxy>().Object);
         _context.SetupGet(context => context.ConnectionId).Returns(Sender);
         (_versions, _feature) = Build(_options);
     }
@@ -59,7 +65,14 @@ public sealed class UserRealtimeTests
         Mock<IHubContext<RealtimeHub>> hub = new();
         hub.SetupGet(context => context.Clients).Returns(_clients.Object);
         VersionStore versions = new(options);
-        return (versions, new UserRealtime(new RealtimePublisher(hub.Object, versions), new SyncedSettings(), options));
+        return (
+            versions,
+            new UserRealtime(
+                new RealtimePublisher(hub.Object, versions),
+                new SyncedSettings(),
+                options
+            )
+        );
     }
 
     private RealtimeHub Hub() =>
@@ -91,7 +104,8 @@ public sealed class UserRealtimeTests
             NullLogger<DeviceRegistry>.Instance
         );
 
-    private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", isOwner: false);
+    private static RealtimeCaller Member(Guid id) =>
+        RealtimeCaller.Member(id, "device-1", isOwner: false);
 
     private static Envelope Change(Guid owner, string name, JToken value) =>
         new()
@@ -101,7 +115,8 @@ public sealed class UserRealtimeTests
             Payload = new JObject { ["name"] = name, ["value"] = value },
         };
 
-    private Task<RealtimeReply> Set(string name, JToken value) => _feature.Handle(Member(Me), Sender, Change(Me, name, value));
+    private Task<RealtimeReply> Set(string name, JToken value) =>
+        _feature.Handle(Member(Me), Sender, Change(Me, name, value));
 
     private List<string> SentToOthers() =>
         _others
@@ -121,7 +136,11 @@ public sealed class UserRealtimeTests
     [Fact]
     public async Task The_feature_itself_refuses_a_setting_for_another_users_room()
     {
-        RealtimeReply reply = await _feature.Handle(Member(Me), Sender, Change(Other, "colorScheme", "dark"));
+        RealtimeReply reply = await _feature.Handle(
+            Member(Me),
+            Sender,
+            Change(Other, "colorScheme", "dark")
+        );
 
         reply.Problem!.Status.Should().Be(403);
         _others.Invocations.Should().BeEmpty();
@@ -134,7 +153,11 @@ public sealed class UserRealtimeTests
 
         reply.Status.Should().Be("accepted");
         _clients.Verify(
-            clients => clients.GroupExcept(RoomNames.User(Me), It.Is<IReadOnlyList<string>>(ids => ids.SequenceEqual(new[] { Sender }))),
+            clients =>
+                clients.GroupExcept(
+                    RoomNames.User(Me),
+                    It.Is<IReadOnlyList<string>>(ids => ids.SequenceEqual(new[] { Sender }))
+                ),
             Times.Once
         );
         _clients.Verify(clients => clients.Group(It.IsAny<string>()), Times.Never);
@@ -152,7 +175,11 @@ public sealed class UserRealtimeTests
 
         reply.Should().Be("{\"status\":\"accepted\"}");
         _clients.Verify(
-            clients => clients.GroupExcept(RoomNames.User(Me), It.Is<IReadOnlyList<string>>(ids => ids.SequenceEqual(new[] { Sender }))),
+            clients =>
+                clients.GroupExcept(
+                    RoomNames.User(Me),
+                    It.Is<IReadOnlyList<string>>(ids => ids.SequenceEqual(new[] { Sender }))
+                ),
             Times.Once
         );
     }
@@ -180,7 +207,12 @@ public sealed class UserRealtimeTests
     [Fact]
     public async Task The_synced_list_is_a_setting_a_new_name_there_is_accepted()
     {
-        (_versions, _feature) = Build(new() { UserSettings = new() { SyncedNames = new HashSet<string> { "rune.query.staleMs" } } });
+        (_versions, _feature) = Build(
+            new()
+            {
+                UserSettings = new() { SyncedNames = new HashSet<string> { "rune.query.staleMs" } },
+            }
+        );
 
         RealtimeReply custom = await Set("rune.query.staleMs", 5);
         RealtimeReply builtIn = await Set("colorScheme", "dark");
@@ -215,7 +247,11 @@ public sealed class UserRealtimeTests
     [Fact]
     public async Task An_unknown_user_room_event_is_refused()
     {
-        RealtimeReply reply = await _feature.Handle(Member(Me), Sender, new Envelope { Topic = RoomNames.User(Me), Event = "user.nope" });
+        RealtimeReply reply = await _feature.Handle(
+            Member(Me),
+            Sender,
+            new Envelope { Topic = RoomNames.User(Me), Event = "user.nope" }
+        );
 
         reply.Problem!.Status.Should().Be(404);
     }
@@ -226,9 +262,13 @@ public sealed class UserRealtimeTests
         await Set("colorScheme", "light");
         await Set("videoSeekStep", 30);
 
-        string missed = await Hub().Resync(RuneJson.Write(new Dictionary<string, long> { [RoomNames.User(Me)] = 1 }));
+        string missed = await Hub()
+            .Resync(RuneJson.Write(new Dictionary<string, long> { [RoomNames.User(Me)] = 1 }));
 
-        missed.Should().Contain("\"name\":\"videoSeekStep\",\"value\":30},\"version\":2").And.NotContain("colorScheme");
+        missed
+            .Should()
+            .Contain("\"name\":\"videoSeekStep\",\"value\":30},\"version\":2")
+            .And.NotContain("colorScheme");
     }
 
     [Fact]
@@ -240,12 +280,15 @@ public sealed class UserRealtimeTests
         await Set("colorScheme", "dark");
         _versions.Stamp(new() { Topic = RoomNames.User(Me), Event = "RuneChange" });
 
-        string missed = await Hub().Resync(RuneJson.Write(new Dictionary<string, long> { [RoomNames.User(Me)] = 1 }));
+        string missed = await Hub()
+            .Resync(RuneJson.Write(new Dictionary<string, long> { [RoomNames.User(Me)] = 1 }));
 
         JObject room = (JObject)JArray.Parse(missed).Single();
         room["reload"]!.Value<bool>().Should().BeTrue();
         room["envelopes"]!
-            .Select(envelope => $"{envelope["payload"]!["name"]}={envelope["payload"]!["value"]}@{envelope["version"]}")
+            .Select(envelope =>
+                $"{envelope["payload"]!["name"]}={envelope["payload"]!["value"]}@{envelope["version"]}"
+            )
             .Should()
             .Equal("videoSeekStep=30@2", "colorScheme=dark@3");
     }

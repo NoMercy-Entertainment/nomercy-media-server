@@ -94,9 +94,7 @@ public class MovieNotYetInLibraryIsIdentifiedTests : ProviderHttpHarness
     private async Task<(MovieOrEpisode match, string? imdbId)?> Identify(MediaContext context)
     {
         FilenameResolver resolver = new(
-            new FilenameParserPipeline(
-                new IFilenameParseAdapter[] { new MovieDetectorAdapter() }
-            )
+            new FilenameParserPipeline(new IFilenameParseAdapter[] { new MovieDetectorAdapter() })
         );
         ResolvedName resolved = resolver.Resolve(
             File,

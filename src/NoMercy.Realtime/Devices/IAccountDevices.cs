@@ -19,9 +19,16 @@ public interface IAccountDevices
 {
     DeviceServer ThisServer { get; }
 
-    Task<UplinkReply> Report(IReadOnlyList<UplinkDevice> devices, CancellationToken cancellationToken = default);
+    Task<UplinkReply> Report(
+        IReadOnlyList<UplinkDevice> devices,
+        CancellationToken cancellationToken = default
+    );
 
-    Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(string userToken, string? kind, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(
+        string userToken,
+        string? kind,
+        CancellationToken cancellationToken = default
+    );
 }
 
 public sealed record DeviceServer(string Id, string Name, bool Online);
@@ -46,9 +53,14 @@ internal sealed class NoAccountDevices : IAccountDevices
 {
     public DeviceServer ThisServer { get; } = new(string.Empty, string.Empty, true);
 
-    public Task<UplinkReply> Report(IReadOnlyList<UplinkDevice> devices, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new UplinkReply(devices.Count, []));
+    public Task<UplinkReply> Report(
+        IReadOnlyList<UplinkDevice> devices,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(new UplinkReply(devices.Count, []));
 
-    public Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(string userToken, string? kind, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<DeviceRegistry.ListedDevice>>([]);
+    public Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(
+        string userToken,
+        string? kind,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult<IReadOnlyList<DeviceRegistry.ListedDevice>>([]);
 }

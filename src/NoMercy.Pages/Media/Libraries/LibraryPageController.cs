@@ -12,16 +12,16 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Events.Library;
-using NoMercy.Kit;
-using NoMercy.Pages.Frame;
-using NoMercy.Kit.Own;
-using NoMercy.NmSystem.Extensions;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Events.Library;
+using NoMercy.Kit;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.Pages.Frame;
 using NoMercy.Pages.Media.Cards;
-using NoMercy.Authorization;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -45,8 +45,17 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<NMTabs> Tabs(Ulid libraryId)
     {
-        FrameFacts facts = await frame.ReadAsync(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted);
-        List<PageTab> tabs = [.. AppFrame.LibraryEntries(facts).Select(entry => new PageTab(entry.Title, entry.Route))];
+        FrameFacts facts = await frame.ReadAsync(
+            ClientInfo.Account.UserId(),
+            ClientInfo.Language,
+            Aborted
+        );
+        List<PageTab> tabs =
+        [
+            .. AppFrame
+                .LibraryEntries(facts)
+                .Select(entry => new PageTab(entry.Title, entry.Route)),
+        ];
         int open = tabs.FindIndex(tab => tab.Link == $"/libraries/{libraryId}");
 
         return new NMTabs()
@@ -60,7 +69,11 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<NMLetterIndex> Index(Ulid libraryId)
     {
-        List<string> held = await libraries.Letters(ClientInfo.Account.UserId(), libraryId, Aborted);
+        List<string> held = await libraries.Letters(
+            ClientInfo.Account.UserId(),
+            libraryId,
+            Aborted
+        );
 
         return new NMLetterIndex().WithLetters(
             AlphaBucket
@@ -115,7 +128,7 @@ public class LibraryPageController(
             false => new NMEmptyState()
                 .WithTitle("This library is empty")
                 .WithMessage("Add media to the library folders and it will appear here.")
-                .WithIcon("library")
+                .WithIcon("library"),
         };
     }
 

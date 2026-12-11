@@ -93,8 +93,8 @@ public record PlaylistItemCardDto
 
     private static PlaylistItemCardDto FromMovie(PlaylistItem item)
     {
-        Movie movie =
-            item.Movie ?? throw new InvalidOperationException("PlaylistItem.Movie not loaded");
+        Movie movie = item.Movie
+            ?? throw new InvalidOperationException("PlaylistItem.Movie not loaded");
         string? title = movie.Translations.FirstOrDefault()?.Title;
         string? overview = movie.Translations.FirstOrDefault()?.Overview;
         bool playable = movie.VideoFiles.Any(v => v.Folder != null);
@@ -150,8 +150,8 @@ public record PlaylistItemCardDto
 
     private static PlaylistItemCardDto FromEpisode(PlaylistItem item)
     {
-        Episode episode =
-            item.Episode ?? throw new InvalidOperationException("PlaylistItem.Episode not loaded");
+        Episode episode = item.Episode
+            ?? throw new InvalidOperationException("PlaylistItem.Episode not loaded");
         string? title = episode.Translations.FirstOrDefault()?.Title;
         string? overview = episode.Translations.FirstOrDefault()?.Overview;
         bool playable = episode.VideoFiles.Any(v => v.Folder != null);
@@ -182,8 +182,8 @@ public record PlaylistItemCardDto
 
     private static PlaylistItemCardDto FromSpecial(PlaylistItem item)
     {
-        Special special =
-            item.Special ?? throw new InvalidOperationException("PlaylistItem.Special not loaded");
+        Special special = item.Special
+            ?? throw new InvalidOperationException("PlaylistItem.Special not loaded");
 
         return new()
         {

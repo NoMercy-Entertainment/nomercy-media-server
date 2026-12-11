@@ -100,9 +100,8 @@ public class BuildStage(
         int main = -1;
         if (rebuilt is StageSuccess<FfmpegCommand[]> { Value: { Length: > 0 } resumedCommands })
         {
-            main = Array.FindIndex(
-                resumedCommands,
-                c => Array.IndexOf(c.Arguments, "-start_number") >= 0
+            main = Array.FindIndex(resumedCommands, c =>
+                Array.IndexOf(c.Arguments, "-start_number") >= 0
             );
             if (main >= 0)
                 resumedCommands[main] = resumedCommands[main] with
@@ -365,8 +364,8 @@ public class BuildStage(
             // so the main command can copy the subtitle stream to the output directory.
             int acquiredInputIndex = 1;
             List<(int InputIndex, AcquiredSubtitle Sub)> exactMatchSubs = [];
-            IReadOnlyList<AcquiredSubtitle> acquired =
-                input.Plan.OutputPlan.AcquiredSubtitles ?? [];
+            IReadOnlyList<AcquiredSubtitle> acquired = input.Plan.OutputPlan.AcquiredSubtitles
+                ?? [];
             foreach (AcquiredSubtitle sub in acquired)
             {
                 if (!sub.IsExactMatch)

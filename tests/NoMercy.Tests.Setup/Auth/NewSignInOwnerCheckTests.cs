@@ -424,11 +424,10 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
         server.Handler = _ => new(200, TokenJson(subject));
         ExternalServicesConfig.Current.AuthBaseUrl = server.BaseUrl;
 
-        MethodInfo poll =
-            typeof(SetupEndpoints).GetMethod(
-                "PollDeviceGrant",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("PollDeviceGrant");
+        MethodInfo poll = typeof(SetupEndpoints).GetMethod(
+            "PollDeviceGrant",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("PollDeviceGrant");
 
         DeviceAuthResponse device = new()
         {
@@ -467,11 +466,10 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
             new RealHttpClientFactory()
         );
 
-        MethodInfo attempt =
-            typeof(BootOrchestrator).GetMethod(
-                "RunOneDeviceCodeAttemptAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
+        MethodInfo attempt = typeof(BootOrchestrator).GetMethod(
+            "RunOneDeviceCodeAttemptAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
         Task task = (Task)attempt.Invoke(orchestrator, [cts.Token])!;

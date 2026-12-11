@@ -161,11 +161,10 @@ public record CardData
             Overview = item.Collection.Overview;
             Logo = item.Collection.Images.FirstOrDefault(i => i.Type == "logo")?.FilePath;
             Duration = item.VideoFile.Duration?.ToSeconds();
-            Year =
-                item.Collection.CollectionMovies.MinBy(movie =>
-                        movie.Movie.ReleaseDate?.ParseYear()
-                    )
-                    ?.Movie.ReleaseDate.ParseYear()
+            Year = item.Collection.CollectionMovies.MinBy(movie =>
+                    movie.Movie.ReleaseDate?.ParseYear()
+                )
+                ?.Movie.ReleaseDate.ParseYear()
                 ?? 0;
             Type = MediaTypes.CollectionMediaType;
             Link = new($"/collection/{Id}/watch", UriKind.Relative);

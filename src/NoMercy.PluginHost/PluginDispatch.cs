@@ -38,9 +38,10 @@ public static class PluginDispatch
         {
             case nameof(IUiPlugin.GetViewAsync) when plugin is IUiPlugin ui:
             {
-                PluginViewRequest request =
-                    JsonSerializer.Deserialize<PluginViewRequest>(payloadJson, Json)
-                    ?? throw new PluginRefusedException(NotUnderstood(member));
+                PluginViewRequest request = JsonSerializer.Deserialize<PluginViewRequest>(
+                    payloadJson,
+                    Json
+                ) ?? throw new PluginRefusedException(NotUnderstood(member));
 
                 PluginView view = await ui.GetViewAsync(request, cancellationToken);
 
@@ -49,8 +50,7 @@ public static class PluginDispatch
 
             case nameof(ISearchablePlugin.SearchAsync) when plugin is ISearchablePlugin searchable:
             {
-                SearchCall call =
-                    JsonSerializer.Deserialize<SearchCall>(payloadJson, Json)
+                SearchCall call = JsonSerializer.Deserialize<SearchCall>(payloadJson, Json)
                     ?? throw new PluginRefusedException(NotUnderstood(member));
 
                 // No caller, no search. A plugin's results can be scoped to who
@@ -70,8 +70,7 @@ public static class PluginDispatch
 
             case nameof(IAuthPlugin.AuthenticateAsync) when plugin is IAuthPlugin auth:
             {
-                AuthCall call =
-                    JsonSerializer.Deserialize<AuthCall>(payloadJson, Json)
+                AuthCall call = JsonSerializer.Deserialize<AuthCall>(payloadJson, Json)
                     ?? throw new PluginRefusedException(NotUnderstood(member));
 
                 AuthResult result = await auth.AuthenticateAsync(
@@ -84,8 +83,7 @@ public static class PluginDispatch
 
             case nameof(IMediaSourcePlugin.ScanAsync) when plugin is IMediaSourcePlugin source:
             {
-                ScanCall call =
-                    JsonSerializer.Deserialize<ScanCall>(payloadJson, Json)
+                ScanCall call = JsonSerializer.Deserialize<ScanCall>(payloadJson, Json)
                     ?? throw new PluginRefusedException(NotUnderstood(member));
 
                 IEnumerable<MediaFile> files = await source.ScanAsync(
@@ -98,8 +96,8 @@ public static class PluginDispatch
 
             case nameof(IScheduledTaskPlugin.ExecuteAsync) when plugin is IScheduledTaskPlugin job:
             {
-                ScheduledCall call =
-                    JsonSerializer.Deserialize<ScheduledCall>(payloadJson, Json) ?? new(null);
+                ScheduledCall call = JsonSerializer.Deserialize<ScheduledCall>(payloadJson, Json)
+                    ?? new(null);
 
                 if (string.IsNullOrWhiteSpace(call.JobName))
                     await job.ExecuteAsync(cancellationToken);

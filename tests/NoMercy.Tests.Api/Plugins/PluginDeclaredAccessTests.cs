@@ -64,12 +64,8 @@ public class PluginDeclaredAccessTests
         Mock<IPluginMembership> membership = new();
         membership.Setup(one => one.IsAcceptedMember(MemberId)).Returns(true);
 
-        return new(
-            facts.Object,
-            store.Object,
-            membership.Object,
-            TimeProvider.System,
-            () => OwnerId
+        return new(facts.Object, store.Object, membership.Object, TimeProvider.System, () =>
+            OwnerId
         );
     }
 
@@ -155,14 +151,11 @@ public class PluginDeclaredAccessTests
         await new PluginControllerCapabilityFilter(
             manager.Object,
             Resolver()
-        ).OnActionExecutionAsync(
-            context,
-            () =>
-            {
-                reached = true;
-                return Task.FromResult(new ActionExecutedContext(context, [], controller));
-            }
-        );
+        ).OnActionExecutionAsync(context, () =>
+        {
+            reached = true;
+            return Task.FromResult(new ActionExecutedContext(context, [], controller));
+        });
 
         return (context, reached);
     }
@@ -969,23 +962,16 @@ public class PluginDeclaredAccessTests
 
         List<string> ran = [];
         PluginDelegateHubHandler handler = router.DelegateHandlerFor(PluginId);
-        handler.Register(
-            "wipe",
-            PluginRouteAccess.Owner,
-            (_, _, _) =>
-            {
-                ran.Add("wipe");
-                return Task.FromResult<object?>(null);
-            }
-        );
-        handler.Register(
-            "open",
-            (_, _, _) =>
-            {
-                ran.Add("open");
-                return Task.FromResult<object?>(null);
-            }
-        );
+        handler.Register("wipe", PluginRouteAccess.Owner, (_, _, _) =>
+        {
+            ran.Add("wipe");
+            return Task.FromResult<object?>(null);
+        });
+        handler.Register("open", (_, _, _) =>
+        {
+            ran.Add("open");
+            return Task.FromResult<object?>(null);
+        });
 
         Mock<HubCallerContext> context = new();
         context.SetupGet(one => one.User).Returns(user);
@@ -1066,15 +1052,11 @@ public class PluginDeclaredAccessTests
             PluginId,
             router
         );
-        context.HandleWithAccess(
-            "secret",
-            PluginRouteAccess.Owner,
-            (_, _, _) =>
-            {
-                ran.Add("secret");
-                return Task.FromResult<object?>(null);
-            }
-        );
+        context.HandleWithAccess("secret", PluginRouteAccess.Owner, (_, _, _) =>
+        {
+            ran.Add("secret");
+            return Task.FromResult<object?>(null);
+        });
 
         bool routed = await hub.Send(PluginId.ToString(), "secret", JsonNode.Parse("{}"));
 

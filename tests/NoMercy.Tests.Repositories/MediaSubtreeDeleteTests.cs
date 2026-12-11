@@ -157,8 +157,7 @@ public class MediaSubtreeDeleteTests : IDisposable
     {
         await using MediaContext context = new(_options);
 
-        Library library =
-            await context.Libraries.FirstOrDefaultAsync()
+        Library library = await context.Libraries.FirstOrDefaultAsync()
             ?? context
                 .Libraries.Add(
                     new()

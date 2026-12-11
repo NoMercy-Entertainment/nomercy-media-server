@@ -131,9 +131,8 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
         JObject shaders = await BodyOf(
             await _viewer.GetAsync($"{Base}?format=shadertoy,twigl-geek&take=1000")
         );
-        Assert.All(
-            (JArray)shaders["data"]!,
-            row => Assert.Contains((string)row["format"]!, new[] { "shadertoy", "twigl-geek" })
+        Assert.All((JArray)shaders["data"]!, row =>
+            Assert.Contains((string)row["format"]!, new[] { "shadertoy", "twigl-geek" })
         );
 
         Assert.Equal(
@@ -371,9 +370,8 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
 
         JObject mine = await BodyOf(await _moderator.GetAsync($"{Base}?favorites=true"));
         JObject theirs = await BodyOf(await _viewer.GetAsync($"{Base}?favorites=true"));
-        Assert.Contains(
-            ((JArray)mine["data"]!),
-            row => (string)row["id"]! == id && (bool)row["is_favorite"]!
+        Assert.Contains(((JArray)mine["data"]!), row =>
+            (string)row["id"]! == id && (bool)row["is_favorite"]!
         );
         Assert.DoesNotContain(((JArray)theirs["data"]!), row => (string)row["id"]! == id);
 
@@ -451,15 +449,13 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
 
         using IServiceScope scope = _factory.Services.CreateScope();
         MediaContext context = scope.ServiceProvider.GetRequiredService<MediaContext>();
-        await new VisualizerBundleSeeder(context).SeedAsync(
-            bundle,
-            name =>
-                name switch
-                {
-                    StaticName => StaticBytes,
-                    AnimatedName => AnimatedBytes,
-                    _ => null,
-                }
+        await new VisualizerBundleSeeder(context).SeedAsync(bundle, name =>
+            name switch
+            {
+                StaticName => StaticBytes,
+                AnimatedName => AnimatedBytes,
+                _ => null,
+            }
         );
         return bundle.Entries.Take(3).Select(e => VisualizerSlug.ToId(e.Slug).ToString()).ToArray();
     }

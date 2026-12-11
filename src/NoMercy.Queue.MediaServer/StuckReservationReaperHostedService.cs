@@ -157,8 +157,8 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
             IQueueContext context = scope.ServiceProvider.GetRequiredService<IQueueContext>();
 
             // Read before the rows: a run that ends in between must not look like nobody runs it.
-            IReadOnlySet<int> running =
-                QueueRunner.Current?.Queue.GetRunningJobIds() ?? new HashSet<int>();
+            IReadOnlySet<int> running = QueueRunner.Current?.Queue.GetRunningJobIds()
+                ?? new HashSet<int>();
 
             DateTime cutoffUtc = DateTime.UtcNow.Subtract(_cutoff);
             IReadOnlyList<QueueJobModel> reserved = context.GetReservedJobsOlderThan(cutoffUtc);

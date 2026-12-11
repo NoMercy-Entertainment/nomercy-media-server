@@ -575,8 +575,7 @@ public class Binaries
         if (!_refusedSignatureAlerts.Add(apiUrl))
             return;
 
-        IEventBus? bus =
-            _eventBus
+        IEventBus? bus = _eventBus
             ?? (
                 EventBusProvider.IsConfigured switch
                 {
@@ -685,21 +684,18 @@ public class Binaries
                 await AttemptDownload("cloudflared", DownloadCloudflared);
                 await AttemptDownload("yt-dlp", DownloadYtdlp);
                 await AttemptDownload("shaka-packager", DownloadShakaPackager);
-                await AttemptDownload(
-                    "Whisper models",
-                    () => DownloadWhisperModels(AppFiles.WhisperModel)
+                await AttemptDownload("Whisper models", () =>
+                    DownloadWhisperModels(AppFiles.WhisperModel)
                 );
                 // The silero VAD model ships in the same release as the whisper
                 // models and lands beside them; until the release carries it,
                 // the download logs "no assets" and the plugin graph that
                 // names {vadModel} is refused.
-                await AttemptDownload(
-                    "VAD model",
-                    () => DownloadWhisperModels(AppFiles.VadModel, "VAD")
+                await AttemptDownload("VAD model", () =>
+                    DownloadWhisperModels(AppFiles.VadModel, "VAD")
                 );
-                await AttemptDownload(
-                    "stemsplit model",
-                    () => DownloadStemsplitModel(AppFiles.StemsplitModel)
+                await AttemptDownload("stemsplit model", () =>
+                    DownloadStemsplitModel(AppFiles.StemsplitModel)
                 );
                 // The lyricsalign model is fetched the first time a plugin's
                 // graph names it (LyricsAlignModelInstaller), not here: it is
@@ -707,9 +703,8 @@ public class Binaries
                 // is kept current like every other model.
                 if (_driver.FileExists(AppFiles.LyricsAlignModelPath))
                 {
-                    await AttemptDownload(
-                        "lyricsalign model",
-                        () => DownloadLyricsAlignModel(AppFiles.LyricsAlignModel)
+                    await AttemptDownload("lyricsalign model", () =>
+                        DownloadLyricsAlignModel(AppFiles.LyricsAlignModel)
                     );
                 }
 
@@ -723,9 +718,8 @@ public class Binaries
                     )
                         tesseractLanguages.Add(currentCulture);
                 }
-                await AttemptDownload(
-                    "Tesseract data",
-                    () => DownloadTesseractData(tesseractLanguages)
+                await AttemptDownload("Tesseract data", () =>
+                    DownloadTesseractData(tesseractLanguages)
                 );
             }
             finally
@@ -871,18 +865,17 @@ public class Binaries
         GithubReleaseResponse result;
         try
         {
-            result =
-                await GithubReleaseList.FindAsync(
-                    _httpClient,
-                    ReleaseChannelSelector.MediaServerReleaseListUrl,
-                    json => json.FromJson<GithubReleaseResponse[]>() ?? [],
-                    releases =>
-                        ReleaseChannelSelector.Select(
-                            releases,
-                            r => new(r.TagName, r.Draft, r.Prerelease, r.Body),
-                            channel
-                        )
-                ) ?? new();
+            result = await GithubReleaseList.FindAsync(
+                _httpClient,
+                ReleaseChannelSelector.MediaServerReleaseListUrl,
+                json => json.FromJson<GithubReleaseResponse[]>() ?? [],
+                releases =>
+                    ReleaseChannelSelector.Select(
+                        releases,
+                        r => new(r.TagName, r.Draft, r.Prerelease, r.Body),
+                        channel
+                    )
+            ) ?? new();
         }
         catch (Exception e)
         {

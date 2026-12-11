@@ -161,14 +161,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/api/v1/libraries");
 
         await middleware.InvokeAsync(context);
@@ -183,14 +180,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/setup");
 
         await middleware.InvokeAsync(context);
@@ -204,14 +198,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/setup/status");
 
         await middleware.InvokeAsync(context);
@@ -225,14 +216,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/setup/config");
 
         await middleware.InvokeAsync(context);
@@ -246,14 +234,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/sso-callback");
 
         await middleware.InvokeAsync(context);
@@ -267,14 +252,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/health");
 
         await middleware.InvokeAsync(context);
@@ -291,14 +273,11 @@ public class SetupModeMiddlewareTests
         state.DetermineInitialPhase(hasValidToken: true, isRegistered: true);
 
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/api/v1/libraries");
 
         await middleware.InvokeAsync(context);
@@ -327,14 +306,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/setup/");
 
         await middleware.InvokeAsync(context);
@@ -350,14 +326,11 @@ public class SetupModeMiddlewareTests
     {
         SetupState state = new();
         bool nextCalled = false;
-        SetupModeMiddleware middleware = CreateMiddleware(
-            state,
-            _ =>
-            {
-                nextCalled = true;
-                return Task.CompletedTask;
-            }
-        );
+        SetupModeMiddleware middleware = CreateMiddleware(state, _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
         DefaultHttpContext context = CreateContext("/Setup");
 
         await middleware.InvokeAsync(context);

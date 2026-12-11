@@ -110,8 +110,10 @@ public partial class HlsOnDiskPlanReconstructor(
         // `subtitles/{lang}/` (never a codec-suffixed name), so they were
         // never exposed to this bug class either.
         MediaBlueprint? blueprint = await BlueprintReader.ReadAsync(storage, outputDirectory, ct);
-        IReadOnlyList<BlueprintTrack> blueprintTracks =
-            blueprint?.Encodes.SelectMany(encode => encode.Tracks).ToList() ?? [];
+        IReadOnlyList<BlueprintTrack> blueprintTracks = blueprint
+            ?.Encodes.SelectMany(encode => encode.Tracks)
+            .ToList()
+            ?? [];
 
         return new OutputPlan(
             Format: OutputFormat.Hls,

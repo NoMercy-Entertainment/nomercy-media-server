@@ -42,7 +42,10 @@ public sealed class SyncedSettings
             if (!_latest.TryGetValue(userId, out Dictionary<string, Envelope>? settings))
                 return [];
 
-            return settings.Values.Where(sent => sent.Version > seen).OrderBy(sent => sent.Version).ToList();
+            return settings
+                .Values.Where(sent => sent.Version > seen)
+                .OrderBy(sent => sent.Version)
+                .ToList();
         }
     }
 }

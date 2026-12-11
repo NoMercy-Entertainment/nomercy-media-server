@@ -44,8 +44,8 @@ public class MovieManager(
     Func<int, ITmdbMovieClient>? movieClientFactory = null
 ) : BaseManager, IMovieManager
 {
-    private readonly Func<int, ITmdbMovieClient> _movieClientFactory =
-        movieClientFactory ?? (movieId => new TmdbMovieClient(movieId));
+    private readonly Func<int, ITmdbMovieClient> _movieClientFactory = movieClientFactory
+        ?? (movieId => new TmdbMovieClient(movieId));
 
     public async Task<TmdbMovieAppends?> Add(int id, Library library)
     {

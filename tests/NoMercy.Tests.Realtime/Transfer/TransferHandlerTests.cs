@@ -31,7 +31,12 @@ public sealed class TransferHandlerTests
     {
         public List<string> Calls { get; } = [];
 
-        public MusicSession? ActiveOn(Guid ownerId, string deviceId) => deviceId switch { "phone" => playing, _ => null };
+        public MusicSession? ActiveOn(Guid ownerId, string deviceId) =>
+            deviceId switch
+            {
+                "phone" => playing,
+                _ => null,
+            };
 
         public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
 
@@ -42,7 +47,12 @@ public sealed class TransferHandlerTests
     {
         public List<string> Calls { get; } = [];
 
-        public VideoSession? ActiveOn(Guid ownerId, string deviceId) => deviceId switch { "phone" => playing, _ => null };
+        public VideoSession? ActiveOn(Guid ownerId, string deviceId) =>
+            deviceId switch
+            {
+                "phone" => playing,
+                _ => null,
+            };
 
         public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
 
@@ -53,9 +63,11 @@ public sealed class TransferHandlerTests
     {
         public string Kind => "";
 
-        public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) => Task.FromResult<TransferSnapshot?>(null);
+        public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) =>
+            Task.FromResult<TransferSnapshot?>(null);
 
-        public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot) => Task.CompletedTask;
+        public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot) =>
+            Task.CompletedTask;
 
         public Task Stop(Guid ownerId, string deviceId) => Task.CompletedTask;
     }
@@ -65,12 +77,17 @@ public sealed class TransferHandlerTests
     public async Task The_music_state_is_queue_index_and_position_in_seconds()
     {
         MusicSession playing = new(
-            [new("t-1", "One", "/music/one.flac", "/c/1.jpg"), new("t-2", "Two", "/music/two.flac", null)],
+            [
+                new("t-1", "One", "/music/one.flac", "/c/1.jpg"),
+                new("t-2", "Two", "/music/two.flac", null),
+            ],
             1,
             61.5
         );
 
-        TransferSnapshot snapshot = (await new MusicTransferHandler(new Music(playing)).Read(Me, "phone"))!;
+        TransferSnapshot snapshot = (
+            await new MusicTransferHandler(new Music(playing)).Read(Me, "phone")
+        )!;
         JObject state = JObject.FromObject(snapshot.State, Rune);
 
         snapshot.SessionId.Should().Be($"music:{Me}");
@@ -89,7 +106,9 @@ public sealed class TransferHandlerTests
     {
         VideoSession playing = new(new("tv", "60808", 1, 3), 754.0);
 
-        TransferSnapshot snapshot = (await new VideoTransferHandler(new Video(playing)).Read(Me, "phone"))!;
+        TransferSnapshot snapshot = (
+            await new VideoTransferHandler(new Video(playing)).Read(Me, "phone")
+        )!;
         JObject state = JObject.FromObject(snapshot.State, Rune);
 
         snapshot.SessionId.Should().Be($"video:{Me}");
@@ -104,10 +123,16 @@ public sealed class TransferHandlerTests
     [Fact]
     public async Task The_video_state_carries_the_player_setup_as_sent()
     {
-        object setup = new { name = "default-video", plugins = new[] { new { id = "volume-memory" } } };
+        object setup = new
+        {
+            name = "default-video",
+            plugins = new[] { new { id = "volume-memory" } },
+        };
         VideoSession playing = new(new("movie", "1", null, null), 10.0, setup);
 
-        TransferSnapshot snapshot = (await new VideoTransferHandler(new Video(playing)).Read(Me, "phone"))!;
+        TransferSnapshot snapshot = (
+            await new VideoTransferHandler(new Video(playing)).Read(Me, "phone")
+        )!;
         JObject state = JObject.FromObject(snapshot.State, Rune);
 
         state["setup"]!["name"]!.Value<string>().Should().Be("default-video");
@@ -120,7 +145,9 @@ public sealed class TransferHandlerTests
     {
         VideoSession playing = new(new("movie", "1", null, null), 10.0);
 
-        TransferSnapshot snapshot = (await new VideoTransferHandler(new Video(playing)).Read(Me, "phone"))!;
+        TransferSnapshot snapshot = (
+            await new VideoTransferHandler(new Video(playing)).Read(Me, "phone")
+        )!;
         JObject state = JObject.FromObject(snapshot.State, Rune);
 
         (state["setup"]?.Type ?? JTokenType.Null).Should().Be(JTokenType.Null);
@@ -130,7 +157,14 @@ public sealed class TransferHandlerTests
     public async Task A_device_without_a_session_reads_nothing()
     {
         (await new MusicTransferHandler(new Music(null)).Read(Me, "phone")).Should().BeNull();
-        (await new VideoTransferHandler(new Video(new(new("movie", "1", null, null), 0))).Read(Me, "tv")).Should().BeNull();
+        (
+            await new VideoTransferHandler(new Video(new(new("movie", "1", null, null), 0))).Read(
+                Me,
+                "tv"
+            )
+        )
+            .Should()
+            .BeNull();
     }
 
     [Fact]
@@ -153,7 +187,9 @@ public sealed class TransferHandlerTests
         services.AddSingleton<IMusicSessions>(new Music(null));
         services.AddSingleton<IVideoSessions>(new Video(null));
 
-        TransferHandlers handlers = services.BuildServiceProvider().GetRequiredService<TransferHandlers>();
+        TransferHandlers handlers = services
+            .BuildServiceProvider()
+            .GetRequiredService<TransferHandlers>();
 
         handlers.All.Select(handler => handler.Kind).Should().BeEquivalentTo("music", "video");
     }
@@ -163,7 +199,10 @@ public sealed class TransferHandlerTests
     {
         Action empty = () => _ = new TransferHandlers([new NoKind()]);
         Action twice = () =>
-            _ = new TransferHandlers([new MusicTransferHandler(new Music(null)), new MusicTransferHandler(new Music(null))]);
+            _ = new TransferHandlers([
+                new MusicTransferHandler(new Music(null)),
+                new MusicTransferHandler(new Music(null)),
+            ]);
 
         empty.Should().Throw<InvalidOperationException>();
         twice.Should().Throw<InvalidOperationException>();

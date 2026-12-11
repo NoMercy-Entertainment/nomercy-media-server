@@ -110,10 +110,8 @@ public class LogReaderTests
             WriteLegacyTextLine(dir, "app", "Information", "nothing interesting here");
             WriteRunJsonlLine(dir, "access", "Information", "stoney signed in from a new device");
 
-            List<LogEntry> matches = await LogReader.GetLogsAsync(
-                BuildStorage(dir),
-                dir,
-                entry => entry.Message.Contains("stoney", StringComparison.OrdinalIgnoreCase)
+            List<LogEntry> matches = await LogReader.GetLogsAsync(BuildStorage(dir), dir, entry =>
+                entry.Message.Contains("stoney", StringComparison.OrdinalIgnoreCase)
             );
 
             matches.Should().ContainSingle();

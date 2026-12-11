@@ -217,9 +217,10 @@ public sealed class TvdbBaseClientHarnessTests : ProviderHttpHarness
 /// </summary>
 internal static class TvdbTokenAccess
 {
-    private static readonly PropertyInfo TokenProperty =
-        typeof(TvdbBaseClient).GetProperty("Token", BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new InvalidOperationException("TvdbBaseClient.Token property not found.");
+    private static readonly PropertyInfo TokenProperty = typeof(TvdbBaseClient).GetProperty(
+        "Token",
+        BindingFlags.NonPublic | BindingFlags.Static
+    ) ?? throw new InvalidOperationException("TvdbBaseClient.Token property not found.");
 
     public static void Reset() => TokenProperty.SetValue(null, null);
 

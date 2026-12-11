@@ -373,9 +373,7 @@ public class TmdbSearchClientTests : TmdbTestBase
         await Task.WhenAll([movieTask, tvTask, personTask]);
 
         // Assert
-        (await movieTask)
-            .Should()
-            .NotBeNull();
+        (await movieTask).Should().NotBeNull();
         (await tvTask).Should().NotBeNull();
         (await personTask).Should().NotBeNull();
     }

@@ -186,8 +186,7 @@ public class NatPortMapClient : IPluginPortMapClient
     /// <summary>One NAT-PMP request to the default gateway, and its answer.</summary>
     private static async Task<byte[]> SendAsync(byte[] request, CancellationToken ct)
     {
-        IPAddress gateway =
-            DefaultGateway()
+        IPAddress gateway = DefaultGateway()
             ?? throw new PluginRefusedException(PluginRefusalMessages.NoRouterFound());
 
         using UdpClient client = new();

@@ -34,8 +34,8 @@ public class LyricsRequestedNotifier(
 
     private readonly ConcurrentDictionary<Guid, DateTime> _notifiedAt = new();
     private readonly TimeSpan _window = DefaultWindow;
-    private readonly ILogger<LyricsRequestedNotifier> _logger =
-        logger ?? NullLogger<LyricsRequestedNotifier>.Instance;
+    private readonly ILogger<LyricsRequestedNotifier> _logger = logger
+        ?? NullLogger<LyricsRequestedNotifier>.Instance;
 
     // Test-only seam (NoMercy.Tests.Repositories has InternalsVisibleTo) so a
     // test can shrink the window instead of waiting out a day.

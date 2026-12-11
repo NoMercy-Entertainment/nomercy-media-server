@@ -31,15 +31,13 @@ public class LibraryRepositoryExistingFoldersTests : IDisposable
         string dbName = Guid.NewGuid().ToString();
         _connection = new($"DataSource={dbName};Mode=Memory;Cache=Shared");
         _connection.Open();
-        _connection.CreateFunction(
-            "normalize_search",
-            (string? input) => input?.NormalizeSearch() ?? string.Empty
+        _connection.CreateFunction("normalize_search", (string? input) =>
+            input?.NormalizeSearch() ?? string.Empty
         );
 
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                _connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(_connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .AddInterceptors(new SqliteNormalizeSearchInterceptor())
             .Options;

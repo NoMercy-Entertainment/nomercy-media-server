@@ -78,14 +78,11 @@ public static class RealtimeSetup
 
     public static IEndpointRouteBuilder MapRealtime(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapHub<RealtimeHub>(
-            Path,
-            options =>
-            {
-                options.Transports = HttpTransportType.WebSockets;
-                options.CloseOnAuthenticationExpiration = true;
-            }
-        );
+        endpoints.MapHub<RealtimeHub>(Path, options =>
+        {
+            options.Transports = HttpTransportType.WebSockets;
+            options.CloseOnAuthenticationExpiration = true;
+        });
         endpoints.MapDevices();
 
         return endpoints;

@@ -32,7 +32,7 @@ public class DashboardSamplePlugin : IUiPlugin
             Name = "browse",
             Path = "/",
             Label = "title",
-            Layout = PluginLayout.Grid
+            Layout = PluginLayout.Grid,
         },
         new PluginRoute
         {
@@ -40,7 +40,7 @@ public class DashboardSamplePlugin : IUiPlugin
             Path = "/details/:id",
             Label = "title",
             Layout = PluginLayout.ListDetail,
-            LayoutBySurface = { [PluginSurface.Tv] = PluginLayout.Immersive }
+            LayoutBySurface = { [PluginSurface.Tv] = PluginLayout.Immersive },
         },
         new PluginRoute
         {
@@ -48,37 +48,36 @@ public class DashboardSamplePlugin : IUiPlugin
             Path = "/settings",
             Label = "settings",
             Layout = PluginLayout.Form,
-            Surfaces = [PluginSurface.Web]
-        });
+            Surfaces = [PluginSurface.Web],
+        }
+    );
 
     public PluginRouteTable Routes => Table;
 
     public IReadOnlyList<PluginNavEntry> NavEntries =>
-    [
-        new()
-        {
-            Section = PluginKind.Music,
-            // A key, not a label. The client resolves it under this plugin's
-            // namespace, so a Dutch viewer reads Dutch here too.
-            Label = "title",
-            Route = "/",
-            Icon = "grid"
-        },
-        new()
-        {
-            Section = PluginKind.Dashboard,
-            Label = "settings",
-            Route = "/settings",
-            Icon = "cog",
-            // Offered nowhere but a desktop: it is a form, and a form behind a
-            // remote control is a page nobody finishes.
-            Surfaces = [PluginSurface.Web]
-        }
-    ];
+        [
+            new()
+            {
+                Section = PluginKind.Music,
+                // A key, not a label. The client resolves it under this plugin's
+                // namespace, so a Dutch viewer reads Dutch here too.
+                Label = "title",
+                Route = "/",
+                Icon = "grid",
+            },
+            new()
+            {
+                Section = PluginKind.Dashboard,
+                Label = "settings",
+                Route = "/settings",
+                Icon = "cog",
+                // Offered nowhere but a desktop: it is a form, and a form behind a
+                // remote control is a page nobody finishes.
+                Surfaces = [PluginSurface.Web],
+            },
+        ];
 
-    public void Initialize(IPluginContext context)
-    {
-    }
+    public void Initialize(IPluginContext context) { }
 
     public void Dispose()
     {
@@ -93,20 +92,24 @@ public class DashboardSamplePlugin : IUiPlugin
         // The plugin owns everything under its prefix. The route is its own
         // route space, so nesting is just a path it recognises, and pages it
         // does not know fall back to its own root rather than to nothing.
-        return Task.FromResult(request.Route switch
-        {
-            "/settings" => SettingsScreen(),
-            var route when route.StartsWith("/details/") => DetailScreen(route["/details/".Length..]),
-            // Declared rather than branched. The platforms sit beside each
-            // other, so one left unadapted is visible instead of falling
-            // through to whichever branch happened to be last.
-            _ => PluginViews.PerSurface(
-                request.Surface,
-                fallback: Screen(columns: 3, showDetails: true),
-                mobile: Screen(columns: 1, showDetails: false),
-                tv: Screen(columns: 4, showDetails: false)
-            )
-        });
+        return Task.FromResult(
+            request.Route switch
+            {
+                "/settings" => SettingsScreen(),
+                var route when route.StartsWith("/details/") => DetailScreen(
+                    route["/details/".Length..]
+                ),
+                // Declared rather than branched. The platforms sit beside each
+                // other, so one left unadapted is visible instead of falling
+                // through to whichever branch happened to be last.
+                _ => PluginViews.PerSurface(
+                    request.Surface,
+                    fallback: Screen(columns: 3, showDetails: true),
+                    mobile: Screen(columns: 1, showDetails: false),
+                    tv: Screen(columns: 4, showDetails: false)
+                ),
+            }
+        );
     }
 
     /// <summary>
@@ -124,8 +127,8 @@ public class DashboardSamplePlugin : IUiPlugin
                 ["box"] = new Dictionary<string, object?>
                 {
                     ["padding"] = new Dictionary<string, object?> { ["all"] = "4" },
-                    ["columns"] = columns
-                }
+                    ["columns"] = columns,
+                },
             },
             Items =
             [
@@ -133,7 +136,7 @@ public class DashboardSamplePlugin : IUiPlugin
                 {
                     Id = "heading",
                     Component = "NMContentHeader",
-                    Props = new() { ["titleText"] = "title" }
+                    Props = new() { ["titleText"] = "title" },
                 },
                 new()
                 {
@@ -143,26 +146,28 @@ public class DashboardSamplePlugin : IUiPlugin
                     // Relative to this plugin. It never writes its own prefix,
                     // which is what lets the same tree work wherever it is
                     // mounted and survive being moved to another kind.
-                    Action = PluginNavigation.To("/details/42")
-                }
-            ]
+                    Action = PluginNavigation.To("/details/42"),
+                },
+            ],
         };
 
         if (showDetails)
-            card.Items.Add(new()
-            {
-                Id = "details",
-                Component = "NMTable",
-                // Hidden rather than absent on the small surfaces, so one tree
-                // serves all three where the difference is only what shows.
-                Props = new()
+            card.Items.Add(
+                new()
                 {
-                    ["box"] = new Dictionary<string, object?>
+                    Id = "details",
+                    Component = "NMTable",
+                    // Hidden rather than absent on the small surfaces, so one tree
+                    // serves all three where the difference is only what shows.
+                    Props = new()
                     {
-                        ["hiddenOn"] = new[] { PluginSurface.Mobile, PluginSurface.Tv }
-                    }
+                        ["box"] = new Dictionary<string, object?>
+                        {
+                            ["hiddenOn"] = new[] { PluginSurface.Mobile, PluginSurface.Tv },
+                        },
+                    },
                 }
-            });
+            );
 
         return new() { Components = [card] };
     }
@@ -184,18 +189,18 @@ public class DashboardSamplePlugin : IUiPlugin
                         {
                             Id = "detail-heading",
                             Component = "NMContentHeader",
-                            Props = new() { ["titleText"] = "title", ["subtitleText"] = id }
+                            Props = new() { ["titleText"] = "title", ["subtitleText"] = id },
                         },
                         new()
                         {
                             Id = "back",
                             Component = "NMButton",
                             Props = new() { ["ariaLabel"] = "back" },
-                            Action = PluginNavigation.To("/")
-                        }
-                    ]
-                }
-            ]
+                            Action = PluginNavigation.To("/"),
+                        },
+                    ],
+                },
+            ],
         };
     }
 
@@ -216,11 +221,11 @@ public class DashboardSamplePlugin : IUiPlugin
                         {
                             Id = "settings-heading",
                             Component = "NMContentHeader",
-                            Props = new() { ["titleText"] = "settings" }
-                        }
-                    ]
-                }
-            ]
+                            Props = new() { ["titleText"] = "settings" },
+                        },
+                    ],
+                },
+            ],
         };
     }
 }

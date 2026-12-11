@@ -287,72 +287,68 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                 )
                 .OrderBy(f => f);
 
-            Parallel.ForEach(
-                directories,
-                SystemParallelism.Options,
-                (directory, _) =>
+            Parallel.ForEach(directories, SystemParallelism.Options, (directory, _) =>
+            {
+                string dir = _driver.GetFullPath(directory.ToUtf8());
+                Logger.App($"Scanning {dir}");
+
+                string folderName = Path.GetFileName(dir);
+
+                if (_regexFilterEnabled && FolderNameRegex().IsMatch(folderName))
                 {
-                    string dir = _driver.GetFullPath(directory.ToUtf8());
-                    Logger.App($"Scanning {dir}");
-
-                    string folderName = Path.GetFileName(dir);
-
-                    if (_regexFilterEnabled && FolderNameRegex().IsMatch(folderName))
-                    {
-                        folders.Add(
-                            new()
-                            {
-                                Name = folderName,
-                                Path = dir,
-                                Created = _driver.GetCreationTimeUtc(dir).ToLocalTime(),
-                                Modified = _driver.GetLastWriteTimeUtc(dir).ToLocalTime(),
-                                Accessed = _driver.GetLastAccessTimeUtc(dir).ToLocalTime(),
-                                Type = "folder",
-                            }
-                        );
-
-                        return;
-                    }
-
-                    string cleanedFolderName = StringExtensions
-                        .RemoveBracketedString()
-                        .Replace(folderName, string.Empty)
-                        .Trim();
-                    string cleanedDirectory = Path.Combine(
-                        Path.GetDirectoryName(directory)!,
-                        cleanedFolderName
-                    );
-                    MovieFile movieFile = _movieDetector.GetInfo(cleanedDirectory);
-                    movieFile.Year ??= directory.TryGetYear();
-                    if (string.IsNullOrEmpty(movieFile.Title))
-                        movieFile.Title = cleanedFolderName.Replace('.', ' ').Trim();
-
                     folders.Add(
                         new()
                         {
                             Name = folderName,
-                            Path = directory,
-                            Created = _driver.GetCreationTimeUtc(directory).ToLocalTime(),
-                            Modified = _driver.GetLastWriteTimeUtc(directory).ToLocalTime(),
-                            Accessed = _driver.GetLastAccessTimeUtc(directory).ToLocalTime(),
+                            Path = dir,
+                            Created = _driver.GetCreationTimeUtc(dir).ToLocalTime(),
+                            Modified = _driver.GetLastWriteTimeUtc(dir).ToLocalTime(),
+                            Accessed = _driver.GetLastAccessTimeUtc(dir).ToLocalTime(),
                             Type = "folder",
-
-                            Parsed = new()
-                            {
-                                Title = movieFile.Title,
-                                Year = movieFile.Year,
-                                FilePath = movieFile.Path,
-                            },
-
-                            SubFolders = (depth - 1 > 0) switch
-                            {
-                                true => ScanFoldersOnly(directory, depth - 1),
-                                false => [],
-                            },
                         }
                     );
+
+                    return;
                 }
-            );
+
+                string cleanedFolderName = StringExtensions
+                    .RemoveBracketedString()
+                    .Replace(folderName, string.Empty)
+                    .Trim();
+                string cleanedDirectory = Path.Combine(
+                    Path.GetDirectoryName(directory)!,
+                    cleanedFolderName
+                );
+                MovieFile movieFile = _movieDetector.GetInfo(cleanedDirectory);
+                movieFile.Year ??= directory.TryGetYear();
+                if (string.IsNullOrEmpty(movieFile.Title))
+                    movieFile.Title = cleanedFolderName.Replace('.', ' ').Trim();
+
+                folders.Add(
+                    new()
+                    {
+                        Name = folderName,
+                        Path = directory,
+                        Created = _driver.GetCreationTimeUtc(directory).ToLocalTime(),
+                        Modified = _driver.GetLastWriteTimeUtc(directory).ToLocalTime(),
+                        Accessed = _driver.GetLastAccessTimeUtc(directory).ToLocalTime(),
+                        Type = "folder",
+
+                        Parsed = new()
+                        {
+                            Title = movieFile.Title,
+                            Year = movieFile.Year,
+                            FilePath = movieFile.Path,
+                        },
+
+                        SubFolders = (depth - 1 > 0) switch
+                        {
+                            true => ScanFoldersOnly(directory, depth - 1),
+                            false => [],
+                        },
+                    }
+                );
+            });
 
             ConcurrentBag<MediaFolderExtend> response = folders
                 .Where(f => f.Name is not "")

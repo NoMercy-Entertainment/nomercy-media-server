@@ -109,8 +109,8 @@ public class LiveFfmpegRunnerCapTests
         ILiveSessionTransport? transport = null
     )
     {
-        IHardwareCapabilities hw =
-            hardware ?? new HardwareCapabilities([], Environment.ProcessorCount);
+        IHardwareCapabilities hw = hardware
+            ?? new HardwareCapabilities([], Environment.ProcessorCount);
 
         EncoderOptions opts = new()
         {

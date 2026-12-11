@@ -139,27 +139,21 @@ public sealed class StorageChunkSizeSweep(StorageBackendsFixture fix, ITestOutpu
     {
         int payload = PayloadBytes;
 
-        double write = Time(
-            payload,
-            () =>
-            {
-                using Stream w = driver.OpenWrite(path, overwrite: true);
-                using GeneratedStream src = new(payload);
-                src.CopyTo(w, 1024 * 1024);
-            }
-        );
+        double write = Time(payload, () =>
+        {
+            using Stream w = driver.OpenWrite(path, overwrite: true);
+            using GeneratedStream src = new(payload);
+            src.CopyTo(w, 1024 * 1024);
+        });
 
-        double read = Time(
-            payload,
-            () =>
-            {
-                using Stream r = driver.OpenRead(path);
-                using CountingSink sink = new();
-                r.CopyTo(sink, 1024 * 1024);
-                if (sink.Total != payload)
-                    throw new IOException($"read {sink.Total} of {payload} bytes");
-            }
-        );
+        double read = Time(payload, () =>
+        {
+            using Stream r = driver.OpenRead(path);
+            using CountingSink sink = new();
+            r.CopyTo(sink, 1024 * 1024);
+            if (sink.Total != payload)
+                throw new IOException($"read {sink.Total} of {payload} bytes");
+        });
 
         if (driver.GetFileSize(path) != payload)
             throw new IOException("stored size mismatch");

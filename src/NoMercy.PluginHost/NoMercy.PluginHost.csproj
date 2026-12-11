@@ -14,7 +14,10 @@
     <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\NoMercy.Plugins\Storage\PluginDatabase.cs" Link="Storage\PluginDatabase.cs" />
+    <Compile
+      Include="..\NoMercy.Plugins\Storage\PluginDatabase.cs"
+      Link="Storage\PluginDatabase.cs"
+    />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NoMercy.PluginSdk.Ipc\NoMercy.PluginSdk.Ipc.csproj" />

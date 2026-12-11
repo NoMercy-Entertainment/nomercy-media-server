@@ -127,11 +127,9 @@ public record ArtistTrackDto : ITrackLyricsDto
     {
         Id = track.Id;
         Name = track.Name;
-        ColorPalette =
-            track.AlbumTrack.FirstOrDefault()?.Album._colorPalette.ToRaw()
+        ColorPalette = track.AlbumTrack.FirstOrDefault()?.Album._colorPalette.ToRaw()
             ?? track.ArtistTrack.FirstOrDefault()?.Artist._colorPalette.ToRaw();
-        Cover =
-            track.AlbumTrack.FirstOrDefault()?.Album.Cover
+        Cover = track.AlbumTrack.FirstOrDefault()?.Album.Cover
             ?? track.ArtistTrack.FirstOrDefault()?.Artist.Cover;
         Cover = MusicCover.UrlWhenSet(Cover);
         Path = new Uri(

@@ -85,16 +85,12 @@ public class ProfileSignatureVerifierTests
         string sig = Sign(json, privKey);
         TrustedPublisherKey trustedKey = MakeTrustedKey(pubKey);
 
-        EncoderRule? result = _verifier.Verify(
-            json,
-            fingerprint,
-            sig,
-            fp =>
-                (fp == fingerprint) switch
-                {
-                    true => trustedKey,
-                    false => null,
-                }
+        EncoderRule? result = _verifier.Verify(json, fingerprint, sig, fp =>
+            (fp == fingerprint) switch
+            {
+                true => trustedKey,
+                false => null,
+            }
         );
 
         result.Should().BeNull();
@@ -131,16 +127,12 @@ public class ProfileSignatureVerifierTests
         sigBytes[32] ^= 0xFF;
         string corruptedSig = Convert.ToBase64String(sigBytes);
 
-        EncoderRule? result = _verifier.Verify(
-            json,
-            fingerprint,
-            corruptedSig,
-            fp =>
-                (fp == fingerprint) switch
-                {
-                    true => trustedKey,
-                    false => null,
-                }
+        EncoderRule? result = _verifier.Verify(json, fingerprint, corruptedSig, fp =>
+            (fp == fingerprint) switch
+            {
+                true => trustedKey,
+                false => null,
+            }
         );
 
         result.Should().NotBeNull();
@@ -159,16 +151,12 @@ public class ProfileSignatureVerifierTests
         TrustedPublisherKey trustedKey = MakeTrustedKey(pubKey);
 
         // Verify the tampered payload against the original signature
-        EncoderRule? result = _verifier.Verify(
-            tamperedJson,
-            fingerprint,
-            sig,
-            fp =>
-                (fp == fingerprint) switch
-                {
-                    true => trustedKey,
-                    false => null,
-                }
+        EncoderRule? result = _verifier.Verify(tamperedJson, fingerprint, sig, fp =>
+            (fp == fingerprint) switch
+            {
+                true => trustedKey,
+                false => null,
+            }
         );
 
         result.Should().NotBeNull();

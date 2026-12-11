@@ -176,7 +176,12 @@ public class FfmpegCommandBuilderTests
             .AddOutput(
                 new(
                     FilePath: "/output.mp4",
-                    ExtraFlags: new() { ["-an"] = "", ["-sn"] = "", ["-tag:v"] = "hvc1" }
+                    ExtraFlags: new()
+                    {
+                        ["-an"] = "",
+                        ["-sn"] = "",
+                        ["-tag:v"] = "hvc1",
+                    }
                 )
             )
             .Build("ffmpeg");

@@ -139,8 +139,8 @@ public sealed class SmbStorageDriver : IStorageDriver, IDisposable
             return ip;
         IPAddress[] addresses = Dns.GetHostAddresses(host);
         return addresses.FirstOrDefault(a =>
-                a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
-            ) ?? addresses.First();
+            a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+        ) ?? addresses.First();
     }
 
     private SmbSession Rent()

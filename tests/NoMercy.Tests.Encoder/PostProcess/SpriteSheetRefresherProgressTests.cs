@@ -181,12 +181,8 @@ public class SpriteSheetRefresherProgressTests : IDisposable
             .ReturnsAsync(new ExecutionResult(false, 1, string.Empty, TimeSpan.Zero, null));
 
         await Refresher()
-            .RefreshAsync(
-                _storage,
-                _mediaFolder,
-                320,
-                10,
-                progress => seen.Add(progress.PercentComplete)
+            .RefreshAsync(_storage, _mediaFolder, 320, 10, progress =>
+                seen.Add(progress.PercentComplete)
             );
 
         seen.Should().Equal(12.5, 80);

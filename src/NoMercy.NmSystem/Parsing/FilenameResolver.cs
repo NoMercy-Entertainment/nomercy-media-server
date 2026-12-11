@@ -154,8 +154,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
                 RemoveIfPictureSize
             );
         // A year in parentheses is the release year: "Blade Runner 2049 (2017)".
-        string? extractedYear =
-            ParenthesizedYear().Matches(cleanedForYear).LastOrDefault()?.Groups["year"].Value
+        string? extractedYear = ParenthesizedYear()
+            .Matches(cleanedForYear)
+            .LastOrDefault()
+            ?.Groups["year"]
+            .Value
             ?? BareYear().Matches(cleanedForYear).LastOrDefault()?.Value
             ?? cleanedForYear.TryGetYear()
             ?? NullIfEmpty(BracketedYear().Match(rawFileName).Groups["year"].Value)
@@ -234,8 +237,7 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
 
         // A show's year is its first-air year; an episode's air date would send
         // the provider search to the wrong year, so only movies read one.
-        parsed.Year =
-            extractedYear
+        parsed.Year = extractedYear
             ?? parsed.Year
             ?? (
                 libraryType switch
@@ -687,8 +689,8 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         // "Season N" folder takes the season from the folder rather than
         // defaulting to 1. seasonExplicit deliberately keeps the name-derived
         // value so the absolute-index fallback stays available.
-        int? folderSeason =
-            directoryName.TryGetFolderSeason() ?? SeasonFromFolderSuffix(directoryName);
+        int? folderSeason = directoryName.TryGetFolderSeason()
+            ?? SeasonFromFolderSuffix(directoryName);
 
         if (parsed is { Episode: not null, Season: null })
             parsed.Season = folderSeason ?? 1;
