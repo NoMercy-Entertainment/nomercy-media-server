@@ -81,6 +81,9 @@ public sealed class DeviceRegistry(
 
         /// <summary>False for a Cast device that never ran the app.</summary>
         public bool IsRegisteredClient { get; init; } = true;
+
+        /// <summary>True when the old device hub's list shows this device: the rows a picker drew before.</summary>
+        public bool InOldList { get; init; }
     }
 
     /// <summary>The live entry, or the stored row of a device that is offline or an old client.</summary>
