@@ -96,9 +96,11 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
     public async Task<ConcurrentBag<MediaFolderExtend>> Process(string rootFolder, int depth = 0)
     {
         rootFolder = _driver.GetFullPath(rootFolder);
-        return !_fileListingEnabled
-            ? await Task.Run(() => ScanFoldersOnly(rootFolder, depth))
-            : await ScanFolderAsync(rootFolder, depth);
+        return _fileListingEnabled switch
+        {
+            true => await ScanFolderAsync(rootFolder, depth),
+            false => await Task.Run(() => ScanFoldersOnly(rootFolder, depth)),
+        };
     }
 
     private async Task<ConcurrentBag<MediaFolderExtend>> ScanFolderAsync(
@@ -147,18 +149,20 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
             try
             {
                 directories = (
-                    _driver is SmbStorageDriver
-                        ? _driver
+                    _driver switch
+                    {
+                        SmbStorageDriver => _driver
                             .EnumerateEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
                             .Where(entry => entry.IsDirectory)
-                            .Select(entry => entry.Path)
-                        : _driver
+                            .Select(entry => entry.Path),
+                        _ => _driver
                             .EnumerateFileSystemEntries(
                                 folderPath,
                                 "*",
                                 SearchOption.TopDirectoryOnly
                             )
-                            .Where(entry => _driver.DirectoryExists(entry))
+                            .Where(entry => _driver.DirectoryExists(entry)),
+                    }
                 ).OrderBy(f => f);
             }
             catch (Exception e)
@@ -198,8 +202,11 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                         return;
                     }
 
-                    ConcurrentBag<MediaFile> files2 =
-                        depth - 1 > 0 ? await FilesAsync(directory) : [];
+                    ConcurrentBag<MediaFile> files2 = (depth - 1 > 0) switch
+                    {
+                        true => await FilesAsync(directory),
+                        false => [],
+                    };
 
                     string cleanedFolderName = StringExtensions
                         .RemoveBracketedString()
@@ -230,10 +237,17 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                                 FilePath = movieFile.Path,
                             },
 
-                            Files = files2.Count > 0 ? files2 : null,
+                            Files = (files2.Count > 0) switch
+                            {
+                                true => files2,
+                                false => null,
+                            },
 
-                            SubFolders =
-                                depth - 1 > 0 ? await ScanFolderAsync(directory, depth - 1) : [],
+                            SubFolders = (depth - 1 > 0) switch
+                            {
+                                true => await ScanFolderAsync(directory, depth - 1),
+                                false => [],
+                            },
                         }
                     );
                 }
@@ -330,7 +344,11 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                                 FilePath = movieFile.Path,
                             },
 
-                            SubFolders = depth - 1 > 0 ? ScanFoldersOnly(directory, depth - 1) : [],
+                            SubFolders = (depth - 1 > 0) switch
+                            {
+                                true => ScanFoldersOnly(directory, depth - 1),
+                                false => [],
+                            },
                         }
                     );
                 }
@@ -407,16 +425,18 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
             // Reopening each name just to classify it is especially costly in
             // folders containing thousands of HLS subtitle segments.
             IEnumerable<string> entries = (
-                _driver is SmbStorageDriver
-                    ? _driver
+                _driver switch
+                {
+                    SmbStorageDriver => _driver
                         .EnumerateEntries(folderPath, "*", SearchOption.TopDirectoryOnly)
                         .Where(entry => !entry.IsDirectory)
-                        .Select(entry => entry.Path)
-                    : _driver.EnumerateFileSystemEntries(
+                        .Select(entry => entry.Path),
+                    _ => _driver.EnumerateFileSystemEntries(
                         folderPath,
                         "*",
                         SearchOption.TopDirectoryOnly
-                    )
+                    ),
+                }
             ).Where(entry =>
                 _extensionFilter.Length == 0
                 || _extensionFilter.Contains(Path.GetExtension(entry).ToLowerInvariant())
@@ -447,15 +467,18 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
                     if (!isVideoFile && !isAudioFile && !isSubtitleFile)
                         return;
 
-                    MovieFile? movieFile =
-                        isVideoFile ? ParseFileName(file, _libraryType)
-                        : isAudioFile ? _movieDetector.GetInfo(file)
-                        : null;
+                    MovieFile? movieFile = true switch
+                    {
+                        _ when isVideoFile => ParseFileName(file, _libraryType),
+                        _ when isAudioFile => _movieDetector.GetInfo(file),
+                        _ => null,
+                    };
 
-                    (FfProbeData? ffprobe, TagFile? tagFile) =
-                        isVideoFile || isAudioFile
-                            ? await ProbeAsync(file, isAudioFile, cancellationToken)
-                            : (null, null);
+                    (FfProbeData? ffprobe, TagFile? tagFile) = (isVideoFile || isAudioFile) switch
+                    {
+                        true => await ProbeAsync(file, isAudioFile, cancellationToken),
+                        false => (null, null),
+                    };
 
                     MovieFileExtend movieFileExtend = new()
                     {

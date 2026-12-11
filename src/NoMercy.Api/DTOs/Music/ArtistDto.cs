@@ -57,14 +57,18 @@ public class ArtistDto
 
         Id = albumArtist.Artist.Id;
         Name = albumArtist.Artist.Name;
-        Description = !string.IsNullOrEmpty(description)
-            ? description
-            : albumArtist.Artist.Description;
+        Description = string.IsNullOrEmpty(description) switch
+        {
+            true => albumArtist.Artist.Description,
+            false => description,
+        };
         Disambiguation = albumArtist.Artist.Disambiguation;
         Cover = MusicCover.UrlWhenSet(albumArtist.Artist.Cover);
-        Backdrop = img?.FilePath is not null
-            ? new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString()
-            : null;
+        Backdrop = img?.FilePath switch
+        {
+            not null => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Link = new($"/music/artists/{Id}", UriKind.Relative);
         Type = "artist";
 
@@ -80,14 +84,18 @@ public class ArtistDto
 
         Id = artistTrack.Artist.Id;
         Name = artistTrack.Artist.Name;
-        Description = !string.IsNullOrEmpty(description)
-            ? description
-            : artistTrack.Artist.Description;
+        Description = string.IsNullOrEmpty(description) switch
+        {
+            true => artistTrack.Artist.Description,
+            false => description,
+        };
         Disambiguation = artistTrack.Artist.Disambiguation;
         Cover = MusicCover.UrlWhenSet(artistTrack.Artist.Cover);
-        Backdrop = img?.FilePath is not null
-            ? new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString()
-            : null;
+        Backdrop = img?.FilePath switch
+        {
+            not null => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Link = new($"/music/artists/{Id}", UriKind.Relative);
         Type = "artist";
         ColorPalette = artistTrack.Artist._colorPalette.ToRaw();

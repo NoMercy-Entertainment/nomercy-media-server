@@ -288,9 +288,11 @@ public class PortManager : IPortManager
         if (string.IsNullOrWhiteSpace(processInfo))
             return -1;
 
-        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? ParsePidFromNetstat(processInfo)
-            : ParsePidFromLsof(processInfo);
+        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) switch
+        {
+            true => ParsePidFromNetstat(processInfo),
+            false => ParsePidFromLsof(processInfo),
+        };
     }
 
     // netstat -ano output: the last whitespace-delimited column of a LISTENING

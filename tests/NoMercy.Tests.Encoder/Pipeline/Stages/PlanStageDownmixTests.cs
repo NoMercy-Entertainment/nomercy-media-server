@@ -301,8 +301,16 @@ public class PlanStageDownmixTests
                     SampleRateHz: 48000,
                     AllowedLanguages: [],
                     DefaultLanguage: null,
-                    Loudness: loudness == LoudnessMode.None ? null : new LoudnessConfig(loudness),
-                    Downmix: downmix == DownmixMode.Auto ? null : new DownmixConfig(downmix),
+                    Loudness: loudness switch
+                    {
+                        LoudnessMode.None => null,
+                        _ => new LoudnessConfig(loudness),
+                    },
+                    Downmix: downmix switch
+                    {
+                        DownmixMode.Auto => null,
+                        _ => new DownmixConfig(downmix),
+                    },
                     SegmentNameTemplate: "audio/{lang}-{codec}",
                     PlaylistNameTemplate: "audio/{lang}-{codec}/playlist"
                 ),

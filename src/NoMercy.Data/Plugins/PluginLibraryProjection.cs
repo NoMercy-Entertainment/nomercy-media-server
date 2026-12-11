@@ -171,7 +171,11 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
     /// </summary>
     private static int? MaxHeightOf(EncodingProfile profile)
     {
-        int? videoHeight = profile.Video?.Height is int height and > 0 ? height : null;
+        int? videoHeight = profile.Video?.Height switch
+        {
+            int height and > 0 => height,
+            _ => null,
+        };
 
         if (profile.Ladder is not { } ladder)
             return videoHeight;
@@ -179,15 +183,21 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
         LadderRung[] rungs = ladder.Rungs ?? [];
 
         if (ladder.Mode == LadderMode.Manual || rungs.Length > 1)
-            return rungs.Length > 0 ? rungs.Max(rung => rung.Height) : videoHeight;
+            return (rungs.Length > 0) switch
+            {
+                true => rungs.Max(rung => rung.Height),
+                false => videoHeight,
+            };
 
         bool hasReference = profile.Video is not null || rungs.Length == 1;
         if (!hasReference)
             return null;
 
-        return ladder.AutoConfig is { Tiers.Length: > 0 } auto
-            ? auto.Tiers.Max(tier => tier.Height)
-            : null;
+        return ladder.AutoConfig switch
+        {
+            { Tiers.Length: > 0 } auto => auto.Tiers.Max(tier => tier.Height),
+            _ => null,
+        };
     }
 
     private static PluginEncodingPreset? Describe(
@@ -204,14 +214,16 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
             resolved[presetId] = preset;
         }
 
-        return preset is null
-            ? null
-            : new PluginEncodingPreset(
+        return preset switch
+        {
+            null => null,
+            _ => new PluginEncodingPreset(
                 presetId.ToString(),
                 preset.Name,
                 isDefault,
                 preset.MaxHeight
-            );
+            ),
+        };
     }
 
     private static ResolvedPreset? Resolve(
@@ -244,8 +256,10 @@ public sealed class PluginLibraryProjection(IDbContextFactory<MediaContext> cont
     private sealed class PresetRowLookup(Dictionary<Ulid, PresetRow> presets) : IPresetLookup
     {
         public (string ProfileJson, Ulid? ParentPresetId)? Get(Ulid presetId) =>
-            presets.TryGetValue(presetId, out PresetRow? row)
-                ? (row.ProfileJson, row.ParentPresetId)
-                : null;
+            presets.TryGetValue(presetId, out PresetRow? row) switch
+            {
+                true => (row.ProfileJson, row.ParentPresetId),
+                false => null,
+            };
     }
 }

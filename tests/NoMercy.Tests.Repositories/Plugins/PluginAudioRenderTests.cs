@@ -546,8 +546,18 @@ public class PluginAudioRenderTests : IDisposable
         call =>
         {
             int option = Array.IndexOf(call.Arguments, "-/filter_complex");
-            string? path = option < 0 ? null : call.Arguments[option + 1];
-            sawGraphFile(path is not null && File.Exists(path) ? File.ReadAllText(path) : null);
+            string? path = (option < 0) switch
+            {
+                true => null,
+                false => call.Arguments[option + 1],
+            };
+            sawGraphFile(
+                (path is not null && File.Exists(path)) switch
+                {
+                    true => File.ReadAllText(path),
+                    false => null,
+                }
+            );
 
             call.WriteOutputs(1000);
             call.StdOut?.Invoke("progress=end");
@@ -555,7 +565,11 @@ public class PluginAudioRenderTests : IDisposable
         };
 
     private List<string> FilesInGraphFolder() =>
-        Directory.Exists(_graphFolder) ? Directory.EnumerateFiles(_graphFolder).ToList() : [];
+        Directory.Exists(_graphFolder) switch
+        {
+            true => Directory.EnumerateFiles(_graphFolder).ToList(),
+            false => [],
+        };
 
     [Fact]
     public async Task Render_AGraphLongerThanAWindowsCommandLine_GoesThroughAFile()
@@ -677,7 +691,11 @@ public class PluginAudioRenderTests : IDisposable
     )
     {
         string chain = string.Join(",", Enumerable.Repeat("volume=1.0", 3700));
-        string graph = complex ? $"[0:a]{chain}" : chain;
+        string graph = complex switch
+        {
+            true => $"[0:a]{chain}",
+            false => chain,
+        };
         string? graphFfmpegRead = null;
         _ffmpeg = call =>
         {
@@ -1077,9 +1095,11 @@ public class PluginAudioRenderTests : IDisposable
         bool killed = false;
         _ffmpeg = EndsOnlyOnTheKillSignal(value => killed = value);
 
-        PluginAudioRunOptions options = stalled
-            ? new(TimeSpan.FromSeconds(30)) { StallTimeout = TimeSpan.FromMilliseconds(100) }
-            : new(TimeSpan.FromMilliseconds(100));
+        PluginAudioRunOptions options = stalled switch
+        {
+            true => new(TimeSpan.FromSeconds(30)) { StallTimeout = TimeSpan.FromMilliseconds(100) },
+            false => new(TimeSpan.FromMilliseconds(100)),
+        };
 
         PluginAudioRunResult result = await CreateTools()
             .RenderAsync(OneOutput("stems/out.wav"), null, null, options);
@@ -1088,9 +1108,11 @@ public class PluginAudioRenderTests : IDisposable
         result
             .ExitCode.Should()
             .Be(
-                stalled
-                    ? PluginAudioRunResult.StalledExitCode
-                    : PluginAudioRunResult.TimedOutExitCode,
+                stalled switch
+                {
+                    true => PluginAudioRunResult.StalledExitCode,
+                    false => PluginAudioRunResult.TimedOutExitCode,
+                },
                 "a killed process reports exit 0, which is not what became of this run"
             );
         result.Outputs.Should().BeEmpty();

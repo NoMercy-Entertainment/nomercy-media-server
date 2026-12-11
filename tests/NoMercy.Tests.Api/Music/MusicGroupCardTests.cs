@@ -106,9 +106,11 @@ public class MusicGroupCardTests
         [
             .. Assert.IsType<ComponentResponse>(Assert.IsType<OkObjectResult>(result).Value).Data,
         ];
-        return version == "lolomo"
-            ? [.. Assert.IsType<LolomoProps>(Assert.Single(page).Props).Items]
-            : page;
+        return version switch
+        {
+            "lolomo" => [.. Assert.IsType<LolomoProps>(Assert.Single(page).Props).Items],
+            _ => page,
+        };
     }
 
     private static List<ComponentEnvelope> RowItems(List<ComponentEnvelope> rows, string id) =>
@@ -198,10 +200,11 @@ public class MusicGroupCardTests
         ComponentEnvelope page = Assert.Single(
             Assert.IsType<ComponentResponse>(Assert.IsType<OkObjectResult>(result).Value).Data
         );
-        ComponentEnvelope row =
-            version == "lolomo"
-                ? Assert.Single(Assert.IsType<LolomoProps>(page.Props).Items)
-                : page;
+        ComponentEnvelope row = version switch
+        {
+            "lolomo" => Assert.Single(Assert.IsType<LolomoProps>(page.Props).Items),
+            _ => page,
+        };
         ComponentEnvelope card = Assert.Single(((ContainerProps)row.Props).Items);
 
         Assert.Equal("NMGroupCard", card.Component);

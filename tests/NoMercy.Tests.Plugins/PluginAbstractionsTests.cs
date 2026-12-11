@@ -151,7 +151,11 @@ public class PluginAbstractionsTests
                 new AuthResult
                 {
                     IsAuthenticated = token == "valid-token",
-                    UserName = token == "valid-token" ? "testuser" : null,
+                    UserName = token switch
+                    {
+                        "valid-token" => "testuser",
+                        _ => null,
+                    },
                 }
             );
         }

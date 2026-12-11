@@ -209,19 +209,27 @@ public class RecommendationService
         string tmdbLanguage = $"{language}-{country}";
 
         // Fetch TMDB data and local source items in parallel
-        Task<TmdbMovieAppends?> movieAppendsTask = isMovie
-            ? _movieMetadataProvider.GetMovieAsync(mediaId, tmdbLanguage, ct)
-            : Task.FromResult<TmdbMovieAppends?>(null);
-        Task<TmdbTvShowAppends?> tvAppendsTask = !isMovie
-            ? _tvShowMetadataProvider.GetTvShowAsync(mediaId, tmdbLanguage, ct)
-            : Task.FromResult<TmdbTvShowAppends?>(null);
+        Task<TmdbMovieAppends?> movieAppendsTask = isMovie switch
+        {
+            true => _movieMetadataProvider.GetMovieAsync(mediaId, tmdbLanguage, ct),
+            false => Task.FromResult<TmdbMovieAppends?>(null),
+        };
+        Task<TmdbTvShowAppends?> tvAppendsTask = isMovie switch
+        {
+            true => Task.FromResult<TmdbTvShowAppends?>(null),
+            false => _tvShowMetadataProvider.GetTvShowAsync(mediaId, tmdbLanguage, ct),
+        };
 
-        Task<(List<Movie> Movies, string? ColorPalette)> sourceMoviesTask = isMovie
-            ? _recommendationRepository.GetSourceMoviesForMediaAsync(userId, mediaId, ct)
-            : Task.FromResult<(List<Movie>, string?)>(([], null));
-        Task<(List<Tv> TvShows, string? ColorPalette)> sourceTvsTask = !isMovie
-            ? _recommendationRepository.GetSourceTvShowsForMediaAsync(userId, mediaId, ct)
-            : Task.FromResult<(List<Tv>, string?)>(([], null));
+        Task<(List<Movie> Movies, string? ColorPalette)> sourceMoviesTask = isMovie switch
+        {
+            true => _recommendationRepository.GetSourceMoviesForMediaAsync(userId, mediaId, ct),
+            false => Task.FromResult<(List<Movie>, string?)>(([], null)),
+        };
+        Task<(List<Tv> TvShows, string? ColorPalette)> sourceTvsTask = isMovie switch
+        {
+            true => Task.FromResult<(List<Tv>, string?)>(([], null)),
+            false => _recommendationRepository.GetSourceTvShowsForMediaAsync(userId, mediaId, ct),
+        };
 
         await Task.WhenAll([movieAppendsTask, tvAppendsTask, sourceMoviesTask, sourceTvsTask]);
 
@@ -233,34 +241,40 @@ public class RecommendationService
             .Result.TvShows.Select(t => t.Id)
             .ToHashSet();
 
-        List<Movie> keywordMovieSources = isMovie
-            ? await _recommendationRepository.GetKeywordMovieSourcesForMovieAsync(
+        List<Movie> keywordMovieSources = isMovie switch
+        {
+            true => await _recommendationRepository.GetKeywordMovieSourcesForMovieAsync(
                 userId,
                 mediaId,
                 existingMovieSourceIds,
                 ct
-            )
-            : await _recommendationRepository.GetCrossTypeMovieSourcesForTvAsync(
+            ),
+            false => await _recommendationRepository.GetCrossTypeMovieSourcesForTvAsync(
                 userId,
                 mediaId,
                 ct
-            );
-        List<Tv> keywordTvSources = !isMovie
-            ? await _recommendationRepository.GetKeywordTvSourcesForTvAsync(
+            ),
+        };
+        List<Tv> keywordTvSources = isMovie switch
+        {
+            true => await _recommendationRepository.GetCrossTypeTvSourcesForMovieAsync(
+                userId,
+                mediaId,
+                ct
+            ),
+            false => await _recommendationRepository.GetKeywordTvSourcesForTvAsync(
                 userId,
                 mediaId,
                 existingTvSourceIds,
                 ct
-            )
-            : await _recommendationRepository.GetCrossTypeTvSourcesForMovieAsync(
-                userId,
-                mediaId,
-                ct
-            );
+            ),
+        };
 
-        string? rawPalette = isMovie
-            ? sourceMoviesTask.Result.ColorPalette
-            : sourceTvsTask.Result.ColorPalette;
+        string? rawPalette = isMovie switch
+        {
+            true => sourceMoviesTask.Result.ColorPalette,
+            false => sourceTvsTask.Result.ColorPalette,
+        };
         ColorPalette? colorPalette = ColorPalette.FromJsonOrNull(rawPalette);
 
         if (isMovie)
@@ -466,7 +480,12 @@ public class RecommendationService
         bool wanted,
         Func<Task<List<RecommendationCandidateDto>>> query,
         CancellationToken ct
-    ) => wanted ? Task.Run(query, ct) : Task.FromResult(new List<RecommendationCandidateDto>());
+    ) =>
+        wanted switch
+        {
+            true => Task.Run(query, ct),
+            false => Task.FromResult(new List<RecommendationCandidateDto>()),
+        };
 
     private static RecommendationDetailSourceDto SourceFrom(Movie m) =>
         new RecommendationDetailSourceDto

@@ -330,9 +330,11 @@ public class EncoderProfilesControllerTests
             .BeTrue($"the Content-Disposition header must be well-formed, but was: {header}");
         disposition!.DispositionType.ToString().Should().Be("attachment");
 
-        StringSegment fileName = disposition.FileNameStar.HasValue
-            ? disposition.FileNameStar
-            : disposition.FileName;
+        StringSegment fileName = disposition.FileNameStar.HasValue switch
+        {
+            true => disposition.FileNameStar,
+            false => disposition.FileName,
+        };
         fileName.HasValue.Should().BeTrue("the download must carry a filename");
 
         return fileName.ToString().Trim('"');

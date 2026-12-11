@@ -44,7 +44,11 @@ public static class TrayIconFactory
 
     public static WindowIcon CreateIcon(ServerState state)
     {
-        using RenderTargetBitmap bitmap = UsesTemplateIcon ? DrawMonochrome() : Draw(state);
+        using RenderTargetBitmap bitmap = UsesTemplateIcon switch
+        {
+            true => DrawMonochrome(),
+            false => Draw(state),
+        };
         using MemoryStream stream = new();
         bitmap.Save(stream);
         stream.Position = 0;

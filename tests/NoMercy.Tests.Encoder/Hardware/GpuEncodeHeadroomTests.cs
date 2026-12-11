@@ -217,9 +217,11 @@ public class GpuEncodeHeadroomTests
             )
             .ReturnsAsync(
                 (string _, string[] args, string? _, CancellationToken _) =>
-                    args.Any(a => a.Contains("utilization.encoder"))
-                        ? new(0, percent + "\n", "", TimeSpan.Zero)
-                        : new ProcessResult(0, "", "", TimeSpan.Zero)
+                    args.Any(a => a.Contains("utilization.encoder")) switch
+                    {
+                        true => new(0, percent + "\n", "", TimeSpan.Zero),
+                        false => new ProcessResult(0, "", "", TimeSpan.Zero),
+                    }
             );
         return runner.Object;
     }

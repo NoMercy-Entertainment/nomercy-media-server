@@ -224,9 +224,11 @@ public class ChromeCastService : IChromeCastService
                 return receiver.Name;
         }
 
-        return _synthesizedReceivers.TryGetValue(ip, out ChromecastReceiver? synthetic)
-            ? synthetic.Name
-            : null;
+        return _synthesizedReceivers.TryGetValue(ip, out ChromecastReceiver? synthetic) switch
+        {
+            true => synthetic.Name,
+            false => null,
+        };
     }
 
     // --- Pool helpers ---
@@ -716,11 +718,21 @@ public class ChromeCastService : IChromeCastService
         int requestId = Interlocked.Increment(ref _androidLaunchRequestId);
         string json = BuildLaunchJson(requestId, customData, useAndroidReceiver);
 
-        string flavor = useAndroidReceiver ? "androidReceiverCompatible" : "webReceiverOnly";
+        string flavor = useAndroidReceiver switch
+        {
+            true => "androidReceiverCompatible",
+            false => "webReceiverOnly",
+        };
         _logger.LogInformation(
             "Launching cast-tv ({Flavor}{CustomData}) on {Target}",
             flavor,
-            (customData is null ? "" : ", customData"),
+            (
+                customData switch
+                {
+                    null => "",
+                    _ => ", customData",
+                }
+            ),
             target
         );
 
@@ -821,8 +833,9 @@ public class ChromeCastService : IChromeCastService
         // straight to the Web Receiver and customData survives.
         if (customData is null)
         {
-            object payload = useAndroidReceiver
-                ? new
+            object payload = useAndroidReceiver switch
+            {
+                true => new
                 {
                     type = "LAUNCH",
                     requestId,
@@ -830,20 +843,22 @@ public class ChromeCastService : IChromeCastService
                     language = "en-US",
                     supportedAppTypes = new[] { "ANDROID_TV" },
                     launchOptions = new { androidReceiverCompatible = true },
-                }
-                : new
+                },
+                false => new
                 {
                     type = "LAUNCH",
                     requestId,
                     appId = "925B4C3C",
                     language = "en-US",
                     supportedAppTypes = new[] { "WEB" },
-                };
+                },
+            };
             return JsonConvert.SerializeObject(payload);
         }
 
-        object payloadWithCustomData = useAndroidReceiver
-            ? new
+        object payloadWithCustomData = useAndroidReceiver switch
+        {
+            true => new
             {
                 type = "LAUNCH",
                 requestId,
@@ -852,8 +867,8 @@ public class ChromeCastService : IChromeCastService
                 supportedAppTypes = new[] { "ANDROID_TV" },
                 launchOptions = new { androidReceiverCompatible = true },
                 customData,
-            }
-            : new
+            },
+            false => new
             {
                 type = "LAUNCH",
                 requestId,
@@ -861,7 +876,8 @@ public class ChromeCastService : IChromeCastService
                 language = "en-US",
                 supportedAppTypes = new[] { "WEB" },
                 customData,
-            };
+            },
+        };
         return JsonConvert.SerializeObject(payloadWithCustomData);
     }
 
@@ -1060,9 +1076,11 @@ public class ChromeCastService : IChromeCastService
         if (target == null)
             return null;
 
-        return ClientPool.TryGetValue(target, out ChromecastClient? client)
-            ? client.ChromecastStatus
-            : null;
+        return ClientPool.TryGetValue(target, out ChromecastClient? client) switch
+        {
+            true => client.ChromecastStatus,
+            false => null,
+        };
     }
 
     /// <summary>
@@ -1075,9 +1093,11 @@ public class ChromeCastService : IChromeCastService
         if (target == null)
             return null;
 
-        return ClientPool.TryGetValue(target, out ChromecastClient? client)
-            ? client.MediaChannel.MediaStatus
-            : null;
+        return ClientPool.TryGetValue(target, out ChromecastClient? client) switch
+        {
+            true => client.MediaChannel.MediaStatus,
+            false => null,
+        };
     }
 
     /// <summary>

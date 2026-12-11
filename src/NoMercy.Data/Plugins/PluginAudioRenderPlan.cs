@@ -144,7 +144,11 @@ internal sealed record PluginAudioRenderPlan(
     }
 
     private static string? CheckGraph(string? graphText) =>
-        string.IsNullOrWhiteSpace(graphText) ? "the graph is empty" : null;
+        string.IsNullOrWhiteSpace(graphText) switch
+        {
+            true => "the graph is empty",
+            false => null,
+        };
 
     private static string? CheckLocation(
         string relativePath,

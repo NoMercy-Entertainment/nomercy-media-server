@@ -94,9 +94,12 @@ public class PushKeyClient : IPushKeyClient
                     entry.P256dh!,
                     entry.Auth!,
                     entry.UserRef,
-                    entry.UserId is not null && Guid.TryParse(entry.UserId, out Guid userId)
-                        ? userId
-                        : null
+                    true switch
+                    {
+                        _ when entry.UserId is not null
+                                && Guid.TryParse(entry.UserId, out Guid userId) => userId,
+                        _ => null,
+                    }
                 )),
         ];
     }

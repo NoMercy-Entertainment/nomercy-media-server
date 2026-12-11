@@ -39,9 +39,21 @@ public static class PluginCallers
         new(
             new UserId(new Ulid(user.UserId())),
             user.UserName(),
-            owners.IsOwner(user.UserId()) ? PluginRole.Owner : PluginRole.Member,
+            owners.IsOwner(user.UserId()) switch
+            {
+                true => PluginRole.Owner,
+                false => PluginRole.Member,
+            },
             access,
-            acceptLanguage is { Length: > 0 } ? acceptLanguage : "en",
-            PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web
+            acceptLanguage switch
+            {
+                { Length: > 0 } => acceptLanguage,
+                _ => "en",
+            },
+            PluginSurface.IsKnown(surface) switch
+            {
+                true => surface!,
+                false => PluginSurface.Web,
+            }
         );
 }

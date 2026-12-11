@@ -52,9 +52,11 @@ public sealed class NoMercyLogger : ILogger
     private LogLevel EffectiveLevel()
     {
         LogCategory category = LogCategories.ResolveSource(_sourceContext);
-        return _provider.Options.CategoryLevels.TryGetValue(category.Key, out LogLevel level)
-            ? level
-            : _provider.Options.MinimumLevel;
+        return _provider.Options.CategoryLevels.TryGetValue(category.Key, out LogLevel level) switch
+        {
+            true => level,
+            false => _provider.Options.MinimumLevel,
+        };
     }
 
     private sealed class NullScope : IDisposable

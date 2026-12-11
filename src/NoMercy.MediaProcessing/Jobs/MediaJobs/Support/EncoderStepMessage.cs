@@ -96,9 +96,11 @@ public static class EncoderStepMessage
             return $"copying video {resolution}";
 
         string codec = VideoCodecName(encoder);
-        return codec.Length == 0
-            ? $"encoding video {resolution}"
-            : $"encoding video {resolution} {codec}";
+        return codec.Length switch
+        {
+            0 => $"encoding video {resolution}",
+            _ => $"encoding video {resolution} {codec}",
+        };
     }
 
     private static string VideoCodecName(string encoder)
@@ -126,21 +128,31 @@ public static class EncoderStepMessage
     private static string DescribeSubtitle(string stream)
     {
         (string language, string codec) = Split(Detail(stream));
-        string name = codec.Equals("WebVtt", StringComparison.OrdinalIgnoreCase)
-            ? "WebVTT"
-            : codec.ToUpperInvariant();
+        string name = codec.Equals("WebVtt", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => "WebVTT",
+            false => codec.ToUpperInvariant(),
+        };
         return $"{language} {name}".Trim();
     }
 
     private static string Detail(string stream)
     {
         int colon = stream.IndexOf(':');
-        return colon < 0 ? stream : stream[(colon + 1)..];
+        return (colon < 0) switch
+        {
+            true => stream,
+            false => stream[(colon + 1)..],
+        };
     }
 
     private static (string Head, string Tail) Split(string detail)
     {
         int split = detail.IndexOf('_');
-        return split < 0 ? (detail, "") : (detail[..split], detail[(split + 1)..]);
+        return (split < 0) switch
+        {
+            true => (detail, ""),
+            false => (detail[..split], detail[(split + 1)..]),
+        };
     }
 }

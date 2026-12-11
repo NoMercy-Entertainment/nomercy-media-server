@@ -228,16 +228,18 @@ public sealed class PluginMusicTransitionOfferTests : IDisposable
         {
             Asked.Add(capability);
 
-            return capability == Missing
-                ? new(
+            return (capability == Missing) switch
+            {
+                true => new(
                     PluginRefusalCodes.CapabilityNotDeclared,
                     "joiner",
                     "The plugin offered a transition.",
                     $"It did not declare the {capability} capability.",
                     "Declare it in the manifest.",
                     PluginRefusalSeverity.Blocked
-                )
-                : null;
+                ),
+                false => null,
+            };
         }
     }
 

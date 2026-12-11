@@ -116,8 +116,16 @@ public sealed class LiveDiscSession(
             Client: client,
             StartPosition: startPosition,
             PreferredQuality: preferredQuality,
-            ExtraInputArgs: extraArgs.Length > 0 ? extraArgs : null,
-            AudioStreamIndex: selected.Length == 1 ? selected[0] : 0,
+            ExtraInputArgs: (extraArgs.Length > 0) switch
+            {
+                true => extraArgs,
+                false => null,
+            },
+            AudioStreamIndex: selected.Length switch
+            {
+                1 => selected[0],
+                _ => 0,
+            },
             // Two or more selected tracks: video carries no audio of its own —
             // each selected track gets its own AAC rendition child below, the
             // same split LiveTranscodeService uses for a raw multi-audio file.
@@ -145,7 +153,11 @@ public sealed class LiveDiscSession(
                 // No audio child started: restart with the first track muxed in.
                 await session.DisposeAsync();
                 session = await liveEncoder.StartAsync(
-                    request with { VideoOnly = false, AudioStreamIndex = selected[0] },
+                    request with
+                    {
+                        VideoOnly = false,
+                        AudioStreamIndex = selected[0],
+                    },
                     ct
                 );
             }
@@ -196,7 +208,11 @@ public sealed class LiveDiscSession(
             string? language = info.AudioStreams.ElementAtOrDefault(streamIndex)?.Language;
             renditions.Add(
                 new LiveAudioRendition(
-                    Language: string.IsNullOrWhiteSpace(language) ? "und" : language,
+                    Language: string.IsNullOrWhiteSpace(language) switch
+                    {
+                        true => "und",
+                        false => language,
+                    },
                     Uri: $"/api/v1/streaming/live/sessions/{child.SessionId}/playlist.m3u8",
                     IsDefault: renditions.Count == 0
                 )
@@ -273,8 +289,11 @@ public sealed class LiveDiscSession(
         int mplsIndex = 0;
         for (int i = 0; i < streams.Count; i++)
         {
-            string? language =
-                mplsIndex < mplsAudioStreams.Count ? mplsAudioStreams[mplsIndex].Language : null;
+            string? language = (mplsIndex < mplsAudioStreams.Count) switch
+            {
+                true => mplsAudioStreams[mplsIndex].Language,
+                false => null,
+            };
             merged[i] = streams[i] with { Language = language };
 
             bool isTrueHdCorePair =

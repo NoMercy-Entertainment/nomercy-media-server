@@ -161,10 +161,11 @@ public class HmacValidationMiddleware(
         }
 
         long maxBodyBytes = hmacOptions.Value.MaxBodyBytes;
-        byte[]? body =
-            context.Request.ContentLength > maxBodyBytes
-                ? null
-                : await ReadBufferedBodyAsync(context.Request, maxBodyBytes);
+        byte[]? body = (context.Request.ContentLength > maxBodyBytes) switch
+        {
+            true => null,
+            false => await ReadBufferedBodyAsync(context.Request, maxBodyBytes),
+        };
         if (body is null)
         {
             await WriteBodyTooLarge(context, maxBodyBytes);
@@ -211,7 +212,11 @@ public class HmacValidationMiddleware(
             return path;
 
         int end = path.IndexOf('/', api.Length);
-        string version = end < 0 ? path[api.Length..] : path[api.Length..end];
+        string version = (end < 0) switch
+        {
+            true => path[api.Length..],
+            false => path[api.Length..end],
+        };
         int digits = 0;
         while (digits < version.Length && char.IsAsciiDigit(version[digits]))
             digits++;
@@ -219,7 +224,7 @@ public class HmacValidationMiddleware(
         if (digits == 0 || !int.TryParse(version[..digits], out int major))
             return path;
 
-        return $"{api}{major}{(end < 0 ? string.Empty : path[end..])}";
+        return $"{api}{major}{((end < 0) switch { true => string.Empty, false => path[end..] })}";
     }
 
     private static bool IsExempt(string path) =>

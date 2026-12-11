@@ -56,9 +56,11 @@ public class VisualizerLibraryTests : IDisposable
         JObject payload = new()
         {
             ["schema"] = 1,
-            ["format"] = slug.StartsWith("milkdrop/", StringComparison.Ordinal)
-                ? "milkdrop"
-                : "twigl-geek",
+            ["format"] = slug.StartsWith("milkdrop/", StringComparison.Ordinal) switch
+            {
+                true => "milkdrop",
+                false => "twigl-geek",
+            },
             ["note"] = slug,
         };
         string text = VisualizerCanonicalJson.Serialize(payload);

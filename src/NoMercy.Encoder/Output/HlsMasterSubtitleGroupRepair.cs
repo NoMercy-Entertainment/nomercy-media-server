@@ -74,7 +74,11 @@ public static partial class HlsMasterSubtitleGroupRepair
             changed = true;
         }
 
-        return changed ? string.Join('\n', lines) : master;
+        return changed switch
+        {
+            true => string.Join('\n', lines),
+            false => master,
+        };
     }
 
     private static HashSet<string> DefinedSubtitleGroups(string[] lines)
@@ -100,24 +104,38 @@ public static partial class HlsMasterSubtitleGroupRepair
     private static string WithoutReference(string line, Match reference)
     {
         bool hasCarriageReturn = line.EndsWith('\r');
-        string content = hasCarriageReturn ? line[..^1] : line;
+        string content = hasCarriageReturn switch
+        {
+            true => line[..^1],
+            false => line,
+        };
 
         // Keep the separator in front of the attribute only when another
         // attribute follows: "...,SUBTITLES="subs"" drops the comma with it,
         // "#EXT-X-STREAM-INF:SUBTITLES="subs",BANDWIDTH=..." keeps the colon.
         string separator = reference.Groups["separator"].Value;
         bool attributeFollows = reference.Groups["trailing"].Length > 0;
-        string replacement =
-            separator == ":" ? ":"
-            : attributeFollows ? ","
-            : string.Empty;
+        string replacement = true switch
+        {
+            _ when separator is ":" => ":",
+            _ when attributeFollows => ",",
+            _ => string.Empty,
+        };
         content = content
             .Remove(reference.Index, reference.Length)
             .Insert(reference.Index, replacement);
 
         if (!content.Contains("CLOSED-CAPTIONS=", StringComparison.Ordinal))
-            content += content.EndsWith(':') ? ClosedCaptionsNone : $",{ClosedCaptionsNone}";
+            content += content.EndsWith(':') switch
+            {
+                true => ClosedCaptionsNone,
+                false => $",{ClosedCaptionsNone}",
+            };
 
-        return hasCarriageReturn ? content + '\r' : content;
+        return hasCarriageReturn switch
+        {
+            true => content + '\r',
+            false => content,
+        };
     }
 }

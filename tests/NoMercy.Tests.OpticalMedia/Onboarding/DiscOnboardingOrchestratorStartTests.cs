@@ -165,7 +165,11 @@ public class DiscOnboardingOrchestratorStartTests
                 new DiscIdentification(
                     Kind: MediaKind.Movie,
                     Candidates: _candidates,
-                    TopConfidence: _candidates.Length > 0 ? _candidates[0].Confidence : 0,
+                    TopConfidence: (_candidates.Length > 0) switch
+                    {
+                        true => _candidates[0].Confidence,
+                        false => 0,
+                    },
                     AutoApply: false,
                     NeedsManualAssignment: false
                 )

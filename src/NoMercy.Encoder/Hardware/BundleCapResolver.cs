@@ -86,7 +86,11 @@ public static class BundleCapResolver
     )
     {
         SpeedIndex? speed = benchmark?.GetCachedIndex();
-        GpuDevice? gpu = hardware is { HasGpu: true, Gpus.Count: > 0 } ? hardware.Gpus[0] : null;
+        GpuDevice? gpu = hardware switch
+        {
+            { HasGpu: true, Gpus.Count: > 0 } => hardware.Gpus[0],
+            _ => null,
+        };
 
         int gpuCap = ResolveGpuCap(rungs, speed, gpu);
         int cpuCap = ResolveCpuCap(rungs, speed);

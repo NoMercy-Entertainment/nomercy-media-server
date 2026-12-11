@@ -222,7 +222,11 @@ public class QueueTaskRepository(IDbContextFactory<QueueContext> queueContextFac
             .FailedJobs.AsNoTracking()
             .FirstOrDefaultAsync(job => job.Id == id, cancellationToken);
 
-        return failedJob is null ? null : ToFailedModel(failedJob);
+        return failedJob switch
+        {
+            null => null,
+            _ => ToFailedModel(failedJob),
+        };
     }
 
     public async Task<QueueJobModel?> DeleteJobAsync(

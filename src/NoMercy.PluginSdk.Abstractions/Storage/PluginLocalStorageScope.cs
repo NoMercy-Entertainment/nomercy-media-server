@@ -65,7 +65,15 @@ public class PluginLocalStorageScope(Ulid pluginId, string root, Func<string, bo
             Directory.CreateDirectory(parent);
 
         return Task.FromResult<Stream>(
-            new FileStream(full, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write)
+            new FileStream(
+                full,
+                overwrite switch
+                {
+                    true => FileMode.Create,
+                    false => FileMode.CreateNew,
+                },
+                FileAccess.Write
+            )
         );
     }
 
@@ -92,9 +100,11 @@ public class PluginLocalStorageScope(Ulid pluginId, string root, Func<string, bo
         if (!Directory.Exists(full))
             yield break;
 
-        SearchOption option = recursive
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
+        SearchOption option = recursive switch
+        {
+            true => SearchOption.AllDirectories,
+            false => SearchOption.TopDirectoryOnly,
+        };
 
         foreach (string entry in Directory.EnumerateFileSystemEntries(full, "*", option))
         {
@@ -107,8 +117,16 @@ public class PluginLocalStorageScope(Ulid pluginId, string root, Func<string, bo
             yield return new(
                 Path.GetRelativePath(_root, entry).Replace('\\', '/'),
                 isDirectory,
-                isDirectory ? 0 : new FileInfo(entry).Length,
-                isDirectory ? Directory.GetLastWriteTimeUtc(entry) : File.GetLastWriteTimeUtc(entry)
+                isDirectory switch
+                {
+                    true => 0,
+                    false => new FileInfo(entry).Length,
+                },
+                isDirectory switch
+                {
+                    true => Directory.GetLastWriteTimeUtc(entry),
+                    false => File.GetLastWriteTimeUtc(entry),
+                }
             );
         }
 

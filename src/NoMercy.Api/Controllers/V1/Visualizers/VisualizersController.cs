@@ -94,7 +94,11 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
                 Data = result.Items.Select(v =>
                     VisualizerSummaryDto.From(v, result.Links.GetValueOrDefault(v.Id))
                 ),
-                NextPage = result.HasMore ? request.Page + 1 : null,
+                NextPage = result.HasMore switch
+                {
+                    true => request.Page + 1,
+                    false => null,
+                },
                 HasMore = result.HasMore,
             }
         );
@@ -116,9 +120,11 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
             {
                 BundleHash = version.BundleHash,
                 Count = version.Count,
-                UpdatedAt = version.UpdatedAt is { } at
-                    ? DateTime.SpecifyKind(at, DateTimeKind.Utc)
-                    : null,
+                UpdatedAt = version.UpdatedAt switch
+                {
+                    { } at => DateTime.SpecifyKind(at, DateTimeKind.Utc),
+                    _ => null,
+                },
             }
         );
     }
@@ -272,12 +278,17 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
             return failure;
 
         CloneVisualizerRequest request = body?.ToObject<CloneVisualizerRequest>() ?? new();
-        string name = string.IsNullOrWhiteSpace(request.Name)
-            ? $"{(source.Name.Length > 240 ? source.Name[..240] : source.Name)} (copy)"
-            : request.Name.Trim();
-        string author = string.IsNullOrWhiteSpace(request.Author)
-            ? source.Author
-            : request.Author.Trim();
+        string name = string.IsNullOrWhiteSpace(request.Name) switch
+        {
+            true =>
+                $"{((source.Name.Length > 240) switch { true => source.Name[..240], false => source.Name })} (copy)",
+            false => request.Name.Trim(),
+        };
+        string author = string.IsNullOrWhiteSpace(request.Author) switch
+        {
+            true => source.Author,
+            false => request.Author.Trim(),
+        };
 
         List<EncoderRule> rules = VisualizerMetadataValidator.Validate(
             name,
@@ -322,9 +333,11 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
         if (body!.ToObject<SetVisualizerEnabledRequest>()?.Enabled is not { } enabled)
             return BadRequestResponse("enabled is required.");
 
-        return await repository.SetEnabledAsync(id, enabled)
-            ? NoContent()
-            : NotFoundResponse("Visualizer not found.");
+        return (await repository.SetEnabledAsync(id, enabled)) switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse("Visualizer not found."),
+        };
     }
 
     [HttpPut("{id:ulid}/favorite")]
@@ -463,9 +476,11 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
         new()
         {
             VisualizerId = state.VisualizerId?.ToString(),
-            UpdatedAt = state.UpdatedAt is { } at
-                ? DateTime.SpecifyKind(at, DateTimeKind.Utc)
-                : null,
+            UpdatedAt = state.UpdatedAt switch
+            {
+                { } at => DateTime.SpecifyKind(at, DateTimeKind.Utc),
+                _ => null,
+            },
         };
 
     private static string ETagOf(string hash) => $"\"{hash}\"";
@@ -488,10 +503,12 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
         entity.ContentHash = VisualizerCanonicalJson.Hash(text);
         entity.PayloadBytes = Encoding.UTF8.GetByteCount(text);
         entity.Schema = 1;
-        entity.Textures =
-            entity.Format == "milkdrop" && payload["textures"] is JArray textures
-                ? string.Join(',', textures.Select(t => t.Value<string>()))
-                : "";
+        entity.Textures = true switch
+        {
+            _ when entity.Format == "milkdrop" && payload["textures"] is JArray textures =>
+                string.Join(',', textures.Select(t => t.Value<string>())),
+            _ => "",
+        };
     }
 
     private IActionResult BuiltInRefusal(Ulid id) =>
@@ -530,7 +547,11 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
 
         string text = Encoding.UTF8.GetString(buffer, 0, read);
         if (string.IsNullOrWhiteSpace(text))
-            return required ? (null, BadRequestResponse("A JSON body is required.")) : (null, null);
+            return required switch
+            {
+                true => (null, BadRequestResponse("A JSON body is required.")),
+                false => (null, null),
+            };
 
         JObject body;
         try

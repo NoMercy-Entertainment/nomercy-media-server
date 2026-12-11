@@ -563,7 +563,11 @@ public class PluginLanRouteTests
         public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [info];
 
         public IPlugin? GetPluginInstance(Ulid pluginId) =>
-            pluginId == info.Id ? new LanPlugin(info.Id) : null;
+            (pluginId == info.Id) switch
+            {
+                true => new LanPlugin(info.Id),
+                false => null,
+            };
 
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;

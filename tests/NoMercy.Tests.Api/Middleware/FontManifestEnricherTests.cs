@@ -37,7 +37,11 @@ public sealed class FontManifestEnricherTests
             Storage
                 .Setup(s => s.LastModified(It.IsAny<string>()))
                 .Returns<string>(p =>
-                    Modified.TryGetValue(p, out DateTimeOffset when) ? when : DateTimeOffset.UnixEpoch
+                    Modified.TryGetValue(p, out DateTimeOffset when) switch
+                    {
+                        true => when,
+                        false => DateTimeOffset.UnixEpoch,
+                    }
                 );
             Storage
                 .Setup(s => s.OpenRead(It.IsAny<string>()))
@@ -110,13 +114,15 @@ public sealed class FontManifestEnricherTests
 
         library.Files["fonts.json"].Should().Equal(before);
         library.Storage.Verify(s => s.Write(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
-        library.Storage.Verify(
-            s => s.OpenWrite(It.IsAny<string>(), It.IsAny<bool>()),
-            Times.Never
-        );
+        library.Storage.Verify(s => s.OpenWrite(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
         library.Storage.Verify(s => s.Delete(It.IsAny<string>()), Times.Never);
         library.Storage.Verify(
-            s => s.WriteAllTextAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            s =>
+                s.WriteAllTextAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -256,7 +262,10 @@ public sealed class FontManifestEnricherTests
         );
 
         context.Response.StatusCode.Should().Be(206);
-        context.Response.Headers.ContentRange.ToString().Should().Be($"bytes 0-9/{enriched.Length}");
+        context
+            .Response.Headers.ContentRange.ToString()
+            .Should()
+            .Be($"bytes 0-9/{enriched.Length}");
         ((MemoryStream)context.Response.Body).ToArray().Should().Equal(enriched[..10]);
     }
 }

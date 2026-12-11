@@ -51,7 +51,7 @@ public static class ThumbnailFilterResolver
 
         if (sourceIsHdr)
             filter +=
-                $",{(string.IsNullOrEmpty(tonemapChain) ? TonemapSelector.CpuTonemapChain : tonemapChain)}";
+                $",{(string.IsNullOrEmpty(tonemapChain) switch { true => TonemapSelector.CpuTonemapChain, false => tonemapChain })}";
 
         filter += $",scale={width}:-2,format=yuvj420p";
 

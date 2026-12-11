@@ -74,7 +74,12 @@ public class PluginQuotaController(
     /// must mean the same thing in every field.
     /// </summary>
     private static T Allowance<T>(T asked, T unlimited)
-        where T : INumber<T> => asked <= T.Zero ? unlimited : asked;
+        where T : INumber<T> =>
+        (asked <= T.Zero) switch
+        {
+            true => unlimited,
+            false => asked,
+        };
 
     private PluginQuotaDto Describe(Ulid id)
     {

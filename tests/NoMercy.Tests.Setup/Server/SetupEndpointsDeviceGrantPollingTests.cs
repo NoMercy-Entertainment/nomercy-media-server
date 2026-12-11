@@ -443,9 +443,11 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
         // the device code's own RFC 8628 expiry in silence.
         using LoopbackHttpServer server = new();
         server.Handler = req =>
-            req.Path.EndsWith("/device")
-                ? new(200, DeviceAuthResponseJson(expiresIn: 600, interval: 1))
-                : LoopbackResponse.Aborted();
+            req.Path.EndsWith("/device") switch
+            {
+                true => new(200, DeviceAuthResponseJson(expiresIn: 600, interval: 1)),
+                false => LoopbackResponse.Aborted(),
+            };
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 
         SetupEndpoints endpoints = BuildEndpoints();
@@ -528,7 +530,11 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
             int attempt = Interlocked.Increment(ref tokenPollAttempts);
             // First two ticks: a transient network-level failure (the blip).
             // Third tick onward: the IdP is back — succeed.
-            return attempt <= 2 ? LoopbackResponse.Aborted() : new(200, successBody);
+            return (attempt <= 2) switch
+            {
+                true => LoopbackResponse.Aborted(),
+                false => new(200, successBody),
+            };
         };
         using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
 

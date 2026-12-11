@@ -68,14 +68,22 @@ public class EncoderOptions
         if (!string.IsNullOrWhiteSpace(FfmpegPathOverride))
         {
             string dir = Path.GetDirectoryName(FfmpegPathOverride) ?? string.Empty;
-            string siblingName = OperatingSystem.IsWindows() ? "packager.exe" : "packager";
+            string siblingName = OperatingSystem.IsWindows() switch
+            {
+                true => "packager.exe",
+                false => "packager",
+            };
             string sibling = Path.Combine(dir, siblingName);
             if (storage.Exists(sibling))
                 return sibling;
         }
 
         // Fall back to system PATH
-        string pathEnv = OperatingSystem.IsWindows() ? "packager.exe" : "packager";
+        string pathEnv = OperatingSystem.IsWindows() switch
+        {
+            true => "packager.exe",
+            false => "packager",
+        };
         string? onPath = FindOnPath(pathEnv, storage);
         if (onPath is not null)
             return onPath;
@@ -89,7 +97,11 @@ public class EncoderOptions
     private static string? FindOnPath(string binaryName, IStorage storage)
     {
         string pathVar = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        char sep = OperatingSystem.IsWindows() ? ';' : ':';
+        char sep = OperatingSystem.IsWindows() switch
+        {
+            true => ';',
+            false => ':',
+        };
         foreach (string dir in pathVar.Split(sep, StringSplitOptions.RemoveEmptyEntries))
         {
             string full = Path.Combine(dir.Trim(), binaryName);

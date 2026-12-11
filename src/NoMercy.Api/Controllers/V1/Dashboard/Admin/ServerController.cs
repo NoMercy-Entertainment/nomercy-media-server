@@ -210,9 +210,11 @@ public partial class ServerController(
     [HttpGet("update/check")]
     public async Task<IActionResult> CheckForUpdate()
     {
-        bool updateAvailable = AuthPolicy.IsModerator(User)
-            ? await updateChecker.RefreshAsync()
-            : updateStatus.UpdateAvailable;
+        bool updateAvailable = AuthPolicy.IsModerator(User) switch
+        {
+            true => await updateChecker.RefreshAsync(),
+            false => updateStatus.UpdateAvailable,
+        };
 
         return Ok(new { updateAvailable });
     }
@@ -287,9 +289,11 @@ public partial class ServerController(
                     .Files.Select(file => new
                     {
                         ReleaseId = file.Id.ToGuid(),
-                        Path = isRemoteDriver || isRemoteSource
-                            ? file.Path
-                            : Path.GetFullPath(file.Path),
+                        Path = (isRemoteDriver || isRemoteSource) switch
+                        {
+                            true => file.Path,
+                            false => Path.GetFullPath(file.Path),
+                        },
                     })
                     .ToArray();
                 foreach (var album in albums)
@@ -337,8 +341,11 @@ public partial class ServerController(
                 .. selected.Select(file => new EncodeAfterImportFile
                 {
                     Id = file.Id,
-                    InputFile =
-                        isRemoteDriver || isRemoteSource ? file.Path : Path.GetFullPath(file.Path),
+                    InputFile = (isRemoteDriver || isRemoteSource) switch
+                    {
+                        true => file.Path,
+                        false => Path.GetFullPath(file.Path),
+                    },
                     FolderId = request.FolderId,
                     SourceDriverId = sourceDriverId,
                     PresetId = library.EncodePresetId,
@@ -353,7 +360,13 @@ public partial class ServerController(
                 List<int> ids =
                 [
                     .. toEncode
-                        .Select(file => int.TryParse(file.Id, out int id) ? id : 0)
+                        .Select(file =>
+                            int.TryParse(file.Id, out int id) switch
+                            {
+                                true => id,
+                                false => 0,
+                            }
+                        )
                         .Where(id => id != 0),
                 ];
                 HashSet<int> held =
@@ -390,7 +403,13 @@ public partial class ServerController(
                 List<int> ids =
                 [
                     .. toEncode
-                        .Select(file => int.TryParse(file.Id, out int id) ? id : 0)
+                        .Select(file =>
+                            int.TryParse(file.Id, out int id) switch
+                            {
+                                true => id,
+                                false => 0,
+                            }
+                        )
                         .Where(id => id != 0),
                 ];
                 HashSet<int> held =
@@ -512,9 +531,11 @@ public partial class ServerController(
 
         if (request.Type == "music")
         {
-            IStorageDriver effectiveDriver = resolvedStorage is not null
-                ? FileRepository.StorageDriverFromStorage(resolvedStorage)
-                : fileRepository.StorageDriver;
+            IStorageDriver effectiveDriver = resolvedStorage switch
+            {
+                not null => FileRepository.StorageDriverFromStorage(resolvedStorage),
+                _ => fileRepository.StorageDriver,
+            };
 
             // MediaScan resolves through the raw driver, whose local GetFullPath
             // canonicalizes against the process working directory. Handing it the
@@ -545,13 +566,15 @@ public partial class ServerController(
         }
         else
         {
-            List<FileItem> fileList = resolvedStorage is not null
-                ? await fileListService.GetFilesInDirectory(
+            List<FileItem> fileList = resolvedStorage switch
+            {
+                not null => await fileListService.GetFilesInDirectory(
                     request.Folder,
                     request.Type,
                     resolvedStorage
-                )
-                : await fileListService.GetFilesInDirectory(request.Folder, request.Type);
+                ),
+                _ => await fileListService.GetFilesInDirectory(request.Folder, request.Type),
+            };
 
             logger.LogInformation(
                 "[FileList] returned {Count} entries in {ElapsedMilliseconds}ms",
@@ -863,11 +886,21 @@ public partial class ServerController(
             Usage usage = new()
             {
                 Used = used,
-                Movies = types is [MediaTypes.MovieMediaType] ? mediaBytes : 0,
-                Shows = types is [MediaTypes.TvMediaType] or [MediaTypes.AnimeMediaType]
-                    ? mediaBytes
-                    : 0,
-                Music = types is [MediaTypes.MusicMediaType] ? mediaBytes : 0,
+                Movies = types switch
+                {
+                    [MediaTypes.MovieMediaType] => mediaBytes,
+                    _ => 0,
+                },
+                Shows = types switch
+                {
+                    [MediaTypes.TvMediaType] or [MediaTypes.AnimeMediaType] => mediaBytes,
+                    _ => 0,
+                },
+                Music = types switch
+                {
+                    [MediaTypes.MusicMediaType] => mediaBytes,
+                    _ => 0,
+                },
                 Other = used - mediaBytes,
             };
 

@@ -78,7 +78,9 @@ internal static partial class SceneCorpusComparer
         && PlaceholderWord().IsMatch(expectedTitle);
 
     private static int? ParseYear(string? year) =>
-        int.TryParse(year, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed)
-            ? parsed
-            : null;
+        int.TryParse(year, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) switch
+        {
+            true => parsed,
+            false => null,
+        };
 }

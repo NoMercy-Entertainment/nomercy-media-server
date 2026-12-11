@@ -36,7 +36,12 @@ public class ServerUpdateStagingTests
             Running,
             Staged,
             Server,
-            path => path == Staged ? stagedVersion : serverVersion
+            path =>
+                path switch
+                {
+                    Staged => stagedVersion,
+                    _ => serverVersion,
+                }
         );
         return (driver, check);
     }

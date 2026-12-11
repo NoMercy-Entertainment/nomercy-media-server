@@ -119,9 +119,11 @@ public class ChapterSegmentWriter(
             List<ContentSegment> existing =
             [
                 .. stored.Where(s =>
-                    source.EpisodeId is not null
-                        ? s.EpisodeId == source.EpisodeId
-                        : s.MovieId == source.MovieId
+                    source.EpisodeId switch
+                    {
+                        not null => s.EpisodeId == source.EpisodeId,
+                        _ => s.MovieId == source.MovieId,
+                    }
                 ),
             ];
             List<ContentSegment> incoming =

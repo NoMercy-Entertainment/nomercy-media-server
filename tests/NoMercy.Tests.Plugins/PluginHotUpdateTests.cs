@@ -113,9 +113,11 @@ public class PluginHotUpdateTests : IDisposable
             "tests",
             project,
             "bin",
-            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase)
-                ? "Debug"
-                : "Release",
+            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => "Debug",
+                false => "Release",
+            },
             "net10.0"
         );
     }

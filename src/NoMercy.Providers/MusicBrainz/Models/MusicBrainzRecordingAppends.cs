@@ -23,11 +23,13 @@ public class MusicBrainzRecordingAppends : MusicBrainzRecording
     public DateTime? FirstReleaseDate
     {
         get =>
-            !string.IsNullOrWhiteSpace(_firstReleaseDate)
-            && !string.IsNullOrEmpty(_firstReleaseDate)
-            && _firstReleaseDate.TryParseToDateTime(out DateTime dt)
-                ? dt
-                : null;
+            true switch
+            {
+                _ when !string.IsNullOrWhiteSpace(_firstReleaseDate)
+                        && !string.IsNullOrEmpty(_firstReleaseDate)
+                        && _firstReleaseDate.TryParseToDateTime(out DateTime dt) => dt,
+                _ => null,
+            };
         set => _firstReleaseDate = value.ToString();
     }
 

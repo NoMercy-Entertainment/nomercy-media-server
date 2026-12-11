@@ -182,7 +182,11 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
             ["height"] = stream.Height,
             ["bit_depth"] = stream.BitDepth,
             ["pixel_format"] = stream.PixelFormat,
-            ["bit_rate"] = stream.BitRateKbps > 0 ? stream.BitRateKbps * 1000 : null,
+            ["bit_rate"] = (stream.BitRateKbps > 0) switch
+            {
+                true => stream.BitRateKbps * 1000,
+                false => null,
+            },
         };
 
     private static IReadOnlyList<string> ResolveVideoFiles(
@@ -274,7 +278,11 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
             ["codec"] = stream.Codec,
             ["channels"] = stream.Channels,
             ["sample_rate"] = stream.SampleRate,
-            ["bit_rate"] = stream.BitRateKbps > 0 ? stream.BitRateKbps * 1000 : null,
+            ["bit_rate"] = (stream.BitRateKbps > 0) switch
+            {
+                true => stream.BitRateKbps * 1000,
+                false => null,
+            },
         };
 
     private static IReadOnlyList<string> ResolveAudioFiles(
@@ -347,10 +355,13 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
 
         // A container-embedded copy (MKV single-file output) has no sidecar
         // of its own — the whole output file IS the artifact.
-        SubtitleArtifact artifact =
+        SubtitleArtifact artifact = (
             layout.IsSingleFile && matched.Policy == SubtitlePolicy.Copy
-                ? new([layout.SingleFileName], layout.ContainerString)
-                : ResolveSubtitleArtifact(stream, matched, outputFiles);
+        ) switch
+        {
+            true => new([layout.SingleFileName], layout.ContainerString),
+            false => ResolveSubtitleArtifact(stream, matched, outputFiles),
+        };
 
         if (artifact.Files.Count == 0)
             return DroppedTrack(stream.Index, "subtitle", stream.Codec, stream.Language);
@@ -360,7 +371,11 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
             Kind: "subtitle",
             SourceCodec: stream.Codec,
             SourceLanguage: stream.Language,
-            Policy: matched.Policy == SubtitlePolicy.Copy ? "copy" : "extract",
+            Policy: matched.Policy switch
+            {
+                SubtitlePolicy.Copy => "copy",
+                _ => "extract",
+            },
             Fidelity: "lossless",
             Reconstructable: true,
             OriginalParams: null,
@@ -392,10 +407,18 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
             stream.Codec.Equals("ass", StringComparison.OrdinalIgnoreCase)
             || stream.Codec.Equals("ssa", StringComparison.OrdinalIgnoreCase);
 
-        string[] candidateExtensions =
-            isBitmap ? (isVobSub ? ["idx", "sub"] : ["mks"])
-            : isAss ? ["ass"]
-            : ["srt"]; // Copy-policy extraction of an already-text SRT source.
+        string[] candidateExtensions = true switch
+        {
+            _ when isBitmap => (
+                isVobSub switch
+                {
+                    true => ["idx", "sub"],
+                    false => ["mks"],
+                }
+            ),
+            _ when isAss => ["ass"],
+            _ => ["srt"],
+        }; // Copy-policy extraction of an already-text SRT source.
 
         // The file name carries the cleaned language, so the match uses it too.
         string language = LanguagePathSegment.From(stream.Language ?? matched.Language);
@@ -409,10 +432,18 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
         if (files.Count == 0)
             return SubtitleArtifact.None;
 
-        string container =
-            isBitmap ? (isVobSub ? "idx" : "mks")
-            : isAss ? "ass"
-            : "srt";
+        string container = true switch
+        {
+            _ when isBitmap => (
+                isVobSub switch
+                {
+                    true => "idx",
+                    false => "mks",
+                }
+            ),
+            _ when isAss => "ass",
+            _ => "srt",
+        };
         return new(files, container);
     }
 
@@ -470,7 +501,11 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
     private static string FolderOf(string resolvedTemplate)
     {
         int slash = resolvedTemplate.LastIndexOf('/');
-        return slash < 0 ? resolvedTemplate : resolvedTemplate[..slash];
+        return (slash < 0) switch
+        {
+            true => resolvedTemplate,
+            false => resolvedTemplate[..slash],
+        };
     }
 
     private static IReadOnlyList<string> FilesUnder(
@@ -511,7 +546,11 @@ public class MediaBlueprintBuilder : IMediaBlueprintBuilder
             inputIndex++;
         }
 
-        string extension = targetContainer == "matroska" ? "mkv" : targetContainer;
+        string extension = targetContainer switch
+        {
+            "matroska" => "mkv",
+            _ => targetContainer,
+        };
         return $"ffmpeg {string.Join(' ', inputs)} {string.Join(' ', maps)} -c copy \"reconstructed.{extension}\"".Trim();
     }
 

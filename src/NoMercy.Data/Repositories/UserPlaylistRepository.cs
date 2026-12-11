@@ -306,14 +306,16 @@ public class UserPlaylistRepository(IDbContextFactory<MediaContext> contextFacto
             .Where(p => p.Id == playlistId && p.UserId == userId)
             .FirstOrDefaultAsync(ct);
 
-        return playlist is null
-            ? null
-            : new UserPlaylistDetail(
+        return playlist switch
+        {
+            null => null,
+            _ => new UserPlaylistDetail(
                 playlist.Id,
                 playlist.Name,
                 playlist.Description,
                 playlist.Cover
-            );
+            ),
+        };
     }
 
     public async Task<bool> UpdatePlaylistAsync(

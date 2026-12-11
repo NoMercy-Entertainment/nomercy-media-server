@@ -87,9 +87,14 @@ internal sealed class PluginLoader(
     /// </summary>
     internal async Task<bool> StartElsewhereAsync(PluginInfo info, CancellationToken ct)
     {
-        IPlugin? elsewhere = _remote is null
-            ? null
-            : await _remote.LoadAsync(new(info.Id, info.Name, info.Description, info.Version), ct);
+        IPlugin? elsewhere = _remote switch
+        {
+            null => null,
+            _ => await _remote.LoadAsync(
+                new(info.Id, info.Name, info.Description, info.Version),
+                ct
+            ),
+        };
 
         // False leaves the registry as it was: the caller says what a failure means.
         if (elsewhere is null)
@@ -616,9 +621,11 @@ internal sealed class PluginLoader(
                         ct
                     );
 
-                    PluginStatus initialStatus = mayAutoEnable
-                        ? PluginStatus.Active
-                        : PluginStatus.Disabled;
+                    PluginStatus initialStatus = mayAutoEnable switch
+                    {
+                        true => PluginStatus.Active,
+                        false => PluginStatus.Disabled,
+                    };
 
                     if (mayAutoEnable)
                     {
@@ -707,8 +714,11 @@ internal sealed class PluginLoader(
                     // than taken on trust from the manifest.
                     info.ContributesServices = DeclaresServiceRegistrator(instance);
 
-                    IPlugin? storedInstance =
-                        initialStatus == PluginStatus.Active ? instance : null;
+                    IPlugin? storedInstance = initialStatus switch
+                    {
+                        PluginStatus.Active => instance,
+                        _ => null,
+                    };
 
                     // Reaching here with no stored instance means the plugin
                     // was never auto-enabled — Initialize() was never called
@@ -927,10 +937,11 @@ internal sealed class PluginLoader(
                 {
                     PluginId = Ulid.Empty.ToString(),
                     PluginName = Path.GetFileNameWithoutExtension(assemblyPath),
-                    ErrorMessage =
-                        loadContextEx is PluginVerificationException
-                            ? loadContextEx.Message
-                            : $"Failed to initialize plugin load context: {loadContextEx.Message}",
+                    ErrorMessage = loadContextEx switch
+                    {
+                        PluginVerificationException => loadContextEx.Message,
+                        _ => $"Failed to initialize plugin load context: {loadContextEx.Message}",
+                    },
                     ExceptionType = loadContextEx.GetType().Name,
                 },
                 ct
@@ -1001,7 +1012,14 @@ internal sealed class PluginLoader(
                     _registry.TryGetValue(instance.Id, out LoadedPlugin? known);
 
                     PluginInfo? before =
-                        known?.Info ?? (previous?.Id == instance.Id ? previous : null);
+                        known?.Info
+                        ?? (
+                            (previous?.Id == instance.Id) switch
+                            {
+                                true => previous,
+                                false => null,
+                            }
+                        );
 
                     // A reload does not start what a first load would hold (AUD-1016).
                     if (before is not null && !MayRestart(before))
@@ -1267,9 +1285,11 @@ internal sealed class PluginLoader(
         foreach (string locale in translations.Locales.Append(translations.Source).Distinct())
         {
             string path = Path.Combine(directory, $"{locale}.json");
-            files[locale] = _storage.Exists(path)
-                ? await _storage.ReadAllTextAsync(path, ct)
-                : null;
+            files[locale] = _storage.Exists(path) switch
+            {
+                true => await _storage.ReadAllTextAsync(path, ct),
+                false => null,
+            };
         }
 
         List<PluginTranslationProblem> problems = PluginTranslationValidator.Validate(

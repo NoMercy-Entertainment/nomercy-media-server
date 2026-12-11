@@ -471,9 +471,13 @@ public class LiveDiscSessionTests
             )
             .ReturnsAsync(
                 (LiveEncodeRequest req, CancellationToken _) =>
-                    childFails(req.AudioStreamIndex)
-                        ? throw new InvalidOperationException("child failed")
-                        : Mock.Of<ILiveSession>(s => s.SessionId == $"child-{req.AudioStreamIndex}")
+                    childFails(req.AudioStreamIndex) switch
+                    {
+                        true => throw new InvalidOperationException("child failed"),
+                        false => Mock.Of<ILiveSession>(s =>
+                            s.SessionId == $"child-{req.AudioStreamIndex}"
+                        ),
+                    }
             );
         return (session, encoderMock, streamingMock);
     }
@@ -506,11 +510,18 @@ public class LiveDiscSessionTests
     public async Task StartAsync_FirstAudioChildFails_NextRenditionIsDefault()
     {
         List<LiveEncodeRequest> videoRequests = [];
-        (LiveDiscSession session, _, Mock<ILiveStreamingService> streamingMock) =
-            MakeMultiAudioSut(videoRequests, index => index == 0);
+        (LiveDiscSession session, _, Mock<ILiveStreamingService> streamingMock) = MakeMultiAudioSut(
+            videoRequests,
+            index => index == 0
+        );
         IReadOnlyList<LiveAudioRendition>? stamped = null;
         streamingMock
-            .Setup(s => s.StampAudioRenditions(It.IsAny<string>(), It.IsAny<IReadOnlyList<LiveAudioRendition>>()))
+            .Setup(s =>
+                s.StampAudioRenditions(
+                    It.IsAny<string>(),
+                    It.IsAny<IReadOnlyList<LiveAudioRendition>>()
+                )
+            )
             .Callback<string, IReadOnlyList<LiveAudioRendition>>((_, r) => stamped = r);
 
         await StartTwoTracks(session);

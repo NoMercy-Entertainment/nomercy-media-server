@@ -64,10 +64,12 @@ public partial class MusicHub
             bool existingIsClaimedTarget = _musicPlayerStateManager.TryGetValue(
                 user.Id,
                 out MusicPlayerState? state
-            )
-                ? !string.IsNullOrEmpty(state.DeviceId)
-                    && state.DeviceId.Equals(existing.DeviceId, StringComparison.OrdinalIgnoreCase)
-                : true;
+            ) switch
+            {
+                true => !string.IsNullOrEmpty(state.DeviceId)
+                    && state.DeviceId.Equals(existing.DeviceId, StringComparison.OrdinalIgnoreCase),
+                false => true,
+            };
             if (existingIsClaimedTarget)
                 return existing;
         }
@@ -587,7 +589,11 @@ public partial class MusicHub
     private Device? ResolveVolumeTarget(Guid userId, string? deviceId)
     {
         if (string.IsNullOrEmpty(deviceId))
-            return _activeDeviceRegistry.TryGet(userId, out Device? active) ? active : null;
+            return _activeDeviceRegistry.TryGet(userId, out Device? active) switch
+            {
+                true => active,
+                false => null,
+            };
 
         return OwnedClients(userId, deviceId).FirstOrDefault();
     }

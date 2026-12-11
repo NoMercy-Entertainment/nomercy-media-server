@@ -136,7 +136,11 @@ public static class DeviceIdentityResolver
         }
         else
         {
-            resolvedId = HasEvidenceOfPriorRegistration(db) ? hardwareId : Guid.NewGuid();
+            resolvedId = HasEvidenceOfPriorRegistration(db) switch
+            {
+                true => hardwareId,
+                false => Guid.NewGuid(),
+            };
         }
 
         if (existing is not null)

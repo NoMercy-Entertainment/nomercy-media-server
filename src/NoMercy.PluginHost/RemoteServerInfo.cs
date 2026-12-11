@@ -31,9 +31,11 @@ public sealed class RemoteServerInfo(RemoteCall call) : IPluginServerInfo
         _version ??= Version.TryParse(
             call.Ask<string>("server", nameof(IPluginServerInfo.Version)),
             out Version? parsed
-        )
-            ? parsed
-            : new Version(0, 0);
+        ) switch
+        {
+            true => parsed,
+            false => new Version(0, 0),
+        };
 
     public string Platform =>
         _platform ??=

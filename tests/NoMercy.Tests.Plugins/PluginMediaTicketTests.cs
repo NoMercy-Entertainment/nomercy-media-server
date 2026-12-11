@@ -91,7 +91,15 @@ public class PluginMediaTicketTests
     {
         int start = ticket.IndexOf('.') + 1;
 
-        return ticket[..start] + (ticket[start] == 'A' ? 'B' : 'A') + ticket[(start + 1)..];
+        return ticket[..start]
+            + (
+                ticket[start] switch
+                {
+                    'A' => 'B',
+                    _ => 'A',
+                }
+            )
+            + ticket[(start + 1)..];
     }
 
     [Fact]
@@ -102,7 +110,7 @@ public class PluginMediaTicketTests
         string[] parts = ticket.Split('.');
 
         minter
-            .Read($"{(parts[0][0] == 'A' ? 'B' : 'A')}{parts[0][1..]}.{parts[1]}")
+            .Read($"{(parts[0][0] switch { 'A' => 'B', _ => 'A' })}{parts[0][1..]}.{parts[1]}")
             .Should()
             .BeNull("changing who a ticket names is the whole reason it is signed");
     }

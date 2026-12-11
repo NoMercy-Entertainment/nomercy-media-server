@@ -62,7 +62,11 @@ internal static class MusicJoinRules
             return null;
         }
 
-        return state.Time >= offer.OutgoingStopMs - leadMs ? offer : null;
+        return (state.Time >= offer.OutgoingStopMs - leadMs) switch
+        {
+            true => offer,
+            false => null,
+        };
     }
 
     /// <summary>

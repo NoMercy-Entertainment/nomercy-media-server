@@ -685,9 +685,11 @@ public class RealEncodeTests : IAsyncLifetime
 
             foreach (string segRef in segmentRefs)
             {
-                string segPath = Path.IsPathRooted(segRef)
-                    ? segRef
-                    : Path.Combine(playlistDir, segRef);
+                string segPath = Path.IsPathRooted(segRef) switch
+                {
+                    true => segRef,
+                    false => Path.Combine(playlistDir, segRef),
+                };
                 File.Exists(segPath)
                     .Should()
                     .BeTrue(
@@ -863,15 +865,21 @@ public class RealEncodeTests : IAsyncLifetime
         foreach (
             string root in new[]
             {
-                !string.IsNullOrWhiteSpace(localAppData)
-                    ? Path.Combine(localAppData, "NoMercy_dev", "test-fixtures")
-                    : null,
-                !string.IsNullOrWhiteSpace(localAppData)
-                    ? Path.Combine(localAppData, "NoMercy", "test-fixtures")
-                    : null,
-                !string.IsNullOrWhiteSpace(home)
-                    ? Path.Combine(home, ".local", "share", "NoMercy_dev", "test-fixtures")
-                    : null,
+                string.IsNullOrWhiteSpace(localAppData) switch
+                {
+                    true => null,
+                    false => Path.Combine(localAppData, "NoMercy_dev", "test-fixtures"),
+                },
+                string.IsNullOrWhiteSpace(localAppData) switch
+                {
+                    true => null,
+                    false => Path.Combine(localAppData, "NoMercy", "test-fixtures"),
+                },
+                string.IsNullOrWhiteSpace(home) switch
+                {
+                    true => null,
+                    false => Path.Combine(home, ".local", "share", "NoMercy_dev", "test-fixtures"),
+                },
             }.OfType<string>()
         )
         {

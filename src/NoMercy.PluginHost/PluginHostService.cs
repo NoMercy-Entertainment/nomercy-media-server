@@ -29,7 +29,12 @@ public sealed class PluginHostService(IHostedPlugin plugin, string token) : IPlu
     public Task<PluginCallResponse> InitializeAsync(
         PluginCallRequest request,
         CallContext context = default
-    ) => Authorized(context) ? Task.FromResult(PluginCallResponse.Value("{}")) : Refuse();
+    ) =>
+        Authorized(context) switch
+        {
+            true => Task.FromResult(PluginCallResponse.Value("{}")),
+            false => Refuse(),
+        };
 
     public async Task<PluginCallResponse> InvokeAsync(
         PluginCallRequest request,
@@ -52,16 +57,18 @@ public sealed class PluginHostService(IHostedPlugin plugin, string token) : IPlu
         PluginCallRequest request,
         CallContext context = default
     ) =>
-        Authorized(context)
-            ? Task.FromResult(PluginHostHealth.Read())
-            : Task.FromException<PluginHealthSnapshot>(
+        Authorized(context) switch
+        {
+            true => Task.FromResult(PluginHostHealth.Read()),
+            false => Task.FromException<PluginHealthSnapshot>(
                 new RpcException(
                     new Status(
                         StatusCode.Unauthenticated,
                         "A call reached the plugin process without the server's launch token."
                     )
                 )
-            );
+            ),
+        };
 
     public Task<PluginCallResponse> ShutdownAsync(
         PluginCallRequest request,

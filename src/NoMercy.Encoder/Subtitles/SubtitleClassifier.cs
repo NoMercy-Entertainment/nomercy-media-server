@@ -113,7 +113,11 @@ public static class SubtitleClassifier
                 fullIndex = indices[0];
 
             foreach (int i in indices)
-                variants[i] = i == fullIndex ? "full" : "alt";
+                variants[i] = (i == fullIndex) switch
+                {
+                    true => "full",
+                    false => "alt",
+                };
         }
 
         return variants;

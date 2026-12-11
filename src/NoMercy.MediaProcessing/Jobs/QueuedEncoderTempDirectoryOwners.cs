@@ -103,6 +103,10 @@ public class QueuedEncoderTempDirectoryOwners(
 
         job.LoggerFactory = NullLoggerFactory.Instance;
         VideoEncodeJob.FileMetadata metadata = await job.GetFileMetaData(folder, mediaContext);
-        return metadata.Success ? metadata.Path : null;
+        return metadata.Success switch
+        {
+            true => metadata.Path,
+            false => null,
+        };
     }
 }

@@ -64,12 +64,20 @@ public class AbuseGuardSettings(IConfigurationStore configurationStore) : IAbuse
     private bool ReadBool(string key, bool fallback)
     {
         string? raw = configurationStore.GetValue(key);
-        return bool.TryParse(raw, out bool parsed) ? parsed : fallback;
+        return bool.TryParse(raw, out bool parsed) switch
+        {
+            true => parsed,
+            false => fallback,
+        };
     }
 
     private int ReadInt(string key, int fallback)
     {
         string? raw = configurationStore.GetValue(key);
-        return int.TryParse(raw, out int parsed) && parsed > 0 ? parsed : fallback;
+        return (int.TryParse(raw, out int parsed) && parsed > 0) switch
+        {
+            true => parsed,
+            false => fallback,
+        };
     }
 }

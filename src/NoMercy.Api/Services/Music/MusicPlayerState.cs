@@ -205,7 +205,11 @@ public class MusicPlayerState
         long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         Time = positionMs;
-        PositionCapturedAtMs = capturedAtMs > 0 && capturedAtMs <= nowMs ? capturedAtMs : nowMs;
+        PositionCapturedAtMs = (capturedAtMs > 0 && capturedAtMs <= nowMs) switch
+        {
+            true => capturedAtMs,
+            false => nowMs,
+        };
     }
 
     // The broadcast carries only a window of the queue, not the whole thing.

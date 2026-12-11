@@ -32,9 +32,11 @@ public sealed class FileManifestVerificationStage : IPluginVerificationStage
 
         string? refusal = Refuse(context.AssemblyPath);
 
-        return refusal is null
-            ? (PluginStageOutcome.Pass, null)
-            : (PluginStageOutcome.Fail, refusal);
+        return refusal switch
+        {
+            null => (PluginStageOutcome.Pass, null),
+            _ => (PluginStageOutcome.Fail, refusal),
+        };
     }
 
     /// <summary>
@@ -48,8 +50,10 @@ public sealed class FileManifestVerificationStage : IPluginVerificationStage
             Path.GetDirectoryName(Path.GetFullPath(entryDllPath))!
         );
 
-        return findings.Count == 0
-            ? null
-            : $"{PluginRefusalCode.FilesChanged}: {string.Join("; ", findings)}";
+        return findings.Count switch
+        {
+            0 => null,
+            _ => $"{PluginRefusalCode.FilesChanged}: {string.Join("; ", findings)}",
+        };
     }
 }

@@ -44,9 +44,11 @@ public class ServerProcessLauncherExitTests
 
         Assert.Same(newProcess, field.GetValue(launcher));
         Assert.True(
-            fieldName == "_serverProcess"
-                ? launcher.IsServerProcessRunning
-                : launcher.IsAppProcessRunning
+            fieldName switch
+            {
+                "_serverProcess" => launcher.IsServerProcessRunning,
+                _ => launcher.IsAppProcessRunning,
+            }
         );
     }
 }

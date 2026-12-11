@@ -81,7 +81,11 @@ internal static class Program
     {
         Dictionary<string, string> opts = ParseArgs(args);
 
-        int samples = int.TryParse(opts.GetValueOrDefault("samples"), out int s) ? s : 3;
+        int samples = int.TryParse(opts.GetValueOrDefault("samples"), out int s) switch
+        {
+            true => s,
+            false => 3,
+        };
         Guid userId = Guid.Parse(
             opts.GetValueOrDefault("user", "37d03e60-7b0a-4246-a85b-a5618966a383")
         );
@@ -125,7 +129,7 @@ internal static class Program
         Console.WriteLine($"  user     : {userId}");
         Console.WriteLine($"  samples  : {samples} warm runs + 1 cold, fresh DbContext per run");
         Console.WriteLine(
-            $"  built    : {(IsDebug() ? "DEBUG (run -c Release for reliable numbers)" : "Release")}"
+            $"  built    : {(IsDebug() switch { true => "DEBUG (run -c Release for reliable numbers)", false => "Release" })}"
         );
         Console.WriteLine();
 
@@ -564,7 +568,11 @@ internal static class Program
         int n = sorted.Count;
         if (n == 0)
             return 0;
-        return n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0;
+        return (n % 2) switch
+        {
+            1 => sorted[n / 2],
+            _ => (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0,
+        };
     }
 
     private static double Percentile(List<double> sorted, int p)

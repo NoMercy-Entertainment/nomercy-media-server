@@ -406,7 +406,11 @@ public class PlaylistGeneratorTests
                     "high",
                     "4.0",
                     tenBit,
-                    tenBit ? "yuv420p10le" : "yuv420p",
+                    tenBit switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                     "[v0]",
                     new()
                 ),

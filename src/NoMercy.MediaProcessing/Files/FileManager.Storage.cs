@@ -126,11 +126,13 @@ public partial class FileManager
     private async Task<bool> StoreVideoItem(MediaFile item)
     {
         string itemPath = item.Path.Replace('\\', '/');
-        Folder? folder = _itemOriginFolder.TryGetValue(item, out Folder? originFolder)
-            ? originFolder
-            : Folders.FirstOrDefault(f =>
+        Folder? folder = _itemOriginFolder.TryGetValue(item, out Folder? originFolder) switch
+        {
+            true => originFolder,
+            false => Folders.FirstOrDefault(f =>
                 itemPath.Contains(f.Path.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)
-            );
+            ),
+        };
         if (folder == null)
         {
             Logger.App(
@@ -195,9 +197,11 @@ public partial class FileManager
             && DispatchedMediaId is not null
             && item.Path.Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
-        Episode? episode = isDispatchedTarget
-            ? await fileRepository.GetEpisodeById(DispatchedMediaId!.Value)
-            : await fileRepository.GetEpisode(Show?.Id, item);
+        Episode? episode = isDispatchedTarget switch
+        {
+            true => await fileRepository.GetEpisodeById(DispatchedMediaId!.Value),
+            false => await fileRepository.GetEpisode(Show?.Id, item),
+        };
 
         // A show file that matches no episode still gets stored below, with neither an
         // episode nor a movie on it — nothing can list or play it, and because the
@@ -347,9 +351,11 @@ public partial class FileManager
         string hostFolder,
         IReadOnlyList<OrphanedBitmapSubtitle> orphans
     ) =>
-        orphans.Count == 0
-            ? null
-            : new(folder.Id.ToString(), folder.DriverId.ToString(), hostFolder, orphans);
+        orphans.Count switch
+        {
+            0 => null,
+            _ => new(folder.Id.ToString(), folder.DriverId.ToString(), hostFolder, orphans),
+        };
 
     /// <summary>
     /// Queues a preview rebuild for a title whose sprite sheet was rendered at a
@@ -458,16 +464,19 @@ public partial class FileManager
 
         VideoTrack? chaptersFile = extraFiles.FirstOrDefault(file => file.Kind == "chapters");
 
-        List<IChapter> chapters = chaptersFile?.File is not null
-            ? await GetChapterHashListAsync(
+        List<IChapter> chapters = chaptersFile?.File switch
+        {
+            not null => await GetChapterHashListAsync(
                 storage,
                 hostFolder,
                 Path.GetFileName(chaptersFile.File)
-            )
-            : [];
+            ),
+            _ => [],
+        };
 
-        IChapterFile? chaptersFileHashMap = chaptersFile?.File is not null
-            ? new()
+        IChapterFile? chaptersFileHashMap = chaptersFile?.File switch
+        {
+            not null => new()
             {
                 FileName = "/" + Path.GetFileName(chaptersFile.File).Replace("\\", "/"),
                 FileSize = storage.SizeOrZero(
@@ -477,8 +486,9 @@ public partial class FileManager
                     storage,
                     storage.CombinePath(hostFolder, Path.GetFileName(chaptersFile.File))
                 ),
-            }
-            : null;
+            },
+            _ => null,
+        };
 
         IFontsFile? fontsFileHashMap = extraFiles
             .Where(file => file.Kind == "fonts")
@@ -515,9 +525,11 @@ public partial class FileManager
                 + (chaptersFileHashMap?.FileSize ?? 0)
                 + (fontsFileHashMap?.FileSize ?? 0),
 
-            Type = Movie?.Id is not null
-                ? Database.Models.Media.MediaType.Movie
-                : Database.Models.Media.MediaType.Tv,
+            Type = Movie?.Id switch
+            {
+                not null => Database.Models.Media.MediaType.Movie,
+                _ => Database.Models.Media.MediaType.Tv,
+            },
 
             Audio = audio,
             Previews = previews,
@@ -817,7 +829,11 @@ public partial class FileManager
                     continue;
                 start += "URI=\"".Length;
                 int end = line.IndexOf('"', start);
-                uri = end < 0 ? line[start..] : line[start..end];
+                uri = (end < 0) switch
+                {
+                    true => line[start..],
+                    false => line[start..end],
+                };
             }
 
             int slash = uri.IndexOf('/');

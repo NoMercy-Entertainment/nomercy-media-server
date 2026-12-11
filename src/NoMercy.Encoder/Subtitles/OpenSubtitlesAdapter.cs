@@ -184,16 +184,22 @@ public class OpenSubtitlesAdapter(
             System.Globalization.NumberStyles.Any,
             System.Globalization.CultureInfo.InvariantCulture,
             out double d
-        )
-            ? d
-            : null;
+        ) switch
+        {
+            true => d,
+            false => null,
+        };
     }
 
     private static int? TryParseInt(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
-        return int.TryParse(value, out int i) ? i : null;
+        return int.TryParse(value, out int i) switch
+        {
+            true => i,
+            false => null,
+        };
     }
 
     private static string NormalizeFormat(string? format)

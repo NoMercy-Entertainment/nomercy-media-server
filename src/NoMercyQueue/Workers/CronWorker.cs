@@ -95,7 +95,11 @@ public class CronWorker : BackgroundService
             Name = name,
             CronExpression = cronExpression,
             JobType = jobType,
-            Parameters = parameters != null ? JsonConvert.SerializeObject(parameters) : null,
+            Parameters = parameters switch
+            {
+                not null => JsonConvert.SerializeObject(parameters),
+                _ => null,
+            },
             IsEnabled = true,
         };
 

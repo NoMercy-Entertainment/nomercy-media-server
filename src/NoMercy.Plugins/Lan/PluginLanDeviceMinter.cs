@@ -106,9 +106,11 @@ public class PluginLanDeviceMinter(
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(device.CredentialHash),
             Encoding.UTF8.GetBytes(HashOf(credential))
-        )
-            ? device
-            : null;
+        ) switch
+        {
+            true => device,
+            false => null,
+        };
     }
 
     /// <summary>
@@ -142,7 +144,11 @@ public class PluginLanDeviceMinter(
         // Asked again after the signal exists: a revocation that landed between
         // the first look and the GetOrAdd removed nothing, so this one would
         // never fire.
-        return IsActive(pluginId, deviceId) ? token : new(canceled: true);
+        return IsActive(pluginId, deviceId) switch
+        {
+            true => token,
+            false => new(canceled: true),
+        };
     }
 
     /// <summary>Whether the device exists on this plugin and has not been revoked.</summary>
@@ -150,7 +156,11 @@ public class PluginLanDeviceMinter(
 
     /// <summary>The device, when it exists on this plugin and has not been revoked.</summary>
     public PluginLanDevice? Active(Ulid pluginId, string deviceId) =>
-        store.Find(pluginId, deviceId) is { Revoked: false } device ? device : null;
+        store.Find(pluginId, deviceId) switch
+        {
+            { Revoked: false } device => device,
+            _ => null,
+        };
 
     public PluginRefusal? Refuse(Ulid pluginId, string deviceId, string credential)
     {

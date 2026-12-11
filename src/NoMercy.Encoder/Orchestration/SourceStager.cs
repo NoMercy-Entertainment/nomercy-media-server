@@ -162,7 +162,11 @@ public sealed class SourceStager(
         watch.Stop();
 
         double seconds = watch.Elapsed.TotalSeconds;
-        double megaBytesPerSecond = seconds > 0 ? size / 1_000_000.0 / seconds : 0;
+        double megaBytesPerSecond = (seconds > 0) switch
+        {
+            true => size / 1_000_000.0 / seconds,
+            false => 0,
+        };
         logger.LogInformation(
             message: "Staged source for encoding: {MB:F0} MB in {Seconds:F1}s ({Rate:F0} MB/s, "
                 + "{Readers} readers) before ffmpeg start [{Input}]",
@@ -313,9 +317,11 @@ public sealed class SourceStager(
         try
         {
             string? root = Path.GetPathRoot(path: Path.GetFullPath(path: path));
-            return string.IsNullOrEmpty(root)
-                ? 0
-                : new DriveInfo(driveName: root).AvailableFreeSpace;
+            return string.IsNullOrEmpty(root) switch
+            {
+                true => 0,
+                false => new DriveInfo(driveName: root).AvailableFreeSpace,
+            };
         }
         catch
         {

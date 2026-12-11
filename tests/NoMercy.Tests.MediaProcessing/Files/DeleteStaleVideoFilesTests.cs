@@ -276,16 +276,32 @@ public class DeleteStaleVideoFilesTests : IDisposable
             seed.VideoFiles.AddRange(
                 new VideoFile
                 {
-                    MovieId = isMovie ? 100 : null,
-                    EpisodeId = isMovie ? null : 1,
+                    MovieId = isMovie switch
+                    {
+                        true => 100,
+                        false => null,
+                    },
+                    EpisodeId = isMovie switch
+                    {
+                        true => null,
+                        false => 1,
+                    },
                     HostFolder = hostFolder,
                     Filename = "/first.mkv",
                     MetadataId = deletedMetadata.Id,
                 },
                 new VideoFile
                 {
-                    MovieId = isMovie ? 100 : null,
-                    EpisodeId = isMovie ? null : 2,
+                    MovieId = isMovie switch
+                    {
+                        true => 100,
+                        false => null,
+                    },
+                    EpisodeId = isMovie switch
+                    {
+                        true => null,
+                        false => 2,
+                    },
                     HostFolder = hostFolder,
                     Filename = "/second.mkv",
                     MetadataId = siblingMetadata.Id,

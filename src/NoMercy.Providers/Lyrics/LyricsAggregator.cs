@@ -102,9 +102,11 @@ public class LyricsAggregator : ILyricsAggregator
             $"{candidates.Count} lyric candidate(s) for {label} in {total.ElapsedMilliseconds}ms"
         );
 
-        return candidates.Count == 0 && errored
-            ? LyricsCandidatesResult.TransientFailure
-            : new(candidates, false);
+        return (candidates.Count == 0 && errored) switch
+        {
+            true => LyricsCandidatesResult.TransientFailure,
+            false => new(candidates, false),
+        };
     }
 
     private static void AddCandidate(
@@ -126,7 +128,11 @@ public class LyricsAggregator : ILyricsAggregator
             .ToArray();
         string? albumName = track.AlbumTrack.FirstOrDefault()?.Album.Name;
         int parsedDuration = track.Duration.ToSeconds();
-        int? durationSeconds = parsedDuration > 0 ? parsedDuration : null;
+        int? durationSeconds = (parsedDuration > 0) switch
+        {
+            true => parsedDuration,
+            false => null,
+        };
 
         LyricQuery query = new(track.Name, artists, albumName, durationSeconds);
         return (query, artists, $"{track.Name} - {string.Join(", ", artists)}");
@@ -229,10 +235,12 @@ public class LyricsAggregator : ILyricsAggregator
         {
             LyricCandidate? candidate = await fetch().WaitAsync(_providerTimeout);
             stopwatch.Stop();
-            string outcome =
-                candidate is null ? "miss"
-                : candidate.HasSyncedLyrics ? "hit-synced"
-                : "hit-plain";
+            string outcome = true switch
+            {
+                _ when candidate is null => "miss",
+                _ when candidate.HasSyncedLyrics => "hit-synced",
+                _ => "hit-plain",
+            };
             Logger.Lyrics($"{provider}: {outcome} in {stopwatch.ElapsedMilliseconds}ms");
             return new(provider, source, candidate, false);
         }
@@ -302,7 +310,7 @@ public class LyricsAggregator : ILyricsAggregator
         {
             stopwatch.Stop();
             Logger.Lyrics(
-                $"{provider}: {(ex is TimeoutException ? "timed out" : "error")} after {stopwatch.ElapsedMilliseconds}ms ({ex.GetType().Name}: {ex.Message})",
+                $"{provider}: {(ex switch { TimeoutException => "timed out", _ => "error" })} after {stopwatch.ElapsedMilliseconds}ms ({ex.GetType().Name}: {ex.Message})",
                 LogEventLevel.Warning
             );
             return new(source, [], true);
@@ -415,7 +423,11 @@ public class LyricsAggregator : ILyricsAggregator
         LyricCandidate? candidate = MusixMatchLyricMapper.ToCandidate(response);
         if (candidate is null)
             return null;
-        return LyricMatcher.Score(query, candidate) >= 0 ? candidate : null;
+        return (LyricMatcher.Score(query, candidate) >= 0) switch
+        {
+            true => candidate,
+            false => null,
+        };
     }
 
     private sealed record ProviderAttempt(

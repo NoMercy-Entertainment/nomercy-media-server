@@ -163,10 +163,13 @@ public static partial class ServiceConfiguration
                         StringValues accessToken = context.Request.Query["access_token"];
                         string[] result = accessToken.ToString().Split('&');
 
-                        string? token =
+                        string? token = (
                             result.Length > 0 && !string.IsNullOrEmpty(result[0])
-                                ? result[0]
-                                : null;
+                        ) switch
+                        {
+                            true => result[0],
+                            false => null,
+                        };
 
                         if (token is not null)
                         {
@@ -252,9 +255,11 @@ public static partial class ServiceConfiguration
                         string remoteIp = context.HttpContext.ClientIp()?.ToString() ?? "unknown";
 
                         // Build a human-readable client description
-                        string client = !string.IsNullOrEmpty(clientDevice)
-                            ? $"\"{clientName}\" ({clientDevice}, {clientOs})"
-                            : $"\"{clientName}\" ({clientType})";
+                        string client = string.IsNullOrEmpty(clientDevice) switch
+                        {
+                            true => $"\"{clientName}\" ({clientType})",
+                            false => $"\"{clientName}\" ({clientDevice}, {clientOs})",
+                        };
 
                         // Extract the hub/endpoint name from the path
                         string endpoint =
@@ -268,7 +273,11 @@ public static partial class ServiceConfiguration
                             ?? "unknown";
                         // Get just the hub name from the path e.g. /videoHub/negotiate → videoHub
                         string[] segments = (req.Path.Value ?? "").Trim('/').Split('/');
-                        string hub = segments.Length > 0 ? segments[0] : "unknown";
+                        string hub = (segments.Length > 0) switch
+                        {
+                            true => segments[0],
+                            false => "unknown",
+                        };
 
                         // Try to read token claims for expiry diagnostics
                         string tokenAge = "";
@@ -296,10 +305,11 @@ public static partial class ServiceConfiguration
                                 JwtSecurityTokenHandler handler = new();
                                 JwtSecurityToken jwt = handler.ReadJwtToken(raw);
                                 TimeSpan expired = DateTime.UtcNow - jwt.ValidTo;
-                                tokenAge =
-                                    expired.TotalHours >= 1
-                                        ? $" (token expired {expired.TotalHours:F0}h ago)"
-                                        : $" (token expired {expired.TotalMinutes:F0}m ago)";
+                                tokenAge = (expired.TotalHours >= 1) switch
+                                {
+                                    true => $" (token expired {expired.TotalHours:F0}h ago)",
+                                    false => $" (token expired {expired.TotalMinutes:F0}m ago)",
+                                };
                             }
                         }
                         catch
@@ -314,7 +324,7 @@ public static partial class ServiceConfiguration
                             SecurityTokenInvalidAudienceException => "Token audience mismatch",
                             SecurityTokenInvalidIssuerException => "Token issuer mismatch",
                             _ =>
-                                $"{context.Exception.GetType().Name}: {context.Exception.Message}{(context.Exception.InnerException != null ? $" (Inner: {context.Exception.InnerException.Message})" : "")}",
+                                $"{context.Exception.GetType().Name}: {context.Exception.Message}{(context.Exception.InnerException switch { not null => $" (Inner: {context.Exception.InnerException.Message})", _ => "" })}",
                         };
 
                         Logger.Auth(

@@ -99,8 +99,16 @@ public partial class MainWindow : Window
         bool maximized = IsFilled || WindowState == WindowState.Maximized;
         Classes.Set("opaque", maximized || NeedsOpaqueSurface(level, WindowState));
 
-        string label = maximized ? "Restore" : "Maximize";
-        MaximizeIcon.Kind = maximized ? "arrowCollapse" : "arrowExpand";
+        string label = maximized switch
+        {
+            true => "Restore",
+            false => "Maximize",
+        };
+        MaximizeIcon.Kind = maximized switch
+        {
+            true => "arrowCollapse",
+            false => "arrowExpand",
+        };
         ToolTip.SetTip(MaximizeButton, label);
         AutomationProperties.SetName(MaximizeButton, label);
     }
@@ -172,7 +180,7 @@ public partial class MainWindow : Window
         {
             Models.ColorScheme.Light => "Light mode (click for dark)",
             Models.ColorScheme.Dark => "Dark mode (click to follow the system)",
-            _ => "Follows the system (click for light)"
+            _ => "Follows the system (click for light)",
         };
         ToolTip.SetTip(SchemeButton, label);
         AutomationProperties.SetName(SchemeButton, label);

@@ -54,11 +54,15 @@ public class TmdbBaseClient : ExternalApiClient
 
     private static int Max(int available, int wanted, int constraint)
     {
-        return wanted < available
-            ? wanted > constraint
-                ? constraint
-                : wanted
-            : available;
+        return (wanted < available) switch
+        {
+            true => (wanted > constraint) switch
+            {
+                true => constraint,
+                false => wanted,
+            },
+            false => available,
+        };
     }
 
     protected override async Task<T?> Get<T>(
@@ -72,16 +76,26 @@ public class TmdbBaseClient : ExternalApiClient
     {
         query ??= new();
         if (!query.ContainsKey("language"))
-            query["language"] = priority is true ? Language : "";
-        query["include_adult"] = RuntimeServerSettings.Current.ShowAdultContent ? "true" : "false";
+            query["language"] = priority switch
+            {
+                true => Language,
+                _ => "",
+            };
+        query["include_adult"] = RuntimeServerSettings.Current.ShowAdultContent switch
+        {
+            true => "true",
+            false => "false",
+        };
 
         string newUrl = QueryHelpers.AddQueryString(url, query);
 
         if (!skipCache)
         {
-            (bool found, T? result) = maxCacheAge is { } age
-                ? await CacheController.ReadAsync<T>(newUrl, age)
-                : await CacheController.ReadAsync<T>(newUrl);
+            (bool found, T? result) = maxCacheAge switch
+            {
+                { } age => await CacheController.ReadAsync<T>(newUrl, age),
+                _ => await CacheController.ReadAsync<T>(newUrl),
+            };
             if (found)
                 return result;
         }

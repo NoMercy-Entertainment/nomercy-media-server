@@ -65,8 +65,16 @@ internal static class PlanStageHelpers
             RateControl: Profiles.RateControlMode.Crf,
             Crf: 23,
             BitrateKbps: rung.BitrateKbps,
-            MaxBitrateKbps: rung.MaxBitrateKbps > 0 ? rung.MaxBitrateKbps : null,
-            BufferSizeKbps: rung.BufferSizeKbps > 0 ? rung.BufferSizeKbps : null,
+            MaxBitrateKbps: (rung.MaxBitrateKbps > 0) switch
+            {
+                true => rung.MaxBitrateKbps,
+                false => null,
+            },
+            BufferSizeKbps: (rung.BufferSizeKbps > 0) switch
+            {
+                true => rung.BufferSizeKbps,
+                false => null,
+            },
             Preset: rung.Preset,
             CodecProfile: rung.CodecProfile,
             Level: null,

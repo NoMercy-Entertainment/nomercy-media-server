@@ -69,7 +69,12 @@ internal sealed class PluginGraphArgument : IDisposable
     }
 
     /// <summary>The file the graph was written to; null when it goes on the command line.</summary>
-    internal string? FilePath => _driver is null ? null : _value;
+    internal string? FilePath =>
+        _driver switch
+        {
+            null => null,
+            _ => _value,
+        };
 
     /// <summary>
     /// The graph as ffmpeg takes it: inline for a short one, otherwise
@@ -108,7 +113,11 @@ internal sealed class PluginGraphArgument : IDisposable
     /// </summary>
     /// <param name="option">The option's name without its dash: <c>filter_complex</c> or <c>af</c>.</param>
     internal string[] Arguments(string option) =>
-        FilePath is null ? [$"-{option}", _value] : [$"-/{option}", _value];
+        FilePath switch
+        {
+            null => [$"-{option}", _value],
+            _ => [$"-/{option}", _value],
+        };
 
     public void Dispose()
     {

@@ -34,7 +34,11 @@ public class LiveQualitySelector(ICodecResolver codecResolver, IHardwareCapabili
         IResourceBudget budget
     )
     {
-        VideoStreamInfo? primaryVideo = input.VideoStreams.Count > 0 ? input.VideoStreams[0] : null;
+        VideoStreamInfo? primaryVideo = (input.VideoStreams.Count > 0) switch
+        {
+            true => input.VideoStreams[0],
+            false => null,
+        };
         (int sourceWidth, int sourceHeight) = primaryVideo?.GetDisplayDimensions() ?? (1920, 1080);
         bool portrait = sourceWidth < sourceHeight;
 
@@ -48,9 +52,11 @@ public class LiveQualitySelector(ICodecResolver codecResolver, IHardwareCapabili
 
         foreach ((int tierWidth, int tierHeight) in ResolutionTiers)
         {
-            (int outputWidth, int outputHeight) = portrait
-                ? (tierHeight, tierWidth)
-                : (tierWidth, tierHeight);
+            (int outputWidth, int outputHeight) = portrait switch
+            {
+                true => (tierHeight, tierWidth),
+                false => (tierWidth, tierHeight),
+            };
             // Skip resolutions larger than the source
             if (outputWidth > sourceWidth || outputHeight > sourceHeight)
                 continue;
@@ -250,9 +256,11 @@ public class LiveQualitySelector(ICodecResolver codecResolver, IHardwareCapabili
     /// client is filtered by its declared codecs instead of silently allowing every codec.
     /// </summary>
     private static VideoCodecType[]? ResolveAllowedCodecs(ClientCapabilities client) =>
-        client.Video.Length > 0
-            ? [.. client.Video.Select(v => v.Codec)]
-            : client.SupportedVideoCodecs;
+        (client.Video.Length > 0) switch
+        {
+            true => [.. client.Video.Select(v => v.Codec)],
+            false => client.SupportedVideoCodecs,
+        };
 
     private static int EstimateBitrateKbps(int width, int height) =>
         (Math.Max(width, height), Math.Min(width, height)) switch

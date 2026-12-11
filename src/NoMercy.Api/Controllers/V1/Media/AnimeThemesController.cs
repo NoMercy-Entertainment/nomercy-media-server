@@ -84,10 +84,16 @@ public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) :
                     .WithId(letter)
                     .WithTitle(letter)
                     .WithNavigation(
-                        index == 0 ? null : Letters.ElementAtOrDefault(index - 1) ?? null,
-                        index == Letters.Length - 1
-                            ? null
-                            : Letters.ElementAtOrDefault(index + 1) ?? null
+                        index switch
+                        {
+                            0 => null,
+                            _ => Letters.ElementAtOrDefault(index - 1) ?? null,
+                        },
+                        (index == Letters.Length - 1) switch
+                        {
+                            true => null,
+                            false => Letters.ElementAtOrDefault(index + 1) ?? null,
+                        }
                     )
                     .WithItems(carouselItems.Select(card => Component.GroupCard().WithData(card)))
             );
@@ -127,20 +133,21 @@ public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) :
         if (themeDetail is null || (movies.Count == 0 && tvShows.Count == 0))
             return NotFoundResponse("Anime theme not found");
 
-        ComponentEnvelope response =
-            request.Version == "lolomo"
-                ? LolomoPage(
-                    "anime-theme-carousels",
-                    [
-                        TitleCardCarousel(
-                            "anime-theme-carousels",
-                            themeDetail.TranslatedName ?? themeDetail.Name,
-                            movies,
-                            tvShows
-                        ),
-                    ]
-                )
-                : TitleCardGrid("anime-theme-items", movies, tvShows);
+        ComponentEnvelope response = request.Version switch
+        {
+            "lolomo" => LolomoPage(
+                "anime-theme-carousels",
+                [
+                    TitleCardCarousel(
+                        "anime-theme-carousels",
+                        themeDetail.TranslatedName ?? themeDetail.Name,
+                        movies,
+                        tvShows
+                    ),
+                ]
+            ),
+            _ => TitleCardGrid("anime-theme-items", movies, tvShows),
+        };
 
         return Ok(ComponentResponse.From(response));
     }

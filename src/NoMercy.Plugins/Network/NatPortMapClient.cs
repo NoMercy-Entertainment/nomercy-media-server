@@ -71,9 +71,11 @@ public class NatPortMapClient : IPluginPortMapClient
     {
         IPAddress? external = await ExternalAddressAsync(ct);
 
-        return external is null
-            ? PluginPortReachability.Unknown
-            : await ConnectAsync(external, externalPort, ProbeTimeout, ct);
+        return external switch
+        {
+            null => PluginPortReachability.Unknown,
+            _ => await ConnectAsync(external, externalPort, ProbeTimeout, ct),
+        };
     }
 
     /// <summary>
@@ -140,7 +142,11 @@ public class NatPortMapClient : IPluginPortMapClient
 
         IPAddress address = new(answer.AsSpan(8, 4));
 
-        return address.Equals(IPAddress.Any) ? null : address;
+        return address.Equals(IPAddress.Any) switch
+        {
+            true => null,
+            false => address,
+        };
     }
 
     /// <summary>
@@ -162,7 +168,11 @@ public class NatPortMapClient : IPluginPortMapClient
     {
         byte[] request = new byte[12];
         request[0] = Version;
-        request[1] = transport == PluginTransport.Udp ? OpcodeMapUdp : OpcodeMapTcp;
+        request[1] = transport switch
+        {
+            PluginTransport.Udp => OpcodeMapUdp,
+            _ => OpcodeMapTcp,
+        };
         BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(4, 2), (ushort)internalPort);
         BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(6, 2), (ushort)externalPort);
         BinaryPrimitives.WriteUInt32BigEndian(

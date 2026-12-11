@@ -184,7 +184,11 @@ public sealed class LogViewerContrastTests
         static double Linear(byte channel)
         {
             double value = channel / 255.0;
-            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            return (value <= 0.04045) switch
+            {
+                true => value / 12.92,
+                false => Math.Pow((value + 0.055) / 1.055, 2.4),
+            };
         }
 
         return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);

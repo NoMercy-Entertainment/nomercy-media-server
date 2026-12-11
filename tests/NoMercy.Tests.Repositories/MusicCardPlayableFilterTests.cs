@@ -184,7 +184,11 @@ public class MusicCardPlayableFilterTests : IDisposable
             Duration = "00:03:00",
             FolderId = folder.Id,
             LibraryFolder = folder,
-            MissingSince = missing ? DateTime.UtcNow.AddDays(-1) : null,
+            MissingSince = missing switch
+            {
+                true => DateTime.UtcNow.AddDays(-1),
+                false => null,
+            },
         };
     }
 

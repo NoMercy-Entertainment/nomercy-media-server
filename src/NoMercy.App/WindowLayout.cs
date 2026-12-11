@@ -23,5 +23,10 @@ public readonly record struct WindowLayout(int Width, int Height, int MinWidth, 
     /// <summary>The sign-in page is dark; the window shows this color (the Launcher's Nm-Surface) until the page paints.</summary>
     public const string SignInBackground = "#161616";
 
-    public static WindowLayout For(bool signIn) => signIn ? SignIn : Main;
+    public static WindowLayout For(bool signIn) =>
+        signIn switch
+        {
+            true => SignIn,
+            false => Main,
+        };
 }

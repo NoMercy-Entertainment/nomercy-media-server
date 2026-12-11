@@ -19,7 +19,12 @@ public sealed class UpdateAnnouncerTests
         public readonly Dictionary<Type, object> Records = [];
 
         public T? GetConfiguration<T>()
-            where T : class, new() => Records.TryGetValue(typeof(T), out object? r) ? (T)r : null;
+            where T : class, new() =>
+            Records.TryGetValue(typeof(T), out object? r) switch
+            {
+                true => (T)r,
+                false => null,
+            };
 
         public Task<T?> GetConfigurationAsync<T>(CancellationToken ct = default)
             where T : class, new() => Task.FromResult(GetConfiguration<T>());

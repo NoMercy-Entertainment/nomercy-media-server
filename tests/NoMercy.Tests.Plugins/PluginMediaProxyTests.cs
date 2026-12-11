@@ -182,9 +182,11 @@ public class PluginMediaProxyTests
 
         HttpResponseMessage response = await Proxy(upstream: request =>
             {
-                seen = request.Headers.TryGetValues("Range", out IEnumerable<string>? values)
-                    ? string.Join(",", values)
-                    : null;
+                seen = request.Headers.TryGetValues("Range", out IEnumerable<string>? values) switch
+                {
+                    true => string.Join(",", values),
+                    false => null,
+                };
 
                 return new(HttpStatusCode.PartialContent)
                 {
@@ -204,9 +206,11 @@ public class PluginMediaProxyTests
 
         await Proxy(upstream: request =>
             {
-                seen = request.Headers.TryGetValues("Range", out IEnumerable<string>? values)
-                    ? string.Join(",", values)
-                    : null;
+                seen = request.Headers.TryGetValues("Range", out IEnumerable<string>? values) switch
+                {
+                    true => string.Join(",", values),
+                    false => null,
+                };
 
                 return new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
             })
@@ -243,12 +247,19 @@ public class PluginMediaProxyTests
 
         await Proxy(upstream: message =>
             {
-                referer = message.Headers.TryGetValues("Referer", out IEnumerable<string>? r)
-                    ? string.Join(",", r)
-                    : null;
-                agent = message.Headers.TryGetValues("User-Agent", out IEnumerable<string>? a)
-                    ? string.Join(",", a)
-                    : null;
+                referer = message.Headers.TryGetValues("Referer", out IEnumerable<string>? r) switch
+                {
+                    true => string.Join(",", r),
+                    false => null,
+                };
+                agent = message.Headers.TryGetValues(
+                    "User-Agent",
+                    out IEnumerable<string>? a
+                ) switch
+                {
+                    true => string.Join(",", a),
+                    false => null,
+                };
 
                 return new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
             })
@@ -516,9 +527,11 @@ public class PluginMediaProxyTests
             {
                 calls += 1;
 
-                return calls == 1
-                    ? new(HttpStatusCode.ServiceUnavailable)
-                    : new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+                return calls switch
+                {
+                    1 => new(HttpStatusCode.ServiceUnavailable),
+                    _ => new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) },
+                };
             })
             .FetchAsync(
                 Request("https://a.example.com/s.aac", "https://b.example.com/s.aac"),
@@ -717,12 +730,14 @@ public class PluginMediaProxyTests
         HttpResponseMessage response = await Proxy(
                 minter,
                 new StubHandler(message =>
-                    message.RequestUri!.Host == "dead.example.com"
-                        ? new(HttpStatusCode.NotFound)
-                        : Answer(
+                    message.RequestUri!.Host switch
+                    {
+                        "dead.example.com" => new(HttpStatusCode.NotFound),
+                        _ => Answer(
                             Encoding.UTF8.GetBytes("#EXTM3U\nseg1.ts\n"),
                             "application/vnd.apple.mpegurl"
-                        )
+                        ),
+                    }
                 )
             )
             .FetchAsync(request, null, default);
@@ -753,15 +768,22 @@ public class PluginMediaProxyTests
         {
             InnerHandler = new StubHandler(message =>
             {
-                agent = message.Headers.TryGetValues("User-Agent", out IEnumerable<string>? a)
-                    ? string.Join(" ", a)
-                    : null;
+                agent = message.Headers.TryGetValues(
+                    "User-Agent",
+                    out IEnumerable<string>? a
+                ) switch
+                {
+                    true => string.Join(" ", a),
+                    false => null,
+                };
                 attribution = message.Headers.TryGetValues(
                     PluginUserAgentHandler.AttributionHeader,
                     out IEnumerable<string>? b
-                )
-                    ? string.Join(" ", b)
-                    : null;
+                ) switch
+                {
+                    true => string.Join(" ", b),
+                    false => null,
+                };
 
                 return new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
             }),
@@ -938,7 +960,11 @@ public class PluginMediaProxyTests
         int start = line.IndexOf("/media/", StringComparison.Ordinal) + "/media/".Length;
         int end = line.IndexOf('"', start);
 
-        return end < 0 ? line[start..] : line[start..end];
+        return (end < 0) switch
+        {
+            true => line[start..],
+            false => line[start..end],
+        };
     }
 
     private static PluginProxyLink Link(PluginMediaTicketMinter minter, string line) =>
@@ -962,16 +988,18 @@ public class PluginMediaProxyTests
     private sealed class HostBroker(string refusedHost) : IPluginCapabilityBroker
     {
         public PluginRefusal? Check(Ulid pluginId, string capability, string? scope = null) =>
-            string.Equals(scope, refusedHost, StringComparison.OrdinalIgnoreCase)
-                ? new(
+            string.Equals(scope, refusedHost, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => new(
                     PluginRefusalCodes.CapabilityScopeRefused,
                     pluginId.ToString(),
                     "what",
                     "why",
                     "fix",
                     PluginRefusalSeverity.Blocked
-                )
-                : null;
+                ),
+                false => null,
+            };
     }
 
     private sealed class CountingBroker : IPluginCapabilityBroker

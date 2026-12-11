@@ -216,7 +216,11 @@ internal sealed class PluginAudioRenderFiles(
     {
         try
         {
-            return driver.FileExists(path) ? driver.GetFileSize(path) : 0;
+            return driver.FileExists(path) switch
+            {
+                true => driver.GetFileSize(path),
+                false => 0,
+            };
         }
         catch (IOException)
         {

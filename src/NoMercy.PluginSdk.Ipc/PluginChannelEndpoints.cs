@@ -55,9 +55,11 @@ public static class PluginChannelEndpoints
     public static string HostFor(Ulid pluginId) => EndpointFor(pluginId, "host");
 
     private static string EndpointFor(Ulid pluginId, string role) =>
-        Software.IsWindows
-            ? $"NoMercy.Plugin.{pluginId}.{role}"
-            : Path.Combine(RunDirectoryFor(pluginId), $"{role}.sock");
+        Software.IsWindows switch
+        {
+            true => $"NoMercy.Plugin.{pluginId}.{role}",
+            false => Path.Combine(RunDirectoryFor(pluginId), $"{role}.sock"),
+        };
 
     /// <summary>
     /// The folder the root is made in: the user's runtime folder when there is

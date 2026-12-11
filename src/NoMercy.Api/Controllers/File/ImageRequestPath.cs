@@ -27,9 +27,17 @@ public static class ImageRequestPath
 
         string normalised = segment.Replace('\\', '/');
         int lastSlash = normalised.LastIndexOf('/');
-        string name = lastSlash >= 0 ? normalised[(lastSlash + 1)..] : normalised;
+        string name = (lastSlash >= 0) switch
+        {
+            true => normalised[(lastSlash + 1)..],
+            false => normalised,
+        };
 
         // A bare "." / ".." (no separator) would still escape via Path.Join.
-        return name is "." or ".." ? string.Empty : name;
+        return name switch
+        {
+            "." or ".." => string.Empty,
+            _ => name,
+        };
     }
 }

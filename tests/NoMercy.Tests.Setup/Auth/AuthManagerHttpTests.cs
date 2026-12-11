@@ -90,7 +90,11 @@ public sealed class AuthManagerHttpTests : IDisposable
         DateTime nbf =
             notBefore
             ?? (
-                validTo < DateTime.UtcNow ? validTo.AddMinutes(-10) : DateTime.UtcNow.AddMinutes(-5)
+                (validTo < DateTime.UtcNow) switch
+                {
+                    true => validTo.AddMinutes(-10),
+                    false => DateTime.UtcNow.AddMinutes(-5),
+                }
             );
         JwtSecurityToken token = new(
             issuer: "https://auth.nomercy.tv/realms/NoMercyTV",

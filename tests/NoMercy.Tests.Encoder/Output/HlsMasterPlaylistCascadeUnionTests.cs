@@ -271,7 +271,11 @@ public class HlsMasterPlaylistCascadeUnionTests : IDisposable
             SampleRate: 48000,
             Action: StreamAction.Transcode,
             Language: language,
-            MapLabel: language == "eng" ? "0:a:0" : "0:a:1",
+            MapLabel: language switch
+            {
+                "eng" => "0:a:0",
+                _ => "0:a:1",
+            },
             SegmentNameTemplate: "audio_{lang}_{codec}/audio_{lang}_{codec}",
             PlaylistNameTemplate: "audio_{lang}_{codec}/audio_{lang}_{codec}"
         );

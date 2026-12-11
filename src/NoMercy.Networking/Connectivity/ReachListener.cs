@@ -44,7 +44,11 @@ public sealed class ReachListener : IAsyncDisposable
     }
 
     /// <summary>The addresses Kestrel listens on: every IPv4 and every IPv6 address.</summary>
-    public static readonly IReadOnlyList<IPAddress> AllAddresses = [IPAddress.Any, IPAddress.IPv6Any];
+    public static readonly IReadOnlyList<IPAddress> AllAddresses =
+    [
+        IPAddress.Any,
+        IPAddress.IPv6Any,
+    ];
 
     /// <summary>
     /// Binds <paramref name="port"/> on <paramref name="addresses"/> (default
@@ -83,7 +87,9 @@ public sealed class ReachListener : IAsyncDisposable
             }
         }
 
-        bool ipv4Bound = bound.Any(l => l.LocalEndpoint.AddressFamily == AddressFamily.InterNetwork);
+        bool ipv4Bound = bound.Any(l =>
+            l.LocalEndpoint.AddressFamily == AddressFamily.InterNetwork
+        );
         if (!ipv4Bound)
         {
             // IPv4 is the family that decides a port forward. Without it the check would only
@@ -124,9 +130,8 @@ public sealed class ReachListener : IAsyncDisposable
         {
             try
             {
-                using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
-                    _stop.Token
-                );
+                using CancellationTokenSource timeout =
+                    CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 timeout.CancelAfter(TimeSpan.FromSeconds(5));
 
                 NetworkStream stream = client.GetStream();
@@ -149,11 +154,16 @@ public sealed class ReachListener : IAsyncDisposable
                 string? code = _codes.Match(path);
 
                 await stream.WriteAsync(
-                    code is null ? NotFound : ReachCodes.HttpAnswer(code),
+                    code switch
+                    {
+                        null => NotFound,
+                        _ => ReachCodes.HttpAnswer(code),
+                    },
                     timeout.Token
                 );
             }
-            catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException)
+            catch (Exception ex)
+                when (ex is IOException or SocketException or OperationCanceledException)
             {
                 // A caller that hangs up or stalls gets nothing; the check it was part of
                 // reports what it saw on its own side.

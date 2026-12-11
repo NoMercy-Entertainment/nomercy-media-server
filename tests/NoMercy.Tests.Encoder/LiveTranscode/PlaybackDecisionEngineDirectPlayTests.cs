@@ -58,8 +58,16 @@ public class PlaybackDecisionEngineDirectPlayTests
         AudioStreamInfo? audio
     )
     {
-        List<VideoStreamInfo> videos = video is not null ? [video] : [];
-        List<AudioStreamInfo> audios = audio is not null ? [audio] : [];
+        List<VideoStreamInfo> videos = video switch
+        {
+            not null => [video],
+            _ => [],
+        };
+        List<AudioStreamInfo> audios = audio switch
+        {
+            not null => [audio],
+            _ => [],
+        };
         return new(
             FilePath: "/media/movie.mkv",
             Format: format,

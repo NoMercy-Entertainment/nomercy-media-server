@@ -31,7 +31,11 @@ public sealed class AmfAv1QualityScaler : IQualityScaler
     public int Translate(int sourceCrf, int sourceMax, int targetMax, CodecHint hint)
     {
         // AMF AV1 QP range: 0–255.
-        int amfMax = targetMax > 0 ? targetMax : 255;
+        int amfMax = (targetMax > 0) switch
+        {
+            true => targetMax,
+            false => 255,
+        };
 
         if (sourceMax <= 0)
             return 0;

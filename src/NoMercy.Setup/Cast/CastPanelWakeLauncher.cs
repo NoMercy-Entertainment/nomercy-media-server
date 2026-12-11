@@ -166,7 +166,11 @@ public class CastPanelWakeLauncher(
                 "Cast launch requested at {TargetIp} (receiver {Receiver}) transport: {Transport}",
                 targetIp,
                 receiverName,
-                useAndroidReceiver ? "cast connect app" : "web receiver"
+                useAndroidReceiver switch
+                {
+                    true => "cast connect app",
+                    false => "web receiver",
+                }
             );
 
             _lastLaunchAt[targetIp] = now;

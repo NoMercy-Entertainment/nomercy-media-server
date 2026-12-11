@@ -238,7 +238,11 @@ internal sealed class RecordingLoader(bool loads) : ILocalNativeLoader
 
     public bool TryLoad(string path, out nint handle)
     {
-        handle = loads ? 1 : 0;
+        handle = loads switch
+        {
+            true => 1,
+            false => 0,
+        };
 
         if (!loads)
             return false;

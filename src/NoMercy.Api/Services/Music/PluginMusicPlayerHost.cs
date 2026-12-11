@@ -55,7 +55,11 @@ public sealed class PluginMusicPlayerHost(
             state.Shuffle
         )
         {
-            CurrentList = string.IsNullOrEmpty(list) ? null : list,
+            CurrentList = string.IsNullOrEmpty(list) switch
+            {
+                true => null,
+                false => list,
+            },
         };
     }
 
@@ -155,10 +159,11 @@ public sealed class PluginMusicPlayerHost(
         if (playing.Id != transition.FromTrackId)
             return PluginMusicTransitionAnswer.NotThePlayingTrack;
 
-        PlaylistTrackDto? into =
-            transition.ToTrackId == transition.FromTrackId
-                ? playing
-                : MusicPlaybackService.PeekNextTrack(state);
+        PlaylistTrackDto? into = (transition.ToTrackId == transition.FromTrackId) switch
+        {
+            true => playing,
+            false => MusicPlaybackService.PeekNextTrack(state),
+        };
         if (into?.Id != transition.ToTrackId)
             return PluginMusicTransitionAnswer.NotTheNextTrack;
 

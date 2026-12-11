@@ -168,9 +168,11 @@ public class PluginMetadataResolverTests
             foreach ((IMetadataPlugin plugin, bool declaresHook) in plugins)
             {
                 manager._plugins.Add(plugin);
-                manager._capabilities[plugin.Id] = declaresHook
-                    ? new() { Hooks = [PluginHookCapability.Metadata] }
-                    : new() { Hooks = [] };
+                manager._capabilities[plugin.Id] = declaresHook switch
+                {
+                    true => new() { Hooks = [PluginHookCapability.Metadata] },
+                    false => new() { Hooks = [] },
+                };
             }
 
             return manager;

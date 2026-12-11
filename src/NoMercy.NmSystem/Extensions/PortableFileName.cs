@@ -56,7 +56,13 @@ public static class PortableFileName
     {
         StringBuilder builder = new(name.Length);
         foreach (char character in name)
-            builder.Append(IsReserved(character) ? Replacement : character);
+            builder.Append(
+                IsReserved(character) switch
+                {
+                    true => Replacement,
+                    false => character,
+                }
+            );
 
         string cleaned = TrimTrailingDotsAndSpaces(builder.ToString());
         if (cleaned.Length == 0)
@@ -115,7 +121,11 @@ public static class PortableFileName
     private static string TrimTrailingDotsAndSpaces(string name)
     {
         string trimmed = name.TrimEnd('.', ' ');
-        return trimmed.Length == name.Length ? name : trimmed + Replacement;
+        return (trimmed.Length == name.Length) switch
+        {
+            true => name,
+            false => trimmed + Replacement,
+        };
     }
 
     // Windows reads CON.flac as the console device too. Only a name that ends in one short
@@ -123,14 +133,32 @@ public static class PortableFileName
     private static string GuardDeviceName(string name)
     {
         int dot = name.IndexOf('.');
-        string extension = dot < 0 ? string.Empty : name[(dot + 1)..];
+        string extension = (dot < 0) switch
+        {
+            true => string.Empty,
+            false => name[(dot + 1)..],
+        };
         if (extension.Length > 5 || !extension.All(char.IsAsciiLetterOrDigit))
             return name;
 
-        string stem = dot < 0 ? name : name[..dot];
-        return ReservedNames.Contains(stem.TrimEnd(' '))
-            ? stem + Replacement + (dot < 0 ? string.Empty : name[dot..])
-            : name;
+        string stem = (dot < 0) switch
+        {
+            true => name,
+            false => name[..dot],
+        };
+        return ReservedNames.Contains(stem.TrimEnd(' ')) switch
+        {
+            true => stem
+                + Replacement
+                + (
+                    (dot < 0) switch
+                    {
+                        true => string.Empty,
+                        false => name[dot..],
+                    }
+                ),
+            false => name,
+        };
     }
 
     private static string LimitLength(string name)
@@ -139,8 +167,11 @@ public static class PortableFileName
             return name;
 
         int dot = name.LastIndexOf('.');
-        string extension =
-            dot > 0 && name.Length - dot <= MaxExtensionLength ? name[dot..] : string.Empty;
+        string extension = (dot > 0 && name.Length - dot <= MaxExtensionLength) switch
+        {
+            true => name[dot..],
+            false => string.Empty,
+        };
         int budget = MaxSegmentBytes - Encoding.UTF8.GetByteCount(extension);
 
         StringBuilder stem = new();

@@ -27,16 +27,22 @@ public class MetadataTrack : Timestamps
     [JsonProperty("video", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public IVideo? Video
     {
-        get => _video != null ? JsonConvert.DeserializeObject<IVideo>(_video) : null;
+        get =>
+            _video switch
+            {
+                not null => JsonConvert.DeserializeObject<IVideo>(_video),
+                _ => null,
+            };
         init =>
-            _video =
-                value != null
-                    ? JsonConvert.SerializeObject(
-                        value,
-                        Formatting.None,
-                        new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                    )
-                    : null;
+            _video = value switch
+            {
+                not null => JsonConvert.SerializeObject(
+                    value,
+                    Formatting.None,
+                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
+                ),
+                _ => null,
+            };
     }
 
     [Column("Audio")]
@@ -49,16 +55,22 @@ public class MetadataTrack : Timestamps
     [JsonProperty("audio", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public IAudio? Audio
     {
-        get => _audio != null ? JsonConvert.DeserializeObject<IAudio>(_audio) : null;
+        get =>
+            _audio switch
+            {
+                not null => JsonConvert.DeserializeObject<IAudio>(_audio),
+                _ => null,
+            };
         init =>
-            _audio =
-                value != null
-                    ? JsonConvert.SerializeObject(
-                        value,
-                        Formatting.None,
-                        new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                    )
-                    : null;
+            _audio = value switch
+            {
+                not null => JsonConvert.SerializeObject(
+                    value,
+                    Formatting.None,
+                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
+                ),
+                _ => null,
+            };
     }
 
     [Column("Subtitles")]
@@ -71,15 +83,21 @@ public class MetadataTrack : Timestamps
     [JsonProperty("subtitle", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public ISubtitle? Subtitle
     {
-        get => _subtitle != null ? JsonConvert.DeserializeObject<ISubtitle>(_subtitle) : null;
+        get =>
+            _subtitle switch
+            {
+                not null => JsonConvert.DeserializeObject<ISubtitle>(_subtitle),
+                _ => null,
+            };
         init =>
-            _subtitle =
-                value != null
-                    ? JsonConvert.SerializeObject(
-                        value,
-                        Formatting.None,
-                        new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
-                    )
-                    : null;
+            _subtitle = value switch
+            {
+                not null => JsonConvert.SerializeObject(
+                    value,
+                    Formatting.None,
+                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }
+                ),
+                _ => null,
+            };
     }
 }

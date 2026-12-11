@@ -62,7 +62,11 @@ public class PluginMetadataResolver(
                 if (answer is null)
                     continue;
 
-                merged = merged is null ? answer : Fill(merged, answer);
+                merged = merged switch
+                {
+                    null => answer,
+                    _ => Fill(merged, answer),
+                };
             }
             catch (Exception ex)
             {
@@ -89,12 +93,20 @@ public class PluginMetadataResolver(
     private static MediaMetadata Fill(MediaMetadata first, MediaMetadata next) =>
         new()
         {
-            Title = string.IsNullOrWhiteSpace(first.Title) ? next.Title : first.Title,
+            Title = string.IsNullOrWhiteSpace(first.Title) switch
+            {
+                true => next.Title,
+                false => first.Title,
+            },
             Overview = first.Overview ?? next.Overview,
             Year = first.Year ?? next.Year,
             PosterUrl = first.PosterUrl ?? next.PosterUrl,
             BackdropUrl = first.BackdropUrl ?? next.BackdropUrl,
-            Genres = first.Genres.Count > 0 ? first.Genres : next.Genres,
+            Genres = (first.Genres.Count > 0) switch
+            {
+                true => first.Genres,
+                false => next.Genres,
+            },
             Rating = first.Rating ?? next.Rating,
             ExternalId = first.ExternalId ?? next.ExternalId,
             ExternalSource = first.ExternalSource ?? next.ExternalSource,

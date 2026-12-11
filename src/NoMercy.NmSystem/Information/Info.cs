@@ -69,14 +69,21 @@ public static class Info
     public static DateTime BootTime => LazyBootTime.Value;
 
     private static readonly Lazy<string> LazyExecSuffix = new(() =>
-        Platform == "windows" ? ".exe" : ""
+        Platform switch
+        {
+            "windows" => ".exe",
+            _ => "",
+        }
     );
     public static string ExecSuffix => LazyExecSuffix.Value;
 
     private static readonly Lazy<string> LazyIconSuffix = new(() =>
-        Platform == "windows" ? ".ico"
-        : Platform == "macos" ? ".icns"
-        : ".png"
+        Platform switch
+        {
+            "windows" => ".ico",
+            "macos" => ".icns",
+            _ => ".png",
+        }
     );
     public static string IconSuffix => LazyIconSuffix.Value;
 }

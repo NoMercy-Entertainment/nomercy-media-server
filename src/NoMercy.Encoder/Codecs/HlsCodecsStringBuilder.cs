@@ -63,7 +63,11 @@ public static class HlsCodecsStringBuilder
 
         // Constraint byte: Baseline uses 0x40 (constrained_set1_flag),
         // all others use 0x00 for broadest player compat.
-        byte constraintByte = profileIdc == 0x42 ? (byte)0x40 : (byte)0x00;
+        byte constraintByte = profileIdc switch
+        {
+            0x42 => (byte)0x40,
+            _ => (byte)0x00,
+        };
 
         // The advertised level must be at least the minimum the resolution +
         // frame rate actually require. A preset carrying "4.0" (or none, which
@@ -108,17 +112,21 @@ public static class HlsCodecsStringBuilder
         bool rangeExtensions = IsNonFourTwoZeroChroma(pixelFormat);
 
         // Profile
-        int profileIdc =
-            rangeExtensions ? 4
-            : tenBit ? 2
-            : 1; // 1=Main, 2=Main10, 4=RExt
+        int profileIdc = true switch
+        {
+            _ when rangeExtensions => 4,
+            _ when tenBit => 2,
+            _ => 1,
+        }; // 1=Main, 2=Main10, 4=RExt
 
         // Compatibility flags: Main=0x60000000, Main10=0x40000000,
         // RExt=0x08000000. Encoded as the leading non-zero hex word only.
-        string compatFlags =
-            rangeExtensions ? "10"
-            : tenBit ? "4"
-            : "6";
+        string compatFlags = true switch
+        {
+            _ when rangeExtensions => "10",
+            _ when tenBit => "4",
+            _ => "6",
+        };
 
         // Level: spec uses level_idc = level × 30 (e.g. L4.0 → 120, L3.1 → 93).
         // ParseHevcLevel defaults to L4.0 (120), which cannot legally carry 4K —
@@ -134,7 +142,11 @@ public static class HlsCodecsStringBuilder
         // bare B0 a Main/Main10 stream gets: 9C.08 is what a 4:4:4 10-bit
         // rendition reports, and players match on those bytes when deciding
         // whether they have a decoder at all.
-        string constraintBytes = rangeExtensions ? "9C.08" : "B0";
+        string constraintBytes = rangeExtensions switch
+        {
+            true => "9C.08",
+            false => "B0",
+        };
 
         return $"hvc1.{profileIdc}.{compatFlags}.{levelStr}.{constraintBytes}";
     }
@@ -179,7 +191,11 @@ public static class HlsCodecsStringBuilder
         if (width > 0 && height > 0)
             levelIndex = Math.Max(levelIndex, MinAv1LevelIndex(width, height, frameRate));
         string levelStr = levelIndex.ToString("D2");
-        string bitDepth = tenBit ? "10" : "08";
+        string bitDepth = tenBit switch
+        {
+            true => "10",
+            false => "08",
+        };
         return $"av01.0.{levelStr}M.{bitDepth}";
     }
 
@@ -247,7 +263,7 @@ public static class HlsCodecsStringBuilder
             ),
             VideoCodecType.Av1 => ForAv1(level, tenBit, width, height, frameRate),
             // VP9 — no RFC 6381 standardised short-form; use vp09 signaling
-            VideoCodecType.Vp9 => $"vp09.00.41.{(tenBit ? "10" : "08")}",
+            VideoCodecType.Vp9 => $"vp09.00.41.{(tenBit switch { true => "10", false => "08" })}",
             VideoCodecType.Copy => null,
             // Fallback: treat as H.264 High 4.0
             _ => ForH264(profile ?? "high", level ?? "4.0", width, height, frameRate),
@@ -263,7 +279,11 @@ public static class HlsCodecsStringBuilder
     {
         return encoderName.ToLowerInvariant() switch
         {
-            "aac" or "libfdk_aac" => heAac ? ForHeAac() : ForAacLc(),
+            "aac" or "libfdk_aac" => heAac switch
+            {
+                true => ForHeAac(),
+                false => ForAacLc(),
+            },
             "ac3" => ForAc3(),
             "eac3" => ForEac3(),
             "libopus" or "opus" => "opus",
@@ -341,7 +361,11 @@ public static class HlsCodecsStringBuilder
         // HEVC level_idc = level_value × 30
         // Common defaults: SDR → L3.1 (93), HDR10 → L4.0 (120)
         if (string.IsNullOrEmpty(level))
-            return tenBit ? 120 : 93;
+            return tenBit switch
+            {
+                true => 120,
+                false => 93,
+            };
 
         return level switch
         {
@@ -358,7 +382,11 @@ public static class HlsCodecsStringBuilder
             "6" or "6.0" => 180,
             "6.1" => 183,
             "6.2" => 186,
-            _ => tenBit ? 120 : 93,
+            _ => tenBit switch
+            {
+                true => 120,
+                false => 93,
+            },
         };
     }
 
@@ -378,7 +406,15 @@ public static class HlsCodecsStringBuilder
         // H.264 Annex A: constrained by frame size (MaxFS) and macroblock rate
         // (MaxMBPS), both in 16×16 macroblocks. level_idc = level × 10.
         long frameMbs = (long)((width + 15) / 16) * ((height + 15) / 16);
-        double mbRate = frameMbs * (frameRate > 0 ? frameRate : 30.0);
+        double mbRate =
+            frameMbs
+            * (
+                (frameRate > 0) switch
+                {
+                    true => frameRate,
+                    false => 30.0,
+                }
+            );
 
         (byte Idc, long MaxFs, double MaxMbps)[] levels =
         [
@@ -408,7 +444,15 @@ public static class HlsCodecsStringBuilder
         // HEVC Annex A: constrained by luma picture size (MaxLumaPs, samples)
         // and luma sample rate (MaxLumaSr, samples/sec). level_idc = level × 30.
         long lumaPs = (long)width * height;
-        double lumaSr = lumaPs * (frameRate > 0 ? frameRate : 30.0);
+        double lumaSr =
+            lumaPs
+            * (
+                (frameRate > 0) switch
+                {
+                    true => frameRate,
+                    false => 30.0,
+                }
+            );
 
         (int Idc, long MaxPs, double MaxSr)[] levels =
         [
@@ -436,7 +480,15 @@ public static class HlsCodecsStringBuilder
         // AV1 spec Table A.1: constrained by MaxPicSize (samples) and
         // MaxDisplayRate (samples/sec). Returns the level INDEX (not level×N).
         long picSize = (long)width * height;
-        double displayRate = picSize * (frameRate > 0 ? frameRate : 30.0);
+        double displayRate =
+            picSize
+            * (
+                (frameRate > 0) switch
+                {
+                    true => frameRate,
+                    false => 30.0,
+                }
+            );
 
         (int Index, long MaxPic, double MaxRate)[] levels =
         [
@@ -465,7 +517,11 @@ public static class HlsCodecsStringBuilder
         // Defaults are opinionated by bit depth: 10-bit content typically
         // targets 4K → level 5.3 (index 15); 8-bit defaults to 4.0 (index 8).
         if (string.IsNullOrEmpty(level))
-            return tenBit ? 15 : 8;
+            return tenBit switch
+            {
+                true => 15,
+                false => 8,
+            };
 
         return level switch
         {

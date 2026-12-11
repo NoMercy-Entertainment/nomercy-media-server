@@ -130,7 +130,11 @@ internal static partial class PluginGraphTokens
                 }
             );
 
-        return refusal is null ? new(resolved, null) : new(text, refusal);
+        return refusal switch
+        {
+            null => new(resolved, null),
+            _ => new(text, refusal),
+        };
     }
 
     private static ResolvedGraphText ResolvePluginFile(string relativePath, string? dataFolderPath)
@@ -141,9 +145,11 @@ internal static partial class PluginGraphTokens
             "a plugin file token"
         );
 
-        return path.Refusal is null
-            ? new(EscapeForFilterGraph(path.FullPath), null)
-            : new(string.Empty, path.Refusal);
+        return path.Refusal switch
+        {
+            null => new(EscapeForFilterGraph(path.FullPath), null),
+            _ => new(string.Empty, path.Refusal),
+        };
     }
 
     /// <summary>
@@ -191,9 +197,11 @@ internal static partial class PluginGraphTokens
 
         string root = Path.GetFullPath(dataFolderPath);
         string full = Path.GetFullPath(Path.Combine(root, relativePath));
-        string rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar)
-            ? root
-            : root + Path.DirectorySeparatorChar;
+        string rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar) switch
+        {
+            true => root,
+            false => root + Path.DirectorySeparatorChar,
+        };
 
         if (!full.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
             return new(

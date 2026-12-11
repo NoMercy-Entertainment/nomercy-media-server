@@ -75,7 +75,11 @@ public static class LyricMatcher
             durationScore = Math.Max(0, 100.0 - (diff * 5.0));
         }
 
-        double syncBonus = candidate.HasSyncedLyrics ? 20.0 : 0.0;
+        double syncBonus = candidate.HasSyncedLyrics switch
+        {
+            true => 20.0,
+            false => 0.0,
+        };
         return (titleScore * 0.4) + (artistScore * 0.35) + (durationScore * 0.25) + syncBonus;
     }
 
@@ -105,10 +109,12 @@ public static class LyricMatcher
             if (a.Length == 0)
                 continue;
 
-            double score =
-                a == b ? 100
-                : b.Contains(a) || a.Contains(b) ? 95
-                : FuzzyMatcher.MatchPercentage(a, b);
+            double score = true switch
+            {
+                _ when a == b => 100,
+                _ when b.Contains(a) || a.Contains(b) => 95,
+                _ => FuzzyMatcher.MatchPercentage(a, b),
+            };
             if (score > best)
                 best = score;
         }

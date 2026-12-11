@@ -78,7 +78,11 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
             MusicHub hub = CreateHub(connectionId, userId);
-            object data = jsonToken ? new JValue(12.5) : 12.5;
+            object data = jsonToken switch
+            {
+                true => new JValue(12.5),
+                false => 12.5,
+            };
 
             HubCommandResult result = await hub.PlaybackCommand("seek", data);
 
@@ -162,9 +166,11 @@ public class MusicHubDeviceCommandsTests : IClassFixture<NoMercyApiFactory>
         // only ever reaches MusicHub's direct field. A custom chromeCast is
         // meaningless unless the launcher wraps that same instance, so build
         // a fresh launcher around it rather than pulling the DI singleton.
-        CastPanelWakeLauncher castPanelWakeLauncher = chromeCast is null
-            ? _factory.Services.GetRequiredService<CastPanelWakeLauncher>()
-            : new(chromeCast, NullLogger<CastPanelWakeLauncher>.Instance);
+        CastPanelWakeLauncher castPanelWakeLauncher = chromeCast switch
+        {
+            null => _factory.Services.GetRequiredService<CastPanelWakeLauncher>(),
+            _ => new(chromeCast, NullLogger<CastPanelWakeLauncher>.Instance),
+        };
 
         MusicPlaylistManager musicPlaylistManager = new(new MusicRepository(contextFactory));
         busRegistry ??= new(

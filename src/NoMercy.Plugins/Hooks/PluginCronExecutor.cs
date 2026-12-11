@@ -26,7 +26,12 @@ namespace NoMercy.PluginSdk.Hooks;
 public class PluginCronExecutor(IScheduledTaskPlugin plugin, PluginScheduledJob? job = null)
     : ICronJobExecutor
 {
-    public string JobName => job is null ? $"plugin:{plugin.Id}" : $"plugin:{plugin.Id}:{job.Name}";
+    public string JobName =>
+        job switch
+        {
+            null => $"plugin:{plugin.Id}",
+            _ => $"plugin:{plugin.Id}:{job.Name}",
+        };
 
     public string CronExpression => job?.CronExpression ?? plugin.CronExpression;
 

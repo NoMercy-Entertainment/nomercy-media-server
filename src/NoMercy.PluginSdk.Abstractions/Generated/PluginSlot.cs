@@ -91,7 +91,11 @@ public static class PluginSlot
     /// <summary>The slots this kind may ask for, in the order clients draw them.</summary>
     public static IReadOnlyList<string> For(string kind)
     {
-        return ByKind.TryGetValue(kind, out string[]? slots) ? slots : [];
+        return ByKind.TryGetValue(kind, out string[]? slots) switch
+        {
+            true => slots,
+            false => [],
+        };
     }
 
     /// <summary>Whether this kind can be placed in this slot.</summary>

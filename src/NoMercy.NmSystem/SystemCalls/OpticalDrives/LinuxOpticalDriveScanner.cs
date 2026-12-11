@@ -75,23 +75,33 @@ public sealed partial class LinuxOpticalDriveScanner(ICommandRunner commandRunne
 
     /// <summary>lsblk -P writes a double quote as <c>\x22</c> and a backslash as <c>\x5c</c>.</summary>
     private static string DecodeEscapes(string value) =>
-        value.Contains("\\x", StringComparison.Ordinal)
-            ? HexEscapeRegex()
+        value.Contains("\\x", StringComparison.Ordinal) switch
+        {
+            true => HexEscapeRegex()
                 .Replace(
                     value,
                     match => ((char)Convert.ToInt32(match.Groups["hex"].Value, 16)).ToString()
-                )
-            : value;
+                ),
+            false => value,
+        };
 
     private static string? ValueOrNull(Dictionary<string, string> fields, string key) =>
-        fields.TryGetValue(key, out string? value) && value.Length > 0 ? value : null;
+        (fields.TryGetValue(key, out string? value) && value.Length > 0) switch
+        {
+            true => value,
+            false => null,
+        };
 
     private string RunLsblk()
     {
         try
         {
             Shell.ExecResult result = commandRunner.Run(Lsblk, _lsblkArguments);
-            return result.Success ? result.StandardOutput : string.Empty;
+            return result.Success switch
+            {
+                true => result.StandardOutput,
+                false => string.Empty,
+            };
         }
         catch (Exception ex)
         {

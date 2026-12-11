@@ -27,5 +27,9 @@ public sealed class DiscSourceFactory(IEnumerable<IDiscSource> sources)
     );
 
     public IDiscSource? CreateFor(OpticalDiscType type) =>
-        _byType.TryGetValue(type, out IDiscSource? source) ? source : null;
+        _byType.TryGetValue(type, out IDiscSource? source) switch
+        {
+            true => source,
+            false => null,
+        };
 }

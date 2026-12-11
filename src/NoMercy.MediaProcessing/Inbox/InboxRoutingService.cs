@@ -250,8 +250,11 @@ public class InboxRoutingService
             item.Status = "Imported";
             item.TargetLibraryId = destination.LibraryId;
             item.TargetFolderId = destination.FolderId;
-            item.TargetProfileId =
-                destination.ProfileId == Ulid.Empty ? null : destination.ProfileId;
+            item.TargetProfileId = (destination.ProfileId == Ulid.Empty) switch
+            {
+                true => null,
+                false => destination.ProfileId,
+            };
             item.SelectedMatch = match;
 
             if (context.Entry(item).State == EntityState.Detached)
@@ -320,6 +323,10 @@ public class InboxRoutingService
         int slashIdx = trimmed.LastIndexOf('/');
         int backslashIdx = trimmed.LastIndexOf('\\');
         int idx = Math.Max(slashIdx, backslashIdx);
-        return idx < 0 ? trimmed : trimmed[(idx + 1)..];
+        return (idx < 0) switch
+        {
+            true => trimmed,
+            false => trimmed[(idx + 1)..],
+        };
     }
 }

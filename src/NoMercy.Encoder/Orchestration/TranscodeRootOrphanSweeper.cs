@@ -135,7 +135,11 @@ public class TranscodeRootOrphanSweeper : IHostedService
             }
         }
 
-        string pattern = _sweepAllChildren ? "*" : EncWorkingDirPrefix + "*";
+        string pattern = _sweepAllChildren switch
+        {
+            true => "*",
+            false => EncWorkingDirPrefix + "*",
+        };
 
         IReadOnlyList<StorageEntry> orphans;
         try
@@ -204,9 +208,11 @@ public class TranscodeRootOrphanSweeper : IHostedService
 
     private static bool IsOwned(string entryPath, IReadOnlyCollection<string> ownedDirs)
     {
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        StringComparison comparison = OperatingSystem.IsWindows() switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
         string entryFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(entryPath));
 
         foreach (string owned in ownedDirs)
@@ -261,9 +267,11 @@ public class TranscodeRootOrphanSweeper : IHostedService
         return string.Equals(
             normalizedRoot,
             normalizedCache,
-            OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal
+            OperatingSystem.IsWindows() switch
+            {
+                true => StringComparison.OrdinalIgnoreCase,
+                false => StringComparison.Ordinal,
+            }
         );
     }
 }

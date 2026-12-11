@@ -49,12 +49,18 @@ internal sealed class PluginDropGate(IPluginApprovalStore approvals)
         PluginApproval? approval = approvals.Find(Path.GetFileName(folder));
 
         if (approval is null)
-            return recordedByServer ? null : NeverApproved;
+            return recordedByServer switch
+            {
+                true => null,
+                false => NeverApproved,
+            };
 
         string digest = await PluginFileManifest.DigestAsync(folder, ct);
 
-        return string.Equals(digest, approval.Digest, StringComparison.Ordinal)
-            ? null
-            : ChangedSinceApproval;
+        return string.Equals(digest, approval.Digest, StringComparison.Ordinal) switch
+        {
+            true => null,
+            false => ChangedSinceApproval,
+        };
     }
 }

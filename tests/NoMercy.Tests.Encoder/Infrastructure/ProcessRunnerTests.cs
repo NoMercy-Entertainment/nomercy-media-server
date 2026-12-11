@@ -161,14 +161,22 @@ public class ProcessRunnerTests
     {
         if (OperatingSystem.IsWindows())
         {
-            string redirect = toStdErr ? " 1>&2" : string.Empty;
+            string redirect = toStdErr switch
+            {
+                true => " 1>&2",
+                false => string.Empty,
+            };
             return (
                 "cmd",
                 ["/c", $"for /L %i in (1,1,{lines}) do @echo line %i {Padding}{redirect}"]
             );
         }
 
-        string target = toStdErr ? " > \"/dev/stderr\"" : string.Empty;
+        string target = toStdErr switch
+        {
+            true => " > \"/dev/stderr\"",
+            false => string.Empty,
+        };
         return (
             "awk",
             [$"BEGIN {{ for (i = 1; i <= {lines}; i++) print \"line \" i \" {Padding}\"{target} }}"]
@@ -245,7 +253,11 @@ public class ProcessRunnerTests
         ProcessResult result = await runner.RunAsync(
             shell,
             arguments,
-            onStdOut: withStdOutCallback ? stdOutLines.Add : null,
+            onStdOut: withStdOutCallback switch
+            {
+                true => stdOutLines.Add,
+                false => null,
+            },
             onStdErr: stdErrLines.Add,
             workingDirectory: null,
             cancellationToken: CancellationToken.None
@@ -301,10 +313,16 @@ public class ProcessRunnerTests
         // the line the moment it is printed, whatever is kept of the stream.
         ProcessRunner runner = new(NullLogger<ProcessRunner>.Instance);
         bool isWindows = OperatingSystem.IsWindows();
-        string shell = isWindows ? "cmd" : "sh";
-        string[] arguments = isWindows
-            ? ["/c", "echo progress=end& ping -n 60 127.0.0.1 >nul"]
-            : ["-c", "echo progress=end; sleep 60"];
+        string shell = isWindows switch
+        {
+            true => "cmd",
+            false => "sh",
+        };
+        string[] arguments = isWindows switch
+        {
+            true => ["/c", "echo progress=end& ping -n 60 127.0.0.1 >nul"],
+            false => ["-c", "echo progress=end; sleep 60"],
+        };
         using CancellationTokenSource killSignal = new();
         List<string> captured = [];
 
@@ -408,8 +426,16 @@ public class ProcessRunnerTests
         // sets the env on the child process, so any shell that echoes it
         // will show the value.
         bool isWindows = OperatingSystem.IsWindows();
-        string shell = isWindows ? "cmd" : "sh";
-        string[] args = isWindows ? ["/c", $"echo %{key}%"] : ["-c", $"echo ${key}"];
+        string shell = isWindows switch
+        {
+            true => "cmd",
+            false => "sh",
+        };
+        string[] args = isWindows switch
+        {
+            true => ["/c", $"echo %{key}%"],
+            false => ["-c", $"echo ${key}"],
+        };
 
         ProcessResult result = await runner.RunAsync(
             shell,
@@ -452,10 +478,16 @@ public class ProcessRunnerTests
         ProcessRunner runner = new(NullLogger<ProcessRunner>.Instance);
         string marker = Random.Shared.Next(100000, 999999).ToString();
         bool isWindows = OperatingSystem.IsWindows();
-        string shell = isWindows ? "cmd" : "sh";
-        string[] args = isWindows
-            ? ["/c", $"ping -n 30 -w {marker} 127.0.0.1 >nul & echo done"]
-            : ["-c", $"sleep 30.{marker}; true"];
+        string shell = isWindows switch
+        {
+            true => "cmd",
+            false => "sh",
+        };
+        string[] args = isWindows switch
+        {
+            true => ["/c", $"ping -n 30 -w {marker} 127.0.0.1 >nul & echo done"],
+            false => ["-c", $"sleep 30.{marker}; true"],
+        };
         int parentPid = -1;
 
         Stopwatch clock = Stopwatch.StartNew();
@@ -494,8 +526,9 @@ public class ProcessRunnerTests
 
     private static async Task<int> CountProcessesWithCommandLineAsync(string marker)
     {
-        ProcessStartInfo startInfo = OperatingSystem.IsWindows()
-            ? new ProcessStartInfo("powershell")
+        ProcessStartInfo startInfo = OperatingSystem.IsWindows() switch
+        {
+            true => new ProcessStartInfo("powershell")
             {
                 ArgumentList =
                 {
@@ -505,13 +538,14 @@ public class ProcessRunnerTests
                     // marker in its own command line and must not count itself.
                     $"(Get-CimInstance Win32_Process -Filter \"Name='PING.EXE'\" | Where-Object {{ $_.CommandLine -like '*-w {marker} 127.0.0.1*' }} | Measure-Object).Count",
                 },
-            }
-            : new ProcessStartInfo("sh")
+            },
+            false => new ProcessStartInfo("sh")
             {
                 // -x matches the whole command line, so the sh wrapper that
                 // carries the marker in its own arguments does not count.
                 ArgumentList = { "-c", $"pgrep -fx 'sleep 30.{marker}' | wc -l" },
-            };
+            },
+        };
         startInfo.RedirectStandardOutput = true;
         startInfo.UseShellExecute = false;
 

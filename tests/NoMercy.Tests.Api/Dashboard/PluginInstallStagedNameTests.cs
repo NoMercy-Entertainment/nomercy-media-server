@@ -62,7 +62,11 @@ public class PluginInstallStagedNameTests
         public IReadOnlyList<PluginRepositoryEntry> GetAvailablePlugins() => [_entry];
 
         public PluginRepositoryEntry? FindPlugin(Ulid pluginId) =>
-            _entry.Id == pluginId ? _entry : null;
+            (_entry.Id == pluginId) switch
+            {
+                true => _entry,
+                false => null,
+            };
 
         public PluginVersionEntry? FindVersion(Ulid pluginId, string version) =>
             FindPlugin(pluginId)?.Versions.FirstOrDefault(entry => entry.Version == version);
@@ -91,7 +95,11 @@ public class PluginInstallStagedNameTests
                 new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = content,
-                    RequestMessage = endedOn is null ? request : new(HttpMethod.Get, endedOn),
+                    RequestMessage = endedOn switch
+                    {
+                        null => request,
+                        _ => new(HttpMethod.Get, endedOn),
+                    },
                 }
             );
         }
@@ -548,7 +556,10 @@ public class PluginInstallStagedNameTests
 
         await harness.Controller.Install(EntryId, version: null, CancellationToken.None);
 
-        (LogLevel Level, Exception? Error, string Text) line = logger.Lines.Should().ContainSingle().Subject;
+        (LogLevel Level, Exception? Error, string Text) line = logger
+            .Lines.Should()
+            .ContainSingle()
+            .Subject;
         line.Level.Should().Be(LogLevel.Warning);
         line.Error.Should().BeOfType<IOException>();
         line.Text.Should().Contain(EntryId.ToString()).And.Contain("1.0.0");

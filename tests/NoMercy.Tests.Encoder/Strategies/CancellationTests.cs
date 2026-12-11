@@ -175,15 +175,17 @@ public class CancellationTests : IDisposable
                 callCount++;
                 // First call = pass 1 → success (checkpoint will be saved).
                 // Second call = pass 2 → crash.
-                return callCount == 1
-                    ? new(true, outputDir, TimeSpan.FromSeconds(10), null, null)
-                    : new EncodingResult(
+                return callCount switch
+                {
+                    1 => new(true, outputDir, TimeSpan.FromSeconds(10), null, null),
+                    _ => new EncodingResult(
                         false,
                         outputDir,
                         TimeSpan.FromSeconds(5),
                         crashError,
                         null
-                    );
+                    ),
+                };
             });
 
         // DeleteAsync must NOT be called — crash should preserve checkpoint.

@@ -54,10 +54,11 @@ public class StartupArgumentsViewModel : INotifyPropertyChanged
         settings.StartupArguments = StartupArguments;
         LauncherSettings.Save(settings);
         // Save swallows a failed write, so only reading it back shows whether it landed.
-        SaveStatus =
-            LauncherSettings.Load().StartupArguments == StartupArguments
-                ? "Saved"
-                : SaveFailedStatus;
+        SaveStatus = (LauncherSettings.Load().StartupArguments == StartupArguments) switch
+        {
+            true => "Saved",
+            false => SaveFailedStatus,
+        };
         return Task.CompletedTask;
     }
 

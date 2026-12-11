@@ -717,9 +717,11 @@ public sealed class ReclaimScanService : IReclaimScanService
 
         if (row.EpisodeId is not null && !string.IsNullOrEmpty(row.ShowTitle))
         {
-            return row.SeasonNumber is not null && row.EpisodeNumber is not null
-                ? $"{row.ShowTitle} S{row.SeasonNumber:00}E{row.EpisodeNumber:00}"
-                : row.ShowTitle;
+            return (row.SeasonNumber is not null && row.EpisodeNumber is not null) switch
+            {
+                true => $"{row.ShowTitle} S{row.SeasonNumber:00}E{row.EpisodeNumber:00}",
+                false => row.ShowTitle,
+            };
         }
 
         return LeafName(hostFolder);
@@ -740,7 +742,11 @@ public sealed class ReclaimScanService : IReclaimScanService
     {
         string trimmed = hostFolder.TrimEnd('/');
         int idx = trimmed.LastIndexOf('/');
-        return idx < 0 ? trimmed : trimmed[(idx + 1)..];
+        return (idx < 0) switch
+        {
+            true => trimmed,
+            false => trimmed[(idx + 1)..],
+        };
     }
 
     private static bool IsServedPlaylist(string? filename) =>

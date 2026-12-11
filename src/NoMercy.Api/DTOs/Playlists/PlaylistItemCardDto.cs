@@ -113,7 +113,11 @@ public record PlaylistItemCardDto
             Year = movie.ReleaseDate.ParseYear(),
             Duration = movie.VideoFiles.Newest(v => v.Folder != null)?.Duration?.ToSeconds(),
             Link = new($"/movie/{movie.Id}", UriKind.Relative),
-            PlayLink = playable ? new($"/movie/{movie.Id}/watch", UriKind.Relative) : null,
+            PlayLink = playable switch
+            {
+                true => new($"/movie/{movie.Id}/watch", UriKind.Relative),
+                false => null,
+            },
         };
     }
 
@@ -165,12 +169,14 @@ public record PlaylistItemCardDto
             Year = episode.AirDate.ParseYear(),
             Duration = episode.VideoFiles.Newest(v => v.Folder != null)?.Duration?.ToSeconds(),
             Link = new($"/tv/{episode.TvId}", UriKind.Relative),
-            PlayLink = playable
-                ? new(
+            PlayLink = playable switch
+            {
+                true => new(
                     $"/tv/{episode.TvId}/watch?season={episode.SeasonNumber}&episode={episode.EpisodeNumber}",
                     UriKind.Relative
-                )
-                : null,
+                ),
+                false => null,
+            },
         };
     }
 

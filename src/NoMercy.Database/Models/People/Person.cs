@@ -103,9 +103,11 @@ public class Person : ColorPaletteTimeStamps
     public TmdbPersonExternalIds? ExternalIds
     {
         get =>
-            _externalIds is null
-                ? null
-                : JsonConvert.DeserializeObject<TmdbPersonExternalIds>(_externalIds);
+            _externalIds switch
+            {
+                null => null,
+                _ => JsonConvert.DeserializeObject<TmdbPersonExternalIds>(_externalIds),
+            };
         set => _externalIds = JsonConvert.SerializeObject(value);
     }
 }

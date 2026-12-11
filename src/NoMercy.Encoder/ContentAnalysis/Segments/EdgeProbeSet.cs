@@ -40,6 +40,10 @@ public sealed class EdgeProbeSet
             }
         }
 
-        return bestDistance <= SegmentRules.EdgeProbeMatchSeconds ? best : null;
+        return (bestDistance <= SegmentRules.EdgeProbeMatchSeconds) switch
+        {
+            true => best,
+            false => null,
+        };
     }
 }

@@ -65,11 +65,15 @@ public static class PluginShelfCaps
         if (view.Components is null)
             return view;
 
-        List<(PluginComponent Node, int? Limit)> roots = page.Append is { } target
-            ? Find(view.Components, target) is { } shelf
-                ? [(AsComponent(shelf), page.Limit)]
-                : []
-            : [.. view.Components.Select(node => (node, (int?)null))];
+        List<(PluginComponent Node, int? Limit)> roots = page.Append switch
+        {
+            { } target => Find(view.Components, target) switch
+            {
+                { } shelf => [(AsComponent(shelf), page.Limit)],
+                _ => [],
+            },
+            _ => [.. view.Components.Select(node => (node, (int?)null))],
+        };
 
         List<PluginComponent> kept = [];
         foreach ((PluginComponent node, int? limit) in roots)
@@ -116,11 +120,20 @@ public static class PluginShelfCaps
 
                 // The children travel inside the props, so the new node carries
                 // the same props with its kept children in place of the old list.
-                List<PluginComponent>? typed =
-                    items is List<object?> list && list.All(child => child is PluginComponent)
-                        ? [.. list.Cast<PluginComponent>()]
-                        : null;
-                wire[ItemsKey] = typed is null ? items : Array.Empty<PluginComponent>();
+                List<PluginComponent>? typed = true switch
+                {
+                    _ when items is List<object?> list
+                            && list.All(child => child is PluginComponent) =>
+                    [
+                        .. list.Cast<PluginComponent>(),
+                    ],
+                    _ => null,
+                };
+                wire[ItemsKey] = typed switch
+                {
+                    null => items,
+                    _ => Array.Empty<PluginComponent>(),
+                };
 
                 return (
                     new PluginComponent
@@ -275,12 +288,16 @@ public static class PluginShelfCaps
         object? items = node switch
         {
             PluginComponent component => component.Props.GetValueOrDefault(ItemsKey),
-            JObject json => Property(json, PropsKey) is JObject props
-                ? Property(props, ItemsKey)
-                : null,
-            IDictionary dictionary => Entry(Copy(dictionary), PropsKey) is (_, IDictionary props)
-                ? Entry(Copy(props), ItemsKey)?.Value
-                : null,
+            JObject json => Property(json, PropsKey) switch
+            {
+                JObject props => Property(props, ItemsKey),
+                _ => null,
+            },
+            IDictionary dictionary => Entry(Copy(dictionary), PropsKey) switch
+            {
+                (_, IDictionary props) => Entry(Copy(props), ItemsKey)?.Value,
+                _ => null,
+            },
             _ => null,
         };
 

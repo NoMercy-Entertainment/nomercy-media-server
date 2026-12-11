@@ -156,10 +156,11 @@ public class SessionRequestLogFilterTests
     {
         (SessionRequestLogFilter filter, CapturingLogger<SessionRequestLogFilter> log) =
             NewFilter();
-        object?[] arguments =
-            hubType.GetMethod(method)!.GetParameters().Length == 0
-                ? []
-                : [Ulid.NewUlid().ToString()];
+        object?[] arguments = hubType.GetMethod(method)!.GetParameters().Length switch
+        {
+            0 => [],
+            _ => [Ulid.NewUlid().ToString()],
+        };
 
         await filter.InvokeMethodAsync(Invocation(hubType, method, arguments), Ok);
 

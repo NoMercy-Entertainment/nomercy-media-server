@@ -102,13 +102,21 @@ internal sealed class NoMercySerializationBinder : DefaultSerializationBinder
             // assembly name, version, culture and key token follow it and are not.
             int assemblySeparator = segment.IndexOf(',');
             string candidate = (
-                assemblySeparator < 0 ? segment : segment[..assemblySeparator]
+                (assemblySeparator < 0) switch
+                {
+                    true => segment,
+                    false => segment[..assemblySeparator],
+                }
             ).Trim();
 
             if (candidate.Length == 0)
                 continue;
 
-            yield return candidate.EndsWith('&') ? candidate[..^1] : candidate;
+            yield return candidate.EndsWith('&') switch
+            {
+                true => candidate[..^1],
+                false => candidate,
+            };
         }
     }
 }

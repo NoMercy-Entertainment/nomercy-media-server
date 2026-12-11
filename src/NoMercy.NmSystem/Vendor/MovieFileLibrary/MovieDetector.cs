@@ -19,7 +19,10 @@ namespace MovieFileLibrary
         {
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                throw new ArgumentException($"'{nameof(filePath)}' cannot be null or whitespace", nameof(filePath));
+                throw new ArgumentException(
+                    $"'{nameof(filePath)}' cannot be null or whitespace",
+                    nameof(filePath)
+                );
             }
 
             var movieFile = new MovieFile(filePath);
@@ -46,7 +49,8 @@ namespace MovieFileLibrary
                 {
                     // The Legend of 1900 (1998)
                     // 2001: A Space Odyssey (1968)
-                    string? lastYear = words.Skip(1)
+                    string? lastYear = words
+                        .Skip(1)
                         .Where(x => IsYear(x) && x != item)
                         .LastOrDefault();
 
@@ -68,11 +72,24 @@ namespace MovieFileLibrary
                 }
                 else if (IsSeason(item))
                 {
-                    var sepSeason = item.IndexOf("Se", StringComparison.OrdinalIgnoreCase) >= 0 ? "SE" : "S";
-                    var sepEpisode = item.IndexOf("Ep", StringComparison.OrdinalIgnoreCase) >= 0 ? "EP" : "E";
+                    var sepSeason = (
+                        item.IndexOf("Se", StringComparison.OrdinalIgnoreCase) >= 0
+                    ) switch
+                    {
+                        true => "SE",
+                        false => "S",
+                    };
+                    var sepEpisode = (
+                        item.IndexOf("Ep", StringComparison.OrdinalIgnoreCase) >= 0
+                    ) switch
+                    {
+                        true => "EP",
+                        false => "E",
+                    };
 
                     // Normal.People.S01E04.1080p.mkv
-                    string[] sp = item.Substring(sepSeason.Length, item.Length - sepSeason.Length).ToUpperInvariant()
+                    string[] sp = item.Substring(sepSeason.Length, item.Length - sepSeason.Length)
+                        .ToUpperInvariant()
                         .Split(new[] { sepEpisode }, StringSplitOptions.RemoveEmptyEntries);
 
                     if (!int.TryParse(sp[0], out int season))
@@ -100,12 +117,19 @@ namespace MovieFileLibrary
                 }
                 else if (IsEpisode(item))
                 {
-                    var separator = item.IndexOf("Ep", StringComparison.OrdinalIgnoreCase) >= 0 ? "EP" : "E";
+                    var separator = (
+                        item.IndexOf("Ep", StringComparison.OrdinalIgnoreCase) >= 0
+                    ) switch
+                    {
+                        true => "EP",
+                        false => "E",
+                    };
 
                     // The.Grand.Tour.S04.E04.1080p.mkv
                     movieFile.IsSeries = true;
 
-                    string e = item.Substring(separator.Length, item.Length - separator.Length).ToUpperInvariant();
+                    string e = item.Substring(separator.Length, item.Length - separator.Length)
+                        .ToUpperInvariant();
 
                     if (int.TryParse(e, out int episode))
                     {
@@ -119,9 +143,11 @@ namespace MovieFileLibrary
                     // Top Gear 17x03 HDTV.mp4
                     string[] split = item.ToUpperInvariant().Split('X');
 
-                    if (split.Length == 2 &&
-                        int.TryParse(split[0], out int seasonValue) &&
-                        int.TryParse(split[1], out int episodeValue))
+                    if (
+                        split.Length == 2
+                        && int.TryParse(split[0], out int seasonValue)
+                        && int.TryParse(split[1], out int episodeValue)
+                    )
                     {
                         movieFile.IsSeries = true;
                         movieFile.Season = seasonValue;
@@ -141,14 +167,23 @@ namespace MovieFileLibrary
 
             var remaining = words.Skip(i + 1).ToArray();
 
-            if (movieFile.IsSeries && remaining.Any(x => x.Equals("Special", StringComparison.OrdinalIgnoreCase)))
+            if (
+                movieFile.IsSeries
+                && remaining.Any(x => x.Equals("Special", StringComparison.OrdinalIgnoreCase))
+            )
             {
                 movieFile.IsSpecialEpisode = true;
             }
 
             // Find the imdb id (e.g. Batman Begins (2005) {imdb-tt0372784}.mkv).
-            var imdb1 = Array.FindIndex(remaining, t => t.Equals("imdb", StringComparison.OrdinalIgnoreCase));
-            var imdb2 = Array.FindIndex(remaining, t => t.Equals("imdbid", StringComparison.OrdinalIgnoreCase));
+            var imdb1 = Array.FindIndex(
+                remaining,
+                t => t.Equals("imdb", StringComparison.OrdinalIgnoreCase)
+            );
+            var imdb2 = Array.FindIndex(
+                remaining,
+                t => t.Equals("imdbid", StringComparison.OrdinalIgnoreCase)
+            );
 
             if (imdb1 >= 0)
             {
@@ -219,20 +254,36 @@ namespace MovieFileLibrary
         {
             return words.Any(x => IsEpisode(x));
         }
-        [GeneratedRegex("([0-9]{1,2})([xX])([0-9]{1,2})", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+
+        [GeneratedRegex(
+            "([0-9]{1,2})([xX])([0-9]{1,2})",
+            RegexOptions.None,
+            matchTimeoutMilliseconds: 1000
+        )]
         private static partial Regex SeasonEpisodeXRegex();
 
         [GeneratedRegex("^(19|20)[0-9][0-9]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
         private static partial Regex YearRegex();
 
-        [GeneratedRegex("^Se?([0-9]{1,2})Ep?([0-9]{1,2})", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+        [GeneratedRegex(
+            "^Se?([0-9]{1,2})Ep?([0-9]{1,2})",
+            RegexOptions.IgnoreCase,
+            matchTimeoutMilliseconds: 1000
+        )]
         private static partial Regex SeasonEpisodeRegex();
 
-        [GeneratedRegex("^Se?([0-9]{1,2})$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+        [GeneratedRegex(
+            "^Se?([0-9]{1,2})$",
+            RegexOptions.IgnoreCase,
+            matchTimeoutMilliseconds: 1000
+        )]
         private static partial Regex SeasonOnlyRegex();
 
-        [GeneratedRegex("^Ep?([0-9]{1,2})", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+        [GeneratedRegex(
+            "^Ep?([0-9]{1,2})",
+            RegexOptions.IgnoreCase,
+            matchTimeoutMilliseconds: 1000
+        )]
         private static partial Regex EpisodeOnlyRegex();
-
     }
 }

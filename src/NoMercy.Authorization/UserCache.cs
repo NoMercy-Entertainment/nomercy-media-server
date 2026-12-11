@@ -70,7 +70,15 @@ public class UserCache : IUserCache
     public void UpdateUser(User user)
     {
         lock (_usersLock)
-            _users = _users.Select(u => u.Id == user.Id ? user : u).ToList();
+            _users = _users
+                .Select(u =>
+                    (u.Id == user.Id) switch
+                    {
+                        true => user,
+                        false => u,
+                    }
+                )
+                .ToList();
     }
 
     public void Reset()

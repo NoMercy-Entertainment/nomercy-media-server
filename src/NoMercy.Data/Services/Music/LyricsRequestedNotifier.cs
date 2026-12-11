@@ -63,7 +63,11 @@ public class LyricsRequestedNotifier(
             (_, last) =>
             {
                 claimed = now - last >= _window;
-                return claimed ? now : last;
+                return claimed switch
+                {
+                    true => now,
+                    false => last,
+                };
             }
         );
         if (!claimed)

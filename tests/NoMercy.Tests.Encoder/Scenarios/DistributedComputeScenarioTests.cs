@@ -497,7 +497,11 @@ public class DistributedComputeScenarioTests
             .Select(i =>
                 MakeTask(
                     $"t{i}",
-                    i % 2 == 0 ? EncodeTaskType.QualityVariant : EncodeTaskType.TimeChunk
+                    (i % 2) switch
+                    {
+                        0 => EncodeTaskType.QualityVariant,
+                        _ => EncodeTaskType.TimeChunk,
+                    }
                 )
             )
             .ToArray();
@@ -607,15 +611,7 @@ public class DistributedComputeScenarioTests
             )
             .Callback(() => Interlocked.Increment(ref localCount))
             .Returns(() =>
-                Task.FromResult(
-                    new ExecutionResult(
-                        true,
-                        0,
-                        "",
-                        TimeSpan.FromSeconds(1),
-                        null
-                    )
-                )
+                Task.FromResult(new ExecutionResult(true, 0, "", TimeSpan.FromSeconds(1), null))
             );
 
         LocalWorkerDispatcher local = new(
@@ -637,9 +633,7 @@ public class DistributedComputeScenarioTests
             .Setup(w => w.ExecuteTaskAsync(It.IsAny<EncodeTask>(), It.IsAny<CancellationToken>()))
             .Returns(
                 (EncodeTask _, CancellationToken __) =>
-                    Task.FromResult(
-                        new DispatchResult("t0", false, "", TimeSpan.Zero, "OOM")
-                    )
+                    Task.FromResult(new DispatchResult("t0", false, "", TimeSpan.Zero, "OOM"))
             );
 
         FakeRegistry registry = new([broken1.Object, broken2.Object]);
@@ -673,9 +667,7 @@ public class DistributedComputeScenarioTests
             .Setup(w => w.ExecuteTaskAsync(It.IsAny<EncodeTask>(), It.IsAny<CancellationToken>()))
             .Returns(
                 (EncodeTask _, CancellationToken __) =>
-                    Task.FromResult(
-                        new DispatchResult("t0", false, "", TimeSpan.Zero, "failure")
-                    )
+                    Task.FromResult(new DispatchResult("t0", false, "", TimeSpan.Zero, "failure"))
             );
 
         registry.Register(flaky.Object);
@@ -920,14 +912,21 @@ public class DistributedComputeScenarioTests
             EncodeTask[] tasks = Enumerable
                 .Range(
                     0,
-                    round == 0 ? 2
-                        : round == 1 ? 4
-                        : 6
+                    round switch
+                    {
+                        0 => 2,
+                        1 => 4,
+                        _ => 6,
+                    }
                 )
                 .Select(i =>
                     MakeTask(
                         $"r{round}-t{i}",
-                        i % 2 == 0 ? EncodeTaskType.QualityVariant : EncodeTaskType.TimeChunk
+                        (i % 2) switch
+                        {
+                            0 => EncodeTaskType.QualityVariant,
+                            _ => EncodeTaskType.TimeChunk,
+                        }
                     )
                 )
                 .ToArray();
@@ -969,13 +968,7 @@ public class DistributedComputeScenarioTests
             )
             .Returns(() =>
                 Task.FromResult(
-                    new ExecutionResult(
-                        true,
-                        0,
-                        string.Empty,
-                        TimeSpan.FromSeconds(1),
-                        null
-                    )
+                    new ExecutionResult(true, 0, string.Empty, TimeSpan.FromSeconds(1), null)
                 )
             );
         return mock;
@@ -996,10 +989,5 @@ public class DistributedComputeScenarioTests
     }
 
     private static EncodeTask MakeTask(string id, EncodeTaskType type) =>
-        new(
-            id,
-            new("ffmpeg", ["-i", "in.mkv", "out.ts"], null),
-            $"/out/{id}",
-            type
-        );
+        new(id, new("ffmpeg", ["-i", "in.mkv", "out.ts"], null), $"/out/{id}", type);
 }

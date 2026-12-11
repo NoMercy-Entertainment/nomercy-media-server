@@ -124,7 +124,9 @@ public class ConsoleLettersTests
     }
 
     private static Dictionary<string, List<string>> GetTable(string name) =>
-        name == nameof(ConsoleLetters.Colossal)
-            ? ConsoleLetters.Colossal
-            : ConsoleLetters.ColossalXmas;
+        (name == nameof(ConsoleLetters.Colossal)) switch
+        {
+            true => ConsoleLetters.Colossal,
+            false => ConsoleLetters.ColossalXmas,
+        };
 }

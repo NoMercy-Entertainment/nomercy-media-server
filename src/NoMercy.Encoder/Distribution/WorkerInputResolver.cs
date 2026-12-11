@@ -86,7 +86,11 @@ public class WorkerInputResolver(
         string[] newArgs =
         [
             .. task.Command.Arguments.Select(arg =>
-                string.Equals(arg, task.InputPath, StringComparison.Ordinal) ? localPath : arg
+                string.Equals(arg, task.InputPath, StringComparison.Ordinal) switch
+                {
+                    true => localPath,
+                    false => arg,
+                }
             ),
         ];
 

@@ -133,7 +133,11 @@ public sealed class LiveTranscodeControllerAuthorizationTests
     [InlineData("moderator")]
     public void ListSessions_ModeratorSeesOnlyOwnSessions(string role)
     {
-        Guid caller = role == "manager" ? Manager : Moderator;
+        Guid caller = role switch
+        {
+            "manager" => Manager,
+            _ => Moderator,
+        };
         (LiveTranscodeController controller, Mock<ILiveTranscodeService> service) = Build(caller);
         service.Setup(s => s.ListSessions(It.IsAny<Guid>(), true)).Returns([Session, OwnSession]);
 
@@ -227,7 +231,11 @@ public sealed class LiveTranscodeControllerAuthorizationTests
     [InlineData("moderator", "end")]
     public async Task Control_RefusesOtherUsersSession(string role, string action)
     {
-        Guid caller = role == "manager" ? Manager : Moderator;
+        Guid caller = role switch
+        {
+            "manager" => Manager,
+            _ => Moderator,
+        };
         (LiveTranscodeController controller, Mock<ILiveTranscodeService> service) = Build(caller);
 
         IActionResult result = await Invoke(controller, action);
@@ -241,7 +249,11 @@ public sealed class LiveTranscodeControllerAuthorizationTests
     [InlineData("session-user")]
     public async Task Control_AllowsServerOwnerAndSessionUser(string role)
     {
-        Guid caller = role == "owner" ? ServerOwner : SessionUser;
+        Guid caller = role switch
+        {
+            "owner" => ServerOwner,
+            _ => SessionUser,
+        };
         (LiveTranscodeController controller, Mock<ILiveTranscodeService> service) = Build(caller);
 
         IActionResult result = await controller.ChangeQuality(

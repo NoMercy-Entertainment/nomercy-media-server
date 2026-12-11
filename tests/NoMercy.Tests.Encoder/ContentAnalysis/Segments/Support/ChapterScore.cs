@@ -42,13 +42,15 @@ public sealed partial record ChapterScore(int Truth, int Hit, int Within2, int W
         foreach (RecordedChapter chapter in chapters)
         {
             string title = chapter.Title.Trim();
-            string? kind =
-                IntroTitle().IsMatch(title) ? "intro"
-                : OutroTitle().IsMatch(title) ? "outro"
-                : PreviewTitle().IsMatch(title) ? "preview"
-                : RecapTitle().IsMatch(title) ? "recap"
-                : PostTitle().IsMatch(title) ? "post"
-                : null;
+            string? kind = true switch
+            {
+                _ when IntroTitle().IsMatch(title) => "intro",
+                _ when OutroTitle().IsMatch(title) => "outro",
+                _ when PreviewTitle().IsMatch(title) => "preview",
+                _ when RecapTitle().IsMatch(title) => "recap",
+                _ when PostTitle().IsMatch(title) => "post",
+                _ => null,
+            };
 
             // Hellsing names the cold-open story part "Intro"; its opening is "OP".
             if (
@@ -119,7 +121,11 @@ public sealed partial record ChapterScore(int Truth, int Hit, int Within2, int W
                 within5++;
         }
 
-        int extra = truth.Count > 0 ? found.Count - used.Count : 0;
+        int extra = (truth.Count > 0) switch
+        {
+            true => found.Count - used.Count,
+            false => 0,
+        };
         return new(counted, hit, within2, within5, extra);
     }
 

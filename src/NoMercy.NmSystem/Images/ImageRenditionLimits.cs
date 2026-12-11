@@ -36,7 +36,11 @@ public static class ImageRenditionLimits
     };
 
     public static int? ClampWidth(int? width) =>
-        width is null ? null : Math.Clamp(width.Value, MinWidth, MaxWidth);
+        width switch
+        {
+            null => null,
+            _ => Math.Clamp(width.Value, MinWidth, MaxWidth),
+        };
 
     /// <returns>Null, which keeps the source shape, for a ratio that is not a positive number.</returns>
     public static double? ClampAspectRatio(double? aspectRatio)
@@ -48,7 +52,11 @@ public static class ImageRenditionLimits
     }
 
     public static int? ClampQuality(int? quality) =>
-        quality is null ? null : Math.Clamp(quality.Value, MinQuality, MaxQuality);
+        quality switch
+        {
+            null => null,
+            _ => Math.Clamp(quality.Value, MinQuality, MaxQuality),
+        };
 
     public static string? NormalizeType(string? type)
     {
@@ -56,7 +64,11 @@ public static class ImageRenditionLimits
             return null;
 
         string name = type.Trim().TrimStart('.').ToLowerInvariant();
-        return AllowedTypes.Contains(name) ? name : FallbackType;
+        return AllowedTypes.Contains(name) switch
+        {
+            true => name,
+            false => FallbackType,
+        };
     }
 
     /// <summary>

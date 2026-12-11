@@ -40,8 +40,16 @@ public class Mp4OutputStrategy(IStorage storage, IFfmpegExecutor? ffmpegExecutor
             if (audio.Action is StreamAction.Copy or StreamAction.Transcode)
                 mapStreams.Add(audio.MapLabel);
 
-        VideoOutputPlan? primaryVideo = plan.VideoOutputs.Length > 0 ? plan.VideoOutputs[0] : null;
-        AudioOutputPlan? primaryAudio = plan.AudioOutputs.Length > 0 ? plan.AudioOutputs[0] : null;
+        VideoOutputPlan? primaryVideo = (plan.VideoOutputs.Length > 0) switch
+        {
+            true => plan.VideoOutputs[0],
+            false => null,
+        };
+        AudioOutputPlan? primaryAudio = (plan.AudioOutputs.Length > 0) switch
+        {
+            true => plan.AudioOutputs[0],
+            false => null,
+        };
 
         Dictionary<string, string> extraFlags = new() { ["-movflags"] = "+faststart" };
 
@@ -64,19 +72,33 @@ public class Mp4OutputStrategy(IStorage storage, IFfmpegExecutor? ffmpegExecutor
             new(
                 FilePath: outputPath,
                 VideoCodec: primaryVideo?.EncoderName,
-                AudioCodec: primaryAudio?.Action == StreamAction.Copy
-                    ? "copy"
-                    : primaryAudio?.EncoderName,
-                Crf: primaryVideo is { Crf: > 0 } ? primaryVideo.Crf : null,
-                VideoBitrateKbps: primaryVideo is { BitrateKbps: > 0 }
-                    ? primaryVideo.BitrateKbps
-                    : null,
+                AudioCodec: primaryAudio?.Action switch
+                {
+                    StreamAction.Copy => "copy",
+                    _ => primaryAudio?.EncoderName,
+                },
+                Crf: primaryVideo switch
+                {
+                    { Crf: > 0 } => primaryVideo.Crf,
+                    _ => null,
+                },
+                VideoBitrateKbps: primaryVideo switch
+                {
+                    { BitrateKbps: > 0 } => primaryVideo.BitrateKbps,
+                    _ => null,
+                },
                 Preset: primaryVideo?.Preset,
                 Profile: primaryVideo?.Profile,
-                PixelFormat: primaryVideo is { TenBit: true } ? primaryVideo.PixelFormat : null,
-                AudioBitrateKbps: primaryAudio?.Action == StreamAction.Transcode
-                    ? primaryAudio.BitrateKbps
-                    : null,
+                PixelFormat: primaryVideo switch
+                {
+                    { TenBit: true } => primaryVideo.PixelFormat,
+                    _ => null,
+                },
+                AudioBitrateKbps: primaryAudio?.Action switch
+                {
+                    StreamAction.Transcode => primaryAudio.BitrateKbps,
+                    _ => null,
+                },
                 MapStreams: mapStreams.ToArray(),
                 ExtraFlags: extraFlags
             )
@@ -93,7 +115,11 @@ public class Mp4OutputStrategy(IStorage storage, IFfmpegExecutor? ffmpegExecutor
         // Rename the generic output.mp4 to the proper media title. Audio-only
         // encodes land as .m4a (the convention music players expect);
         // video-bearing encodes stay .mp4.
-        string extension = plan.VideoOutputs.Length == 0 ? ".m4a" : ".mp4";
+        string extension = plan.VideoOutputs.Length switch
+        {
+            0 => ".m4a",
+            _ => ".mp4",
+        };
         string sourcePath = Path.Combine(outputDirectory, "output.mp4");
         string targetPath = Path.Combine(outputDirectory, $"{mediaTitle}{extension}");
 
@@ -133,10 +159,11 @@ public class Mp4OutputStrategy(IStorage storage, IFfmpegExecutor? ffmpegExecutor
         {
             ChapterInfo chapter = chapters[i];
             int startMs = (int)chapter.Start.TotalMilliseconds;
-            int endMs =
-                i + 1 < chapters.Count
-                    ? (int)chapters[i + 1].Start.TotalMilliseconds
-                    : (int)chapter.End.TotalMilliseconds;
+            int endMs = (i + 1 < chapters.Count) switch
+            {
+                true => (int)chapters[i + 1].Start.TotalMilliseconds,
+                false => (int)chapter.End.TotalMilliseconds,
+            };
 
             sb.AppendLine("[CHAPTER]");
             sb.AppendLine("TIMEBASE=1/1000");

@@ -89,7 +89,12 @@ public class ProfileSignatureVerifierTests
             json,
             fingerprint,
             sig,
-            fp => fp == fingerprint ? trustedKey : null
+            fp =>
+                (fp == fingerprint) switch
+                {
+                    true => trustedKey,
+                    false => null,
+                }
         );
 
         result.Should().BeNull();
@@ -130,7 +135,12 @@ public class ProfileSignatureVerifierTests
             json,
             fingerprint,
             corruptedSig,
-            fp => fp == fingerprint ? trustedKey : null
+            fp =>
+                (fp == fingerprint) switch
+                {
+                    true => trustedKey,
+                    false => null,
+                }
         );
 
         result.Should().NotBeNull();
@@ -153,7 +163,12 @@ public class ProfileSignatureVerifierTests
             tamperedJson,
             fingerprint,
             sig,
-            fp => fp == fingerprint ? trustedKey : null
+            fp =>
+                (fp == fingerprint) switch
+                {
+                    true => trustedKey,
+                    false => null,
+                }
         );
 
         result.Should().NotBeNull();

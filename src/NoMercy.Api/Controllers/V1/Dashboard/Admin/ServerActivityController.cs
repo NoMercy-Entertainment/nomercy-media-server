@@ -141,9 +141,14 @@ public class ServerActivityController(
         if (item is null || item.Id != itemId)
             return NotFoundResponse("Item not found.");
 
-        Ulid knownDeviceId = deviceId is { Length: > 0 and <= MaxIdLength }
-            ? (await deviceRepository.GetByClientDeviceIdAsync(deviceId))?.Id ?? Ulid.Empty
-            : Ulid.Empty;
+        Ulid knownDeviceId = deviceId switch
+        {
+            { Length: > 0 and <= MaxIdLength } => (
+                await deviceRepository.GetByClientDeviceIdAsync(deviceId)
+            )?.Id
+                ?? Ulid.Empty,
+            _ => Ulid.Empty,
+        };
 
         await activityLogger.LogFailureAsync(
             "failure.playback_start",
@@ -165,10 +170,11 @@ public class ServerActivityController(
 
         if (request.ListId is not { Length: > 0 and <= MaxIdLength } listId)
             return "list_id";
-        bool listIdParses =
-            request.Type == MediaTypes.SpecialMediaType
-                ? Ulid.TryParse(listId, out _)
-                : int.TryParse(listId, NumberStyles.None, CultureInfo.InvariantCulture, out _);
+        bool listIdParses = request.Type switch
+        {
+            MediaTypes.SpecialMediaType => Ulid.TryParse(listId, out _),
+            _ => int.TryParse(listId, NumberStyles.None, CultureInfo.InvariantCulture, out _),
+        };
         if (!listIdParses)
             return "list_id";
 

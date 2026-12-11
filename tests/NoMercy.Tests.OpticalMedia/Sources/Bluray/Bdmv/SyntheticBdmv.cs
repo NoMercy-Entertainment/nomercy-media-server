@@ -162,9 +162,21 @@ internal static class SyntheticBdmv
         {
             byte[] entry = BuildPlayItem(
                 playItems[index],
-                index == 0 ? audio : [],
-                index == 0 ? subtitles : [],
-                index == 0 ? interactive : []
+                index switch
+                {
+                    0 => audio,
+                    _ => [],
+                },
+                index switch
+                {
+                    0 => subtitles,
+                    _ => [],
+                },
+                index switch
+                {
+                    0 => interactive,
+                    _ => [],
+                }
             );
             body.AddRange(U16Bytes((ushort)entry.Length));
             body.AddRange(entry);
@@ -273,7 +285,11 @@ internal static class SyntheticBdmv
         foreach ((int coding, string language) in subtitles)
         {
             streams.AddRange(
-                coding == 0x92 ? TextStream(coding, language) : PgStream(coding, language)
+                coding switch
+                {
+                    0x92 => TextStream(coding, language),
+                    _ => PgStream(coding, language),
+                }
             );
         }
 

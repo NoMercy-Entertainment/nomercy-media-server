@@ -71,9 +71,11 @@ public record TracksResponseItemDto
     {
         Id = track.Id;
         Name = track.Name;
-        Cover = track.Cover is not null
-            ? new Uri($"/images/music{track.Cover}", UriKind.Relative)
-            : null;
+        Cover = track.Cover switch
+        {
+            not null => new Uri($"/images/music{track.Cover}", UriKind.Relative),
+            _ => null,
+        };
         Link = new($"/music/tracks/{track.Id}", UriKind.Relative);
 
         ColorPalette = track.ColorPalette;

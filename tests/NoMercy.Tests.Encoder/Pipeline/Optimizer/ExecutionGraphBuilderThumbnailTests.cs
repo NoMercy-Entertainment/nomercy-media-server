@@ -74,11 +74,27 @@ public class ExecutionGraphBuilderThumbnailTests
                     Width: width,
                     Height: height,
                     FrameRate: 24.0,
-                    BitDepth: transfer == "smpte2084" ? 10 : 8,
-                    PixelFormat: transfer == "smpte2084" ? "yuv420p10le" : "yuv420p",
-                    ColorPrimaries: transfer == "smpte2084" ? "bt2020" : "bt709",
+                    BitDepth: transfer switch
+                    {
+                        "smpte2084" => 10,
+                        _ => 8,
+                    },
+                    PixelFormat: transfer switch
+                    {
+                        "smpte2084" => "yuv420p10le",
+                        _ => "yuv420p",
+                    },
+                    ColorPrimaries: transfer switch
+                    {
+                        "smpte2084" => "bt2020",
+                        _ => "bt709",
+                    },
                     ColorTransfer: transfer,
-                    ColorSpace: transfer == "smpte2084" ? "bt2020nc" : "bt709",
+                    ColorSpace: transfer switch
+                    {
+                        "smpte2084" => "bt2020nc",
+                        _ => "bt709",
+                    },
                     IsDefault: true,
                     BitRateKbps: 45000
                 ),

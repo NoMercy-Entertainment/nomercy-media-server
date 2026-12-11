@@ -38,7 +38,7 @@ public record RecommendationDto
     [JsonProperty("link")]
     public Uri Link =>
         new(
-            $"/dashboard/recommendations/{(Type != "movie" ? "tv" : "movie")}/{Id}",
+            $"/dashboard/recommendations/{(Type switch { not "movie" => "tv", _ => "movie" })}/{Id}",
             UriKind.Relative
         );
 

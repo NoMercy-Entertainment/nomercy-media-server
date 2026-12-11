@@ -92,15 +92,21 @@ public class SubtitleAcquisitionService(
             return new(SubtitleAcquisitionOutcome.Acquired, acquired);
 
         return SubtitleAcquisitionResult.Without(
-            selectedCount > 0
-                ? SubtitleAcquisitionOutcome.DownloadFailed
-                : SubtitleAcquisitionOutcome.NoCandidates
+            (selectedCount > 0) switch
+            {
+                true => SubtitleAcquisitionOutcome.DownloadFailed,
+                false => SubtitleAcquisitionOutcome.NoCandidates,
+            }
         );
     }
 
     private static string[] ResolveLanguages(AcquisitionRequest request)
     {
-        string[] languages = request.Config.Languages.Length > 0 ? request.Config.Languages : [];
+        string[] languages = (request.Config.Languages.Length > 0) switch
+        {
+            true => request.Config.Languages,
+            false => [],
+        };
 
         if (!request.Config.FillMissingOnly)
             return languages;

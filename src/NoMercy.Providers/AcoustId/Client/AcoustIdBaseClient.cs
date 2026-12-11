@@ -67,7 +67,11 @@ public class AcoustIdBaseClient : ExternalApiClient
             );
             await CacheController.Write(newUrl, response);
             T? data = response.FromJson<T>();
-            return HasRecordings(data) ? data : null;
+            return HasRecordings(data) switch
+            {
+                true => data,
+                false => null,
+            };
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {

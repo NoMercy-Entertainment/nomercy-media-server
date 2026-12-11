@@ -382,7 +382,11 @@ public class EncoderProfilesController(
         }
 
         string profileJson = sparseJson.ToString(Formatting.None);
-        string? name = string.IsNullOrWhiteSpace(incoming.Name) ? null : incoming.Name.Trim();
+        string? name = string.IsNullOrWhiteSpace(incoming.Name) switch
+        {
+            true => null,
+            false => incoming.Name.Trim(),
+        };
         if (name is not null && name != row.Name)
         {
             EncodingPreset? sameName = await presetRepository.GetByNameAsync(name);

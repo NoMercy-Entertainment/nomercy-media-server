@@ -84,7 +84,11 @@ public class ExecutionGraphBuilder
                 {
                     VideoOutput output = videoOutputs[i];
                     // A null (or legacy 0) width means "keep source width".
-                    int width = output.Width is int ow and > 0 ? ow : media.VideoStreams[0].Width;
+                    int width = output.Width switch
+                    {
+                        int ow and > 0 => ow,
+                        _ => media.VideoStreams[0].Width,
+                    };
                     int height =
                         output.Height
                         ?? (width * media.VideoStreams[0].Height / media.VideoStreams[0].Width);
@@ -127,7 +131,11 @@ public class ExecutionGraphBuilder
                 // Single output: scale + encode
                 VideoOutput output = videoOutputs[0];
                 // A null (or legacy 0) width means "keep source width".
-                int width = output.Width is int ow and > 0 ? ow : media.VideoStreams[0].Width;
+                int width = output.Width switch
+                {
+                    int ow and > 0 => ow,
+                    _ => media.VideoStreams[0].Width,
+                };
                 int height =
                     output.Height
                     ?? (width * media.VideoStreams[0].Height / media.VideoStreams[0].Width);
@@ -227,7 +235,11 @@ public class ExecutionGraphBuilder
         if (profile.Thumbnails is not null && media.HasVideo)
         {
             string thumbId = $"node_{nodeId++}";
-            string[] thumbDeps = tonemapNodeId is not null ? [tonemapNodeId] : [];
+            string[] thumbDeps = tonemapNodeId switch
+            {
+                not null => [tonemapNodeId],
+                _ => [],
+            };
             nodes.Add(
                 new(
                     thumbId,

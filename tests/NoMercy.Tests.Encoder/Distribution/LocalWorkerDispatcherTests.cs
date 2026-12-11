@@ -134,18 +134,28 @@ public class LocalWorkerDispatcherTests
                 return Task.FromResult(
                     new ExecutionResult(
                         Success: !failFirst,
-                        ExitCode: failFirst ? 1 : 0,
-                        StdErr: failFirst ? "boom" : "",
+                        ExitCode: failFirst switch
+                        {
+                            true => 1,
+                            false => 0,
+                        },
+                        StdErr: failFirst switch
+                        {
+                            true => "boom",
+                            false => "",
+                        },
                         Duration: TimeSpan.FromSeconds(1),
-                        Error: failFirst
-                            ? new EncodingError(
+                        Error: failFirst switch
+                        {
+                            true => new EncodingError(
                                 EncodingErrorKind.ProcessCrashed,
                                 "ffmpeg died",
                                 null,
                                 "Execute",
                                 Recoverable: false
-                            )
-                            : null
+                            ),
+                            false => null,
+                        }
                     )
                 );
             });

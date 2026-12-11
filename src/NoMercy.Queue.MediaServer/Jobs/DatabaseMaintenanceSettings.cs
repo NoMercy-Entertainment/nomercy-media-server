@@ -50,8 +50,10 @@ public class DatabaseMaintenanceSettings(IConfigurationStore configurationStore)
     private int ReadInt(string key, int fallback, int min, int max = int.MaxValue)
     {
         string? raw = configurationStore.GetValue(key);
-        return int.TryParse(raw, out int parsed) && parsed >= min && parsed <= max
-            ? parsed
-            : fallback;
+        return (int.TryParse(raw, out int parsed) && parsed >= min && parsed <= max) switch
+        {
+            true => parsed,
+            false => fallback,
+        };
     }
 }

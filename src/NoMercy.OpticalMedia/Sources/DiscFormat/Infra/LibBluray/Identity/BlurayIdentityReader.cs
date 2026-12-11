@@ -45,7 +45,11 @@ public sealed class BlurayIdentityReader : IDiscIdentityReader
             client.DiscInfo
             ?? throw new InvalidOperationException("libbluray returned no disc info.");
 
-        string provider = info.NumBdjTitles >= info.NumHdmvTitles ? "bdj" : "hdmv";
+        string provider = (info.NumBdjTitles >= info.NumHdmvTitles) switch
+        {
+            true => "bdj",
+            false => "hdmv",
+        };
         byte[] skeleton = BuildSkeleton(info);
         return DiscIdentity.FromStructuralBytes(provider, skeleton);
     }

@@ -33,13 +33,21 @@ public sealed class PluginRepositoryCatalogue(IPluginRepository repository) : IP
 
         Version newest = entry
             .Versions.Select(version =>
-                Version.TryParse(version.Version, out Version? parsed) ? parsed : null
+                Version.TryParse(version.Version, out Version? parsed) switch
+                {
+                    true => parsed,
+                    false => null,
+                }
             )
             .Where(parsed => parsed is not null)
             .DefaultIfEmpty(null)
             .Max()!;
 
-        return newest is null ? null : new(pluginId, entry.Tier, newest);
+        return newest switch
+        {
+            null => null,
+            _ => new(pluginId, entry.Tier, newest),
+        };
     }
 }
 

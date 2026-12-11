@@ -58,8 +58,9 @@ public class TwoPassStatsFileTests
             )
             .ReturnsAsync(
                 (EncodingRequest _, IProgressObserver? _, CancellationToken _) =>
-                    failPass
-                        ? new(
+                    failPass switch
+                    {
+                        true => new(
                             Success: false,
                             OutputPath: string.Empty,
                             Duration: TimeSpan.Zero,
@@ -71,14 +72,15 @@ public class TwoPassStatsFileTests
                                 false
                             ),
                             Metrics: null
-                        )
-                        : new EncodingResult(
+                        ),
+                        false => new EncodingResult(
                             Success: true,
                             OutputPath: "/out",
                             Duration: TimeSpan.Zero,
                             Error: null,
                             Metrics: new(0, 0, 0, "test", null)
-                        )
+                        ),
+                    }
             );
         return mock;
     }
@@ -188,9 +190,7 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         pass1.Options!.StatsFilePath.Should().NotBeNullOrEmpty();
     }
 
@@ -202,12 +202,8 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
-        EncodingRequest pass2 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.Two }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
+        EncodingRequest pass2 = captured.First(r => r.Options is { Pass: EncodingPass.Two });
 
         pass2.Options!.StatsFilePath.Should().NotBeNullOrEmpty();
         // Both passes share the SAME base stats path so pass-2 can read pass-1's data.
@@ -227,9 +223,7 @@ public class TwoPassStatsFileTests
             ct: CancellationToken.None
         );
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         string statsPath = pass1.Options!.StatsFilePath!;
 
         // Path must be rooted (absolute) and anchored under the output directory —
@@ -250,9 +244,7 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         pass1.Options!.StatsFilePath.Should().NotBeNullOrEmpty();
     }
 
@@ -264,12 +256,8 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
-        EncodingRequest pass2 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.Two }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
+        EncodingRequest pass2 = captured.First(r => r.Options is { Pass: EncodingPass.Two });
 
         pass2.Options!.StatsFilePath.Should().Be(pass1.Options!.StatsFilePath);
     }
@@ -287,9 +275,7 @@ public class TwoPassStatsFileTests
             ct: CancellationToken.None
         );
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         string statsPath = pass1.Options!.StatsFilePath!;
 
         Path.IsPathRooted(statsPath).Should().BeTrue();
@@ -308,9 +294,7 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         pass1.Options!.StatsFilePath.Should().NotBeNullOrEmpty();
     }
 
@@ -322,12 +306,8 @@ public class TwoPassStatsFileTests
 
         await strategy.EncodeAsync(FakeRequest(), progress: null, ct: CancellationToken.None);
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
-        EncodingRequest pass2 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.Two }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
+        EncodingRequest pass2 = captured.First(r => r.Options is { Pass: EncodingPass.Two });
 
         pass2.Options!.StatsFilePath.Should().Be(pass1.Options!.StatsFilePath);
     }
@@ -345,9 +325,7 @@ public class TwoPassStatsFileTests
             ct: CancellationToken.None
         );
 
-        EncodingRequest pass1 = captured.First(r =>
-            r.Options is { Pass: EncodingPass.One }
-        );
+        EncodingRequest pass1 = captured.First(r => r.Options is { Pass: EncodingPass.One });
         string statsPath = pass1.Options!.StatsFilePath!;
 
         Path.IsPathRooted(statsPath).Should().BeTrue();

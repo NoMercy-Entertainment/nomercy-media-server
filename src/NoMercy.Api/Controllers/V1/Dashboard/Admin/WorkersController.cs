@@ -88,7 +88,11 @@ public class WorkersController(
                             last_seen_utc = s.LastSeenUtc,
                             consecutive_failures = s.ConsecutiveFailures,
                             cooldown_until_utc = s.CooldownUntilUtc,
-                            status = s.CooldownUntilUtc is null ? "active" : "cooldown",
+                            status = s.CooldownUntilUtc switch
+                            {
+                                null => "active",
+                                _ => "cooldown",
+                            },
                         };
                     })
                     .ToArray(),

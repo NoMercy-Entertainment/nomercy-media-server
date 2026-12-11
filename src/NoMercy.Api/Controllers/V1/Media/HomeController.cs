@@ -75,7 +75,11 @@ public class HomeController : BaseController
         PaginatedResponse<GenreRowDto<GenreRowItemDto>> response = new()
         {
             Data = newData,
-            NextPage = hasMore ? request.Page + 1 : null,
+            NextPage = hasMore switch
+            {
+                true => request.Page + 1,
+                false => null,
+            },
             HasMore = hasMore,
         };
 

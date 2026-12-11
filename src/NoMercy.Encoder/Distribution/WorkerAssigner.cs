@@ -57,7 +57,11 @@ public class WorkerAssigner : IWorkerAssigner
         // full encode) land on the fastest workers. TimeChunk tasks are
         // typically smaller and fill remaining capacity well.
         IEnumerable<EncodeTask> ordered = tasks.OrderBy(t =>
-            t.Type == EncodeTaskType.QualityVariant ? 0 : 1
+            t.Type switch
+            {
+                EncodeTaskType.QualityVariant => 0,
+                _ => 1,
+            }
         );
 
         foreach (EncodeTask task in ordered)
@@ -65,9 +69,11 @@ public class WorkerAssigner : IWorkerAssigner
             // GPU-required tasks must land on a worker that has a GPU.
             // Falls back to the unconstrained pick if no GPU worker exists
             // — strict enforcement is the dispatcher's job, not ours.
-            IReadOnlyList<WorkerCapacity> eligible = task.RequiresGpu
-                ? [.. workers.Where(w => w.HasGpu)]
-                : workers;
+            IReadOnlyList<WorkerCapacity> eligible = task.RequiresGpu switch
+            {
+                true => [.. workers.Where(w => w.HasGpu)],
+                false => workers,
+            };
             if (eligible.Count == 0)
                 eligible = workers;
 
@@ -115,7 +121,11 @@ public class WorkerAssigner : IWorkerAssigner
     // more capacity from a worker than light ones.
     private static double GetConsumedWeight(EncodeTask task)
     {
-        double typeFactor = task.Type == EncodeTaskType.QualityVariant ? 1.0 : 0.5;
+        double typeFactor = task.Type switch
+        {
+            EncodeTaskType.QualityVariant => 1.0,
+            _ => 0.5,
+        };
         double costFactor = Math.Max(1, task.EstimatedCostUnits);
         return typeFactor * costFactor;
     }

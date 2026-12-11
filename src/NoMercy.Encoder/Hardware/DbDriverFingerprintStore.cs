@@ -58,7 +58,11 @@ public class DbDriverFingerprintStore(
                 .Configuration.AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Key == ConfigKey, ct);
 
-            string? hash = row?.Value is { Length: > 0 } v ? v : null;
+            string? hash = row?.Value switch
+            {
+                { Length: > 0 } v => v,
+                _ => null,
+            };
 
             // One-shot migration: import any legacy JSON file the first time
             // through, then delete it so the file never reappears.
@@ -118,7 +122,11 @@ public class DbDriverFingerprintStore(
         {
             string json = Encoding.UTF8.GetString(storage.Read(legacy));
             FingerprintDto? dto = JsonConvert.DeserializeObject<FingerprintDto>(json);
-            string? hash = dto?.Hash is { Length: > 0 } h ? h : null;
+            string? hash = dto?.Hash switch
+            {
+                { Length: > 0 } h => h,
+                _ => null,
+            };
             if (hash is null)
                 return null;
 

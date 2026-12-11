@@ -61,14 +61,24 @@ public static class ConsoleLineRenderer
 
         string gutter = new string(' ', GutterColumn) + Rule(dim, color) + " ";
 
-        int wrapWidth = width > GutterColumn + 4 ? width - GutterColumn - 2 : 0;
+        int wrapWidth = (width > GutterColumn + 4) switch
+        {
+            true => width - GutterColumn - 2,
+            false => 0,
+        };
         List<string> messageLines = SplitAndWrap(message ?? string.Empty, wrapWidth);
 
         List<string> output = [];
         for (int i = 0; i < messageLines.Count; i++)
         {
             string rendered = RenderMessage(messageLines[i], theme, color);
-            output.Add(i == 0 ? head.ToString() + rendered : gutter + rendered);
+            output.Add(
+                i switch
+                {
+                    0 => head.ToString() + rendered,
+                    _ => gutter + rendered,
+                }
+            );
         }
 
         if (output.Count == 0)
@@ -148,7 +158,11 @@ public static class ConsoleLineRenderer
     }
 
     private static string Paint(string text, string hex, bool color) =>
-        color ? text.Pastel(hex) : text;
+        color switch
+        {
+            true => text.Pastel(hex),
+            false => text,
+        };
 
     /// <summary>
     /// The column rule is drawn as a space with a background colour rather than a
@@ -158,5 +172,10 @@ public static class ConsoleLineRenderer
     /// something harmless. It looks identical and pastes as whitespace. With colour
     /// off, which is every redirected stream, it is simply a space.
     /// </summary>
-    private static string Rule(string hex, bool color) => color ? " ".PastelBg(hex) : " ";
+    private static string Rule(string hex, bool color) =>
+        color switch
+        {
+            true => " ".PastelBg(hex),
+            false => " ",
+        };
 }

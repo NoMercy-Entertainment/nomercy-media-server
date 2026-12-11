@@ -56,10 +56,19 @@ public class PluginHubRouterTests
 
     private sealed class OnePluginManager(PluginInfo? info) : IPluginManager
     {
-        public IReadOnlyList<PluginInfo> GetInstalledPlugins() => info is null ? [] : [info];
+        public IReadOnlyList<PluginInfo> GetInstalledPlugins() =>
+            info switch
+            {
+                null => [],
+                _ => [info],
+            };
 
         public PluginInfo? GetPluginInfo(Ulid pluginId) =>
-            info is not null && info.Id == pluginId ? info : null;
+            (info is not null && info.Id == pluginId) switch
+            {
+                true => info,
+                false => null,
+            };
 
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;

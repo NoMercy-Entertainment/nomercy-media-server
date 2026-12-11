@@ -64,9 +64,11 @@ public sealed class BootChannel : IAsyncDisposable
 
     /// <summary>The pipe name on Windows, the socket path elsewhere.</summary>
     public static string DefaultEndpoint() =>
-        OperatingSystem.IsWindows()
-            ? $"{Config.ManagementPipeName}-boot"
-            : $"{Config.ManagementSocketPath}-boot";
+        OperatingSystem.IsWindows() switch
+        {
+            true => $"{Config.ManagementPipeName}-boot",
+            false => $"{Config.ManagementSocketPath}-boot",
+        };
 
     /// <summary>Opens the process-wide channel. Returns null, with one warning, when it cannot open.</summary>
     public static async Task<BootChannel?> StartProcessChannelAsync()
@@ -345,7 +347,7 @@ public sealed class BootChannel : IAsyncDisposable
         );
 
     private static string Frame(string name, string? id, object? body) =>
-        $"event: {name}\n{(id is null ? "" : $"id: {id}\n")}data: {Json(body)}\n\n";
+        $"event: {name}\n{(id switch { null => "", _ => $"id: {id}\n" })}data: {Json(body)}\n\n";
 
     private static string Json(object? body) => JsonConvert.SerializeObject(body, Formatting.None);
 
@@ -391,22 +393,25 @@ public sealed class BootChannel : IAsyncDisposable
         lock (_setupLock)
             setup = _setup;
 
-        return setup is null
-            ? null
-            : new
+        return setup switch
+        {
+            null => null,
+            _ => new
             {
                 phase = setup.CurrentPhase.ToString(),
                 label = setup.CurrentLabel,
                 detail = setup.PhaseDetail,
                 error = setup.ErrorMessage,
-            };
+            },
+        };
     }
 
     // ready: POST /boot/sign-in can start a flow (the setup host set the starter), or one is live.
     private object PromptBody(SignInPromptSnapshot prompt) =>
         new
         {
-            ready = _prompts.Starter is not null || prompt.State is not (SignInPromptState.None or SignInPromptState.Expired),
+            ready = _prompts.Starter is not null
+                || prompt.State is not (SignInPromptState.None or SignInPromptState.Expired),
             state = SnakeCase(prompt.State.ToString()),
             user_code = prompt.UserCode,
             verification_uri = prompt.VerificationUri,

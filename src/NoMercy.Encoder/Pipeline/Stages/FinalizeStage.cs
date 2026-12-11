@@ -134,9 +134,11 @@ public class FinalizeStage(
                 // came up short would render subtitles with missing glyphs. Fail
                 // the encode instead of publishing broken output — the orchestrator
                 // only publishes to the destination when the result is successful.
-                int expectedFonts = context.MediaInfo is null
-                    ? 0
-                    : fontExtractor.CountFontAttachments(context.MediaInfo.Attachments);
+                int expectedFonts = context.MediaInfo switch
+                {
+                    null => 0,
+                    _ => fontExtractor.CountFontAttachments(context.MediaInfo.Attachments),
+                };
 
                 // Fonts are dumped by whichever run already reads the source, so a
                 // short count means everything else in the bundle is present and
@@ -393,9 +395,11 @@ public class FinalizeStage(
         {
             if (entry.IsDirectory)
                 continue;
-            string rel = entry.Path.StartsWith(dirPrefix, StringComparison.OrdinalIgnoreCase)
-                ? entry.Path[dirPrefix.Length..]
-                : entry.Path;
+            string rel = entry.Path.StartsWith(dirPrefix, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => entry.Path[dirPrefix.Length..],
+                false => entry.Path,
+            };
             // Exclude the blueprint itself from its own file list.
             if (rel.Equals(MediaBlueprintWriter.FileName, StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -429,7 +433,11 @@ public class FinalizeStage(
             relFiles,
             outputLocation: mediaRoot,
             encoderVersion: encoderVersion,
-            profileFingerprint: profile is not null ? ProfileFingerprint.Compute(profile) : null,
+            profileFingerprint: profile switch
+            {
+                not null => ProfileFingerprint.Compute(profile),
+                _ => null,
+            },
             createdAt: DateTime.UtcNow,
             completedAt: DateTime.UtcNow,
             ct,

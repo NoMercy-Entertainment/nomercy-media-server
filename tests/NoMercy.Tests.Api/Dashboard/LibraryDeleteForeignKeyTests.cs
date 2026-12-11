@@ -28,7 +28,8 @@ namespace NoMercy.Tests.Api.Dashboard;
 [Trait("Category", "Unit")]
 public sealed class LibraryDeleteForeignKeyTests : IDisposable
 {
-    private sealed class SharedConnectionFactory(SqliteConnection connection) : IDbContextFactory<MediaContext>
+    private sealed class SharedConnectionFactory(SqliteConnection connection)
+        : IDbContextFactory<MediaContext>
     {
         public MediaContext CreateDbContext() =>
             new(new DbContextOptionsBuilder<MediaContext>().UseSqlite(connection).Options);
@@ -49,7 +50,8 @@ public sealed class LibraryDeleteForeignKeyTests : IDisposable
     private void ForeignKeys(bool on)
     {
         using SqliteCommand pragma = _connection.CreateCommand();
-        pragma.CommandText = $"PRAGMA foreign_keys = {(on ? "ON" : "OFF")};";
+        pragma.CommandText =
+            $"PRAGMA foreign_keys = {(on switch { true => "ON", false => "OFF" })};";
         pragma.ExecuteNonQuery();
     }
 
@@ -60,10 +62,39 @@ public sealed class LibraryDeleteForeignKeyTests : IDisposable
         ForeignKeys(false);
         await using (MediaContext seed = _factory.CreateDbContext())
         {
-            seed.Libraries.Add(new() { Id = libraryId, Title = "Test Movies", Type = MediaTypes.MovieMediaType });
-            seed.Collections.Add(new() { Id = 10, Title = "Test Collection", LibraryId = libraryId });
-            seed.Images.Add(new() { Id = 20, Type = "poster", FilePath = "/test-poster.jpg", CollectionId = 10 });
-            seed.Translations.Add(new() { Id = 30, Title = "Test", CollectionId = 10 });
+            seed.Libraries.Add(
+                new()
+                {
+                    Id = libraryId,
+                    Title = "Test Movies",
+                    Type = MediaTypes.MovieMediaType,
+                }
+            );
+            seed.Collections.Add(
+                new()
+                {
+                    Id = 10,
+                    Title = "Test Collection",
+                    LibraryId = libraryId,
+                }
+            );
+            seed.Images.Add(
+                new()
+                {
+                    Id = 20,
+                    Type = "poster",
+                    FilePath = "/test-poster.jpg",
+                    CollectionId = 10,
+                }
+            );
+            seed.Translations.Add(
+                new()
+                {
+                    Id = 30,
+                    Title = "Test",
+                    CollectionId = 10,
+                }
+            );
             await seed.SaveChangesAsync();
         }
         ForeignKeys(true);

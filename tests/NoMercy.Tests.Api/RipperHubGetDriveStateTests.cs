@@ -61,7 +61,13 @@ public class RipperHubGetDriveStateTests : IClassFixture<NoMercyApiFactory>
         DefaultHttpContext httpContext = new() { RequestServices = null! };
         httpContext.Request.Path = "/ripperHub";
 
-        DiscSourceFactory discSourceFactory = new(discSource is null ? [] : [discSource.Object]);
+        DiscSourceFactory discSourceFactory = new(
+            discSource switch
+            {
+                null => [],
+                _ => [discSource.Object],
+            }
+        );
 
         RipperHub hub = new(
             NullLogger<RipperHub>.Instance,

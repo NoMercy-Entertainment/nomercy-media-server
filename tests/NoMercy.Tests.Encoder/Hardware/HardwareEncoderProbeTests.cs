@@ -50,7 +50,16 @@ public class HardwareEncoderProbeTests
                 (_, args, _, _) => capturedArgs?.Add(args)
             )
             .ReturnsAsync(
-                new ProcessResult(exitCode, "", exitCode == 0 ? "" : "init failed", TimeSpan.Zero)
+                new ProcessResult(
+                    exitCode,
+                    "",
+                    exitCode switch
+                    {
+                        0 => "",
+                        _ => "init failed",
+                    },
+                    TimeSpan.Zero
+                )
             );
         return runner;
     }

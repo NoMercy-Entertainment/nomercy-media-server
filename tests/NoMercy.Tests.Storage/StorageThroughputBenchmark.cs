@@ -57,7 +57,13 @@ namespace NoMercy.Tests.Storage;
 public sealed class StorageThroughputBenchmark(StorageBackendsFixture fix, ITestOutputHelper output)
 {
     private static int PayloadBytes =>
-        (int.TryParse(Environment.GetEnvironmentVariable("NM_BENCH_MB"), out int mb) ? mb : 256)
+        (
+            int.TryParse(Environment.GetEnvironmentVariable("NM_BENCH_MB"), out int mb) switch
+            {
+                true => mb,
+                false => 256,
+            }
+        )
         * 1024
         * 1024;
 
@@ -208,6 +214,10 @@ public sealed class StorageThroughputBenchmark(StorageBackendsFixture fix, ITest
         transfer();
         sw.Stop();
         double seconds = sw.Elapsed.TotalSeconds;
-        return seconds > 0 ? payload / 1_000_000.0 / seconds : double.PositiveInfinity;
+        return (seconds > 0) switch
+        {
+            true => payload / 1_000_000.0 / seconds,
+            false => double.PositiveInfinity,
+        };
     }
 }

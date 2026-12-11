@@ -171,7 +171,11 @@ public class ServerProcessLauncher
 
     public Task<bool> LaunchAppAsync(string? route = null) =>
         _launchApp(
-            string.IsNullOrEmpty(route) ? AppProcessManager.OwnServerRoute(OwnServerId) : route
+            string.IsNullOrEmpty(route) switch
+            {
+                true => AppProcessManager.OwnServerRoute(OwnServerId),
+                false => route,
+            }
         );
 
     /// <summary>Opens the server's sign-in page in the app, so the app keeps the NoMercy session.</summary>
@@ -335,20 +339,29 @@ public class ServerProcessLauncher
         string? devProjectDir = FindServerProjectDirectory();
         return OwnServerProcess.Exists([
             .. OwnServerProcess.InstallFolders(),
-            Path.IsPathRooted(_serverStartInfo?.FileName)
-                ? Path.GetDirectoryName(_serverStartInfo.FileName)
-                : null,
-            devProjectDir is null ? null : Path.Combine(devProjectDir, "bin"),
+            Path.IsPathRooted(_serverStartInfo?.FileName) switch
+            {
+                true => Path.GetDirectoryName(_serverStartInfo.FileName),
+                false => null,
+            },
+            devProjectDir switch
+            {
+                null => null,
+                _ => Path.Combine(devProjectDir, "bin"),
+            },
         ]);
     }
 
     // What is true about a server that did not stop after it accepted the stop request.
     internal async Task<string> DescribeUnstoppedServerAsync() =>
-        await _serverAnswers()
-            ? "The server did not stop and still answers. Nothing was updated or restarted. "
-                + "It was asked to stop, so it may stop later. If it does, press Start Server."
-            : "The server stopped answering, but its process is still running. It was not started again. "
-                + "If the process ends, press Start Server.";
+        (await _serverAnswers()) switch
+        {
+            true => "The server did not stop and still answers. Nothing was updated or restarted. "
+                + "It was asked to stop, so it may stop later. If it does, press Start Server.",
+            false =>
+                "The server stopped answering, but its process is still running. It was not started again. "
+                    + "If the process ends, press Start Server.",
+        };
 
     private void OnServerProcessExited(object? sender)
     {

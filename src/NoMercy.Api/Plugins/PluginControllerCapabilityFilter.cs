@@ -78,16 +78,22 @@ public class PluginControllerCapabilityFilter(
                 return Task.CompletedTask;
             }
 
-            return ownerOnly ? Refuse(context, pluginId) : next();
+            return ownerOnly switch
+            {
+                true => Refuse(context, pluginId),
+                false => next(),
+            };
         }
 
         // A surface the manifest declares open has no account to resolve
         // access for. Only an owner-only action asks who is calling.
         if (info.Capabilities.RestAnonymous)
         {
-            return ownerOnly && !accessResolver.IsOwner(context.HttpContext.User.UserId())
-                ? Refuse(context, pluginId)
-                : next();
+            return (ownerOnly && !accessResolver.IsOwner(context.HttpContext.User.UserId())) switch
+            {
+                true => Refuse(context, pluginId),
+                false => next(),
+            };
         }
 
         PluginAccess granted = accessResolver.Resolve(pluginId, context.HttpContext.User.UserId());

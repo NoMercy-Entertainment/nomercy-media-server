@@ -170,15 +170,21 @@ public class VideoPlaylistResponseDto
         string? title = episode.Translations.FirstOrDefault()?.Title ?? episode.Title;
         string? overview = episode.Translations.FirstOrDefault()?.Overview ?? episode.Overview;
 
-        string? specialTitle = index is not null
-            ? $"{tvTitle} %S{episode.SeasonNumber} %E{episode.EpisodeNumber} - {title}"
-            : title;
+        string? specialTitle = index switch
+        {
+            not null => $"{tvTitle} %S{episode.SeasonNumber} %E{episode.EpisodeNumber} - {title}",
+            _ => title,
+        };
 
         Subs subs = Subtitles(videoFile);
         Id = episode.Id;
         Title = specialTitle;
         Description = overview;
-        Show = index is not null ? null : tvTitle;
+        Show = index switch
+        {
+            not null => null,
+            _ => tvTitle,
+        };
         Origin = Info.DeviceId;
         Uuid = episode.Tv.Id + episode.Id;
         Duration = videoFile.Duration ?? "0";
@@ -192,7 +198,11 @@ public class VideoPlaylistResponseDto
         Image = episode.Still;
         Logo = logo;
         ApplyVideoFile(videoFile, baseFolder, subs);
-        Season = index is not null ? 0 : episode.SeasonNumber;
+        Season = index switch
+        {
+            not null => 0,
+            _ => episode.SeasonNumber,
+        };
         Episode = index ?? episode.EpisodeNumber;
         SeasonName = episode.Season.Title;
         EpisodeId = episode.Id;
@@ -296,20 +306,26 @@ public class VideoPlaylistResponseDto
     private void ApplyVideoFile(VideoFile videoFile, string baseFolder, Subs subs)
     {
         UserData? userData = videoFile.UserData.FirstOrDefault();
-        Progress = userData?.LastPlayedDate is not null
-            ? new ProgressDto
+        Progress = userData?.LastPlayedDate switch
+        {
+            not null => new ProgressDto
             {
                 Time = userData.Time ?? 0,
                 Date = DateTime.Parse(userData.LastPlayedDate),
-            }
-            : null;
+            },
+            _ => null,
+        };
         File = $"{baseFolder}{videoFile.Filename.EncodePath()}";
         Sources =
         [
             new()
             {
                 Src = $"{baseFolder}{videoFile.Filename.EncodePath()}",
-                Type = videoFile.Filename.Contains(".mp4") ? "video/mp4" : "application/x-mpegURL",
+                Type = videoFile.Filename.Contains(".mp4") switch
+                {
+                    true => "video/mp4",
+                    false => "application/x-mpegURL",
+                },
                 Languages =
                     JsonConvert
                         .DeserializeObject<string?[]>(videoFile.Languages)
@@ -319,21 +335,24 @@ public class VideoPlaylistResponseDto
             },
         ];
 
-        List<VideoTrack> fontsTrack = videoFile.Metadata?.Fonts is { Count: > 0 }
-            ? [new() { File = $"{baseFolder}/fonts.json", Kind = "fonts" }]
-            : [];
+        List<VideoTrack> fontsTrack = videoFile.Metadata?.Fonts switch
+        {
+            { Count: > 0 } => [new() { File = $"{baseFolder}/fonts.json", Kind = "fonts" }],
+            _ => [],
+        };
 
-        List<VideoTrack> chaptersTrack = videoFile.Metadata?.ChapterFile
-            is { FileSize: > 0 } chaptersFile
-            ?
+        List<VideoTrack> chaptersTrack = videoFile.Metadata?.ChapterFile switch
+        {
+            { FileSize: > 0 } chaptersFile =>
             [
                 new()
                 {
                     File = $"{baseFolder}{chaptersFile.FileName.EncodePath()}",
                     Kind = "chapters",
                 },
-            ]
-            : [];
+            ],
+            _ => [],
+        };
 
         Tracks = NormalizePreviewTracks(
             videoFile

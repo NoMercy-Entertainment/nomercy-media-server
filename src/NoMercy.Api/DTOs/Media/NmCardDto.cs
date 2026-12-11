@@ -225,10 +225,16 @@ public class NmCardDto
     public NmCardDto(HomeMovieCardDto movie)
     {
         Id = movie.Id;
-        Title = !string.IsNullOrEmpty(movie.TranslatedTitle) ? movie.TranslatedTitle : movie.Title;
-        Overview = !string.IsNullOrEmpty(movie.TranslatedOverview)
-            ? movie.TranslatedOverview
-            : movie.Overview;
+        Title = string.IsNullOrEmpty(movie.TranslatedTitle) switch
+        {
+            true => movie.Title,
+            false => movie.TranslatedTitle,
+        };
+        Overview = string.IsNullOrEmpty(movie.TranslatedOverview) switch
+        {
+            true => movie.Overview,
+            false => movie.TranslatedOverview,
+        };
         Poster = movie.Poster;
         Backdrop = movie.Backdrop;
         Logo = movie.Logo;
@@ -257,10 +263,16 @@ public class NmCardDto
     public NmCardDto(HomeTvCardDto tv)
     {
         Id = tv.Id;
-        Title = !string.IsNullOrEmpty(tv.TranslatedTitle) ? tv.TranslatedTitle : tv.Title;
-        Overview = !string.IsNullOrEmpty(tv.TranslatedOverview)
-            ? tv.TranslatedOverview
-            : tv.Overview;
+        Title = string.IsNullOrEmpty(tv.TranslatedTitle) switch
+        {
+            true => tv.Title,
+            false => tv.TranslatedTitle,
+        };
+        Overview = string.IsNullOrEmpty(tv.TranslatedOverview) switch
+        {
+            true => tv.Overview,
+            false => tv.TranslatedOverview,
+        };
         Poster = tv.Poster;
         Backdrop = tv.Backdrop;
         Logo = tv.Logo;
@@ -290,11 +302,17 @@ public class NmCardDto
     {
         Id = dto.Id;
         Title = CollectionTitleFormatter.StripCollectionSuffix(
-            !string.IsNullOrEmpty(dto.TranslatedTitle) ? dto.TranslatedTitle : dto.Title
+            string.IsNullOrEmpty(dto.TranslatedTitle) switch
+            {
+                true => dto.Title,
+                false => dto.TranslatedTitle,
+            }
         );
-        Overview = !string.IsNullOrEmpty(dto.TranslatedOverview)
-            ? dto.TranslatedOverview
-            : dto.Overview;
+        Overview = string.IsNullOrEmpty(dto.TranslatedOverview) switch
+        {
+            true => dto.Overview,
+            false => dto.TranslatedOverview,
+        };
         Poster = dto.Poster;
         Backdrop = dto.Backdrop;
         Logo = dto.Logo;

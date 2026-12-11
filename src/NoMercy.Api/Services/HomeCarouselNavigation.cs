@@ -22,11 +22,23 @@ public static class HomeCarouselNavigation
         string? continueId
     )
     {
-        string? previous = index == 0 ? continueId : carouselIds[index - 1];
-        string? next = index == carouselIds.Count - 1 ? continueId : carouselIds[index + 1];
+        string? previous = index switch
+        {
+            0 => continueId,
+            _ => carouselIds[index - 1],
+        };
+        string? next = (index == carouselIds.Count - 1) switch
+        {
+            true => continueId,
+            false => carouselIds[index + 1],
+        };
         return (previous, next);
     }
 
     public static (string? Previous, string? Next) ForContinue(IReadOnlyList<string> carouselIds) =>
-        carouselIds.Count == 0 ? (null, null) : (carouselIds[^1], carouselIds[0]);
+        carouselIds.Count switch
+        {
+            0 => (null, null),
+            _ => (carouselIds[^1], carouselIds[0]),
+        };
 }

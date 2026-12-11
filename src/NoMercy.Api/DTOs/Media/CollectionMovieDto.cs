@@ -107,7 +107,11 @@ public record CollectionMovieDto
             .FirstOrDefault();
 
         NumberOfItems = 1;
-        HaveItems = movie.VideoFiles.Count > 0 ? 1 : 0;
+        HaveItems = (movie.VideoFiles.Count > 0) switch
+        {
+            true => 1,
+            false => 0,
+        };
 
         VideoId = movie.Video;
     }

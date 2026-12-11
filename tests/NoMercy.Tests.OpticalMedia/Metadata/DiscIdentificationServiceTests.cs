@@ -35,9 +35,10 @@ public class DiscIdentificationServiceTests
     ) =>
         new(
             Kind: kind,
-            Candidates: needsManual
-                ? []
-                :
+            Candidates: needsManual switch
+            {
+                true => [],
+                false =>
                 [
                     new(
                         Source: "tmdb",
@@ -49,7 +50,12 @@ public class DiscIdentificationServiceTests
                         Confidence: 0.9
                     ),
                 ],
-            TopConfidence: needsManual ? 0 : 0.9,
+            },
+            TopConfidence: needsManual switch
+            {
+                true => 0,
+                false => 0.9,
+            },
             AutoApply: !needsManual,
             NeedsManualAssignment: needsManual
         );

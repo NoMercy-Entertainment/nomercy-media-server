@@ -111,11 +111,14 @@ public class MovieImportJob : AbstractMediaJob
             return 0;
         }
 
-
         TmdbMovieAppends? movieAppends = await ImportAndPublishAsync(
             context,
             () => movieManager.Add(Id, movieLibrary),
-            EventBusProvider.IsConfigured ? EventBusProvider.Current : null
+            EventBusProvider.IsConfigured switch
+            {
+                true => EventBusProvider.Current,
+                false => null,
+            }
         );
         if (movieAppends == null)
         {
@@ -156,7 +159,11 @@ public class MovieImportJob : AbstractMediaJob
             await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
         }
 
-        return _addedToLibrary ? 1 : 0;
+        return _addedToLibrary switch
+        {
+            true => 1,
+            false => 0,
+        };
     }
 
     internal async Task<TmdbMovieAppends?> ImportAndPublishAsync(

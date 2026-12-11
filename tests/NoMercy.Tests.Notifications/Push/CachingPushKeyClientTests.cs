@@ -95,9 +95,11 @@ public class CachingPushKeyClientTests
         FakePushKeyClient fake = new(() =>
         {
             attempt++;
-            return attempt == 1
-                ? Task.FromException<PushSubscriptionKey[]>(new HttpRequestException("offline"))
-                : Task.FromResult(SampleKeys);
+            return attempt switch
+            {
+                1 => Task.FromException<PushSubscriptionKey[]>(new HttpRequestException("offline")),
+                _ => Task.FromResult(SampleKeys),
+            };
         });
         ManualTimeProvider clock = new(DateTimeOffset.UnixEpoch);
         CachingPushKeyClient cache = new(

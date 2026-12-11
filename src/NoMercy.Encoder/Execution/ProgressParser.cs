@@ -94,9 +94,11 @@ public class ProgressParser
 
         // "8234.5kbits/s"
         string numPart = value.Replace("kbits/s", "").Trim();
-        return double.TryParse(numPart, CultureInfo.InvariantCulture, out double result)
-            ? result
-            : null;
+        return double.TryParse(numPart, CultureInfo.InvariantCulture, out double result) switch
+        {
+            true => result,
+            false => null,
+        };
     }
 
     private static double ParseSpeed(string value)
@@ -106,8 +108,10 @@ public class ProgressParser
 
         // "2.50x"
         string numPart = value.Replace("x", "").Trim();
-        return double.TryParse(numPart, CultureInfo.InvariantCulture, out double result)
-            ? result
-            : 0;
+        return double.TryParse(numPart, CultureInfo.InvariantCulture, out double result) switch
+        {
+            true => result,
+            false => 0,
+        };
     }
 }

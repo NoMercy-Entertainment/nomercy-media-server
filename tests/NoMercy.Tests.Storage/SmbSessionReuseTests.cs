@@ -32,22 +32,26 @@ public sealed class SmbSessionReuseTests
         object handle;
         FileStatus status;
         store
-            .Setup(s => s.CreateFile(
-                out handle,
-                out status,
-                It.IsAny<string>(),
-                It.IsAny<AccessMask>(),
-                It.IsAny<SMBLibrary.FileAttributes>(),
-                It.IsAny<ShareAccess>(),
-                It.IsAny<CreateDisposition>(),
-                It.IsAny<CreateOptions>(),
-                It.IsAny<SecurityContext>()
-            ))
+            .Setup(s =>
+                s.CreateFile(
+                    out handle,
+                    out status,
+                    It.IsAny<string>(),
+                    It.IsAny<AccessMask>(),
+                    It.IsAny<SMBLibrary.FileAttributes>(),
+                    It.IsAny<ShareAccess>(),
+                    It.IsAny<CreateDisposition>(),
+                    It.IsAny<CreateOptions>(),
+                    It.IsAny<SecurityContext>()
+                )
+            )
             .Returns(
                 new InvocationFunc(call =>
-                    (string)call.Arguments[2] == string.Empty
-                        ? NTStatus.STATUS_SUCCESS
-                        : NTStatus.STATUS_OBJECT_NAME_NOT_FOUND
+                    ((string)call.Arguments[2] == string.Empty) switch
+                    {
+                        true => NTStatus.STATUS_SUCCESS,
+                        false => NTStatus.STATUS_OBJECT_NAME_NOT_FOUND,
+                    }
                 )
             );
         store.Setup(s => s.Disconnect()).Returns(NTStatus.STATUS_SUCCESS);
@@ -86,28 +90,34 @@ public sealed class SmbSessionReuseTests
         object handle = new();
         FileStatus status = FileStatus.FILE_OPENED;
         store
-            .Setup(s => s.CreateFile(
-                out handle,
-                out status,
-                It.IsAny<string>(),
-                It.IsAny<AccessMask>(),
-                It.IsAny<SMBLibrary.FileAttributes>(),
-                It.IsAny<ShareAccess>(),
-                It.IsAny<CreateDisposition>(),
-                It.IsAny<CreateOptions>(),
-                It.IsAny<SecurityContext>()
-            ))
-            .Returns(() => dead() ? NTStatus.STATUS_INVALID_SMB : NTStatus.STATUS_SUCCESS);
+            .Setup(s =>
+                s.CreateFile(
+                    out handle,
+                    out status,
+                    It.IsAny<string>(),
+                    It.IsAny<AccessMask>(),
+                    It.IsAny<SMBLibrary.FileAttributes>(),
+                    It.IsAny<ShareAccess>(),
+                    It.IsAny<CreateDisposition>(),
+                    It.IsAny<CreateOptions>(),
+                    It.IsAny<SecurityContext>()
+                )
+            )
+            .Returns(() =>
+                dead() switch
+                {
+                    true => NTStatus.STATUS_INVALID_SMB,
+                    false => NTStatus.STATUS_SUCCESS,
+                }
+            );
         FileInformation info = new FileBasicInformation
         {
             FileAttributes = SMBLibrary.FileAttributes.Normal,
         };
         store
-            .Setup(s => s.GetFileInformation(
-                out info,
-                It.IsAny<object>(),
-                It.IsAny<FileInformationClass>()
-            ))
+            .Setup(s =>
+                s.GetFileInformation(out info, It.IsAny<object>(), It.IsAny<FileInformationClass>())
+            )
             .Returns(NTStatus.STATUS_SUCCESS);
         return store.Object;
     }

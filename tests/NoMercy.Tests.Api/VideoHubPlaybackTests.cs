@@ -695,7 +695,15 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             );
 
             result.Ok.Should().Be(relayed);
-            targetSocket.Invocations.Should().HaveCount(relayed ? 1 : 0);
+            targetSocket
+                .Invocations.Should()
+                .HaveCount(
+                    relayed switch
+                    {
+                        true => 1,
+                        false => 0,
+                    }
+                );
         }
         finally
         {
@@ -1207,7 +1215,11 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             new VideoPlayerState
             {
                 PlayState = playing,
-                DeviceId = stateOnThisTv ? tv.DeviceId : $"desktop-{Guid.NewGuid()}",
+                DeviceId = stateOnThisTv switch
+                {
+                    true => tv.DeviceId,
+                    false => $"desktop-{Guid.NewGuid()}",
+                },
                 CurrentItem = new NoMercy.Api.DTOs.Media.VideoPlaylistResponseDto { Id = 1 },
                 CurrentList = new Uri("/tv/60808/watch", UriKind.Relative),
             }

@@ -134,13 +134,25 @@ public static class ThemeFinder
             double start = a * SegmentRules.BinSeconds;
             regions.Add(
                 new(
-                    zone == Zone.Head ? ThemeKind.Intro : ThemeKind.Outro,
+                    zone switch
+                    {
+                        Zone.Head => ThemeKind.Intro,
+                        _ => ThemeKind.Outro,
+                    },
                     start,
                     b * SegmentRules.BinSeconds,
-                    zone == Zone.Head ? start / duration : 0.0,
+                    zone switch
+                    {
+                        Zone.Head => start / duration,
+                        _ => 0.0,
+                    },
                     consistent,
                     support,
-                    ratios.Count > 0 ? SegmentMath.Round(ratios[ratios.Count / 2], 3) : 0.0
+                    (ratios.Count > 0) switch
+                    {
+                        true => SegmentMath.Round(ratios[ratios.Count / 2], 3),
+                        false => 0.0,
+                    }
                 )
             );
         }
@@ -153,7 +165,11 @@ public static class ThemeFinder
         double middle = (start + end) / 2;
         if (middle < SegmentRules.HeadZone * duration)
             return Zone.Head;
-        return middle > SegmentRules.TailZone * duration ? Zone.Tail : Zone.Middle;
+        return (middle > SegmentRules.TailZone * duration) switch
+        {
+            true => Zone.Tail,
+            false => Zone.Middle,
+        };
     }
 
     private static int[] CountPerBin(bool[] cells, int bins, int episodes)

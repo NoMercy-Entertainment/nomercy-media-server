@@ -36,9 +36,11 @@ public static class PluginPackageHashMarker
     /// <summary>The hash stored beside the given manifest or assembly, or null when none was.</summary>
     public static string? Read(string? pluginFilePath)
     {
-        string? folder = pluginFilePath is null
-            ? null
-            : Path.GetDirectoryName(Path.GetFullPath(pluginFilePath));
+        string? folder = pluginFilePath switch
+        {
+            null => null,
+            _ => Path.GetDirectoryName(Path.GetFullPath(pluginFilePath)),
+        };
 
         if (folder is null)
             return null;
@@ -50,6 +52,10 @@ public static class PluginPackageHashMarker
 
         string stored = File.ReadAllText(path).Trim();
 
-        return stored.Length == HexLength && stored.All(Uri.IsHexDigit) ? stored : null;
+        return (stored.Length == HexLength && stored.All(Uri.IsHexDigit)) switch
+        {
+            true => stored,
+            false => null,
+        };
     }
 }

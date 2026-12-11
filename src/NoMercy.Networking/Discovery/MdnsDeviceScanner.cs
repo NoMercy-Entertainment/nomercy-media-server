@@ -134,8 +134,16 @@ public sealed class MdnsDeviceScanner : IDisposable
         if (ip is null || sender is null || !IPAddress.TryParse(ip, out IPAddress? announced))
             return (null, null);
 
-        IPAddress from = sender.IsIPv4MappedToIPv6 ? sender.MapToIPv4() : sender;
-        return announced.Equals(from) ? (ip, port) : (null, null);
+        IPAddress from = sender.IsIPv4MappedToIPv6 switch
+        {
+            true => sender.MapToIPv4(),
+            false => sender,
+        };
+        return announced.Equals(from) switch
+        {
+            true => (ip, port),
+            false => (null, null),
+        };
     }
 
     internal static (string?, int?) ExtractEndpoint(Message msg)

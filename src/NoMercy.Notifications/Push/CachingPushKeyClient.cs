@@ -80,7 +80,11 @@ public class CachingPushKeyClient(
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 // A failed fetch says nothing about the devices this account already had.
-                keys = _entry is { } known && known.Token == accessToken ? known.Keys : [];
+                keys = true switch
+                {
+                    _ when _entry is { } known && known.Token == accessToken => known.Keys,
+                    _ => [],
+                };
                 expiresAt = _timeProvider.GetUtcNow() + _failureTtl;
                 if (health is not null)
                     await health.FailedAsync("keys", exception);

@@ -180,6 +180,10 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
             return BadRequestResponse("Invalid segment id");
 
         bool deleted = await repository.DeleteAsync(segmentId);
-        return deleted ? NoContent() : NotFoundResponse("Content segment not found");
+        return deleted switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse("Content segment not found"),
+        };
     }
 }

@@ -100,7 +100,11 @@ public class BootOrchestrator
         bool authSucceeded = await _authManager.InitializeAsync();
         BootProgress.Shared.Complete(
             BootStep.CheckingSignIn,
-            authSucceeded ? "You are signed in" : "You need to sign in"
+            authSucceeded switch
+            {
+                true => "You are signed in",
+                false => "You need to sign in",
+            }
         );
 
         // Must run after InitializeAsync: IAuthTokenStore.AccessToken is only set
@@ -287,7 +291,11 @@ public class BootOrchestrator
             string verificationUri = deviceResponse.VerificationUriComplete;
             string userCode = deviceResponse.UserCode;
             string deviceCode = deviceResponse.DeviceCode;
-            int interval = deviceResponse.Interval > 0 ? deviceResponse.Interval : 5;
+            int interval = (deviceResponse.Interval > 0) switch
+            {
+                true => deviceResponse.Interval,
+                false => 5,
+            };
 
             if (!string.IsNullOrEmpty(verificationUri))
             {
@@ -498,21 +506,28 @@ public class BootOrchestrator
             // a registration failure — showing its raw message told the operator
             // their registration failed when the server was simply about to retry.
             bool isCooldown = ex is InvalidOperationException && ex.Message.Contains("cooldown");
-            string displayMessage = isCooldown
-                ? "Registration is briefly paused after a recent attempt. Retrying shortly — you can also retry now."
-                : $"Registration failed. {ex.DescribeConnectionFailureForUser()}";
+            string displayMessage = isCooldown switch
+            {
+                true =>
+                    "Registration is briefly paused after a recent attempt. Retrying shortly — you can also retry now.",
+                false => $"Registration failed. {ex.DescribeConnectionFailureForUser()}",
+            };
 
             Logger.Setup(
-                isCooldown
-                    ? displayMessage
-                    : $"Registration failed: {ex.GetType().Name} — {ex.DescribeConnectionFailure()}",
+                isCooldown switch
+                {
+                    true => displayMessage,
+                    false =>
+                        $"Registration failed: {ex.GetType().Name} — {ex.DescribeConnectionFailure()}",
+                },
                 LogEventLevel.Error
             );
 
-            BootStep failedStep =
-                BootProgress.Shared.Get(BootStep.GettingCertificate).State == BootStepState.Running
-                    ? BootStep.GettingCertificate
-                    : BootStep.Registering;
+            BootStep failedStep = BootProgress.Shared.Get(BootStep.GettingCertificate).State switch
+            {
+                BootStepState.Running => BootStep.GettingCertificate,
+                _ => BootStep.Registering,
+            };
             BootProgress.Shared.Fail(failedStep, displayMessage);
 
             // Don't block — DegradedModeRecovery will retry. Mark Registered as
@@ -641,6 +656,10 @@ public class BootOrchestrator
             }
         }
 
-        return _setupState.IsAuthenticated ? DeviceCodeOutcome.Granted : DeviceCodeOutcome.Ended;
+        return _setupState.IsAuthenticated switch
+        {
+            true => DeviceCodeOutcome.Granted,
+            false => DeviceCodeOutcome.Ended,
+        };
     }
 }

@@ -257,9 +257,11 @@ public class StartupOptions
         if (cliPort != 0)
             return cliPort;
 
-        return !string.IsNullOrEmpty(dbValue) && int.TryParse(dbValue, out int port)
-            ? port
-            : fallback;
+        return true switch
+        {
+            _ when !string.IsNullOrEmpty(dbValue) && int.TryParse(dbValue, out int port) => port,
+            _ => fallback,
+        };
     }
 
     /// <summary>

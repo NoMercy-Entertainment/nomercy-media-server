@@ -51,7 +51,11 @@ public class ImageService : IImageService
     public static string MimeType(MagickFormat format)
     {
         IMagickFormatInfo? info = MagickFormatInfo.Create(format);
-        return string.IsNullOrEmpty(info?.MimeType) ? DefaultMimeType : info.MimeType;
+        return string.IsNullOrEmpty(info?.MimeType) switch
+        {
+            true => DefaultMimeType,
+            false => info.MimeType,
+        };
     }
 
     public (byte[] data, string mimeType) ResizeMagickNet(
@@ -94,5 +98,11 @@ public class ImageService : IImageService
     /// <returns>Null when the encoder's own default applies.</returns>
     public static int? EffectiveQuality(MagickFormat format, int? quality) =>
         ImageRenditionLimits.ClampQuality(quality)
-        ?? (format is MagickFormat.Avif ? ImageRenditionLimits.DefaultAvifQuality : null);
+        ?? (
+            format switch
+            {
+                MagickFormat.Avif => ImageRenditionLimits.DefaultAvifQuality,
+                _ => null,
+            }
+        );
 }

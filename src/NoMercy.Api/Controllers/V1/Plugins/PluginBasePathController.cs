@@ -136,9 +136,11 @@ public class PluginBasePathController(
                     CeilingHits = crashes.CeilingHitsFor(plugin.Id),
                     Refusals = Counted(plugin.Id),
                     Quota = Allowance(plugin.Id),
-                    LastRefusal = watchdog.LastRefusal(plugin.Id) is { } last
-                        ? new() { Code = last.Code, Total = 1 }
-                        : null,
+                    LastRefusal = watchdog.LastRefusal(plugin.Id) switch
+                    {
+                        { } last => new() { Code = last.Code, Total = 1 },
+                        _ => null,
+                    },
                 },
             }
         );
@@ -178,7 +180,11 @@ public class PluginBasePathController(
             {
                 Data = new()
                 {
-                    Scope = owner ? "server" : "user",
+                    Scope = owner switch
+                    {
+                        true => "server",
+                        false => "user",
+                    },
                     Fields =
                     [
                         .. plugin
@@ -203,7 +209,11 @@ public class PluginBasePathController(
             Writable = field.Writable,
             // A password lives in the secret store. Echoing one back would put
             // it in every client's memory and every proxy's log.
-            Default = field.BackedBySecrets ? null : field.Default,
+            Default = field.BackedBySecrets switch
+            {
+                true => null,
+                false => field.Default,
+            },
         };
 
     private IReadOnlyList<PluginRefusalCountDto> Counted(Ulid id) =>

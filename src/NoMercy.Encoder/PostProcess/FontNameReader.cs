@@ -158,9 +158,11 @@ public static class FontNameReader
                 continue;
 
             ReadOnlySpan<byte> raw = table.Slice(start, length);
-            string value = platform is 0 or 3
-                ? Encoding.BigEndianUnicode.GetString(raw)
-                : Encoding.Latin1.GetString(raw);
+            string value = platform switch
+            {
+                0 or 3 => Encoding.BigEndianUnicode.GetString(raw),
+                _ => Encoding.Latin1.GetString(raw),
+            };
 
             value = value.Replace("\0", "").Trim().ToLowerInvariant();
             if (value.Length > 0)

@@ -239,9 +239,17 @@ public class ProfileToArgvInvariantTests
         bool hardware
     )
     {
-        ResolvedCodec resolved = hardware
-            ? HardwareCodec(codec == VideoCodecType.H264 ? "h264_nvenc" : "hevc_nvenc")
-            : SoftwareCodec(SoftwareEncoderName(codec));
+        ResolvedCodec resolved = hardware switch
+        {
+            true => HardwareCodec(
+                codec switch
+                {
+                    VideoCodecType.H264 => "h264_nvenc",
+                    _ => "hevc_nvenc",
+                }
+            ),
+            false => SoftwareCodec(SoftwareEncoderName(codec)),
+        };
 
         PlanStage stage = BuildPlanStage(resolved);
 

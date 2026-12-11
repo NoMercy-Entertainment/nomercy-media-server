@@ -24,7 +24,12 @@ public sealed class LocalDriverBuilder : IStorageDriverBuilder
 
     public IReadOnlyCollection<string> SupportedTypes { get; } = ["local"];
 
-    public IStorage Build(Ulid folderId, string driverType, string? driverConfigJson, string subPath)
+    public IStorage Build(
+        Ulid folderId,
+        string driverType,
+        string? driverConfigJson,
+        string subPath
+    )
     {
         // System-local driver: empty config or empty rootPath means no driver-level
         // root restriction. The folder's own subPath becomes the allowed root so
@@ -61,9 +66,11 @@ public sealed class LocalDriverBuilder : IStorageDriverBuilder
 
         // Incorporate the folder sub-path so callers can pass paths relative
         // to the storage root (consistent with NFS/S3/WebDAV behaviour).
-        string allowedRoot = string.IsNullOrEmpty(subPath)
-            ? config.RootPath
-            : JoinRoot(config.RootPath, subPath, "local");
+        string allowedRoot = string.IsNullOrEmpty(subPath) switch
+        {
+            true => config.RootPath,
+            false => JoinRoot(config.RootPath, subPath, "local"),
+        };
         StoragePathGuard guard = new([allowedRoot], _driver);
         return new LocalStorage(_driver, guard);
     }

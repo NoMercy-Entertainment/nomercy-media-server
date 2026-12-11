@@ -99,7 +99,11 @@ public static class CacheController
         try
         {
             string d = Encoding.UTF8.GetString(storage.Read(fullname));
-            data = xml ? d.FromXml<T>() : d.FromJson<T>();
+            data = xml switch
+            {
+                true => d.FromXml<T>(),
+                false => d.FromJson<T>(),
+            };
         }
         catch (Exception)
         {

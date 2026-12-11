@@ -100,15 +100,17 @@ public class ResumedRunFailureTests : IDisposable
                 )
             )
             .ReturnsAsync(
-                success
-                    ? new ExecutionResult(true, 0, "", TimeSpan.Zero, null)
-                    : new ExecutionResult(
+                success switch
+                {
+                    true => new ExecutionResult(true, 0, "", TimeSpan.Zero, null),
+                    false => new ExecutionResult(
                         false,
                         1,
                         "seek failed",
                         TimeSpan.Zero,
                         new(EncodingErrorKind.Unknown, "exec failed", "seek failed", "exec", false)
-                    )
+                    ),
+                }
             );
         ExecuteStage stage = new(
             executor.Object,

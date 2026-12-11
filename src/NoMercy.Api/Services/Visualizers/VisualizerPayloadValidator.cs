@@ -418,8 +418,11 @@ public static class VisualizerPayloadValidator
             List<string> seen = [];
             for (int i = 0; i < textures.Count; i++)
             {
-                string? name =
-                    textures[i].Type == JTokenType.String ? textures[i].Value<string>() : null;
+                string? name = textures[i].Type switch
+                {
+                    JTokenType.String => textures[i].Value<string>(),
+                    _ => null,
+                };
                 if (name is null || !IsTextureName(name) || seen.Contains(name))
                     Add(
                         rules,
@@ -631,10 +634,13 @@ public static class VisualizerPayloadValidator
         List<EncoderRule> rules
     )
     {
-        string? value =
+        string? value = (
             obj.TryGetValue(key, out JToken? token) && token.Type == JTokenType.String
-                ? token.Value<string>()
-                : null;
+        ) switch
+        {
+            true => token.Value<string>(),
+            false => null,
+        };
         if (value is not null && values.Contains(value))
             return value;
         if (required || obj.ContainsKey(key))
@@ -669,9 +675,17 @@ public static class VisualizerPayloadValidator
         foreach (JToken child in token.Children())
             deepest = Math.Max(
                 deepest,
-                child is JProperty property ? Depth(property.Value) : Depth(child)
+                child switch
+                {
+                    JProperty property => Depth(property.Value),
+                    _ => Depth(child),
+                }
             );
-        return token is JContainer and not JProperty ? deepest + 1 : deepest;
+        return token switch
+        {
+            JContainer and not JProperty => deepest + 1,
+            _ => deepest,
+        };
     }
 
     private static string Escape(string name) => name.Replace("~", "~0").Replace("/", "~1");

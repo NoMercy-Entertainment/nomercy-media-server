@@ -257,7 +257,11 @@ public class PluginGuestInstallerTests
         public void Record(Ulid pluginId, Guid guestId) => _installs[pluginId] = guestId;
 
         public Guid? GuestFor(Ulid pluginId) =>
-            _installs.TryGetValue(pluginId, out Guid guest) ? guest : null;
+            _installs.TryGetValue(pluginId, out Guid guest) switch
+            {
+                true => guest,
+                false => null,
+            };
 
         public IReadOnlyList<Ulid> PluginsFor(Guid guestId) =>
             [.. _installs.Where(entry => entry.Value == guestId).Select(entry => entry.Key)];

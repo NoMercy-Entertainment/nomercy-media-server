@@ -41,13 +41,21 @@ public sealed class BootProgress
             // Real run order: finished rows as they finished, then running, then the rest in enum order.
             lock (_lock)
                 return _entries
-                    .OrderBy(e => e.State switch
-                    {
-                        BootStepState.Done or BootStepState.Failed => 0,
-                        BootStepState.Running => 1,
-                        _ => 2,
-                    })
-                    .ThenBy(e => e.State == BootStepState.Waiting ? (long)e.Step : e.Order)
+                    .OrderBy(e =>
+                        e.State switch
+                        {
+                            BootStepState.Done or BootStepState.Failed => 0,
+                            BootStepState.Running => 1,
+                            _ => 2,
+                        }
+                    )
+                    .ThenBy(e =>
+                        e.State switch
+                        {
+                            BootStepState.Waiting => (long)e.Step,
+                            _ => e.Order,
+                        }
+                    )
                     .Select(Snapshot)
                     .ToList();
         }
@@ -60,7 +68,11 @@ public sealed class BootProgress
             lock (_lock)
             {
                 Entry? running = _entries.FirstOrDefault(e => e.State == BootStepState.Running);
-                return running is null ? null : Snapshot(running);
+                return running switch
+                {
+                    null => null,
+                    _ => Snapshot(running),
+                };
             }
         }
     }

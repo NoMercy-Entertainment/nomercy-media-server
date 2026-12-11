@@ -119,20 +119,26 @@ public class CodecResolver(CodecRegistry registry) : ICodecResolver
         // has still validated the encoder works on this host — proceed without
         // the device handle. The pipeline tolerates null Device for hardware
         // encoders; only metrics labelling uses it.
-        GpuDevice? device = encoder.RequiredVendor is { } vendor
-            ? hardware.Gpus.FirstOrDefault(g => g.Vendor == vendor)
-            : null;
+        GpuDevice? device = encoder.RequiredVendor switch
+        {
+            { } vendor => hardware.Gpus.FirstOrDefault(g => g.Vendor == vendor),
+            _ => null,
+        };
 
         return MakeResolved(encoder, device);
     }
 
     private static ResolvedCodec MakeResolved(EncoderInfo encoder, GpuDevice? device)
     {
-        RateControlMode defaultRc =
-            encoder.SupportedRateControl.Contains(RateControlMode.Crf) ? RateControlMode.Crf
-            : encoder.SupportedRateControl.Contains(RateControlMode.Cq) ? RateControlMode.Cq
-            : encoder.SupportedRateControl.Contains(RateControlMode.Icq) ? RateControlMode.Icq
-            : encoder.SupportedRateControl[0];
+        RateControlMode defaultRc = true switch
+        {
+            _ when encoder.SupportedRateControl.Contains(RateControlMode.Crf) =>
+                RateControlMode.Crf,
+            _ when encoder.SupportedRateControl.Contains(RateControlMode.Cq) => RateControlMode.Cq,
+            _ when encoder.SupportedRateControl.Contains(RateControlMode.Icq) =>
+                RateControlMode.Icq,
+            _ => encoder.SupportedRateControl[0],
+        };
 
         return new(encoder.FfmpegName, encoder, device, defaultRc);
     }

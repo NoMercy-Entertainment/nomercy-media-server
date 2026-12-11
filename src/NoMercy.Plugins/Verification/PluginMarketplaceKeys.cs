@@ -48,7 +48,12 @@ public sealed class PluginMarketplaceKeys : IPluginTrustedKeys
         _current = Merge();
     }
 
-    public string? Find(string keyId) => _current.TryGetValue(keyId, out string? key) ? key : null;
+    public string? Find(string keyId) =>
+        _current.TryGetValue(keyId, out string? key) switch
+        {
+            true => key,
+            false => null,
+        };
 
     public bool Any => _current.Count > 0;
 

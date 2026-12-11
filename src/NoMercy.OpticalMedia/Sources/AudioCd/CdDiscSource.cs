@@ -64,9 +64,7 @@ public sealed class CdDiscSource(
                 DiscLabel: drive.Label,
                 Titles: titles,
                 AudioTracks: audioTracks,
-                TotalDuration: audioTracks.Sum(t => t.Duration.Ticks) is long ticks
-                    ? TimeSpan.FromTicks(ticks)
-                    : TimeSpan.Zero,
+                TotalDuration: TimeSpan.FromTicks(audioTracks.Sum(t => t.Duration.Ticks)),
                 DrivePath: drive.Path
             );
         }
@@ -149,7 +147,11 @@ public sealed class CdDiscSource(
         {
             // Derive separator from the drive path itself so the path is
             // valid on both Windows and Linux regardless of the host.
-            char sep = drive.Path.Contains('\\') ? '\\' : '/';
+            char sep = drive.Path.Contains('\\') switch
+            {
+                true => '\\',
+                false => '/',
+            };
             string root = drive.Path.TrimEnd('\\', '/') + sep;
             int idx = 1;
             List<DiscTrack> tracks = new();
@@ -204,13 +206,19 @@ public sealed class CdDiscSource(
         List<DiscTrack> result = new();
         foreach (JsonElement stream in streams.EnumerateArray())
         {
-            string codecType = stream.TryGetProperty("codec_type", out JsonElement ct)
-                ? ct.GetString() ?? ""
-                : "";
+            string codecType = stream.TryGetProperty("codec_type", out JsonElement ct) switch
+            {
+                true => ct.GetString() ?? "",
+                false => "",
+            };
             if (!string.Equals(codecType, "audio", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            int rawIndex = stream.TryGetProperty("index", out JsonElement i) ? i.GetInt32() : 0;
+            int rawIndex = stream.TryGetProperty("index", out JsonElement i) switch
+            {
+                true => i.GetInt32(),
+                false => 0,
+            };
 
             TimeSpan duration = TimeSpan.Zero;
             if (
@@ -226,14 +234,17 @@ public sealed class CdDiscSource(
                 duration = TimeSpan.FromSeconds(seconds);
             }
 
-            int sampleRate =
-                stream.TryGetProperty("sample_rate", out JsonElement sr)
-                && int.TryParse(sr.GetString(), out int srInt)
-                    ? srInt
-                    : 44100;
-            int channels = stream.TryGetProperty("channels", out JsonElement ch)
-                ? ch.GetInt32()
-                : 2;
+            int sampleRate = true switch
+            {
+                _ when stream.TryGetProperty("sample_rate", out JsonElement sr)
+                        && int.TryParse(sr.GetString(), out int srInt) => srInt,
+                _ => 44100,
+            };
+            int channels = stream.TryGetProperty("channels", out JsonElement ch) switch
+            {
+                true => ch.GetInt32(),
+                false => 2,
+            };
 
             result.Add(
                 new(

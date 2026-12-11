@@ -58,11 +58,17 @@ public static class RealBootStages
                         Id = s.Id,
                         Label = s.Label,
                         DoneLabel = s.DoneLabel,
-                        State =
-                            i < done ? "done"
-                            : i == done ? state
-                            : "waiting",
-                        Detail = i == done ? detail : null,
+                        State = true switch
+                        {
+                            _ when i < done => "done",
+                            _ when i == done => state,
+                            _ => "waiting",
+                        },
+                        Detail = (i == done) switch
+                        {
+                            true => detail,
+                            false => null,
+                        },
                     }
             ),
         ];

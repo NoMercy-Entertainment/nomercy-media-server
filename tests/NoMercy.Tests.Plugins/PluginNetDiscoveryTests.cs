@@ -35,13 +35,15 @@ public class PluginNetDiscoveryTests
         PluginResourceLedger Ledger
     ) Discovery(string? declaredProtocol)
     {
-        PluginCapabilities? capabilities = declaredProtocol is null
-            ? null
-            : new()
+        PluginCapabilities? capabilities = declaredProtocol switch
+        {
+            null => null,
+            _ => new()
             {
                 Hooks = [PluginCapabilityNames.NetworkDiscover],
                 Network = new() { Protocols = [declaredProtocol] },
-            };
+            },
+        };
 
         NetworkPlugin plugin = new(Plugin, capabilities);
         PluginCapabilityBroker broker = new(

@@ -23,7 +23,11 @@ internal static class PluginMediaContentTypes
     private static readonly FileExtensionContentTypeProvider Types = Known();
 
     public static string Of(string file) =>
-        Types.TryGetContentType(file, out string? type) ? type : "application/octet-stream";
+        Types.TryGetContentType(file, out string? type) switch
+        {
+            true => type,
+            false => "application/octet-stream",
+        };
 
     private static FileExtensionContentTypeProvider Known()
     {

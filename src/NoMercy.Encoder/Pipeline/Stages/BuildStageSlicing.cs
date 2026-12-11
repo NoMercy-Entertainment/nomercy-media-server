@@ -36,11 +36,17 @@ internal static class BuildStageSlicing
         if (task.Kind == EncodeTaskKind.Whole)
             return SliceForBundle(plan, task);
 
-        VideoOutputPlan[] videoSlice =
-            task.Kind == EncodeTaskKind.Video ? PickMany(plan.VideoOutputs, task) : [];
+        VideoOutputPlan[] videoSlice = task.Kind switch
+        {
+            EncodeTaskKind.Video => PickMany(plan.VideoOutputs, task),
+            _ => [],
+        };
 
-        AudioOutputPlan[] audioSlice =
-            task.Kind == EncodeTaskKind.Audio ? PickMany(plan.AudioOutputs, task) : [];
+        AudioOutputPlan[] audioSlice = task.Kind switch
+        {
+            EncodeTaskKind.Audio => PickMany(plan.AudioOutputs, task),
+            _ => [],
+        };
 
         // Burn-in subtitles are rendered into the video frames by the filter
         // graph, not extracted as a standalone output. The Video task needs
@@ -59,11 +65,17 @@ internal static class BuildStageSlicing
             _ => [],
         };
 
-        ThumbnailOutputPlan? thumbsSlice =
-            task.Kind == EncodeTaskKind.Thumbnails ? plan.Thumbnails : null;
+        ThumbnailOutputPlan? thumbsSlice = task.Kind switch
+        {
+            EncodeTaskKind.Thumbnails => plan.Thumbnails,
+            _ => null,
+        };
 
-        IReadOnlyList<AcquiredSubtitle>? acquiredSubs =
-            task.Kind == EncodeTaskKind.Subtitle ? plan.AcquiredSubtitles : null;
+        IReadOnlyList<AcquiredSubtitle>? acquiredSubs = task.Kind switch
+        {
+            EncodeTaskKind.Subtitle => plan.AcquiredSubtitles,
+            _ => null,
+        };
 
         return plan with
         {
@@ -84,17 +96,23 @@ internal static class BuildStageSlicing
     /// </summary>
     public static OutputPlan SliceForBundle(OutputPlan plan, DecomposedTask task)
     {
-        VideoOutputPlan[] videoSlice = task.VideoSliceIndexes is { } videoIndexes
-            ? PickIndexes(plan.VideoOutputs, videoIndexes)
-            : plan.VideoOutputs;
+        VideoOutputPlan[] videoSlice = task.VideoSliceIndexes switch
+        {
+            { } videoIndexes => PickIndexes(plan.VideoOutputs, videoIndexes),
+            _ => plan.VideoOutputs,
+        };
 
-        AudioOutputPlan[] audioSlice = task.AudioSliceIndexes is { } audioIndexes
-            ? PickIndexes(plan.AudioOutputs, audioIndexes)
-            : plan.AudioOutputs;
+        AudioOutputPlan[] audioSlice = task.AudioSliceIndexes switch
+        {
+            { } audioIndexes => PickIndexes(plan.AudioOutputs, audioIndexes),
+            _ => plan.AudioOutputs,
+        };
 
-        SubtitleOutputPlan[] subtitleSlice = task.SubtitleSliceIndexes is { } subIndexes
-            ? PickIndexes(plan.SubtitleOutputs, subIndexes)
-            : plan.SubtitleOutputs;
+        SubtitleOutputPlan[] subtitleSlice = task.SubtitleSliceIndexes switch
+        {
+            { } subIndexes => PickIndexes(plan.SubtitleOutputs, subIndexes),
+            _ => plan.SubtitleOutputs,
+        };
 
         ThumbnailOutputPlan? thumbsSlice = task.IncludeThumbnails switch
         {
@@ -102,8 +120,11 @@ internal static class BuildStageSlicing
             _ => plan.Thumbnails,
         };
 
-        IReadOnlyList<AcquiredSubtitle>? acquiredSubs =
-            subtitleSlice.Length > 0 ? plan.AcquiredSubtitles : null;
+        IReadOnlyList<AcquiredSubtitle>? acquiredSubs = (subtitleSlice.Length > 0) switch
+        {
+            true => plan.AcquiredSubtitles,
+            false => null,
+        };
 
         return plan with
         {
@@ -138,5 +159,9 @@ internal static class BuildStageSlicing
     }
 
     private static T[] OneOrEmpty<T>(T[] source, int index) =>
-        index >= 0 && index < source.Length ? [source[index]] : [];
+        (index >= 0 && index < source.Length) switch
+        {
+            true => [source[index]],
+            false => [],
+        };
 }

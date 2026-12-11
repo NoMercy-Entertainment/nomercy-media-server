@@ -146,9 +146,11 @@ public sealed class HardwareBenchmarkRecalibrationService : BackgroundService
             return;
         }
 
-        string reason = _driverChangePending
-            ? "driver change detected"
-            : "speed index age exceeded 30 days";
+        string reason = _driverChangePending switch
+        {
+            true => "driver change detected",
+            false => "speed index age exceeded 30 days",
+        };
         _logger.LogInformation("Recalibration triggered: {Reason}", reason);
 
         bool triggered = await WaitForIdleAndRunAsync(reason, ct).ConfigureAwait(false);

@@ -101,7 +101,11 @@ public class AbuseGuard(
             address,
             outcome.Path,
             count,
-            knownProbe ? ProbeVerdict.KnownProbe : ProbeVerdict.Suspicious,
+            knownProbe switch
+            {
+                true => ProbeVerdict.KnownProbe,
+                false => ProbeVerdict.Suspicious,
+            },
             ct
         );
     }
@@ -115,7 +119,11 @@ public class AbuseGuard(
     )
     {
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
-        TimeSpan capped = duration > settings.MaxBanDuration ? settings.MaxBanDuration : duration;
+        TimeSpan capped = (duration > settings.MaxBanDuration) switch
+        {
+            true => settings.MaxBanDuration,
+            false => duration,
+        };
 
         return PersistAsync(
             address,
@@ -177,7 +185,11 @@ public class AbuseGuard(
     // public address. Read on every call, so a changed address applies at once.
     private bool IsOwnExternalAddress(IPAddress address)
     {
-        IPAddress candidate = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        IPAddress candidate = address.IsIPv4MappedToIPv6 switch
+        {
+            true => address.MapToIPv4(),
+            false => address,
+        };
 
         return Matches(networkDiscovery.ExternalIp, candidate)
             || Matches(networkDiscovery.ExternalIpV6, candidate);
@@ -206,7 +218,14 @@ public class AbuseGuard(
         {
             TimeSpan duration = settings.BanDuration * Math.Pow(2, Math.Min(priorBans, 16));
             expiresAt =
-                now + (duration > settings.MaxBanDuration ? settings.MaxBanDuration : duration);
+                now
+                + (
+                    (duration > settings.MaxBanDuration) switch
+                    {
+                        true => settings.MaxBanDuration,
+                        false => duration,
+                    }
+                );
         }
 
         IpBan ban = await PersistAsync(
@@ -235,10 +254,11 @@ public class AbuseGuard(
         CancellationToken ct
     )
     {
-        string sentence =
-            expiresAt == DateTime.MaxValue
-                ? "permanently banned"
-                : $"banned until {expiresAt.ToString("u", CultureInfo.InvariantCulture)}";
+        string sentence = (expiresAt == DateTime.MaxValue) switch
+        {
+            true => "permanently banned",
+            false => $"banned until {expiresAt.ToString("u", CultureInfo.InvariantCulture)}",
+        };
 
         foreach (User owner in userCache.Users.Where(user => user.Owner))
         {

@@ -28,7 +28,11 @@ public class UlidNewtonsoftConverter : JsonConverter<Ulid>
         if (reader.TokenType != JsonToken.String)
             throw new JsonSerializationException($"Expected string Ulid, got {reader.TokenType}");
         string? s = (string?)reader.Value;
-        return string.IsNullOrEmpty(s) ? default : Ulid.Parse(s);
+        return string.IsNullOrEmpty(s) switch
+        {
+            true => default,
+            false => Ulid.Parse(s),
+        };
     }
 
     public override void WriteJson(JsonWriter writer, Ulid value, JsonSerializer serializer)

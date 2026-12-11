@@ -74,9 +74,12 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
     }
 
     public IReadOnlyList<OrphanedBitmapSubtitle> PendingTracks() =>
-        Tracks.Count > 0 ? Tracks
-        : SupFileName.Length > 0 ? [new(SupFileName, MediaTitle, Language, Variant)]
-        : [];
+        true switch
+        {
+            _ when Tracks.Count > 0 => Tracks,
+            _ when SupFileName.Length > 0 => [new(SupFileName, MediaTitle, Language, Variant)],
+            _ => [],
+        };
 
     public void InjectStorageServices(IServiceProvider serviceProvider)
     {

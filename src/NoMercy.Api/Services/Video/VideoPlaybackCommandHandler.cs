@@ -365,9 +365,11 @@ public class VideoPlaybackCommandHandler(
         if (state.CurrentItem is null || state.Audio.Count == 0)
             return;
 
-        int currentIndex = state.CurrentAudio is not null
-            ? state.Audio.IndexOf(state.CurrentAudio)
-            : -1;
+        int currentIndex = state.CurrentAudio switch
+        {
+            not null => state.Audio.IndexOf(state.CurrentAudio),
+            _ => -1,
+        };
         if (currentIndex >= state.Audio.Count - 1)
         {
             state.CurrentAudio = state.Audio.First();
@@ -434,9 +436,11 @@ public class VideoPlaybackCommandHandler(
         if (state.CurrentItem is null)
             return;
 
-        int currentIndex = state.CurrentCaption is not null
-            ? state.Captions.IndexOf(state.CurrentCaption)
-            : -1;
+        int currentIndex = state.CurrentCaption switch
+        {
+            not null => state.Captions.IndexOf(state.CurrentCaption),
+            _ => -1,
+        };
         if (currentIndex >= state.Captions.Count - 1)
         {
             state.CurrentCaption = null;
@@ -516,27 +520,33 @@ public class VideoPlaybackCommandHandler(
         PlaybackPreference playbackPreference = new()
         {
             UserId = user.Id,
-            Video = state.CurrentQuality?.Width is not null
-                ? new()
+            Video = state.CurrentQuality?.Width switch
+            {
+                not null => new()
                 {
                     Width = state.CurrentQuality.Width,
                     BitRate = null,
                     FileSize = null,
                     Height = null,
-                }
-                : null,
-            Audio = state.CurrentAudio?.Language is not null
-                ? new() { Language = state.CurrentAudio.Language, FileSize = null }
-                : null,
-            Subtitle = state.CurrentCaption?.Language is not null
-                ? new()
+                },
+                _ => null,
+            },
+            Audio = state.CurrentAudio?.Language switch
+            {
+                not null => new() { Language = state.CurrentAudio.Language, FileSize = null },
+                _ => null,
+            },
+            Subtitle = state.CurrentCaption?.Language switch
+            {
+                not null => new()
                 {
                     Language = state.CurrentCaption.Language,
                     Type = state.CurrentCaption.Type,
                     Codec = state.CurrentCaption.Codec,
                     FileSize = null,
-                }
-                : null,
+                },
+                _ => null,
+            },
         };
 
         await userDataRepository.SaveLibraryPreferenceIfMissingAsync(
@@ -559,44 +569,53 @@ public class VideoPlaybackCommandHandler(
         PlaybackPreference playbackPreference = new()
         {
             UserId = user.Id,
-            MovieId =
-                state.CurrentItem.PlaylistType == MediaTypes.MovieMediaType
-                    ? state.CurrentItem.TmdbId
-                    : null,
-            TvId = state.CurrentItem.PlaylistType
-                is MediaTypes.TvMediaType
-                    or MediaTypes.AnimeMediaType
-                ? state.CurrentItem.TmdbId
-                : null,
-            CollectionId =
-                state.CurrentItem.PlaylistType == MediaTypes.CollectionMediaType
-                    ? int.Parse(state.CurrentItem.PlaylistId)
-                    : null,
-            SpecialId =
-                state.CurrentItem.PlaylistType == MediaTypes.SpecialMediaType
-                    ? Ulid.Parse(state.CurrentItem.PlaylistId)
-                    : null,
-            Video = video?.Width is not null
-                ? new()
+            MovieId = state.CurrentItem.PlaylistType switch
+            {
+                MediaTypes.MovieMediaType => state.CurrentItem.TmdbId,
+                _ => null,
+            },
+            TvId = state.CurrentItem.PlaylistType switch
+            {
+                MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => state.CurrentItem.TmdbId,
+                _ => null,
+            },
+            CollectionId = state.CurrentItem.PlaylistType switch
+            {
+                MediaTypes.CollectionMediaType => int.Parse(state.CurrentItem.PlaylistId),
+                _ => null,
+            },
+            SpecialId = state.CurrentItem.PlaylistType switch
+            {
+                MediaTypes.SpecialMediaType => Ulid.Parse(state.CurrentItem.PlaylistId),
+                _ => null,
+            },
+            Video = video?.Width switch
+            {
+                not null => new()
                 {
                     Width = video.Width,
                     BitRate = null,
                     FileSize = null,
                     Height = null,
-                }
-                : null,
-            Audio = audio?.Language is not null
-                ? new() { Language = audio.Language, FileSize = null }
-                : null,
-            Subtitle = subtitle?.Language is not null
-                ? new()
+                },
+                _ => null,
+            },
+            Audio = audio?.Language switch
+            {
+                not null => new() { Language = audio.Language, FileSize = null },
+                _ => null,
+            },
+            Subtitle = subtitle?.Language switch
+            {
+                not null => new()
                 {
                     Language = subtitle.Language,
                     Type = subtitle.Type,
                     Codec = subtitle.Codec,
                     FileSize = null,
-                }
-                : null,
+                },
+                _ => null,
+            },
         };
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();

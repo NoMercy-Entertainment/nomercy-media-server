@@ -25,9 +25,11 @@ public class SwaggerDefaultValues : IOperationFilter
 
         foreach (ApiResponseType responseType in context.ApiDescription.SupportedResponseTypes)
         {
-            string responseKey = responseType.IsDefaultResponse
-                ? "default"
-                : responseType.StatusCode.ToString();
+            string responseKey = responseType.IsDefaultResponse switch
+            {
+                true => "default",
+                false => responseType.StatusCode.ToString(),
+            };
             if (
                 operation.Responses?.TryGetValue(responseKey, out IOpenApiResponse? response)
                 != true

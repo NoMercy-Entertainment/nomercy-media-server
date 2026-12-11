@@ -32,10 +32,19 @@ public class PluginCrashCounter : IPluginCrashCounter
     public void RecordCeilingHit(Ulid pluginId) =>
         _ceilings.AddOrUpdate(pluginId, 1, (_, seen) => seen + 1);
 
-    public int CrashesFor(Ulid pluginId) => _crashes.TryGetValue(pluginId, out int seen) ? seen : 0;
+    public int CrashesFor(Ulid pluginId) =>
+        _crashes.TryGetValue(pluginId, out int seen) switch
+        {
+            true => seen,
+            false => 0,
+        };
 
     public int CeilingHitsFor(Ulid pluginId) =>
-        _ceilings.TryGetValue(pluginId, out int seen) ? seen : 0;
+        _ceilings.TryGetValue(pluginId, out int seen) switch
+        {
+            true => seen,
+            false => 0,
+        };
 
     public void Reset()
     {

@@ -76,15 +76,21 @@ public class SubtitlesDownloadControllerTests : IClassFixture<NoMercyApiFactory>
             .Returns(
                 (string parent, string[] segments) =>
                 {
-                    string result = string.IsNullOrEmpty(parent)
-                        ? string.Empty
-                        : parent.TrimEnd('/', '\\');
+                    string result = string.IsNullOrEmpty(parent) switch
+                    {
+                        true => string.Empty,
+                        false => parent.TrimEnd('/', '\\'),
+                    };
                     foreach (string segment in segments)
                     {
                         if (string.IsNullOrEmpty(segment))
                             continue;
                         string trimmed = segment.TrimStart('/', '\\');
-                        result = string.IsNullOrEmpty(result) ? trimmed : $"{result}/{trimmed}";
+                        result = string.IsNullOrEmpty(result) switch
+                        {
+                            true => trimmed,
+                            false => $"{result}/{trimmed}",
+                        };
                     }
                     return result;
                 }

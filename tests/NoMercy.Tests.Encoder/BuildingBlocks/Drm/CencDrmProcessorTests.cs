@@ -351,7 +351,13 @@ public class CencDrmProcessorTests
     {
         string? packagerPath =
             NoMercyFfmpegProbe.ResolveShakaPackagerPath()
-            ?? (File.Exists(AppFiles.ShakaPackagerPath) ? AppFiles.ShakaPackagerPath : null);
+            ?? (
+                File.Exists(AppFiles.ShakaPackagerPath) switch
+                {
+                    true => AppFiles.ShakaPackagerPath,
+                    false => null,
+                }
+            );
         Skip.If(
             packagerPath is null,
             "shaka-packager binary not present — set SHAKA_PACKAGER_PATH or run the "

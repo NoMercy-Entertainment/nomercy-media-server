@@ -67,9 +67,11 @@ public class MediaFilesController(IFileRepository fileRepository) : BaseControll
             {
                 Id = file.Id.ToString(),
                 Type = "movie",
-                Label = file.Movie.ReleaseDate.HasValue
-                    ? $"{file.Movie.Title} ({file.Movie.ReleaseDate.Value.Year})"
-                    : file.Movie.Title,
+                Label = file.Movie.ReleaseDate.HasValue switch
+                {
+                    true => $"{file.Movie.Title} ({file.Movie.ReleaseDate.Value.Year})",
+                    false => file.Movie.Title,
+                },
                 ParentLabel = file.Movie.Title,
                 Filename = file.Filename,
                 Quality = file.Quality,

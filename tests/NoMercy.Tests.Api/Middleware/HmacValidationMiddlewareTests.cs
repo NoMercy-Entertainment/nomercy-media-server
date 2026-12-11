@@ -382,9 +382,11 @@ public class HmacValidationMiddlewareTests
 
         HttpRequestMessage request = new(HttpMethod.Post, "/api/v1/worker/tasks")
         {
-            Content = announceLength
-                ? new ByteArrayContent(bodyBytes)
-                : new StreamContent(new UnknownLengthStream(bodyBytes)),
+            Content = announceLength switch
+            {
+                true => new ByteArrayContent(bodyBytes),
+                false => new StreamContent(new UnknownLengthStream(bodyBytes)),
+            },
         };
         request.Headers.Add(
             "X-NoMercy-Timestamp",

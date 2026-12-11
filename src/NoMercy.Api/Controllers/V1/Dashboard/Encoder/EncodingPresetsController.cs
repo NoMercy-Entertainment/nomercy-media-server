@@ -192,9 +192,11 @@ public class EncodingPresetsController(
         if (source is null)
             return NotFoundResponse("Preset not found");
 
-        string name = string.IsNullOrWhiteSpace(request.Name)
-            ? await FindUnusedCloneNameAsync(source.Name)
-            : request.Name;
+        string name = string.IsNullOrWhiteSpace(request.Name) switch
+        {
+            true => await FindUnusedCloneNameAsync(source.Name),
+            false => request.Name,
+        };
 
         if (await presetRepository.GetByNameAsync(name) is not null)
             return ConflictResponse($"A preset named '{name}' already exists");

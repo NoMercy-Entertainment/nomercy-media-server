@@ -181,9 +181,11 @@ public static partial class LibBlurayResolver
             ),
         ];
 
-        string[] names = Environment.Is64BitProcess
-            ? ["libmmbd64.dll", "libmmbd.dll"]
-            : ["libmmbd.dll", "libmmbd64.dll"];
+        string[] names = Environment.Is64BitProcess switch
+        {
+            true => ["libmmbd64.dll", "libmmbd.dll"],
+            false => ["libmmbd.dll", "libmmbd64.dll"],
+        };
 
         foreach (string dir in installDirs)
         {

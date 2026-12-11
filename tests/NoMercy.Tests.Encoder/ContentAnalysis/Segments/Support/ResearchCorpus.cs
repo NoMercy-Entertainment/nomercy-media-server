@@ -68,7 +68,11 @@ public static class ResearchCorpus
             if (string.IsNullOrWhiteSpace(root))
                 return null;
             string corpus = Path.Combine(root, "runs", "corpus");
-            return Directory.Exists(corpus) ? corpus : null;
+            return Directory.Exists(corpus) switch
+            {
+                true => corpus,
+                false => null,
+            };
         }
     }
 
@@ -138,11 +142,19 @@ public static class ResearchCorpus
         foreach (JToken part in (JArray)audio["parts"]!)
         {
             string fp = Path.Combine(directory, (string)part["fp"]!);
-            uint[] hashes = File.Exists(fp) ? ChromaprintRaw.Parse(File.ReadAllBytes(fp)) : [];
+            uint[] hashes = File.Exists(fp) switch
+            {
+                true => ChromaprintRaw.Parse(File.ReadAllBytes(fp)),
+                false => [],
+            };
             parts.Add(new((double)part["offset"]!, hashes));
             foreach (JToken silence in (JArray)part["silences"]!)
             {
-                double end = silence[1]!.Type == JTokenType.Null ? duration : (double)silence[1]!;
+                double end = silence[1]!.Type switch
+                {
+                    JTokenType.Null => duration,
+                    _ => (double)silence[1]!,
+                };
                 silences.Add(new((double)silence[0]!, end));
             }
         }

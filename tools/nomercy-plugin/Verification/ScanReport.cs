@@ -29,7 +29,11 @@ public sealed record ScanReport
     public bool Passed => ExitCode == 0;
 
     public int ExitCode =>
-        Refusals.Any(refusal => refusal.Severity == PluginRefusalSeverity.Blocked) ? 1 : 0;
+        Refusals.Any(refusal => refusal.Severity == PluginRefusalSeverity.Blocked) switch
+        {
+            true => 1,
+            false => 0,
+        };
 
     public bool HasWarnings =>
         Refusals.Any(refusal => refusal.Severity != PluginRefusalSeverity.Blocked);

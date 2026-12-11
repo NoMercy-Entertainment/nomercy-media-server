@@ -36,8 +36,11 @@ public class AdminRouteNonAdminRefusalTests : IClassFixture<NoMercyApiFactory>
     private static HttpRequestMessage Request(string method, string url, string body = "{}") =>
         new(new HttpMethod(method), url)
         {
-            Content =
-                method == "GET" ? null : new StringContent(body, Encoding.UTF8, "application/json"),
+            Content = method switch
+            {
+                "GET" => null,
+                _ => new StringContent(body, Encoding.UTF8, "application/json"),
+            },
         };
 
     [Theory]

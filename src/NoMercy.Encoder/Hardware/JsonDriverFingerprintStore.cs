@@ -48,7 +48,11 @@ public class JsonDriverFingerprintStore(
         {
             string json = Encoding.UTF8.GetString(storage.Read(path));
             FingerprintDto? dto = JsonConvert.DeserializeObject<FingerprintDto>(json);
-            string? hash = dto?.Hash is { Length: > 0 } h ? h : null;
+            string? hash = dto?.Hash switch
+            {
+                { Length: > 0 } h => h,
+                _ => null,
+            };
 
             return Task.FromResult(hash);
         }

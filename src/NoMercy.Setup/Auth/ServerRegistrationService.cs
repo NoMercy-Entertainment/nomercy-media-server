@@ -302,10 +302,11 @@ public class ServerRegistrationService : IServerRegistrationService
                 // The API answers allowed:false both when no tunnel exists and while one is
                 // still being provisioned. Recording which it was is what lets the server say
                 // something true instead of guessing.
-                _connectivityStatus.TunnelAvailability =
-                    data.Token is null && data.Allowed
-                        ? TunnelAvailability.Provisioning
-                        : TunnelAvailability.NotProvisioned;
+                _connectivityStatus.TunnelAvailability = (data.Token is null && data.Allowed) switch
+                {
+                    true => TunnelAvailability.Provisioning,
+                    false => TunnelAvailability.NotProvisioned,
+                };
                 return;
             }
 
@@ -342,11 +343,25 @@ public class ServerRegistrationService : IServerRegistrationService
             // Whether this is a development run. The API cannot otherwise tell
             // a developer's machine from a real install, because --dev changes
             // where data is kept and not which API is called.
-            { "dev", Config.IsDev ? "1" : "0" },
+            {
+                "dev",
+                Config.IsDev switch
+                {
+                    true => "1",
+                    false => "0",
+                }
+            },
             { "stun_public_ip", _connectivityStatus.StunPublicIp.OrEmpty() },
             { "stun_public_port", (_connectivityStatus.StunPublicPort?.ToString()).OrEmpty() },
             { "stun_nat_type", _connectivityStatus.NatStatus.ToString() },
-            { "dns_scheme", RuntimeServerSettings.Current.UseSynthesizedDns ? "srv" : "apex" },
+            {
+                "dns_scheme",
+                RuntimeServerSettings.Current.UseSynthesizedDns switch
+                {
+                    true => "srv",
+                    false => "apex",
+                }
+            },
             { "transport", _connectivityStatus.Transport },
             { "public_url", _connectivityStatus.PublicUrl ?? string.Empty },
         };

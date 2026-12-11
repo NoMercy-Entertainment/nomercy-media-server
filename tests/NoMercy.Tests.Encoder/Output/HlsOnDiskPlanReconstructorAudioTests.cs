@@ -282,7 +282,11 @@ public class HlsOnDiskPlanReconstructorAudioTests : IDisposable
                     Height: height,
                     FrameRate: 23.976,
                     BitDepth: bitDepth,
-                    PixelFormat: bitDepth >= 10 ? "yuv420p10le" : "yuv420p",
+                    PixelFormat: (bitDepth >= 10) switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                     ColorPrimaries: "bt709",
                     ColorTransfer: colorTransfer,
                     ColorSpace: "bt709",

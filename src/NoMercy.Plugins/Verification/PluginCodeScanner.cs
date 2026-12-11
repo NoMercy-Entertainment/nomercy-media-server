@@ -104,7 +104,11 @@ internal static class PluginCodeScanner
         try
         {
             using PEReader pe = new(stream, PEStreamOptions.LeaveOpen);
-            CorHeader? cor = pe.HasMetadata ? pe.PEHeaders.CorHeader : null;
+            CorHeader? cor = pe.HasMetadata switch
+            {
+                true => pe.PEHeaders.CorHeader,
+                false => null,
+            };
             if (cor is null || !cor.Flags.HasFlag(CorFlags.ILOnly))
                 return ["not pure IL"];
 

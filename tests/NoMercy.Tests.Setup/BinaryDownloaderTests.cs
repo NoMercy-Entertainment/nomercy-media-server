@@ -934,7 +934,11 @@ public class BinaryDownloaderTests : IDisposable
     {
         string manifestJson = ManifestFor(
             entryName,
-            entryHash.Length == 0 ? string.Empty : PayloadSha256
+            entryHash.Length switch
+            {
+                0 => string.Empty,
+                _ => PayloadSha256,
+            }
         );
         (Func<string, string, bool> verify, string signature) = SignWithTestKey(manifestJson);
         FakeHttpHandler handler = new();

@@ -151,8 +151,11 @@ public class TasksControllerQueuePlanTests : IClassFixture<NoMercyApiFactory>, I
 
         JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         JsonElement root = doc.RootElement;
-        JsonElement array =
-            root.ValueKind == JsonValueKind.Object ? root.GetProperty("data") : root;
+        JsonElement array = root.ValueKind switch
+        {
+            JsonValueKind.Object => root.GetProperty("data"),
+            _ => root,
+        };
 
         JsonElement[] matches =
         [

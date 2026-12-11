@@ -37,9 +37,11 @@ public sealed class ChromeLookTests
             .SelectMany(file => Load("Theme", file).Descendants())
             .Single(e => e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == key));
         string value = element.Attribute("Color")?.Value ?? element.Value.Trim();
-        return value.StartsWith("{DynamicResource ", StringComparison.Ordinal)
-            ? Token(value["{DynamicResource ".Length..^1])
-            : Color.Parse(value);
+        return value.StartsWith("{DynamicResource ", StringComparison.Ordinal) switch
+        {
+            true => Token(value["{DynamicResource ".Length..^1]),
+            false => Color.Parse(value),
+        };
     }
 
     [Fact]
@@ -51,14 +53,20 @@ public sealed class ChromeLookTests
     }
 
     private static Color Named(string setterValue) =>
-        setterValue == "{DynamicResource Nm-Text-Secondary-Brush}"
-            ? Token("Nm-Slate-11")
-            : Token(setterValue["{DynamicResource ".Length..^1]);
+        setterValue switch
+        {
+            "{DynamicResource Nm-Text-Secondary-Brush}" => Token("Nm-Slate-11"),
+            _ => Token(setterValue["{DynamicResource ".Length..^1]),
+        };
 
     private static double Luminance(Color c)
     {
         static double Lin(byte v) =>
-            v / 255.0 <= 0.04045 ? v / 255.0 / 12.92 : Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4);
+            (v / 255.0 <= 0.04045) switch
+            {
+                true => v / 255.0 / 12.92,
+                false => Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4),
+            };
 
         return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
     }

@@ -202,9 +202,11 @@ public class LiveTranscodeIngestKeyTests
                     )
                 )
                 .Returns(
-                    analyzeFails
-                        ? Task.FromException<MediaInfo>(new IOException("probe failed"))
-                        : Task.FromResult(info)
+                    analyzeFails switch
+                    {
+                        true => Task.FromException<MediaInfo>(new IOException("probe failed")),
+                        false => Task.FromResult(info),
+                    }
                 );
 
             Mock<IPlaybackDecisionEngine> decisions = new();

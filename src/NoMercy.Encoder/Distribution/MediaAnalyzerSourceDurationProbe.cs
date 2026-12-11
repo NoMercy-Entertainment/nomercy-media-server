@@ -30,7 +30,11 @@ public class MediaAnalyzerSourceDurationProbe(
         try
         {
             MediaInfo info = await mediaAnalyzer.AnalyzeAsync(inputPath, ct);
-            return info.Duration > TimeSpan.Zero ? info.Duration : null;
+            return (info.Duration > TimeSpan.Zero) switch
+            {
+                true => info.Duration,
+                false => null,
+            };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

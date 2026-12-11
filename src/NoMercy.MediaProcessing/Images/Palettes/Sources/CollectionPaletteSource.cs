@@ -49,9 +49,11 @@ public class CollectionPaletteSource : IPaletteSource
             new("poster", collection.Poster),
             new("backdrop", collection.Backdrop),
         ]);
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

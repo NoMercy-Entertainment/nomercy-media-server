@@ -144,11 +144,13 @@ public class PluginPlatformConfigurationTests : IDisposable
                 .Range(0, Writes)
                 .Select(index =>
                     Task.Run(() =>
-                        (index % 2 == 0 ? first : second).Grant(
-                            plugin,
-                            PluginGrantKind.NetworkHost,
-                            $"host-{index}.example"
-                        )
+                        (
+                            (index % 2) switch
+                            {
+                                0 => first,
+                                _ => second,
+                            }
+                        ).Grant(plugin, PluginGrantKind.NetworkHost, $"host-{index}.example")
                     )
                 )
         );
@@ -182,7 +184,15 @@ public class PluginPlatformConfigurationTests : IDisposable
             Enumerable
                 .Range(0, Writes)
                 .Select(index =>
-                    Task.Run(() => (index % 2 == 0 ? one : two).SetAsync($"key-{index}", "value"))
+                    Task.Run(() =>
+                        (
+                            (index % 2) switch
+                            {
+                                0 => one,
+                                _ => two,
+                            }
+                        ).SetAsync($"key-{index}", "value")
+                    )
                 )
         );
 

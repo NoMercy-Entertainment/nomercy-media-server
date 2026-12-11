@@ -366,7 +366,11 @@ public class RemoteWorkerDispatcherTests
             .ReturnsAsync(
                 new ExecutionResult(
                     Success: succeed,
-                    ExitCode: succeed ? 0 : 1,
+                    ExitCode: succeed switch
+                    {
+                        true => 0,
+                        false => 1,
+                    },
                     StdErr: "",
                     Duration: TimeSpan.FromSeconds(1),
                     Error: null

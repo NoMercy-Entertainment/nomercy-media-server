@@ -61,7 +61,11 @@ public static partial class SpriteSheet
     public static int? ReadTileWidth(string fileName)
     {
         Match match = SpriteFileNameRegex().Match(fileName);
-        return match.Success ? int.Parse(match.Groups["width"].Value) : null;
+        return match.Success switch
+        {
+            true => int.Parse(match.Groups["width"].Value),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -103,6 +107,10 @@ public static partial class SpriteSheet
                 undersized.Add(fileName);
         }
 
-        return hasAdequate ? [] : undersized;
+        return hasAdequate switch
+        {
+            true => [],
+            false => undersized,
+        };
     }
 }
