@@ -20,30 +20,30 @@ public sealed record ResumePoint(int ItemId, int Seconds);
 /// <summary>One item of a playlist, in playlist order, with what the user last did in it.</summary>
 public sealed record PlaylistEntry(int ItemId, int DurationSeconds, int? Seconds, string? PlayedAt);
 
-/// <summary>One file of a playlist item as a query reads it, with the two numbers that place the item.</summary>
-public sealed record PlaylistFile(
-    int ItemId,
-    long Place,
-    int PlaceInside,
-    Ulid FileId,
-    string? Duration,
-    int? Seconds,
-    string? PlayedAt
-)
+/// <summary>Turns the files a query read into the playlist.</summary>
+public static class Playlist
 {
-    /// <summary>The playlist: one entry per item from its newest file, as today's playlist picks the file.</summary>
+    /// <summary>One entry per item, from its newest file as today's playlist picks the file, in playlist order.</summary>
     public static List<PlaylistEntry> InOrder(IEnumerable<PlaylistFile> files) =>
         [
             .. files
-                .GroupBy(file => (file.Place, file.PlaceInside, file.ItemId))
-                .OrderBy(item => item.Key.Place)
-                .ThenBy(item => item.Key.PlaceInside)
-                .Select(item => item.MaxBy(file => file.FileId)!)
-                .Select(file => new PlaylistEntry(
-                    file.ItemId,
-                    file.Duration.ToSeconds(),
-                    file.Seconds,
-                    file.PlayedAt
+                .GroupBy(played =>
+                    (
+                        played.File.AfterTheRest,
+                        played.File.Date,
+                        played.File.Place,
+                        played.File.ItemId
+                    )
+                )
+                .OrderBy(item => item.Key.AfterTheRest)
+                .ThenBy(item => item.Key.Date)
+                .ThenBy(item => item.Key.Place)
+                .Select(item => item.MaxBy(played => played.File.FileId)!)
+                .Select(played => new PlaylistEntry(
+                    played.File.ItemId,
+                    played.File.Duration.ToSeconds(),
+                    played.Seconds,
+                    played.PlayedAt
                 )),
         ];
 }
