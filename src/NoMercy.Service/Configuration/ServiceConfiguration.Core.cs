@@ -356,6 +356,7 @@ public static partial class ServiceConfiguration
 
         // Update checker + periodic background check
         services.AddSingleton<IUpdateChecker, UpdateChecker>();
+        services.AddSingleton<ServerUpdateService>();
         services.AddSingleton<NoMercy.Api.Plugins.IUpdateAnnouncer, UpdateAnnouncer>();
         services.AddHostedService<PeriodicUpdateCheckService>();
         services.AddHostedService<JwksRefreshService>();
@@ -780,9 +781,11 @@ public static partial class ServiceConfiguration
         services.AddSingleton<IEncoderActivityProbe, EncoderActivityProbe>();
         services.AddSingleton<IServerWorkloadReader, ServerWorkloadReader>();
         services.AddSingleton<IServerRestarter, ServerRestarter>();
-        services.AddSingleton(_ => MediaProcessing.Images.MusicCoverNameKey.LoadOrCreate(
-            Path.Combine(AppFiles.ConfigPath, "music_cover_name.key")
-        ));
+        services.AddSingleton(_ =>
+            MediaProcessing.Images.MusicCoverNameKey.LoadOrCreate(
+                Path.Combine(AppFiles.ConfigPath, "music_cover_name.key")
+            )
+        );
         services.AddSingleton<
             MediaProcessing.Images.IMusicCoverStore,
             MediaProcessing.Images.MusicCoverStore

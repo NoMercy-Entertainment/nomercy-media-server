@@ -394,7 +394,9 @@ public class DashboardEndpointSnapshotTests : IClassFixture<NoMercyApiFactory>
     [Theory]
     [InlineData("refresh")]
     [InlineData("scan-new")]
-    public async Task DashboardLibraries_FolderScan_NonExistentLibrary_ReturnsNotFound(string action)
+    public async Task DashboardLibraries_FolderScan_NonExistentLibrary_ReturnsNotFound(
+        string action
+    )
     {
         HttpResponseMessage response = await _client.PostAsync(
             $"/api/v1/dashboard/libraries/{Ulid.NewUlid()}/folders/{Ulid.NewUlid()}/{action}",
@@ -668,6 +670,12 @@ public class DashboardEndpointSnapshotTests : IClassFixture<NoMercyApiFactory>
 
         JsonDocument json = JsonDocument.Parse(body);
         AssertJsonHasProperty(json.RootElement, "updateAvailable");
+        AssertJsonHasProperty(json.RootElement, "latestVersion");
+        AssertJsonHasProperty(json.RootElement, "currentVersion");
+        AssertJsonHasProperty(json.RootElement, "channel");
+        AssertJsonHasProperty(json.RootElement, "restartNeeded");
+        AssertJsonHasProperty(json.RootElement, "canInstall");
+        AssertJsonHasProperty(json.RootElement, "deployment");
     }
 
     [Fact]

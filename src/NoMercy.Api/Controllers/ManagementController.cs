@@ -32,7 +32,6 @@ using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Queue.MediaServer.Repositories;
 using NoMercy.Setup.Auth;
 using NoMercy.Setup.Server;
-using NoMercy.Storage;
 using NoMercyQueue;
 using Serilog.Events;
 
@@ -54,8 +53,7 @@ public class ManagementController(
     SetupState setupState,
     INetworkDiscovery networkDiscovery,
     IServerWorkloadReader serverWorkload,
-    IStorageDriver storageDriver,
-    IStorage storage,
+    ServerUpdateService serverUpdate,
     IQueueTaskRepository queueTaskRepository,
     IBootStatus bootStatus,
     IUpdateStatus updateStatus,
@@ -310,35 +308,7 @@ public class ManagementController(
     {
         try
         {
-            string tempPath = AppFiles.ServerTempExePath;
-
-            StagingCheck check = ServerUpdateStaging.Check(
-                storageDriver,
-                Screen.IsDocker,
-                Software.GetReleaseVersion(),
-                tempPath,
-                AppFiles.ServerExePath,
-                path => Software.GetFileVersion(storageDriver, path),
-                AppContext.BaseDirectory
-            );
-
-            if (check.DiscardedStaleVersion is not null)
-                logger.LogInformation(
-                    "Discarded a stale staged binary ({StagedVersion}) that is not newer than the running server.",
-                    check.DiscardedStaleVersion
-                );
-
-            IActionResult? staged = StagedResponse(check, tempPath);
-            if (staged is not null)
-                return staged;
-
-            logger.LogInformation("Downloading server update on demand...");
-            ServerUpdateResult result = await new Binaries(
-                storageDriver,
-                storage
-            ).DownloadServerUpdate();
-
-            return DownloadedResponse(result, tempPath);
+            return ToResponse(await serverUpdate.StageAsync());
         }
         catch (Exception e)
         {
@@ -347,58 +317,39 @@ public class ManagementController(
         }
     }
 
-    /// <summary>The answer when nothing needs downloading; null when a download should run.</summary>
-    private IActionResult? StagedResponse(StagingCheck check, string tempPath)
+    internal IActionResult ToResponse(ServerUpdateOutcome outcome)
     {
-        switch (check.State)
+        switch (outcome.Stage)
         {
-            case StagingState.ContainerImage:
+            case ServerUpdateStage.ContainerImage:
                 return Ok(ContainerImageResponse());
-            case StagingState.PackageManager:
+
+            case ServerUpdateStage.PackageManager:
                 return Ok(PackageManagerResponse());
 
-            case StagingState.AlreadyStaged:
-                logger.LogInformation("Update already staged, skipping download.");
+            case ServerUpdateStage.AlreadyStaged:
                 return Ok(
                     new
                     {
                         status = "ok",
-                        message = $"Update to {check.Version} already staged.",
-                        path = tempPath,
+                        message = $"Update to {outcome.Version} already staged.",
+                        path = outcome.StagedPath,
                     }
                 );
 
-            case StagingState.BinaryOnDiskIsNewer:
-                logger.LogInformation(
-                    "Binary on disk is already {OnDiskVersion}, restart will apply the update.",
-                    check.Version
-                );
+            case ServerUpdateStage.BinaryOnDiskIsNewer:
                 return Ok(
                     new
                     {
                         status = "ok",
-                        message = $"Binary on disk is already {check.Version}, restart needed.",
+                        message = $"Binary on disk is already {outcome.Version}, restart needed.",
                     }
                 );
-        }
 
-        return null;
-    }
-
-    private IActionResult DownloadedResponse(ServerUpdateResult result, string tempPath)
-    {
-        switch (result)
-        {
-            case ServerUpdateResult.AlreadyUpToDate:
+            case ServerUpdateStage.AlreadyUpToDate:
                 return Ok(new { status = "ok", message = "Server is already up to date." });
 
-            case ServerUpdateResult.UseContainerImage:
-                return Ok(ContainerImageResponse());
-
-            case ServerUpdateResult.UsePackageManager:
-                return Ok(PackageManagerResponse());
-
-            case ServerUpdateResult.UseInstaller:
+            case ServerUpdateStage.UseInstaller:
                 return Ok(
                     new
                     {
@@ -409,7 +360,7 @@ public class ManagementController(
                     }
                 );
 
-            case ServerUpdateResult.RestartNeeded:
+            case ServerUpdateStage.RestartNeeded:
                 return Ok(
                     new
                     {
@@ -418,35 +369,24 @@ public class ManagementController(
                     }
                 );
 
-            case ServerUpdateResult.NoAssetFound:
+            case ServerUpdateStage.NoAssetFound:
                 return InternalServerErrorResponse(
                     "No suitable update asset found for the current platform."
                 );
 
-            case ServerUpdateResult.Downloaded:
-                if (!storageDriver.FileExists(tempPath))
-                {
-                    logger.LogError(
-                        "Server update staged file missing at {TempPath} after successful download",
-                        tempPath
-                    );
-                    return InternalServerErrorResponse(
-                        "Download completed but staged file not found. This may be caused by antivirus software quarantining the file."
-                    );
-                }
-
-                long fileSize = storageDriver.GetFileSize(tempPath);
-                logger.LogInformation(
-                    "Server update staged at {TempPath} ({FileSize} bytes)",
-                    [tempPath, fileSize]
+            case ServerUpdateStage.StagedFileMissing:
+                return InternalServerErrorResponse(
+                    "Download completed but staged file not found. This may be caused by antivirus software quarantining the file."
                 );
+
+            case ServerUpdateStage.Downloaded:
                 return Ok(
                     new
                     {
                         status = "ok",
                         message = "Update downloaded and staged.",
-                        path = tempPath,
-                        size = fileSize,
+                        path = outcome.StagedPath,
+                        size = outcome.Size,
                     }
                 );
 
