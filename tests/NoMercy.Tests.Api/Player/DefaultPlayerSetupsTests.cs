@@ -60,6 +60,26 @@ public class DefaultPlayerSetupsTests
         Assert.Equal(10, touch.Settings!["seek_seconds"]);
     }
 
+    // Today's web and kmp players load these on every device, so the default list sets no rule for them.
+    [Theory]
+    [InlineData("desktop-ui")]
+    [InlineData("key-handler")]
+    [InlineData("touch-zones")]
+    public void TheControlPlugins_LoadOnEveryDevice_AsTodaysPlayersDo(string id)
+    {
+        PlayerPluginEntry entry = DefaultPlayerSetups.Video(hasSegments: false).Plugins.Single(plugin => plugin.Id == id);
+
+        Assert.Null(entry.When);
+    }
+
+    [Fact]
+    public void TheMusicKeyHandler_LoadsOnEveryDevice_AsTodaysPlayersDo()
+    {
+        PlayerPluginEntry keys = DefaultPlayerSetups.Music().Plugins.Single(plugin => plugin.Id == "key-handler");
+
+        Assert.Null(keys.When);
+    }
+
     [Fact]
     public void TheBareSetup_HasNoPlugins()
     {
