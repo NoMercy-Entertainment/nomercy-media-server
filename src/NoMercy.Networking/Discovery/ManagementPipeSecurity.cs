@@ -128,9 +128,13 @@ public static class ManagementPipeSecurity
             return sid;
 
         log(
-            kind == ManagementSidKind.Group
-                ? $"Management pipe: the configured desktop user {sid.Value} is a group and is ignored."
-                : $"Management pipe: the configured desktop user {sid.Value} is not a known user account and is ignored."
+            kind switch
+            {
+                ManagementSidKind.Group =>
+                    $"Management pipe: the configured desktop user {sid.Value} is a group and is ignored.",
+                _ =>
+                    $"Management pipe: the configured desktop user {sid.Value} is not a known user account and is ignored.",
+            }
         );
         return null;
     }

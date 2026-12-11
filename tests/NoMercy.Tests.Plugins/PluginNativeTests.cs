@@ -46,7 +46,11 @@ public class PluginNativeTests : IDisposable
         if (OperatingSystem.IsWindows())
             return $"{library}.dll";
 
-        return OperatingSystem.IsMacOS() ? $"lib{library}.dylib" : $"lib{library}.so";
+        return OperatingSystem.IsMacOS() switch
+        {
+            true => $"lib{library}.dylib",
+            false => $"lib{library}.so",
+        };
     }
 
     private string Bundled(string library)
@@ -221,7 +225,11 @@ public class PluginNativeTests : IDisposable
 
         public bool TryLoad(string path, out nint handle)
         {
-            handle = Succeed ? 1 : 0;
+            handle = Succeed switch
+            {
+                true => 1,
+                false => 0,
+            };
 
             if (Succeed)
                 Loaded.Add(path);

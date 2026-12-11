@@ -36,7 +36,11 @@ public sealed class VideoToolboxQualityScaler : IQualityScaler
     public int Translate(int sourceCrf, int sourceMax, int targetMax, CodecHint hint)
     {
         // targetMax for VideoToolbox is always 100 (q:v 0–100).
-        int vtMax = targetMax > 0 ? targetMax : 100;
+        int vtMax = (targetMax > 0) switch
+        {
+            true => targetMax,
+            false => 100,
+        };
 
         if (sourceMax <= 0)
             return vtMax; // Unknown scale → default to best quality

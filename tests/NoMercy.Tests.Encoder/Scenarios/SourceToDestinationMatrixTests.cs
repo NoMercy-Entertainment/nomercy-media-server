@@ -118,9 +118,21 @@ public class SourceToDestinationMatrixTests
             EncoderInfo: new(
                 FfmpegName: ffmpegName,
                 RequiredVendor: null,
-                Presets: ffmpegName == "copy" ? [] : ["medium"],
-                Profiles: ffmpegName == "copy" ? [] : ["main", "main10"],
-                Levels: ffmpegName == "copy" ? [] : ["5.1"],
+                Presets: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["medium"],
+                },
+                Profiles: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["main", "main10"],
+                },
+                Levels: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["5.1"],
+                },
                 QualityRange: new(0, 51, 23),
                 SupportedRateControl: [RateControlMode.Crf],
                 Supports10Bit: supports10Bit,
@@ -148,7 +160,14 @@ public class SourceToDestinationMatrixTests
             FilePath: "/media/test.mkv",
             Format: "matroska",
             Duration: TimeSpan.FromHours(2),
-            OverallBitRateKbps: bitRateKbps + (includeAudio ? audioBitRateKbps : 0),
+            OverallBitRateKbps: bitRateKbps
+                + (
+                    includeAudio switch
+                    {
+                        true => audioBitRateKbps,
+                        false => 0,
+                    }
+                ),
             FileSizeBytes: 14_400_000_000,
             VideoStreams:
             [
@@ -159,7 +178,11 @@ public class SourceToDestinationMatrixTests
                     Height: height,
                     FrameRate: 24.0,
                     BitDepth: bitDepth,
-                    PixelFormat: bitDepth >= 10 ? "yuv420p10le" : "yuv420p",
+                    PixelFormat: (bitDepth >= 10) switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                     ColorPrimaries: "bt709",
                     ColorTransfer: "bt709",
                     ColorSpace: "bt709",
@@ -167,8 +190,9 @@ public class SourceToDestinationMatrixTests
                     BitRateKbps: bitRateKbps
                 ),
             ],
-            AudioStreams: includeAudio
-                ?
+            AudioStreams: includeAudio switch
+            {
+                true =>
                 [
                     new(
                         Index: 0,
@@ -180,8 +204,9 @@ public class SourceToDestinationMatrixTests
                         IsDefault: true,
                         IsForced: false
                     ),
-                ]
-                : [],
+                ],
+                false => [],
+            },
             SubtitleStreams: [],
             Chapters: []
         );

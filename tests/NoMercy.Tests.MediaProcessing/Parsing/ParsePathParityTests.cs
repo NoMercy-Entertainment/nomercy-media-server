@@ -57,12 +57,15 @@ public class ParsePathParityTests
         foreach (SceneCorpusEntry entry in SceneCorpus.Entries)
         {
             CorpusInput input = CorpusInput.For(entry, mode);
-            string libraryType =
-                path == Inbox
-                    ? InboxClassifier.StructuralType(input.Path) == "tv"
-                        ? "tv"
-                        : "movie"
-                    : input.LibraryType;
+            string libraryType = path switch
+            {
+                Inbox => InboxClassifier.StructuralType(input.Path) switch
+                {
+                    "tv" => "tv",
+                    _ => "movie",
+                },
+                _ => input.LibraryType,
+            };
             MovieFile resolved = resolver
                 .Resolve(input.FileName, input.Directory, input.Path, libraryType)
                 .Parsed;
@@ -158,7 +161,11 @@ public class ParsePathParityTests
                 .GetAwaiter()
                 .GetResult();
 
-            return items.Count == 0 ? Answer.None : Answer.Of(items[0].Parsed);
+            return items.Count switch
+            {
+                0 => Answer.None,
+                _ => Answer.Of(items[0].Parsed),
+            };
         };
     }
 
@@ -174,9 +181,11 @@ public class ParsePathParityTests
         public static Answer None { get; } = new(string.Empty, null, null);
 
         public static Answer Of(MovieFile? parsed) =>
-            parsed is null
-                ? None
-                : new(CorpusNameNormalizer.Title(parsed.Title), parsed.Season, parsed.Episode);
+            parsed switch
+            {
+                null => None,
+                _ => new(CorpusNameNormalizer.Title(parsed.Title), parsed.Season, parsed.Episode),
+            };
 
         public override string ToString() => $"'{Title}' S{Season} E{Episode}";
     }

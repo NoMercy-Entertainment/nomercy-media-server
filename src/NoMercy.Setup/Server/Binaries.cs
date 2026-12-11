@@ -306,7 +306,11 @@ public class Binaries
         //   3. per-asset .sha256 sidecar
         //   4. GitHub's server-computed asset digest (universal integrity floor)
         string? expectedSha256 = expectedSha256Override;
-        string sha256Source = expectedSha256 is not null ? "upstream checksum" : "none";
+        string sha256Source = expectedSha256 switch
+        {
+            not null => "upstream checksum",
+            _ => "none",
+        };
 
         (ReleaseManifest? manifest, bool sigVerified, bool sigPresent) =
             await GetOrFetchManifestAsync(apiUrl, releaseInfo);
@@ -333,13 +337,15 @@ public class Binaries
         // No override, sidecar or digest may stand in for a required signed entry.
         if (requireSignedManifest)
         {
-            string? signedSha256 = sigVerified
-                ? manifest
+            string? signedSha256 = sigVerified switch
+            {
+                true => manifest
                     ?.Assets.FirstOrDefault(a =>
                         a.Name.Equals(assetName, StringComparison.OrdinalIgnoreCase)
                     )
-                    ?.Sha256
-                : null;
+                    ?.Sha256,
+                false => null,
+            };
 
             if (string.IsNullOrWhiteSpace(signedSha256))
             {
@@ -385,7 +391,11 @@ public class Binaries
                 )
                 ?.Sha256;
             if (expectedSha256 is not null)
-                sha256Source = sigVerified ? "signed manifest" : "manifest";
+                sha256Source = sigVerified switch
+                {
+                    true => "signed manifest",
+                    false => "manifest",
+                };
         }
 
         if (expectedSha256 is null)
@@ -507,7 +517,11 @@ public class Binaries
             // surfacing; for third-party it is tolerated by policy.
             Logger.Setup(
                 $"No SHA-256 available for {label} — skipping integrity check",
-                enforceSignedManifest ? LogEventLevel.Warning : LogEventLevel.Debug
+                enforceSignedManifest switch
+                {
+                    true => LogEventLevel.Warning,
+                    false => LogEventLevel.Debug,
+                }
             );
         }
 
@@ -566,7 +580,14 @@ public class Binaries
             return;
 
         IEventBus? bus =
-            _eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            _eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
         if (bus is null)
             return;
 
@@ -743,9 +764,11 @@ public class Binaries
 
                         bool last = col == columns - 1 || index == _binaryReport.Count - 1;
                         report.Append(
-                            last
-                                ? _binaryReport[index]
-                                : _binaryReport[index].PadRight(columnWidth[col] + 2)
+                            last switch
+                            {
+                                true => _binaryReport[index],
+                                false => _binaryReport[index].PadRight(columnWidth[col] + 2),
+                            }
                         );
                     }
                 }
@@ -764,19 +787,22 @@ public class Binaries
         out string version
     )
     {
-        version = releaseInfo.TagName.StartsWith("v")
-            ? releaseInfo.TagName[1..]
-            : releaseInfo.TagName;
+        version = releaseInfo.TagName.StartsWith("v") switch
+        {
+            true => releaseInfo.TagName[1..],
+            false => releaseInfo.TagName,
+        };
 
         bool fileExists = _storage.Exists(destination);
         if (!fileExists)
             return false;
 
         DateTime creationTime = _storage.LastModified(destination).UtcDateTime;
-        DateTimeOffset releaseDate =
-            releaseInfo.PublishedAt != DateTimeOffset.MinValue
-                ? releaseInfo.PublishedAt.UtcDateTime
-                : DateTimeOffset.Now;
+        DateTimeOffset releaseDate = (releaseInfo.PublishedAt != DateTimeOffset.MinValue) switch
+        {
+            true => releaseInfo.PublishedAt.UtcDateTime,
+            false => DateTimeOffset.Now,
+        };
 
         return creationTime >= releaseDate;
     }
@@ -954,7 +980,11 @@ public class Binaries
 
         DateTimeOffset resetTime = DateTimeOffset.FromUnixTimeSeconds(resetUnix);
         TimeSpan untilReset = resetTime - DateTimeOffset.UtcNow;
-        return untilReset > TimeSpan.Zero ? untilReset + TimeSpan.FromSeconds(2) : backoff;
+        return (untilReset > TimeSpan.Zero) switch
+        {
+            true => untilReset + TimeSpan.FromSeconds(2),
+            false => backoff,
+        };
     }
 
     private static bool ExceedsRateLimitBudget(TimeSpan waitTime, int rateLimitedAttempts) =>
@@ -1065,7 +1095,11 @@ public class Binaries
         {
             string json = await _storage.ReadAllTextAsync(path, CancellationToken.None);
             GithubReleaseResponse? cached = json.FromJson<GithubReleaseResponse>();
-            return cached is { Assets.Length: > 0 } ? cached : null;
+            return cached switch
+            {
+                { Assets.Length: > 0 } => cached,
+                _ => null,
+            };
         }
         catch (Exception ex)
         {
@@ -1094,12 +1128,17 @@ public class Binaries
     {
         // Derive the list endpoint from the "…/releases/latest" URL.
         const string latestSuffix = "/releases/latest";
-        string listUrl = latestApiUrl.EndsWith(latestSuffix, StringComparison.OrdinalIgnoreCase)
-            ? string.Concat(
+        string listUrl = latestApiUrl.EndsWith(
+            latestSuffix,
+            StringComparison.OrdinalIgnoreCase
+        ) switch
+        {
+            true => string.Concat(
                 latestApiUrl.AsSpan(0, latestApiUrl.Length - "/latest".Length),
                 "?per_page=30"
-            )
-            : latestApiUrl;
+            ),
+            false => latestApiUrl,
+        };
 
         DateTimeOffset cutoff = DateTimeOffset.UtcNow - minAge;
 
@@ -1351,11 +1390,13 @@ public class Binaries
         out string? assetName
     )
     {
-        OSPlatform os =
-            RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? OSPlatform.Windows
-            : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? OSPlatform.Linux
-            : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? OSPlatform.OSX
-            : OSPlatform.FreeBSD;
+        OSPlatform os = true switch
+        {
+            _ when RuntimeInformation.IsOSPlatform(OSPlatform.Windows) => OSPlatform.Windows,
+            _ when RuntimeInformation.IsOSPlatform(OSPlatform.Linux) => OSPlatform.Linux,
+            _ when RuntimeInformation.IsOSPlatform(OSPlatform.OSX) => OSPlatform.OSX,
+            _ => OSPlatform.FreeBSD,
+        };
         Architecture architecture = RuntimeInformation.ProcessArchitecture;
 
         assetName = ReleaseAssetSelector.GetAssetName(product, os, architecture);
@@ -1385,9 +1426,11 @@ public class Binaries
             return ServerUpdateResult.NoAssetFound;
         }
 
-        string latestVersion = releaseInfo.TagName.StartsWith("v")
-            ? releaseInfo.TagName[1..]
-            : releaseInfo.TagName;
+        string latestVersion = releaseInfo.TagName.StartsWith("v") switch
+        {
+            true => releaseInfo.TagName[1..],
+            false => releaseInfo.TagName,
+        };
 
         string currentVersion = Software.GetReleaseVersion();
 
@@ -1823,13 +1866,15 @@ public class Binaries
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             assetName = "yt-dlp_macos";
 
-        Uri? downloadUrl = assetName is null
-            ? null
-            : releaseInfo
+        Uri? downloadUrl = assetName switch
+        {
+            null => null,
+            _ => releaseInfo
                 .Assets.FirstOrDefault(a =>
                     a.Name.Equals(assetName, StringComparison.OrdinalIgnoreCase)
                 )
-                ?.BrowserDownloadUrl;
+                ?.BrowserDownloadUrl,
+        };
 
         if (downloadUrl is null || assetName is null)
         {
@@ -1891,23 +1936,27 @@ public class Binaries
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             assetName = "packager-win-x64.exe";
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            assetName =
-                RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                    ? "packager-linux-arm64"
-                    : "packager-linux-x64";
+            assetName = RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.Arm64 => "packager-linux-arm64",
+                _ => "packager-linux-x64",
+            };
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            assetName =
-                RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                    ? "packager-osx-arm64"
-                    : "packager-osx-x64";
+            assetName = RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.Arm64 => "packager-osx-arm64",
+                _ => "packager-osx-x64",
+            };
 
-        Uri? downloadUrl = assetName is null
-            ? null
-            : releaseInfo
+        Uri? downloadUrl = assetName switch
+        {
+            null => null,
+            _ => releaseInfo
                 .Assets.FirstOrDefault(a =>
                     a.Name.Equals(assetName, StringComparison.OrdinalIgnoreCase)
                 )
-                ?.BrowserDownloadUrl;
+                ?.BrowserDownloadUrl,
+        };
 
         if (downloadUrl is null || assetName is null)
         {
@@ -1985,7 +2034,11 @@ public class Binaries
         bool belowFloor = await IsBelowFloor(destinationPath, CloudflaredMinSafeVersion);
         GithubReleaseResponse releaseInfo = await GetLatestReleaseInfoOlderThan(
             GithubCloudflaredApiUrl,
-            belowFloor ? TimeSpan.Zero : ThirdPartyMinReleaseAge
+            belowFloor switch
+            {
+                true => TimeSpan.Zero,
+                false => ThirdPartyMinReleaseAge,
+            }
         );
         if (releaseInfo.Assets.Length == 0)
         {
@@ -2061,9 +2114,11 @@ public class Binaries
             return;
         }
 
-        string downloadPath = needsExtraction
-            ? Path.Combine(AppFiles.DependenciesPath, selectedAsset.Name)
-            : destinationPath;
+        string downloadPath = needsExtraction switch
+        {
+            true => Path.Combine(AppFiles.DependenciesPath, selectedAsset.Name),
+            false => destinationPath,
+        };
         string path = await DownloadWithVerificationAsync(
             GithubCloudflaredApiUrl,
             "cloudflared",
@@ -2465,7 +2520,11 @@ public class Binaries
         try
         {
             string? root = Path.GetPathRoot(Path.GetFullPath(folder));
-            return root is null ? null : new DriveInfo(root).AvailableFreeSpace;
+            return root switch
+            {
+                null => null,
+                _ => new DriveInfo(root).AvailableFreeSpace,
+            };
         }
         catch (Exception exception)
             when (exception is IOException or ArgumentException or UnauthorizedAccessException)
@@ -2584,9 +2643,11 @@ public class Binaries
         string backupPath = destinationPath + ".bak";
         SweepStaleBackups(destinationPath);
 
-        return _driver.FileExists(backupPath)
-            ? $"{destinationPath}.bak-{DateTime.UtcNow:yyyyMMddHHmmssfff}"
-            : backupPath;
+        return _driver.FileExists(backupPath) switch
+        {
+            true => $"{destinationPath}.bak-{DateTime.UtcNow:yyyyMMddHHmmssfff}",
+            false => backupPath,
+        };
     }
 
     /// <summary>

@@ -536,9 +536,11 @@ public static class DatabaseSeeder
 
         // Use pending list as the source of truth — count equality was too
         // weak (same count by coincidence silently skipped new migrations).
-        List<string> pendingMigrations = migrationTableExists
-            ? context.Database.GetPendingMigrations().ToList()
-            : availableMigrations;
+        List<string> pendingMigrations = migrationTableExists switch
+        {
+            true => context.Database.GetPendingMigrations().ToList(),
+            false => availableMigrations,
+        };
 
         if (pendingMigrations.Count == 0)
         {
@@ -617,9 +619,12 @@ public static class DatabaseSeeder
                 Logger.Setup(
                     $"{contextName}: Migration failed on a foreign-key constraint. "
                         + (
-                            violations.Count > 0
-                                ? $"Orphaned rows: {string.Join("; ", violations)}"
-                                : "No pre-existing orphans remain — the violation is in a migration's own data step."
+                            (violations.Count > 0) switch
+                            {
+                                true => $"Orphaned rows: {string.Join("; ", violations)}",
+                                false =>
+                                    "No pre-existing orphans remain — the violation is in a migration's own data step.",
+                            }
                         ),
                     LogEventLevel.Fatal
                 );

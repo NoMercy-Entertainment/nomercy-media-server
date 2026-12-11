@@ -66,7 +66,11 @@ public class ChapterSegmentClassifier : IChapterSegmentClassifier
         if (!allGeneric)
             return ByTitle(usable, isAnime);
 
-        return isAnime ? ByLength(usable) : [];
+        return isAnime switch
+        {
+            true => ByLength(usable),
+            false => [],
+        };
     }
 
     private static List<ClassifiedChapterSegment> ByTitle(List<ChapterSpan> chapters, bool isAnime)
@@ -114,10 +118,12 @@ public class ChapterSegmentClassifier : IChapterSegmentClassifier
         List<ClassifiedChapterSegment> found = [];
         int last = chapters.Count - 1;
 
-        int opening =
-            IsOpeningLength(chapters[1]) ? 1
-            : IsOpeningLength(chapters[0]) ? 0
-            : -1;
+        int opening = true switch
+        {
+            _ when IsOpeningLength(chapters[1]) => 1,
+            _ when IsOpeningLength(chapters[0]) => 0,
+            _ => -1,
+        };
         if (opening >= 0)
             found.Add(
                 Segment(
@@ -129,7 +135,11 @@ public class ChapterSegmentClassifier : IChapterSegmentClassifier
             );
 
         bool hasPreview = chapters[last].Length < PreviewMaxSeconds;
-        int ending = hasPreview ? last - 1 : last;
+        int ending = hasPreview switch
+        {
+            true => last - 1,
+            false => last,
+        };
         double halfway = chapters[last].EndSeconds / 2;
         if (
             ending > opening
@@ -156,9 +166,11 @@ public class ChapterSegmentClassifier : IChapterSegmentClassifier
         if (!ChapterTitlePatterns.IsIntro(chapter.Title))
             return false;
 
-        return isAnime
-            ? IsOpeningLength(chapter)
-            : index <= WesternIntroLastIndex && chapter.Length <= WesternIntroMaxSeconds;
+        return isAnime switch
+        {
+            true => IsOpeningLength(chapter),
+            false => index <= WesternIntroLastIndex && chapter.Length <= WesternIntroMaxSeconds,
+        };
     }
 
     private static bool IsOutroTitle(string title) =>

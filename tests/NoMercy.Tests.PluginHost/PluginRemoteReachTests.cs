@@ -125,7 +125,9 @@ public class PluginRemoteReachTests
     }
 
     private static string MemberName(MethodInfo method) =>
-        method.IsSpecialName && method.Name.StartsWith("get_", StringComparison.Ordinal)
-            ? method.Name["get_".Length..]
-            : method.Name;
+        (method.IsSpecialName && method.Name.StartsWith("get_", StringComparison.Ordinal)) switch
+        {
+            true => method.Name["get_".Length..],
+            false => method.Name,
+        };
 }

@@ -26,9 +26,11 @@ namespace NoMercy.Tests.Repositories.Plugins;
 [Trait("Category", "Unit")]
 public class PluginGraphTokensTests
 {
-    private static readonly string Folder = OperatingSystem.IsWindows()
-        ? @"C:\NoMercy\plugins\lyrics creator"
-        : "/srv/nomercy/plugins/lyrics creator";
+    private static readonly string Folder = OperatingSystem.IsWindows() switch
+    {
+        true => @"C:\NoMercy\plugins\lyrics creator",
+        false => "/srv/nomercy/plugins/lyrics creator",
+    };
 
     [Fact]
     public void Model_tokens_become_the_bare_file_names()
@@ -109,9 +111,11 @@ public class PluginGraphTokensTests
         );
 
         resolved.Refusal.Should().BeNull();
-        string expected = OperatingSystem.IsWindows()
-            ? @"C\\:/NoMercy/plugins/lyrics creator/prompts/song one.txt"
-            : "/srv/nomercy/plugins/lyrics creator/prompts/song one.txt";
+        string expected = OperatingSystem.IsWindows() switch
+        {
+            true => @"C\\:/NoMercy/plugins/lyrics creator/prompts/song one.txt",
+            false => "/srv/nomercy/plugins/lyrics creator/prompts/song one.txt",
+        };
         resolved.Text.Should().Be("whisper=prompt_file=" + expected);
     }
 

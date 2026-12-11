@@ -36,7 +36,11 @@ public class LyricFetchJob : AbstractLyricJob
             Track,
             JsonConvert.SerializeObject(result.Lines),
             result.Source,
-            result.Synced ? LyricsTimings.Provider : LyricsTimings.None
+            result.Synced switch
+            {
+                true => LyricsTimings.Provider,
+                false => LyricsTimings.None,
+            }
         );
     }
 }

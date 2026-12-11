@@ -37,7 +37,11 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
 
         string normalized = playlistPath.Replace('\\', '/');
         int lastSlash = normalized.LastIndexOf('/');
-        string playlistDir = lastSlash > 0 ? playlistPath[..lastSlash] : string.Empty;
+        string playlistDir = (lastSlash > 0) switch
+        {
+            true => playlistPath[..lastSlash],
+            false => string.Empty,
+        };
         string[] lines = Encoding.UTF8.GetString(storage.Read(playlistPath)).Split('\n');
 
         // One listing instead of two network calls per segment.
@@ -74,9 +78,11 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
 
             if (!sizes.TryGetValue(segmentFile, out long segmentBytes))
             {
-                string segmentPath = string.IsNullOrEmpty(playlistDir)
-                    ? segmentFile
-                    : storage.CombinePath(playlistDir, segmentFile);
+                string segmentPath = string.IsNullOrEmpty(playlistDir) switch
+                {
+                    true => segmentFile,
+                    false => storage.CombinePath(playlistDir, segmentFile),
+                };
                 if (!storage.Exists(segmentPath))
                     continue;
 
@@ -92,7 +98,11 @@ public class HlsVariantAnalyzer(IStorage storage) : IHlsVariantAnalyzer
                 peakBitrate = segBitrate;
         }
 
-        int averageBandwidth = totalDuration > 0 ? (int)(totalBytes * 8.0 / totalDuration) : 0;
+        int averageBandwidth = (totalDuration > 0) switch
+        {
+            true => (int)(totalBytes * 8.0 / totalDuration),
+            false => 0,
+        };
 
         return new(PeakBandwidth: (int)peakBitrate, AverageBandwidth: averageBandwidth);
     }

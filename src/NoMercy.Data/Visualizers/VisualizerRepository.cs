@@ -58,7 +58,13 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         if (query.FavoritesOnly || recent)
         {
             List<Ulid> wanted = links
-                .Values.Where(link => recent ? link.LastUsedAt is not null : link.IsFavorite)
+                .Values.Where(link =>
+                    recent switch
+                    {
+                        true => link.LastUsedAt is not null,
+                        false => link.IsFavorite,
+                    }
+                )
                 .Select(link => link.VisualizerId)
                 .ToList();
             rows = rows.Where(v => wanted.Contains(v.Id));
@@ -99,10 +105,11 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         }
         else
         {
-            IOrderedQueryable<Visualizer> ordered =
-                query.Sort == VisualizerListQuery.SortAuthor
-                    ? summaries.OrderBy(v => v.Author.ToLower())
-                    : summaries.OrderBy(v => v.Name.ToLower());
+            IOrderedQueryable<Visualizer> ordered = query.Sort switch
+            {
+                VisualizerListQuery.SortAuthor => summaries.OrderBy(v => v.Author.ToLower()),
+                _ => summaries.OrderBy(v => v.Name.ToLower()),
+            };
             page = await ordered
                 .ThenBy(v => v.Id)
                 .Skip(query.Page * query.Take)
@@ -166,15 +173,20 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
             .ToList();
 
         string pinned = VisualizerBundle.PinnedHash();
-        string hash =
-            local.Count == 0
-                ? pinned
-                : VisualizerCanonicalJson.Hash(pinned + "\n" + string.Join('\n', local));
+        string hash = local.Count switch
+        {
+            0 => pinned,
+            _ => VisualizerCanonicalJson.Hash(pinned + "\n" + string.Join('\n', local)),
+        };
 
         return new(
             hash,
             rows.Count(v => v.Enabled),
-            rows.Count == 0 ? null : rows.Max(v => v.UpdatedAt)
+            rows.Count switch
+            {
+                0 => null,
+                _ => rows.Max(v => v.UpdatedAt),
+            }
         );
     }
 
@@ -274,7 +286,14 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         bool enabled = await context.Visualizers.AnyAsync(v =>
             v.Id == chosen.VisualizerId && v.Enabled
         );
-        return new(enabled ? chosen.VisualizerId : null, chosen.ChosenAt);
+        return new(
+            enabled switch
+            {
+                true => chosen.VisualizerId,
+                false => null,
+            },
+            chosen.ChosenAt
+        );
     }
 
     public async Task<VisualizerWriteResult> SetChoiceAsync(Guid userId, Ulid? id)
@@ -301,7 +320,11 @@ public class VisualizerRepository(MediaContext context) : IVisualizerRepository
         Dictionary<string, Visualizer> bySlug = await ResolveAsync([
             .. favorites,
             .. recents,
-            .. choice is null ? [] : new[] { choice },
+            .. choice switch
+            {
+                null => [],
+                _ => new[] { choice },
+            },
         ]);
         List<VisualizerUser> links = await context
             .VisualizerUsers.Where(l => l.UserId == userId)

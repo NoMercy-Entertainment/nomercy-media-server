@@ -38,7 +38,11 @@ public static class DispatchResultExtensions
     public static EncodingResult ToEncodingResult(this DispatchResult dispatch)
     {
         bool succeeded = dispatch.Success;
-        string status = succeeded ? "success" : "failed";
+        string status = succeeded switch
+        {
+            true => "success",
+            false => "failed",
+        };
 
         EncoderErrorShape? enrichedError = null;
         EncodingError? legacyError = null;
@@ -49,7 +53,11 @@ public static class DispatchResultExtensions
                 Id: EncoderRuleId.EncoderInitFailed,
                 Message: dispatch.Error,
                 Suggestion: null,
-                Details: dispatch.WorkerId is null ? null : new { Worker = dispatch.WorkerId }
+                Details: dispatch.WorkerId switch
+                {
+                    null => null,
+                    _ => new { Worker = dispatch.WorkerId },
+                }
             );
             legacyError = new(
                 Kind: EncodingErrorKind.Unknown,

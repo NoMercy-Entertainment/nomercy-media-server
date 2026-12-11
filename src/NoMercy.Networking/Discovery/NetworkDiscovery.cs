@@ -101,7 +101,11 @@ public class NetworkDiscovery : INetworkDiscovery
         get
         {
             string ip = InternalIp;
-            return string.IsNullOrEmpty(ip) || ip == "127.0.0.1" ? "0.0.0.0" : ip;
+            return (string.IsNullOrEmpty(ip) || ip == "127.0.0.1") switch
+            {
+                true => "0.0.0.0",
+                false => ip,
+            };
         }
     }
 
@@ -111,7 +115,12 @@ public class NetworkDiscovery : INetworkDiscovery
         // reach the hostname builders verbatim, producing ".<id>.srv.nomercy.tv" — a name
         // with an empty leading label that no resolver will ever answer. Collapse it to the
         // same sentinel a missing value already used, which every caller already guards on.
-        get => string.IsNullOrEmpty(_externalIp) ? "0.0.0.0" : _externalIp;
+        get =>
+            string.IsNullOrEmpty(_externalIp) switch
+            {
+                true => "0.0.0.0",
+                false => _externalIp,
+            };
         set
         {
             if (_externalIp == value)
@@ -136,7 +145,11 @@ public class NetworkDiscovery : INetworkDiscovery
     private const string ApexDnsSuffix = "nomercy.tv";
 
     private static string DnsSuffix =>
-        RuntimeServerSettings.Current.UseSynthesizedDns ? "srv." + ApexDnsSuffix : ApexDnsSuffix;
+        RuntimeServerSettings.Current.UseSynthesizedDns switch
+        {
+            true => "srv." + ApexDnsSuffix,
+            false => ApexDnsSuffix,
+        };
 
     /// <summary>
     /// A tunnel terminates at the Cloudflare edge, so the server is reached at its apex
@@ -152,34 +165,45 @@ public class NetworkDiscovery : INetworkDiscovery
     /// address anything can reach the server on.
     /// </summary>
     private string? QuickTunnelUrl =>
-        IsTunneled && !string.IsNullOrEmpty(_connectivityStatus.PublicUrl)
-            ? _connectivityStatus.PublicUrl
-            : null;
+        (IsTunneled && !string.IsNullOrEmpty(_connectivityStatus.PublicUrl)) switch
+        {
+            true => _connectivityStatus.PublicUrl,
+            false => null,
+        };
 
     public string InternalDomain => $"{InternalIp.SafeHost()}.{Info.DeviceId}.{DnsSuffix}";
     public string InternalAddress =>
         $"https://{InternalDomain}:{RuntimeServerSettings.Current.InternalServerPort}";
 
     public string ExternalDomain =>
-        QuickTunnelUrl is not null ? new Uri(QuickTunnelUrl).Host
-        : IsTunneled ? $"{Info.DeviceId}.{ApexDnsSuffix}"
-        : $"{ExternalIp.SafeHost()}.{Info.DeviceId}.{DnsSuffix}";
+        true switch
+        {
+            _ when QuickTunnelUrl is not null => new Uri(QuickTunnelUrl).Host,
+            _ when IsTunneled => $"{Info.DeviceId}.{ApexDnsSuffix}",
+            _ => $"{ExternalIp.SafeHost()}.{Info.DeviceId}.{DnsSuffix}",
+        };
 
     public string ExternalAddress =>
         QuickTunnelUrl
         ?? (
-            IsTunneled
-                ? $"https://{ExternalDomain}"
-                : $"https://{ExternalDomain}:{RuntimeServerSettings.Current.ExternalServerPort}"
+            IsTunneled switch
+            {
+                true => $"https://{ExternalDomain}",
+                false =>
+                    $"https://{ExternalDomain}:{RuntimeServerSettings.Current.ExternalServerPort}",
+            }
         );
 
     public string DirectExternalAddress =>
         $"https://{ExternalIp.SafeHost()}.{Info.DeviceId}.{DnsSuffix}:{RuntimeServerSettings.Current.ExternalServerPort}";
 
     public string? ExternalAddressV6 =>
-        ExternalIpV6 is not null
-            ? $"https://[{ExternalIpV6}]:{RuntimeServerSettings.Current.ExternalServerPort}"
-            : null;
+        ExternalIpV6 switch
+        {
+            not null =>
+                $"https://[{ExternalIpV6}]:{RuntimeServerSettings.Current.ExternalServerPort}",
+            _ => null,
+        };
 
     public bool Ipv6Enabled => CheckIpv6();
 
@@ -908,7 +932,11 @@ public class NetworkDiscovery : INetworkDiscovery
                 return null;
             using StreamReader reader = new(_driver.OpenRead(ExternalIpCacheFile), Encoding.UTF8);
             string cached = reader.ReadToEnd().Trim();
-            return string.IsNullOrEmpty(cached) ? null : cached;
+            return string.IsNullOrEmpty(cached) switch
+            {
+                true => null,
+                false => cached,
+            };
         }
         catch
         {

@@ -171,16 +171,26 @@ public class VideoPlayerStateFactory
 
         return new()
         {
-            Video = width.HasValue ? new() { Width = width.Value } : null,
-            Audio = audioLanguage is not null ? new() { Language = audioLanguage } : null,
-            Subtitle = subtitleLanguage is not null
-                ? new()
+            Video = width.HasValue switch
+            {
+                true => new() { Width = width.Value },
+                false => null,
+            },
+            Audio = audioLanguage switch
+            {
+                not null => new() { Language = audioLanguage },
+                _ => null,
+            },
+            Subtitle = subtitleLanguage switch
+            {
+                not null => new()
                 {
                     Language = subtitleLanguage,
                     Type = subtitleType,
                     Codec = subtitleCodec,
-                }
-                : null,
+                },
+                _ => null,
+            },
         };
     }
 }

@@ -124,9 +124,11 @@ public class PluginRestartAfterBootTests : IDisposable
             "tests",
             "NoMercy.Plugin.Samples.Echo",
             "bin",
-            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase)
-                ? "Debug"
-                : "Release",
+            string.Equals(buildConfig, "Release", StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => "Debug",
+                false => "Release",
+            },
             "net10.0"
         );
     }

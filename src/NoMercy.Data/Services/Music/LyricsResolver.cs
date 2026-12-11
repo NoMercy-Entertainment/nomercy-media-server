@@ -124,7 +124,11 @@ public class LyricsResolver(IServiceScopeFactory scopeFactory, ILyricsAggregator
             // The text's source is kept apart from where the timing came from:
             // plain provider text has no timing, and timing generated later
             // still credits the text to its provider.
-            string timing = result.Synced ? LyricsTimings.Provider : LyricsTimings.None;
+            string timing = result.Synced switch
+            {
+                true => LyricsTimings.Provider,
+                false => LyricsTimings.None,
+            };
             Lyric[]? persisted = await repository.UpdateTrackLyricsAsync(
                 track,
                 JsonConvert.SerializeObject(result.Lines),
@@ -132,7 +136,11 @@ public class LyricsResolver(IServiceScopeFactory scopeFactory, ILyricsAggregator
                 timing
             );
 
-            return persisted is null ? null : new(persisted, result.Source, timing);
+            return persisted switch
+            {
+                null => null,
+                _ => new(persisted, result.Source, timing),
+            };
         }
         finally
         {

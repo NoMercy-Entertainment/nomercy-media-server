@@ -145,7 +145,11 @@ public class RecommendationsController(
             return BadRequestResponse("Type must be 'movie', 'tv', or 'anime'");
 
         // Anime uses the same TMDB TV endpoint
-        string resolvedType = type == "anime" ? "tv" : type;
+        string resolvedType = type switch
+        {
+            "anime" => "tv",
+            _ => type,
+        };
 
         Guid userId = User.UserId();
         string country = Country();

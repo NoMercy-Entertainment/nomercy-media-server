@@ -127,7 +127,13 @@ public class OfflineTokenValidationTests : IDisposable
         ExternalServicesConfig.Current.AuthBaseUrl = "https://auth.example.test/realms/Test/";
         string jwks = TwoKeyJwks("kid-one", "kid-two");
         StubHandler handler = new(request =>
-            Json(request.RequestUri!.AbsolutePath.EndsWith("/certs") ? jwks : "{}")
+            Json(
+                request.RequestUri!.AbsolutePath.EndsWith("/certs") switch
+                {
+                    true => jwks,
+                    false => "{}",
+                }
+            )
         );
 
         MethodInfo check =

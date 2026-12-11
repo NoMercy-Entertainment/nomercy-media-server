@@ -66,9 +66,11 @@ public record AlbumsResponseItemDto
 
         Description = description.OrWhenEmpty(album.Description);
 
-        Backdrop = !string.IsNullOrEmpty(img?.FilePath)
-            ? new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString()
-            : null;
+        Backdrop = string.IsNullOrEmpty(img?.FilePath) switch
+        {
+            true => null,
+            false => new Uri($"/images/music{img.FilePath}", UriKind.Relative).ToString(),
+        };
         Cover = MusicCover.Url(album.Cover);
         ColorPalette = album.ColorPalette;
         if (ColorPalette is not null)
@@ -87,9 +89,11 @@ public record AlbumsResponseItemDto
 
     public AlbumsResponseItemDto(AlbumCardDto album)
     {
-        Description = !string.IsNullOrEmpty(album.TranslatedDescription)
-            ? album.TranslatedDescription
-            : album.Description;
+        Description = string.IsNullOrEmpty(album.TranslatedDescription) switch
+        {
+            true => album.Description,
+            false => album.TranslatedDescription,
+        };
 
         Backdrop = MusicCover.Url(album.BackgroundImagePath);
         Cover = MusicCover.Url(album.Cover);

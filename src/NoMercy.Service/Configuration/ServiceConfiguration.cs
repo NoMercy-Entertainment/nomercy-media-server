@@ -104,6 +104,10 @@ public static partial class ServiceConfiguration
         if (string.IsNullOrEmpty(raw))
             return null;
 
-        return Ulid.TryParse(raw, out Ulid id) ? id : null;
+        return Ulid.TryParse(raw, out Ulid id) switch
+        {
+            true => id,
+            false => null,
+        };
     }
 }

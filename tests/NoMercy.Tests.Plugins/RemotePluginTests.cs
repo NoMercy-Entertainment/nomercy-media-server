@@ -166,8 +166,9 @@ public class RemotePluginTests
                 throw new InvalidOperationException("the channel is gone");
 
             return Task.FromResult(
-                refuse
-                    ? PluginCallResponse.Refused(
+                refuse switch
+                {
+                    true => PluginCallResponse.Refused(
                         new WireRefusal(
                             PluginRefusalCodes.HostServicesRemoved,
                             request.PluginId,
@@ -176,8 +177,9 @@ public class RemotePluginTests
                             "Read the server log.",
                             PluginRefusalSeverity.Blocked.ToString()
                         )
-                    )
-                    : PluginCallResponse.Value("{}")
+                    ),
+                    false => PluginCallResponse.Value("{}"),
+                }
             );
         }
 

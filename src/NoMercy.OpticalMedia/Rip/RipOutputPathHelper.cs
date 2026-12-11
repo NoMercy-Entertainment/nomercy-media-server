@@ -37,25 +37,33 @@ public static partial class RipOutputPathHelper
             return $"disc-rips/title_{titleIndex:D2}.mkv";
 
         string safeTitle = SanitizeForPath(meta.Title);
-        string yearSuffix = meta.Year is { } year ? $" ({year})" : "";
+        string yearSuffix = meta.Year switch
+        {
+            { } year => $" ({year})",
+            _ => "",
+        };
         string showRoot = $"{safeTitle}{yearSuffix}";
 
         switch (libraryType)
         {
             case "tv":
             case "anime":
-                {
-                    int season = meta.SeasonNumber ?? 1;
-                    int episode = (meta.EpisodeStartNumber ?? 1) + batchIndex;
-                    string seasonDir = $"Season {season:D2}";
-                    string fileName = $"{safeTitle} S{season:D2}E{episode:D2}.mkv";
-                    return $"{showRoot}/{seasonDir}/{fileName}";
-                }
+            {
+                int season = meta.SeasonNumber ?? 1;
+                int episode = (meta.EpisodeStartNumber ?? 1) + batchIndex;
+                string seasonDir = $"Season {season:D2}";
+                string fileName = $"{safeTitle} S{season:D2}E{episode:D2}.mkv";
+                return $"{showRoot}/{seasonDir}/{fileName}";
+            }
             case "movie":
+            {
+                string suffix = batchIndex switch
                 {
-                    string suffix = batchIndex == 0 ? "" : $" - Disc {batchIndex + 1}";
-                    return $"{showRoot}/{safeTitle}{yearSuffix}{suffix}.mkv";
-                }
+                    0 => "",
+                    _ => $" - Disc {batchIndex + 1}",
+                };
+                return $"{showRoot}/{safeTitle}{yearSuffix}{suffix}.mkv";
+            }
             default:
                 return $"disc-rips/title_{titleIndex:D2}.mkv";
         }

@@ -159,7 +159,11 @@ public static class AnimeThemesSeed
     private static async Task RecordAttempt(AppDbContext appDbContext, bool complete)
     {
         string now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-        string key = complete ? FetchedAtKey : FailedAtKey;
+        string key = complete switch
+        {
+            true => FetchedAtKey,
+            false => FailedAtKey,
+        };
 
         DbConfiguration? row = await appDbContext.Configuration.FirstOrDefaultAsync(c =>
             c.Key == key
@@ -185,7 +189,11 @@ public static class AnimeThemesSeed
         if (trimmed.Length == 0)
             return;
 
-        string? text = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        string? text = string.IsNullOrWhiteSpace(description) switch
+        {
+            true => null,
+            false => description.Trim(),
+        };
         if (!target.TryGetValue(trimmed, out string? known) || string.IsNullOrEmpty(known))
             target[trimmed] = text ?? known;
     }

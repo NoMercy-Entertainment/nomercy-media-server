@@ -37,7 +37,13 @@ public sealed class PluginGrantRequestNotificationTests
         Mock<IUserCache> users = new();
         users
             .SetupGet(cache => cache.Users)
-            .Returns(withOwner ? [new User { Id = _ownerId, Owner = true }] : []);
+            .Returns(
+                withOwner switch
+                {
+                    true => [new User { Id = _ownerId, Owner = true }],
+                    false => [],
+                }
+            );
 
         Mock<IPluginManifestSource> manifests = new();
         manifests

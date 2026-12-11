@@ -95,7 +95,14 @@ public class LibraryManager(
         _importsQueued = 0;
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null)
         {
@@ -232,7 +239,14 @@ public class LibraryManager(
         _importsQueued = 0;
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null)
         {
@@ -392,7 +406,14 @@ public class LibraryManager(
         ];
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -463,7 +484,14 @@ public class LibraryManager(
         ];
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -512,7 +540,14 @@ public class LibraryManager(
         ConcurrentBag<MediaFolderExtend> rootFolders = await mediaScan.Process(scanRoot, depth);
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {
@@ -563,7 +598,14 @@ public class LibraryManager(
         ];
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
 
         if (bus is not null && _library is not null)
         {

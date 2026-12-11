@@ -91,9 +91,11 @@ public sealed class BackgroundPause(ILogger<BackgroundPause>? logger = null) : I
             foreach ((DateTime start, DateTime end) in _pauses)
                 paused += Overlap(start, end, sinceUtc);
 
-            return _resumed is null
-                ? paused
-                : paused + Overlap(_pausedAtUtc, DateTime.UtcNow, sinceUtc);
+            return _resumed switch
+            {
+                null => paused,
+                _ => paused + Overlap(_pausedAtUtc, DateTime.UtcNow, sinceUtc),
+            };
         }
     }
 
@@ -112,8 +114,16 @@ public sealed class BackgroundPause(ILogger<BackgroundPause>? logger = null) : I
 
     private static TimeSpan Overlap(DateTime start, DateTime end, DateTime sinceUtc)
     {
-        DateTime from = start > sinceUtc ? start : sinceUtc;
-        return end > from ? end - from : TimeSpan.Zero;
+        DateTime from = (start > sinceUtc) switch
+        {
+            true => start,
+            false => sinceUtc,
+        };
+        return (end > from) switch
+        {
+            true => end - from,
+            false => TimeSpan.Zero,
+        };
     }
 
     // One process that cannot be frozen must not leave the others running.

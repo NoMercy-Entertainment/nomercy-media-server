@@ -61,9 +61,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(Artist artist)
     {
         ColorPalette = artist.ColorPalette;
-        Cover = artist.Cover is not null
-            ? new Uri($"/images/music{artist.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = artist.Cover switch
+        {
+            not null => new Uri($"/images/music{artist.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Disambiguation = artist.Disambiguation;
         Description = artist.Description;
         Folder = artist.Folder.OrEmpty();
@@ -81,9 +83,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(Album album)
     {
         ColorPalette = album.ColorPalette;
-        Cover = album.Cover is not null
-            ? new Uri($"/images/music{album.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = album.Cover switch
+        {
+            not null => new Uri($"/images/music{album.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Disambiguation = album.Disambiguation;
         Description = album.Description;
         Folder = album.Folder.OrEmpty();
@@ -100,9 +104,11 @@ public record CarouselResponseItemDto
     {
         ColorPalette = artistUser.Artist.ColorPalette;
         Cover = artistUser.Artist.Cover ?? artistUser.Artist.Images.FirstOrDefault()?.FilePath;
-        Cover = Cover is not null
-            ? new Uri($"/images/music{Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = Cover switch
+        {
+            not null => new Uri($"/images/music{Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Disambiguation = artistUser.Artist.Disambiguation;
         Description = artistUser.Artist.Description;
         Folder = artistUser.Artist.Folder.OrEmpty();
@@ -120,9 +126,14 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(AlbumUser playlist)
     {
         ColorPalette = playlist.Album.ColorPalette;
-        Cover = playlist.Album.Cover is not null
-            ? new Uri($"/images/music{playlist.Album.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = playlist.Album.Cover switch
+        {
+            not null => new Uri(
+                $"/images/music{playlist.Album.Cover}",
+                UriKind.Relative
+            ).ToString(),
+            _ => null,
+        };
         Disambiguation = playlist.Album.Disambiguation;
         Description = playlist.Album.Description;
         Folder = playlist.Album.Folder.OrEmpty();
@@ -140,9 +151,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(Playlist playlist)
     {
         ColorPalette = playlist.ColorPalette;
-        Cover = playlist.Cover is not null
-            ? new Uri($"/images/music{playlist.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = playlist.Cover switch
+        {
+            not null => new Uri($"/images/music{playlist.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Description = playlist.Description;
         Id = playlist.Id.ToString();
         Name = playlist.Name;
@@ -157,9 +170,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(Track track)
     {
         ColorPalette = track.ColorPalette;
-        Cover = track.Cover is not null
-            ? new Uri($"/images/music{track.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = track.Cover switch
+        {
+            not null => new Uri($"/images/music{track.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Folder = track.Folder.OrEmpty();
         Id = track.Id.ToString();
         Name = track.Name;
@@ -181,9 +196,11 @@ public record CarouselResponseItemDto
     {
         ColorPalette = ColorPalette.FromJsonOrNull(artist.ColorPalette);
         Cover = artist.Cover ?? artist.ThumbImagePath;
-        Cover = Cover is not null
-            ? new Uri($"/images/music{Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = Cover switch
+        {
+            not null => new Uri($"/images/music{Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Disambiguation = artist.Disambiguation;
         Description = artist.Description;
         Folder = artist.Folder.OrEmpty();
@@ -198,9 +215,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(AlbumCardDto album)
     {
         ColorPalette = ColorPalette.FromJsonOrNull(album.ColorPalette);
-        Cover = album.Cover is not null
-            ? new Uri($"/images/music{album.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = album.Cover switch
+        {
+            not null => new Uri($"/images/music{album.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Disambiguation = album.Disambiguation;
         Description = album.Description;
         Folder = album.Folder.OrEmpty();
@@ -215,9 +234,11 @@ public record CarouselResponseItemDto
     public CarouselResponseItemDto(PlaylistCardDto playlist)
     {
         ColorPalette = ColorPalette.FromJsonOrNull(playlist.ColorPalette);
-        Cover = playlist.Cover is not null
-            ? new Uri($"/images/music{playlist.Cover}", UriKind.Relative).ToString()
-            : null;
+        Cover = playlist.Cover switch
+        {
+            not null => new Uri($"/images/music{playlist.Cover}", UriKind.Relative).ToString(),
+            _ => null,
+        };
         Description = playlist.Description;
         Id = playlist.Id.ToString();
         Name = playlist.Name;

@@ -117,7 +117,11 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
         string accumulated = string.Empty;
         foreach (string segment in segments)
         {
-            accumulated = string.IsNullOrEmpty(accumulated) ? segment : accumulated + "/" + segment;
+            accumulated = string.IsNullOrEmpty(accumulated) switch
+            {
+                true => segment,
+                false => accumulated + "/" + segment,
+            };
 
             string uri = ToCollectionUri(accumulated);
 
@@ -487,9 +491,12 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
                 $"WebDAV PROPFIND '{uri}' failed: HTTP {response.StatusCode} — "
                     + $"{response.Description ?? "(no description)"}. "
                     + (
-                        response.StatusCode == 401 || response.StatusCode == 403
-                            ? "Check the driver credentials in the dashboard."
-                            : "Check the driver URL and that the server speaks WebDAV at this path."
+                        (response.StatusCode == 401 || response.StatusCode == 403) switch
+                        {
+                            true => "Check the driver credentials in the dashboard.",
+                            false =>
+                                "Check the driver URL and that the server speaks WebDAV at this path.",
+                        }
                     )
             );
         }
@@ -533,7 +540,11 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
         // Fall back to stripping the scheme+host prefix.
         Uri parsed = new(absoluteUri, UriKind.RelativeOrAbsolute);
         return Uri.UnescapeDataString(
-            parsed.IsAbsoluteUri ? parsed.AbsolutePath.TrimStart('/') : absoluteUri.TrimStart('/')
+            parsed.IsAbsoluteUri switch
+            {
+                true => parsed.AbsolutePath.TrimStart('/'),
+                false => absoluteUri.TrimStart('/'),
+            }
         );
     }
 
@@ -541,7 +552,13 @@ public sealed class WebDavStorageDriver : IStorageDriver, IDisposable
     {
         string trimmed = uri.TrimEnd('/');
         int lastSlash = trimmed.LastIndexOf('/');
-        return Uri.UnescapeDataString(lastSlash >= 0 ? trimmed.Substring(lastSlash + 1) : trimmed);
+        return Uri.UnescapeDataString(
+            (lastSlash >= 0) switch
+            {
+                true => trimmed.Substring(lastSlash + 1),
+                false => trimmed,
+            }
+        );
     }
 
     // -----------------------------------------------------------------------

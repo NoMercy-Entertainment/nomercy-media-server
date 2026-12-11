@@ -220,7 +220,11 @@ public class HubContractSnapshotTests
         if (type == typeof(JRaw))
             return "json";
 
-        return type == typeof(MusicTransitionDto) ? DescribePayload(type) : FormatType(type);
+        return (type == typeof(MusicTransitionDto)) switch
+        {
+            true => DescribePayload(type),
+            false => FormatType(type),
+        };
     }
 
     private static string[] ActualHubMethods(Type hubType)

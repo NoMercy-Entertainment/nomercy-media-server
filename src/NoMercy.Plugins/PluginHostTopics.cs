@@ -61,5 +61,9 @@ internal static class PluginHostTopics
     /// a topic every plugin may hear.
     /// </summary>
     public static string? CapabilityFor(string topic) =>
-        MusicPlayback.Contains(topic) ? PluginCapabilityNames.PlayerState : null;
+        MusicPlayback.Contains(topic) switch
+        {
+            true => PluginCapabilityNames.PlayerState,
+            false => null,
+        };
 }

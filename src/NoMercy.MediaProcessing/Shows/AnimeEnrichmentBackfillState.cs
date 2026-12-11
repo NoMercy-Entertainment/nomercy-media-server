@@ -57,7 +57,11 @@ public class AnimeEnrichmentBackfillState
             .Configuration.Where(c => c.Key == key)
             .Select(c => c.Value)
             .FirstOrDefaultAsync(ct);
-        return value is null ? 0 : int.Parse(value);
+        return value switch
+        {
+            null => 0,
+            _ => int.Parse(value),
+        };
     }
 
     public static async Task SetCursorAsync(

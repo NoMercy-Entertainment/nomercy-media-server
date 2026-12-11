@@ -28,19 +28,37 @@ public class OutputNamingResolver(IMediaKeyResolver mediaKeys) : IOutputNamingRe
         bool single = IsSingleFileContainer(profile.Container);
 
         string singleExt = SingleFileExtension(profile.Container);
-        string yearSuffix = media.Year is not null ? $".({media.Year})" : string.Empty;
-        string singleName = single
-            ? $"{media.Title}{yearSuffix}.NoMercy.{singleExt}"
-            : string.Empty;
+        string yearSuffix = media.Year switch
+        {
+            not null => $".({media.Year})",
+            _ => string.Empty,
+        };
+        string singleName = single switch
+        {
+            true => $"{media.Title}{yearSuffix}.NoMercy.{singleExt}",
+            false => string.Empty,
+        };
 
-        string bundleDir = single ? string.Empty : $"encodes/{slug}";
-        string masterName = single ? string.Empty : $"{mediaKey}_master.m3u8";
-        string manifestPath = single
-            ? $"{TrimExt(singleName)}.manifest.json"
-            : $"{bundleDir}/manifest.json";
-        string reconstructionPath = single
-            ? $"{TrimExt(singleName)}.reconstruction.json"
-            : $"{bundleDir}/reconstruction.json";
+        string bundleDir = single switch
+        {
+            true => string.Empty,
+            false => $"encodes/{slug}",
+        };
+        string masterName = single switch
+        {
+            true => string.Empty,
+            false => $"{mediaKey}_master.m3u8",
+        };
+        string manifestPath = single switch
+        {
+            true => $"{TrimExt(singleName)}.manifest.json",
+            false => $"{bundleDir}/manifest.json",
+        };
+        string reconstructionPath = single switch
+        {
+            true => $"{TrimExt(singleName)}.reconstruction.json",
+            false => $"{bundleDir}/reconstruction.json",
+        };
 
         return new(
             mediaKey,
@@ -94,7 +112,11 @@ public class OutputNamingResolver(IMediaKeyResolver mediaKeys) : IOutputNamingRe
         char prev = '\0';
         foreach (char c in lower)
         {
-            char next = char.IsLetterOrDigit(c) ? c : '-';
+            char next = char.IsLetterOrDigit(c) switch
+            {
+                true => c,
+                false => '-',
+            };
             if (next == '-' && prev == '-')
                 continue;
             chars[j++] = next;
@@ -104,7 +126,11 @@ public class OutputNamingResolver(IMediaKeyResolver mediaKeys) : IOutputNamingRe
         // Trim trailing dashes again after truncation so a name that splits
         // mid-separator (e.g. "Long Name Foo" cut at char 24) doesn't leave a
         // dangling "long-name-" slug.
-        return slug.Length <= MaxSlugChars ? slug : slug[..MaxSlugChars].TrimEnd('-');
+        return (slug.Length <= MaxSlugChars) switch
+        {
+            true => slug,
+            false => slug[..MaxSlugChars].TrimEnd('-'),
+        };
     }
 
     private static bool IsSingleFileContainer(Container c) =>
@@ -135,7 +161,11 @@ public class OutputNamingResolver(IMediaKeyResolver mediaKeys) : IOutputNamingRe
     private static string TrimExt(string name)
     {
         int dot = name.LastIndexOf('.');
-        return dot < 0 ? name : name[..dot];
+        return (dot < 0) switch
+        {
+            true => name,
+            false => name[..dot],
+        };
     }
 
     private static string ContainerToString(Container c) =>

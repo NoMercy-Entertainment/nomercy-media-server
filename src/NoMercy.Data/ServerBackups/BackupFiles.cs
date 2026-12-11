@@ -118,9 +118,11 @@ public static class BackupFiles
         CancellationToken cancellationToken
     )
         where T : class =>
-        storage.FileExists(path)
-            ? Deserialize<T>(await ReadTextAsync(storage, path, cancellationToken))
-            : null;
+        storage.FileExists(path) switch
+        {
+            true => Deserialize<T>(await ReadTextAsync(storage, path, cancellationToken)),
+            false => null,
+        };
 
     private static async Task FlushToDiskAsync(Stream stream, CancellationToken cancellationToken)
     {
@@ -163,16 +165,18 @@ public static class BackupFiles
     /// forward slashes, in ordinal order. Empty when the folder does not exist.
     /// </summary>
     public static List<string> ListFilesRelative(IStorageDriver storage, string root) =>
-        storage.DirectoryExists(root)
-            ? storage
+        storage.DirectoryExists(root) switch
+        {
+            true => storage
                 .EnumerateFileSystemEntries(root, "*", SearchOption.AllDirectories)
                 .Where(storage.FileExists)
                 .Select(path =>
                     Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/')
                 )
                 .Order(StringComparer.Ordinal)
-                .ToList()
-            : [];
+                .ToList(),
+            false => [],
+        };
 
     /// <summary>
     /// Joins a set-relative forward-slash path onto a folder, refusing any path
@@ -189,9 +193,11 @@ public static class BackupFiles
         string fullPath = Path.GetFullPath(
             Path.Combine(fullRoot, relativePath.Replace('/', Path.DirectorySeparatorChar))
         );
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        StringComparison comparison = OperatingSystem.IsWindows() switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
 
         if (!fullPath.StartsWith(fullRoot, comparison))
             throw new InvalidDataException($"Backup path '{relativePath}' leaves its folder.");

@@ -243,8 +243,16 @@ public class PlanStageHdrPassthroughTests
                 CodecProfile: CodecProfile.Main10,
                 Level: "5.1",
                 Tune: null,
-                BitDepth: tenBit ? 10 : 8,
-                PixelFormat: tenBit ? "yuv420p10le" : null,
+                BitDepth: tenBit switch
+                {
+                    true => 10,
+                    false => 8,
+                },
+                PixelFormat: tenBit switch
+                {
+                    true => "yuv420p10le",
+                    false => null,
+                },
                 KeyframeIntervalSeconds: 2,
                 ConvertHdrToSdr: convertHdrToSdr,
                 SegmentNameTemplate: "video/{label}",

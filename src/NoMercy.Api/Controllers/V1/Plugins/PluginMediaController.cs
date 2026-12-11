@@ -143,7 +143,11 @@ public class PluginMediaController(
             .FetcherFor(id)
             .FetchAsync(
                 read.Request,
-                Request.Headers.Range.ToString() is { Length: > 0 } range ? range : null,
+                Request.Headers.Range.ToString() switch
+                {
+                    { Length: > 0 } range => range,
+                    _ => null,
+                },
                 ct
             );
 

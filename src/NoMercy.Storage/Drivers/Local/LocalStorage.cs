@@ -133,10 +133,16 @@ public sealed class LocalStorage : IStorage
     )
     {
         string safe = ValidateScoped(path);
-        SearchOption option = recursive
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
-        string effectivePattern = string.IsNullOrEmpty(pattern) ? "*" : pattern;
+        SearchOption option = recursive switch
+        {
+            true => SearchOption.AllDirectories,
+            false => SearchOption.TopDirectoryOnly,
+        };
+        string effectivePattern = string.IsNullOrEmpty(pattern) switch
+        {
+            true => "*",
+            false => pattern,
+        };
 
         foreach (StorageEntryInfo info in _driver.EnumerateEntries(safe, effectivePattern, option))
         {
@@ -186,7 +192,11 @@ public sealed class LocalStorage : IStorage
     public long SizeOrZero(string path)
     {
         string safe = ValidateScoped(path);
-        return _driver.FileExists(safe) ? _driver.GetFileSize(safe) : 0L;
+        return _driver.FileExists(safe) switch
+        {
+            true => _driver.GetFileSize(safe),
+            false => 0L,
+        };
     }
 
     public long Size(string path)
@@ -270,10 +280,16 @@ public sealed class LocalStorage : IStorage
     public IReadOnlyList<StorageEntry> List(string path, string? pattern, bool recursive)
     {
         string safe = ValidateScoped(path);
-        SearchOption option = recursive
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
-        string effectivePattern = string.IsNullOrEmpty(pattern) ? "*" : pattern;
+        SearchOption option = recursive switch
+        {
+            true => SearchOption.AllDirectories,
+            false => SearchOption.TopDirectoryOnly,
+        };
+        string effectivePattern = string.IsNullOrEmpty(pattern) switch
+        {
+            true => "*",
+            false => pattern,
+        };
 
         List<StorageEntry> entries = [];
         // Single-pass metadata via the driver's readdir enumeration — size,
@@ -375,9 +391,11 @@ public sealed class LocalStorage : IStorage
 
         string root = _guard.AllowedRoots[0].Replace('\\', '/').TrimEnd('/');
 
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        StringComparison comparison = OperatingSystem.IsWindows() switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
 
         if (normalized.StartsWith(root + '/', comparison))
             return normalized[(root.Length + 1)..];

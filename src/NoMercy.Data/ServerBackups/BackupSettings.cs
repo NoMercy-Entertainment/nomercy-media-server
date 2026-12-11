@@ -26,7 +26,11 @@ public class BackupSettings(IConfigurationStore configurationStore)
         && parsed;
 
     public int RetainCount =>
-        int.TryParse(configurationStore.GetValue(RetainCountKey), out int parsed) && parsed >= 1
-            ? parsed
-            : BackupOptions.DefaultRetainCount;
+        (
+            int.TryParse(configurationStore.GetValue(RetainCountKey), out int parsed) && parsed >= 1
+        ) switch
+        {
+            true => parsed,
+            false => BackupOptions.DefaultRetainCount,
+        };
 }

@@ -132,7 +132,11 @@ public class S3DirectoryMarkerTests
 
             if (request.HttpMethod == "HEAD")
             {
-                response.StatusCode = _keys.ContainsKey(key) ? 200 : 404;
+                response.StatusCode = _keys.ContainsKey(key) switch
+                {
+                    true => 200,
+                    false => 404,
+                };
             }
             else if (
                 request.HttpMethod == "PUT"

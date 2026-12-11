@@ -58,12 +58,17 @@ public class DoubleConverter : JsonConverter
                     NumberStyles.Float,
                     CultureInfo.InvariantCulture,
                     out double result
-                ) =>
+                ) => (
                 result is not double.NaN
                 && result is not double.PositiveInfinity
                 && result is not double.NegativeInfinity
-                    ? result
-                    : throw new JsonSerializationException($"Invalid double value: {reader.Value}"),
+            ) switch
+            {
+                true => result,
+                false => throw new JsonSerializationException(
+                    $"Invalid double value: {reader.Value}"
+                ),
+            },
             _ => throw new JsonSerializationException(
                 $"Unexpected token {reader.TokenType} when parsing double."
             ),

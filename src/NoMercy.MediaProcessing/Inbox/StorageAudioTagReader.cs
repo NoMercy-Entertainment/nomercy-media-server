@@ -42,9 +42,21 @@ public sealed class StorageAudioTagReader : IInboxAudioTagReader
 
             return new()
             {
-                MusicBrainzReleaseId = releaseId == Guid.Empty ? null : releaseId,
-                Album = string.IsNullOrWhiteSpace(tag.Album) ? null : tag.Album,
-                Artist = string.IsNullOrWhiteSpace(tag.FirstPerformer) ? null : tag.FirstPerformer,
+                MusicBrainzReleaseId = (releaseId == Guid.Empty) switch
+                {
+                    true => null,
+                    false => releaseId,
+                },
+                Album = string.IsNullOrWhiteSpace(tag.Album) switch
+                {
+                    true => null,
+                    false => tag.Album,
+                },
+                Artist = string.IsNullOrWhiteSpace(tag.FirstPerformer) switch
+                {
+                    true => null,
+                    false => tag.FirstPerformer,
+                },
             };
         }
         catch

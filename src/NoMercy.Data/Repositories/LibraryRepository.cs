@@ -581,9 +581,11 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .Where(movie => movie.VideoFiles.Any(v => v.Folder != null))
             .Include(tv => tv.Images.Where(i => i.Type == "logo" && i.Iso6391 == "en"));
 
-        IOrderedQueryable<Movie> ordered = byTitle
-            ? movies.OrderBy(movie => movie.TitleSort)
-            : movies.OrderByDescending(movie => movie.CreatedAt);
+        IOrderedQueryable<Movie> ordered = byTitle switch
+        {
+            true => movies.OrderBy(movie => movie.TitleSort),
+            false => movies.OrderByDescending(movie => movie.CreatedAt),
+        };
 
         return ordered
             .ThenBy(movie => movie.Id)
@@ -695,9 +697,11 @@ public class LibraryRepository(IDbContextFactory<MediaContext> contextFactory) :
             .ListedInLibrary()
             .Include(tv => tv.Images.Where(i => i.Type == "logo" && i.Iso6391 == "en"));
 
-        IOrderedQueryable<Tv> ordered = byTitle
-            ? shows.OrderBy(tv => tv.TitleSort)
-            : shows.OrderByDescending(tv => tv.CreatedAt);
+        IOrderedQueryable<Tv> ordered = byTitle switch
+        {
+            true => shows.OrderBy(tv => tv.TitleSort),
+            false => shows.OrderByDescending(tv => tv.CreatedAt),
+        };
 
         return ordered
             .ThenBy(tv => tv.Id)

@@ -187,7 +187,11 @@ public static class LogCategories
     public static LogCategory RegisterPlugin(Ulid pluginId, string? displayName)
     {
         string key = PluginKey(pluginId);
-        string name = string.IsNullOrWhiteSpace(displayName) ? "Plugin" : displayName.Trim();
+        string name = string.IsNullOrWhiteSpace(displayName) switch
+        {
+            true => "Plugin",
+            false => displayName.Trim(),
+        };
 
         LogCategory category = new(key, name, PluginGroup, PluginDarkHex, PluginLightHex);
         Map[key] = category;
@@ -255,10 +259,11 @@ public static class LogCategories
     /// <summary>HSL (matching Python colorsys.hls_to_rgb) to a #rrggbb hex string.</summary>
     private static string Hsl(double hue, double lightness, double saturation)
     {
-        double m2 =
-            lightness <= 0.5
-                ? lightness * (1.0 + saturation)
-                : lightness + saturation - lightness * saturation;
+        double m2 = (lightness <= 0.5) switch
+        {
+            true => lightness * (1.0 + saturation),
+            false => lightness + saturation - lightness * saturation,
+        };
         double m1 = 2.0 * lightness - m2;
 
         double r = Channel(m1, m2, hue + 1.0 / 3.0);

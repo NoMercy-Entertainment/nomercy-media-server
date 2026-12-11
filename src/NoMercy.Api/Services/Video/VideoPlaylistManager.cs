@@ -94,23 +94,25 @@ public class VideoPlaylistManager
                 ?.Items.OrderBy(item => item.Order)
                 .Select(
                     (item, index) =>
-                        item.EpisodeId is not null
-                            ? (VideoPlaylistResponseDto?)
+                        item.EpisodeId switch
+                        {
+                            not null => (VideoPlaylistResponseDto?)
                                 VideoPlaylistResponseDto.TryCreate(
                                     item.Episode ?? new Episode(),
                                     MediaTypes.SpecialMediaType,
                                     listId,
                                     country,
                                     index
-                                )
-                            : (VideoPlaylistResponseDto?)
+                                ),
+                            _ => (VideoPlaylistResponseDto?)
                                 VideoPlaylistResponseDto.TryCreate(
                                     item.Movie ?? new Movie(),
                                     MediaTypes.SpecialMediaType,
                                     listId,
                                     country,
                                     index
-                                )
+                                ),
+                        }
                 )
                 .Where(dto => dto is not null)
                 .Select(dto => dto!)

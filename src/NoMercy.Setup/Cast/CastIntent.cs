@@ -100,15 +100,31 @@ public class CastIntent
         new()
         {
             Type = "play_video",
-            Season = season is >= 0 ? season : null,
-            Episode = episode is >= 1 ? episode : null,
+            Season = season switch
+            {
+                >= 0 => season,
+                _ => null,
+            },
+            Episode = episode switch
+            {
+                >= 1 => episode,
+                _ => null,
+            },
             MediaType = mediaType,
             MediaId = mediaId,
             ResumeAt = resumeAt,
             AudioLanguage = audioLanguage,
             SubtitleLanguage = subtitleLanguage,
-            SubtitleType = subtitleLanguage is null ? null : subtitleType,
-            SubtitleCodec = subtitleLanguage is null ? null : subtitleCodec,
+            SubtitleType = subtitleLanguage switch
+            {
+                null => null,
+                _ => subtitleType,
+            },
+            SubtitleCodec = subtitleLanguage switch
+            {
+                null => null,
+                _ => subtitleCodec,
+            },
         };
 
     public static CastIntent PlayMusic(

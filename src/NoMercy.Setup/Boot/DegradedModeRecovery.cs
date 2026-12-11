@@ -159,7 +159,13 @@ public class DegradedModeRecovery : IDegradedModeRecovery
                         );
                         IEventBus? bus =
                             _eventBus
-                            ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+                            ?? (
+                                EventBusProvider.IsConfigured switch
+                                {
+                                    true => EventBusProvider.Current,
+                                    false => null,
+                                }
+                            );
                         if (bus is not null)
                             await bus.PublishAsync(
                                 new PlaybackToolsDownloadFailedEvent
@@ -382,7 +388,14 @@ public class DegradedModeRecovery : IDegradedModeRecovery
             return;
 
         IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+            eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
         try
         {
             IStorageDriver driver = new LocalStorageDriver();

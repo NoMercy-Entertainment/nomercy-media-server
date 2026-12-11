@@ -64,9 +64,11 @@ public class NotificationsController(
         if (string.IsNullOrWhiteSpace(request.Body))
             return BadRequestResponse("body is required.");
 
-        string type = string.IsNullOrWhiteSpace(request.Type)
-            ? DefaultNotificationType
-            : request.Type;
+        string type = string.IsNullOrWhiteSpace(request.Type) switch
+        {
+            true => DefaultNotificationType,
+            false => request.Type,
+        };
 
         int notifiedUsers = await userRepository.CountAllowedAsync();
 
@@ -110,9 +112,11 @@ public class NotificationsController(
         if (user is null)
             return NotFoundResponse("User not found.");
 
-        string type = string.IsNullOrWhiteSpace(request.Type)
-            ? DefaultNotificationType
-            : request.Type;
+        string type = string.IsNullOrWhiteSpace(request.Type) switch
+        {
+            true => DefaultNotificationType,
+            false => request.Type,
+        };
 
         bool connected = connectedClients.IsReachable(request.UserId, DefaultNotificationHub);
 

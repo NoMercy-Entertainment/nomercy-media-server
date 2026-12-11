@@ -47,7 +47,11 @@ public static class WebView2Runtime
             (hive, subKey) =>
             {
                 using RegistryKey? key = (
-                    hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser
+                    hive switch
+                    {
+                        "HKLM" => Registry.LocalMachine,
+                        _ => Registry.CurrentUser,
+                    }
                 ).OpenSubKey(subKey);
                 return key?.GetValue("pv") as string;
             }

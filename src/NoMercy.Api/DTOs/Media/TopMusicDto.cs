@@ -83,6 +83,10 @@ public record TopMusicDto
         Type = item.Type;
         Link = item.Link;
         Cover = item.Cover;
-        Cover = Cover is not null ? new Uri(Cover, UriKind.Relative).ToString() : null;
+        Cover = Cover switch
+        {
+            not null => new Uri(Cover, UriKind.Relative).ToString(),
+            _ => null,
+        };
     }
 }

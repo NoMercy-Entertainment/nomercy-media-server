@@ -67,8 +67,11 @@ public class AuthManagerTests : IDisposable
     {
         JwtSecurityTokenHandler handler = new();
         // notBefore must be strictly before expires — use earliest of (now-5min, expires-1min)
-        DateTime notBefore =
-            validTo < DateTime.UtcNow ? validTo.AddMinutes(-10) : DateTime.UtcNow.AddMinutes(-5);
+        DateTime notBefore = (validTo < DateTime.UtcNow) switch
+        {
+            true => validTo.AddMinutes(-10),
+            false => DateTime.UtcNow.AddMinutes(-5),
+        };
         JwtSecurityToken token = new(
             issuer: "https://auth.nomercy.tv/realms/NoMercyTV",
             audience: "nomercy-server",

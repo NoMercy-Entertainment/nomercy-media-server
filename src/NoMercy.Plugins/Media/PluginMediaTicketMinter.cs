@@ -167,7 +167,11 @@ public class PluginMediaTicketMinter(TimeProvider clock, byte[] serverKey)
 
         (Ulid, string) holder = (
             pluginId,
-            deviceId is null ? $"user:{userId}" : $"device:{deviceId}"
+            deviceId switch
+            {
+                null => $"user:{userId}",
+                _ => $"device:{deviceId}",
+            }
         );
 
         lock (_gate)
@@ -184,7 +188,11 @@ public class PluginMediaTicketMinter(TimeProvider clock, byte[] serverKey)
                 request,
                 file,
                 expiresAt,
-                hardStop > expiresAt ? hardStop : expiresAt,
+                (hardStop > expiresAt) switch
+                {
+                    true => hardStop,
+                    false => expiresAt,
+                },
                 null,
                 pluginId,
                 deviceId
@@ -333,9 +341,11 @@ public class PluginMediaTicketMinter(TimeProvider clock, byte[] serverKey)
         if (opened is not { } open || !open.Held.IsLive(clock.GetUtcNow()))
             return null;
 
-        return open.Ticket is { DeviceId: not null } read && read.PluginId == pluginId
-            ? read
-            : null;
+        return true switch
+        {
+            _ when open.Ticket is { DeviceId: not null } read && read.PluginId == pluginId => read,
+            _ => null,
+        };
     }
 
     /// <summary>

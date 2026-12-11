@@ -43,6 +43,10 @@ public class ParseNumbersAsInt32Converter : JsonConverter
         if (reader.TokenType is JsonToken.StartObject or JsonToken.StartArray)
             return JToken.Load(reader);
 
-        return reader.Value is long ? Convert.ToInt64(reader.Value ?? 0) : reader.Value;
+        return reader.Value switch
+        {
+            long => Convert.ToInt64(reader.Value ?? 0),
+            _ => reader.Value,
+        };
     }
 }

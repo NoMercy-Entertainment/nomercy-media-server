@@ -37,5 +37,10 @@ public sealed record EpisodeSegments(
 )
 {
     /// <summary>The block that holds the credits: the last one.</summary>
-    public OutroBlock? Outro => Outros.Count > 0 ? Outros[^1] : null;
+    public OutroBlock? Outro =>
+        (Outros.Count > 0) switch
+        {
+            true => Outros[^1],
+            false => null,
+        };
 }

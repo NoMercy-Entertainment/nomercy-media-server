@@ -80,10 +80,20 @@ public sealed class WindowsJobObjectSandbox : IPluginSandbox, IDisposable
                 LimitFlags =
                     LimitKillOnJobClose
                     | LimitActiveProcess
-                    | (hasCeiling ? LimitProcessMemory : 0),
+                    | (
+                        hasCeiling switch
+                        {
+                            true => LimitProcessMemory,
+                            false => 0,
+                        }
+                    ),
                 ActiveProcessLimit = PluginSandboxLimits.ProcessesPerPlugin,
             },
-            ProcessMemoryLimit = hasCeiling ? (nuint)quota.MemoryBytes : 0,
+            ProcessMemoryLimit = hasCeiling switch
+            {
+                true => (nuint)quota.MemoryBytes,
+                false => 0,
+            },
         };
 
         int size = Marshal.SizeOf(limits);
@@ -152,9 +162,11 @@ public sealed class WindowsJobObjectSandbox : IPluginSandbox, IDisposable
         if (limits is null)
             return null;
 
-        return (limits.Value.BasicLimitInformation.LimitFlags & LimitProcessMemory) == 0
-            ? null
-            : (long)limits.Value.ProcessMemoryLimit;
+        return (limits.Value.BasicLimitInformation.LimitFlags & LimitProcessMemory) switch
+        {
+            0 => null,
+            _ => (long)limits.Value.ProcessMemoryLimit,
+        };
     }
 
     /// <summary>How many processes the kernel will let this job hold.</summary>
@@ -165,9 +177,11 @@ public sealed class WindowsJobObjectSandbox : IPluginSandbox, IDisposable
         if (limits is null)
             return null;
 
-        return (limits.Value.BasicLimitInformation.LimitFlags & LimitActiveProcess) == 0
-            ? null
-            : limits.Value.BasicLimitInformation.ActiveProcessLimit;
+        return (limits.Value.BasicLimitInformation.LimitFlags & LimitActiveProcess) switch
+        {
+            0 => null,
+            _ => limits.Value.BasicLimitInformation.ActiveProcessLimit,
+        };
     }
 
     /// <summary>The CPU cap the kernel holds, in hundredths of a percent of the machine.</summary>
@@ -196,7 +210,11 @@ public sealed class WindowsJobObjectSandbox : IPluginSandbox, IDisposable
                 buffer
             );
 
-            return (control.ControlFlags & CpuRateControlEnable) == 0 ? null : control.CpuRate;
+            return (control.ControlFlags & CpuRateControlEnable) switch
+            {
+                0 => null,
+                _ => control.CpuRate,
+            };
         }
         finally
         {
@@ -220,9 +238,11 @@ public sealed class WindowsJobObjectSandbox : IPluginSandbox, IDisposable
                 buffer,
                 (uint)size,
                 out _
-            )
-                ? Marshal.PtrToStructure<ExtendedLimitInformation>(buffer)
-                : null;
+            ) switch
+            {
+                true => Marshal.PtrToStructure<ExtendedLimitInformation>(buffer),
+                false => null,
+            };
         }
         finally
         {

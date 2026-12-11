@@ -34,13 +34,15 @@ public class GenericHttpClientTests
         )!;
         clientField.SetValue(client, httpClient);
 
-        using HttpResponseMessage response = withQuery
-            ? await client.SendAsync(
+        using HttpResponseMessage response = withQuery switch
+        {
+            true => await client.SendAsync(
                 HttpMethod.Get,
                 "test",
                 new Dictionary<string, string> { ["q"] = "1" }
-            )
-            : await client.SendAsync(HttpMethod.Get, "test");
+            ),
+            false => await client.SendAsync(HttpMethod.Get, "test"),
+        };
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(2, handler.Attempts);

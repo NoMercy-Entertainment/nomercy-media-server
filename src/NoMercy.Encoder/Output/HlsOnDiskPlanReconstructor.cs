@@ -119,7 +119,13 @@ public partial class HlsOnDiskPlanReconstructor(
             AudioOutputs: ReconstructAudio(storage, outputDirectory, blueprintTracks),
             SubtitleOutputs: ReconstructSubtitles(storage, outputDirectory),
             Thumbnails: null,
-            HlsOptions: new HlsPlanOptions(SegmentType: anyFmp4 ? "fmp4" : "mpegts"),
+            HlsOptions: new HlsPlanOptions(
+                SegmentType: anyFmp4 switch
+                {
+                    true => "fmp4",
+                    false => "mpegts",
+                }
+            ),
             // Advertise the WebVTT subtitle renditions in the master. The master
             // generator drops WebVTT subs entirely unless this is true (they are
             // assumed un-chunked and unadvertisable otherwise), which silently
@@ -166,8 +172,16 @@ public partial class HlsOnDiskPlanReconstructor(
             if (isFmp4)
                 anyFmp4 = true;
 
-            int width = probedWidth > 0 ? probedWidth : dirWidth;
-            int height = probedHeight > 0 ? probedHeight : dirHeight;
+            int width = (probedWidth > 0) switch
+            {
+                true => probedWidth,
+                false => dirWidth,
+            };
+            int height = (probedHeight > 0) switch
+            {
+                true => probedHeight,
+                false => dirHeight,
+            };
 
             // Both signals must agree for HDR: the directory-name suffix
             // (authoritative — TemplateResolver.VideoTokens always suffixes a
@@ -177,9 +191,11 @@ public partial class HlsOnDiskPlanReconstructor(
             // defaulting to SDR — a probe hiccup must never mislabel a real
             // HDR rendition and strip its PQ signaling from the master.
             // HLS has no HDR H.264, and old encodes carry no transfer tag at all.
-            bool isHdrOutput = colorTransfer is not null
-                ? !isSdrByName && HdrColorTransfers.Contains(colorTransfer)
-                : !isSdrByName && (codec is null || tenBit);
+            bool isHdrOutput = colorTransfer switch
+            {
+                not null => !isSdrByName && HdrColorTransfers.Contains(colorTransfer),
+                _ => !isSdrByName && (codec is null || tenBit),
+            };
             if (codec == "h264")
                 isHdrOutput = false;
 
@@ -202,15 +218,28 @@ public partial class HlsOnDiskPlanReconstructor(
                     // The probed format, not an assumed one: a 4:4:4 or 4:2:2
                     // rendition is Range Extensions, and the master's codec
                     // string is derived from this field.
-                    PixelFormat: pixelFormat ?? (tenBit ? "yuv420p10le" : "yuv420p"),
+                    PixelFormat: pixelFormat
+                        ?? (
+                            tenBit switch
+                            {
+                                true => "yuv420p10le",
+                                false => "yuv420p",
+                            }
+                        ),
                     MapLabel: "[v0]",
                     ExtraFlags: [],
-                    FrameRate: frameRate > 0 ? frameRate : 23.976,
+                    FrameRate: (frameRate > 0) switch
+                    {
+                        true => frameRate,
+                        false => 23.976,
+                    },
                     SegmentNameTemplate: $"{dirName}/{dirName}",
                     PlaylistNameTemplate: $"{dirName}/{playlistName ?? dirName}",
-                    VideoRange: isHdrOutput
-                        ? VideoRangeMapping.ForHdrTransfer(colorTransfer)
-                        : VideoRange.Sdr
+                    VideoRange: isHdrOutput switch
+                    {
+                        true => VideoRangeMapping.ForHdrTransfer(colorTransfer),
+                        false => VideoRange.Sdr,
+                    }
                 )
             );
         }
@@ -235,9 +264,11 @@ public partial class HlsOnDiskPlanReconstructor(
     )
     {
         AudioOutputPlan[] fromBlueprint = ReconstructAudioFromBlueprint(blueprintTracks);
-        return fromBlueprint.Length > 0
-            ? fromBlueprint
-            : ReconstructAudioFromDisk(storage, outputDirectory);
+        return (fromBlueprint.Length > 0) switch
+        {
+            true => fromBlueprint,
+            false => ReconstructAudioFromDisk(storage, outputDirectory),
+        };
     }
 
     private static AudioOutputPlan[] ReconstructAudioFromBlueprint(
@@ -262,9 +293,11 @@ public partial class HlsOnDiskPlanReconstructor(
                 continue;
 
             string playlistTemplate = playlistFile[..^".m3u8".Length];
-            string language = string.IsNullOrWhiteSpace(track.SourceLanguage)
-                ? "und"
-                : track.SourceLanguage;
+            string language = string.IsNullOrWhiteSpace(track.SourceLanguage) switch
+            {
+                true => "und",
+                false => track.SourceLanguage,
+            };
             string codec = ResolveAudioCodecToken(track, playlistFile);
 
             outputs.Add(
@@ -296,15 +329,21 @@ public partial class HlsOnDiskPlanReconstructor(
     private static string ResolveAudioCodecToken(BlueprintTrack track, string playlistFile)
     {
         string? renditionDir = StoragePathHelpers.GetParent(playlistFile);
-        string dirName = string.IsNullOrEmpty(renditionDir)
-            ? string.Empty
-            : StoragePathHelpers.GetName(renditionDir);
+        string dirName = string.IsNullOrEmpty(renditionDir) switch
+        {
+            true => string.Empty,
+            false => StoragePathHelpers.GetName(renditionDir),
+        };
 
         Match match = AudioRenditionDirRegex().Match(dirName);
         if (match.Success && match.Groups["codec"].Success)
             return match.Groups["codec"].Value;
 
-        return string.IsNullOrWhiteSpace(track.SourceCodec) ? "aac" : track.SourceCodec;
+        return string.IsNullOrWhiteSpace(track.SourceCodec) switch
+        {
+            true => "aac",
+            false => track.SourceCodec,
+        };
     }
 
     private static AudioOutputPlan[] ReconstructAudioFromDisk(
@@ -324,7 +363,11 @@ public partial class HlsOnDiskPlanReconstructor(
             // Old-naming dirs (`audio_jpn`) carry no codec token — default to
             // aac, the group the master's video stream references by default
             // (PlaylistGenerator.GenerateMasterPlaylist's AUDIO="audio_aac").
-            string codec = match.Groups["codec"].Success ? match.Groups["codec"].Value : "aac";
+            string codec = match.Groups["codec"].Success switch
+            {
+                true => match.Groups["codec"].Value,
+                false => "aac",
+            };
 
             outputs.Add(
                 new AudioOutputPlan(
@@ -456,7 +499,11 @@ public partial class HlsOnDiskPlanReconstructor(
     {
         string initPath = storage.CombinePath(dir, "init.mp4");
         bool isFmp4 = storage.Exists(initPath);
-        string? probePath = isFmp4 ? initPath : FindFirstSegment(storage, dir);
+        string? probePath = isFmp4 switch
+        {
+            true => initPath,
+            false => FindFirstSegment(storage, dir),
+        };
 
         if (probePath is null)
             return (null, 0, 0, false, null, 0, isFmp4, null);
@@ -465,9 +512,10 @@ public partial class HlsOnDiskPlanReconstructor(
         {
             MediaInfo info = await mediaAnalyzer.AnalyzeAsync(probePath, storage, ct);
             VideoStreamInfo? stream = info.VideoStreams.FirstOrDefault();
-            return stream is null
-                ? (null, 0, 0, false, null, 0, isFmp4, null)
-                : (
+            return stream switch
+            {
+                null => (null, 0, 0, false, null, 0, isFmp4, null),
+                _ => (
                     stream.Codec,
                     stream.Width,
                     stream.Height,
@@ -476,7 +524,8 @@ public partial class HlsOnDiskPlanReconstructor(
                     stream.FrameRate,
                     isFmp4,
                     stream.PixelFormat
-                );
+                ),
+            };
         }
         catch (Exception)
         {

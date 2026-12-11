@@ -66,7 +66,11 @@ public static class MusicBrainzDiscId
         for (int trackNumber = 1; trackNumber <= TocSlots; trackNumber++)
         {
             bool onDisc = trackNumber >= toc.FirstTrack && trackNumber <= toc.LastTrack;
-            int offset = onDisc ? toc.TrackOffsetsSectors[trackNumber - toc.FirstTrack] : 0;
+            int offset = onDisc switch
+            {
+                true => toc.TrackOffsetsSectors[trackNumber - toc.FirstTrack],
+                false => 0,
+            };
             sb.Append(offset.ToString("X8", CultureInfo.InvariantCulture));
         }
 

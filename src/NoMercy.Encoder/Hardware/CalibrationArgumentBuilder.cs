@@ -71,10 +71,12 @@ internal static class CalibrationArgumentBuilder
         // what production encodes would typically do.
         if (target.Encoder.Presets.Length > 0)
         {
-            string preset =
-                target.Encoder.Presets.Contains("medium") ? "medium"
-                : target.Encoder.Presets.Contains("p4") ? "p4"
-                : target.Encoder.Presets[target.Encoder.Presets.Length / 2];
+            string preset = true switch
+            {
+                _ when target.Encoder.Presets.Contains("medium") => "medium",
+                _ when target.Encoder.Presets.Contains("p4") => "p4",
+                _ => target.Encoder.Presets[target.Encoder.Presets.Length / 2],
+            };
             args.Add("-preset");
             args.Add(preset);
         }

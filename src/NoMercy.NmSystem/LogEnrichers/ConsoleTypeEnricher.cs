@@ -43,7 +43,11 @@ internal class ConsoleTypeEnricher : ILogEventEnricher
 
     private static string Spacer(string text, int padding, bool begin = false)
     {
-        return begin ? SpacerBegin(text, padding) : SpacerEnd(text, padding);
+        return begin switch
+        {
+            true => SpacerBegin(text, padding),
+            false => SpacerEnd(text, padding),
+        };
     }
 
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)

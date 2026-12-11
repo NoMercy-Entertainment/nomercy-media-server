@@ -306,7 +306,13 @@ public class SearchController : BaseController
         [
             .. videoResults
                 .Tvs.Concat<dynamic>(videoResults.Movies)
-                .OrderBy(item => item is Tv tv ? tv.Title : ((Movie)item).Title)
+                .OrderBy(item =>
+                    item switch
+                    {
+                        Tv tv => tv.Title,
+                        _ => ((Movie)item).Title,
+                    }
+                )
                 .Select(item => new CardData(item, country)),
         ];
 

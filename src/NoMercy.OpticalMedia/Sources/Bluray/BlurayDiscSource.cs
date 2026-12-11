@@ -82,9 +82,11 @@ public sealed partial class BlurayDiscSource(
                 result.ExitCode,
                 result.StdOut.Length,
                 result.StdErr.Length,
-                (result.StdErr ?? "").Length > 600
-                    ? result.StdErr![..600]
-                    : (result.StdErr ?? "(no stderr)")
+                ((result.StdErr ?? "").Length > 600) switch
+                {
+                    true => result.StdErr![..600],
+                    false => (result.StdErr ?? "(no stderr)"),
+                }
             );
             return new(
                 OpticalDiscType.BluRay,
@@ -123,9 +125,7 @@ public sealed partial class BlurayDiscSource(
             DiscLabel: drive.Label,
             Titles: titles,
             AudioTracks: null,
-            TotalDuration: titles.Sum(t => t.Duration.Ticks) is long ticks
-                ? TimeSpan.FromTicks(ticks)
-                : TimeSpan.Zero,
+            TotalDuration: TimeSpan.FromTicks(titles.Sum(t => t.Duration.Ticks)),
             Protection: protection,
             DiscTitle: embeddedTitle
         );
@@ -233,7 +233,11 @@ public sealed partial class BlurayDiscSource(
     {
         DiscInfo discInfo = await ProbeAsync(drive, ct);
         DiscTitle? match = discInfo.Titles.FirstOrDefault(t => t.Index == title.Index);
-        return match is null ? title : title with { IsMainFeature = match.IsMainFeature };
+        return match switch
+        {
+            null => title,
+            _ => title with { IsMainFeature = match.IsMainFeature },
+        };
     }
 
     /// <summary>
@@ -334,8 +338,11 @@ public sealed partial class BlurayDiscSource(
         int mplsIndex = 0;
         for (int i = 0; i < streams.Length; i++)
         {
-            string? language =
-                mplsIndex < mplsStreams.Count ? mplsStreams[mplsIndex].Language : null;
+            string? language = (mplsIndex < mplsStreams.Count) switch
+            {
+                true => mplsStreams[mplsIndex].Language,
+                false => null,
+            };
             merged[i] = streams[i] with { Language = language };
 
             bool isTrueHdCorePair =
@@ -486,11 +493,13 @@ public sealed partial class BlurayDiscSource(
 
             // Prefer English; fall back to the first locale present.
             string englishPath = Path.Combine(dlDir, "bdmt_eng.xml");
-            string? xmlPath = storageDriver.FileExists(englishPath)
-                ? englishPath
-                : storageDriver
+            string? xmlPath = storageDriver.FileExists(englishPath) switch
+            {
+                true => englishPath,
+                false => storageDriver
                     .EnumerateFileSystemEntries(dlDir, "bdmt_*.xml", SearchOption.TopDirectoryOnly)
-                    .FirstOrDefault();
+                    .FirstOrDefault(),
+            };
 
             if (xmlPath is null || !storageDriver.FileExists(xmlPath))
                 return null;
@@ -529,7 +538,11 @@ public sealed partial class BlurayDiscSource(
         if (string.IsNullOrEmpty(stdErr))
             return "(no stderr)";
         string[] lines = stdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return lines.Length <= 3 ? stdErr : string.Join('\n', lines[^3..]);
+        return (lines.Length <= 3) switch
+        {
+            true => stdErr,
+            false => string.Join('\n', lines[^3..]),
+        };
     }
 
     [GeneratedRegex(

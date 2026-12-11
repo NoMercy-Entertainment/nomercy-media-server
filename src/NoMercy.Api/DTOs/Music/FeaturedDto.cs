@@ -63,9 +63,11 @@ public class FeaturedDto
         Cover = MusicCover.UrlWhenSet(albumArtist.Album.Cover);
         Disambiguation = albumArtist.Album.Disambiguation;
         Link = new($"/music/albums/{Id}", UriKind.Relative);
-        Description = !string.IsNullOrEmpty(description)
-            ? description
-            : albumArtist.Album.Description;
+        Description = string.IsNullOrEmpty(description) switch
+        {
+            true => albumArtist.Album.Description,
+            false => description,
+        };
         Type = "album";
         ColorPalette = albumArtist.Album.ColorPalette;
         Tracks = albumArtist.Album.AlbumTrack.Count;

@@ -34,7 +34,11 @@ public static class Helper
             {
                 string output = process.StandardOutput.ReadToEnd().Trim();
                 process.WaitForExit();
-                return string.IsNullOrEmpty(output) ? "Unknown" : output;
+                return string.IsNullOrEmpty(output) switch
+                {
+                    true => "Unknown",
+                    false => output,
+                };
             }
         }
         catch (Exception ex)

@@ -72,7 +72,11 @@ public static class Archiving
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             bool exists = storage.Exists(filePath);
-            long size = exists ? storage.SizeOrZero(filePath) : 0;
+            long size = exists switch
+            {
+                true => storage.SizeOrZero(filePath),
+                false => 0,
+            };
 
             if (ArchiveExtractGate.CanProceed(exists, size))
                 return;

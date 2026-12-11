@@ -48,7 +48,11 @@ public class SpecialSeedStoreJobTests
         {
             int tvId = showIds[(entry.Title, entry.Year)];
             int season = entry.Seasons.Single();
-            int[] numbers = entry.Episodes.Length == 0 ? [1, 2] : entry.Episodes;
+            int[] numbers = entry.Episodes.Length switch
+            {
+                0 => [1, 2],
+                _ => entry.Episodes,
+            };
 
             foreach (int number in numbers)
             {

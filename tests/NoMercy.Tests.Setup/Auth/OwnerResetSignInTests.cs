@@ -182,7 +182,11 @@ public sealed class OwnerResetSignInTests : IDisposable
         );
 
         outcomes.Count(outcome => outcome == NewSignInOutcome.Stored).Should().Be(1);
-        Guid winner = outcomes[0] == NewSignInOutcome.Stored ? first : second;
+        Guid winner = outcomes[0] switch
+        {
+            NewSignInOutcome.Stored => first,
+            _ => second,
+        };
         OwnerIds().Should().Equal(winner);
     }
 

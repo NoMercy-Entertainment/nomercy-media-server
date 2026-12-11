@@ -26,8 +26,10 @@ public class ChecksumVerificationStage : IPluginVerificationStage
             context.ExpectedChecksum
         );
 
-        return refusal is null
-            ? (PluginStageOutcome.Trust, null)
-            : (PluginStageOutcome.Fail, refusal);
+        return refusal switch
+        {
+            null => (PluginStageOutcome.Trust, null),
+            _ => (PluginStageOutcome.Fail, refusal),
+        };
     }
 }

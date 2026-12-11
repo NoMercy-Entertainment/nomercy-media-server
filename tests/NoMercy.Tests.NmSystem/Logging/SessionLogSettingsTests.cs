@@ -34,7 +34,13 @@ public class SessionLogSettingsTests
     {
         NoMercyLoggerOptions options = new();
 
-        options.ApplyEnvironment(name => name == "NOMERCY_LOG_LEVEL_CAST" ? "Debug" : null);
+        options.ApplyEnvironment(name =>
+            name switch
+            {
+                "NOMERCY_LOG_LEVEL_CAST" => "Debug",
+                _ => null,
+            }
+        );
 
         options.CategoryLevels["cast"].Should().Be(LogLevel.Debug);
         options.CategoryLevels["session"].Should().Be(LogLevel.Information);
@@ -45,7 +51,13 @@ public class SessionLogSettingsTests
     {
         NoMercyLoggerOptions options = new();
 
-        options.ApplyEnvironment(name => name == "NOMERCY_LOG_LEVEL_SESSION" ? "loud" : null);
+        options.ApplyEnvironment(name =>
+            name switch
+            {
+                "NOMERCY_LOG_LEVEL_SESSION" => "loud",
+                _ => null,
+            }
+        );
 
         options.CategoryLevels["session"].Should().Be(LogLevel.Information);
     }
@@ -65,7 +77,11 @@ public class SessionLogSettingsTests
     public void FromEnvironment_QuietMethodsSet_ReplacesTheDefaultList()
     {
         SessionLogPolicy policy = SessionLogPolicy.FromEnvironment(name =>
-            name == SessionLogPolicy.QuietMethodsVariable ? "Ping, Poll" : null
+            name switch
+            {
+                SessionLogPolicy.QuietMethodsVariable => "Ping, Poll",
+                _ => null,
+            }
         );
 
         policy.RequestLevel("Poll").Should().Be(LogLevel.Debug);

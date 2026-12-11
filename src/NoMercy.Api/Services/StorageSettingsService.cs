@@ -107,9 +107,11 @@ public sealed class StorageSettingsService(
         if (bad is not null)
             return new(
                 null,
-                bad.Max == int.MaxValue
-                    ? $"{bad.Name} must be {bad.Min} or more."
-                    : $"{bad.Name} must be {bad.Min} to {bad.Max}.",
+                (bad.Max == int.MaxValue) switch
+                {
+                    true => $"{bad.Name} must be {bad.Min} or more.",
+                    false => $"{bad.Name} must be {bad.Min} to {bad.Max}.",
+                },
                 false
             );
 
@@ -119,7 +121,11 @@ public sealed class StorageSettingsService(
         if (patch.BackupPruneHandMadeCopies is { } pruneHandMade)
             await store.SetValueAsync(
                 BackupSettings.PruneHandMadeCopiesKey,
-                pruneHandMade ? "true" : "false",
+                pruneHandMade switch
+                {
+                    true => "true",
+                    false => "false",
+                },
                 userId
             );
 

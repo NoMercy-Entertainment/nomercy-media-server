@@ -43,12 +43,20 @@ public class PluginAccessResolver(
         // Installed for one guest. Theirs and nobody else's, the owner
         // included: it was never the server's plugin.
         if (facts.GuestFor(pluginId) is { } guest)
-            return guest == userId ? PluginAccess.Owned : PluginAccess.None;
+            return (guest == userId) switch
+            {
+                true => PluginAccess.Owned,
+                false => PluginAccess.None,
+            };
 
         // A file the owner supplied. Nothing can say who wrote it, so it is
         // not something to hand to the other people on the server.
         if (facts.IsSideloaded(pluginId))
-            return userId == owner ? PluginAccess.Owned : PluginAccess.None;
+            return (userId == owner) switch
+            {
+                true => PluginAccess.Owned,
+                false => PluginAccess.None,
+            };
 
         // Asked before anything about this server, because an entitlement is
         // the caller's own wherever they are signed in.
@@ -60,7 +68,11 @@ public class PluginAccessResolver(
             if (userId == owner)
                 return PluginAccess.Owned;
 
-            return membership.IsAcceptedMember(userId) ? PluginAccess.Shared : PluginAccess.None;
+            return membership.IsAcceptedMember(userId) switch
+            {
+                true => PluginAccess.Shared,
+                false => PluginAccess.None,
+            };
         }
 
         PluginEntitlement? held = entitlements.Current.For(pluginId, owner, clock.GetUtcNow());

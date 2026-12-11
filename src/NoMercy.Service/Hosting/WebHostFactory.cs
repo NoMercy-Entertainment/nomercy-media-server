@@ -75,14 +75,17 @@ public static class WebHostFactory
                         // what container logs actually looked like. 0 leaves the lines
                         // whole; the reader's terminal is the only thing that knows.
                         // COLUMNS still wins when it is set deliberately.
-                        return
+                        return (
                             int.TryParse(
                                 Environment.GetEnvironmentVariable("COLUMNS"),
                                 out int cols
                             )
                             && cols > 0
-                            ? cols
-                            : 0;
+                        ) switch
+                        {
+                            true => cols,
+                            false => 0,
+                        };
                     },
                 }
             )

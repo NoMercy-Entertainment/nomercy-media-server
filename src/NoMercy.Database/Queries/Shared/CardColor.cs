@@ -64,10 +64,11 @@ public static partial class CardColor
 
         if (color[0] == '#')
         {
-            string hex =
-                color.Length == 4
-                    ? $"{color[1]}{color[1]}{color[2]}{color[2]}{color[3]}{color[3]}"
-                    : color.Substring(1, Math.Min(6, color.Length - 1));
+            string hex = color.Length switch
+            {
+                4 => $"{color[1]}{color[1]}{color[2]}{color[2]}{color[3]}{color[3]}",
+                _ => color.Substring(1, Math.Min(6, color.Length - 1)),
+            };
             if (!int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int n))
                 return 0;
             r = (n >> 16) & 0xFF;

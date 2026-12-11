@@ -64,9 +64,11 @@ public static class MulticastDnsMessage
     {
         string service = Qualified(serviceType);
         string full = $"{instance}.{service}";
-        string target = hostName.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
-            ? hostName
-            : $"{hostName}.local";
+        string target = hostName.EndsWith(".local", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => hostName,
+            false => $"{hostName}.local",
+        };
 
         List<byte> message = [];
         message.AddRange(Header(FlagResponse, questions: 0, answers: 3));
@@ -139,7 +141,11 @@ public static class MulticastDnsMessage
         // The target name may carry a compression pointer into the whole
         // message, so it is read against the message rather than the record.
         int at = IndexOf(message, record.Data) + 6;
-        string host = at > 5 && at < message.Length ? ReadName(message, ref at) : string.Empty;
+        string host = (at > 5 && at < message.Length) switch
+        {
+            true => ReadName(message, ref at),
+            false => string.Empty,
+        };
 
         return (host, port);
     }
@@ -173,13 +179,19 @@ public static class MulticastDnsMessage
     {
         int at = IndexOf(message, record.Data);
 
-        return at < 0 ? string.Empty : ReadName(message, ref at);
+        return (at < 0) switch
+        {
+            true => string.Empty,
+            false => ReadName(message, ref at),
+        };
     }
 
     private static string Qualified(string serviceType) =>
-        serviceType.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
-            ? serviceType
-            : $"{serviceType}.local";
+        serviceType.EndsWith(".local", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => serviceType,
+            false => $"{serviceType}.local",
+        };
 
     private static byte[] Header(ushort flags, ushort questions, ushort answers)
     {

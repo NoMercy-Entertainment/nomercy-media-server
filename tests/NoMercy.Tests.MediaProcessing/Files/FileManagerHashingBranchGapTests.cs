@@ -69,9 +69,22 @@ public sealed class FileManagerHashingBranchGapTests : IDisposable
         MethodInfo method =
             typeof(FileManager).GetMethod(
                 methodName,
-                (isStatic ? BindingFlags.Static : BindingFlags.Instance) | BindingFlags.NonPublic
+                (
+                    isStatic switch
+                    {
+                        true => BindingFlags.Static,
+                        false => BindingFlags.Instance,
+                    }
+                ) | BindingFlags.NonPublic
             ) ?? throw new InvalidOperationException($"{methodName} not found");
-        return method.Invoke(isStatic ? null : BuildFileManager(), args)!;
+        return method.Invoke(
+            isStatic switch
+            {
+                true => null,
+                false => BuildFileManager(),
+            },
+            args
+        )!;
     }
 
     private static List<IVideo> InvokeGetVideoHashList(IStorage storage, string hostFolder) =>

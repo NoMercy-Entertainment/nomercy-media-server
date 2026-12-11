@@ -32,7 +32,11 @@ public static class StoragePathHelpers
             return string.Empty;
         string trimmed = path.TrimEnd('/', '\\');
         int idx = trimmed.LastIndexOfAny(['/', '\\']);
-        return idx < 0 ? trimmed : trimmed[(idx + 1)..];
+        return (idx < 0) switch
+        {
+            true => trimmed,
+            false => trimmed[(idx + 1)..],
+        };
     }
 
     /// <summary>
@@ -49,7 +53,11 @@ public static class StoragePathHelpers
         if (idx < 0)
             return null;
         string parent = trimmed[..idx];
-        return string.IsNullOrEmpty(parent) ? null : parent;
+        return string.IsNullOrEmpty(parent) switch
+        {
+            true => null,
+            false => parent,
+        };
     }
 
     /// <summary>
@@ -61,7 +69,11 @@ public static class StoragePathHelpers
     {
         string name = GetName(path);
         int dot = name.LastIndexOf('.');
-        return dot < 0 ? name : name[..dot];
+        return (dot < 0) switch
+        {
+            true => name,
+            false => name[..dot],
+        };
     }
 
     /// <summary>
@@ -113,9 +125,11 @@ public static class StoragePathHelpers
             return normalizedItem.TrimStart('/');
 
         int rootIndex = FindAnchoredSegment(normalizedItem, normalizedRoot);
-        return rootIndex < 0
-            ? normalizedItem.TrimStart('/')
-            : normalizedItem[rootIndex..].TrimStart('/');
+        return (rootIndex < 0) switch
+        {
+            true => normalizedItem.TrimStart('/'),
+            false => normalizedItem[rootIndex..].TrimStart('/'),
+        };
     }
 
     /// <summary>
@@ -229,7 +243,11 @@ public static class StoragePathHelpers
             return false;
 
         string withinRoot = normalizedDirectory[(rootIndex + normalizedRoot.Length)..].Trim('/');
-        folder = withinRoot.Length == 0 ? string.Empty : "/" + withinRoot;
+        folder = withinRoot.Length switch
+        {
+            0 => string.Empty,
+            _ => "/" + withinRoot,
+        };
         return true;
     }
 }

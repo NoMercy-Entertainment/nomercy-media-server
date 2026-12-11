@@ -44,7 +44,11 @@ public class LegacyProfileCodecRegressionTests
     public async Task LegacyH264Profile_OnGpuHost_NeverResolvesHevcEncoder(string sourceKind)
     {
         EncodingProfile profile = LoadStoredLegacyProfile();
-        MediaInfo media = sourceKind == "hdr-4k" ? BuildHdr4KSource() : BuildSdr1080PSource();
+        MediaInfo media = sourceKind switch
+        {
+            "hdr-4k" => BuildHdr4KSource(),
+            _ => BuildSdr1080PSource(),
+        };
 
         OutputPlan plan = await RunRealPlan(media, profile);
 
@@ -130,13 +134,27 @@ public class LegacyProfileCodecRegressionTests
         Mock<IHardwareCapabilities> hardware = new();
         hardware.Setup(h => h.HasGpu).Returns(withGpu);
         hardware.Setup(h => h.CpuCores).Returns(16);
-        hardware.Setup(h => h.Gpus).Returns(withGpu ? [gpu] : []);
+        hardware
+            .Setup(h => h.Gpus)
+            .Returns(
+                withGpu switch
+                {
+                    true => [gpu],
+                    false => [],
+                }
+            );
         hardware
             .Setup(h => h.SupportsHardwareEncoding(It.IsAny<VideoCodecType>()))
             .Returns(withGpu);
         hardware
             .Setup(h => h.GetGpuForCodec(It.IsAny<VideoCodecType>()))
-            .Returns(withGpu ? gpu : null);
+            .Returns(
+                withGpu switch
+                {
+                    true => gpu,
+                    false => null,
+                }
+            );
         // Real hardware-encoder init probe authority: nvenc is only
         // selectable when the GPU is present AND ffmpeg actually carries the
         // nvenc encoder — mirroring what HardwareEncoderProbe would confirm
@@ -144,15 +162,18 @@ public class LegacyProfileCodecRegressionTests
         hardware
             .Setup(h => h.UsableHardwareEncoders)
             .Returns(
-                withGpu && nvencInFfmpeg
-                    ? new HashSet<string> { "h264_nvenc", "hevc_nvenc" }
-                    : new HashSet<string>()
+                (withGpu && nvencInFfmpeg) switch
+                {
+                    true => new HashSet<string> { "h264_nvenc", "hevc_nvenc" },
+                    false => new HashSet<string>(),
+                }
             );
 
-        HashSet<string> encoders =
-            withGpu && nvencInFfmpeg
-                ? ["libx264", "libx265", "h264_nvenc", "hevc_nvenc", "aac", "libsvtav1"]
-                : ["libx264", "libx265", "aac", "libsvtav1"];
+        HashSet<string> encoders = (withGpu && nvencInFfmpeg) switch
+        {
+            true => ["libx264", "libx265", "h264_nvenc", "hevc_nvenc", "aac", "libsvtav1"],
+            false => ["libx264", "libx265", "aac", "libsvtav1"],
+        };
 
         Mock<IFfmpegCapabilities> ffmpegCapabilities = new();
         ffmpegCapabilities.Setup(c => c.AvailableEncoders).Returns(encoders);

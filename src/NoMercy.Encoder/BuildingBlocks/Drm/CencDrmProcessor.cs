@@ -199,7 +199,11 @@ public class CencDrmProcessor(
     internal static string RedactKey(string arg)
     {
         int keyAt = arg.IndexOf(":key=", StringComparison.Ordinal);
-        return keyAt < 0 ? arg : string.Concat(arg.AsSpan(0, keyAt), ":key=<redacted>");
+        return (keyAt < 0) switch
+        {
+            true => arg,
+            false => string.Concat(arg.AsSpan(0, keyAt), ":key=<redacted>"),
+        };
     }
 }
 

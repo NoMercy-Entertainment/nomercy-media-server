@@ -117,7 +117,11 @@ public class TasksController(
         if (job.PresetId is not Ulid named)
             return linked;
 
-        return linked.Contains(named) ? [named] : [];
+        return linked.Contains(named) switch
+        {
+            true => [named],
+            false => [],
+        };
     }
 
     /// <summary>
@@ -358,17 +362,22 @@ public class TasksController(
                         Title = ResolveTitle(j, movieById, episodeById, trackById),
                         Backdrop = ResolveArtwork(j, movieById, episodeById),
                         Type = j.GetType().Name,
-                        Status = IsEncodeInFlight(entry.Row.ReservedAt) ? "running" : "pending",
+                        Status = IsEncodeInFlight(entry.Row.ReservedAt) switch
+                        {
+                            true => "running",
+                            false => "pending",
+                        },
                         InputFile = j.InputFile,
-                        Profile =
-                            presetIds.Length == 0
-                                ? null
-                                : string.Join(
-                                    ", ",
-                                    presetIds.Select(id =>
-                                        presetNameById.GetValueOrDefault(id, id.ToString())
-                                    )
-                                ),
+                        Profile = presetIds.Length switch
+                        {
+                            0 => null,
+                            _ => string.Join(
+                                ", ",
+                                presetIds.Select(id =>
+                                    presetNameById.GetValueOrDefault(id, id.ToString())
+                                )
+                            ),
+                        },
                         Plan = ResolvePlan(presetIds, presetLookup, planByPresetSet),
                     };
                 })
@@ -589,7 +598,11 @@ public class TasksController(
             return null;
         }
 
-        return job is null ? null : new(row, job);
+        return job switch
+        {
+            null => null,
+            _ => new(row, job),
+        };
     }
 
     /// <summary>
@@ -688,22 +701,34 @@ public class TasksController(
                         // the track, so a live overlay finds nothing here and the
                         // track count is what moves — which is the point.
                         PayloadId = group.Key.ToString(),
-                        Title = title.Length > 0 ? title : Path.GetFileName(first.Job.InputFile),
+                        Title = (title.Length > 0) switch
+                        {
+                            true => title,
+                            false => Path.GetFileName(first.Job.InputFile),
+                        },
                         // Rooted here, because a release's cover is not served from
                         // where a backdrop is. Every client roots this field at
                         // /images/original, so an album with perfectly good artwork
                         // drew an empty box.
-                        Backdrop = covers.GetValueOrDefault(group.Key) is { } cover
-                            ? $"/images/music{cover}"
-                            : null,
+                        Backdrop = covers.GetValueOrDefault(group.Key) switch
+                        {
+                            { } cover => $"/images/music{cover}",
+                            _ => null,
+                        },
                         Type = nameof(MusicEncodeJob),
-                        Status = group.Any(row => row.Row.ReservedAt is not null)
-                            ? "running"
-                            : "pending",
+                        Status = group.Any(row => row.Row.ReservedAt is not null) switch
+                        {
+                            true => "running",
+                            false => "pending",
+                        },
                         InputFile = current.Job.InputFile,
                         CompletedItems = completed,
                         TotalItems = total,
-                        Progress = total > 0 ? Math.Round(completed * 100d / total, 1) : null,
+                        Progress = (total > 0) switch
+                        {
+                            true => Math.Round(completed * 100d / total, 1),
+                            false => null,
+                        },
                     };
                 }),
         ];
@@ -769,13 +794,25 @@ public class TasksController(
             Title = title,
             Type = job!.GetType().Name,
             Kind = kind,
-            Status = row.ReservedAt is not null ? "running" : "pending",
+            Status = row.ReservedAt switch
+            {
+                not null => "running",
+                _ => "pending",
+            },
             // A season or movie key is for the list, not for a reader.
-            InputFile =
-                analysis is null && job is not SubtitleOcrBackfillJob ? target : string.Empty,
-            Languages = job is SubtitleOcrBackfillJob ocrJob
-                ? [.. ocrJob.PendingTracks().Select(track => track.Language).Distinct()]
-                : null,
+            InputFile = (analysis is null && job is not SubtitleOcrBackfillJob) switch
+            {
+                true => target,
+                false => string.Empty,
+            },
+            Languages = job switch
+            {
+                SubtitleOcrBackfillJob ocrJob =>
+                [
+                    .. ocrJob.PendingTracks().Select(track => track.Language).Distinct(),
+                ],
+                _ => null,
+            },
         };
 
         return new(dto, hostFolder, analysis?.SeasonId, analysis?.MovieId);
@@ -788,9 +825,11 @@ public class TasksController(
 
         foreach (
             IGrouping<string, MaintenanceJob> folder in jobs.GroupBy(job =>
-                job.Dto.Kind == "subtitles" && job.HostFolder.Length > 0
-                    ? job.HostFolder
-                    : $"#{job.Dto.Id}"
+                (job.Dto.Kind == "subtitles" && job.HostFolder.Length > 0) switch
+                {
+                    true => job.HostFolder,
+                    false => $"#{job.Dto.Id}",
+                }
             )
         )
         {
@@ -813,7 +852,11 @@ public class TasksController(
     }
 
     private static string OcrCardTitle(IReadOnlyList<OrphanedBitmapSubtitle> tracks) =>
-        tracks.Count == 0 ? string.Empty : tracks[0].MediaTitle;
+        tracks.Count switch
+        {
+            0 => string.Empty,
+            _ => tracks[0].MediaTitle,
+        };
 
     /// <summary>
     /// Gives every maintenance row the title and the still of the file it is
@@ -963,7 +1006,11 @@ public class TasksController(
         if (movieById.TryGetValue(intId, out Movie? movie))
             return movie.Backdrop;
 
-        return episodeById.TryGetValue(intId, out Episode? episode) ? episode.Still : null;
+        return episodeById.TryGetValue(intId, out Episode? episode) switch
+        {
+            true => episode.Still,
+            false => null,
+        };
     }
 
     private static string ResolveTitle(
@@ -1179,7 +1226,11 @@ public class TasksController(
 
         double avgSeconds = recent.Average(h => h.DurationSeconds);
         double[] speeds = [.. recent.Where(h => h.AverageSpeed > 0).Select(h => h.AverageSpeed)];
-        double averageSpeed = speeds.Length > 0 ? speeds.Average() : 0;
+        double averageSpeed = (speeds.Length > 0) switch
+        {
+            true => speeds.Average(),
+            false => 0,
+        };
         List<VideoEncodeJob> videoJobs =
         [
             .. jobs.Select(job => ReadEncodeJob(job.Payload))
@@ -1194,19 +1245,22 @@ public class TasksController(
         double etaSeconds = 0;
         foreach (IGrouping<string, QueueJobModel> lane in jobs.GroupBy(job => job.Queue))
         {
-            int workerCount =
-                lane.Key == QueueNames.EncoderCpu
-                    ? runtimeSettings.CpuEncoderWorkers.Value
-                    : runtimeSettings.EncoderWorkers.Value;
+            int workerCount = lane.Key switch
+            {
+                QueueNames.EncoderCpu => runtimeSettings.CpuEncoderWorkers.Value,
+                _ => runtimeSettings.EncoderWorkers.Value,
+            };
             List<double> itemSeconds = [];
             foreach (QueueJobModel row in lane)
             {
                 VideoEncodeJob? video = ReadEncodeJob(row.Payload);
                 string inputPath = video?.InputFile.Replace('\\', '/') ?? string.Empty;
                 // Unknown title duration (or encode speed) uses the existing per-item average.
-                double? duration = durations.TryGetValue(inputPath, out double titleSeconds)
-                    ? titleSeconds
-                    : null;
+                double? duration = durations.TryGetValue(inputPath, out double titleSeconds) switch
+                {
+                    true => titleSeconds,
+                    false => null,
+                };
                 double seconds = EstimateItemSeconds(duration, averageSpeed, avgSeconds);
                 itemSeconds.Add(seconds);
             }
@@ -1230,9 +1284,11 @@ public class TasksController(
         double averageSpeed,
         double averageEncodeSeconds
     ) =>
-        titleSeconds is > 0 && averageSpeed > 0
-            ? titleSeconds.Value / averageSpeed
-            : averageEncodeSeconds;
+        (titleSeconds is > 0 && averageSpeed > 0) switch
+        {
+            true => titleSeconds.Value / averageSpeed,
+            false => averageEncodeSeconds,
+        };
 
     internal static double EstimateQueueSeconds(IReadOnlyList<double> itemSeconds, int workerCount)
     {
@@ -1304,7 +1360,11 @@ public class TasksController(
                 Id = j.Id,
                 Priority = j.Priority,
                 PayloadId = string.Empty,
-                Status = j.ReservedAt != null ? "running" : "pending",
+                Status = j.ReservedAt switch
+                {
+                    not null => "running",
+                    _ => "pending",
+                },
             }),
         ];
 
@@ -1325,9 +1385,11 @@ public class TasksController(
 
         queueRunner.Queue.RetryFailedJobs(id);
 
-        string message = id.HasValue
-            ? "Failed job has been queued for retry"
-            : "All failed jobs have been queued for retry";
+        string message = id.HasValue switch
+        {
+            true => "Failed job has been queued for retry",
+            false => "All failed jobs have been queued for retry",
+        };
 
         return Ok(new StatusResponseDto<string> { Message = message, Status = "success" });
     }

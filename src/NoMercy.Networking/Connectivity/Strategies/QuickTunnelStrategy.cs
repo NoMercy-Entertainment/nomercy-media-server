@@ -139,7 +139,11 @@ public partial class QuickTunnelStrategy : IConnectivityStrategy, IDisposable
     internal static string? AssignedUrlIn(string line)
     {
         Match match = AssignedUrlPattern().Match(line);
-        return match.Success ? match.Value.ToLowerInvariant() : null;
+        return match.Success switch
+        {
+            true => match.Value.ToLowerInvariant(),
+            false => null,
+        };
     }
 
     internal static bool IsConnectionRegistered(string line) =>

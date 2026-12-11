@@ -42,9 +42,11 @@ public class PluginGrantedLocations(IPluginFolderCatalog? catalog, IPluginGrantS
         new();
 
     public IReadOnlyList<PluginStorageLocation> For(Ulid pluginId) =>
-        _cache.TryGetValue(pluginId, out IReadOnlyList<PluginStorageLocation>? cached)
-            ? cached
-            : [];
+        _cache.TryGetValue(pluginId, out IReadOnlyList<PluginStorageLocation>? cached) switch
+        {
+            true => cached,
+            false => [],
+        };
 
     public async Task RefreshAsync(Ulid pluginId, CancellationToken ct = default)
     {

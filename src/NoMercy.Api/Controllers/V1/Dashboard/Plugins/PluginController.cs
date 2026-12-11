@@ -174,7 +174,11 @@ public class PluginController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = decision.Granted ? "Grant given" : "Grant denied",
+                Message = decision.Granted switch
+                {
+                    true => "Grant given",
+                    false => "Grant denied",
+                },
             }
         );
     }
@@ -228,9 +232,11 @@ public class PluginController(
             new PluginGrantRevokedDto
             {
                 Status = "ok",
-                Message = restartRequired
-                    ? "Grant revoked. The plugin keeps it until it restarts"
-                    : "Grant revoked",
+                Message = restartRequired switch
+                {
+                    true => "Grant revoked. The plugin keeps it until it restarts",
+                    false => "Grant revoked",
+                },
                 RestartRequired = restartRequired,
             }
         );
@@ -264,12 +270,13 @@ public class PluginController(
     /// too; this one says so in the owner's words instead of a 404.
     /// </summary>
     private IActionResult? RefusedWhileAwaitingApproval(Ulid id) =>
-        pluginManager.GetInstalledPlugins().FirstOrDefault(p => p.Id == id)?.ApprovalReason
-            is not null
-            ? UnprocessableEntityResponse(
+        pluginManager.GetInstalledPlugins().FirstOrDefault(p => p.Id == id)?.ApprovalReason switch
+        {
+            not null => UnprocessableEntityResponse(
                 "This plugin is waiting for your approval. Approve it first; nothing else turns it on"
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     /// <summary>
     /// An elevated plugin whose recorded consent does not cover what its
@@ -527,7 +534,11 @@ public class PluginController(
     {
         int lastSeparator = candidate.LastIndexOfAny(['/', '\\']);
 
-        return lastSeparator < 0 ? candidate : candidate[(lastSeparator + 1)..];
+        return (lastSeparator < 0) switch
+        {
+            true => candidate,
+            false => candidate[(lastSeparator + 1)..],
+        };
     }
 
     /// <summary>
@@ -669,7 +680,11 @@ public class PluginController(
         {
             Isolation = mode.Default.ToString(),
             PerPlugin = mode.PerPlugin ?? new Dictionary<string, PluginIsolation>(),
-            Notice = mode.AnyOutOfProcess ? PluginIsolationLevel.PendingKey : null,
+            Notice = mode.AnyOutOfProcess switch
+            {
+                true => PluginIsolationLevel.PendingKey,
+                false => null,
+            },
             NeedsInProcess = NeedsInProcess(),
         };
     }

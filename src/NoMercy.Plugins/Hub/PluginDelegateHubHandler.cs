@@ -55,7 +55,11 @@ public sealed class PluginDelegateHubHandler(Ulid pluginId) : IPluginHubHandler
 
     /// <summary>Who may call a method, or null when no delegate was registered for it.</summary>
     public PluginRouteAccess? AccessFor(string method) =>
-        _access.TryGetValue(method, out PluginRouteAccess access) ? access : null;
+        _access.TryGetValue(method, out PluginRouteAccess access) switch
+        {
+            true => access,
+            false => null,
+        };
 
     public async Task HandleAsync(
         PluginHubMessage message,

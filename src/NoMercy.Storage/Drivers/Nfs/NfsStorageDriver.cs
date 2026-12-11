@@ -845,9 +845,11 @@ public sealed class NfsStorageDriver : IStorageDriver, IDisposable
                 );
 
             // O_EXCL remains the final authority when overwrite is false.
-            int flags = overwrite
-                ? LibNfs.O_WRONLY | LibNfs.O_CREAT | LibNfs.O_TRUNC
-                : LibNfs.O_WRONLY | LibNfs.O_CREAT | LibNfs.O_EXCL;
+            int flags = overwrite switch
+            {
+                true => LibNfs.O_WRONLY | LibNfs.O_CREAT | LibNfs.O_TRUNC,
+                false => LibNfs.O_WRONLY | LibNfs.O_CREAT | LibNfs.O_EXCL,
+            };
 
             IntPtr fh = IntPtr.Zero;
             for (int attempt = 0; attempt < 2; attempt++)
@@ -1150,7 +1152,11 @@ public sealed class NfsStorageDriver : IStorageDriver, IDisposable
             LibNfs.MountFreeExportList(head);
         }
 
-        return exports.Count > 0 ? exports : null;
+        return (exports.Count > 0) switch
+        {
+            true => exports,
+            false => null,
+        };
     }
 
     /// <summary>
@@ -1269,7 +1275,11 @@ public sealed class NfsStorageDriver : IStorageDriver, IDisposable
                 if (entry.Type != LibNfs.NF3DIR)
                     continue;
 
-                string child = path == "/" ? "/" + name : path + "/" + name;
+                string child = path switch
+                {
+                    "/" => "/" + name,
+                    _ => path + "/" + name,
+                };
                 sink.Add(child);
 
                 // Descend one more level so /mnt/Vault/Media-style mount
@@ -1293,7 +1303,11 @@ public sealed class NfsStorageDriver : IStorageDriver, IDisposable
     /// </summary>
     public List<(string Name, bool IsDirectory)> ListDirectories(string relativePath)
     {
-        string nfsPath = string.IsNullOrWhiteSpace(relativePath) ? "/" : ToNfsPath(relativePath);
+        string nfsPath = string.IsNullOrWhiteSpace(relativePath) switch
+        {
+            true => "/",
+            false => ToNfsPath(relativePath),
+        };
 
         List<(string, bool)> results = [];
         _lock.Wait();

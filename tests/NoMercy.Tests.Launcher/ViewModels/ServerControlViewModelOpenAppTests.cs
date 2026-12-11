@@ -24,18 +24,18 @@ public sealed class ServerControlViewModelOpenAppTests
     private static async Task<List<string>> LaunchAsync(int startStatus)
     {
         await using ScriptedManagementServer server = new(r =>
-            r == "GET /manage/status" ? (200, Running)
-            : r == "POST /manage/app/start" ? (startStatus, "{}")
-            : (200, "{}")
+            r switch
+            {
+                "GET /manage/status" => (200, Running),
+                "POST /manage/app/start" => (startStatus, "{}"),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         List<string> opened = [];
         // No local app binary here, so the server path is the one under test.
         ServerProcessLauncher launcher = new(null, null, launchApp: _ => Task.FromResult(false));
-        ServerControlViewModel model = new(connection, launcher)
-        {
-            OpenUrl = opened.Add,
-        };
+        ServerControlViewModel model = new(connection, launcher) { OpenUrl = opened.Add };
         await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
 
         await model.LaunchAppAsync().WaitAsync(TimeSpan.FromSeconds(10));
@@ -48,15 +48,23 @@ public sealed class ServerControlViewModelOpenAppTests
     public async Task LaunchApp_InstalledApp_StartsItInTheUserSessionNotThroughTheServer()
     {
         await using ScriptedManagementServer server = new(r =>
-            r == "GET /manage/status" ? (200, Running) : (200, "{}")
+            r switch
+            {
+                "GET /manage/status" => (200, Running),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         int localStarts = 0;
-        ServerProcessLauncher launcher = new(null, null, launchApp: _ =>
-        {
-            localStarts++;
-            return Task.FromResult(true);
-        });
+        ServerProcessLauncher launcher = new(
+            null,
+            null,
+            launchApp: _ =>
+            {
+                localStarts++;
+                return Task.FromResult(true);
+            }
+        );
         ServerControlViewModel model = new(connection, launcher) { OpenUrl = _ => { } };
         await model.RefreshStatusAsync().WaitAsync(TimeSpan.FromSeconds(10));
 

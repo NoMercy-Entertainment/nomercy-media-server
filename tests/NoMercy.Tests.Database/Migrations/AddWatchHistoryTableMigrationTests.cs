@@ -61,7 +61,12 @@ public class AddWatchHistoryTableMigrationTests : IDisposable
 
         await using MediaContext context = OpenContext();
         List<WatchHistory> rows = await context.WatchHistory.AsNoTracking().ToListAsync();
-        rows.Select(row => row.Id).Should().BeEquivalentTo(expected ? [rowId] : Array.Empty<Ulid>());
+        Ulid[] expectedIds = expected switch
+        {
+            true => [rowId],
+            false => [],
+        };
+        rows.Select(row => row.Id).Should().BeEquivalentTo(expectedIds);
         (await context.UserData.AsNoTracking().AnyAsync(ud => ud.Id == rowId)).Should().BeTrue();
     }
 

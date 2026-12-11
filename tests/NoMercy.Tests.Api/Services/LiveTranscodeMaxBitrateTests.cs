@@ -171,10 +171,7 @@ public class LiveTranscodeMaxBitrateTests
 
         public List<LiveEncodeRequest> Requests { get; } = [];
 
-        public Harness(
-            PlaybackAction action = PlaybackAction.DirectPlay,
-            int[]? masterKbps = null
-        )
+        public Harness(PlaybackAction action = PlaybackAction.DirectPlay, int[]? masterKbps = null)
         {
             if (masterKbps is not null)
                 _file.Filename = "Ep.m3u8";
@@ -190,12 +187,30 @@ public class LiveTranscodeMaxBitrateTests
                 "disc/Show/Ep/Ep.mkv",
                 "matroska,webm",
                 TimeSpan.FromMinutes(20),
-                masterKbps is null ? 8700 : 0,
+                masterKbps switch
+                {
+                    null => 8700,
+                    _ => 0,
+                },
                 450_000_000,
                 [
                     new VideoStreamInfo(
-                        0, "h264", 1920, 1080, 24, 8, "yuv420p", null, null, null, true,
-                        masterKbps is null ? 8000 : 0
+                        0,
+                        "h264",
+                        1920,
+                        1080,
+                        24,
+                        8,
+                        "yuv420p",
+                        null,
+                        null,
+                        null,
+                        true,
+                        masterKbps switch
+                        {
+                            null => 8000,
+                            _ => 0,
+                        }
                     ),
                 ],
                 [],

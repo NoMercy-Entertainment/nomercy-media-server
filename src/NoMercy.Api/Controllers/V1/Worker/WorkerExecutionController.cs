@@ -91,16 +91,17 @@ public class WorkerExecutionController(
         try
         {
             DispatchResult[] results = await localDispatcher.DispatchAsync([effectiveTask], ct);
-            DispatchResult result =
-                results.Length > 0
-                    ? results[0]
-                    : new(
-                        TaskId: task.TaskId,
-                        Success: false,
-                        OutputPath: task.OutputPath,
-                        Duration: TimeSpan.Zero,
-                        Error: "Local dispatcher returned no result"
-                    );
+            DispatchResult result = (results.Length > 0) switch
+            {
+                true => results[0],
+                false => new(
+                    TaskId: task.TaskId,
+                    Success: false,
+                    OutputPath: task.OutputPath,
+                    Duration: TimeSpan.Zero,
+                    Error: "Local dispatcher returned no result"
+                ),
+            };
             string signedResponse = serializer.SerializeResult(result, signingKey);
             return Content(signedResponse, "application/json");
         }

@@ -73,7 +73,11 @@ public sealed partial class SpecialsAdapter : IFilenameParseAdapter
     private static int NumberAfterMarker(string afterMarker)
     {
         Match numbered = NumberedByWord().Match(afterMarker);
-        return numbered.Success ? int.Parse(numbered.Groups["num"].Value) : 1;
+        return numbered.Success switch
+        {
+            true => int.Parse(numbered.Groups["num"].Value),
+            false => 1,
+        };
     }
 
     /// <summary>
@@ -148,9 +152,11 @@ public sealed partial class SpecialsAdapter : IFilenameParseAdapter
         if (string.IsNullOrWhiteSpace(title) || title.Length <= 1)
             return null;
 
-        int episode = match.Groups["num"].Success
-            ? int.Parse(match.Groups["num"].Value)
-            : NumberAfterMarker(context.CleanedFileName[(match.Index + match.Length)..]);
+        int episode = match.Groups["num"].Success switch
+        {
+            true => int.Parse(match.Groups["num"].Value),
+            false => NumberAfterMarker(context.CleanedFileName[(match.Index + match.Length)..]),
+        };
 
         return new(context.Title)
         {

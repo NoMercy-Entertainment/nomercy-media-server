@@ -131,10 +131,11 @@ public class DefaultEncodingPresetLinker(
 
     private async Task<Ulid?> ResolveDefaultPresetIdAsync(string? libraryType, CancellationToken ct)
     {
-        string defaultName =
-            libraryType == MediaTypes.MusicMediaType
-                ? BuiltinPresets.DefaultMusicPresetName
-                : DefaultBuiltinPresetName;
+        string defaultName = libraryType switch
+        {
+            MediaTypes.MusicMediaType => BuiltinPresets.DefaultMusicPresetName,
+            _ => DefaultBuiltinPresetName,
+        };
 
         EncodingPreset? standard = await context
             .EncodingPresets.AsNoTracking()
@@ -153,6 +154,10 @@ public class DefaultEncodingPresetLinker(
             .Take(1)
             .ToListAsync(ct);
 
-        return fallback.Count > 0 ? fallback[0] : null;
+        return (fallback.Count > 0) switch
+        {
+            true => fallback[0],
+            false => null,
+        };
     }
 }

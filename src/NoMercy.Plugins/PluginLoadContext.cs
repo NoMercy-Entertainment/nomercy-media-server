@@ -49,7 +49,11 @@ public class PluginLoadContext : AssemblyLoadContext
     }
 
     private static StringComparer PathComparer =>
-        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        OperatingSystem.IsWindows() switch
+        {
+            true => StringComparer.OrdinalIgnoreCase,
+            false => StringComparer.Ordinal,
+        };
 
     private bool IsAllowed(string path) =>
         _allowedFiles is null || _allowedFiles.Contains(Path.GetFullPath(path));
@@ -114,7 +118,11 @@ public class PluginLoadContext : AssemblyLoadContext
         // Resolver first
         string? resolved = _resolver.ResolveAssemblyToPath(assemblyName);
         if (resolved is not null)
-            return IsAllowed(resolved) ? LoadFromAssemblyPath(resolved) : null;
+            return IsAllowed(resolved) switch
+            {
+                true => LoadFromAssemblyPath(resolved),
+                false => null,
+            };
 
         // Fallback: plugin directory
         string candidate = Path.Combine(_pluginDir, assemblyName.Name + ".dll");

@@ -59,11 +59,14 @@ public static class DnsSchemeResolver
         RuntimeServerSettings.Current.UseSynthesizedDns = useSynthesizedDns;
 
         Logger.Setup(
-            $"DNS scheme decided once: {(useSynthesizedDns ? "srv" : "apex")} "
+            $"DNS scheme decided once: {(useSynthesizedDns switch { true => "srv", false => "apex" })} "
                 + (
-                    hasPriorRegistration
-                        ? "(existing server — pinned to apex to avoid a TLS mismatch for already-connected clients)"
-                        : "(fresh install — defaulting to the synthesized srv scheme)"
+                    hasPriorRegistration switch
+                    {
+                        true =>
+                            "(existing server — pinned to apex to avoid a TLS mismatch for already-connected clients)",
+                        false => "(fresh install — defaulting to the synthesized srv scheme)",
+                    }
                 ),
             LogEventLevel.Information
         );

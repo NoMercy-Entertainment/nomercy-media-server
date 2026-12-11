@@ -159,11 +159,16 @@ public static class MplsParser
             int refPlayItem = BigEndianReader.U16(data, cursor + 2);
             long timestamp = BigEndianReader.U32(data, cursor + 4);
 
-            long inTime = refPlayItem < items.Count ? items[refPlayItem].InTime : 0;
-            long playlistTicks =
-                refPlayItem < items.Count
-                    ? cumulative[refPlayItem] + (timestamp - inTime)
-                    : timestamp;
+            long inTime = (refPlayItem < items.Count) switch
+            {
+                true => items[refPlayItem].InTime,
+                false => 0,
+            };
+            long playlistTicks = (refPlayItem < items.Count) switch
+            {
+                true => cumulative[refPlayItem] + (timestamp - inTime),
+                false => timestamp,
+            };
 
             marks.Add(
                 new MplsMark
@@ -257,7 +262,11 @@ public static class MplsParser
     private static string? Language(ReadOnlySpan<byte> data, int offset)
     {
         string code = BigEndianReader.Ascii(data, offset, 3);
-        return string.IsNullOrEmpty(code) ? null : code;
+        return string.IsNullOrEmpty(code) switch
+        {
+            true => null,
+            false => code,
+        };
     }
 
     private static double Round(double value)

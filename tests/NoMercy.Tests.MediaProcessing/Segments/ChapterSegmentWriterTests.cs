@@ -414,10 +414,16 @@ public sealed class ChapterSegmentWriterTests : IDisposable
         {
             Filename = $"{fileId}.m3u8",
             HostFolder = $"/media/{fileId}",
-            Chapters = chapters is null ? null : [.. chapters],
-            ChapterFile = chaptersFileSource is null
-                ? null
-                : new IChapterFile { FileName = "/chapters.vtt", Source = chaptersFileSource },
+            Chapters = chapters switch
+            {
+                null => null,
+                _ => [.. chapters],
+            },
+            ChapterFile = chaptersFileSource switch
+            {
+                null => null,
+                _ => new IChapterFile { FileName = "/chapters.vtt", Source = chaptersFileSource },
+            },
         };
         context.Metadata.Add(metadata);
         context.VideoFiles.Add(

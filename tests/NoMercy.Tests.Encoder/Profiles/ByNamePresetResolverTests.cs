@@ -144,7 +144,11 @@ public class ByNamePresetResolverTests
         for (int i = 0; i < 12; i++)
         {
             string name = $"P{i}";
-            string? parent = i < 11 ? $"P{i + 1}" : null;
+            string? parent = (i < 11) switch
+            {
+                true => $"P{i + 1}",
+                false => null,
+            };
             lookup[name] = new(name, BaseProfileJson(name, 1000 + i), ParentName: parent);
         }
         PresetResolveRequest leaf = lookup["P0"];
@@ -206,6 +210,10 @@ public class ByNamePresetResolverTests
             : base(StringComparer.OrdinalIgnoreCase) { }
 
         public PresetResolveRequest? FindByName(string name) =>
-            TryGetValue(name, out PresetResolveRequest? entry) ? entry : null;
+            TryGetValue(name, out PresetResolveRequest? entry) switch
+            {
+                true => entry,
+                false => null,
+            };
     }
 }

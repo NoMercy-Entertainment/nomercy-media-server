@@ -52,9 +52,11 @@ public sealed class WindowsDriveBackend : IDriveBackend
             .GetOpticalDrives()
             .Select(state =>
             {
-                OpticalDiscType type = state.HasDisc
-                    ? Optical.GetDiscType(state)
-                    : OpticalDiscType.None;
+                OpticalDiscType type = state.HasDisc switch
+                {
+                    true => Optical.GetDiscType(state),
+                    false => OpticalDiscType.None,
+                };
                 return new DiscDrive(
                     state.Path,
                     state.Label,
@@ -91,22 +93,35 @@ public sealed class WindowsDriveBackend : IDriveBackend
             ManagementBaseObject target = (ManagementBaseObject)e.NewEvent["TargetInstance"];
             string deviceId = (string)target["DeviceID"];
             string mount = deviceId + Path.DirectorySeparatorChar;
-            string? volumeName =
-                target["VolumeName"] is string name && name.Length > 0 ? name : null;
+            string? volumeName = true switch
+            {
+                _ when target["VolumeName"] is string name && name.Length > 0 => name,
+                _ => null,
+            };
             // Win32_LogicalDisk reports a null Size while the tray is empty; a disc
             // without a volume label still has a size, so the label alone is not
             // a reliable "disc present" signal.
             bool hasDisc = target["Size"] is not null || volumeName is not null;
-            string? mountPoint = hasDisc ? mount : null;
+            string? mountPoint = hasDisc switch
+            {
+                true => mount,
+                false => null,
+            };
 
             // A Windows drive root is both the drive's identity and its mount point.
             OpticalDriveState state = new(mount, volumeName, hasDisc, mountPoint);
-            OpticalDiscType type = hasDisc ? Optical.GetDiscType(state) : OpticalDiscType.None;
+            OpticalDiscType type = hasDisc switch
+            {
+                true => Optical.GetDiscType(state),
+                false => OpticalDiscType.None,
+            };
             DiscDrive drive = new(mount, volumeName, hasDisc, type, mountPoint);
 
-            DriveEventType eventType = hasDisc
-                ? DriveEventType.DiscInserted
-                : DriveEventType.DiscEjected;
+            DriveEventType eventType = hasDisc switch
+            {
+                true => DriveEventType.DiscInserted,
+                false => DriveEventType.DiscEjected,
+            };
 
             _events.Writer.TryWrite(new(eventType, drive));
         }

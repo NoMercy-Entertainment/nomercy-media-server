@@ -26,6 +26,10 @@ public sealed class NoMercyUserIdProvider : IUserIdProvider
     public string? GetUserId(HubConnectionContext connection)
     {
         Guid userId = connection.User.UserId();
-        return userId == Guid.Empty ? null : userId.ToString();
+        return (userId == Guid.Empty) switch
+        {
+            true => null,
+            false => userId.ToString(),
+        };
     }
 }

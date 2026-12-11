@@ -103,7 +103,11 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
             return BadRequestResponse("Invalid history id");
 
         bool removed = await historyRepository.DeleteAsync(entryId);
-        return removed ? NoContent() : NotFoundResponse("History entry not found");
+        return removed switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse("History entry not found"),
+        };
     }
 
     /// <summary>
@@ -115,11 +119,13 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     [Authorize(Policy = "Owner")]
     public async Task<IActionResult> Purge([FromBody] PurgeHistoryRequest request)
     {
-        int removed = request.OlderThanDays.HasValue
-            ? await historyRepository.DeleteOlderThanAsync(
+        int removed = request.OlderThanDays.HasValue switch
+        {
+            true => await historyRepository.DeleteOlderThanAsync(
                 DateTime.UtcNow.AddDays(-Math.Max(0, request.OlderThanDays.Value))
-            )
-            : await historyRepository.DeleteAllAsync();
+            ),
+            false => await historyRepository.DeleteAllAsync(),
+        };
 
         return Ok(new { removed });
     }

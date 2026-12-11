@@ -251,7 +251,11 @@ public interface IStorage
             return string.Empty;
         string trimmed = path.TrimEnd('/', '\\');
         int idx = trimmed.LastIndexOfAny(['/', '\\']);
-        return idx < 0 ? trimmed : trimmed[(idx + 1)..];
+        return (idx < 0) switch
+        {
+            true => trimmed,
+            false => trimmed[(idx + 1)..],
+        };
     }
 
     /// <summary>
@@ -269,7 +273,11 @@ public interface IStorage
         if (idx < 0)
             return null;
         string parent = trimmed[..idx];
-        return string.IsNullOrEmpty(parent) ? null : parent;
+        return string.IsNullOrEmpty(parent) switch
+        {
+            true => null,
+            false => parent,
+        };
     }
 
     /// <summary>
@@ -281,7 +289,11 @@ public interface IStorage
     {
         string name = GetName(path);
         int dot = name.LastIndexOf('.');
-        return dot < 0 ? name : name[..dot];
+        return (dot < 0) switch
+        {
+            true => name,
+            false => name[..dot],
+        };
     }
 
     /// <summary>

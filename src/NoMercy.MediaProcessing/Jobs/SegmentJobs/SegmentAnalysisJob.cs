@@ -51,13 +51,21 @@ public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector
     /// <summary>The panel's name for the run: its title, or the item's id.</summary>
     [JsonIgnore]
     public string DisplayTitle =>
-        Title.Length > 0 ? Title
-        : SeasonId is not null ? $"Season {SeasonId}"
-        : $"Movie {MovieId}";
+        true switch
+        {
+            _ when Title.Length > 0 => Title,
+            _ when SeasonId is not null => $"Season {SeasonId}",
+            _ => $"Movie {MovieId}",
+        };
 
     /// <summary>A stable key for the panel's list: one per season or movie.</summary>
     [JsonIgnore]
-    public string Target => SeasonId is not null ? $"season:{SeasonId}" : $"movie:{MovieId}";
+    public string Target =>
+        SeasonId switch
+        {
+            not null => $"season:{SeasonId}",
+            _ => $"movie:{MovieId}",
+        };
 
     private ISegmentAnalysisService? _analysis;
     private ISegmentAnalysisState? _state;
@@ -89,26 +97,31 @@ public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector
         if (_analysis is null)
             return;
 
-        (SegmentAnalysisTarget target, int id) =
-            SeasonId is { } seasonId ? (SegmentAnalysisTarget.Season, seasonId)
-            : MovieId is { } movieId ? (SegmentAnalysisTarget.Movie, movieId)
-            : (SegmentAnalysisTarget.Season, -1);
+        (SegmentAnalysisTarget target, int id) = true switch
+        {
+            _ when SeasonId is { } seasonId => (SegmentAnalysisTarget.Season, seasonId),
+            _ when MovieId is { } movieId => (SegmentAnalysisTarget.Movie, movieId),
+            _ => (SegmentAnalysisTarget.Season, -1),
+        };
         if (id < 0)
             return;
 
         // A scheduled and an on-demand job for one item can both be queued:
         // the second waits for the first instead of running beside it.
-        await using IAsyncDisposable? held = _locks is null
-            ? null
-            : await _locks.AcquireAsync(Target, _stopping);
+        await using IAsyncDisposable? held = _locks switch
+        {
+            null => null,
+            _ => await _locks.AcquireAsync(Target, _stopping),
+        };
 
         SegmentAnalysisOutcome outcome;
         try
         {
-            outcome =
-                target == SegmentAnalysisTarget.Season
-                    ? await _analysis.AnalyseSeasonAsync(id, _stopping)
-                    : await _analysis.AnalyseMovieAsync(id, _stopping);
+            outcome = target switch
+            {
+                SegmentAnalysisTarget.Season => await _analysis.AnalyseSeasonAsync(id, _stopping),
+                _ => await _analysis.AnalyseMovieAsync(id, _stopping),
+            };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -142,5 +155,9 @@ public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector
     }
 
     private async Task<int> RecordFailureAsync(SegmentAnalysisTarget target, int id) =>
-        _state is null ? 0 : await _state.RecordFailureAsync(target, id, _stopping);
+        _state switch
+        {
+            null => 0,
+            _ => await _state.RecordFailureAsync(target, id, _stopping),
+        };
 }

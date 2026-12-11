@@ -73,19 +73,21 @@ public record RelatedDto
         MediaType = type;
         ColorPalette = recommendation.ColorPalette;
         Link = new($"/{type}/{recommendation.MediaId}", UriKind.Relative);
-        NumberOfItems =
-            type == "tv"
-                ? recommendations
-                    ?.FirstOrDefault(t => t.Id == recommendation.MediaId)
-                    ?.NumberOfEpisodes
-                : null;
-        HaveItems =
-            type == "tv"
-                ? recommendations
-                    ?.FirstOrDefault(t => t.Id == recommendation.MediaId)
-                    ?.Episodes.Where(e => e.SeasonNumber > 0)
-                    .Count(episode => episode.VideoFiles.Any(videoFile => videoFile.Folder != null))
-                : null;
+        NumberOfItems = type switch
+        {
+            "tv" => recommendations
+                ?.FirstOrDefault(t => t.Id == recommendation.MediaId)
+                ?.NumberOfEpisodes,
+            _ => null,
+        };
+        HaveItems = type switch
+        {
+            "tv" => recommendations
+                ?.FirstOrDefault(t => t.Id == recommendation.MediaId)
+                ?.Episodes.Where(e => e.SeasonNumber > 0)
+                .Count(episode => episode.VideoFiles.Any(videoFile => videoFile.Folder != null)),
+            _ => null,
+        };
     }
 
     public RelatedDto(Similar similar, string type, Tv[]? similars = null)
@@ -100,17 +102,19 @@ public record RelatedDto
         MediaType = type;
         ColorPalette = similar.ColorPalette;
         Link = new($"/{type}/{similar.MediaId}", UriKind.Relative);
-        NumberOfItems =
-            type == "tv"
-                ? similars?.FirstOrDefault(s => s.Id == similar.MediaId)?.NumberOfEpisodes
-                : null;
-        HaveItems =
-            type == "tv"
-                ? similars
-                    ?.FirstOrDefault(t => t.Id == similar.MediaId)
-                    ?.Episodes.Where(e => e.SeasonNumber > 0)
-                    .Count(episode => episode.VideoFiles.Any(videoFile => videoFile.Folder != null))
-                : null;
+        NumberOfItems = type switch
+        {
+            "tv" => similars?.FirstOrDefault(s => s.Id == similar.MediaId)?.NumberOfEpisodes,
+            _ => null,
+        };
+        HaveItems = type switch
+        {
+            "tv" => similars
+                ?.FirstOrDefault(t => t.Id == similar.MediaId)
+                ?.Episodes.Where(e => e.SeasonNumber > 0)
+                .Count(episode => episode.VideoFiles.Any(videoFile => videoFile.Folder != null)),
+            _ => null,
+        };
     }
 
     public RelatedDto(TmdbMovie tmdbSimilar, string type)

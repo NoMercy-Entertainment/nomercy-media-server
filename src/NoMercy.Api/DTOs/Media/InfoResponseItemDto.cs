@@ -182,13 +182,14 @@ public record InfoResponseItemDto
 
         TitleSort = movie.Title.TitleSort(movie.ReleaseDate);
 
-        Duration =
-            movie.VideoFiles.Count != 0
-                ? movie
-                    .VideoFiles.Select(videoFile => videoFile.Duration?.ToSeconds() ?? 0)
-                    .Average()
-                    .ToInt()
-                : movie.Duration ?? 0;
+        Duration = movie.VideoFiles.Count switch
+        {
+            not 0 => movie
+                .VideoFiles.Select(videoFile => videoFile.Duration?.ToSeconds() ?? 0)
+                .Average()
+                .ToInt(),
+            _ => movie.Duration ?? 0,
+        };
 
         Year = movie.ReleaseDate.ParseYear();
         VoteAverage = movie.VoteAverage ?? 0;
@@ -567,10 +568,11 @@ public record InfoResponseItemDto
             translation
         ));
 
-        Duration =
-            tmdbTv.EpisodeRunTime?.Length > 0
-                ? (tmdbTv.EpisodeRunTime.Average() * tmdbTv.NumberOfEpisodes).ToInt() * 60
-                : 0;
+        Duration = (tmdbTv.EpisodeRunTime?.Length > 0) switch
+        {
+            true => (tmdbTv.EpisodeRunTime.Average() * tmdbTv.NumberOfEpisodes).ToInt() * 60,
+            false => 0,
+        };
 
         NumberOfItems = tmdbTv.NumberOfEpisodes;
         HaveItems = 0;

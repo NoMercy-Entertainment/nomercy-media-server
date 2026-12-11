@@ -68,5 +68,10 @@ public sealed class ClusterTokenHolder
     /// static <see cref="EncoderOptions.DistributedEncodingSigningKey"/>
     /// when this returns null.
     /// </summary>
-    public HmacSigner? GetSigner() => HasValidToken ? _activeSigner : null;
+    public HmacSigner? GetSigner() =>
+        HasValidToken switch
+        {
+            true => _activeSigner,
+            false => null,
+        };
 }

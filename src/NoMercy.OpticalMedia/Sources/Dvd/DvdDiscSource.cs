@@ -227,9 +227,7 @@ public sealed class DvdDiscSource(
             DiscLabel: drive.Label,
             Titles: flagged,
             AudioTracks: null,
-            TotalDuration: flagged.Sum(t => t.Duration.Ticks) is long ticks
-                ? TimeSpan.FromTicks(ticks)
-                : TimeSpan.Zero,
+            TotalDuration: TimeSpan.FromTicks(flagged.Sum(t => t.Duration.Ticks)),
             Protection: protection
         );
     }
@@ -333,7 +331,11 @@ public sealed class DvdDiscSource(
     {
         DiscInfo discInfo = await ProbeAsync(drive, ct);
         DiscTitle? match = discInfo.Titles.FirstOrDefault(t => t.Index == title.Index);
-        return match is null ? title : title with { IsMainFeature = match.IsMainFeature };
+        return match switch
+        {
+            null => title,
+            _ => title with { IsMainFeature = match.IsMainFeature },
+        };
     }
 
     /// <summary>

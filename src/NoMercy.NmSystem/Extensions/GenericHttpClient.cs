@@ -94,10 +94,11 @@ public class GenericHttpClient
         // Wrap the response in 'using' so the underlying connection
         // returns to the SocketsHttpHandler pool promptly. Without this
         // every SendAndReadAsync call held the connection until GC.
-        using HttpResponseMessage response =
-            queryParams?.Count > 0
-                ? await SendAsync(method, endpoint, queryParams, cancellationToken)
-                : await SendAsync(method, endpoint, content, cancellationToken);
+        using HttpResponseMessage response = (queryParams?.Count > 0) switch
+        {
+            true => await SendAsync(method, endpoint, queryParams, cancellationToken),
+            false => await SendAsync(method, endpoint, content, cancellationToken),
+        };
 
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
 
@@ -126,7 +127,8 @@ public class GenericHttpClient
                     $"{Uri.EscapeDataString(kvp.Key)}={Uri.EscapeDataString(kvp.Value)}"
                 )
             );
-            endpoint = $"{endpoint}{(endpoint.Contains('?') ? "&" : "?")}{query}";
+            endpoint =
+                $"{endpoint}{(endpoint.Contains('?') switch { true => "&", false => "?" })}{query}";
         }
 
         return _resiliencePolicy.ExecuteAsync(

@@ -93,7 +93,11 @@ public class MusicTrackReconciler(
             result.Marked,
             result.Cleared,
             result.Removed,
-            result.DeletesSkipped ? 1 : 0
+            result.DeletesSkipped switch
+            {
+                true => 1,
+                false => 0,
+            }
         );
         return result;
     }
@@ -124,9 +128,11 @@ public class MusicTrackReconciler(
         List<TrackFileEntry> currentListing = [];
         List<string> unreadable = [];
         foreach (
-            string root in onlyUnder is null
-                ? [scanRoot]
-                : onlyUnder.Where(driver.DirectoryExists).ToList()
+            string root in onlyUnder switch
+            {
+                null => [scanRoot],
+                _ => onlyUnder.Where(driver.DirectoryExists).ToList(),
+            }
         )
         {
             MusicListing listing = _cache.List(driver, root, force);
@@ -173,9 +179,11 @@ public class MusicTrackReconciler(
             .. rowsByPath.Keys.Select(path =>
             {
                 TrackRow first = rowsByPath[path][0];
-                return previousByPath.TryGetValue(path, out TrackFileEntry? seen)
-                    ? seen
-                    : new TrackFileEntry(first.HostFolder, first.Filename);
+                return previousByPath.TryGetValue(path, out TrackFileEntry? seen) switch
+                {
+                    true => seen,
+                    false => new TrackFileEntry(first.HostFolder, first.Filename),
+                };
             }),
         ];
 

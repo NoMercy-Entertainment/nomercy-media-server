@@ -86,12 +86,14 @@ public record ArtistTrackDto : ITrackLyricsDto
     {
         Id = artistTrack.Track.Id;
         Name = artistTrack.Track.Name;
-        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover is not null
-            ? new Uri(
+        Cover = artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover switch
+        {
+            not null => new Uri(
                 $"/images/music{artistTrack.Track.AlbumTrack.FirstOrDefault()?.Album.Cover}",
                 UriKind.Relative
-            ).ToString()
-            : null;
+            ).ToString(),
+            _ => null,
+        };
         Link = new($"/music/tracks/{artistTrack.Track.Id}", UriKind.Relative);
         Path = new Uri(
             $"/{artistTrack.Track.FolderId}{artistTrack.Track.Folder}{artistTrack.Track.Filename}",

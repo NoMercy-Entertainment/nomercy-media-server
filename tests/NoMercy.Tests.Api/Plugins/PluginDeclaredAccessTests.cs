@@ -280,7 +280,11 @@ public class PluginDeclaredAccessTests
         bool signedInMember
     )
     {
-        ClaimsPrincipal caller = signedInMember ? User(MemberId) : new ClaimsPrincipal();
+        ClaimsPrincipal caller = signedInMember switch
+        {
+            true => User(MemberId),
+            false => new ClaimsPrincipal(),
+        };
 
         (ActionExecutingContext context, bool reached) = await Rest(
             new SharedController(),
@@ -378,9 +382,11 @@ public class PluginDeclaredAccessTests
         Mock<IUiPlugin> plugin = Plugin(routes);
         PluginUiController member = Controller(plugin.Object, User(MemberId));
 
-        IActionResult result = submit
-            ? await member.Submit(PluginId, "/admin", null, null, default)
-            : await member.View(PluginId, "/admin", null, default);
+        IActionResult result = submit switch
+        {
+            true => await member.Submit(PluginId, "/admin", null, null, default),
+            false => await member.View(PluginId, "/admin", null, default),
+        };
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
         plugin.Verify(
@@ -556,9 +562,11 @@ public class PluginDeclaredAccessTests
     public async Task Post_member_is_refused_when_the_check_render_fails()
     {
         Mock<IUiPlugin> plugin = Plugin(view: request =>
-            request.Action is null
-                ? throw new InvalidOperationException("no view without an action")
-                : ActionsView(PluginRouteAccess.Shared)
+            request.Action switch
+            {
+                null => throw new InvalidOperationException("no view without an action"),
+                _ => ActionsView(PluginRouteAccess.Shared),
+            }
         );
         PluginUiController member = Controller(plugin.Object, User(MemberId));
 

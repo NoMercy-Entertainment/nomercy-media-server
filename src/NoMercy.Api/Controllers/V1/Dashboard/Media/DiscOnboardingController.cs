@@ -90,7 +90,11 @@ public class DiscOnboardingController(
             PosterUrl: request.PosterUrl,
             BackdropUrl: null,
             Confidence: 1.0,
-            Type: request.MediaType == "tv" ? MediaType.TvShow : MediaType.Movie,
+            Type: request.MediaType switch
+            {
+                "tv" => MediaType.TvShow,
+                _ => MediaType.Movie,
+            },
             SeasonNumber: request.SeasonNumber,
             EpisodeNumber: request.EpisodeNumber
         );

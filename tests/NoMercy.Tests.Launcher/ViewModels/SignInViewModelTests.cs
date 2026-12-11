@@ -41,7 +41,11 @@ public sealed class SignInViewModelTests
     public async Task Refresh_OpenCode_ShowsTheCodeTheLinkAndNoStartButton()
     {
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, Status(Open)) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, Status(Open)),
+                _ => (200, "{}"),
+            }
         );
 
         model.IsVisible.Should().BeTrue();
@@ -59,7 +63,11 @@ public sealed class SignInViewModelTests
     public async Task Refresh_NoLiveCode_OffersToStartSignIn(string signIn, string text)
     {
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, Status(signIn)) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, Status(signIn)),
+                _ => (200, "{}"),
+            }
         );
 
         model.IsVisible.Should().BeTrue();
@@ -81,16 +89,23 @@ public sealed class SignInViewModelTests
             {"id":"ports","label":"Opening the ports","state":"running"}]}
             """;
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, body) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            }
         );
 
         model.HasSteps.Should().BeTrue();
-        model.Steps.Select(s => (s.Label, s.StateText)).Should().Equal(
-            ("Preparing the database", "Done"),
-            ("Updating the database", "Failed"),
-            ("Starting the API", "Waiting"),
-            ("Opening the ports", "Running")
-        );
+        model
+            .Steps.Select(s => (s.Label, s.StateText))
+            .Should()
+            .Equal(
+                ("Preparing the database", "Done"),
+                ("Updating the database", "Failed"),
+                ("Starting the API", "Waiting"),
+                ("Opening the ports", "Running")
+            );
         model.Steps[1].Error.Should().Be("Database is locked");
         model.Steps[1].IsFailed.Should().BeTrue();
         model.HasFailure.Should().BeTrue();
@@ -103,7 +118,11 @@ public sealed class SignInViewModelTests
     public async Task Refresh_SignedIn_EndsInSignedIn()
     {
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, Status("""{"state":"signed_in"}""")) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, Status("""{"state":"signed_in"}""")),
+                _ => (200, "{}"),
+            }
         );
 
         model.IsVisible.Should().BeTrue();
@@ -125,8 +144,20 @@ public sealed class SignInViewModelTests
             {"id":"a","label":"A","state":"done"},{"id":"b","label":"B","state":"running"}]}
             """;
 
-        SignInViewModel closed = await RefreshedAsync(r => r == "GET /boot/status" ? (200, done) : (200, "{}"));
-        SignInViewModel open = await RefreshedAsync(r => r == "GET /boot/status" ? (200, pending) : (200, "{}"));
+        SignInViewModel closed = await RefreshedAsync(r =>
+            r switch
+            {
+                "GET /boot/status" => (200, done),
+                _ => (200, "{}"),
+            }
+        );
+        SignInViewModel open = await RefreshedAsync(r =>
+            r switch
+            {
+                "GET /boot/status" => (200, pending),
+                _ => (200, "{}"),
+            }
+        );
 
         closed.ShowDialog.Should().BeFalse();
         open.ShowDialog.Should().BeTrue();
@@ -157,7 +188,11 @@ public sealed class SignInViewModelTests
             """;
 
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, between) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, between),
+                _ => (200, "{}"),
+            }
         );
 
         model.ShowDialog.Should().BeTrue();
@@ -169,7 +204,11 @@ public sealed class SignInViewModelTests
     public async Task Dismiss_HidesTheDialogUntilReopened()
     {
         SignInViewModel model = await RefreshedAsync(r =>
-            r == "GET /boot/status" ? (200, Status("""{"state":"none"}""")) : (200, "{}")
+            r switch
+            {
+                "GET /boot/status" => (200, Status("""{"state":"none"}""")),
+                _ => (200, "{}"),
+            }
         );
         model.ShowDialog.Should().BeTrue();
 
@@ -188,7 +227,11 @@ public sealed class SignInViewModelTests
         await using ScriptedManagementServer server = new(r =>
         {
             requests.Add(r);
-            return r == "POST /boot/sign-in" ? (200, Open) : (200, "{}");
+            return r switch
+            {
+                "POST /boot/sign-in" => (200, Open),
+                _ => (200, "{}"),
+            };
         });
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), url => opened = url);
@@ -208,8 +251,15 @@ public sealed class SignInViewModelTests
     [Fact]
     public async Task Button_BeforeTheServerCanTakeASignIn_ShowsPreparingAndIsDisabled()
     {
-        string body = $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
-        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, body) : (200, "{}"));
+        string body =
+            $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
+        SignInViewModel model = await RefreshedAsync(r =>
+            r switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            }
+        );
 
         model.CanSignIn.Should().BeFalse();
         model.SignInButtonEnabled.Should().BeFalse();
@@ -219,8 +269,15 @@ public sealed class SignInViewModelTests
     [Fact]
     public async Task Button_WhenTheServerCanTakeASignIn_IsEnabledWithItsNormalText()
     {
-        string body = $$"""{"sign_in":{"state":"expired","ready":true},"steps":[{{SignInStepRunning}}]}""";
-        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, body) : (200, "{}"));
+        string body =
+            $$"""{"sign_in":{"state":"expired","ready":true},"steps":[{{SignInStepRunning}}]}""";
+        SignInViewModel model = await RefreshedAsync(r =>
+            r switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            }
+        );
 
         model.SignInButtonEnabled.Should().BeTrue();
         model.SignInButtonText.Should().Be("Sign in with NoMercy");
@@ -230,7 +287,8 @@ public sealed class SignInViewModelTests
     public async Task SignInStep_WhenTheServerIsReady_StartsTheSignInItself_AndShowsTheQrWithoutAClick()
     {
         int posts = 0;
-        string body = $$"""{"sign_in":{"state":"none","ready":true},"steps":[{{SignInStepRunning}}]}""";
+        string body =
+            $$"""{"sign_in":{"state":"none","ready":true},"steps":[{{SignInStepRunning}}]}""";
         await using ScriptedManagementServer server = new(r =>
         {
             if (r == "POST /boot/sign-in")
@@ -239,7 +297,11 @@ public sealed class SignInViewModelTests
                 return (200, Open);
             }
 
-            return r == "GET /boot/status" ? (200, body) : (200, "{}");
+            return r switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            };
         });
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });
@@ -256,12 +318,17 @@ public sealed class SignInViewModelTests
     public async Task SignInStep_WhenTheServerIsNotReady_DoesNotStartTheSignIn()
     {
         int posts = 0;
-        string body = $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
+        string body =
+            $$"""{"sign_in":{"state":"none","ready":false},"steps":[{{SignInStepRunning}}]}""";
         await using ScriptedManagementServer server = new(r =>
         {
             if (r == "POST /boot/sign-in")
                 Interlocked.Increment(ref posts);
-            return r == "GET /boot/status" ? (200, body) : (200, "{}");
+            return r switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            };
         });
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });
@@ -278,7 +345,12 @@ public sealed class SignInViewModelTests
     {
         List<string> opened = [];
         SignInViewModel model = await RefreshedAsync(
-            r => r == "GET /boot/status" ? (200, Status(Open)) : (200, "{}"),
+            r =>
+                r switch
+                {
+                    "GET /boot/status" => (200, Status(Open)),
+                    _ => (200, "{}"),
+                },
             opened.Add
         );
 
@@ -323,7 +395,11 @@ public sealed class SignInViewModelTests
         {
             if (r == "POST /boot/sign-in")
                 release.Wait(TimeSpan.FromSeconds(10));
-            return r == "POST /boot/sign-in" ? (200, Open) : (200, "{}");
+            return r switch
+            {
+                "POST /boot/sign-in" => (200, Open),
+                _ => (200, "{}"),
+            };
         });
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });
@@ -346,18 +422,29 @@ public sealed class SignInViewModelTests
     {
         int posts = 0;
         await using ScriptedManagementServer server = new(r =>
-            r == "POST /boot/sign-in" && Interlocked.Increment(ref posts) <= 2
-                ? (503, """{"error":true,"message":"Sign-in is not ready yet"}""")
-                : r == "POST /boot/sign-in"
-                    ? (200, Open)
-                    : (200, "{}")
+            true switch
+            {
+                _ when r == "POST /boot/sign-in" && Interlocked.Increment(ref posts) <= 2 => (
+                    503,
+                    """{"error":true,"message":"Sign-in is not ready yet"}"""
+                ),
+                _ when r is "POST /boot/sign-in" => (200, Open),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
-        SignInViewModel model = new(new BootSignInClient(connection), _ => { }, TimeSpan.FromMilliseconds(10));
+        SignInViewModel model = new(
+            new BootSignInClient(connection),
+            _ => { },
+            TimeSpan.FromMilliseconds(10)
+        );
         List<string> errors = [];
         model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SignInViewModel.SignInError) && model.SignInError.Length > 0)
+            if (
+                e.PropertyName == nameof(SignInViewModel.SignInError)
+                && model.SignInError.Length > 0
+            )
                 errors.Add(model.SignInError);
         };
 
@@ -378,7 +465,11 @@ public sealed class SignInViewModelTests
             _ => { }
         );
         BootStatus Status(string signIn, int done, string state = "running") =>
-            new() { SignIn = new() { State = signIn }, Steps = RealBootStages.Upto(done, state) };
+            new()
+            {
+                SignIn = new() { State = signIn },
+                Steps = RealBootStages.Upto(done, state),
+            };
 
         model.ApplyStatus(Status("none", 4));
         int booting = model.ColumnCount;
@@ -398,7 +489,13 @@ public sealed class SignInViewModelTests
             _ => { }
         );
 
-        model.ApplyStatus(new() { SignIn = new() { State = "none" }, Steps = RealBootStages.Upto(2, "failed", "Disk full") });
+        model.ApplyStatus(
+            new()
+            {
+                SignIn = new() { State = "none" },
+                Steps = RealBootStages.Upto(2, "failed", "Disk full"),
+            }
+        );
 
         model.ColumnCount.Should().Be(2);
     }
@@ -420,7 +517,11 @@ public sealed class SignInViewModelTests
     public async Task Start_PostsSignIn_AndShowsTheCode()
     {
         await using ScriptedManagementServer server = new(r =>
-            r == "POST /boot/sign-in" ? (200, Open) : (200, "{}")
+            r switch
+            {
+                "POST /boot/sign-in" => (200, Open),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });
@@ -465,7 +566,11 @@ public sealed class SignInViewModelTests
     {
         bool channelUp = true;
         await using ScriptedManagementServer server = new(r =>
-            r == "GET /boot/status" && channelUp ? (200, MidBoot) : (503, "{}")
+            (r == "GET /boot/status" && channelUp) switch
+            {
+                true => (200, MidBoot),
+                false => (503, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });
@@ -495,7 +600,11 @@ public sealed class SignInViewModelTests
             """;
         bool channelUp = true;
         await using ScriptedManagementServer server = new(r =>
-            r == "GET /boot/status" && channelUp ? (200, waitingForSignIn) : (503, "{}")
+            (r == "GET /boot/status" && channelUp) switch
+            {
+                true => (200, waitingForSignIn),
+                false => (503, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         SignInViewModel model = new(new BootSignInClient(connection), _ => { });

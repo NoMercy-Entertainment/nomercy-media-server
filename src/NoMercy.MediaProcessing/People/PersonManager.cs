@@ -52,7 +52,11 @@ public class PersonManager(
         {
             Id = person.Id,
             Adult = person.Adult,
-            AlsoKnownAs = person.AlsoKnownAs.Length > 0 ? person.AlsoKnownAs.ToJson() : null,
+            AlsoKnownAs = (person.AlsoKnownAs.Length > 0) switch
+            {
+                true => person.AlsoKnownAs.ToJson(),
+                false => null,
+            },
             Biography = person.Biography,
             BirthDay = person.BirthDay,
             DeathDay = person.DeathDay,
@@ -108,7 +112,11 @@ public class PersonManager(
         {
             Id = person.Id,
             Adult = person.Adult,
-            AlsoKnownAs = person.AlsoKnownAs.Length > 0 ? person.AlsoKnownAs.ToJson() : null,
+            AlsoKnownAs = (person.AlsoKnownAs.Length > 0) switch
+            {
+                true => person.AlsoKnownAs.ToJson(),
+                false => null,
+            },
             Biography = person.Biography,
             BirthDay = person.BirthDay,
             DeathDay = person.DeathDay,
@@ -173,7 +181,11 @@ public class PersonManager(
         {
             Id = person.Id,
             Adult = person.Adult,
-            AlsoKnownAs = person.AlsoKnownAs.Length > 0 ? person.AlsoKnownAs.ToJson() : null,
+            AlsoKnownAs = (person.AlsoKnownAs.Length > 0) switch
+            {
+                true => person.AlsoKnownAs.ToJson(),
+                false => null,
+            },
             Biography = person.Biography,
             BirthDay = person.BirthDay,
             DeathDay = person.DeathDay,
@@ -238,7 +250,11 @@ public class PersonManager(
         {
             Id = person.Id,
             Adult = person.Adult,
-            AlsoKnownAs = person.AlsoKnownAs.Length > 0 ? person.AlsoKnownAs.ToJson() : null,
+            AlsoKnownAs = (person.AlsoKnownAs.Length > 0) switch
+            {
+                true => person.AlsoKnownAs.ToJson(),
+                false => null,
+            },
             Biography = person.Biography,
             BirthDay = person.BirthDay,
             DeathDay = person.DeathDay,
@@ -320,7 +336,11 @@ public class PersonManager(
         {
             Id = person.Id,
             Adult = person.Adult,
-            AlsoKnownAs = person.AlsoKnownAs.Length > 0 ? person.AlsoKnownAs.ToJson() : null,
+            AlsoKnownAs = (person.AlsoKnownAs.Length > 0) switch
+            {
+                true => person.AlsoKnownAs.ToJson(),
+                false => null,
+            },
             Biography = person.Biography,
             BirthDay = person.BirthDay,
             DeathDay = person.DeathDay,
@@ -347,7 +367,11 @@ public class PersonManager(
             {
                 Iso31661 = translation.Iso31661,
                 Iso6391 = translation.Iso6391,
-                Name = translation.Name == "" ? null : translation.Name,
+                Name = translation.Name switch
+                {
+                    "" => null,
+                    _ => translation.Name,
+                },
                 EnglishName = translation.EnglishName,
                 Biography = translation.TmdbPersonTranslationData.Overview,
                 PersonId = person.Id,

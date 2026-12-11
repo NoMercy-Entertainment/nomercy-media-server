@@ -31,9 +31,11 @@ public class ProcessRunnerBackgroundPauseTests
 
     public ProcessRunnerBackgroundPauseTests()
     {
-        IProcessSuspender suspender = OperatingSystem.IsWindows()
-            ? new WindowsProcessSuspender()
-            : new UnixProcessSuspender();
+        IProcessSuspender suspender;
+        if (OperatingSystem.IsWindows())
+            suspender = new WindowsProcessSuspender();
+        else
+            suspender = new UnixProcessSuspender();
         _runner = new(
             NullLogger<ProcessRunner>.Instance,
             new ProcessThrottle(NullLogger<ProcessThrottle>.Instance, suspender)
@@ -57,10 +59,16 @@ public class ProcessRunnerBackgroundPauseTests
         CancellationToken ct = default
     ) =>
         _runner.RunAsync(
-            OperatingSystem.IsWindows() ? "ping" : "sleep",
-            OperatingSystem.IsWindows()
-                ? ["-n", (seconds + 1).ToString(), "127.0.0.1"]
-                : [seconds.ToString()],
+            OperatingSystem.IsWindows() switch
+            {
+                true => "ping",
+                false => "sleep",
+            },
+            OperatingSystem.IsWindows() switch
+            {
+                true => ["-n", (seconds + 1).ToString(), "127.0.0.1"],
+                false => [seconds.ToString()],
+            },
             timeout ?? TimeSpan.FromMinutes(5),
             cancellationToken: ct,
             onProcessStarted: onStarted
@@ -91,9 +99,8 @@ public class ProcessRunnerBackgroundPauseTests
     public async Task Pause_WhileAJobRunsAProcess_FreezesIt_AndResumeLetsItFinish()
     {
         int pid = 0;
-        Task<ProcessResult> run = InBackgroundJob(
-            _pause,
-            () => RunChild(id => pid = id, seconds: 1)
+        Task<ProcessResult> run = InBackgroundJob(_pause, () =>
+            RunChild(id => pid = id, seconds: 1)
         );
 
         _pause.Pause();
@@ -111,9 +118,8 @@ public class ProcessRunnerBackgroundPauseTests
         TaskCompletionSource<int> started = new();
         _pause.Pause();
 
-        Task<ProcessResult> run = InBackgroundJob(
-            _pause,
-            () => RunChild(id => started.TrySetResult(id), ct: stop.Token)
+        Task<ProcessResult> run = InBackgroundJob(_pause, () =>
+            RunChild(id => started.TrySetResult(id), ct: stop.Token)
         );
 
         bool startedWhilePaused = started.Task.IsCompleted;
@@ -128,17 +134,15 @@ public class ProcessRunnerBackgroundPauseTests
     {
         using CancellationTokenSource stop = new();
         int pid = 0;
-        Task<ProcessResult> run = InBackgroundJob(
-            _pause,
-            () =>
-                RunChild(
-                    id =>
-                    {
-                        pid = id;
-                        _pause.Pause();
-                    },
-                    ct: stop.Token
-                )
+        Task<ProcessResult> run = InBackgroundJob(_pause, () =>
+            RunChild(
+                id =>
+                {
+                    pid = id;
+                    _pause.Pause();
+                },
+                ct: stop.Token
+            )
         );
 
         bool frozen = IsFrozen(pid);
@@ -150,9 +154,8 @@ public class ProcessRunnerBackgroundPauseTests
     [Fact]
     public async Task Timeout_DoesNotCountPausedTime_AndStillKillsAfterResume()
     {
-        Task<ProcessResult> run = InBackgroundJob(
-            _pause,
-            () => RunChild(_ => _pause.Pause(), timeout: ShortTimeout)
+        Task<ProcessResult> run = InBackgroundJob(_pause, () =>
+            RunChild(_ => _pause.Pause(), timeout: ShortTimeout)
         );
 
         Task first = await Task.WhenAny(run, Task.Delay(ShortTimeout * 4));
@@ -194,9 +197,20 @@ public class ProcessRunnerBackgroundPauseTests
             () =>
             {
                 work = BackgroundWork.Current;
-                return RunChild(id => pid = id, ct: stopTheHost ? default : stop.Token);
+                return RunChild(
+                    id => pid = id,
+                    ct: stopTheHost switch
+                    {
+                        true => default,
+                        false => stop.Token,
+                    }
+                );
             },
-            stopTheHost ? stop.Token : default
+            stopTheHost switch
+            {
+                true => stop.Token,
+                false => default,
+            }
         );
         _pause.Pause();
         Stopwatch elapsed = Stopwatch.StartNew();

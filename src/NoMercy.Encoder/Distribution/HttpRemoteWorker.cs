@@ -214,5 +214,10 @@ public class HttpRemoteWorker : IRemoteWorker
         );
     }
 
-    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+    private static string Truncate(string s, int max) =>
+        (s.Length <= max) switch
+        {
+            true => s,
+            false => s[..max] + "…",
+        };
 }

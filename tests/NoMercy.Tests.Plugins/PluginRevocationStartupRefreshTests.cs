@@ -242,12 +242,14 @@ public class PluginRevocationStartupRefreshTests : IDisposable
             CancellationToken cancellationToken
         ) =>
             Task.FromResult(
-                request.RequestUri == Addresses.Revocations
-                    ? new HttpResponseMessage(HttpStatusCode.OK)
+                (request.RequestUri == Addresses.Revocations) switch
+                {
+                    true => new HttpResponseMessage(HttpStatusCode.OK)
                     {
                         Content = new StringContent(revocations),
-                    }
-                    : new HttpResponseMessage(HttpStatusCode.NotFound)
+                    },
+                    false => new HttpResponseMessage(HttpStatusCode.NotFound),
+                }
             );
     }
 
@@ -268,7 +270,11 @@ public class PluginRevocationStartupRefreshTests : IDisposable
     private sealed class GateServiceProvider(IPluginRunGate gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 
     private sealed class StubClock(DateTimeOffset now) : TimeProvider

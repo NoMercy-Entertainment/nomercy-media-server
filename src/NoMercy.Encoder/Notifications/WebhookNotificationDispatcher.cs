@@ -106,7 +106,11 @@ public class WebhookNotificationDispatcher(
     private async Task PostWithRetryAsync(string url, string body, CancellationToken ct)
     {
         // Chat webhook URLs carry their secret in the path; logs name the host only.
-        string host = Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : "<invalid>";
+        string host = Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) switch
+        {
+            true => uri.Host,
+            false => "<invalid>",
+        };
 
         for (int attempt = 1; attempt <= MaxRetries; attempt++)
         {

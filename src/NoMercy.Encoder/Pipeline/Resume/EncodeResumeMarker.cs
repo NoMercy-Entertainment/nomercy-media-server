@@ -54,7 +54,11 @@ public class EncodeResumeMarker(IStorage storage)
         try
         {
             FileInfo file = new(argument);
-            return file.Exists ? $"{file.Length}:{file.LastWriteTimeUtc.Ticks}" : null;
+            return file.Exists switch
+            {
+                true => $"{file.Length}:{file.LastWriteTimeUtc.Ticks}",
+                false => null,
+            };
         }
         catch (Exception ex)
             when (ex

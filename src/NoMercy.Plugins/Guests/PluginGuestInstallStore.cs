@@ -69,7 +69,11 @@ public class PluginGuestInstallStore(string? folder = null) : IPluginGuestInstal
     }
 
     public Guid? GuestFor(Ulid pluginId) =>
-        Current.TryGetValue(pluginId.ToString(), out Guid guest) ? guest : null;
+        Current.TryGetValue(pluginId.ToString(), out Guid guest) switch
+        {
+            true => guest,
+            false => null,
+        };
 
     public IReadOnlyList<Ulid> PluginsFor(Guid guestId) =>
         [.. Current.Where(entry => entry.Value == guestId).Select(entry => Ulid.Parse(entry.Key))];

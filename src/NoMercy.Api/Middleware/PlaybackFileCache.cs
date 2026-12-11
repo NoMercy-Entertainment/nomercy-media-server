@@ -135,13 +135,21 @@ public sealed class PlaybackFileCache
     internal static List<string> ReferencedPlaylists(string masterPath, string masterText)
     {
         int lastSlash = masterPath.LastIndexOf('/');
-        string directory = lastSlash < 0 ? string.Empty : masterPath[..(lastSlash + 1)];
+        string directory = (lastSlash < 0) switch
+        {
+            true => string.Empty,
+            false => masterPath[..(lastSlash + 1)],
+        };
         List<string> found = [];
 
         foreach (string rawLine in masterText.Split('\n'))
         {
             string line = rawLine.Trim();
-            string? reference = line.StartsWith('#') ? AttributeUri(line) : line;
+            string? reference = line.StartsWith('#') switch
+            {
+                true => AttributeUri(line),
+                false => line,
+            };
             if (string.IsNullOrEmpty(reference))
                 continue;
 
@@ -171,7 +179,11 @@ public sealed class PlaybackFileCache
 
         start += marker.Length;
         int end = tagLine.IndexOf('"', start);
-        return end < 0 ? null : tagLine[start..end];
+        return (end < 0) switch
+        {
+            true => null,
+            false => tagLine[start..end],
+        };
     }
 
     private static bool IsSafePlaylistReference(string reference) =>

@@ -26,9 +26,11 @@ public sealed class DriveVolumeInspector(
     Func<IReadOnlyList<string>>? mountRoots = null
 ) : IVolumeInspector
 {
-    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
+    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() switch
+    {
+        true => StringComparison.OrdinalIgnoreCase,
+        false => StringComparison.Ordinal,
+    };
 
     private readonly Func<IReadOnlyList<string>> _mountRoots = mountRoots ?? ListMountRoots;
 
@@ -110,5 +112,9 @@ public sealed class DriveVolumeInspector(
     }
 
     private static string WithSeparator(string path) =>
-        path.EndsWith(Path.DirectorySeparatorChar) ? path : path + Path.DirectorySeparatorChar;
+        path.EndsWith(Path.DirectorySeparatorChar) switch
+        {
+            true => path,
+            false => path + Path.DirectorySeparatorChar,
+        };
 }

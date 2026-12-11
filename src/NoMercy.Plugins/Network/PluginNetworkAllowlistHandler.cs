@@ -98,7 +98,11 @@ public class PluginNetworkAllowlistHandler : DelegatingHandler
                 throw new HttpRequestException($"Too many redirects (limit {MaxRedirects}).");
             }
 
-            Uri target = location.IsAbsoluteUri ? location : new(current.RequestUri!, location);
+            Uri target = location.IsAbsoluteUri switch
+            {
+                true => location,
+                false => new(current.RequestUri!, location),
+            };
             if (
                 current.RequestUri!.Scheme == Uri.UriSchemeHttps
                 && target.Scheme == Uri.UriSchemeHttp
@@ -137,7 +141,14 @@ public class PluginNetworkAllowlistHandler : DelegatingHandler
             StringComparison.OrdinalIgnoreCase
         );
 
-        HttpRequestMessage next = new(toGet ? HttpMethod.Get : previous.Method, target)
+        HttpRequestMessage next = new(
+            toGet switch
+            {
+                true => HttpMethod.Get,
+                false => previous.Method,
+            },
+            target
+        )
         {
             Version = previous.Version,
             VersionPolicy = previous.VersionPolicy,

@@ -271,7 +271,11 @@ public class PluginLoaderFailureFixtureTests : IDisposable
         }
 
         public PluginCapabilities? CapabilitiesFor(Ulid pluginId) =>
-            _seen.TryGetValue(pluginId, out PluginCapabilities? capabilities) ? capabilities : null;
+            _seen.TryGetValue(pluginId, out PluginCapabilities? capabilities) switch
+            {
+                true => capabilities,
+                false => null,
+            };
     }
 
     [Fact]

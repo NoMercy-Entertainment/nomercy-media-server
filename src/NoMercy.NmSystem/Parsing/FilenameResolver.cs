@@ -70,9 +70,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             return numbered.Groups["t"].Value;
 
         Match prefix = LeadingEpisodePrefix().Match(text);
-        bool bareTitleAllowed = prefix.Success
-            ? !prefix.Value.Contains(" -") && !prefix.Value.Contains("- ")
-            : rawFileName.StartsWith('(');
+        bool bareTitleAllowed = prefix.Success switch
+        {
+            true => !prefix.Value.Contains(" -") && !prefix.Value.Contains("- "),
+            false => rawFileName.StartsWith('('),
+        };
         text = LeadingEpisodePrefix().Replace(text, string.Empty);
         int cut = text.Length;
         foreach (
@@ -80,8 +82,16 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             {
                 text.IndexOf(" - ", StringComparison.Ordinal),
                 text.IndexOfAny(['[', '(']),
-                TitleEpisodeMarker().Match(text) is { Success: true } marker ? marker.Index : -1,
-                ReleaseTokenInTitle().Match(text) is { Success: true } token ? token.Index : -1,
+                TitleEpisodeMarker().Match(text) switch
+                {
+                    { Success: true } marker => marker.Index,
+                    _ => -1,
+                },
+                ReleaseTokenInTitle().Match(text) switch
+                {
+                    { Success: true } token => token.Index,
+                    _ => -1,
+                },
             }
         )
         {
@@ -96,9 +106,13 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         if (!title.Any(char.IsLetter))
             return null;
 
-        return IsRoleWordRatherThanTitle(title) && !TitleEpisodeMarker().IsMatch(rawFileName)
-            ? null
-            : title;
+        return (
+            IsRoleWordRatherThanTitle(title) && !TitleEpisodeMarker().IsMatch(rawFileName)
+        ) switch
+        {
+            true => null,
+            false => title,
+        };
     }
 
     [GeneratedRegex(
@@ -224,9 +238,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             extractedYear
             ?? parsed.Year
             ?? (
-                libraryType is MediaTypes.TvMediaType or MediaTypes.AnimeMediaType
-                    ? null
-                    : YearFromDate(rawFileName)
+                libraryType switch
+                {
+                    MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => null,
+                    _ => YearFromDate(rawFileName),
+                }
             );
 
         // The library stores whole episodes; "07.5" is a special between 7 and 8.
@@ -240,12 +256,16 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         )
         {
             Match batch = BatchRange().Match(rawFileName);
-            int rangeEnd = batch.Success
-                ? int.Parse(batch.Groups["b"].Value, CultureInfo.InvariantCulture)
-                : 0;
-            int rangeStart = batch.Success
-                ? int.Parse(batch.Groups["a"].Value, CultureInfo.InvariantCulture)
-                : 0;
+            int rangeEnd = batch.Success switch
+            {
+                true => int.Parse(batch.Groups["b"].Value, CultureInfo.InvariantCulture),
+                false => 0,
+            };
+            int rangeStart = batch.Success switch
+            {
+                true => int.Parse(batch.Groups["a"].Value, CultureInfo.InvariantCulture),
+                false => 0,
+            };
             bool inLaterRange =
                 batch.Success
                 && parsed.Episode is int current
@@ -281,9 +301,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
                 && !char.IsDigit(seasonWord.Value[1]);
             if (seasonWord.Success && (parsed.Season is null or 0 or 1 || spelledSeason))
             {
-                string digits = seasonWord.Groups["n"].Success
-                    ? seasonWord.Groups["n"].Value
-                    : seasonWord.Groups["n2"].Value;
+                string digits = seasonWord.Groups["n"].Success switch
+                {
+                    true => seasonWord.Groups["n"].Value,
+                    false => seasonWord.Groups["n2"].Value,
+                };
                 parsed.Season = int.Parse(digits, CultureInfo.InvariantCulture);
             }
             else if (
@@ -583,7 +605,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             // No title in the name and none in the folder either means nobody
             // knows what this is. Unmatched is a file the operator can place;
             // a confident wrong answer is one they have to find first.
-            parsed.Title = folderTitle.Length > 0 ? folderTitle : null;
+            parsed.Title = (folderTitle.Length > 0) switch
+            {
+                true => folderTitle,
+                false => null,
+            };
         }
 
         // "Show S2 - 08" leaves the season to the absolute-number adapter, which
@@ -595,9 +621,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
                 seasonWord.Groups["n"].Success && !TitleEpisodeMarker().IsMatch(cleanedFileName);
             if (seasonWord.Success && (parsed.Season is null or 0 or 1 || spelledOut))
             {
-                string digits = seasonWord.Groups["n"].Success
-                    ? seasonWord.Groups["n"].Value
-                    : seasonWord.Groups["n2"].Value;
+                string digits = seasonWord.Groups["n"].Success switch
+                {
+                    true => seasonWord.Groups["n"].Value,
+                    false => seasonWord.Groups["n2"].Value,
+                };
                 parsed.Season = int.Parse(digits, CultureInfo.InvariantCulture);
             }
         }
@@ -614,12 +642,15 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         // is not a daily episode. The date is the air date printed in the title
         // and the marker is the key, so reading the date as the key threw S06E01
         // away and the file arrived unmatched.
-        DateOnly? airDate =
+        DateOnly? airDate = (
             libraryType is MediaTypes.TvMediaType or MediaTypes.AnimeMediaType
             && !TitleEpisodeMarker().IsMatch(rawFileName)
             && !StringExtensions.MatchCrossFormatEpisode().IsMatch(rawFileName)
-                ? DailyEpisodeParser.TryGetAirDate(rawFileName)
-                : null;
+        ) switch
+        {
+            true => DailyEpisodeParser.TryGetAirDate(rawFileName),
+            false => null,
+        };
         if (airDate.HasValue)
         {
             parsed.Season = null;
@@ -719,7 +750,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
 
         if (own is null || own.Value.Strong is false)
         {
-            ExplicitMarker? folder = leaf.Length > 0 ? FindExplicitMarker(leaf) : null;
+            ExplicitMarker? folder = (leaf.Length > 0) switch
+            {
+                true => FindExplicitMarker(leaf),
+                false => null,
+            };
             bool fileHasNoMarker = own is null;
             if (
                 folder is { } found
@@ -820,14 +855,20 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         }
 
         match = LeadingSeasonDashEpisode().Match(text);
-        return match.Success ? Marker(match, true) : null;
+        return match.Success switch
+        {
+            true => Marker(match, true),
+            false => null,
+        };
     }
 
     private static ExplicitMarker Marker(Match match, bool strong) =>
         new(
-            match.Groups["s"].Success
-                ? int.Parse(match.Groups["s"].Value, CultureInfo.InvariantCulture)
-                : null,
+            match.Groups["s"].Success switch
+            {
+                true => int.Parse(match.Groups["s"].Value, CultureInfo.InvariantCulture),
+                false => null,
+            },
             int.Parse(match.Groups["e"].Value, CultureInfo.InvariantCulture),
             match.Index,
             strong,
@@ -852,9 +893,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             return ChineseNumber(chinese.Groups["s"].Value);
 
         Match token = FolderSeasonToken().Match(leaf);
-        return token.Success && !TitleEpisodeMarker().IsMatch(leaf)
-            ? int.Parse(token.Groups["n"].Value, CultureInfo.InvariantCulture)
-            : null;
+        return (token.Success && !TitleEpisodeMarker().IsMatch(leaf)) switch
+        {
+            true => int.Parse(token.Groups["n"].Value, CultureInfo.InvariantCulture),
+            false => null,
+        };
     }
 
     [GeneratedRegex(
@@ -871,13 +914,31 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             return null;
 
         Match season = ChineseSeason().Match(text);
-        int? seasonNumber = season.Success ? ChineseNumber(season.Groups["s"].Value) : null;
+        int? seasonNumber = season.Success switch
+        {
+            true => ChineseNumber(season.Groups["s"].Value),
+            false => null,
+        };
         return new(
             seasonNumber,
             episode,
-            Math.Min(match.Index, season.Success ? season.Index : match.Index),
+            Math.Min(
+                match.Index,
+                season.Success switch
+                {
+                    true => season.Index,
+                    false => match.Index,
+                }
+            ),
             true,
-            Math.Max(match.Index + match.Length, season.Success ? season.Index + season.Length : 0)
+            Math.Max(
+                match.Index + match.Length,
+                season.Success switch
+                {
+                    true => season.Index + season.Length,
+                    false => 0,
+                }
+            )
         );
     }
 
@@ -890,11 +951,31 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
         const string Digits = "零一二三四五六七八九";
         int tens = text.IndexOf('十');
         if (tens < 0)
-            return text.Length == 1 && Digits.IndexOf(text[0]) is var one and >= 0 ? one : null;
+            return text.Length switch
+            {
+                1 => Digits.IndexOf(text[0]) switch
+                {
+                    >= 0 and var one => one,
+                    _ => null,
+                },
+                _ => null,
+            };
 
-        int high = tens == 0 ? 1 : Digits.IndexOf(text[0]);
-        int low = tens + 1 < text.Length ? Digits.IndexOf(text[tens + 1]) : 0;
-        return high < 0 || low < 0 ? null : high * 10 + low;
+        int high = tens switch
+        {
+            0 => 1,
+            _ => Digits.IndexOf(text[0]),
+        };
+        int low = (tens + 1 < text.Length) switch
+        {
+            true => Digits.IndexOf(text[tens + 1]),
+            false => 0,
+        };
+        return (high < 0 || low < 0) switch
+        {
+            true => null,
+            false => high * 10 + low,
+        };
     }
 
     [GeneratedRegex(
@@ -1129,9 +1210,13 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
                 return $" - {bare.Groups["n"].Value} ";
         }
 
-        return group.Index > 0 && StringExtensions.MatchCrossFormatEpisode().IsMatch(group.Value)
-            ? group.Value
-            : string.Empty;
+        return (
+            group.Index > 0 && StringExtensions.MatchCrossFormatEpisode().IsMatch(group.Value)
+        ) switch
+        {
+            true => group.Value,
+            false => string.Empty,
+        };
     }
 
     // "[Group][Show Name][01][1080p]": the show is the first bracket that is
@@ -1227,7 +1312,12 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
     )]
     private static partial Regex BracketedYear();
 
-    private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
+    private static string? NullIfEmpty(string value) =>
+        value.Length switch
+        {
+            0 => null,
+            _ => value,
+        };
 
     [GeneratedRegex(
         @"(?<![0-9A-Za-z])[0-9]{3,4}x[0-9]{3,4}(?![0-9A-Za-z])|(?<![A-Za-z0-9])[xh][\s._]?26[45](?![0-9])"
@@ -1242,9 +1332,13 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
     private static string RemoveIfPictureSize(Match size)
     {
         Match pair = PictureSizePair().Match(size.Value);
-        return pair.Success && int.Parse(pair.Groups["h"].Value, CultureInfo.InvariantCulture) < 240
-            ? size.Value
-            : " ";
+        return (
+            pair.Success && int.Parse(pair.Groups["h"].Value, CultureInfo.InvariantCulture) < 240
+        ) switch
+        {
+            true => size.Value,
+            false => " ",
+        };
     }
 
     [GeneratedRegex(
@@ -1377,7 +1471,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
     };
 
     private static int? SeasonNumberFromWord(string word) =>
-        SeasonWords.TryGetValue(word, out int number) ? number : RomanNumeral.TryParse(word);
+        SeasonWords.TryGetValue(word, out int number) switch
+        {
+            true => number,
+            false => RomanNumeral.TryParse(word),
+        };
 
     /// <summary>"[01-05]", "(01-04)", "1-24", "01..03", "01+02": no space around a dash or plus.</summary>
     [GeneratedRegex(
@@ -1422,9 +1520,13 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             return null;
 
         int twoDigits = int.Parse(date.Groups["yy"].Value, CultureInfo.InvariantCulture);
-        return (twoDigits <= 40 ? 2000 + twoDigits : 1900 + twoDigits).ToString(
-            CultureInfo.InvariantCulture
-        );
+        return (
+            (twoDigits <= 40) switch
+            {
+                true => 2000 + twoDigits,
+                false => 1900 + twoDigits,
+            }
+        ).ToString(CultureInfo.InvariantCulture);
     }
 
     [GeneratedRegex(
@@ -1513,7 +1615,11 @@ public sealed partial class FilenameResolver(IFilenameParserPipeline pipeline)
             }
         }
 
-        return depth > 0 ? firstOpenAtTopLevel : -1;
+        return (depth > 0) switch
+        {
+            true => firstOpenAtTopLevel,
+            false => -1,
+        };
     }
 
     /// <summary>

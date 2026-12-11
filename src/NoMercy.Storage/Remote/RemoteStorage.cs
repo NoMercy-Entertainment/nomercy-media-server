@@ -118,10 +118,16 @@ public sealed class RemoteStorage : IStorage
         [EnumeratorCancellation] CancellationToken ct
     )
     {
-        SearchOption option = recursive
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
-        string effectivePattern = string.IsNullOrEmpty(pattern) ? "*" : pattern;
+        SearchOption option = recursive switch
+        {
+            true => SearchOption.AllDirectories,
+            false => SearchOption.TopDirectoryOnly,
+        };
+        string effectivePattern = string.IsNullOrEmpty(pattern) switch
+        {
+            true => "*",
+            false => pattern,
+        };
 
         // Use the driver's batched EnumerateEntries — drivers like S3 and
         // WebDAV pull size + mtime in the same listing call so we don't fan
@@ -219,7 +225,11 @@ public sealed class RemoteStorage : IStorage
         _driver.FileExists(V(path)) || _driver.DirectoryExists(V(path));
 
     public long SizeOrZero(string path) =>
-        _driver.FileExists(V(path)) ? _driver.GetFileSize(V(path)) : 0L;
+        _driver.FileExists(V(path)) switch
+        {
+            true => _driver.GetFileSize(V(path)),
+            false => 0L,
+        };
 
     public long Size(string path) => _driver.GetFileSize(V(path));
 
@@ -264,10 +274,16 @@ public sealed class RemoteStorage : IStorage
 
     public IReadOnlyList<StorageEntry> List(string path, string? pattern, bool recursive)
     {
-        SearchOption option = recursive
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
-        string effectivePattern = string.IsNullOrEmpty(pattern) ? "*" : pattern;
+        SearchOption option = recursive switch
+        {
+            true => SearchOption.AllDirectories,
+            false => SearchOption.TopDirectoryOnly,
+        };
+        string effectivePattern = string.IsNullOrEmpty(pattern) switch
+        {
+            true => "*",
+            false => pattern,
+        };
 
         // Drivers with batched listing (e.g. S3 ListObjectsV2) override
         // EnumerateEntries to return size + mtime in the original page

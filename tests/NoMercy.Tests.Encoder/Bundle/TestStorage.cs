@@ -28,7 +28,11 @@ internal sealed class TestStorage : IStorage
 
     /// <summary>Test-side helper: read stored bytes back as a UTF-8 string.</summary>
     public string? ReadString(string path) =>
-        _files.TryGetValue(path, out byte[]? bytes) ? Encoding.UTF8.GetString(bytes) : null;
+        _files.TryGetValue(path, out byte[]? bytes) switch
+        {
+            true => Encoding.UTF8.GetString(bytes),
+            false => null,
+        };
 
     /// <summary>Seed a file so tests can simulate on-disk state.</summary>
     public void Seed(string path, byte[] bytes) => _files[path] = bytes;
@@ -83,13 +87,21 @@ internal sealed class TestStorage : IStorage
     // double, so path-joining callers need a working stand-in.
     public string CombinePath(string parent, params string[] child)
     {
-        string result = string.IsNullOrEmpty(parent) ? string.Empty : parent.TrimEnd('/');
+        string result = string.IsNullOrEmpty(parent) switch
+        {
+            true => string.Empty,
+            false => parent.TrimEnd('/'),
+        };
         foreach (string segment in child)
         {
             if (string.IsNullOrEmpty(segment))
                 continue;
             string trimmed = segment.TrimStart('/');
-            result = string.IsNullOrEmpty(result) ? trimmed : $"{result}/{trimmed}";
+            result = string.IsNullOrEmpty(result) switch
+            {
+                true => trimmed,
+                false => $"{result}/{trimmed}",
+            };
         }
         return result;
     }
@@ -99,7 +111,11 @@ internal sealed class TestStorage : IStorage
         if (ListFailure is not null)
             throw ListFailure;
 
-        string prefix = string.IsNullOrEmpty(path) ? string.Empty : path.TrimEnd('/') + "/";
+        string prefix = string.IsNullOrEmpty(path) switch
+        {
+            true => string.Empty,
+            false => path.TrimEnd('/') + "/",
+        };
         DateTimeOffset now = DateTimeOffset.UtcNow;
         List<StorageEntry> entries = [];
         foreach (string key in _files.Keys)
@@ -162,10 +178,19 @@ internal sealed class TestStorage : IStorage
     public Task<LocalPathLease> AcquireLocalPathAsync(string path, CancellationToken ct) =>
         throw new NotSupportedException();
 
-    public long SizeOrZero(string path) => _files.TryGetValue(path, out byte[]? b) ? b.Length : 0;
+    public long SizeOrZero(string path) =>
+        _files.TryGetValue(path, out byte[]? b) switch
+        {
+            true => b.Length,
+            false => 0,
+        };
 
     public long Size(string path) =>
-        _files.TryGetValue(path, out byte[]? b) ? b.Length : throw new FileNotFoundException(path);
+        _files.TryGetValue(path, out byte[]? b) switch
+        {
+            true => b.Length,
+            false => throw new FileNotFoundException(path),
+        };
 
     public DateTimeOffset LastModified(string path) => DateTimeOffset.UtcNow;
 
@@ -176,7 +201,11 @@ internal sealed class TestStorage : IStorage
     public void DeleteDirectory(string path, bool recursive) => throw new NotSupportedException();
 
     public byte[] Read(string path) =>
-        _files.TryGetValue(path, out byte[]? bytes) ? bytes : throw new FileNotFoundException(path);
+        _files.TryGetValue(path, out byte[]? bytes) switch
+        {
+            true => bytes,
+            false => throw new FileNotFoundException(path),
+        };
 
     public Stream OpenRead(string path) => throw new NotSupportedException();
 

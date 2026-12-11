@@ -157,12 +157,14 @@ internal sealed class FileWatcherTmdbMockFactory : IHttpClientFactory
                 _ => null,
             };
 
-            HttpResponseMessage response = body is null
-                ? new(HttpStatusCode.NotFound)
-                : new HttpResponseMessage(HttpStatusCode.OK)
+            HttpResponseMessage response = body switch
+            {
+                null => new(HttpStatusCode.NotFound),
+                _ => new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                };
+                },
+            };
 
             return Task.FromResult(response);
         }

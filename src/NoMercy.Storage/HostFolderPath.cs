@@ -202,7 +202,11 @@ public static class HostFolderPath
 
         foreach (char character in value)
         {
-            char normalized = IsSeparator(character) ? '/' : character;
+            char normalized = IsSeparator(character) switch
+            {
+                true => '/',
+                false => character,
+            };
 
             if (normalized == '/' && previousWasSeparator)
                 continue;

@@ -110,7 +110,11 @@ public class WindowsWallpaperService : IWallpaperService
             Config = GetWallpaperConfig(),
             History = history,
             Wallpaper = history[0],
-            Color = history.Length > 1 ? history[1] : string.Empty,
+            Color = (history.Length > 1) switch
+            {
+                true => history[1],
+                false => string.Empty,
+            },
         };
 
         _historyRestored = false;
@@ -158,7 +162,14 @@ public class WindowsWallpaperService : IWallpaperService
         using RegistryKey? colorKey = Registry.CurrentUser.OpenSubKey(DesktopRegColor, true);
 
         desktopKey?.SetValue(WallpaperStyleRegPath, config.Style.ToString());
-        desktopKey?.SetValue(TileWallpaperRegPath, config.IsTile ? "1" : "0");
+        desktopKey?.SetValue(
+            TileWallpaperRegPath,
+            config.IsTile switch
+            {
+                true => "1",
+                false => "0",
+            }
+        );
         colorKey?.SetValue(WallpaperStyleRegColor, config.Color);
     }
 
@@ -248,13 +259,21 @@ public class WindowsWallpaperService : IWallpaperService
     private static int ParseRegistryInt(RegistryKey? key, string name, int defaultValue)
     {
         string? value = key?.GetValue(name) as string;
-        return int.TryParse(value, out int result) ? result : defaultValue;
+        return int.TryParse(value, out int result) switch
+        {
+            true => result,
+            false => defaultValue,
+        };
     }
 
     private static bool ParseRegistryBool(RegistryKey? key, string name, bool defaultValue)
     {
         string? value = key?.GetValue(name) as string;
-        return value is not null ? value == "1" : defaultValue;
+        return value switch
+        {
+            not null => value == "1",
+            _ => defaultValue,
+        };
     }
 
     private static string ParseRegistryString(RegistryKey? key, string name, string defaultValue)

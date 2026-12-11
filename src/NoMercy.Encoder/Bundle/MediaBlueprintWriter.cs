@@ -60,15 +60,14 @@ public class MediaBlueprintWriter(IMediaBlueprintBuilder builder) : IMediaBluepr
         );
 
         MediaBlueprint? existing = await ReadAsync(storage, mediaRootPath, ct);
-        MediaBlueprint blueprint = existing is null
-            ? builder.BuildFromSource(source, identity, originalSourcePath) with
+        MediaBlueprint blueprint = existing switch
+        {
+            null => builder.BuildFromSource(source, identity, originalSourcePath) with
             {
                 Encodes = [encode],
-            }
-            : existing with
-            {
-                Encodes = MergeEncode(existing.Encodes, encode),
-            };
+            },
+            _ => existing with { Encodes = MergeEncode(existing.Encodes, encode) },
+        };
 
         string path = storage.CombinePath(mediaRootPath, FileName);
         string json = JsonConvert.SerializeObject(blueprint, SerializerSettings);

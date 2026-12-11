@@ -276,18 +276,26 @@ public static class EncoderArgumentResolver
         // clamp against upscaling. When the probe failed to report it, fall back
         // to the profile's own width (or 0 when the profile also asks to keep
         // source) so downstream never derives a zero height.
-        int effectiveSourceWidth = sourceWidth > 0 ? sourceWidth : profile.Width ?? 0;
-        int effectiveSourceHeight =
-            sourceHeight > 0 ? sourceHeight
-            : profile.Height is int h and > 0 ? h
-            : effectiveSourceWidth * 9 / 16;
+        int effectiveSourceWidth = (sourceWidth > 0) switch
+        {
+            true => sourceWidth,
+            false => profile.Width ?? 0,
+        };
+        int effectiveSourceHeight = true switch
+        {
+            _ when sourceHeight > 0 => sourceHeight,
+            _ when profile.Height is int h and > 0 => h,
+            _ => effectiveSourceWidth * 9 / 16,
+        };
 
         // A null width — or a legacy persisted 0 from before this field went
         // nullable — means "keep source width": never rescale the width axis.
         // Only a positive width clamps against the source to prevent upscaling.
-        int outputWidth = profile.Width is int w and > 0
-            ? Math.Min(w, effectiveSourceWidth)
-            : effectiveSourceWidth;
+        int outputWidth = profile.Width switch
+        {
+            int w and > 0 => Math.Min(w, effectiveSourceWidth),
+            _ => effectiveSourceWidth,
+        };
 
         // Height <= 0 means "derive from source AR" just like null: ladder rungs
         // carry a non-nullable int, so an upstream null collapses to 0 — a literal
@@ -296,11 +304,17 @@ public static class EncoderArgumentResolver
         // profile can never request an upscale ffmpeg would happily honor. With
         // no usable width at all (probe reported 0, rung keeps source) there is
         // no aspect ratio to derive from; leave 0 for the floor below.
-        int outputHeight =
-            profile.Height is int explicitHeight and > 0
-                ? Math.Min(explicitHeight, effectiveSourceHeight)
-            : effectiveSourceWidth > 0 ? outputWidth * effectiveSourceHeight / effectiveSourceWidth
-            : 0;
+        int outputHeight = true switch
+        {
+            _ when profile.Height is int explicitHeight and > 0 => Math.Min(
+                explicitHeight,
+                effectiveSourceHeight
+            ),
+            _ when effectiveSourceWidth > 0 => outputWidth
+                * effectiveSourceHeight
+                / effectiveSourceWidth,
+            _ => 0,
+        };
 
         // Encoders require even luma dimensions on the common 4:2:0 pixel
         // formats; an odd width or height makes ffmpeg abort ("not divisible

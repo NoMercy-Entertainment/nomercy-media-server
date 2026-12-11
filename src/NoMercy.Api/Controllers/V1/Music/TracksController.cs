@@ -121,7 +121,15 @@ public class TracksController : BaseController
             {
                 Status = "ok",
                 Message = "{0} {1}",
-                Args = new object[] { track.Name, request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    track.Name,
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -220,9 +228,11 @@ public class TracksController : BaseController
             new LyricsOffsetResponseDto
             {
                 Status = "ok",
-                Message = request.Offset is null
-                    ? "Lyrics offset cleared"
-                    : $"Lyrics offset set to {request.Offset} ms",
+                Message = request.Offset switch
+                {
+                    null => "Lyrics offset cleared",
+                    _ => $"Lyrics offset set to {request.Offset} ms",
+                },
                 Offset = request.Offset,
             }
         );

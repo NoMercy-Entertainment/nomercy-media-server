@@ -80,13 +80,13 @@ public class EpisodeDto
         Available = episode.VideoFiles.Count != 0;
         Translations = episode.Translations.Select(translation => new TranslationDto(translation));
 
-        Progress =
-            userData?.UpdatedAt is not null && videoFile?.Duration is not null
-                ? (int)
-                    Math.Round(
-                        (double)(100 * (userData.Time ?? 0))
-                            / (videoFile.Duration?.ToSeconds() ?? 0)
-                    )
-                : null;
+        Progress = (userData?.UpdatedAt is not null && videoFile?.Duration is not null) switch
+        {
+            true => (int)
+                Math.Round(
+                    (double)(100 * (userData.Time ?? 0)) / (videoFile.Duration?.ToSeconds() ?? 0)
+                ),
+            false => null,
+        };
     }
 }

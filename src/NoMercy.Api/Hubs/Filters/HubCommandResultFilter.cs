@@ -41,9 +41,11 @@ public sealed class HubCommandResultFilter(ILogger<HubCommandResultFilter> logge
                     return HubCommandResult.Invalid("Plugin id and method are required.");
 
                 object? routed = await next(invocationContext);
-                return routed is false
-                    ? HubCommandResult.NotFound("Plugin could not receive the command.")
-                    : routed;
+                return routed switch
+                {
+                    false => HubCommandResult.NotFound("Plugin could not receive the command."),
+                    _ => routed,
+                };
             }
 
             return await next(invocationContext);

@@ -43,9 +43,11 @@ public class PluginJobs(IQueueContext queue) : IPluginJobs
             // Reserved means a worker has taken it. Until then it is waiting,
             // and the difference is what tells an owner "nothing is happening
             // yet" from "it is happening now".
-            PluginJobState state = queued.ReservedAt is null
-                ? PluginJobState.Queued
-                : PluginJobState.Running;
+            PluginJobState state = queued.ReservedAt switch
+            {
+                null => PluginJobState.Queued,
+                _ => PluginJobState.Running,
+            };
 
             return Task.FromResult<PluginJobStatus?>(new(jobId, state, null, null));
         }

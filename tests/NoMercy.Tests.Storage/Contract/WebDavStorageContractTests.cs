@@ -96,7 +96,11 @@ public sealed partial class WebDavStorageContractTests(StorageBackendsFixture fi
 
         foreach (string segment in segments)
         {
-            accumulated = string.IsNullOrEmpty(accumulated) ? segment : accumulated + "/" + segment;
+            accumulated = string.IsNullOrEmpty(accumulated) switch
+            {
+                true => segment,
+                false => accumulated + "/" + segment,
+            };
 
             string url = fixture.WebDavBaseUrl + accumulated + "/";
             using HttpRequestMessage mkcol = new(new("MKCOL"), url);

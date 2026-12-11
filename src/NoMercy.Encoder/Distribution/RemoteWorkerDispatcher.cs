@@ -151,15 +151,17 @@ public class RemoteWorkerDispatcher(
         DispatchResult[] fallbackResults = await localFallback
             .DispatchAsync([task], ct)
             .ConfigureAwait(false);
-        return fallbackResults.Length > 0
-            ? fallbackResults[0]
-            : new(
+        return (fallbackResults.Length > 0) switch
+        {
+            true => fallbackResults[0],
+            false => new(
                 task.TaskId,
                 Success: false,
                 OutputPath: task.OutputPath,
                 Duration: TimeSpan.Zero,
                 Error: "Local fallback returned no result"
-            );
+            ),
+        };
     }
 
     /// <summary>

@@ -293,9 +293,11 @@ public sealed class SetupEndpointsDeviceCodeHostTests : IDisposable
                     )
                 );
 
-            return tokenSuccessBody is null
-                ? new(400, "{\"error\":\"authorization_pending\"}")
-                : new(200, tokenSuccessBody);
+            return tokenSuccessBody switch
+            {
+                null => new(400, "{\"error\":\"authorization_pending\"}"),
+                _ => new(200, tokenSuccessBody),
+            };
         };
         return server;
     }

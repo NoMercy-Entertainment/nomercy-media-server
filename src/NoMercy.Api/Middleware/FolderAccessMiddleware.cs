@@ -141,7 +141,11 @@ public class FolderAccessMiddleware(
     private static string ForLog(string value)
     {
         string singleLine = value.Replace("\r", string.Empty).Replace("\n", string.Empty);
-        return singleLine.Length > 512 ? singleLine[..512] : singleLine;
+        return (singleLine.Length > 512) switch
+        {
+            true => singleLine[..512],
+            false => singleLine,
+        };
     }
 
     // Loopback self-ingest: ffmpeg/ffprobe pull a library source over the

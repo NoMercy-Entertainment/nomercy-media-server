@@ -142,7 +142,14 @@ public sealed class BenchmarkJobTracker(
             logger.LogInformation(
                 "Benchmark job {JobId} started (requested codecs: [{Codecs}])",
                 jobId,
-                string.Join(", ", codecNames.Count > 0 ? codecNames : ["all"])
+                string.Join(
+                    ", ",
+                    (codecNames.Count > 0) switch
+                    {
+                        true => codecNames,
+                        false => ["all"],
+                    }
+                )
             );
 
             SpeedIndex result = await benchmark.CalibrateAsync(shutdownToken);

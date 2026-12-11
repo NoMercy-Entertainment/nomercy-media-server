@@ -102,7 +102,11 @@ public class EncodeResumeStitcher(
             lines,
             l => l.StartsWith(ExtInfTag, StringComparison.Ordinal)
         );
-        string? firstSegment = firstEntry < 0 ? null : lines.Skip(firstEntry + 1).FirstOrDefault();
+        string? firstSegment = (firstEntry < 0) switch
+        {
+            true => null,
+            false => lines.Skip(firstEntry + 1).FirstOrDefault(),
+        };
         string expectedName = Path.GetFileName(output.SegmentFile(start));
         if (firstSegment?.EndsWith(expectedName, StringComparison.Ordinal) != true)
             throw new InvalidOperationException(
@@ -154,13 +158,17 @@ public class EncodeResumeStitcher(
 
         IEnumerable<string> header = lines[..firstEntry]
             .Select(l =>
-                l.StartsWith(MediaSequenceTag, StringComparison.Ordinal) ? MediaSequenceTag + "0"
-                : l.StartsWith(TargetDurationTag, StringComparison.Ordinal)
-                    ? TargetDurationTag
-                        + ((int)Math.Round(longest, MidpointRounding.AwayFromZero)).ToString(
-                            CultureInfo.InvariantCulture
-                        )
-                : l
+                true switch
+                {
+                    _ when l.StartsWith(MediaSequenceTag, StringComparison.Ordinal) =>
+                        MediaSequenceTag + "0",
+                    _ when l.StartsWith(TargetDurationTag, StringComparison.Ordinal) =>
+                        TargetDurationTag
+                            + ((int)Math.Round(longest, MidpointRounding.AwayFromZero)).ToString(
+                                CultureInfo.InvariantCulture
+                            ),
+                    _ => l,
+                }
             );
 
         return string.Join('\n', header) + "\n" + rebuilt + string.Join('\n', lines[firstEntry..]);
@@ -193,8 +201,10 @@ public class EncodeResumeStitcher(
             NumberStyles.Float,
             CultureInfo.InvariantCulture,
             out double duration
-        )
-            ? duration
-            : 0;
+        ) switch
+        {
+            true => duration,
+            false => 0,
+        };
     }
 }

@@ -78,7 +78,13 @@ public class ArtistsController : BaseController
 
             IOrderedEnumerable<IGrouping<string, ArtistCardDto>> groups = allCards
                 .GroupBy(a => AlphaBucket.LetterFor(a.Name))
-                .OrderBy(g => g.Key == "#" ? "zz" : g.Key);
+                .OrderBy(g =>
+                    g.Key switch
+                    {
+                        "#" => "zz",
+                        _ => g.Key,
+                    }
+                );
 
             foreach (IGrouping<string, ArtistCardDto> group in groups)
             {
@@ -99,7 +105,11 @@ public class ArtistsController : BaseController
             letter
         );
 
-        string displayLetter = letter == "_" ? "#" : letter.ToUpperInvariant();
+        string displayLetter = letter switch
+        {
+            "_" => "#",
+            _ => letter.ToUpperInvariant(),
+        };
 
         if (request.Version == "lolomo")
         {
@@ -182,7 +192,15 @@ public class ArtistsController : BaseController
             {
                 Status = "ok",
                 Message = "{0} {1}",
-                Args = new object[] { artist.Name, request.Value ? "liked" : "unliked" },
+                Args = new object[]
+                {
+                    artist.Name,
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
+                },
             }
         );
     }
@@ -281,7 +299,13 @@ public class ArtistsController : BaseController
         return Ok(
             new StatusResponseDto<string>
             {
-                Data = (result > 0 ? "Artist updated successfully" : "No changes made").Localize(),
+                Data = (
+                    (result > 0) switch
+                    {
+                        true => "Artist updated successfully",
+                        false => "No changes made",
+                    }
+                ).Localize(),
                 Status = "ok",
             }
         );

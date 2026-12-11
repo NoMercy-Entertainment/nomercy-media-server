@@ -148,9 +148,11 @@ public class JobPayloadsCarryIdsNotGraphsTests
     {
         try
         {
-            return type.GetConstructor(Type.EmptyTypes) is null
-                ? null
-                : Activator.CreateInstance(type);
+            return type.GetConstructor(Type.EmptyTypes) switch
+            {
+                null => null,
+                _ => Activator.CreateInstance(type),
+            };
         }
         catch (Exception)
         {

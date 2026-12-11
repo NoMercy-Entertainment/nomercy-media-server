@@ -141,7 +141,11 @@ public static class PluginShelves
         {
             ["id"] = id,
             // Anything but "none" reads as focus, as it does on the server.
-            ["hero"] = hero == HeroNone ? HeroNone : HeroFocus,
+            ["hero"] = hero switch
+            {
+                HeroNone => HeroNone,
+                _ => HeroFocus,
+            },
             ["items"] = Array.Empty<PluginComponent>(),
         };
         AddLoadMore(props, id, request, nextCursor);
@@ -159,8 +163,16 @@ public static class PluginShelves
                             shelf,
                             request,
                             index,
-                            index == 0 ? null : kept[index - 1].Id,
-                            index == kept.Count - 1 ? null : kept[index + 1].Id
+                            index switch
+                            {
+                                0 => null,
+                                _ => kept[index - 1].Id,
+                            },
+                            (index == kept.Count - 1) switch
+                            {
+                                true => null,
+                                false => kept[index + 1].Id,
+                            }
                         )
                 ),
             ],

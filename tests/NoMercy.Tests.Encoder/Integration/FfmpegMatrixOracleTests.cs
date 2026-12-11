@@ -405,7 +405,11 @@ public class FfmpegMatrixOracleTests : IAsyncLifetime
                 RateControl = rateControl,
                 Crf = 0,
                 BitrateKbps = 1500,
-                MaxBitrateKbps = rateControl == RateControlMode.Cbr ? 1500 : 3000,
+                MaxBitrateKbps = rateControl switch
+                {
+                    RateControlMode.Cbr => 1500,
+                    _ => 3000,
+                },
                 BufferSizeKbps = 3000,
             },
         };
@@ -465,10 +469,22 @@ public class FfmpegMatrixOracleTests : IAsyncLifetime
                     Channels = channels,
                     Loudness = new(
                         loudness,
-                        TargetLufs: loudness == LoudnessMode.EbuR128 ? -16 : null,
-                        TruePeakDb: loudness == LoudnessMode.EbuR128 ? -1.5 : null
+                        TargetLufs: loudness switch
+                        {
+                            LoudnessMode.EbuR128 => -16,
+                            _ => null,
+                        },
+                        TruePeakDb: loudness switch
+                        {
+                            LoudnessMode.EbuR128 => -1.5,
+                            _ => null,
+                        }
                     ),
-                    Downmix = downmix == DownmixMode.Auto ? null : new DownmixConfig(downmix),
+                    Downmix = downmix switch
+                    {
+                        DownmixMode.Auto => null,
+                        _ => new DownmixConfig(downmix),
+                    },
                 },
             ],
         };

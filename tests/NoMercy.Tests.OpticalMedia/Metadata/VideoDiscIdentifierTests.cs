@@ -206,9 +206,14 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
         new(
             Type: OpticalDiscType.Dvd,
             DiscLabel: label,
-            Titles: durationSec > 0
-                ? [new(0, "Main", TimeSpan.FromSeconds(durationSec), [], [], [], [], 0, true)]
-                : [],
+            Titles: (durationSec > 0) switch
+            {
+                true =>
+                [
+                    new(0, "Main", TimeSpan.FromSeconds(durationSec), [], [], [], [], 0, true),
+                ],
+                false => [],
+            },
             AudioTracks: null,
             TotalDuration: TimeSpan.FromSeconds(durationSec),
             DiscTitle: embeddedTitle
@@ -406,15 +411,22 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
             {
                 string query = Microsoft
                     .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
-                    .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv)
-                    ? qv.ToString()
-                    : "";
-                return query == "Matrix"
-                    ? MockResponse.Json(
+                    .TryGetValue(
+                        "query",
+                        out Microsoft.Extensions.Primitives.StringValues qv
+                    ) switch
+                {
+                    true => qv.ToString(),
+                    false => "",
+                };
+                return query switch
+                {
+                    "Matrix" => MockResponse.Json(
                         HttpStatusCode.OK,
                         MovieSearchResults(movieId, "The Matrix", "1999-03-31")
-                    )(request)
-                    : MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request);
+                    )(request),
+                    _ => MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request),
+                };
             }
         );
         Handler.WhenGet("search/tv", MockResponse.Json(HttpStatusCode.OK, EmptySearchResults()));
@@ -463,15 +475,22 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
             {
                 string query = Microsoft
                     .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
-                    .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv)
-                    ? qv.ToString()
-                    : "";
-                return query.Contains("Dark Knight", StringComparison.OrdinalIgnoreCase)
-                    ? MockResponse.Json(
+                    .TryGetValue(
+                        "query",
+                        out Microsoft.Extensions.Primitives.StringValues qv
+                    ) switch
+                {
+                    true => qv.ToString(),
+                    false => "",
+                };
+                return query.Contains("Dark Knight", StringComparison.OrdinalIgnoreCase) switch
+                {
+                    true => MockResponse.Json(
                         HttpStatusCode.OK,
                         MovieSearchResults(movieId, "The Dark Knight", "2008-07-16")
-                    )(request)
-                    : MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request);
+                    )(request),
+                    false => MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request),
+                };
             }
         );
         Handler.WhenGet("search/tv", MockResponse.Json(HttpStatusCode.OK, EmptySearchResults()));

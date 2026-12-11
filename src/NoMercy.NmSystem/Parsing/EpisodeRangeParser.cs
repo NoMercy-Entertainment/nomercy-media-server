@@ -82,15 +82,21 @@ public static partial class EpisodeRangeParser
         if (rangeEnd.Success)
         {
             int last = int.Parse(rangeEnd.Value);
-            return last > first && last - first <= MaxSpan
-                ? [.. Enumerable.Range(first, last - first + 1)]
-                : [first];
+            return (last > first && last - first <= MaxSpan) switch
+            {
+                true => [.. Enumerable.Range(first, last - first + 1)],
+                false => [first],
+            };
         }
 
         SortedSet<int> episodes = [first];
         foreach (Match n in Numbers().Matches(repeats))
             episodes.Add(int.Parse(n.Value));
 
-        return episodes.Max - episodes.Min > MaxSpan ? [first] : [.. episodes];
+        return (episodes.Max - episodes.Min > MaxSpan) switch
+        {
+            true => [first],
+            false => [.. episodes],
+        };
     }
 }

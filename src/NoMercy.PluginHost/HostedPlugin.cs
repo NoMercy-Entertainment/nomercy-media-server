@@ -113,7 +113,11 @@ public sealed class PluginHostLoadContext(string assemblyPath)
 
         string? path = _resolver.ResolveAssemblyToPath(assemblyName);
 
-        return path is null ? null : LoadFromAssemblyPath(path);
+        return path switch
+        {
+            null => null,
+            _ => LoadFromAssemblyPath(path),
+        };
     }
 
     // The NoMercy.* names the server shares in process

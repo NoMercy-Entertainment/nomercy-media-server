@@ -149,7 +149,13 @@ public sealed class SegmentSourceResolver(
         List<Ulid> folderIds =
         [
             .. files
-                .Select(f => Ulid.TryParse(f.Share, out Ulid id) ? id : Ulid.Empty)
+                .Select(f =>
+                    Ulid.TryParse(f.Share, out Ulid id) switch
+                    {
+                        true => id,
+                        false => Ulid.Empty,
+                    }
+                )
                 .Where(id => id != Ulid.Empty)
                 .Distinct(),
         ];
@@ -206,9 +212,11 @@ public sealed class SegmentSourceResolver(
             if (path.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
                 master = HlsMasterPlaylist.Parse(await storage.ReadAllTextAsync(path, ct));
 
-            List<string> languages = master is null
-                ? [.. fileTracks.Select(t => t.Language)]
-                : [.. master.Audio.Select(a => a.Language)];
+            List<string> languages = master switch
+            {
+                null => [.. fileTracks.Select(t => t.Language)],
+                _ => [.. master.Audio.Select(a => a.Language)],
+            };
             candidates.Add(new(file, storage, path, languages, master, fileTracks));
         }
 

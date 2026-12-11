@@ -89,9 +89,11 @@ internal static class CloudflaredBinary
                         continue;
 
                     string? path = candidate.MainModule?.FileName;
-                    string? directory = path is null
-                        ? null
-                        : Path.GetDirectoryName(Path.GetFullPath(path));
+                    string? directory = path switch
+                    {
+                        null => null,
+                        _ => Path.GetDirectoryName(Path.GetFullPath(path)),
+                    };
                     if (
                         directory is null
                         || !string.Equals(

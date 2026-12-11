@@ -140,9 +140,14 @@ public class EncodeReconciler : IEncodeReconciler
                 if (entry.IsDirectory)
                     continue;
 
-                string rel = entry.Path.StartsWith(dirPrefix, StringComparison.OrdinalIgnoreCase)
-                    ? entry.Path[dirPrefix.Length..]
-                    : entry.Path;
+                string rel = entry.Path.StartsWith(
+                    dirPrefix,
+                    StringComparison.OrdinalIgnoreCase
+                ) switch
+                {
+                    true => entry.Path[dirPrefix.Length..],
+                    false => entry.Path,
+                };
                 files.Add(new(rel, entry.SizeBytes));
             }
         }
@@ -278,9 +283,13 @@ public class EncodeReconciler : IEncodeReconciler
                 ReconciliationAction.Skip,
                 [],
                 false,
-                fingerprintKnown
-                    ? "All desired outputs present, valid, and match the current profile fingerprint."
-                    : "All desired outputs present and valid; no fingerprint on record (legacy output) treated as same profile."
+                fingerprintKnown switch
+                {
+                    true =>
+                        "All desired outputs present, valid, and match the current profile fingerprint.",
+                    false =>
+                        "All desired outputs present and valid; no fingerprint on record (legacy output) treated as same profile.",
+                }
             );
 
         List<string> gaps = missingKinds.Select(kind => kind.ToString()).ToList();
@@ -375,9 +384,11 @@ public class EncodeReconciler : IEncodeReconciler
     )
     {
         List<string> frameSizes = ExpectedVideoFrameSizes(profile);
-        return frameSizes.Count == 0
-            ? HasValidUnder(files, "video_")
-            : frameSizes.Any(size => HasValidUnder(files, $"video_{size}"));
+        return frameSizes.Count switch
+        {
+            0 => HasValidUnder(files, "video_"),
+            _ => frameSizes.Any(size => HasValidUnder(files, $"video_{size}")),
+        };
     }
 
     private static List<string> ExpectedVideoFrameSizes(EncodingProfile profile)
@@ -400,9 +411,11 @@ public class EncodeReconciler : IEncodeReconciler
         IReadOnlyCollection<ExistingOutputEntry> files
     ) =>
         profile.Audio.Any(audio =>
-            audio.Policy == StreamPolicy.Copy
-                ? HasValidUnder(files, "audio_")
-                : HasValidAudioRendition(files, AudioCodecToken(audio.Codec))
+            audio.Policy switch
+            {
+                StreamPolicy.Copy => HasValidUnder(files, "audio_"),
+                _ => HasValidAudioRendition(files, AudioCodecToken(audio.Codec)),
+            }
         );
 
     /// <summary>Mirrors <c>OutputPlan.CodecToken</c> for a Transcode-policy
@@ -421,7 +434,11 @@ public class EncodeReconciler : IEncodeReconciler
     private static bool FirstSegmentEndsWithCodec(string relativePath, string codecToken)
     {
         int slash = relativePath.IndexOf('/');
-        string firstSegment = slash < 0 ? relativePath : relativePath[..slash];
+        string firstSegment = (slash < 0) switch
+        {
+            true => relativePath,
+            false => relativePath[..slash],
+        };
         return firstSegment.StartsWith("audio_", StringComparison.OrdinalIgnoreCase)
             && firstSegment.EndsWith($"_{codecToken}", StringComparison.OrdinalIgnoreCase);
     }

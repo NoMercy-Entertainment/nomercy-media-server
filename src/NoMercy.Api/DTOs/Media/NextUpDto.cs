@@ -154,7 +154,11 @@ public record NextUpDto
             .FirstOrDefault();
 
     private static int DurationOf(Episode episode) =>
-        episode.VideoFiles.Newest() is { } file ? DurationOf(file) : 0;
+        episode.VideoFiles.Newest() switch
+        {
+            { } file => DurationOf(file),
+            _ => 0,
+        };
 
     private static int DurationOf(VideoFile file) => file.Duration?.ToSeconds() ?? 0;
 
@@ -163,8 +167,16 @@ public record NextUpDto
         && WatchedRules.IsFinished(isMovie, play.Data.Time.Value, play.Duration);
 
     private static double ProgressOf(int time, int duration) =>
-        duration > 0 ? Math.Round(Math.Clamp(time / (double)duration, 0, 1), 4) : 0;
+        (duration > 0) switch
+        {
+            true => Math.Round(Math.Clamp(time / (double)duration, 0, 1), 4),
+            false => 0,
+        };
 
     private static int? MinutesLeftOf(int time, int duration) =>
-        duration > 0 ? (int)Math.Ceiling(Math.Max(duration - time, 0) / 60.0) : null;
+        (duration > 0) switch
+        {
+            true => (int)Math.Ceiling(Math.Max(duration - time, 0) / 60.0),
+            false => null,
+        };
 }

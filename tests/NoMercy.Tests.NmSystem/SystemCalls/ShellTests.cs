@@ -83,9 +83,11 @@ public class ShellTests
         // this string is safe to round-trip through either platform.
         string maliciousLookingArgument = "hello; rm -rf /";
 
-        Shell.ExecResult result = OperatingSystem.IsWindows()
-            ? await Shell.ExecAsync("cmd", ["/c", "echo", maliciousLookingArgument])
-            : await Shell.ExecAsync("echo", [maliciousLookingArgument]);
+        Shell.ExecResult result = OperatingSystem.IsWindows() switch
+        {
+            true => await Shell.ExecAsync("cmd", ["/c", "echo", maliciousLookingArgument]),
+            false => await Shell.ExecAsync("echo", [maliciousLookingArgument]),
+        };
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains(maliciousLookingArgument, result.StandardOutput);
@@ -95,16 +97,18 @@ public class ShellTests
     public async Task ExecAsync_ReadsCapturedOutputAsUtf8_WhateverTheHostCodePage()
     {
         // The child writes the UTF-8 bytes of U+2764; a host code page must not decode them.
-        Shell.ExecResult result = OperatingSystem.IsWindows()
-            ? await Shell.ExecAsync(
+        Shell.ExecResult result = OperatingSystem.IsWindows() switch
+        {
+            true => await Shell.ExecAsync(
                 "powershell",
                 [
                     "-NoProfile",
                     "-Command",
                     "[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false); [Console]::Out.Write([char]0x2764)",
                 ]
-            )
-            : await Shell.ExecAsync("printf", ["\\342\\235\\244"]);
+            ),
+            false => await Shell.ExecAsync("printf", ["\\342\\235\\244"]),
+        };
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal("❤", result.StandardOutput);

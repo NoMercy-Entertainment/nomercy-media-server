@@ -38,9 +38,11 @@ public sealed class PollingDriveBackend(ILogger<PollingDriveBackend> logger) : I
                 .GetOpticalDrives()
                 .Select(state =>
                 {
-                    OpticalDiscType type = state.HasDisc
-                        ? Optical.GetDiscType(state)
-                        : OpticalDiscType.None;
+                    OpticalDiscType type = state.HasDisc switch
+                    {
+                        true => Optical.GetDiscType(state),
+                        false => OpticalDiscType.None,
+                    };
                     return new DiscDrive(
                         state.Path,
                         state.Label,

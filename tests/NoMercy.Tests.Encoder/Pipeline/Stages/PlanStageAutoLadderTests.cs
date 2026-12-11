@@ -262,7 +262,15 @@ public class PlanStageAutoLadderTests
             Video: null,
             Audio: [],
             Subtitles: [],
-            Ladder: new() { Mode = autoLadder ? LadderMode.Auto : LadderMode.Manual, Rungs = rungs }
+            Ladder: new()
+            {
+                Mode = autoLadder switch
+                {
+                    true => LadderMode.Auto,
+                    false => LadderMode.Manual,
+                },
+                Rungs = rungs,
+            }
         );
 
     private static LadderRung BuildVideo(int width, int height) =>

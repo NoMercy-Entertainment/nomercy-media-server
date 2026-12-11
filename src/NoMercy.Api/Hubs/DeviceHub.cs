@@ -68,7 +68,11 @@ public sealed class DeviceHub : ConnectionHub
     {
         if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
             return null;
-        return string.IsNullOrEmpty(client.DeviceId) ? null : client.DeviceId;
+        return string.IsNullOrEmpty(client.DeviceId) switch
+        {
+            true => null,
+            false => client.DeviceId,
+        };
     }
 
     public async Task<HubCommandResult> DeclareCapabilities(DeviceCapabilities payload)
@@ -184,13 +188,27 @@ public sealed class DeviceHub : ConnectionHub
                 new { type = wakeType, session_id = Guid.NewGuid().ToString() }
             );
             _logger.Log(
-                sent ? LogLevel.Information : LogLevel.Warning,
+                sent switch
+                {
+                    true => LogLevel.Information,
+                    false => LogLevel.Warning,
+                },
                 "Wake {WakeType} device={DeviceId} via device bus: {Result}",
                 wakeType,
                 deviceId,
-                sent ? "frame sent" : "no route, frame not sent"
+                sent switch
+                {
+                    true => "frame sent",
+                    false => "no route, frame not sent",
+                }
             );
-            return HubCommandResult.FromWakeStatus(sent ? "wake_sent" : "no_route");
+            return HubCommandResult.FromWakeStatus(
+                sent switch
+                {
+                    true => "wake_sent",
+                    false => "no_route",
+                }
+            );
         }
 
         _logger.LogInformation(
@@ -209,7 +227,13 @@ public sealed class DeviceHub : ConnectionHub
             CastIntent.Idle(),
             CallerBearer.From(Context)
         );
-        return HubCommandResult.FromWakeStatus(dispatched ? "wake_sent" : "no_route");
+        return HubCommandResult.FromWakeStatus(
+            dispatched switch
+            {
+                true => "wake_sent",
+                false => "no_route",
+            }
+        );
     }
 
     // Statuses: cast_sent, invalid_input, not_owned, forbidden, not_found, no_route.
@@ -253,14 +277,15 @@ public sealed class DeviceHub : ConnectionHub
                 LanIp = hit.Ip,
                 Type = "chromecast",
             };
-            CastIntent intent = hasMusic
-                ? CastIntent.PlayMusic(
+            CastIntent intent = hasMusic switch
+            {
+                true => CastIntent.PlayMusic(
                     request.ListType!,
                     request.ListId!,
                     request.TrackId,
                     request.ResumeAt
-                )
-                : CastIntent.PlayVideo(
+                ),
+                false => CastIntent.PlayVideo(
                     request.MediaType!,
                     request.MediaId!,
                     request.ResumeAt,
@@ -270,7 +295,8 @@ public sealed class DeviceHub : ConnectionHub
                     request.SubtitleCodec,
                     request.Season,
                     request.Episode
-                );
+                ),
+            };
 
             // Web Receiver: the NoMercy app may not be installed on a TV we never registered.
             bool dispatched = await _castWaker.WakeAsync(
@@ -280,9 +306,11 @@ public sealed class DeviceHub : ConnectionHub
                 CallerBearer.From(Context),
                 useAndroidReceiver: false
             );
-            return dispatched
-                ? new HubCommandResult(true, null, null, "cast_sent")
-                : HubCommandResult.FromWakeStatus("no_route");
+            return dispatched switch
+            {
+                true => new HubCommandResult(true, null, null, "cast_sent"),
+                false => HubCommandResult.FromWakeStatus("no_route"),
+            };
         }
         catch (Exception exception)
         {

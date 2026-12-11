@@ -31,7 +31,11 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         IQueryable<UserData>? query = BuildQuery(context, userId, type, intId, ulidId);
-        return query is null ? [] : await query.ToListAsync(ct);
+        return query switch
+        {
+            null => [],
+            _ => await query.ToListAsync(ct),
+        };
     }
 
     public async Task<UserData?> GetUserDataSingleAsync(
@@ -44,7 +48,11 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         IQueryable<UserData>? query = BuildQuery(context, userId, type, intId, ulidId);
-        return query is null ? null : await query.FirstOrDefaultAsync(ct);
+        return query switch
+        {
+            null => null,
+            _ => await query.FirstOrDefaultAsync(ct),
+        };
     }
 
     public async Task<int> DeleteUserDataAsync(
@@ -174,10 +182,16 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
         CancellationToken ct = default
     )
     {
-        int? movieId = progress.PlaylistType == MediaTypes.MovieMediaType ? progress.TmdbId : null;
-        int? tvId = progress.PlaylistType is MediaTypes.TvMediaType or MediaTypes.AnimeMediaType
-            ? progress.TmdbId
-            : null;
+        int? movieId = progress.PlaylistType switch
+        {
+            MediaTypes.MovieMediaType => progress.TmdbId,
+            _ => null,
+        };
+        int? tvId = progress.PlaylistType switch
+        {
+            MediaTypes.TvMediaType or MediaTypes.AnimeMediaType => progress.TmdbId,
+            _ => null,
+        };
         int? collectionId = null;
         Ulid? specialId = null;
 

@@ -63,9 +63,16 @@ public sealed class SessionRequestLogFilter(
 
             if (result is HubCommandResult { Ok: false } refused)
             {
-                LogLevel failureLevel =
-                    refused.ErrorCode == "operation_failed" ? LogLevel.Error : LogLevel.Warning;
-                string outcome = failureLevel == LogLevel.Error ? "failed" : "refused";
+                LogLevel failureLevel = refused.ErrorCode switch
+                {
+                    "operation_failed" => LogLevel.Error,
+                    _ => LogLevel.Warning,
+                };
+                string outcome = failureLevel switch
+                {
+                    LogLevel.Error => "failed",
+                    _ => "refused",
+                };
                 logger.Log(
                     failureLevel,
                     "Hub result {Hub}.{Method} {Outcome} reason={Reason} user={User} device={Device} in {Elapsed}ms",
@@ -145,7 +152,11 @@ public sealed class SessionRequestLogFilter(
     {
         if (IsSessionHub(context.Hub))
             logger.Log(
-                exception is null ? LogLevel.Information : LogLevel.Warning,
+                exception switch
+                {
+                    null => LogLevel.Information,
+                    _ => LogLevel.Warning,
+                },
                 "Hub disconnected {Hub} user={User} device={Device} connection={Connection} reason={Reason}",
                 context.Hub.GetType().Name,
                 UserLogText.Of(context.Context.User.UserId(), userCache),

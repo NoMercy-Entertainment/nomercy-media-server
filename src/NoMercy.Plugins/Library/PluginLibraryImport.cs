@@ -76,7 +76,11 @@ public class PluginLibraryImport(
             pluginId,
             request.SourcePath,
             library,
-            streaming ? " while it is still being written" : string.Empty
+            streaming switch
+            {
+                true => " while it is still being written",
+                false => string.Empty,
+            }
         );
 
         // A file still being written is filed now and scanned when it ends, so

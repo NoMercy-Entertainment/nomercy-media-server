@@ -149,7 +149,11 @@ public class DriversController(
             Id = newId,
             Name = request.Name.Trim(),
             Type = normalizedType,
-            Config = configToStore is not null ? JsonConvert.SerializeObject(configToStore) : null,
+            Config = configToStore switch
+            {
+                not null => JsonConvert.SerializeObject(configToStore),
+                _ => null,
+            },
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         };
@@ -196,10 +200,12 @@ public class DriversController(
             id,
             driver.Type,
             (
-                request.Credentials is null
-                    ? "absent"
-                    : $"present (access_key len={request.Credentials.AccessKey.Length}, "
-                        + $"secret_key len={request.Credentials.SecretKey.Length})"
+                request.Credentials switch
+                {
+                    null => "absent",
+                    _ => $"present (access_key len={request.Credentials.AccessKey.Length}, "
+                        + $"secret_key len={request.Credentials.SecretKey.Length})",
+                }
             )
         );
 

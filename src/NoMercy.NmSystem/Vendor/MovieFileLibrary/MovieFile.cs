@@ -2,7 +2,7 @@
 // Copyright (c) Peyman Mohammadi — Licensed under the MIT License.
 // Imported into this repository to own the parsing logic and named regexes; behavior preserved.
 
-﻿namespace MovieFileLibrary
+namespace MovieFileLibrary
 {
     using System;
     using System.Collections.Generic;
@@ -26,7 +26,10 @@
         {
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                throw new ArgumentException($"'{nameof(filePath)}' cannot be null or whitespace", nameof(filePath));
+                throw new ArgumentException(
+                    $"'{nameof(filePath)}' cannot be null or whitespace",
+                    nameof(filePath)
+                );
             }
 
             Path = filePath;
@@ -58,7 +61,12 @@
         /// </summary>
         public int? Episode
         {
-            get => _episodes.Count == 0 ? null : _episodes[0];
+            get =>
+                _episodes.Count switch
+                {
+                    0 => null,
+                    _ => _episodes[0],
+                };
             set
             {
                 _episodes.Clear();

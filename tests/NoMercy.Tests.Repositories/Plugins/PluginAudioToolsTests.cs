@@ -207,23 +207,31 @@ public class PluginAudioToolsTests : IDisposable
                     // stderr and exit; every other test replays the same.
                     bool scripted = _scriptedRuns.TryDequeue(out ScriptedRun? run);
 
-                    foreach (string line in scripted ? run!.StdErr : [.. _stdErrLines])
+                    foreach (
+                        string line in scripted switch
+                        {
+                            true => run!.StdErr,
+                            false => [.. _stdErrLines],
+                        }
+                    )
                     {
                         onStdErr?.Invoke(line);
                     }
 
                     onStdOut?.Invoke(string.Empty);
 
-                    return scripted
-                        ? Task.FromResult(
+                    return scripted switch
+                    {
+                        true => Task.FromResult(
                             new ProcessResult(
                                 run!.ExitCode,
                                 string.Empty,
                                 string.Empty,
                                 TimeSpan.Zero
                             )
-                        )
-                        : _runResult;
+                        ),
+                        false => _runResult,
+                    };
                 }
             );
     }
@@ -316,9 +324,11 @@ public class PluginAudioToolsTests : IDisposable
     private string? ArgumentAfter(string flag)
     {
         int index = Array.IndexOf(_capturedArguments, flag);
-        return index >= 0 && index + 1 < _capturedArguments.Length
-            ? _capturedArguments[index + 1]
-            : null;
+        return (index >= 0 && index + 1 < _capturedArguments.Length) switch
+        {
+            true => _capturedArguments[index + 1],
+            false => null,
+        };
     }
 
     // --- RunFilterGraphAsync: the command --------------------------------
@@ -502,9 +512,11 @@ public class PluginAudioToolsTests : IDisposable
         int expectedMinutes
     )
     {
-        PluginAudioRunOptions? options = requestedMinutes is { } minutes
-            ? new(TimeSpan.FromMinutes(minutes))
-            : null;
+        PluginAudioRunOptions? options = requestedMinutes switch
+        {
+            { } minutes => new(TimeSpan.FromMinutes(minutes)),
+            _ => null,
+        };
 
         TimeSpan effective = PluginAudioTools.EffectiveTimeout(options, TimeSpan.FromMinutes(10));
 
@@ -963,13 +975,15 @@ public class PluginAudioToolsTests : IDisposable
         _probe
             .Setup(probe => probe.GetCachedReport())
             .Returns(
-                staleReport
-                    ? Report(stemsplitModelPresent: true) with
+                staleReport switch
+                {
+                    true => Report(stemsplitModelPresent: true) with
                     {
                         LyricsAlignModelPresent = false,
                         EspeakDataPresent = false,
-                    }
-                    : null
+                    },
+                    false => null,
+                }
             );
 
         (await RunAlignGraph()).Refusal.Should().BeNull();
@@ -1193,20 +1207,22 @@ public class PluginAudioToolsTests : IDisposable
         PluginAudioTools tools,
         PluginAudioRunOptions? options = null
     ) =>
-        options is null
-            ? tools.RunFilterGraphAsync(
+        options switch
+        {
+            null => tools.RunFilterGraphAsync(
                 PluginAudioInput.Track(_trackId.ToString()),
                 new PluginFilterGraph("[0:a]stemsplit={stemsSource}:stem=all[v][b]", true),
                 null,
                 null
-            )
-            : tools.RunFilterGraphAsync(
+            ),
+            _ => tools.RunFilterGraphAsync(
                 PluginAudioInput.Track(_trackId.ToString()),
                 new PluginFilterGraph("[0:a]stemsplit={stemsSource}:stem=all[v][b]", true),
                 null,
                 null,
                 options
-            );
+            ),
+        };
 
     [Fact]
     public async Task RunFilterGraph_ARoformerRunWithoutAChunkLine_IsEndedAsStalled()

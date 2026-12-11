@@ -78,9 +78,11 @@ public class PluginHostStorage : IPluginStorage
         // Only the private folder is metered. Temp is emptied every start, and
         // derived is the server's own cache, evicted by the server: counting
         // either against the plugin would charge it for the host's decisions.
-        Private = quotas is null
-            ? privateScope
-            : new PluginMeteredStorageScope(privateScope, pluginId, quotas);
+        Private = quotas switch
+        {
+            null => privateScope,
+            _ => new PluginMeteredStorageScope(privateScope, pluginId, quotas),
+        };
         Temp = temporary;
         Derived = derived;
     }
@@ -125,14 +127,16 @@ public class PluginHostStorage : IPluginStorage
     /// </para>
     /// </summary>
     public IPluginUserScope ForUser =>
-        _userId is { } user
-            ? new PluginUserDataScope(_pluginId, user, _databaseRoot)
-            : throw new PluginRefusedException(
+        _userId switch
+        {
+            { } user => new PluginUserDataScope(_pluginId, user, _databaseRoot),
+            _ => throw new PluginRefusedException(
                 PluginRefusalMessages.UserScopeRequired(
                     _pluginId.ToString(),
                     "IPluginStorage.ForUser"
                 )
-            );
+            ),
+        };
 
     /// <summary>
     /// A SQLite file in the plugin's private folder, opened by the host.

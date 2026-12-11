@@ -96,7 +96,11 @@ public class UpdateCheckerChannelTests
                 RegexOptions.None,
                 TimeSpan.FromSeconds(1)
             );
-            return match.Success ? int.Parse(match.Groups[1].Value) : 1;
+            return match.Success switch
+            {
+                true => int.Parse(match.Groups[1].Value),
+                false => 1,
+            };
         }
     }
 
@@ -105,7 +109,11 @@ public class UpdateCheckerChannelTests
         params string[] pages
     )
     {
-        GithubStub github = pages.Length == 0 ? new() : new() { Pages = pages };
+        GithubStub github = pages.Length switch
+        {
+            0 => new(),
+            _ => new() { Pages = pages },
+        };
         UpdateStatus status = new();
         RuntimeServerSettings settings = new() { UpdateChannel = channel };
         UpdateChecker checker = new(status, settings, new HttpClient(github));

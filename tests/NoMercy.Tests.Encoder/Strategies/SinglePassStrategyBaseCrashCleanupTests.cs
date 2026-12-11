@@ -67,7 +67,11 @@ public class SinglePassStrategyBaseCrashCleanupTests : IDisposable
                 Audio: [],
                 Subtitles: []
             ),
-            Options: taskFilter is null ? null : new EncodingOptions(TaskFilter: taskFilter)
+            Options: taskFilter switch
+            {
+                null => null,
+                _ => new EncodingOptions(TaskFilter: taskFilter),
+            }
         );
 
     private static DecomposedTask PerTaskFilter(EncodeTaskKind kind) =>

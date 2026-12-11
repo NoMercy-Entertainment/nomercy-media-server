@@ -366,9 +366,13 @@ public static class Logger
         // reader's terminal is the only thing that knows how wide it is, and it
         // wraps for free. A guessed 120 is what made container logs fold at 120
         // columns inside a 190-column terminal. 0 means leave the lines alone.
-        return int.TryParse(Environment.GetEnvironmentVariable("COLUMNS"), out int cols) && cols > 0
-            ? cols
-            : 0;
+        return (
+            int.TryParse(Environment.GetEnvironmentVariable("COLUMNS"), out int cols) && cols > 0
+        ) switch
+        {
+            true => cols,
+            false => 0,
+        };
     }
 
     private static Microsoft.Extensions.Logging.LogLevel ToMelLevel(LogEventLevel level) =>
@@ -447,7 +451,11 @@ public static class Logger
 
     internal static Color GetColor(string type)
     {
-        return LogTypes.TryGetValue(type, out LogType? color) ? color.Color : Color.Red;
+        return LogTypes.TryGetValue(type, out LogType? color) switch
+        {
+            true => color.Color,
+            false => Color.Red,
+        };
     }
 
     // Standard logging methods with simplified implementation
@@ -501,18 +509,42 @@ public static class Logger
 
     public static void Http<T>(T message, LogEventLevel level = LogEventLevel.Information)
         where T : class =>
-        Log("http", message, BootLog.IsBootInProgress ? LogEventLevel.Debug : level);
+        Log(
+            "http",
+            message,
+            BootLog.IsBootInProgress switch
+            {
+                true => LogEventLevel.Debug,
+                false => level,
+            }
+        );
 
     public static void Ping<T>(T message, LogEventLevel level = LogEventLevel.Information)
         where T : class =>
-        Log("ping", message, BootLog.IsBootInProgress ? LogEventLevel.Debug : level);
+        Log(
+            "ping",
+            message,
+            BootLog.IsBootInProgress switch
+            {
+                true => LogEventLevel.Debug,
+                false => level,
+            }
+        );
 
     public static void Request<T>(T message, LogEventLevel level = LogEventLevel.Debug)
         where T : class => Log("request", message, level);
 
     public static void Socket<T>(T message, LogEventLevel level = LogEventLevel.Information)
         where T : class =>
-        Log("socket", message, BootLog.IsBootInProgress ? LogEventLevel.Debug : level);
+        Log(
+            "socket",
+            message,
+            BootLog.IsBootInProgress switch
+            {
+                true => LogEventLevel.Debug,
+                false => level,
+            }
+        );
 
     public static void AcoustId<T>(T message, LogEventLevel level = LogEventLevel.Information)
         where T : class => Log("acoustid", message, level);

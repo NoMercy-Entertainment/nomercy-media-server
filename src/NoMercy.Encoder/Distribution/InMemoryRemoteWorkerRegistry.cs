@@ -89,8 +89,11 @@ public class InMemoryRemoteWorkerRegistry : IRemoteWorkerRegistry
         }
 
         int failures = existing.ConsecutiveFailures + 1;
-        DateTime? cooldown =
-            failures >= FailureThreshold ? _clock() + _cooldownDuration : existing.CooldownUntilUtc;
+        DateTime? cooldown = (failures >= FailureThreshold) switch
+        {
+            true => _clock() + _cooldownDuration,
+            false => existing.CooldownUntilUtc,
+        };
 
         _workers[workerId] = existing with
         {
@@ -158,7 +161,11 @@ public class InMemoryRemoteWorkerRegistry : IRemoteWorkerRegistry
                 Worker: rw.Worker,
                 LastSeenUtc: rw.LastSeenUtc,
                 ConsecutiveFailures: rw.ConsecutiveFailures,
-                CooldownUntilUtc: IsInCooldown(rw, now) ? rw.CooldownUntilUtc : null
+                CooldownUntilUtc: IsInCooldown(rw, now) switch
+                {
+                    true => rw.CooldownUntilUtc,
+                    false => null,
+                }
             ))
             .ToArray();
     }

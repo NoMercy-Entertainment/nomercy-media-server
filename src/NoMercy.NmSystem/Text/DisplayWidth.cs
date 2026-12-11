@@ -58,7 +58,11 @@ public static class DisplayWidth
     {
         text ??= string.Empty;
         int padding = width - Of(text);
-        return padding > 0 ? text + new string(' ', padding) : text;
+        return (padding > 0) switch
+        {
+            true => text + new string(' ', padding),
+            false => text,
+        };
     }
 
     /// <summary>Pads <paramref name="text"/> on the left with spaces to <paramref name="width"/> cells.</summary>
@@ -66,7 +70,11 @@ public static class DisplayWidth
     {
         text ??= string.Empty;
         int padding = width - Of(text);
-        return padding > 0 ? new string(' ', padding) + text : text;
+        return (padding > 0) switch
+        {
+            true => new string(' ', padding) + text,
+            false => text,
+        };
     }
 
     /// <summary>
@@ -156,7 +164,11 @@ public static class DisplayWidth
                 continue;
             }
 
-            int needed = currentWidth == 0 ? wordWidth : wordWidth + 1;
+            int needed = currentWidth switch
+            {
+                0 => wordWidth,
+                _ => wordWidth + 1,
+            };
             if (currentWidth > 0 && currentWidth + needed > width)
             {
                 lines.Add(current.ToString());
@@ -223,7 +235,11 @@ public static class DisplayWidth
             int index = 2;
             while (index < span.Length && !(span[index] >= '@' && span[index] <= '~'))
                 index++;
-            return index < span.Length ? index + 1 : span.Length;
+            return (index < span.Length) switch
+            {
+                true => index + 1,
+                false => span.Length,
+            };
         }
 
         if (span.Length >= 2 && span[1] == ']')
@@ -235,7 +251,11 @@ public static class DisplayWidth
                     return index + 2;
                 index++;
             }
-            return index < span.Length ? index + 1 : span.Length;
+            return (index < span.Length) switch
+            {
+                true => index + 1,
+                false => span.Length,
+            };
         }
 
         return 1;
@@ -257,7 +277,11 @@ public static class DisplayWidth
         )
             return 0;
 
-        return IsWide(value) ? 2 : 1;
+        return IsWide(value) switch
+        {
+            true => 2,
+            false => 1,
+        };
     }
 
     private static bool IsWide(int value)

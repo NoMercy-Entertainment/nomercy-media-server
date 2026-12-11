@@ -976,11 +976,15 @@ public class PluginManager
             }
 
             string relative = Path.GetRelativePath(pluginDir, info.Path);
-            bool leftover = complete
-                ? !staged.Contains(relative)
+            bool leftover = complete switch
+            {
+                true => !staged.Contains(relative)
                     && relative != PluginSideloadMarker.FileName
-                    && !relative.EndsWith(RollbackSuffix, StringComparison.Ordinal)
-                : relative is PluginFileManifest.FileName or PluginPackageHashMarker.FileName;
+                    && !relative.EndsWith(RollbackSuffix, StringComparison.Ordinal),
+                false => relative
+                    is PluginFileManifest.FileName
+                        or PluginPackageHashMarker.FileName,
+            };
 
             if (leftover)
             {
@@ -1096,9 +1100,11 @@ public class PluginManager
         if (!fromMarketplace)
             return PluginInstallSourceKind.File;
 
-        return listedBy is null
-            ? PluginInstallSourceKind.Unknown
-            : PluginInstallSourceKind.Repository;
+        return listedBy switch
+        {
+            null => PluginInstallSourceKind.Unknown,
+            _ => PluginInstallSourceKind.Repository,
+        };
     }
 
     /// <summary>
@@ -1551,7 +1557,11 @@ public class PluginManager
             {
                 string manifestPath = _storage.CombinePath(pluginDir, "plugin.json");
                 bool hasManifest = _storage.Exists(manifestPath);
-                List<StorageEntry> dllEntries = hasManifest ? [] : DllsIn(pluginDir);
+                List<StorageEntry> dllEntries = hasManifest switch
+                {
+                    true => [],
+                    false => DllsIn(pluginDir),
+                };
 
                 if (!hasManifest && dllEntries.Count == 0)
                 {
@@ -1684,7 +1694,13 @@ public class PluginManager
         try
         {
             HashSet<string> folders = await ReadRecordedFoldersAsync(ct);
-            if (recorded ? !folders.Add(folder) : !folders.Remove(folder))
+            if (
+                recorded switch
+                {
+                    true => !folders.Add(folder),
+                    false => !folders.Remove(folder),
+                }
+            )
             {
                 return;
             }
@@ -1762,7 +1778,11 @@ public class PluginManager
     }
 
     public PluginInfo? GetPluginInfo(Ulid pluginId) =>
-        _registry.TryGetValue(pluginId, out LoadedPlugin? loaded) ? loaded.Info : null;
+        _registry.TryGetValue(pluginId, out LoadedPlugin? loaded) switch
+        {
+            true => loaded.Info,
+            false => null,
+        };
 
     public async Task<Dictionary<string, string>?> ReadTranslationsAsync(
         Ulid pluginId,
@@ -1802,7 +1822,11 @@ public class PluginManager
         // Falls back to the locale the plugin was authored in. A viewer whose
         // language a plugin does not ship should read it in the language it was
         // written in, never in empty labels.
-        string wanted = declared.Locales.Contains(locale) ? locale : declared.Source;
+        string wanted = declared.Locales.Contains(locale) switch
+        {
+            true => locale,
+            false => declared.Source,
+        };
 
         string fullRoot = Path.GetFullPath(root);
         string localeFile = Path.GetFullPath(

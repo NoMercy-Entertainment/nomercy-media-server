@@ -143,7 +143,11 @@ public record SpecialItemsDto
         VoteAverage = movie.VoteAverage;
 
         NumberOfItems = 1;
-        HaveItems = movie.VideoFiles.Count > 0 ? 1 : 0;
+        HaveItems = (movie.VideoFiles.Count > 0) switch
+        {
+            true => 1,
+            false => 0,
+        };
 
         VideoId = movie.Video;
 
@@ -221,10 +225,11 @@ public record SpecialItemsDto
         Backdrops = movie.Backdrops.Select(i => new ImageDto
         {
             Id = i.Id,
-            Src =
-                i.Site == "https://image.tmdb.org/t/p/"
-                    ? new Uri(i.FilePath!, UriKind.Relative).ToString()
-                    : new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            Src = i.Site switch
+            {
+                "https://image.tmdb.org/t/p/" => new Uri(i.FilePath!, UriKind.Relative).ToString(),
+                _ => new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            },
             Width = i.Width,
             Type = i.Type,
             Height = i.Height,
@@ -237,10 +242,11 @@ public record SpecialItemsDto
         Posters = movie.Posters.Select(i => new ImageDto
         {
             Id = i.Id,
-            Src =
-                i.Site == "https://image.tmdb.org/t/p/"
-                    ? new Uri(i.FilePath!, UriKind.Relative).ToString()
-                    : new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            Src = i.Site switch
+            {
+                "https://image.tmdb.org/t/p/" => new Uri(i.FilePath!, UriKind.Relative).ToString(),
+                _ => new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            },
             Width = i.Width,
             Type = i.Type,
             Height = i.Height,
@@ -274,7 +280,11 @@ public record SpecialItemsDto
         };
 
         NumberOfItems = 1;
-        HaveItems = movie.VideoFileCount > 0 ? 1 : 0;
+        HaveItems = (movie.VideoFileCount > 0) switch
+        {
+            true => 1,
+            false => 0,
+        };
         VideoId = movie.Video;
 
         Cast = movie.Cast.Select(c => new PeopleDto
@@ -320,10 +330,11 @@ public record SpecialItemsDto
         Backdrops = tv.Backdrops.Select(i => new ImageDto
         {
             Id = i.Id,
-            Src =
-                i.Site == "https://image.tmdb.org/t/p/"
-                    ? new Uri(i.FilePath!, UriKind.Relative).ToString()
-                    : new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            Src = i.Site switch
+            {
+                "https://image.tmdb.org/t/p/" => new Uri(i.FilePath!, UriKind.Relative).ToString(),
+                _ => new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            },
             Width = i.Width,
             Type = i.Type,
             Height = i.Height,
@@ -336,10 +347,11 @@ public record SpecialItemsDto
         Posters = tv.Posters.Select(i => new ImageDto
         {
             Id = i.Id,
-            Src =
-                i.Site == "https://image.tmdb.org/t/p/"
-                    ? new Uri(i.FilePath!, UriKind.Relative).ToString()
-                    : new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            Src = i.Site switch
+            {
+                "https://image.tmdb.org/t/p/" => new Uri(i.FilePath!, UriKind.Relative).ToString(),
+                _ => new Uri($"/images/music{i.FilePath}", UriKind.Relative).ToString(),
+            },
             Width = i.Width,
             Type = i.Type,
             Height = i.Height,

@@ -1108,7 +1108,11 @@ public class PluginLifecycleManagerTests : IDisposable
     private sealed class MinimalServiceProvider(IPluginRunGate? gate = null) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 
     private sealed class RefusingGate(string code) : IPluginRunGate
@@ -1139,7 +1143,11 @@ public class PluginLifecycleManagerTests : IDisposable
             CancellationToken ct = default
         )
         {
-            Handed = answers ? new() : null;
+            Handed = answers switch
+            {
+                true => new(),
+                false => null,
+            };
             return Task.FromResult<IPlugin?>(Handed);
         }
     }

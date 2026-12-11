@@ -619,7 +619,11 @@ public class CertificateService : ICertificateService
         bool hasExistingCert = HasValidCertificate();
 
         _logger.LogInformation(
-            !hasExistingCert ? "Generating SSL Certificate..." : "Renewing SSL Certificate..."
+            hasExistingCert switch
+            {
+                true => "Renewing SSL Certificate...",
+                false => "Generating SSL Certificate...",
+            }
         );
 
         try
@@ -773,9 +777,11 @@ public class CertificateService : ICertificateService
                     + "the auth token is invalid, expired, or this server is not registered to the "
                     + "authenticated account."
                     + (
-                        string.IsNullOrEmpty(unauthorizedMessage)
-                            ? string.Empty
-                            : $" API said: {unauthorizedMessage}"
+                        string.IsNullOrEmpty(unauthorizedMessage) switch
+                        {
+                            true => string.Empty,
+                            false => $" API said: {unauthorizedMessage}",
+                        }
                     )
             );
         }
@@ -789,9 +795,11 @@ public class CertificateService : ICertificateService
             string body = await response.Content.ReadAsStringAsync();
             string apiMessage = ExtractApiMessage(body);
             throw new CertificateNotDueException(
-                string.IsNullOrEmpty(apiMessage)
-                    ? "API rejected renewal with 400 Bad Request (no body)"
-                    : apiMessage
+                string.IsNullOrEmpty(apiMessage) switch
+                {
+                    true => "API rejected renewal with 400 Bad Request (no body)",
+                    false => apiMessage,
+                }
             );
         }
 
@@ -845,7 +853,11 @@ public class CertificateService : ICertificateService
 #pragma warning restore CS0618
 
         _logger.LogInformation(
-            !hasExistingCert ? "SSL Certificate created" : "SSL Certificate renewed"
+            hasExistingCert switch
+            {
+                true => "SSL Certificate renewed",
+                false => "SSL Certificate created",
+            }
         );
         return new();
     }

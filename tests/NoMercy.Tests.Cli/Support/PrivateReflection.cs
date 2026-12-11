@@ -43,7 +43,11 @@ internal static class PrivateReflection
             ?? throw new MissingMethodException(type.FullName, methodName);
 
         object? result = method.Invoke(null, args);
-        return result is Task<T> task ? await task : default;
+        return result switch
+        {
+            Task<T> task => await task,
+            _ => default,
+        };
     }
 
     public static void ResetStaticField(Type type, string fieldName, object? value)

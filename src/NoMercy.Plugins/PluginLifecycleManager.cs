@@ -118,9 +118,13 @@ internal sealed class PluginLifecycleManager(
         )
         {
             throw new InvalidOperationException(
-                refused.Code == PluginRefusalCodes.Revoked
-                    ? $"Plugin {loaded.Info.Name} was revoked and cannot be enabled. Install the newest version."
-                    : $"Plugin {loaded.Info.Name} cannot be enabled: {refused.Why} {refused.Fix}"
+                refused.Code switch
+                {
+                    PluginRefusalCodes.Revoked =>
+                        $"Plugin {loaded.Info.Name} was revoked and cannot be enabled. Install the newest version.",
+                    _ =>
+                        $"Plugin {loaded.Info.Name} cannot be enabled: {refused.Why} {refused.Fix}",
+                }
             );
         }
 

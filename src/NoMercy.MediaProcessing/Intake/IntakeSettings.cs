@@ -25,7 +25,13 @@ public sealed class IntakeSettings(IConfigurationStore configurationStore) : IIn
         ct.ThrowIfCancellationRequested();
 
         string? value = configurationStore.GetValue(DropFolderKey);
-        return Task.FromResult(string.IsNullOrEmpty(value) ? null : value);
+        return Task.FromResult(
+            string.IsNullOrEmpty(value) switch
+            {
+                true => null,
+                false => value,
+            }
+        );
     }
 
     public async Task SetDropFolderAsync(string? path, CancellationToken ct)

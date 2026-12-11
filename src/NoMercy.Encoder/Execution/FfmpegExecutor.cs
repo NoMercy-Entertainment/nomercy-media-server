@@ -131,29 +131,33 @@ public class FfmpegExecutor : IFfmpegExecutor
 
             lastProgressReport = now;
 
-            double percent =
-                inputDuration.TotalSeconds > 0
-                    ? Math.Min(
-                        100.0,
-                        snapshot.OutTime.TotalSeconds / inputDuration.TotalSeconds * 100.0
-                    )
-                    : 0;
+            double percent = (inputDuration.TotalSeconds > 0) switch
+            {
+                true => Math.Min(
+                    100.0,
+                    snapshot.OutTime.TotalSeconds / inputDuration.TotalSeconds * 100.0
+                ),
+                false => 0,
+            };
 
-            TimeSpan? remaining =
-                snapshot.Speed > 0 && inputDuration.TotalSeconds > 0
-                    ? TimeSpan.FromSeconds(
-                        (inputDuration.TotalSeconds - snapshot.OutTime.TotalSeconds)
-                            / snapshot.Speed
-                    )
-                    : null;
+            TimeSpan? remaining = (snapshot.Speed > 0 && inputDuration.TotalSeconds > 0) switch
+            {
+                true => TimeSpan.FromSeconds(
+                    (inputDuration.TotalSeconds - snapshot.OutTime.TotalSeconds) / snapshot.Speed
+                ),
+                false => null,
+            };
 
             // Parse the raw bitrate string from FFmpeg (e.g. "1234.5kbits/s"). This
             // string rides EncodingProgress.Bitrate straight into the dashboard's
             // SignalR payload (EventBusProgressObserver), so it must stay
             // period-decimal regardless of the host's locale.
-            string bitrateStr = snapshot.BitrateKbps.HasValue
-                ? $"{snapshot.BitrateKbps.Value.ToString("F1", CultureInfo.InvariantCulture)}kbits/s"
-                : "N/A";
+            string bitrateStr = snapshot.BitrateKbps.HasValue switch
+            {
+                true =>
+                    $"{snapshot.BitrateKbps.Value.ToString("F1", CultureInfo.InvariantCulture)}kbits/s",
+                false => "N/A",
+            };
 
             EncodingProgress progress = new(
                 CorrelationId: correlationId ?? "",
@@ -164,7 +168,11 @@ public class FfmpegExecutor : IFfmpegExecutor
                 CurrentSpeed: snapshot.Speed,
                 CurrentStage: "Execute",
                 CurrentOperation: null,
-                BitrateKbps: snapshot.BitrateKbps.HasValue ? (int)snapshot.BitrateKbps.Value : null,
+                BitrateKbps: snapshot.BitrateKbps.HasValue switch
+                {
+                    true => (int)snapshot.BitrateKbps.Value,
+                    false => null,
+                },
                 Bitrate: bitrateStr,
                 ProcessId: ffmpegPid,
                 CurrentTimeSeconds: snapshot.OutTime.TotalSeconds,
@@ -197,8 +205,16 @@ public class FfmpegExecutor : IFfmpegExecutor
             if (result.IsSuccess)
             {
                 ExecutionMetrics metrics = new(
-                    AverageSpeed: sampleCount > 0 ? speedSum / sampleCount : 0,
-                    AverageFps: sampleCount > 0 ? fpsSum / sampleCount : 0,
+                    AverageSpeed: (sampleCount > 0) switch
+                    {
+                        true => speedSum / sampleCount,
+                        false => 0,
+                    },
+                    AverageFps: (sampleCount > 0) switch
+                    {
+                        true => fpsSum / sampleCount,
+                        false => 0,
+                    },
                     PeakSpeed: peakSpeed,
                     PeakFps: peakFps,
                     TotalSizeBytes: lastTotalSize
@@ -311,7 +327,11 @@ public class FfmpegExecutor : IFfmpegExecutor
         return new(
             Kind: kind,
             Message: $"FFmpeg exited with code {exitCode}",
-            FfmpegStderr: stderr.Length > 2000 ? stderr[^2000..] : stderr,
+            FfmpegStderr: (stderr.Length > 2000) switch
+            {
+                true => stderr[^2000..],
+                false => stderr,
+            },
             StageName: "Execute",
             Recoverable: kind
                 is EncodingErrorKind.HardwareFailure

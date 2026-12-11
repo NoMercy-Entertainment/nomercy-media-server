@@ -134,10 +134,12 @@ public static class PluginServiceCollectionExtensions
         services.AddSingleton<PluginTrustAddresses>(sp =>
             new(
                 new(
-                    sp.GetService<IConfiguration>()?.GetValue<string>("Plugins:Trust:KeysUrl")
-                        is { Length: > 0 } keysUrl
-                        ? keysUrl
-                        : $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/marketplace/keys.json"
+                    sp.GetService<IConfiguration>()
+                        ?.GetValue<string>("Plugins:Trust:KeysUrl") switch
+                    {
+                        { Length: > 0 } keysUrl => keysUrl,
+                        _ => $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/marketplace/keys.json",
+                    }
                 ),
                 new($"{ExternalServicesConfig.Current.ApiBaseUrl}v1/marketplace/revocations.json"),
                 () =>
@@ -911,7 +913,12 @@ internal sealed class NobodyIsAMember : IPluginMembership
 {
     public bool IsAcceptedMember(Guid userId) => false;
 
-    public IReadOnlyList<Guid> EveryoneOn(Guid ownerId) => ownerId == Guid.Empty ? [] : [ownerId];
+    public IReadOnlyList<Guid> EveryoneOn(Guid ownerId) =>
+        (ownerId == Guid.Empty) switch
+        {
+            true => [],
+            false => [ownerId],
+        };
 
     public int SeatsTakenFor(Ulid pluginId) => 0;
 }

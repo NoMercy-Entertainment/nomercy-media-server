@@ -124,12 +124,15 @@ public sealed class StemsplitSourceSelector(
             // another machine, or another build, no longer says anything.
             StemsplitVerdict? earlier = LoadVerdict();
             DateTimeOffset now = Clock.GetUtcNow();
-            IEnumerable<string> kept =
+            IEnumerable<string> kept = (
                 earlier is not null
                 && !earlier.HasExpired(now)
                 && earlier.Holds(ffmpegBuild, gpus, gpusUnknown: gpus == NoGpus)
-                    ? earlier.RefusedPresets
-                    : [];
+            ) switch
+            {
+                true => earlier.RefusedPresets,
+                false => [],
+            };
 
             List<string> refused = [.. kept.Union(Refused(presets, refusalLine))];
 
@@ -141,7 +144,11 @@ public sealed class StemsplitSourceSelector(
                 refused,
                 refusalLine.Trim(),
                 now,
-                refused.Contains(StemsplitVerdict.EveryPreset) ? null : now + MemoryRefusalLifetime
+                refused.Contains(StemsplitVerdict.EveryPreset) switch
+                {
+                    true => null,
+                    false => now + MemoryRefusalLifetime,
+                }
             );
             SaveVerdict(verdict);
 
@@ -174,7 +181,13 @@ public sealed class StemsplitSourceSelector(
             .Where(preset => StemsplitSource.Models(preset).Count == models)
             .ToList();
 
-        return (matching.Count > 0 ? matching : presets).Select(StemsplitSource.FilterName);
+        return (
+            (matching.Count > 0) switch
+            {
+                true => matching,
+                false => presets,
+            }
+        ).Select(StemsplitSource.FilterName);
     }
 
     private bool ModelsInstalled(RoformerPreset preset) =>

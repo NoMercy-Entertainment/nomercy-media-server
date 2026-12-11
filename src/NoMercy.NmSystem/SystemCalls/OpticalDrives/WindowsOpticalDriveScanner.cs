@@ -26,9 +26,17 @@ public sealed class WindowsOpticalDriveScanner(ICdRomDriveSource driveSource) : 
                 .GetCdRomDrives()
                 .Select(drive => new OpticalDriveState(
                     Path: drive.Name,
-                    Label: drive.IsReady && drive.VolumeLabel.Length > 0 ? drive.VolumeLabel : null,
+                    Label: (drive.IsReady && drive.VolumeLabel.Length > 0) switch
+                    {
+                        true => drive.VolumeLabel,
+                        false => null,
+                    },
                     HasDisc: drive.IsReady,
-                    MountPoint: drive.IsReady ? drive.Name : null
+                    MountPoint: drive.IsReady switch
+                    {
+                        true => drive.Name,
+                        false => null,
+                    }
                 )),
         ];
 }

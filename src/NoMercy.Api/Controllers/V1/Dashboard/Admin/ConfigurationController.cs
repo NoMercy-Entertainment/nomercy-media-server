@@ -191,9 +191,12 @@ public class ConfigurationController(
         return Ok(
             new StatusResponseDto<string>
             {
-                Message = restartRequired
-                    ? "Configuration updated successfully. Restart required for the port change to take effect."
-                    : "Configuration updated successfully",
+                Message = restartRequired switch
+                {
+                    true =>
+                        "Configuration updated successfully. Restart required for the port change to take effect.",
+                    false => "Configuration updated successfully",
+                },
                 Status = "success",
                 Args = [],
             }

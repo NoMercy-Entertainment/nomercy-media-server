@@ -76,9 +76,11 @@ public sealed class DiscOnboardingOrchestrator(
 
             session = session.WithCandidates(
                 identification.Candidates,
-                autoConfirms
-                    ? DiscOnboardingState.AutoConfirmed
-                    : DiscOnboardingState.AwaitingConfirm
+                autoConfirms switch
+                {
+                    true => DiscOnboardingState.AutoConfirmed,
+                    false => DiscOnboardingState.AwaitingConfirm,
+                }
             );
             await PublishAsync(session, ct);
 
@@ -207,7 +209,11 @@ public sealed class DiscOnboardingOrchestrator(
         // Non-numeric StableId (MusicBrainz MBIDs for CD candidates) leaves
         // ConfirmedTmdbId null; music rips have no post-import completion
         // match today.
-        int? confirmedTmdbId = int.TryParse(chosen.StableId, out int tmdbId) ? tmdbId : null;
+        int? confirmedTmdbId = int.TryParse(chosen.StableId, out int tmdbId) switch
+        {
+            true => tmdbId,
+            false => null,
+        };
         string? confirmedMediaType = chosen.Type switch
         {
             MediaType.Movie => "movie",

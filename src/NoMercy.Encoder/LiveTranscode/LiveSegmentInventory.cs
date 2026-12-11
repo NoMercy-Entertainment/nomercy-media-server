@@ -95,6 +95,10 @@ public class LiveSegmentInventory(IStorage storage, ILogger<LiveSegmentInventory
             return null;
 
         string digits = fileName[SegmentPrefix.Length..dot];
-        return int.TryParse(digits, out int value) ? value : null;
+        return int.TryParse(digits, out int value) switch
+        {
+            true => value,
+            false => null,
+        };
     }
 }

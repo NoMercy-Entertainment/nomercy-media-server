@@ -45,7 +45,14 @@ public sealed class StorageCleanupService(
                 new("backup_sets", backup.SetBytes),
                 new("backup_copies", backup.CopyBytes),
                 new("backup_hand_made", backup.HandMadeBytes),
-                new("image_cache", image is null ? 0 : image.OrphanBytes + image.EvictedBytes),
+                new(
+                    "image_cache",
+                    image switch
+                    {
+                        null => 0,
+                        _ => image.OrphanBytes + image.EvictedBytes,
+                    }
+                ),
             ],
             database.FailedJobsRemoved
         );

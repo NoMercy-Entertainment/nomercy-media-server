@@ -211,10 +211,16 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
         // When the caller supplied no custom metadata, try TMDB auto-resolution
         // once for the whole disc, from the label the probe captured before
         // dispatch. The probe already ran at rip time; we don't re-probe.
-        DiscInfo? discInfo = Request.Custom is null ? BuildIdentificationInput() : null;
-        DiscIdentification? identification = discInfo is null
-            ? null
-            : await IdentificationService.IdentifyAsync(discInfo, CancellationToken.None);
+        DiscInfo? discInfo = Request.Custom switch
+        {
+            null => BuildIdentificationInput(),
+            _ => null,
+        };
+        DiscIdentification? identification = discInfo switch
+        {
+            null => null,
+            _ => await IdentificationService.IdentifyAsync(discInfo, CancellationToken.None),
+        };
 
         IStorage folderStorage = StorageFactory.For(
             targetFolder.Id,
@@ -242,7 +248,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
                         Custom = new(
                             Title: top.Title,
                             Year: top.Year,
-                            Type: top.Type == MediaType.Movie ? MediaType.Movie : MediaType.TvShow,
+                            Type: top.Type switch
+                            {
+                                MediaType.Movie => MediaType.Movie,
+                                _ => MediaType.TvShow,
+                            },
                             PosterUrl: top.PosterUrl,
                             SeasonNumber: top.SeasonNumber,
                             EpisodeStartNumber: top.EpisodeNumber
@@ -282,15 +292,16 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
             // CD rips produce files with their final name already embedded
             // in the output path (NN - Title.flac); use the filename directly
             // rather than the video-oriented RipOutputPathHelper.
-            string folderRelative =
-                Request.DiscType == OpticalDiscType.Cd
-                    ? Path.GetFileName(res.OutputPath)
-                    : RipOutputPathHelper.Build(
-                        effectiveRequest,
-                        TargetLibraryType!,
-                        res.TitleIndex,
-                        batchIndex
-                    );
+            string folderRelative = Request.DiscType switch
+            {
+                OpticalDiscType.Cd => Path.GetFileName(res.OutputPath),
+                _ => RipOutputPathHelper.Build(
+                    effectiveRequest,
+                    TargetLibraryType!,
+                    res.TitleIndex,
+                    batchIndex
+                ),
+            };
             batchIndex++;
 
             string parentRelative = ParentRelative(folderRelative);
@@ -331,7 +342,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
                 Log.LogInformation(
                     "[DiscRipJob] Dispatching VideoEncodeJob for {File} — preset {PresetId}",
                     destinationHostPath,
-                    resolvedPresetId.HasValue ? resolvedPresetId.Value.ToString() : "folder-default"
+                    resolvedPresetId.HasValue switch
+                    {
+                        true => resolvedPresetId.Value.ToString(),
+                        false => "folder-default",
+                    }
                 );
 
                 IJobDispatcher? dispatcher = JobDispatcher;
@@ -397,10 +412,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
         }
 
         int failCount = results.Count(r => !r.Success);
-        string summary =
-            failCount == 0
-                ? $"Rip complete — {successes.Length} title(s) imported"
-                : $"Rip complete — {successes.Length} succeeded, {failCount} failed";
+        string summary = failCount switch
+        {
+            0 => $"Rip complete — {successes.Length} title(s) imported",
+            _ => $"Rip complete — {successes.Length} succeeded, {failCount} failed",
+        };
 
         PublishProgress("complete", summary);
     }
@@ -460,9 +476,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
             coverUrl = $"https://coverartarchive.org/release/{release.Id}/front";
         }
 
-        AlbumArtSource? coverSource = coverUrl is not null
-            ? new AlbumArtSource(FilePath: null, Url: coverUrl, Type: AlbumArtType.Front)
-            : null;
+        AlbumArtSource? coverSource = coverUrl switch
+        {
+            not null => new AlbumArtSource(FilePath: null, Url: coverUrl, Type: AlbumArtType.Front),
+            _ => null,
+        };
 
         // Pick the first CD medium whose track count matches the number of
         // ripped tracks (mirrors AudioCdIdentifier.BuildTrackMappings logic).
@@ -482,12 +500,18 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
             );
 
             string trackTitle = mbTrack?.Title ?? $"Track {res.TitleIndex:D2}";
-            string trackArtist = mbTrack is not null
-                ? FormatArtistCredit(mbTrack.ArtistCredit)
-                : albumArtist;
+            string trackArtist = mbTrack switch
+            {
+                not null => FormatArtistCredit(mbTrack.ArtistCredit),
+                _ => albumArtist,
+            };
             string? recordingMbid = mbTrack?.Recording.Id.ToString();
 
-            string? genre = release.Genres is { Length: > 0 } ? release.Genres[0].Name : null;
+            string? genre = release.Genres switch
+            {
+                { Length: > 0 } => release.Genres[0].Name,
+                _ => null,
+            };
 
             AudioMetadata metadata = new(
                 Title: trackTitle,
@@ -571,7 +595,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
             link.Preset is not null && link.Preset.Id == requested
         );
 
-        return matched ? requested : null;
+        return matched switch
+        {
+            true => requested,
+            false => null,
+        };
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
@@ -638,7 +666,11 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
     private static string ParentRelative(string folderRelative)
     {
         int slash = folderRelative.LastIndexOf('/');
-        return slash <= 0 ? "" : folderRelative[..slash];
+        return (slash <= 0) switch
+        {
+            true => "",
+            false => folderRelative[..slash],
+        };
     }
 
     private static string ResolveHostPath(IStorage storage, string subPath)

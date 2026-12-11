@@ -326,7 +326,6 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                         ud => ud.Special
                     )
                     .Include(ud => ud.VideoFile)
-                    .ThenInclude(vf => vf.Episode)
                     .OrderByDescending(ud => ud.LastPlayedDate)
                     .ThenByDescending(ud => ud.Id)
                     .ToListAsync(ct);

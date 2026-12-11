@@ -813,6 +813,10 @@ public partial class InboxClassifierTests
         System.Text.RegularExpressions.Match match = ParenthesizedYear().Match(path);
         if (!match.Success)
             return null;
-        return int.TryParse(match.Value.Trim('(', ')'), out int year) ? year : null;
+        return int.TryParse(match.Value.Trim('(', ')'), out int year) switch
+        {
+            true => year,
+            false => null,
+        };
     }
 }

@@ -78,7 +78,11 @@ public sealed class ConnectivityManagerStateTests : IDisposable
             WasAttempted = true;
             AttemptCount++;
             return Task.FromResult(
-                _succeeds ? new ConnectivityResult(true, confidence) : ConnectivityResult.Failed()
+                _succeeds switch
+                {
+                    true => new ConnectivityResult(true, confidence),
+                    false => ConnectivityResult.Failed(),
+                }
             );
         }
 

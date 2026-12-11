@@ -52,9 +52,11 @@ public sealed class DeviceBusRegistry(
             CultureInfo.InvariantCulture,
             DateTimeStyles.RoundtripKind,
             out DateTime seenAt
-        )
-            ? seenAt
-            : null;
+        ) switch
+        {
+            true => seenAt,
+            false => null,
+        };
 
     // Per-device foreground/screen state reported by the device-bus client.
     // Phone-side picker reads these via DeviceListItem to decide whether to
@@ -80,12 +82,20 @@ public sealed class DeviceBusRegistry(
         ) ?? _storedCastAddress.GetValueOrDefault(tv.DeviceId);
 
     public (bool Foreground, bool ScreenOn) GetStatus(Ulid deviceId) =>
-        _status.TryGetValue(deviceId, out (bool Foreground, bool ScreenOn) s) ? s : (false, false);
+        _status.TryGetValue(deviceId, out (bool Foreground, bool ScreenOn) s) switch
+        {
+            true => s,
+            false => (false, false),
+        };
 
     private readonly ConcurrentDictionary<Ulid, string> _sessions = new();
 
     public string? GetSessionId(Ulid deviceId) =>
-        _sessions.TryGetValue(deviceId, out string? sid) ? sid : null;
+        _sessions.TryGetValue(deviceId, out string? sid) switch
+        {
+            true => sid,
+            false => null,
+        };
 
     public async Task Register(Ulid deviceId, WebSocket ws, string? sessionId = null)
     {

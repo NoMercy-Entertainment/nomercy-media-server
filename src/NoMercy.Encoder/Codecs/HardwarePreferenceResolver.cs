@@ -134,9 +134,11 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
         string handle = CanonicalSoftwareHandle(codec);
         bool hwAvailable = availableEncoders.Any(CodecRegistry.IsHardware);
 
-        string message = hwAvailable
-            ? $"PreferQuality → {handle} (HW available but quality preferred)"
-            : $"PreferQuality → {handle}";
+        string message = hwAvailable switch
+        {
+            true => $"PreferQuality → {handle} (HW available but quality preferred)",
+            false => $"PreferQuality → {handle}",
+        };
 
         decisions.Add(
             new(
@@ -218,8 +220,11 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
         double swFps = BestFpsForHandle(codec, swHandle, speedIndex);
         // This ratio rides the DecisionLog Message/Data the dashboard reads over
         // the API — keep it period-decimal regardless of host locale.
-        string ratio =
-            swFps > 0 ? $"{(bestFps / swFps).ToString("F1", CultureInfo.InvariantCulture)}×" : "?×";
+        string ratio = (swFps > 0) switch
+        {
+            true => $"{(bestFps / swFps).ToString("F1", CultureInfo.InvariantCulture)}×",
+            false => "?×",
+        };
 
         decisions.Add(
             new(
@@ -297,8 +302,11 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
         double swFps = BestFpsForHandle(codec, swHandle, speedIndex);
         // This ratio rides the DecisionLog Message/Data the dashboard reads over
         // the API — keep it period-decimal regardless of host locale.
-        string ratio =
-            swFps > 0 ? $"{(bestFps / swFps).ToString("F1", CultureInfo.InvariantCulture)}×" : "?×";
+        string ratio = (swFps > 0) switch
+        {
+            true => $"{(bestFps / swFps).ToString("F1", CultureInfo.InvariantCulture)}×",
+            false => "?×",
+        };
 
         decisions.Add(
             new(
@@ -385,9 +393,11 @@ public sealed class HardwarePreferenceResolver : IHardwarePreferenceResolver
 
     private static string CanonicalSoftwareHandle(VideoCodecType codec)
     {
-        return SoftwareHandles.TryGetValue(codec, out string? handle)
-            ? handle
-            : $"lib{codec.ToString().ToLowerInvariant()}";
+        return SoftwareHandles.TryGetValue(codec, out string? handle) switch
+        {
+            true => handle,
+            false => $"lib{codec.ToString().ToLowerInvariant()}",
+        };
     }
 
     // Encoder-name prefix per codec — used to match HW handles (e.g. hevc_nvenc)

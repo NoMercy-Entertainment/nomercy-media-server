@@ -21,7 +21,14 @@ public sealed class LanReachTests
     private static readonly SetupAddress Lan = SetupAddress.Resolve("192.168.0.10", 7626, false);
 
     private static Func<string, Task<bool>> Answers(bool localhost, bool lan) =>
-        url => Task.FromResult(url.Contains("localhost") ? localhost : lan);
+        url =>
+            Task.FromResult(
+                url.Contains("localhost") switch
+                {
+                    true => localhost,
+                    false => lan,
+                }
+            );
 
     [Fact]
     public async Task LocalhostAnswers_LanDoesNot_IsBlocked()

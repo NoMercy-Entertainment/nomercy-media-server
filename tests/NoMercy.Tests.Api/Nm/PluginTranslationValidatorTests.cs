@@ -7,7 +7,12 @@ public class PluginTranslationValidatorTests
 {
     private static Func<string, string?> Files(Dictionary<string, string> files)
     {
-        return locale => files.TryGetValue(locale, out string? text) ? text : null;
+        return locale =>
+            files.TryGetValue(locale, out string? text) switch
+            {
+                true => text,
+                false => null,
+            };
     }
 
     private static PluginTranslations Declared(params string[] locales)

@@ -103,16 +103,18 @@ public static class Component
     /// NMGroupCard of its album covers.
     /// </summary>
     public static ComponentEnvelope CoverOrGroupCard(PlaylistCardDto playlist) =>
-        playlist.HasOwnCover
-            ? MusicCard(new MusicCardData(playlist))
-            : GroupCard()
+        playlist.HasOwnCover switch
+        {
+            true => MusicCard(new MusicCardData(playlist)),
+            false => GroupCard()
                 .WithData(
                     new GroupCardData(
                         new MusicCardData(playlist),
                         playlist.Id,
                         playlist.ItemPosters
                     )
-                );
+                ),
+        };
 
     /// <summary>
     /// Creates an NMMusicCard component - music album/artist card.

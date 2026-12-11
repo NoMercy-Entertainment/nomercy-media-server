@@ -230,9 +230,11 @@ public class OpticalMediaController(
         bool useMaster =
             liveStreamingService.TryGetRuntime(session.SessionId, out LiveRuntimeSession runtime)
             && runtime.AudioRenditions.Count > 0;
-        string playlistUrl = useMaster
-            ? $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8"
-            : $"/api/v1/streaming/live/sessions/{session.SessionId}/playlist.m3u8";
+        string playlistUrl = useMaster switch
+        {
+            true => $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8",
+            false => $"/api/v1/streaming/live/sessions/{session.SessionId}/playlist.m3u8",
+        };
         LiveQuality quality = session.CurrentQuality;
 
         return Ok(
@@ -357,7 +359,11 @@ public class OpticalMediaController(
         // is_main_feature field on the same title object instead of a
         // separate duration ranking, so the two fields can never disagree
         // in one response — no whole-disc re-probe needed per title.
-        string kind = title.IsMainFeature ? "main_feature" : "extra";
+        string kind = title.IsMainFeature switch
+        {
+            true => "main_feature",
+            false => "extra",
+        };
 
         IReadOnlyList<double> chapterSeconds = ReadCatalogChapterSeconds(
             drive,
@@ -547,14 +553,16 @@ public class OpticalMediaController(
                 channels = t.Channels,
             }),
             total_duration = info.TotalDuration.ToString(@"hh\:mm\:ss"),
-            protection = info.Protection is null
-                ? null
-                : new
+            protection = info.Protection switch
+            {
+                null => null,
+                _ => new
                 {
                     kind = info.Protection.Kind,
                     volume_id = info.Protection.VolumeId,
                     message = info.Protection.Message,
                 },
+            },
             main_title_duration_sec = info.MainTitleDurationSec,
         };
 
@@ -589,22 +597,23 @@ public class OpticalMediaController(
         if (!localStorageDriver.FileExists(request.RipOutputPath))
             return NotFoundResponse($"Rip output not found at {request.RipOutputPath}");
 
-        CustomMetadata meta =
-            request.MediaType == "tv"
-                ? new(
-                    Title: request.Title ?? string.Empty,
-                    Year: request.Year,
-                    Type: MediaType.TvShow,
-                    PosterUrl: request.PosterUrl,
-                    SeasonNumber: request.SeasonNumber ?? 1,
-                    EpisodeStartNumber: request.EpisodeNumber ?? 1
-                )
-                : new CustomMetadata(
-                    Title: request.Title ?? string.Empty,
-                    Year: request.Year,
-                    Type: MediaType.Movie,
-                    PosterUrl: request.PosterUrl
-                );
+        CustomMetadata meta = request.MediaType switch
+        {
+            "tv" => new(
+                Title: request.Title ?? string.Empty,
+                Year: request.Year,
+                Type: MediaType.TvShow,
+                PosterUrl: request.PosterUrl,
+                SeasonNumber: request.SeasonNumber ?? 1,
+                EpisodeStartNumber: request.EpisodeNumber ?? 1
+            ),
+            _ => new CustomMetadata(
+                Title: request.Title ?? string.Empty,
+                Year: request.Year,
+                Type: MediaType.Movie,
+                PosterUrl: request.PosterUrl
+            ),
+        };
 
         DiscConfirmationResult result = await discConfirmationService.ConfirmAsync(
             request.FolderId,
@@ -734,9 +743,11 @@ public class OpticalMediaController(
             );
             DiscContentTitle? catalogued = catalog.FirstOrDefault(c => c.Playlist == titleIndex);
 
-            return catalogued is null || catalogued.ChapterTimes.Count == 0
-                ? [.. title.Chapters.Select(c => c.Start.TotalSeconds)]
-                : catalogued.ChapterTimes;
+            return (catalogued is null || catalogued.ChapterTimes.Count == 0) switch
+            {
+                true => [.. title.Chapters.Select(c => c.Start.TotalSeconds)],
+                false => catalogued.ChapterTimes,
+            };
         }
         // Catalog enrichment is best-effort, same as the existing mpls
         // language merge in BlurayDiscSource — a malformed/unreadable mpls
@@ -785,20 +796,21 @@ public class OpticalMediaController(
         {
             string discTitle = info.DiscTitle ?? info.DiscLabel ?? drive.Label ?? string.Empty;
 
-            DiscTranspileRequest request =
-                kind == DiscKind.Dvd
-                    ? new DiscTranspileRequest
-                    {
-                        Kind = kind.Value,
-                        DiscTitle = discTitle,
-                        IfoFiles = ReadDvdIfoFiles(drive.Path),
-                    }
-                    : new DiscTranspileRequest
-                    {
-                        Kind = kind.Value,
-                        DiscTitle = discTitle,
-                        DevicePath = drive.Path,
-                    };
+            DiscTranspileRequest request = kind switch
+            {
+                DiscKind.Dvd => new DiscTranspileRequest
+                {
+                    Kind = kind.Value,
+                    DiscTitle = discTitle,
+                    IfoFiles = ReadDvdIfoFiles(drive.Path),
+                },
+                _ => new DiscTranspileRequest
+                {
+                    Kind = kind.Value,
+                    DiscTitle = discTitle,
+                    DevicePath = drive.Path,
+                },
+            };
 
             return discIdentityDispatcher.Read(request).Id;
         }

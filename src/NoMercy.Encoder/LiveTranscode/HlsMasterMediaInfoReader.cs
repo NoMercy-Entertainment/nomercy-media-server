@@ -71,7 +71,11 @@ public static class HlsMasterMediaInfoReader
             variants.Add(variant);
         }
 
-        return variants.Count == 0 ? null : variants;
+        return variants.Count switch
+        {
+            0 => null,
+            _ => variants,
+        };
     }
 
     private static MediaInfo? BuildVariant(
@@ -106,11 +110,12 @@ public static class HlsMasterMediaInfoReader
         )
             return null;
 
-        int audioChannels =
-            attributes.TryGetValue("AUDIO", out string? audioGroup)
-            && audioGroupChannels.TryGetValue(audioGroup, out int channels)
-                ? channels
-                : 2;
+        int audioChannels = true switch
+        {
+            _ when attributes.TryGetValue("AUDIO", out string? audioGroup)
+                    && audioGroupChannels.TryGetValue(audioGroup, out int channels) => channels,
+            _ => 2,
+        };
 
         VideoStreamInfo? video = null;
         AudioStreamInfo? audio = null;
@@ -133,7 +138,11 @@ public static class HlsMasterMediaInfoReader
                     Height: height,
                     FrameRate: frameRate,
                     BitDepth: bitDepth,
-                    PixelFormat: bitDepth > 8 ? "yuv420p10le" : "yuv420p",
+                    PixelFormat: (bitDepth > 8) switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                     ColorPrimaries: colorPrimaries,
                     ColorTransfer: colorTransfer,
                     ColorSpace: null,
@@ -190,7 +199,11 @@ public static class HlsMasterMediaInfoReader
             OverallBitRateKbps: video.BitRateKbps,
             FileSizeBytes: 0,
             VideoStreams: [video],
-            AudioStreams: audio is null ? [] : [audio],
+            AudioStreams: audio switch
+            {
+                null => [],
+                _ => [audio],
+            },
             SubtitleStreams: [],
             Chapters: []
         );
@@ -207,9 +220,11 @@ public static class HlsMasterMediaInfoReader
             NumberStyles.Integer,
             CultureInfo.InvariantCulture,
             out long bps
-        )
-            ? bps / 1000
-            : 0;
+        ) switch
+        {
+            true => bps / 1000,
+            false => 0,
+        };
     }
 
     private static bool TryParseResolution(string text, out int width, out int height)
@@ -281,7 +296,11 @@ public static class HlsMasterMediaInfoReader
                 )
                     return false;
                 name = "h264";
-                bitDepth = avcProfile is 0x6E or 0x7A or 0xF4 or 0x2C ? 10 : 8;
+                bitDepth = avcProfile switch
+                {
+                    0x6E or 0x7A or 0xF4 or 0x2C => 10,
+                    _ => 8,
+                };
                 return true;
             case "hvc1":
             case "hev1":
@@ -299,7 +318,11 @@ public static class HlsMasterMediaInfoReader
                 )
                     return false;
                 name = "hevc";
-                bitDepth = hevcProfile is 1 or 3 ? 8 : 10;
+                bitDepth = hevcProfile switch
+                {
+                    1 or 3 => 8,
+                    _ => 10,
+                };
                 return true;
             case "av01":
             case "vp09":
@@ -314,7 +337,11 @@ public static class HlsMasterMediaInfoReader
                     )
                 )
                     return false;
-                name = family == "av01" ? "av1" : "vp9";
+                name = family switch
+                {
+                    "av01" => "av1",
+                    _ => "vp9",
+                };
                 return true;
             default:
                 return false;
@@ -448,7 +475,11 @@ public static class HlsMasterMediaInfoReader
             else
             {
                 int comma = text.IndexOf(',', position);
-                int end = comma < 0 ? text.Length : comma;
+                int end = (comma < 0) switch
+                {
+                    true => text.Length,
+                    false => comma,
+                };
                 value = text[position..end].Trim();
                 position = end;
             }

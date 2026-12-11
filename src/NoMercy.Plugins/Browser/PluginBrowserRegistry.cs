@@ -31,9 +31,11 @@ internal sealed class PluginBrowserRegistry : IDisposable
             pluginId,
             _ => new PluginBrowser(pluginId, broker, capabilities, grantedHosts, ledger),
             (_, current) =>
-                current.IsDisposed
-                    ? new PluginBrowser(pluginId, broker, capabilities, grantedHosts, ledger)
-                    : current
+                current.IsDisposed switch
+                {
+                    true => new PluginBrowser(pluginId, broker, capabilities, grantedHosts, ledger),
+                    false => current,
+                }
         );
 
     internal async Task ReleaseAsync(Ulid pluginId)

@@ -37,7 +37,9 @@ internal static class AutoStartCommand
                     return (int)ExitCode.ServerError;
                 }
 
-                Console.WriteLine($"Autostart:    {(response.Enabled ? "enabled" : "disabled")}");
+                Console.WriteLine(
+                    $"Autostart:    {(response.Enabled switch { true => "enabled", false => "disabled" })}"
+                );
                 return (int)ExitCode.Success;
             }
         );
@@ -86,7 +88,9 @@ internal static class AutoStartCommand
 
         if (ok)
         {
-            Console.WriteLine($"Autostart {(enabled ? "enabled" : "disabled")}.");
+            Console.WriteLine(
+                $"Autostart {(enabled switch { true => "enabled", false => "disabled" })}."
+            );
             return (int)ExitCode.Success;
         }
 

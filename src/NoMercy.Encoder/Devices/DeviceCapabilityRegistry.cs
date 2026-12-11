@@ -23,7 +23,11 @@ public class DeviceCapabilityRegistry(IDbContextFactory<MediaContext> contextFac
     private readonly ConcurrentDictionary<string, DeviceCapabilities> _cache = new();
 
     public DeviceCapabilities? Get(string deviceId) =>
-        _cache.TryGetValue(deviceId, out DeviceCapabilities? caps) ? caps : null;
+        _cache.TryGetValue(deviceId, out DeviceCapabilities? caps) switch
+        {
+            true => caps,
+            false => null,
+        };
 
     public void Set(string deviceId, DeviceCapabilities capabilities) =>
         _cache[deviceId] = capabilities;

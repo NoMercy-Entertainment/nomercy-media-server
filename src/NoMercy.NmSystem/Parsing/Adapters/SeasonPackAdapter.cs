@@ -81,9 +81,11 @@ public sealed partial class SeasonPackAdapter : IFilenameParseAdapter
         if (StandaloneNumber().IsMatch(TechnicalNumber().Replace(withoutMarker, " ")))
             return null;
 
-        Group season = match.Groups["season"].Success
-            ? match.Groups["season"]
-            : match.Groups["season2"];
+        Group season = match.Groups["season"].Success switch
+        {
+            true => match.Groups["season"],
+            false => match.Groups["season2"],
+        };
 
         string showTitle = context
             .CleanedFileName[..match.Index]

@@ -56,7 +56,11 @@ public class SubtitleExtractor : ISubtitleExtractor
             // vobsubenc muxer. PGS / DVB stay in .mks for preservation —
             // OCR pass converts them to WebVTT downstream.
             bool isVobSub = stream.Codec.Equals("dvd_subtitle", StringComparison.OrdinalIgnoreCase);
-            extension = isVobSub ? "idx" : "mks";
+            extension = isVobSub switch
+            {
+                true => "idx",
+                false => "mks",
+            };
             ffmpegCodec = "copy";
         }
         else if (isAss)

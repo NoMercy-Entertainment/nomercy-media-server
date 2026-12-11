@@ -60,7 +60,11 @@ public class PlanResultProjector : IPlanResultProjector
             return $"{format} · audio-only";
 
         VideoOutputPlan first = output.VideoOutputs[0];
-        string rateLabel = first.Crf > 0 ? $"CRF {first.Crf}" : $"{first.BitrateKbps} kbps";
+        string rateLabel = (first.Crf > 0) switch
+        {
+            true => $"CRF {first.Crf}",
+            false => $"{first.BitrateKbps} kbps",
+        };
         return $"{format} · {rateLabel}";
     }
 

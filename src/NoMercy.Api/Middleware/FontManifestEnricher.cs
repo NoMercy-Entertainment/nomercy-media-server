@@ -81,7 +81,9 @@ public sealed class FontManifestEnricher
         }
         catch (Exception ex)
         {
-            Logger.Debug($"[FontManifestEnricher] '{relativePath}' served as stored ({ex.Message})");
+            Logger.Debug(
+                $"[FontManifestEnricher] '{relativePath}' served as stored ({ex.Message})"
+            );
             return null;
         }
     }
@@ -96,7 +98,11 @@ public sealed class FontManifestEnricher
             return null;
 
         int slash = manifestPath.LastIndexOf('/');
-        string directory = slash < 0 ? "" : manifestPath[..(slash + 1)];
+        string directory = (slash < 0) switch
+        {
+            true => "",
+            false => manifestPath[..(slash + 1)],
+        };
         bool changed = false;
         int inspected = 0;
         foreach (JObject entry in manifest.OfType<JObject>())
@@ -124,9 +130,11 @@ public sealed class FontManifestEnricher
             changed = true;
         }
 
-        return changed
-            ? Encoding.UTF8.GetBytes(manifest.ToString(Formatting.Indented))
-            : null;
+        return changed switch
+        {
+            true => Encoding.UTF8.GetBytes(manifest.ToString(Formatting.Indented)),
+            false => null,
+        };
     }
 
     private static string? ResolveSibling(string directory, string file)

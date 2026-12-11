@@ -183,7 +183,11 @@ public class EncodeResumeStitcherTests : IDisposable
             "-f",
             "hls",
             "-hls_segment_filename",
-            fmp4 ? "video/v_%05d.m4s" : "video/v_%05d.ts",
+            fmp4 switch
+            {
+                true => "video/v_%05d.m4s",
+                false => "video/v_%05d.ts",
+            },
             "video/v.m3u8",
         ];
         if (audio)
@@ -237,7 +241,13 @@ public class EncodeResumeStitcherTests : IDisposable
             string name = Path.GetFileName(segmentPath);
             lock (Calls)
                 Calls.Add(name);
-            return Task.FromResult(_pts.TryGetValue(name, out double v) ? v : (double?)null);
+            return Task.FromResult(
+                _pts.TryGetValue(name, out double v) switch
+                {
+                    true => v,
+                    false => (double?)null,
+                }
+            );
         }
 
         public Task<double?> FirstPacketPtsAsync(

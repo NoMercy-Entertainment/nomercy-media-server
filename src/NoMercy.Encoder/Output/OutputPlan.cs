@@ -159,7 +159,12 @@ public record AudioOutputPlan(
 )
 {
     /// <summary>Channels the written rendition has; 0 when unknown (a plan rebuilt from disk).</summary>
-    public int OutputChannels => Action == StreamAction.Copy ? SourceChannels : Channels;
+    public int OutputChannels =>
+        Action switch
+        {
+            StreamAction.Copy => SourceChannels,
+            _ => Channels,
+        };
 
     /// <summary>
     /// The value that fills the <c>{codec}</c> / <c>:codec:</c> naming-template
@@ -169,9 +174,11 @@ public record AudioOutputPlan(
     /// otherwise both resolve to "audio_eng_copy" and collide on disk.
     /// </summary>
     public string CodecToken =>
-        Action == StreamAction.Copy && !string.IsNullOrEmpty(SourceCodecName)
-            ? SourceCodecName
-            : EncoderName.Replace("libfdk_", "").Replace("lib", "");
+        (Action == StreamAction.Copy && !string.IsNullOrEmpty(SourceCodecName)) switch
+        {
+            true => SourceCodecName,
+            false => EncoderName.Replace("libfdk_", "").Replace("lib", ""),
+        };
 }
 
 public record SubtitleOutputPlan(

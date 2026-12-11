@@ -321,9 +321,11 @@ public sealed class RemoteStorageTests
     [InlineData(true)]
     public async Task AcquireLocalPathAsync_removes_partial_file_when_copy_fails(bool cancelled)
     {
-        Exception failure = cancelled
-            ? new OperationCanceledException("remote read cancelled")
-            : new IOException("remote read failed");
+        Exception failure = cancelled switch
+        {
+            true => new OperationCanceledException("remote read cancelled"),
+            false => new IOException("remote read failed"),
+        };
         Mock<IStorageDriver> driver = new();
         driver
             .Setup(d => d.OpenReadIsolated("remote.bin"))
@@ -551,9 +553,11 @@ public sealed class RemoteStorageTests
     }
 
     private static HashSet<string> RemoteTempFiles() =>
-        Directory.Exists(StoragePaths.TempRoot)
-            ? Directory.GetFiles(StoragePaths.TempRoot, "nomercy-remote-*").ToHashSet()
-            : [];
+        Directory.Exists(StoragePaths.TempRoot) switch
+        {
+            true => Directory.GetFiles(StoragePaths.TempRoot, "nomercy-remote-*").ToHashSet(),
+            false => [],
+        };
 
     private static void DeleteNewRemoteTempFiles(HashSet<string> before)
     {

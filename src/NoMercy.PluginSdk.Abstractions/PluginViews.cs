@@ -87,7 +87,11 @@ public static class PluginViews
                     ["direction"] = direction,
 
                     ["width"] = "full",
-                    ["wrap"] = wrap ? "wrap" : null,
+                    ["wrap"] = wrap switch
+                    {
+                        true => "wrap",
+                        false => null,
+                    },
                     ["gap"] = new Dictionary<string, object?> { ["all"] = "3" },
                 },
             },
@@ -349,9 +353,11 @@ public static class PluginViews
             [
                 HeaderRow(id, columns),
                 .. rows.Select(row => BodyRow(columns, row)),
-                .. rows.Count == 0 && emptyMessage is not null
-                    ? new[] { Text($"{id}-empty", emptyMessage, "caption") }
-                    : [],
+                .. (rows.Count == 0 && emptyMessage is not null) switch
+                {
+                    true => new[] { Text($"{id}-empty", emptyMessage, "caption") },
+                    false => [],
+                },
             ],
         };
 
@@ -504,7 +510,11 @@ public static class PluginViews
                 {
                     ["direction"] = "row",
                     ["grow"] = 1,
-                    ["justify"] = align == "right" ? "end" : "start",
+                    ["justify"] = align switch
+                    {
+                        "right" => "end",
+                        _ => "start",
+                    },
                 },
             },
             Items = [content],
@@ -557,17 +567,17 @@ public static class PluginViews
             [
                 .. controls.Select(
                     (PluginTableAction control, int index) =>
-                        control.Action is null
-                            // A button that does nothing is a label that looks
-                            // pressable, and the index keeps every id its own.
-                            ? Leaf($"{id}-{index}", control.Label)
-                            : Button(
+                        control.Action switch
+                        {
+                            null => Leaf($"{id}-{index}", control.Label),
+                            _ => Button(
                                 $"{id}-{index}",
                                 control.Label,
                                 control.Action,
                                 control.Icon,
                                 control.Variant
-                            )
+                            ),
+                        }
                 ),
             ],
         };
@@ -597,9 +607,17 @@ public static class PluginViews
             // NMProgress reads 0-100; the contract has always been a fraction.
             Props = new()
             {
-                ["value"] = value is null ? null : value * 100,
+                ["value"] = value switch
+                {
+                    null => null,
+                    _ => value * 100,
+                },
                 ["ariaLabel"] = label,
-                ["labelPos"] = label is null ? "none" : "label-right",
+                ["labelPos"] = label switch
+                {
+                    null => "none",
+                    _ => "label-right",
+                },
             },
         };
 

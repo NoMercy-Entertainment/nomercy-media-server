@@ -64,9 +64,11 @@ public sealed class ConnectionHubTests : IDisposable
         public bool Fail { get; set; }
 
         public MediaContext CreateDbContext() =>
-            Fail
-                ? throw new InvalidOperationException("database is locked")
-                : inner.CreateDbContext();
+            Fail switch
+            {
+                true => throw new InvalidOperationException("database is locked"),
+                false => inner.CreateDbContext(),
+            };
     }
 
     private readonly ConnectionHubTestDbContextFactory _disposableContextFactory = new();

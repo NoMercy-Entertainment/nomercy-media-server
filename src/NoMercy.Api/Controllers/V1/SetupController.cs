@@ -119,11 +119,13 @@ public class SetupController(
     /// plain text as its label has always got.
     /// </summary>
     private static string Translate(string label, Dictionary<string, string>? strings) =>
-        strings is not null
-        && strings.TryGetValue(label, out string? text)
-        && !string.IsNullOrWhiteSpace(text)
-            ? text
-            : label;
+        true switch
+        {
+            _ when strings is not null
+                    && strings.TryGetValue(label, out string? text)
+                    && !string.IsNullOrWhiteSpace(text) => text,
+            _ => label,
+        };
 
     /// <summary>
     /// The plugin's strings in the caller's language, or none. A bundle that
@@ -165,7 +167,11 @@ public class SetupController(
         string language = Language() ?? string.Empty;
         string tag = language.Split(['-', '_', ',', ';'])[0].Trim().ToLowerInvariant();
 
-        return tag.Length > 0 ? tag : "en";
+        return (tag.Length > 0) switch
+        {
+            true => tag,
+            false => "en",
+        };
     }
 
     /// <summary>
@@ -193,7 +199,13 @@ public class SetupController(
                     Icon = entry.Icon ?? string.Empty,
                     Link =
                         PluginRoutes.PrefixFor(entry.Section, info.Id).TrimEnd('/')
-                        + (entry.Route == "/" ? string.Empty : entry.Route),
+                        + (
+                            entry.Route switch
+                            {
+                                "/" => string.Empty,
+                                _ => entry.Route,
+                            }
+                        ),
                     Origin = LibraryNavigationOrigin.Plugin,
                     PluginId = info.Id,
                     RouteType = kinds.First(),
@@ -231,7 +243,13 @@ public class SetupController(
             await libraryRepository.GetSetupLibrariesAsync(userId)
         )
             .Select(library => new LibrariesResponseItemDto(library))
-            .Select(item => moderator ? item : item.WithoutServerDetails())
+            .Select(item =>
+                moderator switch
+                {
+                    true => item,
+                    false => item.WithoutServerDetails(),
+                }
+            )
             .ToList();
 
         return Ok(new LibrariesDto { Data = response.OrderBy(library => library.Order) });

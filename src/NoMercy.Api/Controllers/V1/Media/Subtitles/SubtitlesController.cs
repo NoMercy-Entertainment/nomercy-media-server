@@ -94,9 +94,11 @@ public partial class SubtitlesController(
         string[] languages = ResolveLanguages(Request.Query, language);
 
         IStorage? storage = await ResolveStorageAsync(file);
-        (string? movieHash, long fileSize) = storage is null
-            ? (null, 0)
-            : TryComputeHash(storage, file);
+        (string? movieHash, long fileSize) = storage switch
+        {
+            null => (null, 0),
+            _ => TryComputeHash(storage, file),
+        };
 
         if (storage is null)
             logger.LogWarning(
@@ -135,10 +137,29 @@ public partial class SubtitlesController(
         if (candidates.Count == 0)
         {
             bool isTv = type == MediaTypes.TvMediaType;
-            string title = (isTv ? target.Show : target.Title) ?? file.Filename;
-            int? season = isTv ? target.Season : null;
-            int? episode = isTv ? target.Episode : null;
-            int? year = target.Year > 0 ? (int)target.Year : null;
+            string title =
+                (
+                    isTv switch
+                    {
+                        true => target.Show,
+                        false => target.Title,
+                    }
+                ) ?? file.Filename;
+            int? season = isTv switch
+            {
+                true => target.Season,
+                false => null,
+            };
+            int? episode = isTv switch
+            {
+                true => target.Episode,
+                false => null,
+            };
+            int? year = (target.Year > 0) switch
+            {
+                true => (int)target.Year,
+                false => null,
+            };
 
             candidates = await openSubtitlesAdapter.SearchByTitleAsync(
                 title,
@@ -449,10 +470,13 @@ public partial class SubtitlesController(
             );
         }
 
-        VideoPlaylistResponseDto? target = requestedVideoFileId is not null
-            ? resolved.Playlist.FirstOrDefault(p => p.VideoId == requestedVideoFileId.Value)
-                ?? resolved.Item
-            : resolved.Item;
+        VideoPlaylistResponseDto? target = requestedVideoFileId switch
+        {
+            not null => resolved.Playlist.FirstOrDefault(p =>
+                p.VideoId == requestedVideoFileId.Value
+            ) ?? resolved.Item,
+            _ => resolved.Item,
+        };
 
         if (target is null)
             return (NotFoundResponse("No video found for the given media"), null, null);
@@ -560,7 +584,11 @@ public partial class SubtitlesController(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        return languages.Length > 0 ? languages : [fallback];
+        return (languages.Length > 0) switch
+        {
+            true => languages,
+            false => [fallback],
+        };
     }
 
     private static SubtitleSearchResultDto MapToDto(SubtitleCandidate candidate) =>

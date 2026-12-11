@@ -82,6 +82,10 @@ public class PluginFolderFreeSpaceProbe(IDbContextFactory<MediaContext> contextF
         while (!string.IsNullOrEmpty(current) && !exists(current))
             current = Path.GetDirectoryName(current);
 
-        return string.IsNullOrEmpty(current) ? "/" : current;
+        return string.IsNullOrEmpty(current) switch
+        {
+            true => "/",
+            false => current,
+        };
     }
 }

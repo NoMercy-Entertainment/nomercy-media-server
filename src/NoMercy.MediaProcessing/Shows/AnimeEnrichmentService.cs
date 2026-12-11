@@ -398,9 +398,11 @@ public class AnimeEnrichmentService(
         int? malId = null
     )
     {
-        JikanAnime? jikanMatch = malId is not null
-            ? await jikanMetadataProvider.GetByIdAsync(malId.Value, priority)
-            : await jikanMetadataProvider.SearchAsync(title, year, priority);
+        JikanAnime? jikanMatch = malId switch
+        {
+            not null => await jikanMetadataProvider.GetByIdAsync(malId.Value, priority),
+            _ => await jikanMetadataProvider.SearchAsync(title, year, priority),
+        };
 
         if (
             jikanMatch is not null

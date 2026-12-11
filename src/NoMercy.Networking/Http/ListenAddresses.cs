@@ -26,7 +26,11 @@ public static class ListenAddresses
     public static IPAddress Wildcard() => Wildcard(CanBindDualStack);
 
     internal static IPAddress Wildcard(Func<bool> canBindDualStack) =>
-        canBindDualStack() ? IPAddress.IPv6Any : IPAddress.Any;
+        canBindDualStack() switch
+        {
+            true => IPAddress.IPv6Any,
+            false => IPAddress.Any,
+        };
 
     /// <summary>
     /// Binds a throwaway dual-mode socket to an ephemeral port. IPv4-mapped addresses

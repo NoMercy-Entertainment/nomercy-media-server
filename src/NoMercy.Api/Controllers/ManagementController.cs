@@ -93,7 +93,11 @@ public class ManagementController(
         return Ok(
             new ManagementStatusDto
             {
-                Status = bootStatus.IsStarted ? "running" : "starting",
+                Status = bootStatus.IsStarted switch
+                {
+                    true => "running",
+                    false => "starting",
+                },
                 ServerName = serverName,
                 Version = Software.GetReleaseVersion(),
                 Platform = Info.Platform,
@@ -667,6 +671,16 @@ public class ManagementController(
     {
         bool stopped = appProcessManager.Stop();
 
-        return Ok(new { status = "ok", message = stopped ? "App stopped" : "App was not running" });
+        return Ok(
+            new
+            {
+                status = "ok",
+                message = stopped switch
+                {
+                    true => "App stopped",
+                    false => "App was not running",
+                },
+            }
+        );
     }
 }

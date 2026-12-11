@@ -136,15 +136,17 @@ public sealed class MusicPlaybackAnnouncer : IDisposable
         {
             if (state is null || track is null)
             {
-                return _heard.Remove(userId)
-                    ?
+                return _heard.Remove(userId) switch
+                {
+                    true =>
                     [
                         Announcement.Of(
                             PluginTopics.MusicPlaybackStopped,
                             new PluginMusicPlaybackStopped(userId)
                         ),
-                    ]
-                    : [];
+                    ],
+                    false => [],
+                };
             }
 
             Guid[] queue = QueueOf(state);
@@ -180,14 +182,24 @@ public sealed class MusicPlaybackAnnouncer : IDisposable
             }
             else
             {
-                int expectedMs = heard.PositionMs + (heard.Playing ? (int)(nowMs - heard.AtMs) : 0);
+                int expectedMs =
+                    heard.PositionMs
+                    + (
+                        heard.Playing switch
+                        {
+                            true => (int)(nowMs - heard.AtMs),
+                            false => 0,
+                        }
+                    );
 
                 if (heard.Playing != state.PlayState)
                     changes.Add(
                         Position(
-                            state.PlayState
-                                ? PluginTopics.MusicPlaybackResumed
-                                : PluginTopics.MusicPlaybackPaused,
+                            state.PlayState switch
+                            {
+                                true => PluginTopics.MusicPlaybackResumed,
+                                false => PluginTopics.MusicPlaybackPaused,
+                            },
                             userId,
                             state
                         )
@@ -288,7 +300,11 @@ public sealed class MusicPlaybackAnnouncer : IDisposable
     {
         string? list = state.CurrentList?.ToString();
 
-        return string.IsNullOrEmpty(list) ? null : list;
+        return string.IsNullOrEmpty(list) switch
+        {
+            true => null,
+            false => list,
+        };
     }
 
     private static bool SameDevice(string? one, string? other) =>

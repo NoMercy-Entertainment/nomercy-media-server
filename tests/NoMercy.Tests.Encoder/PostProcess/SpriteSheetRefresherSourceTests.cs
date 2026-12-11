@@ -204,7 +204,17 @@ public class SpriteSheetRefresherSourceTests : IDisposable
                 ) => seen = command
             )
             .ReturnsAsync(
-                new ExecutionResult(succeeds, succeeds ? 0 : 1, string.Empty, TimeSpan.Zero, null)
+                new ExecutionResult(
+                    succeeds,
+                    succeeds switch
+                    {
+                        true => 0,
+                        false => 1,
+                    },
+                    string.Empty,
+                    TimeSpan.Zero,
+                    null
+                )
             );
 
         SpriteSheetRefresher refresher = new(

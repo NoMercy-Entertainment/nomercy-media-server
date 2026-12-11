@@ -24,7 +24,16 @@ public class FfprobeSegmentProber(IProcessRunner processRunner, EncoderOptions o
         string segmentPath,
         bool video,
         CancellationToken ct
-    ) => ProbeAsync(segmentPath, video ? "v:0" : "a:0", ct);
+    ) =>
+        ProbeAsync(
+            segmentPath,
+            video switch
+            {
+                true => "v:0",
+                false => "a:0",
+            },
+            ct
+        );
 
     public Task<double?> FirstPtsAsync(string segmentPath, CancellationToken ct) =>
         ProbeAsync(segmentPath, null, ct);
@@ -37,19 +46,31 @@ public class FfprobeSegmentProber(IProcessRunner processRunner, EncoderOptions o
     {
         ProcessResult result = await RunProbeAsync(
             segmentPath,
-            video ? "v:0" : "a:0",
+            video switch
+            {
+                true => "v:0",
+                false => "a:0",
+            },
             "packet=pts_time,dts_time",
             ct
         );
 
-        return result.IsSuccess ? ParseFirstDelay(result.StdOut) : null;
+        return result.IsSuccess switch
+        {
+            true => ParseFirstDelay(result.StdOut),
+            false => null,
+        };
     }
 
     private async Task<double?> ProbeAsync(string segmentPath, string? stream, CancellationToken ct)
     {
         ProcessResult result = await RunProbeAsync(segmentPath, stream, "packet=pts_time", ct);
 
-        return result.IsSuccess ? ParseFirstPts(result.StdOut) : null;
+        return result.IsSuccess switch
+        {
+            true => ParseFirstPts(result.StdOut),
+            false => null,
+        };
     }
 
     private async Task<ProcessResult> RunProbeAsync(
@@ -63,7 +84,11 @@ public class FfprobeSegmentProber(IProcessRunner processRunner, EncoderOptions o
         [
             "-v",
             "quiet",
-            .. stream is null ? Array.Empty<string>() : ["-select_streams", stream],
+            .. stream switch
+            {
+                null => Array.Empty<string>(),
+                _ => ["-select_streams", stream],
+            },
             "-show_entries",
             entries,
             "-of",

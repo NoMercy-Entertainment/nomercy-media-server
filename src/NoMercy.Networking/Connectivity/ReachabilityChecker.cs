@@ -98,9 +98,11 @@ public sealed class ReachabilityChecker(
     public ReachabilityReport? TakeBootReport()
     {
         ReachabilityReport? report = Interlocked.Exchange(ref _bootReport, null);
-        return report is not null && _now() - report.CheckedAtUtc < BootReportLifetime
-            ? report
-            : null;
+        return (report is not null && _now() - report.CheckedAtUtc < BootReportLifetime) switch
+        {
+            true => report,
+            false => null,
+        };
     }
 
     private async Task<ReachabilityReport> RunAsync(CancellationToken ct)

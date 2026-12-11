@@ -53,8 +53,16 @@ public class PluginTelemetryReporter(
                             .Counts(pluginId)
                             .Select(count => new PluginTelemetryRefusal(count.Key, count.Value)),
                     ],
-                    counters ? crashes.CrashesFor(pluginId) : null,
-                    counters ? crashes.CeilingHitsFor(pluginId) : null
+                    counters switch
+                    {
+                        true => crashes.CrashesFor(pluginId),
+                        false => null,
+                    },
+                    counters switch
+                    {
+                        true => crashes.CeilingHitsFor(pluginId),
+                        false => null,
+                    }
                 )),
         ];
 

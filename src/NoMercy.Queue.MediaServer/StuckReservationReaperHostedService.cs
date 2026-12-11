@@ -266,9 +266,11 @@ public sealed class StuckReservationReaperHostedService : BackgroundService
 
     private void LogReclaim(QueueJobModel job, DateTime? reservedAt, string outcome)
     {
-        TimeSpan reservedFor = reservedAt.HasValue
-            ? DateTime.UtcNow - reservedAt.Value
-            : TimeSpan.Zero;
+        TimeSpan reservedFor = reservedAt.HasValue switch
+        {
+            true => DateTime.UtcNow - reservedAt.Value,
+            false => TimeSpan.Zero,
+        };
         string jobType = JobPayloadTypeReader.ReadShortTypeName(job.Payload);
 
         _logger.LogWarning(

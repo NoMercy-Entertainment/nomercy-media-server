@@ -157,7 +157,11 @@ public class ExecutionGraphBuilderTests
     private static EncoderInfo MakeEncoderInfo(string name, bool isHw) =>
         new(
             FfmpegName: name,
-            RequiredVendor: isHw ? GpuVendor.Nvidia : null,
+            RequiredVendor: isHw switch
+            {
+                true => GpuVendor.Nvidia,
+                false => null,
+            },
             Presets: ["fast", "medium", "slow"],
             Profiles: [],
             Levels: [],
@@ -165,7 +169,11 @@ public class ExecutionGraphBuilderTests
             SupportedRateControl: [RateControlMode.Crf],
             Supports10Bit: false,
             SupportsHdr: false,
-            MaxConcurrentSessions: isHw ? 12 : int.MaxValue,
+            MaxConcurrentSessions: isHw switch
+            {
+                true => 12,
+                false => int.MaxValue,
+            },
             PixelFormat10Bit: "yuv420p10le",
             VendorSpecificFlags: new()
         );

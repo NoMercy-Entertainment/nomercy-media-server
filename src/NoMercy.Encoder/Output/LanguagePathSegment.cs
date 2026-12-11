@@ -38,6 +38,10 @@ internal static class LanguagePathSegment
                 builder.Append(character);
         }
 
-        return builder.Length == 0 ? Fallback : builder.ToString();
+        return builder.Length switch
+        {
+            0 => Fallback,
+            _ => builder.ToString(),
+        };
     }
 }

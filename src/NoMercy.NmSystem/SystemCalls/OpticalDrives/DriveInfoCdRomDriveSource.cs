@@ -24,7 +24,17 @@ public sealed class DriveInfoCdRomDriveSource : ICdRomDriveSource
                 continue;
 
             bool isReady = drive.IsReady;
-            drives.Add(new(drive.Name, isReady, isReady ? drive.VolumeLabel : string.Empty));
+            drives.Add(
+                new(
+                    drive.Name,
+                    isReady,
+                    isReady switch
+                    {
+                        true => drive.VolumeLabel,
+                        false => string.Empty,
+                    }
+                )
+            );
         }
 
         return drives;

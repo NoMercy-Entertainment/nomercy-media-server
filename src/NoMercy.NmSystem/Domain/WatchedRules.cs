@@ -22,7 +22,11 @@ public static class WatchedRules
     public const double MovieFinishedFraction = 0.90;
 
     public static double FinishedFraction(bool isMovie) =>
-        isMovie ? MovieFinishedFraction : EpisodeFinishedFraction;
+        isMovie switch
+        {
+            true => MovieFinishedFraction,
+            false => EpisodeFinishedFraction,
+        };
 
     public static bool IsFinished(bool isMovie, double timeSeconds, double durationSeconds) =>
         durationSeconds > 0 && timeSeconds >= durationSeconds * FinishedFraction(isMovie);

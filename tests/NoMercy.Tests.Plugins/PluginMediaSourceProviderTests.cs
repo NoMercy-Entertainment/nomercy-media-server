@@ -190,9 +190,11 @@ public class PluginMediaSourceProviderTests
         {
             FakeMediaSourcePluginManager manager = new();
             manager._plugins.Add(plugin);
-            manager._capabilities[plugin.Id] = declaresHook
-                ? new() { Hooks = [PluginHookCapability.MediaSource] }
-                : new() { Hooks = [] };
+            manager._capabilities[plugin.Id] = declaresHook switch
+            {
+                true => new() { Hooks = [PluginHookCapability.MediaSource] },
+                false => new() { Hooks = [] },
+            };
             return manager;
         }
 

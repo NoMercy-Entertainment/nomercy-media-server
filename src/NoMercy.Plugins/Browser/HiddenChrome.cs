@@ -60,8 +60,9 @@ internal sealed class HiddenChrome : IAsyncDisposable
         string? chrome = Environment.GetEnvironmentVariable("NOMERCY_CHROME_PATH");
         if (string.IsNullOrWhiteSpace(chrome))
         {
-            string[] candidates = OperatingSystem.IsWindows()
-                ?
+            string[] candidates = OperatingSystem.IsWindows() switch
+            {
+                true =>
                 [
                     Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
@@ -77,8 +78,14 @@ internal sealed class HiddenChrome : IAsyncDisposable
                         "Application",
                         "chrome.exe"
                     ),
-                ]
-                : ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+                ],
+                false =>
+                [
+                    "/usr/bin/google-chrome",
+                    "/usr/bin/chromium",
+                    "/usr/bin/chromium-browser",
+                ],
+            };
             chrome = candidates.FirstOrDefault(File.Exists);
         }
 
@@ -97,9 +104,12 @@ internal sealed class HiddenChrome : IAsyncDisposable
 
     // Chrome refuses root unless its sandbox is off; plugin pages keep the sandbox, so root is refused.
     internal static string SandboxReason(bool isLinux, string userName) =>
-        isLinux && userName == "root"
-            ? "Chrome cannot run as root with its sandbox on. Run the server as a non-root user to use plugin browser pages."
-            : string.Empty;
+        (isLinux && userName == "root") switch
+        {
+            true =>
+                "Chrome cannot run as root with its sandbox on. Run the server as a non-root user to use plugin browser pages.",
+            false => string.Empty,
+        };
 
     internal static async Task<HiddenChrome> StartAsync(CancellationToken ct)
     {

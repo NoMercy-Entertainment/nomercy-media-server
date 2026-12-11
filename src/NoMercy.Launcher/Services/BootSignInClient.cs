@@ -26,9 +26,11 @@ public sealed class BootSignInClient(ServerConnection connection)
 
     /// <summary>The boot channel pipe on Windows, the socket path elsewhere.</summary>
     public static string DefaultEndpoint() =>
-        OperatingSystem.IsWindows()
-            ? $"{Config.ManagementPipeName}-boot"
-            : $"{Config.ManagementSocketPath}-boot";
+        OperatingSystem.IsWindows() switch
+        {
+            true => $"{Config.ManagementPipeName}-boot",
+            false => $"{Config.ManagementSocketPath}-boot",
+        };
 
     public async Task<SignInPrompt?> GetCurrentAsync(CancellationToken ct = default)
     {
@@ -53,9 +55,11 @@ public sealed class BootSignInClient(ServerConnection connection)
             return null;
 
         (bool success, string? body) = await connection.PostWithBodyAsync("/boot/sign-in", ct);
-        return success && body is not null
-            ? JsonConvert.DeserializeObject<SignInPrompt>(body)
-            : null;
+        return (success && body is not null) switch
+        {
+            true => JsonConvert.DeserializeObject<SignInPrompt>(body),
+            false => null,
+        };
     }
 
     private async Task<bool> EnsureConnectedAsync(CancellationToken ct) =>

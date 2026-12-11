@@ -137,9 +137,11 @@ public class StreamActionResolver
         OutputFormat format
     )
     {
-        SubtitleSourceType sourceType = source.IsTextBased
-            ? SubtitleSourceType.Text
-            : SubtitleSourceType.Bitmap;
+        SubtitleSourceType sourceType = source.IsTextBased switch
+        {
+            true => SubtitleSourceType.Text,
+            false => SubtitleSourceType.Bitmap,
+        };
 
         SubtitleRouting routing = _subtitleRouter.Resolve(sourceType, format, profile.Policy);
 

@@ -123,9 +123,11 @@ public partial class RecordingManager(
 
     // Local Windows paths ignore case; every other storage keeps it.
     internal static StringComparison PathComparison(IStorage storage) =>
-        storage is LocalStorage && OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        (storage is LocalStorage && OperatingSystem.IsWindows()) switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
 
     public async Task<bool> Store(
         MusicBrainzReleaseAppends releaseAppends,
@@ -265,9 +267,11 @@ public partial class RecordingManager(
                 Folder = relativeFolder,
                 HostFolder = trackHostFolder,
 
-                Cover = releaseCoverPalette?.Url is not null
-                    ? $"/{releaseCoverPalette.Url.FileName()}"
-                    : null,
+                Cover = releaseCoverPalette?.Url switch
+                {
+                    not null => $"/{releaseCoverPalette.Url.FileName()}",
+                    _ => null,
+                },
             };
 
             await recordingRepository.Store(insert);
@@ -598,12 +602,16 @@ public partial class RecordingManager(
         );
 
         StringComparison comparison = PathComparison(libraryStorage);
-        string currentPlacement = localSource
-            ? mediaFile.Path.Replace('\\', '/')
-            : currentRelativePath;
-        string targetPlacement = localSource
-            ? $"{libraryRoot.Replace('\\', '/').TrimEnd('/')}/{targetRelativePath}"
-            : targetRelativePath;
+        string currentPlacement = localSource switch
+        {
+            true => mediaFile.Path.Replace('\\', '/'),
+            false => currentRelativePath,
+        };
+        string targetPlacement = localSource switch
+        {
+            true => $"{libraryRoot.Replace('\\', '/').TrimEnd('/')}/{targetRelativePath}",
+            false => targetRelativePath,
+        };
 
         if (string.Equals(currentPlacement, targetPlacement, comparison))
             return;
@@ -656,14 +664,18 @@ public partial class RecordingManager(
         // The source of a local move is the file's real absolute path: LocalStorage passes a
         // rooted path through unchanged and StoragePathGuard still validates it, so a source
         // outside the allowed root throws StoragePathNotAllowedException instead of moving.
-        string scopedFrom = localSource
-            ? mediaFile.Path
-            : $"{libraryFolder.Path.Trim('/')}/{currentRelativePath}".Trim('/');
+        string scopedFrom = localSource switch
+        {
+            true => mediaFile.Path,
+            false => $"{libraryFolder.Path.Trim('/')}/{currentRelativePath}".Trim('/'),
+        };
         // A local root is absolute: trimming its leading slash made it relative to the
         // working folder (#736). Only remote storage takes the drive-relative form.
-        string scopedTo = localSource
-            ? $"{libraryRoot.Replace('\\', '/').TrimEnd('/')}/{targetRelativePath}"
-            : $"{libraryFolder.Path.Trim('/')}/{targetRelativePath}".Trim('/');
+        string scopedTo = localSource switch
+        {
+            true => $"{libraryRoot.Replace('\\', '/').TrimEnd('/')}/{targetRelativePath}",
+            false => $"{libraryFolder.Path.Trim('/')}/{targetRelativePath}".Trim('/'),
+        };
 
         // Check the source BEFORE displacing an occupant of the target: a missing source
         // must never push an existing file out of its slot.
@@ -768,7 +780,11 @@ public partial class RecordingManager(
         logger.LogInformation(
             "Organized {Track}: moved '{From}' to '{To}'",
             trackAppends.Title,
-            localSource ? mediaFile.Path : currentRelativePath,
+            localSource switch
+            {
+                true => mediaFile.Path,
+                false => currentRelativePath,
+            },
             targetRelativePath
         );
 
@@ -961,9 +977,11 @@ public partial class RecordingManager(
                     Id = artist.Id,
                     Name = artist.Name,
                     Disambiguation = artist.Disambiguation,
-                    Cover = coverPalette?.Url is not null
-                        ? $"/{coverPalette.Url.FileName()}"
-                        : null,
+                    Cover = coverPalette?.Url switch
+                    {
+                        not null => $"/{coverPalette.Url.FileName()}",
+                        _ => null,
+                    },
                     TitleSort = artist.SortName,
                     Country = artist.Country,
                     Year = artist.LifeSpan?.BeginDate?.Year,
@@ -1022,9 +1040,11 @@ public partial class RecordingManager(
             Folder = relativeFolder,
             HostFolder = trackHostFolder,
 
-            Cover = releaseCoverPalette?.Url is not null
-                ? $"/{releaseCoverPalette.Url.FileName()}"
-                : null,
+            Cover = releaseCoverPalette?.Url switch
+            {
+                not null => $"/{releaseCoverPalette.Url.FileName()}",
+                _ => null,
+            },
         };
 
         await recordingRepository.Store(insert);

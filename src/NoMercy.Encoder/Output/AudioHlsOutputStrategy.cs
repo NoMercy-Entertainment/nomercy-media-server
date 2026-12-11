@@ -34,15 +34,24 @@ public class AudioHlsOutputStrategy : IOutputStrategy
         string outputDirectory
     )
     {
-        int segmentDuration =
-            plan.SegmentDurationSeconds > 0 ? plan.SegmentDurationSeconds : DefaultSegmentSeconds;
+        int segmentDuration = (plan.SegmentDurationSeconds > 0) switch
+        {
+            true => plan.SegmentDurationSeconds,
+            false => DefaultSegmentSeconds,
+        };
 
-        AudioOutputPlan? audio = plan.AudioOutputs.Length > 0 ? plan.AudioOutputs[0] : null;
+        AudioOutputPlan? audio = (plan.AudioOutputs.Length > 0) switch
+        {
+            true => plan.AudioOutputs[0],
+            false => null,
+        };
 
-        string audioCodec =
-            audio?.Action == StreamAction.Copy ? "copy"
-            : !string.IsNullOrEmpty(audio?.EncoderName) ? audio.EncoderName
-            : DefaultAudioCodec;
+        string audioCodec = true switch
+        {
+            _ when audio?.Action is StreamAction.Copy => "copy",
+            _ when !string.IsNullOrEmpty(audio?.EncoderName) => audio.EncoderName,
+            _ => DefaultAudioCodec,
+        };
 
         string playlistPath = "audio.m3u8";
         string segmentPattern = "audio_%03d.aac";
@@ -77,10 +86,22 @@ public class AudioHlsOutputStrategy : IOutputStrategy
             new(
                 FilePath: playlistPath,
                 AudioCodec: audioCodec,
-                AudioBitrateKbps: audio?.Action == StreamAction.Transcode
-                    ? (audio.BitrateKbps > 0 ? audio.BitrateKbps : 128)
-                    : null,
-                AudioChannels: audio is not null ? audio.Channels.ToString() : "2",
+                AudioBitrateKbps: audio?.Action switch
+                {
+                    StreamAction.Transcode => (
+                        (audio.BitrateKbps > 0) switch
+                        {
+                            true => audio.BitrateKbps,
+                            false => 128,
+                        }
+                    ),
+                    _ => null,
+                },
+                AudioChannels: audio switch
+                {
+                    not null => audio.Channels.ToString(),
+                    _ => "2",
+                },
                 AudioSampleRate: audio?.SampleRate,
                 MapStreams: mapStreams.ToArray(),
                 ExtraFlags: extraFlags

@@ -326,26 +326,27 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
 
         int processId = process.Id;
         BackgroundWork? background = BackgroundWork.Current;
-        IDisposable? freeze = throttle is null
-            ? null
-            : background?.Pause.Register(
+        IDisposable? freeze = throttle switch
+        {
+            null => null,
+            _ => background?.Pause.Register(
                 () => throttle.HoldForServerPause(processId),
                 () => throttle.EndServerPause(processId)
-            );
+            ),
+        };
 
         // A frozen process never ends by itself, so a host stop has to end it even
         // for a caller that passed no token.
         using CancellationTokenSource stopCts = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken
         );
-        using CancellationTokenRegistration hostStop =
-            background?.HostStopping.Register(() =>
-            {
-                if (!background.Pause.IsPaused || process.HasExited)
-                    return;
-                background.CutShort();
-                stopCts.Cancel();
-            })
+        using CancellationTokenRegistration hostStop = background?.HostStopping.Register(() =>
+        {
+            if (!background.Pause.IsPaused || process.HasExited)
+                return;
+            background.CutShort();
+            stopCts.Cancel();
+        })
             ?? default;
 
         // Wall-clock timeout: a probe that never exits (a stuck ffprobe on a
@@ -438,11 +439,21 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
             );
         }
 
-        int exitCode = killedBySignal ? 0 : process.ExitCode;
+        int exitCode = killedBySignal switch
+        {
+            true => 0,
+            false => process.ExitCode,
+        };
 
         ProcessResult result = new(
             ExitCode: exitCode,
-            StdOut: (keepWholeStdOut ? stdOutBuilder.ToString() : stdOutTail.ToString()).TrimEnd(),
+            StdOut: (
+                keepWholeStdOut switch
+                {
+                    true => stdOutBuilder.ToString(),
+                    false => stdOutTail.ToString(),
+                }
+            ).TrimEnd(),
             StdErr: stdErrBuilder.ToString().TrimEnd(),
             Duration: stopwatch.Elapsed,
             ProcessId: process.Id
@@ -453,7 +464,11 @@ public class ProcessRunner(ILogger<ProcessRunner> logger, ProcessThrottle? throt
             executable,
             result.ExitCode,
             result.Duration.TotalMilliseconds,
-            killedBySignal ? " (killed by signal)" : ""
+            killedBySignal switch
+            {
+                true => " (killed by signal)",
+                false => "",
+            }
         );
 
         return result;

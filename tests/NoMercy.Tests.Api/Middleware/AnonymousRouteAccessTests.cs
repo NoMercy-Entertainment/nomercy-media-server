@@ -90,7 +90,7 @@ public class AnonymousRouteAccessTests : IClassFixture<AnonymousNoMercyApiFactor
         bool hasAuthError = json.RootElement.TryGetProperty("authError", out JsonElement authError);
         Assert.False(
             hasAuthError,
-            $"AccessLogMiddleware rejected an [AllowAnonymous] route before it reached the controller (authError={(hasAuthError ? authError.GetString() : "n/a")}). Body: {body}"
+            $"AccessLogMiddleware rejected an [AllowAnonymous] route before it reached the controller (authError={(hasAuthError switch { true => authError.GetString(), false => "n/a" })}). Body: {body}"
         );
     }
 

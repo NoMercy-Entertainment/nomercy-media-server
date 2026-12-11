@@ -1,13 +1,21 @@
 using NoMercy.Plugin.Cli;
 
-string verb = args.Length > 0 ? args[0] : "help";
+string verb = (args.Length > 0) switch
+{
+    true => args[0],
+    false => "help",
+};
 string folder = CliArguments.Target(args);
 bool asJson = args.Contains("--json");
 
 string? OptionValue(string name)
 {
     int index = Array.IndexOf(args, name);
-    return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    return (index >= 0 && index + 1 < args.Length) switch
+    {
+        true => args[index + 1],
+        false => null,
+    };
 }
 
 switch (verb)
@@ -80,7 +88,11 @@ switch (verb)
             only warnings were found.
             """
         );
-        return verb == "help" ? 0 : 1;
+        return verb switch
+        {
+            "help" => 0,
+            _ => 1,
+        };
 }
 
 static int Passthrough(string dotnetVerb, string folder)

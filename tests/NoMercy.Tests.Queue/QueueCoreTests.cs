@@ -636,7 +636,13 @@ public class QueueCoreTests
         public FailedJobModel? FindFailedJob(int id) => _failedJobs.FirstOrDefault(j => j.Id == id);
 
         public IReadOnlyList<FailedJobModel> GetFailedJobs(long? failedJobId = null) =>
-            (failedJobId.HasValue ? _failedJobs.Where(j => j.Id == failedJobId.Value) : _failedJobs)
+            (
+                failedJobId.HasValue switch
+                {
+                    true => _failedJobs.Where(j => j.Id == failedJobId.Value),
+                    false => _failedJobs,
+                }
+            )
                 .ToList()
                 .AsReadOnly();
 

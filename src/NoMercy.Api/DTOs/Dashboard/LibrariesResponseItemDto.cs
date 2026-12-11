@@ -97,7 +97,11 @@ public record LibrariesResponseItemDto
         int titleCount = library.LibraryMovies.Count + library.LibraryTvs.Count;
         Id = library.Id;
         AutoRefreshInterval = library.AutoRefreshInterval;
-        ChapterImages = library.ChapterImages ? 1 : 0;
+        ChapterImages = library.ChapterImages switch
+        {
+            true => 1,
+            false => 0,
+        };
         Image = library.Image;
         PerfectSubtitleMatch = library.PerfectSubtitleMatch;
         Realtime = library.Realtime;

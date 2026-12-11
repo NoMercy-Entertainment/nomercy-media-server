@@ -62,10 +62,12 @@ public class PluginLoaderIsolationTests : IDisposable
 
     private string StageEchoPlugin(bool asksForRest = false, string? capabilities = null)
     {
-        string declared =
-            capabilities is not null ? $", \"capabilities\": {capabilities}"
-            : asksForRest ? """, "capabilities": { "rest": true }"""
-            : "";
+        string declared = true switch
+        {
+            _ when capabilities is not null => $", \"capabilities\": {capabilities}",
+            _ when asksForRest => """, "capabilities": { "rest": true }""",
+            _ => "",
+        };
 
         string testBin = Path.GetDirectoryName(
             typeof(PluginLoaderIsolationTests).Assembly.Location
@@ -339,22 +341,28 @@ public class PluginLoaderIsolationTests : IDisposable
     private sealed class MinimalServiceProvider(IPluginRunGate? gate) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginRunGate) ? gate : null;
+            (serviceType == typeof(IPluginRunGate)) switch
+            {
+                true => gate,
+                false => null,
+            };
     }
 
     private sealed class RefusingGate(bool refuses = true) : IPluginRunGate
     {
         public PluginRefusal? MayRun(PluginInfo plugin) =>
-            refuses
-                ? new(
+            refuses switch
+            {
+                true => new(
                     PluginRefusalCodes.EntitlementMissing,
                     plugin.Name,
                     "The plugin did not start.",
                     "This server holds no entitlement for it.",
                     "Get the plugin from the marketplace.",
                     PluginRefusalSeverity.Blocked
-                )
-                : null;
+                ),
+                false => null,
+            };
 
         public PluginRefusal? MayRun(Ulid pluginId) => null;
 

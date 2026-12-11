@@ -95,8 +95,16 @@ public class TonemapSelectorOptionsTests
     [InlineData(false)]
     public async Task Build_bt2390_falls_back_to_hable_with_decision(bool useHdrOptions)
     {
-        HdrOptions? options = useHdrOptions ? new("bt2390", 100) : null;
-        string? profileAlgorithm = useHdrOptions ? null : "bt2390";
+        HdrOptions? options = useHdrOptions switch
+        {
+            true => new("bt2390", 100),
+            false => null,
+        };
+        string? profileAlgorithm = useHdrOptions switch
+        {
+            true => null,
+            false => "bt2390",
+        };
 
         TonemapPlan plan = await _selector.BuildAsync(options, profileAlgorithm, _decisions);
 

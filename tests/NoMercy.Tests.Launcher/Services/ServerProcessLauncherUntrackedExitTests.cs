@@ -129,7 +129,16 @@ public sealed class ServerProcessLauncherUntrackedExitTests
     public async Task RestartServerAsync_StartedServerExitsWithoutAnswering_SaysItDidNotStart()
     {
         bool started = false;
-        await using ScriptedManagementServer server = new(_ => (started ? 503 : 200, "{}"));
+        await using ScriptedManagementServer server = new(_ =>
+            (
+                started switch
+                {
+                    true => 503,
+                    false => 200,
+                },
+                "{}"
+            )
+        );
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();
         ServerProcessLauncher launcher = new(

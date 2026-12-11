@@ -147,7 +147,11 @@ public class HostShutdownKeepsEncodeTests : IDisposable
         );
         EncodingRequest request = BuildRequest(outputDir) with
         {
-            HostStopping = hostStopping ? cts.Token : CancellationToken.None,
+            HostStopping = hostStopping switch
+            {
+                true => cts.Token,
+                false => CancellationToken.None,
+            },
         };
 
         EncodingResult result = await strategy.EncodeAsync(request, null, CancellationToken.None);
@@ -192,7 +196,11 @@ public class HostShutdownKeepsEncodeTests : IDisposable
 
         EncodingRequest request = BuildRequest(outputDir) with
         {
-            HostStopping = hostStopping ? cts.Token : CancellationToken.None,
+            HostStopping = hostStopping switch
+            {
+                true => cts.Token,
+                false => CancellationToken.None,
+            },
         };
 
         Func<Task> act = async () => await strategy.EncodeAsync(request, null, cts.Token);
@@ -249,7 +257,11 @@ public class HostShutdownKeepsEncodeTests : IDisposable
 
         EncodingRequest request = BuildRequest($"nm-host-stop-{Guid.NewGuid():N}") with
         {
-            HostStopping = hostStopping ? cts.Token : CancellationToken.None,
+            HostStopping = hostStopping switch
+            {
+                true => cts.Token,
+                false => CancellationToken.None,
+            },
         };
         string tempDir = EncoderTempDirectory.Resolve(request.OutputDirectory);
 

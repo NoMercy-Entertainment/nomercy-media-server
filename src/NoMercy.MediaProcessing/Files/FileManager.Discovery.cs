@@ -122,8 +122,16 @@ public partial class FileManager
     private async Task<List<Folder>> PathsUnderAnotherKnownTitle(Library library)
     {
         bool isMovie = library.Type == MediaTypes.MovieMediaType;
-        int? mediaId = isMovie ? Movie?.Id : Show?.Id;
-        string? storedFolder = isMovie ? Movie?.Folder : Show?.Folder;
+        int? mediaId = isMovie switch
+        {
+            true => Movie?.Id,
+            false => Show?.Id,
+        };
+        string? storedFolder = isMovie switch
+        {
+            true => Movie?.Folder,
+            false => Show?.Folder,
+        };
         if (mediaId is null || storedFolder is null)
             return [];
 
@@ -133,7 +141,13 @@ public partial class FileManager
         )
             return [];
 
-        int year = (isMovie ? Movie?.ReleaseDate : Show?.FirstAirDate).ParseYear();
+        int year = (
+            isMovie switch
+            {
+                true => Movie?.ReleaseDate,
+                false => Show?.FirstAirDate,
+            }
+        ).ParseYear();
         string storedKey = storedFolder.Replace("/", "").NormalizeForComparison();
 
         IEnumerable<string> folderNames = titles
@@ -210,15 +224,17 @@ public partial class FileManager
             }
         }
 
-        return exists
-            ? new()
+        return exists switch
+        {
+            true => new()
             {
                 Path = path,
                 Id = rootFolder.Id,
                 DriverId = rootFolder.DriverId,
                 Driver = rootFolder.Driver,
-            }
-            : null;
+            },
+            false => null,
+        };
     }
 
     /// <summary>

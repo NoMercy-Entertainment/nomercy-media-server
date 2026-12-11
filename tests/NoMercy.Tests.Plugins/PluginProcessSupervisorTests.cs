@@ -153,9 +153,11 @@ internal sealed class ThrowingLauncher : IPluginProcessLauncher
     public Ulid Broken { get; } = Ulid.NewUlid();
 
     public Task<IPluginHostProcess> LaunchAsync(Ulid pluginId, CancellationToken ct = default) =>
-        pluginId == Broken
-            ? throw new InvalidOperationException("the assembly is not there")
-            : Task.FromResult<IPluginHostProcess>(new FakeProcess(pluginId));
+        (pluginId == Broken) switch
+        {
+            true => throw new InvalidOperationException("the assembly is not there"),
+            false => Task.FromResult<IPluginHostProcess>(new FakeProcess(pluginId)),
+        };
 }
 
 internal sealed class FakeProcess(Ulid pluginId) : IPluginHostProcess

@@ -41,7 +41,11 @@ public class LiveIngestKeyStore : ILiveIngestKeyStore
         // one title's content — still far tighter than the old library-wide bearer,
         // and the request is loopback + ingest-port gated regardless.
         int lastSlash = servedPath.LastIndexOf('/');
-        string prefix = lastSlash >= 0 ? servedPath[..(lastSlash + 1)] : servedPath;
+        string prefix = (lastSlash >= 0) switch
+        {
+            true => servedPath[..(lastSlash + 1)],
+            false => servedPath,
+        };
 
         // 256 bits of entropy, base64url so the value is safe to drop verbatim
         // into an ffmpeg "-headers" line (no CR/LF, no reserved chars).

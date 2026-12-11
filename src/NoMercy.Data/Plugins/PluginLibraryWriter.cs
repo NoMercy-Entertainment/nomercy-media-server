@@ -164,8 +164,16 @@ public class PluginLibraryWriter(
     {
         string normalised = path.Replace('\\', '/');
         int cut = normalised.LastIndexOf('/');
-        string name = cut < 0 ? normalised : normalised[(cut + 1)..];
-        string directory = cut <= 0 ? string.Empty : normalised[..cut];
+        string name = (cut < 0) switch
+        {
+            true => normalised,
+            false => normalised[(cut + 1)..],
+        };
+        string directory = (cut <= 0) switch
+        {
+            true => string.Empty,
+            false => normalised[..cut],
+        };
 
         return $"{directory}/.recycled/{name}";
     }
@@ -173,7 +181,11 @@ public class PluginLibraryWriter(
     private static string DirectoryOf(string path)
     {
         int cut = path.LastIndexOfAny(['/', '\\']);
-        return cut <= 0 ? string.Empty : path[..cut];
+        return (cut <= 0) switch
+        {
+            true => string.Empty,
+            false => path[..cut],
+        };
     }
 
     /// <summary>

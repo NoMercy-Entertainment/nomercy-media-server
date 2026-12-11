@@ -9,13 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using NoMercy.Database.Models.Music;
 using NoMercy.MediaProcessing.Common;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Providers.MusicBrainz.Models;
-using Microsoft.Extensions.Logging;
+
 namespace NoMercy.MediaProcessing.ReleaseGroups;
 
 public class ReleaseGroupManager(
@@ -36,16 +37,24 @@ public class ReleaseGroupManager(
         {
             Id = releaseGroup.Id,
             Title = releaseGroup.Title,
-            Description = string.IsNullOrEmpty(releaseGroup.Disambiguation)
-                ? null
-                : releaseGroup.Disambiguation,
+            Description = string.IsNullOrEmpty(releaseGroup.Disambiguation) switch
+            {
+                true => null,
+                false => releaseGroup.Disambiguation,
+            },
             Year = releaseGroup.FirstReleaseDate.ParseYear(),
             LibraryId = id,
-            Disambiguation = string.IsNullOrEmpty(releaseGroup.Disambiguation)
-                ? null
-                : releaseGroup.Disambiguation,
+            Disambiguation = string.IsNullOrEmpty(releaseGroup.Disambiguation) switch
+            {
+                true => null,
+                false => releaseGroup.Disambiguation,
+            },
 
-            Cover = coverPalette?.Url is not null ? $"/{coverPalette.Url.FileName()}" : null,
+            Cover = coverPalette?.Url switch
+            {
+                not null => $"/{coverPalette.Url.FileName()}",
+                _ => null,
+            },
         };
 
         await releaseGroupRepository.Store(insert);

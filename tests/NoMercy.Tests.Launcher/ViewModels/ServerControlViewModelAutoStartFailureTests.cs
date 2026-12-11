@@ -63,8 +63,19 @@ public sealed class ServerControlViewModelAutoStartFailureTests
                 return (postCode, "{}");
             }
 
-            string value = serverValue ? "true" : "false";
-            return (posted ? statusCode : 200, $$"""{"status":"running","auto_start":{{value}}}""");
+            string value = serverValue switch
+            {
+                true => "true",
+                false => "false",
+            };
+            return (
+                posted switch
+                {
+                    true => statusCode,
+                    false => 200,
+                },
+                $$"""{"status":"running","auto_start":{{value}}}"""
+            );
         });
         using ServerConnection connection = new(server.PipeName);
         await connection.ConnectAsync();

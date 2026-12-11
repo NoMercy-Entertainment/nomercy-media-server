@@ -123,16 +123,24 @@ public class HubErrorLoggingFilter(ILogger<HubErrorLoggingFilter> logger, IUserC
     }
 
     private static string DescribeArguments(HubInvocationContext invocationContext) =>
-        invocationContext.HubMethodArguments.Count == 0
-            ? "no arguments"
-            : string.Join(
+        invocationContext.HubMethodArguments.Count switch
+        {
+            0 => "no arguments",
+            _ => string.Join(
                 ", ",
                 invocationContext.HubMethodArguments.Select(
                     (arg, index) => $"arg{index}: {arg?.GetType().Name ?? "null"}"
                 )
-            );
+            ),
+        };
 
     /// <summary>The detail reaches the client only in development; production says nothing more.</summary>
     private static HubException ClientError(string developmentDetail) =>
-        new(Config.IsDev ? developmentDetail : "An internal error occurred");
+        new(
+            Config.IsDev switch
+            {
+                true => developmentDetail,
+                false => "An internal error occurred",
+            }
+        );
 }

@@ -26,7 +26,11 @@ public sealed class DriveVolumeInspectorTests
     private DriveVolumeInspector Inspector() => new(_storage.Object, () => [SystemRoot, OtherDisk]);
 
     private static string Root(string path) =>
-        path.EndsWith(Path.DirectorySeparatorChar) ? path : path + Path.DirectorySeparatorChar;
+        path.EndsWith(Path.DirectorySeparatorChar) switch
+        {
+            true => path,
+            false => path + Path.DirectorySeparatorChar,
+        };
 
     [Fact]
     public void APath_IsOnTheLongestMountRootThatHoldsIt()

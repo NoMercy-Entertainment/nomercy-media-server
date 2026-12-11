@@ -77,12 +77,22 @@ public class WhisperTranscriber(
         // Select audio stream, apply whisper filter with model, language, queue,
         // destination, and format, then discard video output.
         int queue = 3;
-        int translate = options_?.TranslateToEnglish == true ? 1 : 0;
+        int translate = options_?.TranslateToEnglish switch
+        {
+            true => 1,
+            _ => 0,
+        };
 
         string whisperFilter =
             $"whisper=model={FilterGraphPathEscaper.Escape(modelLease.Path)}:language={language}"
             + $":queue={queue}:destination={FilterGraphPathEscaper.Escape(outputLease.Path)}:format={format}"
-            + (translate == 1 ? ":translate=1" : "");
+            + (
+                translate switch
+                {
+                    1 => ":translate=1",
+                    _ => "",
+                }
+            );
 
         string[] args =
         [

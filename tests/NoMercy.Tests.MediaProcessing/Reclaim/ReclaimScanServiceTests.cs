@@ -571,7 +571,11 @@ public class ReclaimScanServiceTests
                 (string path) =>
                 {
                     int idx = path.LastIndexOf('/');
-                    return idx < 0 ? path : path[(idx + 1)..];
+                    return (idx < 0) switch
+                    {
+                        true => path,
+                        false => path[(idx + 1)..],
+                    };
                 }
             );
 
@@ -668,7 +672,11 @@ public class ReclaimScanServiceTests
         : IConfigurationStore
     {
         public string? GetValue(string key) =>
-            key == "reclaim.partial_stale_hours" ? partialStaleHoursValue : null;
+            key switch
+            {
+                "reclaim.partial_stale_hours" => partialStaleHoursValue,
+                _ => null,
+            };
 
         public void SetValue(string key, string value) { }
 

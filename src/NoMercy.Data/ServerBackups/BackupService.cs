@@ -156,7 +156,11 @@ public sealed class BackupService(
             Path.Combine(options.SetsRoot, id, BackupManifest.FileName),
             cancellationToken
         );
-        return manifest?.Id == id ? manifest : null;
+        return (manifest?.Id == id) switch
+        {
+            true => manifest,
+            false => null,
+        };
     }
 
     /// <summary>Published set ids, newest first.</summary>
@@ -320,7 +324,11 @@ public sealed class BackupService(
     }
 
     private long SizeOrZero(string path) =>
-        storage.FileExists(path) ? storage.GetFileSize(path) : 0;
+        storage.FileExists(path) switch
+        {
+            true => storage.GetFileSize(path),
+            false => 0,
+        };
 
     /// <summary>Removes every folder a backup that failed or was cut short left half built.</summary>
     /// <returns>The bytes the folders held.</returns>

@@ -58,7 +58,11 @@ public static class MusixMatchLyricMapper
         return new(
             track?.TrackName ?? string.Empty,
             track?.ArtistName ?? string.Empty,
-            track is { TrackLength: > 0 } ? (int)track.TrackLength : null,
+            track switch
+            {
+                { TrackLength: > 0 } => (int)track.TrackLength,
+                _ => null,
+            },
             hasSynced,
             mappedLines
         );

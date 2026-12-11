@@ -26,7 +26,11 @@ public class WatchedRulesTests
         bool expected
     )
     {
-        int durationSeconds = isMovie ? 6000 : 3000;
+        int durationSeconds = isMovie switch
+        {
+            true => 6000,
+            false => 3000,
+        };
 
         WatchedRules.IsFinished(isMovie, timeSeconds, durationSeconds).Should().Be(expected);
     }

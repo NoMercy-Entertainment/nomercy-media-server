@@ -603,9 +603,11 @@ public sealed class PluginBrokerService(
         string capability,
         Func<Task<PluginCallResponse>> answer
     ) =>
-        capabilities.Check(pluginId, capability) is { } refusal
-            ? PluginCallResponse.Refused(Wire(refusal))
-            : await answer();
+        capabilities.Check(pluginId, capability) switch
+        {
+            { } refusal => PluginCallResponse.Refused(Wire(refusal)),
+            _ => await answer(),
+        };
 
     private async Task<PluginCallResponse> LibraryWriter(PluginCallRequest request)
     {
@@ -727,7 +729,11 @@ public sealed class PluginBrokerService(
         if (OperatingSystem.IsWindows())
             return $"{library}.dll";
 
-        return OperatingSystem.IsMacOS() ? $"lib{library}.dylib" : $"lib{library}.so";
+        return OperatingSystem.IsMacOS() switch
+        {
+            true => $"lib{library}.dylib",
+            false => $"lib{library}.so",
+        };
     }
 
     private async Task<PluginCallResponse> MediaProxy(PluginCallRequest request)
@@ -892,7 +898,11 @@ public sealed class PluginBrokerService(
 
     /// <summary>A value that is already JSON, passed through rather than wrapped again.</summary>
     private static string Raw(JsonElement? value) =>
-        value is null ? "null" : value.Value.GetRawText();
+        value switch
+        {
+            null => "null",
+            _ => value.Value.GetRawText(),
+        };
 
     private PluginCallResponse NoSuchMember(string facade, string member) =>
         Refuse(

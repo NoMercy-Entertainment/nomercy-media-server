@@ -85,7 +85,11 @@ public static partial class FileNameSanitizer
         // Remove leading/trailing dots
         name = name.Trim('.');
 
-        return name.Length == 0 ? name : PortableFileName.Segment(name);
+        return name.Length switch
+        {
+            0 => name,
+            _ => PortableFileName.Segment(name),
+        };
     }
 
     public static string SanitizeFileName(this string filePath)
@@ -237,9 +241,11 @@ public static partial class FileNameSanitizer
         )
         {
             string dirName = Path.GetFileName(dir).OrEmpty();
-            bool matches = exactOnly
-                ? string.Equals(dirName, expectedFolderName, StringComparison.Ordinal)
-                : dirName.NormalizeForComparison() == normalizedExpected;
+            bool matches = exactOnly switch
+            {
+                true => string.Equals(dirName, expectedFolderName, StringComparison.Ordinal),
+                false => dirName.NormalizeForComparison() == normalizedExpected,
+            };
             // Name first: on a network share each DirectoryExists is a round trip.
             if (matches && driver.DirectoryExists(dir))
                 return dir;

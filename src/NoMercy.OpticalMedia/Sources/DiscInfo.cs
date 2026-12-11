@@ -41,10 +41,11 @@ public record DiscInfo(
             ?? Titles.OrderByDescending(t => t.Duration).FirstOrDefault()
         )
             ?.Duration
-            .TotalSeconds
-            is { } secs
-            ? (int)secs
-            : 0;
+            .TotalSeconds switch
+        {
+            { } secs => (int)secs,
+            _ => 0,
+        };
 }
 
 /// <summary>

@@ -23,11 +23,13 @@ public class MusicBrainzLifeSpan
     public DateTime? BeginDate
     {
         get =>
-            !string.IsNullOrWhiteSpace(_beginSpan)
-            && !string.IsNullOrEmpty(_beginSpan)
-            && _beginSpan.TryParseToDateTime(out DateTime dt)
-                ? dt
-                : null;
+            true switch
+            {
+                _ when !string.IsNullOrWhiteSpace(_beginSpan)
+                        && !string.IsNullOrEmpty(_beginSpan)
+                        && _beginSpan.TryParseToDateTime(out DateTime dt) => dt,
+                _ => null,
+            };
         set => _beginSpan = value.ToString();
     }
 
@@ -38,11 +40,13 @@ public class MusicBrainzLifeSpan
     public DateTime? EndDate
     {
         get =>
-            !string.IsNullOrWhiteSpace(_endSpan)
-            && !string.IsNullOrEmpty(_endSpan)
-            && _endSpan.TryParseToDateTime(out DateTime dt)
-                ? dt
-                : null;
+            true switch
+            {
+                _ when !string.IsNullOrWhiteSpace(_endSpan)
+                        && !string.IsNullOrEmpty(_endSpan)
+                        && _endSpan.TryParseToDateTime(out DateTime dt) => dt,
+                _ => null,
+            };
         set => _endSpan = value.ToString();
     }
 
