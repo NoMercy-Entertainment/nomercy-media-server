@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Authorization;
 using NoMercy.Rune;
 
@@ -29,7 +30,8 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
     public async Task<FrameAnswer> Get(CancellationToken ct)
     {
         FrameFacts read = await facts.ReadAsync(User.UserId(), LanguageOf(Request.Headers.AcceptLanguage), ct);
-        return AppFrame.Build(read, PageRoutes());
+        Screen screen = HttpContext.RequestServices.GetRequiredService<ClientInfo>().Device.Screen;
+        return AppFrame.Build(read, PageRoutes(), screen);
     }
 
     private List<string> PageRoutes() =>
