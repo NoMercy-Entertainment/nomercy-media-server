@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using NoMercy.Api.Components.Player;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Kit.Own;
