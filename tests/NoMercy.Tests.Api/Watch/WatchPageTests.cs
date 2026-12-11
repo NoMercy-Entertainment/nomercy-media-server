@@ -13,6 +13,7 @@ using NoMercy.Api.Components.Player;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Kit.Own;
 using NoMercy.Rune;
@@ -44,7 +45,7 @@ public class WatchPageTests : IDisposable
     }
 
     private WatchPageController Page(Screen screen = Screen.Desktop) =>
-        new(new SegmentQueries(_database))
+        new(new SegmentQueries(_database), new ProgressQueries(_database))
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
         };
@@ -63,6 +64,49 @@ public class WatchPageTests : IDisposable
         Assert.Equal(0, host.Start_at_s);
         Assert.Equal("fullscreen", host.Mode);
         Assert.True(host.Autoplay);
+    }
+
+    private void Played(Guid user, int movieId, int seconds, string playedAt)
+    {
+        using MediaContext context = _database.CreateDbContext();
+        context.UserData.Add(
+            new()
+            {
+                UserId = user,
+                MovieId = movieId,
+                VideoFileId = Ulid.NewUlid(),
+                Type = "movie",
+                Time = seconds,
+                LastPlayedDate = playedAt,
+            }
+        );
+        context.SaveChanges();
+    }
+
+    [Fact]
+    public async Task A_movie_the_user_stopped_in_starts_where_the_user_stopped()
+    {
+        Guid someoneElse = Guid.Parse("00000000-0000-4000-8000-000000000002");
+        Played(
+            LibrariesGoldenTests.Caller,
+            1001,
+            seconds: 120,
+            playedAt: "2026-12-01T10:00:00.0000000Z"
+        );
+        Played(
+            LibrariesGoldenTests.Caller,
+            1001,
+            seconds: 426,
+            playedAt: "2026-12-09T10:00:00.0000000Z"
+        );
+        Played(someoneElse, 1001, seconds: 3000, playedAt: "2026-12-10T10:00:00.0000000Z");
+
+        NMPlayerHost stopped = (await Page().Player("movie", "1001"))!;
+        NMPlayerHost neverPlayed = (await Page().Player("movie", "1002"))!;
+
+        Assert.Equal(426, stopped.Start_at_s);
+        Assert.Contains("\"start_at_s\":426", NoMercy.Rune.Engine.RuneJson.Write(stopped));
+        Assert.Equal(0, neverPlayed.Start_at_s);
     }
 
     [Fact]
