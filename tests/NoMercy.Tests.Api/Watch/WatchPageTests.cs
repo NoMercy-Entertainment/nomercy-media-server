@@ -38,14 +38,27 @@ public class WatchPageTests : IDisposable
         new(new SegmentQueries(_database)) { ControllerContext = LibrariesPageSlotTests.ContextFor(screen) };
 
     [Fact]
-    public async Task The_host_plays_the_title_from_its_playlist_fullscreen()
+    public async Task The_host_names_the_title_as_an_item_and_plays_it_fullscreen_from_the_start()
     {
         NMPlayerHost host = (await Page().Player("movie", "1001"))!;
 
         Assert.Equal("video", host.Kind);
-        Assert.Equal("/movie/1001/watch", host.Playlist);
+        Assert.Equal(new PlayerItem("movie", "1001"), host.Item);
+        Assert.Equal(0, host.StartAtS);
         Assert.Equal("fullscreen", host.Mode);
         Assert.True(host.Autoplay);
+    }
+
+    [Fact]
+    public async Task The_wire_carries_item_and_start_at_s_by_their_spec_names_and_no_playlist()
+    {
+        NMPlayerHost host = (await Page().Player("movie", "1001"))!;
+
+        string wire = NoMercy.Rune.Engine.RuneJson.Write(host);
+
+        Assert.Contains("\"item\":{\"type\":\"movie\",\"id\":\"1001\"}", wire);
+        Assert.Contains("\"start_at_s\":0", wire);
+        Assert.DoesNotContain("playlist", wire);
     }
 
     [Fact]
