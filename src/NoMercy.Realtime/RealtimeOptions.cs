@@ -24,6 +24,14 @@ public sealed record RealtimeOptions
     public UserSettingsOptions UserSettings { get; init; } = new();
 
     public DeviceUplinkOptions DeviceUplink { get; init; } = new();
+
+    public ChangeOptions Changes { get; init; } = new();
+}
+
+public sealed record ChangeOptions
+{
+    /// <summary>How long one kind of data stays quiet for one audience after a change event went out.</summary>
+    public TimeSpan Window { get; init; } = TimeSpan.FromSeconds(10);
 }
 
 public sealed record UserSettingsOptions
