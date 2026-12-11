@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.DTOs;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -93,7 +94,7 @@ public record LibrariesResponseItemDto
 
     public LibrariesResponseItemDto(Library library)
     {
-        bool shouldPaginate = library.LibraryMovies.Count + library.LibraryTvs.Count > 500;
+        int titleCount = library.LibraryMovies.Count + library.LibraryTvs.Count;
         Id = library.Id;
         AutoRefreshInterval = library.AutoRefreshInterval;
         ChapterImages = library.ChapterImages ? 1 : 0;
@@ -109,10 +110,8 @@ public record LibrariesResponseItemDto
         Order = library.Order;
         CreatedAt = library.CreatedAt;
         UpdatedAt = library.UpdatedAt;
-        Pagination = shouldPaginate ? "letter" : "auto";
-        Link = shouldPaginate
-            ? new($"/libraries/{Id}/letter/A", UriKind.Relative)
-            : new($"/libraries/{Id}", UriKind.Relative);
+        Pagination = LibraryPaging.PaginationFor(titleCount);
+        Link = LibraryPaging.LinkFor(Id, titleCount);
         Subtitles = library
             .LanguageLibraries.Select(languageLibrary => languageLibrary.Language.Iso6391)
             .ToArray();
