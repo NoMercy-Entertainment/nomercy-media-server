@@ -32,7 +32,11 @@ public class EncodeCostModel(ISpeedIndexProvider speedIndexProvider) : IEncodeCo
         double effort = EffortFor(codec);
         double speed = speedIndexProvider.Current.GetSpeedMultiplier(codec, encoder, width, null);
         // Unknown speed (0) → treat as 1.0 realtime baseline.
-        double divisor = speed > 0 ? speed : 1.0;
+        double divisor = (speed > 0) switch
+        {
+            true => speed,
+            false => 1.0,
+        };
         return pixels * effort * passes / divisor / 1_000_000.0;
     }
 

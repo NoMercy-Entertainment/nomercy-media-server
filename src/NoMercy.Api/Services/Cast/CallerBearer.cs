@@ -39,6 +39,10 @@ public static class CallerBearer
         while (token is not null && token.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
             token = token[Prefix.Length..];
 
-        return string.IsNullOrWhiteSpace(token) ? null : token;
+        return string.IsNullOrWhiteSpace(token) switch
+        {
+            true => null,
+            false => token,
+        };
     }
 }

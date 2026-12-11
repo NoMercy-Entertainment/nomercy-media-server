@@ -88,9 +88,16 @@ public sealed class SegmentAnalysisState(IDbContextFactory<AppDbContext> context
             .. (value ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(v =>
-                    int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
-                        ? id
-                        : -1
+                    int.TryParse(
+                        v,
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int id
+                    ) switch
+                    {
+                        true => id,
+                        false => -1,
+                    }
                 )
                 .Where(id => id >= 0),
         ];
@@ -128,14 +135,18 @@ public sealed class SegmentAnalysisState(IDbContextFactory<AppDbContext> context
     }
 
     private static string AnalysedKey(SegmentAnalysisTarget target) =>
-        target == SegmentAnalysisTarget.Season
-            ? "segment_analysis_v1_seasons"
-            : "segment_analysis_v1_movies";
+        target switch
+        {
+            SegmentAnalysisTarget.Season => "segment_analysis_v1_seasons",
+            _ => "segment_analysis_v1_movies",
+        };
 
     private static string FailuresKey(SegmentAnalysisTarget target) =>
-        target == SegmentAnalysisTarget.Season
-            ? "segment_analysis_v1_season_failures"
-            : "segment_analysis_v1_movie_failures";
+        target switch
+        {
+            SegmentAnalysisTarget.Season => "segment_analysis_v1_season_failures",
+            _ => "segment_analysis_v1_movie_failures",
+        };
 
     private async Task SetFailuresAsync(
         AppDbContext db,

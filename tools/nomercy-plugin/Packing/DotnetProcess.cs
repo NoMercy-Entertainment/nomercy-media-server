@@ -43,8 +43,8 @@ internal static class DotnetProcess
         if (packagesFolder is not null)
             start.Environment["NUGET_PACKAGES"] = packagesFolder;
 
-        using Process process =
-            Process.Start(start) ?? throw new PackException("dotnet could not be started.");
+        using Process process = Process.Start(start)
+            ?? throw new PackException("dotnet could not be started.");
 
         Task<string> output = process.StandardOutput.ReadToEndAsync(ct);
         Task<string> error = process.StandardError.ReadToEndAsync(ct);
@@ -63,6 +63,10 @@ internal static class DotnetProcess
             .Distinct();
 
         string joined = string.Join('\n', lines);
-        return joined.Length > 0 ? joined : output.Trim();
+        return (joined.Length > 0) switch
+        {
+            true => joined,
+            false => output.Trim(),
+        };
     }
 }

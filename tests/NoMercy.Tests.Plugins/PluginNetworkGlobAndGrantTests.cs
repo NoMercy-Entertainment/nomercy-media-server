@@ -291,15 +291,22 @@ public class PluginUserAgentHandlerTests
             CancellationToken cancellationToken
         )
         {
-            string agent = request.Headers.TryGetValues("User-Agent", out IEnumerable<string>? a)
-                ? string.Join(" ", a)
-                : string.Empty;
+            string agent = request.Headers.TryGetValues(
+                "User-Agent",
+                out IEnumerable<string>? a
+            ) switch
+            {
+                true => string.Join(" ", a),
+                false => string.Empty,
+            };
             string attribution = request.Headers.TryGetValues(
                 PluginUserAgentHandler.AttributionHeader,
                 out IEnumerable<string>? b
-            )
-                ? string.Join(" ", b)
-                : string.Empty;
+            ) switch
+            {
+                true => string.Join(" ", b),
+                false => string.Empty,
+            };
 
             return Task.FromResult(
                 new HttpResponseMessage(HttpStatusCode.OK)

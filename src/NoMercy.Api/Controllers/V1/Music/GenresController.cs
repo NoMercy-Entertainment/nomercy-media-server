@@ -59,7 +59,13 @@ public class GenresController : BaseController
             [
                 .. allGenres
                     .GroupBy(g => AlphaBucket.LetterFor(g.Name.ToTitleCase()))
-                    .OrderBy(g => g.Key == "#" ? "zz" : g.Key),
+                    .OrderBy(g =>
+                        g.Key switch
+                        {
+                            "#" => "zz",
+                            _ => g.Key,
+                        }
+                    ),
             ];
 
             List<ComponentEnvelope> items = [];
@@ -68,9 +74,16 @@ public class GenresController : BaseController
             {
                 IGrouping<string, MusicGenreCardDto> group = groups[i];
                 string id = $"genres-{group.Key.ToLowerInvariant()}";
-                string? prevId = i == 0 ? null : $"genres-{groups[i - 1].Key.ToLowerInvariant()}";
-                string? nextId =
-                    i == groups.Count - 1 ? null : $"genres-{groups[i + 1].Key.ToLowerInvariant()}";
+                string? prevId = i switch
+                {
+                    0 => null,
+                    _ => $"genres-{groups[i - 1].Key.ToLowerInvariant()}",
+                };
+                string? nextId = (i == groups.Count - 1) switch
+                {
+                    true => null,
+                    false => $"genres-{groups[i + 1].Key.ToLowerInvariant()}",
+                };
 
                 items.Add(
                     Component
@@ -112,7 +125,11 @@ public class GenresController : BaseController
             genre.Name.ToTitleCase()
         );
 
-        string displayLetter = letter == "_" ? "#" : letter.ToUpperInvariant();
+        string displayLetter = letter switch
+        {
+            "_" => "#",
+            _ => letter.ToUpperInvariant(),
+        };
 
         bool isLolomo = string.Equals(
             request.Version,

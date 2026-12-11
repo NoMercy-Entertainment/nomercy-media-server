@@ -182,14 +182,11 @@ public sealed class PluginHostTopicReservationTests : IDisposable
     private PluginEvents Subscribed(string topic)
     {
         PluginEvents subscriber = new(SubscriberId, _bus);
-        subscriber.Subscribe<TrackPayload>(
-            topic,
-            (payload, _) =>
-            {
-                _received.Add(payload);
-                return Task.CompletedTask;
-            }
-        );
+        subscriber.Subscribe<TrackPayload>(topic, (payload, _) =>
+        {
+            _received.Add(payload);
+            return Task.CompletedTask;
+        });
         return subscriber;
     }
 

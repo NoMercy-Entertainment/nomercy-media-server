@@ -201,7 +201,15 @@ public sealed class PluginTrackDetailsTests : IDisposable
     {
         PluginTrack track = await Read(_onTwoAlbums);
 
-        track.Year.Should().Be(track.Album == "First" ? 1999 : 2005);
+        track
+            .Year.Should()
+            .Be(
+                track.Album switch
+                {
+                    "First" => 1999,
+                    _ => 2005,
+                }
+            );
     }
 
     [Fact]

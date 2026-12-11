@@ -21,8 +21,18 @@ namespace NoMercy.Database.Migrations
                     TvId = table.Column<int>(type: "INTEGER", nullable: true),
                     CollectionId = table.Column<int>(type: "INTEGER", nullable: true),
                     SpecialId = table.Column<string>(type: "TEXT", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", rowVersion: true, nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
-                    UpdatedAt = table.Column<DateTime>(type: "TEXT", rowVersion: true, nullable: false, defaultValueSql: "CURRENT_TIMESTAMP")
+                    CreatedAt = table.Column<DateTime>(
+                        type: "TEXT",
+                        rowVersion: true,
+                        nullable: false,
+                        defaultValueSql: "CURRENT_TIMESTAMP"
+                    ),
+                    UpdatedAt = table.Column<DateTime>(
+                        type: "TEXT",
+                        rowVersion: true,
+                        nullable: false,
+                        defaultValueSql: "CURRENT_TIMESTAMP"
+                    ),
                 },
                 constraints: table =>
                 {
@@ -32,76 +42,90 @@ namespace NoMercy.Database.Migrations
                         column: x => x.CollectionId,
                         principalTable: "Collections",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Cascade
+                    );
                     table.ForeignKey(
                         name: "FK_WatchListItems_Movies_MovieId",
                         column: x => x.MovieId,
                         principalTable: "Movies",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Cascade
+                    );
                     table.ForeignKey(
                         name: "FK_WatchListItems_Specials_SpecialId",
                         column: x => x.SpecialId,
                         principalTable: "Specials",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Cascade
+                    );
                     table.ForeignKey(
                         name: "FK_WatchListItems_Tvs_TvId",
                         column: x => x.TvId,
                         principalTable: "Tvs",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Cascade
+                    );
                     table.ForeignKey(
                         name: "FK_WatchListItems_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_CollectionId",
                 table: "WatchListItems",
-                column: "CollectionId");
+                column: "CollectionId"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_MovieId",
                 table: "WatchListItems",
-                column: "MovieId");
+                column: "MovieId"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_SpecialId",
                 table: "WatchListItems",
-                column: "SpecialId");
+                column: "SpecialId"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_TvId",
                 table: "WatchListItems",
-                column: "TvId");
+                column: "TvId"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_UserId_CollectionId",
                 table: "WatchListItems",
                 columns: new[] { "UserId", "CollectionId" },
-                unique: true);
+                unique: true
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_UserId_MovieId",
                 table: "WatchListItems",
                 columns: new[] { "UserId", "MovieId" },
-                unique: true);
+                unique: true
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_UserId_SpecialId",
                 table: "WatchListItems",
                 columns: new[] { "UserId", "SpecialId" },
-                unique: true);
+                unique: true
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_WatchListItems_UserId_TvId",
                 table: "WatchListItems",
                 columns: new[] { "UserId", "TvId" },
-                unique: true);
+                unique: true
+            );
 
             // A Time 0 row meant "on my watch list". Each kind copies the first such row
             // of a (user, title) that has no real progress; the row id doubles as the new
@@ -193,8 +217,7 @@ WHERE w.SpecialId IS NOT NULL
     SELECT 1 FROM UserData o WHERE o.UserId = w.UserId AND o.SpecialId = w.SpecialId)"
             );
 
-            migrationBuilder.DropTable(
-                name: "WatchListItems");
+            migrationBuilder.DropTable(name: "WatchListItems");
         }
     }
 }

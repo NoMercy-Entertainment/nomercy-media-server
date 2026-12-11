@@ -105,15 +105,19 @@ public sealed class StorageReportService(
 
     private long DatabaseBytes(string path) => FileBytes(path) + FileBytes(path + "-wal");
 
-    private long FileBytes(string path) => storage.FileExists(path) ? storage.GetFileSize(path) : 0;
+    private long FileBytes(string path) =>
+        storage.FileExists(path) switch
+        {
+            true => storage.GetFileSize(path),
+            false => 0,
+        };
 
     private IEnumerable<StoragePart> BackupParts()
     {
         long sets = FolderBytes(Path.Combine(locations.BackupRoot, "sets"));
         long copies = TopLevelFileBytes(locations.BackupRoot, _ => true);
-        long handMade = TopLevelFileBytes(
-            locations.DataRoot,
-            name => DatabaseCopyName.TryParseHandMade(name, out string _)
+        long handMade = TopLevelFileBytes(locations.DataRoot, name =>
+            DatabaseCopyName.TryParseHandMade(name, out string _)
         );
 
         yield return new("backup_sets", "backups", sets, 0);
@@ -134,7 +138,11 @@ public sealed class StorageReportService(
         {
             string first = Path.GetRelativePath(locations.ImagesPath, file.Path)
                 .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
-            string bucket = bytes.ContainsKey(first) && first != "other" ? first : "other";
+            string bucket = (bytes.ContainsKey(first) && first != "other") switch
+            {
+                true => first,
+                false => "other",
+            };
             bytes[bucket] += file.Size;
         }
 
@@ -150,17 +158,21 @@ public sealed class StorageReportService(
     private long FolderBytes(string path) => Files(path).Sum(file => file.Size);
 
     private long TopLevelFileBytes(string folder, Func<string, bool> include) =>
-        !storage.DirectoryExists(folder)
-            ? 0
-            : storage
+        storage.DirectoryExists(folder) switch
+        {
+            true => storage
                 .EnumerateEntries(folder, "*", SearchOption.TopDirectoryOnly)
                 .Where(entry => !entry.IsDirectory && include(Path.GetFileName(entry.Path)))
-                .Sum(entry => entry.Size);
+                .Sum(entry => entry.Size),
+            false => 0,
+        };
 
     private IEnumerable<StorageEntryInfo> Files(string folder) =>
-        !storage.DirectoryExists(folder)
-            ? []
-            : storage
+        storage.DirectoryExists(folder) switch
+        {
+            true => storage
                 .EnumerateEntries(folder, "*", SearchOption.AllDirectories)
-                .Where(entry => !entry.IsDirectory);
+                .Where(entry => !entry.IsDirectory),
+            false => [],
+        };
 }

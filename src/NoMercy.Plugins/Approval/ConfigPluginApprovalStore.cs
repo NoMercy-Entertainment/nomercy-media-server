@@ -29,7 +29,11 @@ public class ConfigPluginApprovalStore(IPluginAtomicConfiguration configuration)
 
         string? key = KeyOf(record, folder);
 
-        return key is null ? null : record.DropApprovals[key];
+        return key switch
+        {
+            null => null,
+            _ => record.DropApprovals[key],
+        };
     }
 
     public void Approve(string folder, string digest) =>

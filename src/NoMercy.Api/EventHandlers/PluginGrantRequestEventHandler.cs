@@ -53,9 +53,11 @@ public class PluginGrantRequestEventHandler : EventSubscriber
         if (owner is null)
             return;
 
-        PluginInfo? plugin = Ulid.TryParse(@event.PluginId, out Ulid id)
-            ? _manifests.Find(id)
-            : null;
+        PluginInfo? plugin = Ulid.TryParse(@event.PluginId, out Ulid id) switch
+        {
+            true => _manifests.Find(id),
+            false => null,
+        };
         string name = plugin?.Name ?? @event.PluginId;
 
         await _eventBus.PublishAsync(

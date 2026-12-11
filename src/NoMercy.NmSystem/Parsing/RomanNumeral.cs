@@ -52,14 +52,22 @@ public static class RomanNumeral
             if (value == 0)
                 return null;
 
-            total += value < previous ? -value : value;
+            total += (value < previous) switch
+            {
+                true => -value,
+                false => value,
+            };
             previous = Math.Max(previous, value);
         }
 
         // The round trip is the well-formedness check: exactly one spelling of
         // each number is canonical, so anything that does not spell itself back
         // was never a numeral.
-        return total is > 0 and <= MaxValue && ToNumeral(total) == numeral ? total : null;
+        return (total is > 0 and <= MaxValue && ToNumeral(total) == numeral) switch
+        {
+            true => total,
+            false => null,
+        };
     }
 
     private static int ValueOf(char symbol)

@@ -97,13 +97,19 @@ public sealed class LocalStorageDriver : IStorageDriver
 
     // File.GetCreation*/Directory.GetCreation* are only permitted here — all callers must go through IStorageDriver.
     public DateTime GetCreationTimeUtc(string path) =>
-        Directory.Exists(path) ? Directory.GetCreationTimeUtc(path) : File.GetCreationTimeUtc(path);
+        Directory.Exists(path) switch
+        {
+            true => Directory.GetCreationTimeUtc(path),
+            false => File.GetCreationTimeUtc(path),
+        };
 
     // Remote backends (S3, NFS, WebDAV) don't reliably expose atime — they return LastWriteTime as fallback.
     public DateTime GetLastAccessTimeUtc(string path) =>
-        Directory.Exists(path)
-            ? Directory.GetLastAccessTimeUtc(path)
-            : File.GetLastAccessTimeUtc(path);
+        Directory.Exists(path) switch
+        {
+            true => Directory.GetLastAccessTimeUtc(path),
+            false => File.GetLastAccessTimeUtc(path),
+        };
 
     // FileShare.ReadWrite | FileShare.Delete is critical on Windows. Default
     // FileShare.Read blocks concurrent writes/deletes for the stream's entire
@@ -123,7 +129,11 @@ public sealed class LocalStorageDriver : IStorageDriver
     {
         FileStream stream = new(
             path,
-            overwrite ? FileMode.Create : FileMode.CreateNew,
+            overwrite switch
+            {
+                true => FileMode.Create,
+                false => FileMode.CreateNew,
+            },
             FileAccess.Write,
             FileShare.None,
             4096,
@@ -158,9 +168,11 @@ public sealed class LocalStorageDriver : IStorageDriver
         // Path Contract: List on a non-existent directory returns empty,
         // never throws. Directory.EnumerateFileSystemEntries throws
         // DirectoryNotFoundException on a missing directory; guard it.
-        Directory.Exists(directory)
-            ? Directory.EnumerateFileSystemEntries(directory, searchPattern, option)
-            : [];
+        Directory.Exists(directory) switch
+        {
+            true => Directory.EnumerateFileSystemEntries(directory, searchPattern, option),
+            false => [],
+        };
 
     public IEnumerable<StorageEntryInfo> EnumerateEntries(
         string directory,
@@ -189,7 +201,11 @@ public sealed class LocalStorageDriver : IStorageDriver
         foreach (FileSystemInfo info in root.EnumerateFileSystemInfos(searchPattern, options))
         {
             bool isDir = info is DirectoryInfo;
-            long size = info is FileInfo file ? file.Length : 0L;
+            long size = info switch
+            {
+                FileInfo file => file.Length,
+                _ => 0L,
+            };
             yield return new(info.FullName, isDir, size, info.LastWriteTimeUtc);
         }
     }
@@ -299,14 +315,20 @@ public sealed class LocalStorageDriver : IStorageDriver
     {
         try
         {
-            FileSystemInfo? info =
-                File.Exists(path) ? new FileInfo(path)
-                : Directory.Exists(path) ? new DirectoryInfo(path)
-                : null;
+            FileSystemInfo? info = true switch
+            {
+                _ when File.Exists(path) => new FileInfo(path),
+                _ when Directory.Exists(path) => new DirectoryInfo(path),
+                _ => null,
+            };
             if (info?.LinkTarget is null)
                 return null;
             FileSystemInfo? real = info.ResolveLinkTarget(returnFinalTarget: true);
-            return real is null ? null : Path.GetFullPath(real.FullName);
+            return real switch
+            {
+                null => null,
+                _ => Path.GetFullPath(real.FullName),
+            };
         }
         catch
         {

@@ -100,7 +100,11 @@ public class FileRescanJob : AbstractMediaJob
             await EventBusProvider.Current.PublishAsync(
                 new LibraryRefreshedEvent
                 {
-                    QueryKey = type == "music" ? [type] : [type, Id.ToString()],
+                    QueryKey = type switch
+                    {
+                        "music" => [type],
+                        _ => [type, Id.ToString()],
+                    },
                 }
             );
 

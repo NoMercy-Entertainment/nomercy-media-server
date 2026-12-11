@@ -35,11 +35,13 @@ public class LibraryScanProgressTrackerTests
     public async Task EveryScanChange_TellsClientsToRefetchTheScanStatus()
     {
         List<string[]> keys = [];
-        _bus.Subscribe<LibraryRefreshedEvent>((e, _) =>
-        {
-            keys.Add([.. e.QueryKey.Select(k => k?.ToString() ?? "")]);
-            return Task.CompletedTask;
-        });
+        _bus.Subscribe<LibraryRefreshedEvent>(
+            (e, _) =>
+            {
+                keys.Add([.. e.QueryKey.Select(k => k?.ToString() ?? "")]);
+                return Task.CompletedTask;
+            }
+        );
         Ulid id = Ulid.NewUlid();
 
         await Queue(id);

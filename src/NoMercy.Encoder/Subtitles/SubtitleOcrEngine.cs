@@ -60,8 +60,7 @@ public partial class SubtitleOcrEngine(
         // Pull the language model before invoking FFmpeg so the OCR filter
         // actually has training data when it runs.
         string modelPath = await modelManager.EnsureLanguageModelAsync(language, ct);
-        string modelDirectory =
-            Path.GetDirectoryName(modelPath)
+        string modelDirectory = Path.GetDirectoryName(modelPath)
             ?? throw new InvalidOperationException("Tesseract model has no parent directory");
 
         // OCR dumps its metadata to a file so we never have to parse FFmpeg's
@@ -80,7 +79,11 @@ public partial class SubtitleOcrEngine(
         IAnalysisProgressObserver observer = progress ?? NullAnalysisProgressObserver.Instance;
         observer.Report(jobId, "ocr", 0, $"starting ocr ({language})");
 
-        string extension = outputFormat == SubtitleCodecType.Srt ? ".srt" : ".vtt";
+        string extension = outputFormat switch
+        {
+            SubtitleCodecType.Srt => ".srt",
+            _ => ".vtt",
+        };
         string outputPath = ResolveOutputPath(inputPath, sidecar, language, extension);
 
         try
@@ -128,15 +131,16 @@ public partial class SubtitleOcrEngine(
                 ["OMP_THREAD_LIMIT"] = auxThreads,
                 ["OMP_NUM_THREADS"] = auxThreads,
             };
-            ProcessResult result = mediaTime is null
-                ? await processRunner.RunAsync(
+            ProcessResult result = mediaTime switch
+            {
+                null => await processRunner.RunAsync(
                     options.FfmpegPath,
                     args,
                     environment,
                     workingDirectory: tempDirectory,
                     cancellationToken: ct
-                )
-                : await processRunner.RunAsync(
+                ),
+                _ => await processRunner.RunAsync(
                     options.FfmpegPath,
                     args,
                     environment,
@@ -150,7 +154,8 @@ public partial class SubtitleOcrEngine(
                     },
                     tempDirectory,
                     ct
-                );
+                ),
+            };
 
             if (!result.IsSuccess)
             {
@@ -390,7 +395,11 @@ public partial class SubtitleOcrEngine(
         if (string.IsNullOrEmpty(stdErr))
             return "(no stderr)";
         string[] lines = stdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return lines.Length <= 5 ? stdErr : string.Join('\n', lines[^5..]);
+        return (lines.Length <= 5) switch
+        {
+            true => stdErr,
+            false => string.Join('\n', lines[^5..]),
+        };
     }
 
     [GeneratedRegex(

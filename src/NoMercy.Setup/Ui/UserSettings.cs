@@ -52,9 +52,11 @@ public static class UserSettings
                 Configuration backfillRow = new()
                 {
                     Key = "connectivityMode",
-                    Value = isExistingInstall
-                        ? nameof(ConnectivityMode.Auto)
-                        : nameof(ConnectivityMode.LocalOnly),
+                    Value = isExistingInstall switch
+                    {
+                        true => nameof(ConnectivityMode.Auto),
+                        false => nameof(ConnectivityMode.LocalOnly),
+                    },
                 };
                 appContext
                     .Configuration.Upsert(
@@ -199,7 +201,11 @@ public static class UserSettings
 
                         bool last = col == columns - 1 || index == cells.Count - 1;
                         builder.Append(
-                            last ? cells[index] : cells[index].PadRight(columnWidth[col] + 2)
+                            last switch
+                            {
+                                true => cells[index],
+                                false => cells[index].PadRight(columnWidth[col] + 2),
+                            }
                         );
                     }
                 }

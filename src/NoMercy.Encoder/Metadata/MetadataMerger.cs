@@ -87,9 +87,11 @@ public class MetadataMerger : IMetadataMerger
             // Both present — apply field-level precedence rules.
             string? mergedLanguage = src!.Language; // rule: source always wins
 
-            string? mergedTitle = !string.IsNullOrEmpty(db!.Title)
-                ? db.Title // rule: DB wins if non-empty
-                : src.Title; // fallback to source
+            string? mergedTitle = string.IsNullOrEmpty(db!.Title) switch
+            {
+                true => src.Title,
+                false => db.Title,
+            }; // fallback to source
 
             bool mergedIsDefault = db.IsDefault; // rule: DB wins
             bool mergedIsForced = db.IsForced; // rule: DB wins

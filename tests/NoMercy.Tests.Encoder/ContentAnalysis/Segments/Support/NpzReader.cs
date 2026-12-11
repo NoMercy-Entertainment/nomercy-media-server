@@ -42,8 +42,8 @@ public static partial class NpzReader
 
     private static (string Dtype, int[] Shape, byte[] Data) ReadArray(ZipArchive zip, string name)
     {
-        ZipArchiveEntry entry =
-            zip.GetEntry(name) ?? throw new InvalidDataException($"npz has no {name}");
+        ZipArchiveEntry entry = zip.GetEntry(name)
+            ?? throw new InvalidDataException($"npz has no {name}");
         using Stream stream = entry.Open();
         using MemoryStream buffer = new();
         stream.CopyTo(buffer);
@@ -51,11 +51,16 @@ public static partial class NpzReader
 
         // \x93NUMPY, version major/minor, header length (2 bytes in v1, 4 in v2+).
         int major = bytes[6];
-        int headerLength =
-            major == 1
-                ? BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(8))
-                : (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(8));
-        int headerStart = major == 1 ? 10 : 12;
+        int headerLength = major switch
+        {
+            1 => BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(8)),
+            _ => (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(8)),
+        };
+        int headerStart = major switch
+        {
+            1 => 10,
+            _ => 12,
+        };
         string header = Encoding.ASCII.GetString(bytes, headerStart, headerLength);
 
         string dtype = DescrRegex().Match(header).Groups[1].Value;

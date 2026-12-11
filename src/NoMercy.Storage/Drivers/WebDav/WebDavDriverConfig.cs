@@ -86,11 +86,7 @@ internal sealed record WebDavDriverConfig(string Url, bool IgnoreCertErrors, int
                 nameof(json)
             );
 
-        return new(
-            NormalizeUrl(raw.Url.Trim()),
-            raw.IgnoreCertErrors ?? false,
-            timeout
-        );
+        return new(NormalizeUrl(raw.Url.Trim()), raw.IgnoreCertErrors ?? false, timeout);
     }
 
     private static string NormalizeUrl(string url)

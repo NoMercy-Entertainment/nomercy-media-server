@@ -57,7 +57,11 @@ public record TopResultCardData
             return new(track);
         if (artist is not null)
             return new(artist);
-        return album is null ? null : new(album);
+        return album switch
+        {
+            null => null,
+            _ => new(album),
+        };
     }
 
     /// <summary>The top search result: the first track, else artist, else album.</summary>
@@ -71,7 +75,11 @@ public record TopResultCardData
             return new(track);
         if (artist is not null)
             return new(artist);
-        return album is null ? null : new(album);
+        return album switch
+        {
+            null => null,
+            _ => new(album),
+        };
     }
 
     public TopResultCardData(Artist artist)

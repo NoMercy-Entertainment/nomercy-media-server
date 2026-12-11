@@ -26,7 +26,11 @@ public static class PluginSideloadMarker
     public const string FileName = ".sideloaded";
 
     private static string? FolderOf(string? manifestPath) =>
-        manifestPath is null ? null : Path.GetDirectoryName(Path.GetFullPath(manifestPath));
+        manifestPath switch
+        {
+            null => null,
+            _ => Path.GetDirectoryName(Path.GetFullPath(manifestPath)),
+        };
 
     public static bool IsMarked(string? manifestPath)
     {

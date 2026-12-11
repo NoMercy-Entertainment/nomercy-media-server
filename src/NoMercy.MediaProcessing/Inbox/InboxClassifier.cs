@@ -245,7 +245,11 @@ public sealed partial class InboxClassifier
         {
             return new()
             {
-                DetectedType = structuralType == "unknown" ? "unknown" : structuralType,
+                DetectedType = structuralType switch
+                {
+                    "unknown" => "unknown",
+                    _ => structuralType,
+                },
                 Confidence = "low",
                 Candidates = [],
             };
@@ -263,8 +267,8 @@ public sealed partial class InboxClassifier
             // A null verdict is an inconclusive lookup, not a "confirmed not
             // anime" — keep the structural "tv" guess rather than let an
             // AniList/Jikan hiccup silently stand in for a real answer.
-            structuralType =
-                await _mediaTypeClassifier.ClassifyAsync(title, year) ?? structuralType;
+            structuralType = await _mediaTypeClassifier.ClassifyAsync(title, year)
+                ?? structuralType;
         }
 
         // Probe both movie and tv to handle ambiguous cases
@@ -290,7 +294,11 @@ public sealed partial class InboxClassifier
             CandidateMatch[] combined = [.. movieHits.Take(3), .. tvHits.Take(3)];
             return new()
             {
-                DetectedType = structuralType == "unknown" ? "unknown" : structuralType,
+                DetectedType = structuralType switch
+                {
+                    "unknown" => "unknown",
+                    _ => structuralType,
+                },
                 Confidence = "low",
                 Candidates = RankCandidates(combined),
             };
@@ -445,7 +453,11 @@ public sealed partial class InboxClassifier
                 Path.GetFileName(path),
                 Path.GetDirectoryName(path),
                 path,
-                structuralType == "tv" ? MediaTypes.TvMediaType : MediaTypes.MovieMediaType
+                structuralType switch
+                {
+                    "tv" => MediaTypes.TvMediaType,
+                    _ => MediaTypes.MovieMediaType,
+                }
             )
             .Parsed;
 
@@ -487,6 +499,10 @@ public sealed partial class InboxClassifier
             return null;
 
         string yearStr = yearMatch.Value.Trim('(', ')');
-        return int.TryParse(yearStr, out int parsedFromPath) ? parsedFromPath : null;
+        return int.TryParse(yearStr, out int parsedFromPath) switch
+        {
+            true => parsedFromPath,
+            false => null,
+        };
     }
 }

@@ -37,7 +37,11 @@ public record UpdateDto
         {
             When = "pageLoad",
             Link = new(link, UriKind.Relative),
-            Body = replaceId.HasValue ? new { replace_id = replaceId.Value } : null,
+            Body = replaceId.HasValue switch
+            {
+                true => new { replace_id = replaceId.Value },
+                false => null,
+            },
         };
     }
 
@@ -47,7 +51,11 @@ public record UpdateDto
         {
             When = $"interval:{intervalMs}",
             Link = new(link, UriKind.Relative),
-            Body = replaceId.HasValue ? new { replace_id = replaceId.Value } : null,
+            Body = replaceId.HasValue switch
+            {
+                true => new { replace_id = replaceId.Value },
+                false => null,
+            },
         };
     }
 }

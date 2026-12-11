@@ -58,8 +58,7 @@ public sealed class IpcClient : IDisposable
                         SecurityIdentifier? owner =
                             pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier))
                             as SecurityIdentifier;
-                        bool trusted =
-                            isTrustedPipeOwner?.Invoke(owner)
+                        bool trusted = isTrustedPipeOwner?.Invoke(owner)
                             ?? ManagementPipeOwners.IsTrustedForThisMachine(owner);
                         if (!trusted)
                             throw new UnauthorizedAccessException(

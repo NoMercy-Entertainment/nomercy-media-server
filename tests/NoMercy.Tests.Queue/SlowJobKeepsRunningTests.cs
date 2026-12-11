@@ -59,7 +59,11 @@ public sealed class SlowJobKeepsRunningTests : IDisposable
             new QueueConfiguration
             {
                 WorkerCounts = new() { [FileQueue] = 1 },
-                JobTimeouts = limited ? new() { [FileQueue] = WorkerLimit } : [],
+                JobTimeouts = limited switch
+                {
+                    true => new() { [FileQueue] = WorkerLimit },
+                    false => [],
+                },
                 DetachedJobTimeout = totalLimit,
                 MaxDetachedJobs = maxDetached,
             },

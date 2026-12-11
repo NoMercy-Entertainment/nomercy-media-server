@@ -21,12 +21,20 @@ public interface IMusicSessions
     void StopOn(Guid ownerId, string deviceId);
 }
 
-public sealed record MusicSession(IReadOnlyList<MusicTrack> Queue, int Index, double PositionSeconds);
+public sealed record MusicSession(
+    IReadOnlyList<MusicTrack> Queue,
+    int Index,
+    double PositionSeconds
+);
 
 public sealed record MusicTrack(string Id, string Name, string Path, string? Cover);
 
 /// <summary>The music state a target receives, as the kmp app reads it: queue, index, position in seconds.</summary>
-public sealed record MusicTransferState(IReadOnlyList<MusicTrack> Queue, int Index, double Position);
+public sealed record MusicTransferState(
+    IReadOnlyList<MusicTrack> Queue,
+    int Index,
+    double Position
+);
 
 public sealed class MusicTransferHandler(IMusicSessions sessions) : ITransferHandler
 {

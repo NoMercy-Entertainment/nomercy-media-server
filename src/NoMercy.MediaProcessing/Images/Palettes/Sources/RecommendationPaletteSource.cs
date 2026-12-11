@@ -52,9 +52,11 @@ public class RecommendationPaletteSource : IPaletteSource
             new("poster", recommendation.Poster),
             new("backdrop", recommendation.Backdrop),
         ]);
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

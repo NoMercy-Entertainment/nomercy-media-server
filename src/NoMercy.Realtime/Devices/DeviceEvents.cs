@@ -19,6 +19,12 @@ public static class DeviceEvents
     public const string Offline = "device.offline";
 }
 
-public sealed record DeviceOnline(string DeviceId, string Name, string Kind, IReadOnlyList<string> Kinds, DeviceLan? Lan);
+public sealed record DeviceOnline(
+    string DeviceId,
+    string Name,
+    string Kind,
+    IReadOnlyList<string> Kinds,
+    DeviceLan? Lan
+);
 
 public sealed record DeviceOffline(string DeviceId, DateTimeOffset LastSeen);

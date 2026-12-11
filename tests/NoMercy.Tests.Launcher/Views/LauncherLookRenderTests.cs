@@ -191,7 +191,11 @@ public sealed class LauncherLookRenderTests
         static double Linear(byte channel)
         {
             double value = channel / 255.0;
-            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            return (value <= 0.04045) switch
+            {
+                true => value / 12.92,
+                false => Math.Pow((value + 0.055) / 1.055, 2.4),
+            };
         }
 
         return (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
@@ -223,7 +227,14 @@ public sealed class LauncherLookRenderTests
                 Height = 80,
             };
             window.Show();
-            Bitmap frame = Capture(window, hover ? "primary-button-hover" : "primary-button-rest");
+            Bitmap frame = Capture(
+                window,
+                hover switch
+                {
+                    true => "primary-button-hover",
+                    false => "primary-button-rest",
+                }
+            );
             Color[] fills = Region(frame, 30, 24, 36, 56);
             return (fills.Max(Luminance), fills.Average(Luminance));
         });
@@ -328,7 +339,11 @@ public sealed class LauncherLookRenderTests
                     bool large =
                         text.FontSize >= 24
                         || (text.FontSize >= 18.66 && text.FontWeight >= FontWeight.Bold);
-                    double needed = large ? 3.0 : 4.5;
+                    double needed = large switch
+                    {
+                        true => 3.0,
+                        false => 4.5,
+                    };
                     checkedTexts++;
                     double ratio = Contrast(Over(brush.Color, under), under);
                     if (ratio < needed)
@@ -404,7 +419,11 @@ public sealed class LauncherLookRenderTests
         double[] brightness = OnUiThread<double[]>(() =>
         {
             NoMercy.Launcher.Views.MainWindow window = new(viewModel) { Width = 900, Height = 640 };
-            window.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+            window.RequestedThemeVariant = light switch
+            {
+                true => ThemeVariant.Light,
+                false => ThemeVariant.Dark,
+            };
             window.Show();
             List<double> seen = [];
             for (int index = 0; index < pages.Length; index++)
@@ -546,9 +565,11 @@ public sealed class LauncherLookRenderTests
             Control dialogCard = InDialog(window)
                 .OfType<Control>()
                 .First(c => c.Name == "BootDialogCard");
-            Rect linkBox = text.TranslatePoint(new Point(0, 0), window) is { } origin
-                ? new Rect(origin, text.Bounds.Size)
-                : default;
+            Rect linkBox = text.TranslatePoint(new Point(0, 0), window) switch
+            {
+                { } origin => new Rect(origin, text.Bounds.Size),
+                _ => default,
+            };
             Rect cardBox = new(
                 dialogCard.TranslatePoint(new Point(0, 0), window)!.Value,
                 dialogCard.Bounds.Size
@@ -679,12 +700,16 @@ public sealed class LauncherLookRenderTests
                         {
                             State = state,
                             UserCode = code,
-                            VerificationUri = code is null
-                                ? null
-                                : "https://auth.example.test/device",
-                            VerificationUriComplete = code is null
-                                ? null
-                                : "https://auth.example.test/device?user_code=" + code,
+                            VerificationUri = code switch
+                            {
+                                null => null,
+                                _ => "https://auth.example.test/device",
+                            },
+                            VerificationUriComplete = code switch
+                            {
+                                null => null,
+                                _ => "https://auth.example.test/device?user_code=" + code,
+                            },
                         },
                         Steps = RealBootStages.Upto(8),
                     }
@@ -708,9 +733,11 @@ public sealed class LauncherLookRenderTests
                         .Where(t => t.IsEffectivelyVisible)
                         .Select(t => t.Text)
                 );
-                string solid = card is Border { Background: IBrush { Opacity: 1 } }
-                    ? "solid"
-                    : "not-solid";
+                string solid = card switch
+                {
+                    Border { Background: IBrush { Opacity: 1 } } => "solid",
+                    _ => "not-solid",
+                };
                 lines.Add(
                     $"{state};{texts};{string.Join("|", buttons.Select(b => b.Content))};{buttons.Count(b => b.Classes.Contains("primary"))};{qr};{solid};{card.Bounds.Y};{card.Bounds.Width}"
                 );
@@ -779,7 +806,11 @@ public sealed class LauncherLookRenderTests
                 Border card = InDialog(window)
                     .OfType<Border>()
                     .First(c => c.Name == "BootDialogCard");
-                int surfacePixels = card.IsEffectivelyVisible ? (int)card.Bounds.Width : 0;
+                int surfacePixels = card.IsEffectivelyVisible switch
+                {
+                    true => (int)card.Bounds.Width,
+                    false => 0,
+                };
                 bool right = InDialog(window)
                     .OfType<Control>()
                     .First(c => c.Name == "BootRightColumn")
@@ -969,10 +1000,21 @@ public sealed class LauncherLookRenderTests
             new()
             {
                 State = state,
-                UserCode = state == "open" ? "ABCD-1234" : null,
-                VerificationUri = state == "open" ? "https://auth.example.test/device" : null,
-                VerificationUriComplete =
-                    state == "open" ? "https://auth.example.test/device?user_code=ABCD-1234" : null,
+                UserCode = state switch
+                {
+                    "open" => "ABCD-1234",
+                    _ => null,
+                },
+                VerificationUri = state switch
+                {
+                    "open" => "https://auth.example.test/device",
+                    _ => null,
+                },
+                VerificationUriComplete = state switch
+                {
+                    "open" => "https://auth.example.test/device?user_code=ABCD-1234",
+                    _ => null,
+                },
             };
         (string Name, NoMercy.Launcher.Models.BootStatus Status)[] cases =
         [
@@ -1013,7 +1055,10 @@ public sealed class LauncherLookRenderTests
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
                 SettleTransitions(40);
-                Capture(window, $"boot-{name}-{width}x{height}{(maximized ? "-maximized" : "")}");
+                Capture(
+                    window,
+                    $"boot-{name}-{width}x{height}{(maximized switch { true => "-maximized", false => "" })}"
+                );
                 List<Visual> dialog = [.. InDialog(window)];
                 Rect Box(Control c) =>
                     new(c.TranslatePoint(new Point(), window) ?? default, c.Bounds.Size);
@@ -1403,14 +1448,36 @@ public sealed class LauncherLookRenderTests
             {
                 viewModel.ServerControlViewModel.SignIn.ApplyStatus(status);
                 viewModel.ServerControlViewModel.IsServerRunning = apiUp;
-                viewModel.ServerControlViewModel.ServerStatus = apiUp
-                    ? "Connected"
-                    : "Disconnected";
-                viewModel.ServerControlViewModel.ServerName = apiUp ? "Living room" : "--";
-                viewModel.ServerControlViewModel.StatusColor = apiUp ? "#22C55E" : "#EF4444";
-                viewModel.ServerControlViewModel.Version = apiUp ? "0.1.560" : "--";
-                viewModel.ServerControlViewModel.Platform = apiUp ? "Windows (X64)" : "--";
-                viewModel.ServerControlViewModel.Uptime = apiUp ? "2h 14m" : "--";
+                viewModel.ServerControlViewModel.ServerStatus = apiUp switch
+                {
+                    true => "Connected",
+                    false => "Disconnected",
+                };
+                viewModel.ServerControlViewModel.ServerName = apiUp switch
+                {
+                    true => "Living room",
+                    false => "--",
+                };
+                viewModel.ServerControlViewModel.StatusColor = apiUp switch
+                {
+                    true => "#22C55E",
+                    false => "#EF4444",
+                };
+                viewModel.ServerControlViewModel.Version = apiUp switch
+                {
+                    true => "0.1.560",
+                    false => "--",
+                };
+                viewModel.ServerControlViewModel.Platform = apiUp switch
+                {
+                    true => "Windows (X64)",
+                    false => "--",
+                };
+                viewModel.ServerControlViewModel.Uptime = apiUp switch
+                {
+                    true => "2h 14m",
+                    false => "--",
+                };
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Capture(window, name);
                 IEnumerable<Visual> dialog = InDialog(window);
@@ -1419,29 +1486,35 @@ public sealed class LauncherLookRenderTests
                     .OfType<Control>()
                     .First(c => c.Name == "BootDialog")
                     .IsEffectivelyVisible;
-                string dialogButtons = dialogShown
-                    ? string.Join(
+                string dialogButtons = dialogShown switch
+                {
+                    true => string.Join(
                         "|",
                         dialog
                             .OfType<Button>()
                             .Where(b => b.IsEffectivelyVisible)
                             .Select(b => b.Content)
-                    )
-                    : "";
-                int primaries = dialogShown
-                    ? dialog
+                    ),
+                    false => "",
+                };
+                int primaries = dialogShown switch
+                {
+                    true => dialog
                         .OfType<Button>()
-                        .Count(b => b.IsEffectivelyVisible && b.Classes.Contains("primary"))
-                    : 0;
-                string dialogTexts = dialogShown
-                    ? string.Join(
+                        .Count(b => b.IsEffectivelyVisible && b.Classes.Contains("primary")),
+                    false => 0,
+                };
+                string dialogTexts = dialogShown switch
+                {
+                    true => string.Join(
                         "|",
                         dialog
                             .OfType<TextBlock>()
                             .Where(t => t.IsEffectivelyVisible)
                             .Select(t => t.Text)
-                    )
-                    : "";
+                    ),
+                    false => "",
+                };
                 string pageTexts = string.Join(
                     "|",
                     window
@@ -1459,9 +1532,11 @@ public sealed class LauncherLookRenderTests
                         .Select(b => b.Content)
                 );
                 positions.Add(PagePositions(window));
-                double top = dialogShown
-                    ? dialog.OfType<Border>().First(c => c.Name == "BootDialogCard").Bounds.Y
-                    : 0;
+                double top = dialogShown switch
+                {
+                    true => dialog.OfType<Border>().First(c => c.Name == "BootDialogCard").Bounds.Y,
+                    false => 0,
+                };
                 lines.Add(
                     $"{name};{dialogShown};{dialogTexts};{dialogButtons};{primaries};{pageTexts};{pageButtons};{top}"
                 );
@@ -1602,9 +1677,11 @@ public sealed class LauncherLookRenderTests
                 4
             );
             colors.Add(
-                bgra
-                    ? Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0])
-                    : Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2])
+                bgra switch
+                {
+                    true => Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0]),
+                    false => Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2]),
+                }
             );
         }
 

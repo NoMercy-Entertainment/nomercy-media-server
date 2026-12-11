@@ -89,7 +89,11 @@ public sealed class FfmpegChromaprintFingerprinterTests
     public async Task FingerprintAsync_AsksFfmpegForBase64_NotTheUnparseableCompressedForm()
     {
         (FfmpegChromaprintFingerprinter fingerprinter, List<string[]> calls) = Build(exe =>
-            exe == FfmpegPath ? Ok(RealFingerprint) : Ok("114.415782")
+            exe switch
+            {
+                FfmpegPath => Ok(RealFingerprint),
+                _ => Ok("114.415782"),
+            }
         );
 
         await fingerprinter.FingerprintAsync("/media/track.mp3", CancellationToken.None);
@@ -105,7 +109,11 @@ public sealed class FfmpegChromaprintFingerprinterTests
     public async Task FingerprintAsync_ReturnsTheBase64PayloadAndProbedDuration()
     {
         (FfmpegChromaprintFingerprinter fingerprinter, _) = Build(exe =>
-            exe == FfmpegPath ? Ok(RealFingerprint + "\n") : Ok("114.415782\n")
+            exe switch
+            {
+                FfmpegPath => Ok(RealFingerprint + "\n"),
+                _ => Ok("114.415782\n"),
+            }
         );
 
         AudioFingerprint? result = await fingerprinter.FingerprintAsync(
@@ -126,7 +134,11 @@ public sealed class FfmpegChromaprintFingerprinterTests
     public async Task FingerprintAsync_ReturnsNull_WhenOutputIsBinaryRatherThanBase64()
     {
         (FfmpegChromaprintFingerprinter fingerprinter, _) = Build(exe =>
-            exe == FfmpegPath ? Ok("�%�\"�4�,8~") : Ok("114.4")
+            exe switch
+            {
+                FfmpegPath => Ok("�%�\"�4�,8~"),
+                _ => Ok("114.4"),
+            }
         );
 
         Assert.Null(
@@ -142,7 +154,11 @@ public sealed class FfmpegChromaprintFingerprinterTests
     public async Task FingerprintAsync_ReturnsNull_WhenDurationCannotBeProbed()
     {
         (FfmpegChromaprintFingerprinter fingerprinter, _) = Build(exe =>
-            exe == FfmpegPath ? Ok(RealFingerprint) : new(1, string.Empty, "boom", TimeSpan.Zero)
+            exe switch
+            {
+                FfmpegPath => Ok(RealFingerprint),
+                _ => new(1, string.Empty, "boom", TimeSpan.Zero),
+            }
         );
 
         Assert.Null(
@@ -154,7 +170,11 @@ public sealed class FfmpegChromaprintFingerprinterTests
     public async Task FingerprintAsync_ProbesDurationWithFfprobe()
     {
         (FfmpegChromaprintFingerprinter fingerprinter, List<string[]> calls) = Build(exe =>
-            exe == FfmpegPath ? Ok(RealFingerprint) : Ok("200.0")
+            exe switch
+            {
+                FfmpegPath => Ok(RealFingerprint),
+                _ => Ok("200.0"),
+            }
         );
 
         await fingerprinter.FingerprintAsync("/media/track.mp3", CancellationToken.None);

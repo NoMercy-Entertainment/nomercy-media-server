@@ -200,9 +200,12 @@ public sealed class PluginMusicPlayerTests
         : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(IPluginCapabilityBroker) ? broker
-            : serviceType == typeof(IPluginMusicPlayerHost) ? host
-            : null;
+            true switch
+            {
+                _ when serviceType == typeof(IPluginCapabilityBroker) => broker,
+                _ when serviceType == typeof(IPluginMusicPlayerHost) => host,
+                _ => null,
+            };
     }
 
     private sealed class NoGrants : IPluginGrants
@@ -248,7 +251,11 @@ public sealed class PluginMusicPlayerTests
         public PluginMusicPlayback? Playback(Guid userId)
         {
             Calls++;
-            return userId == Listener ? Now : null;
+            return (userId == Listener) switch
+            {
+                true => Now,
+                false => null,
+            };
         }
 
         public Task<PluginMusicQueueAnswer> MoveInQueueAsync(

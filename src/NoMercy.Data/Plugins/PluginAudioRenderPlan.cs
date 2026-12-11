@@ -84,8 +84,13 @@ internal sealed record PluginAudioRenderPlan(
             if (path.Refusal is not null)
                 return Refused(path.Refusal);
 
-            refusal =
-                CheckLocation(output.RelativePath, path.FullPath, dataFolderPath!, driver, targets)
+            refusal = CheckLocation(
+                output.RelativePath,
+                path.FullPath,
+                dataFolderPath!,
+                driver,
+                targets
+            )
                 ?? CheckPad(output, targets)
                 ?? CheckEncoding(output);
             if (refusal is not null)
@@ -144,7 +149,11 @@ internal sealed record PluginAudioRenderPlan(
     }
 
     private static string? CheckGraph(string? graphText) =>
-        string.IsNullOrWhiteSpace(graphText) ? "the graph is empty" : null;
+        string.IsNullOrWhiteSpace(graphText) switch
+        {
+            true => "the graph is empty",
+            false => null,
+        };
 
     private static string? CheckLocation(
         string relativePath,

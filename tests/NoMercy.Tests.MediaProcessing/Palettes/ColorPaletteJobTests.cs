@@ -108,9 +108,8 @@ public class ColorPaletteJobTests : IDisposable
         // PaletteColors, which reads as {"poster":{}}. Those rows are not an
         // answer: the next pass must paint them.
         string expectedJson = "{\"poster\":{\"dominant\":\"#abc\"}}";
-        (ColorPaletteJob job, StubSource source) = Build(
-            current: current,
-            generate: () => Task.FromResult(PaletteResult.Success(expectedJson))
+        (ColorPaletteJob job, StubSource source) = Build(current: current, generate: () =>
+            Task.FromResult(PaletteResult.Success(expectedJson))
         );
         PaletteSourceRegistry registry = new([source]);
 
@@ -126,9 +125,8 @@ public class ColorPaletteJobTests : IDisposable
     public async Task Empty_palette_and_successful_generate_persists_real_json()
     {
         string expectedJson = "{\"poster\":{\"dominant\":\"#abc\"}}";
-        (ColorPaletteJob job, StubSource source) = Build(
-            current: "",
-            generate: () => Task.FromResult(PaletteResult.Success(expectedJson))
+        (ColorPaletteJob job, StubSource source) = Build(current: "", generate: () =>
+            Task.FromResult(PaletteResult.Success(expectedJson))
         );
         PaletteSourceRegistry registry = new([source]);
 
@@ -141,9 +139,8 @@ public class ColorPaletteJobTests : IDisposable
     [Fact]
     public async Task Transient_failure_propagates_and_does_not_persist_empty_braces()
     {
-        (ColorPaletteJob job, StubSource source) = Build(
-            current: "",
-            generate: () => throw new HttpRequestException("simulated network failure")
+        (ColorPaletteJob job, StubSource source) = Build(current: "", generate: () =>
+            throw new HttpRequestException("simulated network failure")
         );
         PaletteSourceRegistry registry = new([source]);
 
@@ -156,9 +153,8 @@ public class ColorPaletteJobTests : IDisposable
     [Fact]
     public async Task NoImage_result_persists_terminal_empty_braces()
     {
-        (ColorPaletteJob job, StubSource source) = Build(
-            current: "",
-            generate: () => Task.FromResult(PaletteResult.NoImage())
+        (ColorPaletteJob job, StubSource source) = Build(current: "", generate: () =>
+            Task.FromResult(PaletteResult.NoImage())
         );
         PaletteSourceRegistry registry = new([source]);
 
@@ -177,14 +173,11 @@ public class ColorPaletteJobTests : IDisposable
         // 50,622 images and 494 people looped like this on the dev library. Only a
         // thrown exception means "retry"; a stored value means "answered".
         bool generated = false;
-        (ColorPaletteJob job, StubSource source) = Build(
-            current: "{}",
-            generate: () =>
-            {
-                generated = true;
-                return Task.FromResult(PaletteResult.NoImage());
-            }
-        );
+        (ColorPaletteJob job, StubSource source) = Build(current: "{}", generate: () =>
+        {
+            generated = true;
+            return Task.FromResult(PaletteResult.NoImage());
+        });
         PaletteSourceRegistry registry = new([source]);
 
         await job.HandleCore(_db, registry);

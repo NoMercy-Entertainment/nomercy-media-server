@@ -23,7 +23,12 @@ public sealed class NfsDriverBuilder : IStorageDriverBuilder
 
     public IReadOnlyCollection<string> SupportedTypes { get; } = ["nfs"];
 
-    public IStorage Build(Ulid folderId, string driverType, string? driverConfigJson, string subPath)
+    public IStorage Build(
+        Ulid folderId,
+        string driverType,
+        string? driverConfigJson,
+        string subPath
+    )
     {
         if (string.IsNullOrWhiteSpace(driverConfigJson))
             throw new ArgumentException(
@@ -45,5 +50,4 @@ public sealed class NfsDriverBuilder : IStorageDriverBuilder
         NfsStorageDriver nfsDriver = new(nfsConfig, _logger);
         return new RemoteStorage(nfsDriver);
     }
-
 }

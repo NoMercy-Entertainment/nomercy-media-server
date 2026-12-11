@@ -97,9 +97,8 @@ public class ContentSegmentRepositoryTests : IDisposable
         ContentSegment original = await _repository.CreateAsync(Build(episodeId: 62085));
         await Task.Delay(5);
 
-        ContentSegment? updated = await _repository.UpdateAsync(
-            original.Id,
-            s => s.Confidence = 0.5
+        ContentSegment? updated = await _repository.UpdateAsync(original.Id, s =>
+            s.Confidence = 0.5
         );
 
         Assert.NotNull(updated);
@@ -174,19 +173,11 @@ public class ContentSegmentRepositoryTests : IDisposable
         List<ContentSegment> after = await _repository.GetForEpisodeAsync(62085);
         Assert.Equal(2, after.Count);
         Assert.Contains(after, s => s.Id == manual.Id);
-        Assert.Contains(
-            after,
-            s =>
-                s
-                    is {
-                        Source: "detector",
-                        SegmentType: ContentSegmentType.Outro,
-                        StartSeconds: 1800
-                    }
+        Assert.Contains(after, s =>
+            s is { Source: "detector", SegmentType: ContentSegmentType.Outro, StartSeconds: 1800 }
         );
-        Assert.DoesNotContain(
-            after,
-            s => s is { Source: "detector", SegmentType: ContentSegmentType.Intro }
+        Assert.DoesNotContain(after, s =>
+            s is { Source: "detector", SegmentType: ContentSegmentType.Intro }
         );
     }
 

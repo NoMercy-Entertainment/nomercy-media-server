@@ -28,7 +28,12 @@ public class PluginProvenanceReaderTests
 
     private sealed class OneSource(PluginInstallSource? source) : IPluginInstallSourceStore
     {
-        public PluginInstallSource? Find(Ulid pluginId) => pluginId == PluginId ? source : null;
+        public PluginInstallSource? Find(Ulid pluginId) =>
+            (pluginId == PluginId) switch
+            {
+                true => source,
+                false => null,
+            };
 
         public void Record(Ulid pluginId, PluginInstallSource recorded) { }
 

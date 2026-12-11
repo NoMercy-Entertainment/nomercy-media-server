@@ -1,11 +1,12 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:NoMercy.Launcher.ViewModels"
-        xmlns:m="using:NoMercy.Launcher.Models"
-        x:Class="NoMercy.Launcher.Views.LogViewerView"
-        x:DataType="vm:LogViewerViewModel"
-        Classes="form">
-
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NoMercy.Launcher.ViewModels"
+    xmlns:m="using:NoMercy.Launcher.Models"
+    x:Class="NoMercy.Launcher.Views.LogViewerView"
+    x:DataType="vm:LogViewerViewModel"
+    Classes="form"
+>
     <UserControl.Styles>
         <!-- Rows sit straight on the surface; only hover and selection tint them. -->
         <Style Selector="ListBox#LogList > ListBoxItem">
@@ -71,86 +72,128 @@
 
     <DockPanel Margin="24,0,24,8">
         <!-- Filters: labeled pills straight on the surface. -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,136"
-              ColumnSpacing="{DynamicResource Nm-Space-3}">
+        <Grid
+            DockPanel.Dock="Top"
+            ColumnDefinitions="*,136"
+            ColumnSpacing="{DynamicResource Nm-Space-3}"
+        >
             <StackPanel Classes="field">
                 <TextBlock Classes="field-label" Text="Search" />
-                <TextBox x:Name="SearchBox"
-                         PlaceholderText="Search logs..."
-                         Text="{Binding SearchText}"
-                         AutomationProperties.Name="Search" />
+                <TextBox
+                    x:Name="SearchBox"
+                    PlaceholderText="Search logs..."
+                    Text="{Binding SearchText}"
+                    AutomationProperties.Name="Search"
+                />
             </StackPanel>
             <StackPanel Grid.Column="1" Classes="field">
                 <TextBlock Classes="field-label" Text="Level" />
-                <ComboBox x:Name="LevelCombo"
-                          ItemsSource="{Binding LevelOptions}"
-                          SelectedItem="{Binding SelectedLevel}"
-                          AutomationProperties.Name="Level" />
+                <ComboBox
+                    x:Name="LevelCombo"
+                    ItemsSource="{Binding LevelOptions}"
+                    SelectedItem="{Binding SelectedLevel}"
+                    AutomationProperties.Name="Level"
+                />
             </StackPanel>
         </Grid>
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,4,0,4">
-            <Button Grid.Column="1" Classes="pill" Content="Clear filters"
-                    Click="OnClearFiltersClick" />
+            <Button
+                Grid.Column="1"
+                Classes="pill"
+                Content="Clear filters"
+                Click="OnClearFiltersClick"
+            />
         </Grid>
 
         <!-- Column headers -->
-        <Grid DockPanel.Dock="Top"
-              Margin="12,0,12,4"
-              ColumnDefinitions="100,88,88,*,48">
+        <Grid DockPanel.Dock="Top" Margin="12,0,12,4" ColumnDefinitions="100,88,88,*,48">
             <TextBlock Classes="helper column" Text="Time" />
             <TextBlock Grid.Column="1" Classes="helper column" Text="Level" />
             <TextBlock Grid.Column="2" Classes="helper column" Text="Type" />
-            <TextBlock x:Name="MessageHeader" Grid.Column="3" Classes="helper column" Text="Message" />
-            <TextBlock Grid.Column="4" Classes="helper column" Text="Thread" TextWrapping="NoWrap" />
+            <TextBlock
+                x:Name="MessageHeader"
+                Grid.Column="3"
+                Classes="helper column"
+                Text="Message"
+            />
+            <TextBlock
+                Grid.Column="4"
+                Classes="helper column"
+                Text="Thread"
+                TextWrapping="NoWrap"
+            />
         </Grid>
 
         <!-- Log entries, with a line in their place when there are none. -->
         <Panel>
-        <ListBox x:Name="LogList"
-                 AutomationProperties.Name="Log entries"
-                 ItemsSource="{Binding FilteredEntries}"
-                 SelectionMode="Multiple"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 Padding="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="m:LogEntryResponse">
-                    <Grid ColumnDefinitions="100,88,88,*,48"
-                          RowDefinitions="Auto,Auto"
-                          Margin="12,1">
-                        <TextBlock Classes="log-cell quiet"
-                                   Text="{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}" />
-                        <TextBlock Grid.Column="1"
-                                   Classes="log-cell level"
-                                   Classes.verbose="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=verbose}"
-                                   Classes.debug="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=debug}"
-                                   Classes.warning="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=warning}"
-                                   Classes.error="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=error}"
-                                   Classes.fatal="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=fatal}"
-                                   Text="{Binding Level}"
-                                   FontWeight="{Binding Level, Converter={x:Static vm:LevelWeightConverter.Instance}}" />
-                        <TextBlock Grid.Column="2"
-                                   Classes="log-cell"
-                                   Text="{Binding Type}"
-                                   Foreground="{Binding Color, Converter={x:Static vm:LogColorConverter.Instance}}" />
-                        <TextBlock Classes="log-cell message"
-                                   Text="{Binding Message}"
-                                   Foreground="{DynamicResource Nm-Text-Primary-Brush}" />
-                        <TextBlock Grid.Column="4"
-                                   Classes="log-cell quiet"
-                                   Text="{Binding ThreadId}" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+            <ListBox
+                x:Name="LogList"
+                AutomationProperties.Name="Log entries"
+                ItemsSource="{Binding FilteredEntries}"
+                SelectionMode="Multiple"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            >
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:LogEntryResponse">
+                        <Grid
+                            ColumnDefinitions="100,88,88,*,48"
+                            RowDefinitions="Auto,Auto"
+                            Margin="12,1"
+                        >
+                            <TextBlock
+                                Classes="log-cell quiet"
+                                Text="{Binding Time, StringFormat={}{0:HH:mm:ss.fff}}"
+                            />
+                            <TextBlock
+                                Grid.Column="1"
+                                Classes="log-cell level"
+                                Classes.verbose="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=verbose}"
+                                Classes.debug="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=debug}"
+                                Classes.warning="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=warning}"
+                                Classes.error="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=error}"
+                                Classes.fatal="{Binding Level, Converter={x:Static vm:LevelIsConverter.Instance}, ConverterParameter=fatal}"
+                                Text="{Binding Level}"
+                                FontWeight="{Binding Level, Converter={x:Static vm:LevelWeightConverter.Instance}}"
+                            />
+                            <TextBlock
+                                Grid.Column="2"
+                                Classes="log-cell"
+                                Text="{Binding Type}"
+                                Foreground="{Binding Color, Converter={x:Static vm:LogColorConverter.Instance}}"
+                            />
+                            <TextBlock
+                                Classes="log-cell message"
+                                Text="{Binding Message}"
+                                Foreground="{DynamicResource Nm-Text-Primary-Brush}"
+                            />
+                            <TextBlock
+                                Grid.Column="4"
+                                Classes="log-cell quiet"
+                                Text="{Binding ThreadId}"
+                            />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
-        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsVisible="{Binding IsEmpty}">
-            <TextBlock x:Name="EmptyStateText" Classes="helper" TextAlignment="Center"
-                       Text="{Binding EmptyText}" AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
+            <StackPanel
+                x:Name="EmptyState"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsVisible="{Binding IsEmpty}"
+            >
+                <TextBlock
+                    x:Name="EmptyStateText"
+                    Classes="helper"
+                    TextAlignment="Center"
+                    Text="{Binding EmptyText}"
+                    AutomationProperties.LiveSetting="Polite"
+                />
+            </StackPanel>
         </Panel>
     </DockPanel>
 </UserControl>

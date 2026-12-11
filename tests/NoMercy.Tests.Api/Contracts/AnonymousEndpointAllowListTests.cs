@@ -133,15 +133,19 @@ public class AnonymousEndpointAllowListTests : IClassFixture<NoMercyApiFactory>
 
             ControllerActionDescriptor? actionDescriptor =
                 endpoint.Metadata.GetMetadata<ControllerActionDescriptor>();
-            string owner = actionDescriptor is null
-                ? "(hub/other)"
-                : $"{actionDescriptor.ControllerName}.{actionDescriptor.ActionName}";
+            string owner = actionDescriptor switch
+            {
+                null => "(hub/other)",
+                _ => $"{actionDescriptor.ControllerName}.{actionDescriptor.ActionName}",
+            };
 
             HttpMethodMetadata? methodMetadata =
                 endpoint.Metadata.GetMetadata<HttpMethodMetadata>();
-            string methods = methodMetadata is null
-                ? "(any)"
-                : string.Join("|", methodMetadata.HttpMethods);
+            string methods = methodMetadata switch
+            {
+                null => "(any)",
+                _ => string.Join("|", methodMetadata.HttpMethods),
+            };
 
             lines.Add($"{methods} {routeEndpoint.RoutePattern.RawText} [{owner}]");
         }

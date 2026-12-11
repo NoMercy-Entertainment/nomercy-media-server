@@ -254,10 +254,11 @@ public class FileListService(
         // here for remote drivers; the only reliable consumer of Streams in
         // the filelist response is the local-encode pre-flight which still
         // works end-to-end for LocalStorage.
-        FfProbeData ffprobeData =
-            storage.Driver is Storage.Drivers.Local.LocalStorageDriver
-                ? await FfProbe.CreateAsync(entryPath)
-                : new();
+        FfProbeData ffprobeData = storage.Driver switch
+        {
+            Storage.Drivers.Local.LocalStorageDriver => await FfProbe.CreateAsync(entryPath),
+            _ => new(),
+        };
 
         ResolvedName resolved = resolver.Resolve(fileName, directoryName, entryPath, libraryType);
         MovieFile parsed = resolved.Parsed;
@@ -282,9 +283,11 @@ public class FileListService(
 
         // For driver-relative paths the "parent" is the directory that contains
         // the season folder, i.e. one level above directoryName.
-        string? parentPath = string.IsNullOrEmpty(directoryName)
-            ? "/"
-            : StoragePathHelpers.GetParent(directoryName) ?? "/";
+        string? parentPath = string.IsNullOrEmpty(directoryName) switch
+        {
+            true => "/",
+            false => StoragePathHelpers.GetParent(directoryName) ?? "/",
+        };
 
         ApplyEpisodeCardLabel(parsed, match);
 
@@ -383,9 +386,11 @@ public class FileListService(
         FfProbeData ffprobeData
     )
     {
-        string? parentPath = string.IsNullOrEmpty(file.DirectoryName)
-            ? "/"
-            : Path.GetDirectoryName(Path.Combine(file.DirectoryName, ".."));
+        string? parentPath = string.IsNullOrEmpty(file.DirectoryName) switch
+        {
+            true => "/",
+            false => Path.GetDirectoryName(Path.Combine(file.DirectoryName, "..")),
+        };
 
         ApplyEpisodeCardLabel(parsed, match);
 

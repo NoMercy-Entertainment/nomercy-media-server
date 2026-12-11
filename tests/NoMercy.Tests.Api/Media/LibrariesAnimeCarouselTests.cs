@@ -285,7 +285,11 @@ public class LibrariesAnimeCarouselTests
         JArray data = (JArray)
             JObject.Parse(JsonConvert.SerializeObject(((OkObjectResult)result).Value))["data"]!;
         JToken? lolomo = data.FirstOrDefault(c => (string?)c["component"] == "NMLolomo");
-        return lolomo == null ? data : (JArray)lolomo["props"]!["items"]!;
+        return lolomo switch
+        {
+            null => data,
+            _ => (JArray)lolomo["props"]!["items"]!,
+        };
     }
 
     // The envelope id is generated; the carousel's own id is in its props.
@@ -343,9 +347,8 @@ public class LibrariesAnimeCarouselTests
             Assert.Equal(link, (string)carousel["props"]!["more_link"]!);
             JArray items = (JArray)carousel["props"]!["items"]!;
             Assert.NotEmpty(items);
-            Assert.All(
-                items,
-                item => Assert.Equal(ComponentTypes.GroupCard, (string)item["component"]!)
+            Assert.All(items, item =>
+                Assert.Equal(ComponentTypes.GroupCard, (string)item["component"]!)
             );
         }
     }
@@ -381,9 +384,8 @@ public class LibrariesAnimeCarouselTests
             .ReturnsAsync(false);
 
         Assert.DoesNotContain(Ids(Data(await Controller().Tv())), id => id.StartsWith("anime_"));
-        Assert.DoesNotContain(
-            Ids(Data(await Controller().Mobile())),
-            id => id.StartsWith("anime_")
+        Assert.DoesNotContain(Ids(Data(await Controller().Mobile())), id =>
+            id.StartsWith("anime_")
         );
     }
 

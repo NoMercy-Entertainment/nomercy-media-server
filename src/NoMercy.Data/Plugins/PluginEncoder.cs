@@ -99,8 +99,10 @@ public class PluginEncoder(
         // Null means an identical payload is already in the queue. Asking twice
         // for the same file is how a retry behaves, so it is not an error - but
         // a plugin holding that file needs to know it has no job to follow.
-        return queued is null
-            ? PluginEncodeResult.Refused("this exact encode is already queued")
-            : PluginEncodeResult.Queued(queued);
+        return queued switch
+        {
+            null => PluginEncodeResult.Refused("this exact encode is already queued"),
+            _ => PluginEncodeResult.Queued(queued),
+        };
     }
 }

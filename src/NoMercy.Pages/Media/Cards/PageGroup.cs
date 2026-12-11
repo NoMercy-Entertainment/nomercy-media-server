@@ -101,7 +101,8 @@ public sealed record PageGroup
         posters
             .Take(GroupItemPosters.FrontPosters)
             .Select(poster => poster.Color)
-            .FirstOrDefault(color => !string.IsNullOrEmpty(color)) ?? NeutralAccentColor;
+            .FirstOrDefault(color => !string.IsNullOrEmpty(color))
+        ?? NeutralAccentColor;
 
     /// <summary>The path part of the page that lists every group of <paramref name="kind"/>.</summary>
     public static string PathOf(AnimeGroupKind kind) =>

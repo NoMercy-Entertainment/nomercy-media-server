@@ -66,8 +66,16 @@ public class DecomposeTests
             .. Enumerable
                 .Range(0, videoCount)
                 .Select(index => new VideoOutputPlan(
-                    Width: index == 0 ? 1920 : 1280,
-                    Height: index == 0 ? 1080 : 720,
+                    Width: index switch
+                    {
+                        0 => 1920,
+                        _ => 1280,
+                    },
+                    Height: index switch
+                    {
+                        0 => 1080,
+                        _ => 720,
+                    },
                     EncoderName: "libx264",
                     Crf: 23,
                     BitrateKbps: 0,
@@ -131,7 +139,11 @@ public class DecomposeTests
                     Channels: 2,
                     SampleRate: 48000,
                     Action: StreamAction.Transcode,
-                    Language: index == 0 ? "eng" : "fra",
+                    Language: index switch
+                    {
+                        0 => "eng",
+                        _ => "fra",
+                    },
                     MapLabel: $"[a{index}]"
                 )),
         ];
@@ -149,9 +161,16 @@ public class DecomposeTests
                 )),
         ];
 
-        ThumbnailOutputPlan? thumbnails = hasThumbnails
-            ? new ThumbnailOutputPlan(160, 68, 10, SpriteGrid.For(TimeSpan.FromMinutes(24), 10))
-            : null;
+        ThumbnailOutputPlan? thumbnails = hasThumbnails switch
+        {
+            true => new ThumbnailOutputPlan(
+                160,
+                68,
+                10,
+                SpriteGrid.For(TimeSpan.FromMinutes(24), 10)
+            ),
+            false => null,
+        };
 
         return new(
             Format: OutputFormat.Hls,

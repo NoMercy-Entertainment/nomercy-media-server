@@ -34,8 +34,12 @@ public sealed class PartSizeMeasureTests(ITestOutputHelper output)
         double at300 = await MedianMilliseconds(queries, 300);
         double at1000 = await MedianMilliseconds(queries, 1000);
 
-        output.WriteLine($"part-size 300: {at300.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} ms");
-        output.WriteLine($"part-size 1000: {at1000.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} ms");
+        output.WriteLine(
+            $"part-size 300: {at300.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} ms"
+        );
+        output.WriteLine(
+            $"part-size 1000: {at1000.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} ms"
+        );
         Assert.True(at300 > 0 && at1000 > 0);
     }
 

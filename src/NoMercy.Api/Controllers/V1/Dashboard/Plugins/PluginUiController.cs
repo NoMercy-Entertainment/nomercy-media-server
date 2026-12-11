@@ -109,7 +109,14 @@ public class PluginUiController(
                         route.Label,
                         Layout = route.LayoutFor(surface),
                         route.Chrome,
-                        Path = prefix + (route.Path == "/" ? string.Empty : route.Path),
+                        Path = prefix
+                            + (
+                                route.Path switch
+                                {
+                                    "/" => string.Empty,
+                                    _ => route.Path,
+                                }
+                            ),
                     }
             )
             .ToList();
@@ -118,7 +125,11 @@ public class PluginUiController(
     [HttpGet("api/v{version:apiVersion}/plugins/ui/browse")]
     public IActionResult Browse([FromQuery] string? surface)
     {
-        string asking = PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web;
+        string asking = PluginSurface.IsKnown(surface) switch
+        {
+            true => surface!,
+            false => PluginSurface.Web,
+        };
         PluginCaller viewer = CallerFor(PluginAccess.Shared, asking);
 
         var groups = pluginManager
@@ -126,31 +137,31 @@ public class PluginUiController(
             .Where(HasUi)
             .Where(info => AccessTo(info.Id) != PluginAccess.None)
             .SelectMany(info =>
-                WithoutStalePlugins(
-                    info,
-                    () =>
-                        (pluginManager.GetPluginInstance(info.Id) as IUiPlugin)
-                            ?.NavEntries.Where(entry => viewer.Admits(entry.Access))
-                            .Select(entry => new
+                WithoutStalePlugins(info, () =>
+                    (pluginManager.GetPluginInstance(info.Id) as IUiPlugin)
+                        ?.NavEntries.Where(entry => viewer.Admits(entry.Access))
+                        .Select(entry => new
+                        {
+                            PluginId = info.Id,
+                            PluginName = info.Name,
+                            entry.Label,
+                            entry.Icon,
+                            Kind = PluginKind.IsKnown(entry.Section) switch
                             {
-                                PluginId = info.Id,
-                                PluginName = info.Name,
-                                entry.Label,
-                                entry.Icon,
-                                Kind = PluginKind.IsKnown(entry.Section)
-                                    ? entry.Section
-                                    : PluginKind.Dashboard,
-                                entry.Route,
-                                // Where inside the kind it draws. A client
-                                // reserves the space for a slot before any
-                                // plugin is seen, so browsing has to say which
-                                // one each entry asked for.
-                                entry.Slot,
-                                Access = entry.Access.ToString().ToLowerInvariant(),
-                                // Offered here at all, which is a different question from
-                                // what it looks like once opened.
-                                AppearsHere = entry.AppearsOn(asking),
-                            })
+                                true => entry.Section,
+                                false => PluginKind.Dashboard,
+                            },
+                            entry.Route,
+                            // Where inside the kind it draws. A client
+                            // reserves the space for a slot before any
+                            // plugin is seen, so browsing has to say which
+                            // one each entry asked for.
+                            entry.Slot,
+                            Access = entry.Access.ToString().ToLowerInvariant(),
+                            // Offered here at all, which is a different question from
+                            // what it looks like once opened.
+                            AppearsHere = entry.AppearsOn(asking),
+                        })
                 ) ?? []
             )
             // A kind the server does not place is dropped rather than listed
@@ -171,7 +182,13 @@ public class PluginUiController(
                         entry.Slot,
                         entry.Access,
                         Path = PluginRoutes.PrefixFor(entry.Kind, entry.PluginId).TrimEnd('/')
-                            + (entry.Route == "/" ? string.Empty : entry.Route),
+                            + (
+                                entry.Route switch
+                                {
+                                    "/" => string.Empty,
+                                    _ => entry.Route,
+                                }
+                            ),
                         // The mount on its own, without this entry's route on
                         // the end. A client that has only the resolved path and
                         // wants to build a sibling route has to guess at where
@@ -203,14 +220,12 @@ public class PluginUiController(
             .Select(info => (Info: info, Access: AccessTo(info.Id)))
             .Where(entry => entry.Access != PluginAccess.None)
             .Select(entry =>
-                WithoutStalePlugins(
-                    entry.Info,
-                    () =>
-                        PluginUiDescriptorDto.From(
-                            entry.Info,
-                            pluginManager.GetPluginInstance(entry.Info.Id) as IUiPlugin,
-                            entry.Access
-                        )
+                WithoutStalePlugins(entry.Info, () =>
+                    PluginUiDescriptorDto.From(
+                        entry.Info,
+                        pluginManager.GetPluginInstance(entry.Info.Id) as IUiPlugin,
+                        entry.Access
+                    )
                 )
             )
             .OfType<PluginUiDescriptorDto>()
@@ -307,7 +322,11 @@ public class PluginUiController(
 
         PluginCaller caller = CallerFor(access, surface);
         bool isOwner = caller.Admits(PluginRouteAccess.Owner);
-        string asked = string.IsNullOrWhiteSpace(route) ? "/" : route;
+        string asked = string.IsNullOrWhiteSpace(route) switch
+        {
+            true => "/",
+            false => route,
+        };
 
         PluginRouteMatch? declared = plugin.Routes.Resolve(asked);
 
@@ -328,7 +347,11 @@ public class PluginUiController(
             // An unknown surface falls back rather than being passed through. A
             // plugin branching on it would hit its own default and serve the
             // desktop shape to a television, which looks like a plugin bug.
-            Surface = PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web,
+            Surface = PluginSurface.IsKnown(surface) switch
+            {
+                true => surface!,
+                false => PluginSurface.Web,
+            },
             // Empty for a page that was simply opened, so a plugin written
             // before forms existed behaves exactly as it did.
             Values = input?.Values ?? new Dictionary<string, object?>(),
@@ -460,9 +483,11 @@ public class PluginUiController(
 
             JToken offered = PluginViewActionGuard.Read(view, JsonSettings());
 
-            return hasAction
-                ? PluginViewActionGuard.OffersOnlySharedAction(offered, input.Action!)
-                : !PluginViewActionGuard.HoldsAnyOwnerAction(offered);
+            return hasAction switch
+            {
+                true => PluginViewActionGuard.OffersOnlySharedAction(offered, input.Action!),
+                false => !PluginViewActionGuard.HoldsAnyOwnerAction(offered),
+            };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

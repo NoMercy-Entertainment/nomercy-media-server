@@ -48,7 +48,11 @@ public sealed class OpticalDiscTypeResolver(IStorageDriver storageDriver)
     /// </summary>
     private static string ChildPath(string mountPoint, string folder)
     {
-        char separator = mountPoint.Contains('\\') ? '\\' : '/';
+        char separator = mountPoint.Contains('\\') switch
+        {
+            true => '\\',
+            false => '/',
+        };
         return mountPoint.TrimEnd('\\', '/') + separator + folder;
     }
 }

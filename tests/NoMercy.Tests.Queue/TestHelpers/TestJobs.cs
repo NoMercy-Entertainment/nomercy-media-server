@@ -91,9 +91,8 @@ public class GatedThrowingJob : IShouldQueue
 
     public async Task Handle()
     {
-        TaskCompletionSource gate = Gates.GetOrAdd(
-            GateKey,
-            _ => new(TaskCreationOptions.RunContinuationsAsynchronously)
+        TaskCompletionSource gate = Gates.GetOrAdd(GateKey, _ =>
+            new(TaskCreationOptions.RunContinuationsAsynchronously)
         );
         await gate.Task;
 

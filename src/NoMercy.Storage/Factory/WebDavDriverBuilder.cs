@@ -29,7 +29,12 @@ public sealed class WebDavDriverBuilder : IStorageDriverBuilder
 
     public IReadOnlyCollection<string> SupportedTypes { get; } = ["webdav"];
 
-    public IStorage Build(Ulid folderId, string driverType, string? driverConfigJson, string subPath)
+    public IStorage Build(
+        Ulid folderId,
+        string driverType,
+        string? driverConfigJson,
+        string subPath
+    )
     {
         if (string.IsNullOrWhiteSpace(driverConfigJson))
             throw new ArgumentException(
@@ -78,5 +83,4 @@ public sealed class WebDavDriverBuilder : IStorageDriverBuilder
         WebDavStorageDriver webDavDriver = new(webDavConfig);
         return new RemoteStorage(webDavDriver);
     }
-
 }

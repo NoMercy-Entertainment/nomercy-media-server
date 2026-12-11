@@ -128,12 +128,11 @@ public sealed class SignInPromptStore
         snapshot.State is SignInPromptState.None or SignInPromptState.Expired;
 
     private SignInPromptSnapshot Resolve(SignInPromptSnapshot stored) =>
-        stored.State == SignInPromptState.Open && stored.ExpiresAt <= _clock.GetUtcNow()
-            ? stored with
-            {
-                State = SignInPromptState.Expired,
-            }
-            : stored;
+        (stored.State == SignInPromptState.Open && stored.ExpiresAt <= _clock.GetUtcNow()) switch
+        {
+            true => stored with { State = SignInPromptState.Expired },
+            false => stored,
+        };
 
     private void Replace(SignInPromptSnapshot next)
     {

@@ -318,9 +318,11 @@ public class HttpSourceFetcherTests
             return Task.FromResult(
                 new HttpResponseMessage(_status)
                 {
-                    Content = _stream is null
-                        ? new ByteArrayContent(_body)
-                        : new StreamContent(_stream),
+                    Content = _stream switch
+                    {
+                        null => new ByteArrayContent(_body),
+                        _ => new StreamContent(_stream),
+                    },
                 }
             );
         }

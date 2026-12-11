@@ -353,9 +353,8 @@ public class ReclaimScanServiceTests
         );
         using SqliteConnection _ = connection;
 
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) => [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)]
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+            [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)]
         );
 
         service.State.Should().Be(ReclaimScanState.Idle);
@@ -392,15 +391,12 @@ public class ReclaimScanServiceTests
         using SemaphoreSlim gate = new(0, 1);
         int listCallCount = 0;
 
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) =>
-            {
-                Interlocked.Increment(ref listCallCount);
-                gate.Wait(TimeSpan.FromSeconds(5));
-                return [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)];
-            }
-        );
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+        {
+            Interlocked.Increment(ref listCallCount);
+            gate.Wait(TimeSpan.FromSeconds(5));
+            return [new("movie.mkv", false, 4_000_000_000, DateTimeOffset.UtcNow)];
+        });
 
         await service.StartScanAsync(CancellationToken.None);
         service.State.Should().Be(ReclaimScanState.Scanning);
@@ -571,7 +567,11 @@ public class ReclaimScanServiceTests
                 (string path) =>
                 {
                     int idx = path.LastIndexOf('/');
-                    return idx < 0 ? path : path[(idx + 1)..];
+                    return (idx < 0) switch
+                    {
+                        true => path,
+                        false => path[(idx + 1)..],
+                    };
                 }
             );
 
@@ -645,14 +645,11 @@ public class ReclaimScanServiceTests
         using SqliteConnection _ = connection;
 
         bool listWasCalled = false;
-        ReclaimScanService service = BuildService(
-            factory,
-            (_, _, _) =>
-            {
-                listWasCalled = true;
-                return [];
-            }
-        );
+        ReclaimScanService service = BuildService(factory, (_, _, _) =>
+        {
+            listWasCalled = true;
+            return [];
+        });
 
         await service.StartScanAsync(CancellationToken.None);
         await WaitUntilNotScanningAsync(service);
@@ -668,7 +665,11 @@ public class ReclaimScanServiceTests
         : IConfigurationStore
     {
         public string? GetValue(string key) =>
-            key == "reclaim.partial_stale_hours" ? partialStaleHoursValue : null;
+            key switch
+            {
+                "reclaim.partial_stale_hours" => partialStaleHoursValue,
+                _ => null,
+            };
 
         public void SetValue(string key, string value) { }
 

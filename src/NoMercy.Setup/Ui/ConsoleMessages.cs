@@ -32,17 +32,19 @@ public abstract class ConsoleMessages
 
         ConsoleExtensions.Enable();
 
-        string visitLine = Config.IsDev
-            ? $"{_("#00a10d")}".Pastel("#00a10d")
+        string visitLine = Config.IsDev switch
+        {
+            true => $"{_("#00a10d")}".Pastel("#00a10d")
                 + "      "
                 + "  visit:".Pastel("#cccccc")
                 + $"  {ExternalServicesConfig.Current.AppBaseUrl}   ".Pastel("#ffffff")
-                + $"{_("#00a10d")}".Pastel("#00a10d")
-            : $"{_("#00a10d")}".Pastel("#00a10d")
+                + $"{_("#00a10d")}".Pastel("#00a10d"),
+            false => $"{_("#00a10d")}".Pastel("#00a10d")
                 + "      "
                 + "  visit:".Pastel("#cccccc")
                 + $"  {ExternalServicesConfig.Current.AppBaseUrl}       ".Pastel("#ffffff")
-                + $"{_("#00a10d")}".Pastel("#00a10d");
+                + $"{_("#00a10d")}".Pastel("#00a10d"),
+        };
 
         Logger.WriteBanner([
             ("setup", ("╔" + Repeat("═", 46) + "╗").Pastel("#00a10d"), LogEventLevel.Information),
@@ -113,9 +115,11 @@ public abstract class ConsoleMessages
 
         bool isXmas = IsXmasTime(DateTime.Today);
 
-        Dictionary<string, List<string>> letters = isXmas
-            ? ConsoleLetters.ColossalXmas
-            : ConsoleLetters.Colossal;
+        Dictionary<string, List<string>> letters = isXmas switch
+        {
+            true => ConsoleLetters.ColossalXmas,
+            false => ConsoleLetters.Colossal,
+        };
 
         for (int i = 0; i < letters.FirstOrDefault().Value.Count - 1; i++)
         {

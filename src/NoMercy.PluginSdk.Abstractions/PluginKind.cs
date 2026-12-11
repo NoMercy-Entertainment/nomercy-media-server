@@ -69,7 +69,11 @@ public static class PluginRoutes
         if (!PluginKind.DrawsUi(kind))
             throw new ArgumentException($"plugins of kind '{kind}' have no screens", nameof(kind));
 
-        return kind == PluginKind.Addon ? $"/addons/{pluginId}" : $"/{kind}/plugins/{pluginId}";
+        return kind switch
+        {
+            PluginKind.Addon => $"/addons/{pluginId}",
+            _ => $"/{kind}/plugins/{pluginId}",
+        };
     }
 
     /// <summary>
@@ -80,8 +84,10 @@ public static class PluginRoutes
         if (!PluginKind.DrawsUi(kind))
             throw new ArgumentException($"plugins of kind '{kind}' have no screens", nameof(kind));
 
-        return kind == PluginKind.Addon
-            ? "/addons/:pluginId/:route*"
-            : $"/{kind}/plugins/:pluginId/:route*";
+        return kind switch
+        {
+            PluginKind.Addon => "/addons/:pluginId/:route*",
+            _ => $"/{kind}/plugins/:pluginId/:route*",
+        };
     }
 }

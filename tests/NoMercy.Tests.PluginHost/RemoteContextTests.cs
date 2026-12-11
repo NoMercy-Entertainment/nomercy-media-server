@@ -57,15 +57,11 @@ public class RemoteContextTests
         RemotePluginContext context = Build(broker);
         bool ran = false;
 
-        context.Hub.HandleWithAccess(
-            "wipe",
-            PluginRouteAccess.Owner,
-            (_, _, _) =>
-            {
-                ran = true;
-                return Task.FromResult<object?>(null);
-            }
-        );
+        context.Hub.HandleWithAccess("wipe", PluginRouteAccess.Owner, (_, _, _) =>
+        {
+            ran = true;
+            return Task.FromResult<object?>(null);
+        });
 
         Func<Task> asMember = () => InvokeHub(context, "wipe", CallerOf(PluginRole.Member));
         await asMember.Should().ThrowAsync<PluginRefusedException>();

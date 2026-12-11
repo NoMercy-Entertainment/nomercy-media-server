@@ -363,7 +363,11 @@ public class HardwareInitializationServiceTests
             .ReturnsAsync(() =>
             {
                 callCount++;
-                string stdout = callCount <= 2 ? "" : encoderOutput;
+                string stdout = (callCount <= 2) switch
+                {
+                    true => "",
+                    false => encoderOutput,
+                };
                 return new(0, stdout, "", TimeSpan.Zero);
             });
         processRunner

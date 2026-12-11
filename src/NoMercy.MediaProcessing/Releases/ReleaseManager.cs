@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using ImageMagick;
 using Microsoft.Extensions.Logging;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
@@ -22,7 +23,6 @@ using NoMercy.Providers.CoverArt.Client;
 using NoMercy.Providers.MusicBrainz.Client;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Storage;
-using ImageMagick;
 
 namespace NoMercy.MediaProcessing.Releases;
 
@@ -84,9 +84,11 @@ public class ReleaseManager(
                 Id = releaseAppends.Id,
                 Name = releaseAppends.Title,
                 Country = releaseAppends.Country,
-                Disambiguation = string.IsNullOrEmpty(releaseAppends.Disambiguation)
-                    ? null
-                    : releaseAppends.Disambiguation,
+                Disambiguation = string.IsNullOrEmpty(releaseAppends.Disambiguation) switch
+                {
+                    true => null,
+                    false => releaseAppends.Disambiguation,
+                },
                 Year = releaseAppends.ResolvedYear() ?? 0,
                 Tracks = releaseAppends.Media.Sum(m => m.TrackCount),
 
@@ -96,7 +98,11 @@ public class ReleaseManager(
 
                 Folder = folder.Replace("\\", "/"),
 
-                Cover = coverPalette?.Url is not null ? $"/{coverPalette.Url.FileName()}" : null,
+                Cover = coverPalette?.Url switch
+                {
+                    not null => $"/{coverPalette.Url.FileName()}",
+                    _ => null,
+                },
 
                 _colorPalette = (coverPalette?.Palette).OrEmpty(),
             };
@@ -155,9 +161,11 @@ public class ReleaseManager(
                 Id = releaseAppends.Id,
                 Name = releaseAppends.Title,
                 Country = releaseAppends.Country,
-                Disambiguation = string.IsNullOrEmpty(releaseAppends.Disambiguation)
-                    ? null
-                    : releaseAppends.Disambiguation,
+                Disambiguation = string.IsNullOrEmpty(releaseAppends.Disambiguation) switch
+                {
+                    true => null,
+                    false => releaseAppends.Disambiguation,
+                },
                 Year = releaseAppends.ResolvedYear() ?? 0,
                 Tracks = releaseAppends.Media.Sum(m => m.TrackCount),
 
@@ -167,7 +175,11 @@ public class ReleaseManager(
 
                 Folder = folder.Replace("\\", "/"),
 
-                Cover = coverPalette?.Url is not null ? $"/{coverPalette.Url.FileName()}" : null,
+                Cover = coverPalette?.Url switch
+                {
+                    not null => $"/{coverPalette.Url.FileName()}",
+                    _ => null,
+                },
 
                 _colorPalette = (coverPalette?.Palette).OrEmpty(),
             };

@@ -71,9 +71,11 @@ public class PluginMediaFactory(
             quotas,
             // The plugin's own folder, where MintFileAsync serves from. The
             // same folder as context.Storage.Private and DataFolderPath.
-            pluginsRoot is null
-                ? null
-                : Path.Combine(pluginsRoot, "data", pluginId.ToString()),
+            pluginsRoot switch
+            {
+                null => null,
+                _ => Path.Combine(pluginsRoot, "data", pluginId.ToString()),
+            },
             files,
             lanCaller
         );

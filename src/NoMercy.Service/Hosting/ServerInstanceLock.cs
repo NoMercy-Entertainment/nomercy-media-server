@@ -89,9 +89,11 @@ public sealed class ServerInstanceLock : IDisposable
     /// (11) and macOS (35), which .NET reports as the exception's HResult.
     /// </summary>
     internal static bool IsSharingViolation(IOException exception) =>
-        OperatingSystem.IsWindows()
-            ? (exception.HResult & 0xFFFF) is 32 or 33
-            : exception.HResult is 11 or 35;
+        OperatingSystem.IsWindows() switch
+        {
+            true => (exception.HResult & 0xFFFF) is 32 or 33,
+            false => exception.HResult is 11 or 35,
+        };
 
     public void Dispose()
     {

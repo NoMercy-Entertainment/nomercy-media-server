@@ -25,8 +25,7 @@ internal static class PrivateReflection
 {
     public static T? InvokeStatic<T>(Type type, string methodName, params object?[] args)
     {
-        MethodInfo method =
-            type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)
+        MethodInfo method = type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new MissingMethodException(type.FullName, methodName);
 
         return (T?)method.Invoke(null, args);
@@ -38,18 +37,20 @@ internal static class PrivateReflection
         params object?[] args
     )
     {
-        MethodInfo method =
-            type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)
+        MethodInfo method = type.GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new MissingMethodException(type.FullName, methodName);
 
         object? result = method.Invoke(null, args);
-        return result is Task<T> task ? await task : default;
+        return result switch
+        {
+            Task<T> task => await task,
+            _ => default,
+        };
     }
 
     public static void ResetStaticField(Type type, string fieldName, object? value)
     {
-        FieldInfo field =
-            type.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Static)
+        FieldInfo field = type.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new MissingFieldException(type.FullName, fieldName);
 
         field.SetValue(null, value);

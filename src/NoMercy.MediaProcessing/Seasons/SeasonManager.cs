@@ -38,29 +38,25 @@ public class SeasonManager(
     {
         ConcurrentBag<TmdbSeasonAppends> seasonAppends = [];
 
-        await Parallel.ForEachAsync(
-            show.Seasons,
-            SystemParallelism.Options,
-            async (season, _) =>
+        await Parallel.ForEachAsync(show.Seasons, SystemParallelism.Options, async (season, _) =>
+        {
+            try
             {
-                try
-                {
-                    using TmdbSeasonClient tmdbSeasonClient = new(show.Id, season.SeasonNumber);
-                    TmdbSeasonAppends? seasonTask = await tmdbSeasonClient.WithAppends(
-                        ["changes", "credits", "external_ids", "images", "translations"],
-                        priority
-                    );
-                    if (seasonTask is null)
-                        return;
+                using TmdbSeasonClient tmdbSeasonClient = new(show.Id, season.SeasonNumber);
+                TmdbSeasonAppends? seasonTask = await tmdbSeasonClient.WithAppends(
+                    ["changes", "credits", "external_ids", "images", "translations"],
+                    priority
+                );
+                if (seasonTask is null)
+                    return;
 
-                    seasonAppends.Add(seasonTask);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e.Message);
-                }
+                seasonAppends.Add(seasonTask);
             }
-        );
+            catch (Exception e)
+            {
+                logger.LogError(e.Message);
+            }
+        });
 
         IEnumerable<Season> seasons = seasonAppends.Select(s => new Season
         {
@@ -122,9 +118,21 @@ public class SeasonManager(
             {
                 Iso31661 = translation.Iso31661,
                 Iso6391 = translation.Iso6391,
-                Name = translation.Name == "" ? null : translation.Name,
-                Title = translation.Data.Title == "" ? null : translation.Data.Title,
-                Overview = translation.Data.Overview == "" ? null : translation.Data.Overview,
+                Name = translation.Name switch
+                {
+                    "" => null,
+                    _ => translation.Name,
+                },
+                Title = translation.Data.Title switch
+                {
+                    "" => null,
+                    _ => translation.Data.Title,
+                },
+                Overview = translation.Data.Overview switch
+                {
+                    "" => null,
+                    _ => translation.Data.Overview,
+                },
                 EnglishName = translation.EnglishName,
                 Homepage = translation.Data.Homepage?.ToString(),
                 SeasonId = season.Id,

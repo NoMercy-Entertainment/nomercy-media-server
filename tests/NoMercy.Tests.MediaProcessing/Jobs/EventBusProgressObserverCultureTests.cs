@@ -49,9 +49,7 @@ public class EventBusProgressObserverCultureTests
     [InlineData("de-DE")]
     [InlineData("nl-NL")]
     [InlineData("fr-FR")]
-    public void OnStageCompleted_ElapsedSeconds_StaysPeriodDecimalUnderCommaCulture(
-        string culture
-    )
+    public void OnStageCompleted_ElapsedSeconds_StaysPeriodDecimalUnderCommaCulture(string culture)
     {
         CultureInfo previousCulture = Thread.CurrentThread.CurrentCulture;
         IEventBus? previousBus = GetCurrentInstance();

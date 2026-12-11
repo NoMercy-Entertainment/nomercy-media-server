@@ -97,7 +97,12 @@ internal class Program
                 AppIdentity.WithToken(
                     AppIdentity.EngineAgent(
                         AppIdentity.CurrentPlatform,
-                        OperatingSystem.IsWindows() ? WebView2Runtime.FindInstalledVersion() : null
+                        true switch
+                        {
+                            _ when OperatingSystem.IsWindows() =>
+                                WebView2Runtime.FindInstalledVersion(),
+                            _ => null,
+                        }
                     ),
                     typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"
                 )
@@ -121,9 +126,11 @@ internal class Program
         if (signInUrl is not null)
             window.SetBackgroundColor(WindowLayout.SignInBackground);
 
-        string hostColor = signInUrl is null
-            ? WebViewBackground.HostWindowColor
-            : WindowLayout.SignInBackground;
+        string hostColor = signInUrl switch
+        {
+            null => WebViewBackground.HostWindowColor,
+            _ => WindowLayout.SignInBackground,
+        };
         HostWindowPaint.AttachOnCreate(hostColor);
         window.RegisterWindowCreatedHandler(created =>
             HostWindowPaint.Attach(created.WindowHandle, hostColor)
@@ -223,13 +230,14 @@ internal class Program
         // Match the path computed by AppFiles.BrowserPath so the server and app
         // share the same browser-data directory without requiring a project reference
         // to NmSystem (which would bloat the lightweight App executable).
-        string appDataPath =
-            Environment.OSVersion.Platform == PlatformID.Unix
-                ? Path.Combine(
-                    Environment.GetEnvironmentVariable("HOME") ?? "/home/current",
-                    ".local/share"
-                )
-                : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string appDataPath = Environment.OSVersion.Platform switch
+        {
+            PlatformID.Unix => Path.Combine(
+                Environment.GetEnvironmentVariable("HOME") ?? "/home/current",
+                ".local/share"
+            ),
+            _ => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        };
 
         string baseDir = Path.Combine(appDataPath, "NoMercy", "browser");
         Directory.CreateDirectory(baseDir);
@@ -261,10 +269,9 @@ internal class Program
     private static void ClearBrowserDataOnVersionChange(string browserDataPath)
     {
         string versionFile = Path.Combine(browserDataPath, ".app-version");
-        string currentVersion =
-            typeof(Program)
-                .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                ?.InformationalVersion
+        string currentVersion = typeof(Program)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion
             ?? typeof(Program).Assembly.GetName().Version?.ToString()
             ?? "0.0.0";
 

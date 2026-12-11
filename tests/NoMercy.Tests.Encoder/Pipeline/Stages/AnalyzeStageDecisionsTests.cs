@@ -28,11 +28,7 @@ public class AnalyzeStageDecisionsTests
 
     public AnalyzeStageDecisionsTests()
     {
-        _stage = new(
-            _analyzer.Object,
-            _storage.Object,
-            NullLogger<AnalyzeStage>.Instance
-        );
+        _stage = new(_analyzer.Object, _storage.Object, NullLogger<AnalyzeStage>.Instance);
         _context = new("test-correlation", Decisions: _log);
         _storage.Setup(s => s.Exists(It.IsAny<string>())).Returns(true);
     }
@@ -49,9 +45,7 @@ public class AnalyzeStageDecisionsTests
                 )
             )
             .ReturnsAsync(
-                BuildMediaInfo(
-                    dolbyVision: new(7, 6, true, false, DvBlCompatibility.Hdr10)
-                )
+                BuildMediaInfo(dolbyVision: new(7, 6, true, false, DvBlCompatibility.Hdr10))
             );
 
         await _stage.ExecuteAsync("/movies/x.mkv", _context, default);
@@ -128,12 +122,7 @@ public class AnalyzeStageDecisionsTests
                 BuildMediaInfo(
                     attachments:
                     [
-                        new(
-                            99,
-                            "ttf",
-                            "OpenSans-Regular.ttf",
-                            "application/x-truetype-font"
-                        ),
+                        new(99, "ttf", "OpenSans-Regular.ttf", "application/x-truetype-font"),
                         new(100, "ttf", "OpenSans-Bold.ttf", "font/ttf"),
                     ]
                 )
@@ -183,9 +172,7 @@ public class AnalyzeStageDecisionsTests
                 )
             )
             .ReturnsAsync(
-                BuildMediaInfo(
-                    dolbyVision: new(7, 6, true, false, DvBlCompatibility.Hdr10)
-                )
+                BuildMediaInfo(dolbyVision: new(7, 6, true, false, DvBlCompatibility.Hdr10))
             );
 
         // Should not throw — no-op sink swallows.

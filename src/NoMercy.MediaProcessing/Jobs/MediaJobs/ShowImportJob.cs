@@ -175,11 +175,14 @@ public class ShowImportJob : AbstractMediaJob
                 .ThenInclude(f => f.Folder)
             .FirstAsync();
 
-
         TmdbTvShowAppends? show = await ImportAndPublishAsync(
             context,
             () => showManager.AddShowAsync(Id, tvLibrary, HighPriority, AddedBy),
-            EventBusProvider.IsConfigured ? EventBusProvider.Current : null
+            EventBusProvider.IsConfigured switch
+            {
+                true => EventBusProvider.Current,
+                false => null,
+            }
         );
         if (show == null)
         {
@@ -199,18 +202,14 @@ public class ShowImportJob : AbstractMediaJob
         );
 
         ConcurrentBag<Episode> episodes = [];
-        await Parallel.ForEachAsync(
-            seasons,
-            SystemParallelism.Options,
-            async (season, _) =>
+        await Parallel.ForEachAsync(seasons, SystemParallelism.Options, async (season, _) =>
+        {
+            IEnumerable<Episode> eps = await episodeManager.Add(show, season, HighPriority);
+            foreach (Episode episode in eps)
             {
-                IEnumerable<Episode> eps = await episodeManager.Add(show, season, HighPriority);
-                foreach (Episode episode in eps)
-                {
-                    episodes.Add(episode);
-                }
+                episodes.Add(episode);
             }
-        );
+        });
 
         await episodeRepository.StoreEpisodes(episodes);
 
@@ -230,7 +229,11 @@ public class ShowImportJob : AbstractMediaJob
             await LibraryRefreshKeys.PublishListsAsync(EventBusProvider.Current);
         }
 
-        return _addedToLibrary ? 1 : 0;
+        return _addedToLibrary switch
+        {
+            true => 1,
+            false => 0,
+        };
     }
 
     internal async Task<TmdbTvShowAppends?> ImportAndPublishAsync(

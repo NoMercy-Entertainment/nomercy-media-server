@@ -74,12 +74,13 @@ public partial class RecommendationRepository
             .Select(t => t.Id)
             .ToListAsync(ct);
 
-        int sampleRecsCount =
-            sampleAnimeIds.Count > 0
-                ? await context
-                    .Recommendations.AsNoTracking()
-                    .CountAsync(r => sampleAnimeIds.Contains(r.TvFromId!.Value), ct)
-                : 0;
+        int sampleRecsCount = (sampleAnimeIds.Count > 0) switch
+        {
+            true => await context
+                .Recommendations.AsNoTracking()
+                .CountAsync(r => sampleAnimeIds.Contains(r.TvFromId!.Value), ct),
+            false => 0,
+        };
 
         return new()
         {

@@ -47,7 +47,15 @@ public record UserPermissionRequest
     public Ulid[]? Libraries { get; set; } = [];
 
     /// <summary>An explicit flag wins; `libraries: null` (what Android sends) means all.</summary>
-    public bool? ResolveAllLibraries() => AllLibraries ?? (Libraries is null ? true : null);
+    public bool? ResolveAllLibraries() =>
+        AllLibraries
+        ?? (
+            Libraries switch
+            {
+                null => true,
+                _ => null,
+            }
+        );
 
     public Ulid[] LibraryIds() => Libraries ?? [];
 

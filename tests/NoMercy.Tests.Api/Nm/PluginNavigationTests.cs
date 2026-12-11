@@ -16,8 +16,14 @@ public class PluginNavigationTests
         // under music and under addons because it never wrote either down.
         PluginActionIntent intent = PluginNavigation.To("/details/42");
 
-        Assert.Equal($"/music/plugins/{Id}/details/42", PluginNavigation.Resolve(intent, PluginKind.Music, Id));
-        Assert.Equal($"/addons/{Id}/details/42", PluginNavigation.Resolve(intent, PluginKind.Addon, Id));
+        Assert.Equal(
+            $"/music/plugins/{Id}/details/42",
+            PluginNavigation.Resolve(intent, PluginKind.Music, Id)
+        );
+        Assert.Equal(
+            $"/addons/{Id}/details/42",
+            PluginNavigation.Resolve(intent, PluginKind.Addon, Id)
+        );
     }
 
     [Fact]
@@ -25,7 +31,8 @@ public class PluginNavigationTests
     {
         Assert.Equal(
             $"/music/plugins/{Id}",
-            PluginNavigation.Resolve(PluginNavigation.To("/"), PluginKind.Music, Id));
+            PluginNavigation.Resolve(PluginNavigation.To("/"), PluginKind.Music, Id)
+        );
     }
 
     [Fact]
@@ -35,7 +42,12 @@ public class PluginNavigationTests
         // where a plugin is allowed to name a path the app owns.
         Assert.Equal(
             "/libraries/music",
-            PluginNavigation.Resolve(PluginNavigation.ToApp("/libraries/music"), PluginKind.Music, Id));
+            PluginNavigation.Resolve(
+                PluginNavigation.ToApp("/libraries/music"),
+                PluginKind.Music,
+                Id
+            )
+        );
     }
 
     [Fact]
@@ -51,7 +63,14 @@ public class PluginNavigationTests
     public async Task ServesANestedPageOfItsOwn()
     {
         PluginView view = await Plugin.GetViewAsync(
-            new() { Route = "/details/42", Surface = PluginSurface.Web, Caller = PluginTestCaller.Any }, CancellationToken.None);
+            new()
+            {
+                Route = "/details/42",
+                Surface = PluginSurface.Web,
+                Caller = PluginTestCaller.Any,
+            },
+            CancellationToken.None
+        );
 
         Assert.Contains(view.Components ?? [], component => component.Id == "detail");
     }
@@ -62,7 +81,14 @@ public class PluginNavigationTests
         // A viewer following a stale link should land on the plugin rather than
         // on an empty page that looks like the plugin is broken.
         PluginView view = await Plugin.GetViewAsync(
-            new() { Route = "/gone", Surface = PluginSurface.Web, Caller = PluginTestCaller.Any }, CancellationToken.None);
+            new()
+            {
+                Route = "/gone",
+                Surface = PluginSurface.Web,
+                Caller = PluginTestCaller.Any,
+            },
+            CancellationToken.None
+        );
 
         Assert.Contains(view.Components ?? [], component => component.Id == "recent");
     }
@@ -92,8 +118,14 @@ public class PluginNavigationTests
     {
         // The reason kind is on the mount: one plugin, a browse page with the
         // music and its settings in the dashboard.
-        Assert.Equal(PluginKind.Music, Plugin.NavEntries.First(entry => entry.Route == "/").Section);
-        Assert.Equal(PluginKind.Dashboard, Plugin.NavEntries.First(entry => entry.Route == "/settings").Section);
+        Assert.Equal(
+            PluginKind.Music,
+            Plugin.NavEntries.First(entry => entry.Route == "/").Section
+        );
+        Assert.Equal(
+            PluginKind.Dashboard,
+            Plugin.NavEntries.First(entry => entry.Route == "/settings").Section
+        );
     }
 }
 
@@ -116,7 +148,7 @@ public class PluginSurfaceViewsTests
         {
             Fallback = Named("fallback"),
             Mobile = Named("phone"),
-            Tv = Named("television")
+            Tv = Named("television"),
         };
 
         Assert.Equal("phone", IdOf(views.For(PluginSurface.Mobile)));
@@ -148,16 +180,31 @@ public class PluginSurfaceViewsTests
         DashboardSamplePlugin plugin = new();
 
         PluginView phone = await plugin.GetViewAsync(
-            new() { Route = "/", Surface = PluginSurface.Mobile, Caller = PluginTestCaller.Any }, CancellationToken.None);
+            new()
+            {
+                Route = "/",
+                Surface = PluginSurface.Mobile,
+                Caller = PluginTestCaller.Any,
+            },
+            CancellationToken.None
+        );
         PluginView television = await plugin.GetViewAsync(
-            new() { Route = "/", Surface = PluginSurface.Tv, Caller = PluginTestCaller.Any }, CancellationToken.None);
+            new()
+            {
+                Route = "/",
+                Surface = PluginSurface.Tv,
+                Caller = PluginTestCaller.Any,
+            },
+            CancellationToken.None
+        );
 
         Assert.NotEqual(Columns(phone), Columns(television));
     }
 
     private static int Columns(PluginView view)
     {
-        Dictionary<string, object?> box = (Dictionary<string, object?>)view.Components![0].Props["box"]!;
+        Dictionary<string, object?> box =
+            (Dictionary<string, object?>)view.Components![0].Props["box"]!;
         return (int)box["columns"]!;
     }
 }

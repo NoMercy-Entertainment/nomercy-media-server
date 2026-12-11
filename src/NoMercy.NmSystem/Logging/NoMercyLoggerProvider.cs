@@ -45,8 +45,7 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
     {
         _options = options;
         _output = output ?? Console.Out;
-        _color =
-            options.Color
+        _color = options.Color
             ?? (
                 !Console.IsOutputRedirected
                 && Environment.GetEnvironmentVariable("NO_COLOR") is null
@@ -119,7 +118,11 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
             Group = category.Group,
             Level = entry.Level,
             LevelValue = (int)entry.LogLevel,
-            Color = string.IsNullOrEmpty(entry.Color) ? category.DarkHex : entry.Color,
+            Color = string.IsNullOrEmpty(entry.Color) switch
+            {
+                true => category.DarkHex,
+                false => entry.Color,
+            },
             Message = entry.Message,
             Scope = null,
             Source = entry.Type,
@@ -255,7 +258,11 @@ public sealed class NoMercyLoggerProvider : ILoggerProvider, ISupportExternalSco
             parts
         );
 
-        return parts.Count == 0 ? null : string.Join(" ", parts);
+        return parts.Count switch
+        {
+            0 => null,
+            _ => string.Join(" ", parts),
+        };
     }
 
     private static string ToSerilogLevelName(LogLevel level) =>

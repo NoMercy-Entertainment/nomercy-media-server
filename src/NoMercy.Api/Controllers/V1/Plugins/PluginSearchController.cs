@@ -48,7 +48,11 @@ public class PluginSearchController(IPluginSearchService search, IPluginAccessRe
         CancellationToken ct
     )
     {
-        string asking = PluginSurface.IsKnown(surface) ? surface! : PluginSurface.Web;
+        string asking = PluginSurface.IsKnown(surface) switch
+        {
+            true => surface!,
+            false => PluginSurface.Web,
+        };
 
         PluginCaller caller = PluginCallers.For(
             User,

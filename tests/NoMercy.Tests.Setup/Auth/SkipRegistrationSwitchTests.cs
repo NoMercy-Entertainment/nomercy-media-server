@@ -33,8 +33,9 @@ namespace NoMercy.Tests.Setup.Auth;
 public sealed class SkipRegistrationSwitchTests : IDisposable
 {
     private readonly SqliteConnection _connection;
-    private readonly string? _previous =
-        Environment.GetEnvironmentVariable(ServerRegistrationSwitch.VariableName);
+    private readonly string? _previous = Environment.GetEnvironmentVariable(
+        ServerRegistrationSwitch.VariableName
+    );
 
     public SkipRegistrationSwitchTests()
     {
@@ -57,7 +58,8 @@ public sealed class SkipRegistrationSwitchTests : IDisposable
             init.Database.EnsureCreated();
 
         Mock<IDbContextFactory<AppDbContext>> factory = new();
-        factory.Setup(x => x.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+        factory
+            .Setup(x => x.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new(options));
 
         Mock<ICertificateService> cert = new();

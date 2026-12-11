@@ -12,8 +12,8 @@
 using System.Reflection;
 using Avalonia.Controls.ApplicationLifetimes;
 using Moq;
-using NoMercy.Launcher.ViewModels;
 using NoMercy.Launcher.Services;
+using NoMercy.Launcher.ViewModels;
 using Xunit;
 
 namespace NoMercy.Tests.Launcher.Services;

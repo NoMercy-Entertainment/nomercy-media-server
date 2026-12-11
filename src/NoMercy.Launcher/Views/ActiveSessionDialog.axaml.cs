@@ -80,13 +80,13 @@ public partial class ActiveSessionDialog : Window
 
         if (activity.ActiveStreams > 0)
             parts.Add(
-                $"{activity.ActiveStreams} active stream{(activity.ActiveStreams == 1 ? "" : "s")}. Updating now stops playback."
+                $"{activity.ActiveStreams} active stream{(activity.ActiveStreams switch { 1 => "", _ => "s" })}. Updating now stops playback."
             );
 
         // No promise about resuming: many encodes start again from the beginning.
         if (activity.ActiveEncodes > 0)
             parts.Add(
-                $"{activity.ActiveEncodes} active encode{(activity.ActiveEncodes == 1 ? "" : "s")}."
+                $"{activity.ActiveEncodes} active encode{(activity.ActiveEncodes switch { 1 => "", _ => "s" })}."
             );
 
         return string.Join("\n", parts);

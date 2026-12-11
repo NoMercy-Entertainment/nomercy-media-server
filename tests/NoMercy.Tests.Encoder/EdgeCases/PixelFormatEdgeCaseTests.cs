@@ -75,7 +75,11 @@ public class PixelFormatEdgeCaseTests
             Crf: 23,
             BitrateKbps: 4000,
             Preset: "medium",
-            Profile: tenBit ? "high10" : "high",
+            Profile: tenBit switch
+            {
+                true => "high10",
+                false => "high",
+            },
             Level: "4.1",
             TenBit: tenBit,
             PixelFormat: pixelFormat,

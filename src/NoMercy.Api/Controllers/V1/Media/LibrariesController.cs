@@ -50,7 +50,13 @@ public class LibrariesController(
         bool moderator = AuthPolicy.IsModerator(User);
         List<LibrariesResponseItemDto> response = (await libraryRepository.GetLibraries(userId, ct))
             .Select(library => new LibrariesResponseItemDto(library))
-            .Select(item => moderator ? item : item.WithoutServerDetails())
+            .Select(item =>
+                moderator switch
+                {
+                    true => item,
+                    false => item.WithoutServerDetails(),
+                }
+            )
             .ToList();
 
         return Ok(new LibrariesDto { Data = response.OrderBy(library => library.Order) });
@@ -184,9 +190,13 @@ public class LibrariesController(
             carousel.Id ?? "library_",
             carousel.Title,
             carousel.MoreLink,
-            (take is { } count ? carousel.Items.Take(count) : carousel.Items).Select(item =>
-                Component.Card().WithData(new(item))
-            )
+            (
+                take switch
+                {
+                    { } count => carousel.Items.Take(count),
+                    _ => carousel.Items,
+                }
+            ).Select(item => Component.Card().WithData(new(item)))
         );
 
     /// <summary>
@@ -202,8 +212,16 @@ public class LibrariesController(
                     .WithTitle(row.Title)
                     .WithMoreLink(row.MoreLink)
                     .WithNavigation(
-                        index == 0 ? "home_card" : rows[index - 1].Id,
-                        index == rows.Count - 1 ? null : rows[index + 1].Id
+                        index switch
+                        {
+                            0 => "home_card",
+                            _ => rows[index - 1].Id,
+                        },
+                        (index == rows.Count - 1) switch
+                        {
+                            true => null,
+                            false => rows[index + 1].Id,
+                        }
                     )
                     .WithItems(row.Items)
                     .Build()
@@ -249,11 +267,22 @@ public class LibrariesController(
             .EmptyState(
                 new()
                 {
-                    Title = scanning ? "Scanning your libraries" : "This library is empty",
-                    Message = scanning
-                        ? "Content will appear as it's found. This usually takes a few minutes."
-                        : "Add media to the library folders and it will appear here.",
-                    Icon = scanning ? "scanning" : "library",
+                    Title = scanning switch
+                    {
+                        true => "Scanning your libraries",
+                        false => "This library is empty",
+                    },
+                    Message = scanning switch
+                    {
+                        true =>
+                            "Content will appear as it's found. This usually takes a few minutes.",
+                        false => "Add media to the library folders and it will appear here.",
+                    },
+                    Icon = scanning switch
+                    {
+                        true => "scanning",
+                        false => "library",
+                    },
                     AutoRefresh = scanning,
                 }
             )
@@ -330,10 +359,16 @@ public class LibrariesController(
                     .WithId(letter)
                     .WithTitle(letter)
                     .WithNavigation(
-                        index == 0 ? null : Letters.ElementAtOrDefault(index - 1) ?? null,
-                        index == Letters.Length - 1
-                            ? null
-                            : Letters.ElementAtOrDefault(index + 1) ?? null
+                        index switch
+                        {
+                            0 => null,
+                            _ => Letters.ElementAtOrDefault(index - 1) ?? null,
+                        },
+                        (index == Letters.Length - 1) switch
+                        {
+                            true => null,
+                            false => Letters.ElementAtOrDefault(index + 1) ?? null,
+                        }
                     )
                     .WithItems(carouselItems.Select(item => Component.Card().WithData(item)))
             );

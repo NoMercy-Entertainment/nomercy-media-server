@@ -57,15 +57,23 @@ public sealed class NfsStorageContractTests : IStorageContractTests
     [Fact]
     public void Open_flags_match_the_native_platform()
     {
-        int create =
-            OperatingSystem.IsWindows() ? 0x100
-            : OperatingSystem.IsMacOS() ? 0x200
-            : 0x40;
-        int truncate = OperatingSystem.IsMacOS() ? 0x400 : 0x200;
-        int exclusive =
-            OperatingSystem.IsWindows() ? 0x400
-            : OperatingSystem.IsMacOS() ? 0x800
-            : 0x80;
+        int create = true switch
+        {
+            _ when OperatingSystem.IsWindows() => 0x100,
+            _ when OperatingSystem.IsMacOS() => 0x200,
+            _ => 0x40,
+        };
+        int truncate = OperatingSystem.IsMacOS() switch
+        {
+            true => 0x400,
+            false => 0x200,
+        };
+        int exclusive = true switch
+        {
+            _ when OperatingSystem.IsWindows() => 0x400,
+            _ when OperatingSystem.IsMacOS() => 0x800,
+            _ => 0x80,
+        };
 
         LibNfs.O_CREAT.Should().Be(create);
         LibNfs.O_TRUNC.Should().Be(truncate);

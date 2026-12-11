@@ -27,19 +27,39 @@ public enum NoMercyConsoleTheme
 public static class ConsoleThemeColors
 {
     public static string Text(NoMercyConsoleTheme theme) =>
-        theme == NoMercyConsoleTheme.Dark ? "#cdd6f4" : "#4c4f69";
+        theme switch
+        {
+            NoMercyConsoleTheme.Dark => "#cdd6f4",
+            _ => "#4c4f69",
+        };
 
     public static string Dim(NoMercyConsoleTheme theme) =>
-        theme == NoMercyConsoleTheme.Dark ? "#6c7086" : "#9ca0b0";
+        theme switch
+        {
+            NoMercyConsoleTheme.Dark => "#6c7086",
+            _ => "#9ca0b0",
+        };
 
     public static string Number(NoMercyConsoleTheme theme) =>
-        theme == NoMercyConsoleTheme.Dark ? "#f5c2e7" : "#8839ef";
+        theme switch
+        {
+            NoMercyConsoleTheme.Dark => "#f5c2e7",
+            _ => "#8839ef",
+        };
 
     public static string Str(NoMercyConsoleTheme theme) =>
-        theme == NoMercyConsoleTheme.Dark ? "#a6e3a1" : "#40a02b";
+        theme switch
+        {
+            NoMercyConsoleTheme.Dark => "#a6e3a1",
+            _ => "#40a02b",
+        };
 
     public static string Category(LogCategory category, NoMercyConsoleTheme theme) =>
-        theme == NoMercyConsoleTheme.Dark ? category.DarkHex : category.LightHex;
+        theme switch
+        {
+            NoMercyConsoleTheme.Dark => category.DarkHex,
+            _ => category.LightHex,
+        };
 
     /// <summary>The severity marker glyph and its colour for a level. Info/Debug have no glyph.</summary>
     public static (string Marker, string Hex) Level(LogLevel level, NoMercyConsoleTheme theme)

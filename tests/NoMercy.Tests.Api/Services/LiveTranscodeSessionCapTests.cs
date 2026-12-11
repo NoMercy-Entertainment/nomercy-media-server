@@ -226,9 +226,13 @@ public class LiveTranscodeSessionCapTests
                     )
                 )
                 .Returns(() =>
-                    analyzeFailsOnFirstStart && Interlocked.Increment(ref _analyzeCalls) == 1
-                        ? Task.FromException<MediaInfo>(new IOException("probe failed"))
-                        : Task.FromResult(info)
+                    (
+                        analyzeFailsOnFirstStart && Interlocked.Increment(ref _analyzeCalls) == 1
+                    ) switch
+                    {
+                        true => Task.FromException<MediaInfo>(new IOException("probe failed")),
+                        false => Task.FromResult(info),
+                    }
                 );
 
             Mock<IPlaybackDecisionEngine> decisions = new();

@@ -15,73 +15,84 @@ namespace NoMercy.Database.Migrations
                 name: "AudioChannels",
                 table: "Devices",
                 type: "INTEGER",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "AudioCodecs",
                 table: "Devices",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "[]");
+                defaultValue: "[]"
+            );
 
             migrationBuilder.AddColumn<bool>(
                 name: "CastTarget",
                 table: "Devices",
                 type: "INTEGER",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "Hdr",
                 table: "Devices",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "[]");
+                defaultValue: "[]"
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "Input",
                 table: "Devices",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "[]");
+                defaultValue: "[]"
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "Kind",
                 table: "Devices",
                 type: "TEXT",
                 maxLength: 256,
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "Kinds",
                 table: "Devices",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "[]");
+                defaultValue: "[]"
+            );
 
             migrationBuilder.AddColumn<DateTime>(
                 name: "LastSeen",
                 table: "Devices",
                 type: "TEXT",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<bool>(
                 name: "Screen",
                 table: "Devices",
                 type: "INTEGER",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "VideoCodecs",
                 table: "Devices",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "[]");
+                defaultValue: "[]"
+            );
 
             migrationBuilder.AddColumn<int>(
                 name: "VideoMaxHeight",
                 table: "Devices",
                 type: "INTEGER",
-                nullable: true);
+                nullable: true
+            );
 
             // Read the old Type once; Type, LanIp and LanPort stay one release for old clients.
             migrationBuilder.Sql(
@@ -96,49 +107,27 @@ namespace NoMercy.Database.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AudioChannels",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "AudioChannels", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "AudioCodecs",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "AudioCodecs", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "CastTarget",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "CastTarget", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "Hdr",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "Hdr", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "Input",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "Input", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "Kind",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "Kind", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "Kinds",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "Kinds", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "LastSeen",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "LastSeen", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "Screen",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "Screen", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "VideoCodecs",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "VideoCodecs", table: "Devices");
 
-            migrationBuilder.DropColumn(
-                name: "VideoMaxHeight",
-                table: "Devices");
+            migrationBuilder.DropColumn(name: "VideoMaxHeight", table: "Devices");
         }
     }
 }

@@ -66,7 +66,11 @@ public abstract class NoMercyImageClient
                     HttpClientNames.NoMercyImage
                 );
 
-                string url = path.StartsWith("http") ? path : $"original{path}";
+                string url = path.StartsWith("http") switch
+                {
+                    true => path,
+                    false => $"original{path}",
+                };
 
                 using HttpResponseMessage response = await httpClient.GetAsync(url);
                 if (!response.IsSuccessStatusCode)

@@ -141,24 +141,21 @@ public class EncodingPresetsController(
 
         try
         {
-            EncodingPreset? updated = await presetRepository.UpdateAsync(
-                presetId,
-                preset =>
-                {
-                    if (request.Name is not null)
-                        preset.Name = request.Name;
-                    if (request.Description is not null)
-                        preset.Description = request.Description;
-                    if (request.Author is not null)
-                        preset.Author = request.Author;
-                    if (request.Tags is not null)
-                        preset.Tags = request.Tags;
-                    if (request.ProfileJson is not null)
-                        preset.ProfileJson = request.ProfileJson;
-                    if (request.ParentPresetId.HasValue)
-                        preset.ParentPresetId = request.ParentPresetId.Value;
-                }
-            );
+            EncodingPreset? updated = await presetRepository.UpdateAsync(presetId, preset =>
+            {
+                if (request.Name is not null)
+                    preset.Name = request.Name;
+                if (request.Description is not null)
+                    preset.Description = request.Description;
+                if (request.Author is not null)
+                    preset.Author = request.Author;
+                if (request.Tags is not null)
+                    preset.Tags = request.Tags;
+                if (request.ProfileJson is not null)
+                    preset.ProfileJson = request.ProfileJson;
+                if (request.ParentPresetId.HasValue)
+                    preset.ParentPresetId = request.ParentPresetId.Value;
+            });
 
             if (updated is null)
                 return NotFoundResponse("Preset not found");
@@ -192,9 +189,11 @@ public class EncodingPresetsController(
         if (source is null)
             return NotFoundResponse("Preset not found");
 
-        string name = string.IsNullOrWhiteSpace(request.Name)
-            ? await FindUnusedCloneNameAsync(source.Name)
-            : request.Name;
+        string name = string.IsNullOrWhiteSpace(request.Name) switch
+        {
+            true => await FindUnusedCloneNameAsync(source.Name),
+            false => request.Name,
+        };
 
         if (await presetRepository.GetByNameAsync(name) is not null)
             return ConflictResponse($"A preset named '{name}' already exists");

@@ -254,8 +254,8 @@ public abstract class TwoPassStrategyBase(
         CancellationToken ct
     )
     {
-        string statsFilePath =
-            request.Options?.StatsFilePath ?? ResolveStatsFilePath(request, effectiveStorage);
+        string statsFilePath = request.Options?.StatsFilePath
+            ?? ResolveStatsFilePath(request, effectiveStorage);
 
         int variantIndex = request.Options?.Pass1VariantIndex ?? 0;
         string stageName = $"Pass 1 variant {variantIndex}";
@@ -292,8 +292,8 @@ public abstract class TwoPassStrategyBase(
         CancellationToken ct
     )
     {
-        string statsFilePath =
-            request.Options?.StatsFilePath ?? ResolveStatsFilePath(request, effectiveStorage);
+        string statsFilePath = request.Options?.StatsFilePath
+            ?? ResolveStatsFilePath(request, effectiveStorage);
 
         progress?.OnStageStarted("Pass 2");
 
@@ -413,10 +413,11 @@ public abstract class TwoPassStrategyBase(
             // and appends _v{i} to the base stats path.
             for (int variantIndex = 0; variantIndex < variantCount; variantIndex++)
             {
-                string stageName =
-                    variantCount == 1
-                        ? "Pass 1"
-                        : $"Pass 1 variant {variantIndex + 1}/{variantCount}";
+                string stageName = variantCount switch
+                {
+                    1 => "Pass 1",
+                    _ => $"Pass 1 variant {variantIndex + 1}/{variantCount}",
+                };
                 progress?.OnStageStarted(stageName);
 
                 EncodingRequest pass1Request = request with

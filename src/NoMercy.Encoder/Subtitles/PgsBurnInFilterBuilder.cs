@@ -91,7 +91,15 @@ public sealed class PgsBurnInFilterBuilder
         bool includeThumbnails
     )
     {
-        int consumers = Math.Max(1, videoOutputCount) + (includeThumbnails ? 1 : 0);
+        int consumers =
+            Math.Max(1, videoOutputCount)
+            + (
+                includeThumbnails switch
+                {
+                    true => 1,
+                    false => 0,
+                }
+            );
 
         string overlay = $"[0:v:{videoStreamIndex}][0:s:{subtitleStreamIndex}]overlay=format=auto";
 
@@ -111,7 +119,11 @@ public sealed class PgsBurnInFilterBuilder
         for (int i = 0; i < Math.Max(1, videoOutputCount); i++)
             videoLabels.Add($"[burned{i}]");
 
-        string? thumbnailLabel = includeThumbnails ? "[burnedthumbs]" : null;
+        string? thumbnailLabel = includeThumbnails switch
+        {
+            true => "[burnedthumbs]",
+            false => null,
+        };
 
         List<string> splitPads = [.. videoLabels];
         if (thumbnailLabel is not null)

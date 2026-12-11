@@ -102,7 +102,11 @@ public static class ExceptionExtensions
     {
         string chain = ex.Unwrap();
         string? advice = ex.ConnectionAdvice();
-        return advice is null ? chain : $"{chain} {advice}";
+        return advice switch
+        {
+            null => chain,
+            _ => $"{chain} {advice}",
+        };
     }
 
     /// <summary>Setup-page text for a failed connection: the likely cause or one plain

@@ -177,9 +177,11 @@ internal static class LiveFfmpegArgumentBuilder
         // short-circuits it before a session starts. Treat it defensively as a full
         // transcode rather than emitting a stream copy for a decision this layer
         // never expects to see.
-        return decision.Action == PlaybackAction.DirectPlay
-            ? PlaybackAction.TranscodeVideo
-            : decision.Action;
+        return decision.Action switch
+        {
+            PlaybackAction.DirectPlay => PlaybackAction.TranscodeVideo,
+            _ => decision.Action,
+        };
     }
 
     // True only when the argv re-encodes video; copy runs need no GPU slot.
@@ -272,9 +274,11 @@ internal static class LiveFfmpegArgumentBuilder
         string? requested = LivePresetByEncoder.GetValueOrDefault(encoderName);
         EncoderInfo? encoderInfo = Registry.GetVideoEncoderByName(encoderName);
 
-        return encoderInfo is not null
-            ? EncoderArgumentResolver.ResolvePreset(requested, encoderInfo)
-            : requested;
+        return encoderInfo switch
+        {
+            not null => EncoderArgumentResolver.ResolvePreset(requested, encoderInfo),
+            _ => requested,
+        };
     }
 
     private static string BuildVideoFilterChain(LiveRunInput input)
@@ -294,13 +298,15 @@ internal static class LiveFfmpegArgumentBuilder
         // play High-10/Main10. Force yuv420p on EVERY transcoded output, not
         // only the HDR→SDR tonemap chain — without this, a 10-bit HEVC SDR
         // source silently encodes as High-10 and simply fails to decode.
-        vfChain += needsTonemap
-            ? ",zscale=t=linear:npl=100,format=gbrpf32le"
+        vfChain += needsTonemap switch
+        {
+            true => ",zscale=t=linear:npl=100,format=gbrpf32le"
                 + ",zscale=p=bt709"
                 + ",tonemap=tonemap=hable:desat=0"
                 + ",zscale=t=bt709:m=bt709:r=tv"
-                + ",format=yuv420p"
-            : ",format=yuv420p";
+                + ",format=yuv420p",
+            false => ",format=yuv420p",
+        };
 
         return vfChain;
     }
@@ -315,10 +321,11 @@ internal static class LiveFfmpegArgumentBuilder
     /// </summary>
     private static void AppendGop(List<string> args, LiveRunInput input)
     {
-        double frameRate =
-            input.SourceInfo?.VideoStreams.Count > 0
-                ? input.SourceInfo.VideoStreams[0].FrameRate
-                : 24;
+        double frameRate = (input.SourceInfo?.VideoStreams.Count > 0) switch
+        {
+            true => input.SourceInfo.VideoStreams[0].FrameRate,
+            false => 24,
+        };
         int segmentDuration = input.SegmentDurationSeconds;
 
         args.Add("-force_key_frames");
@@ -352,7 +359,11 @@ internal static class LiveFfmpegArgumentBuilder
         // count off the SELECTED stream (a 5.1 English track next to a stereo
         // commentary must downmix from its own layout, not the first stream's).
         int sourceChannels = SelectedAudioChannels(input);
-        int clientMax = input.Client?.MaxAudioChannels is > 0 ? input.Client.MaxAudioChannels : 2;
+        int clientMax = input.Client?.MaxAudioChannels switch
+        {
+            > 0 => input.Client.MaxAudioChannels,
+            _ => 2,
+        };
         int outputChannels = Math.Min(sourceChannels, clientMax);
 
         args.Add("-c:a");
@@ -374,7 +385,11 @@ internal static class LiveFfmpegArgumentBuilder
         args.Add($"0:a:{input.AudioStreamIndex.ToString(CultureInfo.InvariantCulture)}?");
 
         int sourceChannels = SelectedAudioChannels(input);
-        int clientMax = input.Client?.MaxAudioChannels is > 0 ? input.Client.MaxAudioChannels : 2;
+        int clientMax = input.Client?.MaxAudioChannels switch
+        {
+            > 0 => input.Client.MaxAudioChannels,
+            _ => 2,
+        };
         int outputChannels = Math.Min(sourceChannels, clientMax);
 
         args.Add("-c:a");
@@ -425,10 +440,11 @@ internal static class LiveFfmpegArgumentBuilder
         if (streams is null || streams.Count == 0)
             return 2;
 
-        int index =
-            input.AudioStreamIndex >= 0 && input.AudioStreamIndex < streams.Count
-                ? input.AudioStreamIndex
-                : 0;
+        int index = (input.AudioStreamIndex >= 0 && input.AudioStreamIndex < streams.Count) switch
+        {
+            true => input.AudioStreamIndex,
+            false => 0,
+        };
 
         return streams[index].Channels;
     }
@@ -452,7 +468,11 @@ internal static class LiveFfmpegArgumentBuilder
     {
         foreach ((string key, string value) in customArguments)
         {
-            string normalizedKey = key.StartsWith('-') ? key : $"-{key}";
+            string normalizedKey = key.StartsWith('-') switch
+            {
+                true => key,
+                false => $"-{key}",
+            };
             if (ProfileRuleValidator.ReservedFlags.Contains(normalizedKey))
                 continue;
             if (CustomArgumentGuard.ShouldDrop(key, value, true, "live custom arguments"))

@@ -44,18 +44,29 @@ public class MusicStartGoldenTests : IDisposable
 
     private MusicQueries Rune => new(_factory);
 
-    private static string[] Names(IEnumerable<string> names) => [.. names.Order(StringComparer.Ordinal)];
+    private static string[] Names(IEnumerable<string> names) =>
+        [.. names.Order(StringComparer.Ordinal)];
 
-    private static string[] Names(IEnumerable<MusicCardRow> rows) => Names(rows.Select(row => row.Name));
+    private static string[] Names(IEnumerable<MusicCardRow> rows) =>
+        Names(rows.Select(row => row.Name));
 
     [Fact]
     public async Task TheTopItems_MatchToday()
     {
         MusicStartPageData today = await Today();
 
-        Assert.Equal(today.TopArtist?.Name, (await Rune.TopArtist(SeedConstants.UserId, default))?.Name);
-        Assert.Equal(today.TopAlbum?.Name, (await Rune.TopAlbum(SeedConstants.UserId, default))?.Name);
-        Assert.Equal(today.TopPlaylist?.Name, (await Rune.TopPlaylist(SeedConstants.UserId, default))?.Name);
+        Assert.Equal(
+            today.TopArtist?.Name,
+            (await Rune.TopArtist(SeedConstants.UserId, default))?.Name
+        );
+        Assert.Equal(
+            today.TopAlbum?.Name,
+            (await Rune.TopAlbum(SeedConstants.UserId, default))?.Name
+        );
+        Assert.Equal(
+            today.TopPlaylist?.Name,
+            (await Rune.TopPlaylist(SeedConstants.UserId, default))?.Name
+        );
     }
 
     [Fact]
@@ -63,9 +74,18 @@ public class MusicStartGoldenTests : IDisposable
     {
         MusicStartPageData today = await Today();
 
-        Assert.Equal(Names(today.FavoriteArtists.Select(artist => artist.Name)), Names(await Rune.FavoriteArtists(SeedConstants.UserId, RowSize, default)));
-        Assert.Equal(Names(today.FavoriteAlbums.Select(album => album.Name)), Names(await Rune.FavoriteAlbums(SeedConstants.UserId, RowSize, default)));
-        Assert.Equal(Names(today.Playlists.Select(playlist => playlist.Name)), Names(await Rune.Playlists(SeedConstants.UserId, RowSize, default)));
+        Assert.Equal(
+            Names(today.FavoriteArtists.Select(artist => artist.Name)),
+            Names(await Rune.FavoriteArtists(SeedConstants.UserId, RowSize, default))
+        );
+        Assert.Equal(
+            Names(today.FavoriteAlbums.Select(album => album.Name)),
+            Names(await Rune.FavoriteAlbums(SeedConstants.UserId, RowSize, default))
+        );
+        Assert.Equal(
+            Names(today.Playlists.Select(playlist => playlist.Name)),
+            Names(await Rune.Playlists(SeedConstants.UserId, RowSize, default))
+        );
     }
 
     [Fact]
@@ -73,9 +93,18 @@ public class MusicStartGoldenTests : IDisposable
     {
         MusicStartPageData today = await Today();
 
-        Assert.Equal(Names(today.LatestArtists.Select(artist => artist.Name)), Names(await Rune.NewestArtists(RowSize, default)));
-        Assert.Equal(Names(today.LatestAlbums.Select(album => album.Name)), Names(await Rune.NewestAlbums(RowSize, default)));
-        Assert.Equal(Names(today.LatestGenres.Select(genre => genre.Name)), Names(await Rune.BiggestGenres(RowSize, default)));
+        Assert.Equal(
+            Names(today.LatestArtists.Select(artist => artist.Name)),
+            Names(await Rune.NewestArtists(RowSize, default))
+        );
+        Assert.Equal(
+            Names(today.LatestAlbums.Select(album => album.Name)),
+            Names(await Rune.NewestAlbums(RowSize, default))
+        );
+        Assert.Equal(
+            Names(today.LatestGenres.Select(genre => genre.Name)),
+            Names(await Rune.BiggestGenres(RowSize, default))
+        );
     }
 
     [Fact]

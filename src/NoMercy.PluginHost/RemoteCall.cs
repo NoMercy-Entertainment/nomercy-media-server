@@ -34,9 +34,11 @@ public sealed class RemoteCall(Ulid pluginId, IPluginBrokerService broker)
     {
         string payload = await SendAsync(facade, member, arguments);
 
-        return string.IsNullOrWhiteSpace(payload)
-            ? default
-            : JsonSerializer.Deserialize<T>(payload, Json);
+        return string.IsNullOrWhiteSpace(payload) switch
+        {
+            true => default,
+            false => JsonSerializer.Deserialize<T>(payload, Json),
+        };
     }
 
     public async Task TellAsync(string facade, string member, object? arguments = null) =>
@@ -63,7 +65,11 @@ public sealed class RemoteCall(Ulid pluginId, IPluginBrokerService broker)
                 pluginId.ToString(),
                 facade,
                 member,
-                arguments is null ? "null" : JsonSerializer.Serialize(arguments, Json),
+                arguments switch
+                {
+                    null => "null",
+                    _ => JsonSerializer.Serialize(arguments, Json),
+                },
                 null
             )
         );
@@ -98,9 +104,15 @@ public sealed class RemoteCall(Ulid pluginId, IPluginBrokerService broker)
             refusal.What,
             refusal.Why,
             refusal.Fix,
-            Enum.TryParse(refusal.Severity, ignoreCase: true, out PluginRefusalSeverity severity)
-                ? severity
-                : PluginRefusalSeverity.Blocked
+            Enum.TryParse(
+                refusal.Severity,
+                ignoreCase: true,
+                out PluginRefusalSeverity severity
+            ) switch
+            {
+                true => severity,
+                false => PluginRefusalSeverity.Blocked,
+            }
         );
     }
 }

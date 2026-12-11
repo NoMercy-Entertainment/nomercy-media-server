@@ -108,13 +108,19 @@ public class EncodeYieldProbe(
                 "-dn",
                 "-c:v",
                 encoder!,
-                isHardware ? "-cq" : "-crf",
+                isHardware switch
+                {
+                    true => "-cq",
+                    false => "-crf",
+                },
                 target.Crf.ToString(),
                 "-threads",
                 (
-                    isHardware
-                        ? EncodeThreadBudget.GpuResidentEncode
-                        : EncodeThreadBudget.SoftwareEncode
+                    isHardware switch
+                    {
+                        true => EncodeThreadBudget.GpuResidentEncode,
+                        false => EncodeThreadBudget.SoftwareEncode,
+                    }
                 ).ToString(),
             ];
 

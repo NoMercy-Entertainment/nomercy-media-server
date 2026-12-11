@@ -109,7 +109,16 @@ public class ImageCacheSweeper(IStorage storage, ILogger<ImageCacheSweeper> logg
 
                 bool directChild =
                     child.Path.Replace('\\', '/').LastIndexOf('/') == folderPath.Length;
-                files.Add(ToCacheFile(child, directChild ? folder : string.Empty));
+                files.Add(
+                    ToCacheFile(
+                        child,
+                        directChild switch
+                        {
+                            true => folder,
+                            false => string.Empty,
+                        }
+                    )
+                );
             }
         }
 

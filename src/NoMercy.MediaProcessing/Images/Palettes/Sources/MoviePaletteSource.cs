@@ -49,9 +49,11 @@ public class MoviePaletteSource : IPaletteSource
             new("poster", movie.Poster),
             new("backdrop", movie.Backdrop),
         ]);
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

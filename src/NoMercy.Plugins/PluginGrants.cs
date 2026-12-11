@@ -48,7 +48,11 @@ public class PluginGrants(Ulid pluginId, IPluginGrantStore store, IEventBus? eve
 
         // The reason is shown to the owner, so it is plugin-authored text on a
         // trusted surface. Bounded here; escaped where it is rendered.
-        string trimmed = reason.Length > MaxReasonLength ? reason[..MaxReasonLength] : reason;
+        string trimmed = (reason.Length > MaxReasonLength) switch
+        {
+            true => reason[..MaxReasonLength],
+            false => reason,
+        };
 
         bool known =
             store.Holds(pluginId, kind, value)

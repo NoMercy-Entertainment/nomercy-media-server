@@ -82,11 +82,10 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
     /// </summary>
     private static async Task<string> RunOneAttempt(BootOrchestrator orchestrator)
     {
-        MethodInfo attempt =
-            typeof(BootOrchestrator).GetMethod(
-                "RunOneDeviceCodeAttemptAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
+        MethodInfo attempt = typeof(BootOrchestrator).GetMethod(
+            "RunOneDeviceCodeAttemptAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
         object task = attempt.Invoke(orchestrator, [cts.Token])!;
@@ -101,14 +100,16 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
     {
         using LoopbackHttpServer auth = new();
         auth.Handler = request =>
-            request.Path.Contains("/auth/device")
-                ? new(
+            request.Path.Contains("/auth/device") switch
+            {
+                true => new(
                     200,
                     """
                     {"device_code":"dc-1","user_code":"AAAA-BBBB","verification_uri":"http://127.0.0.1/device","verification_uri_complete":"http://127.0.0.1/device?user_code=AAAA-BBBB","interval":1,"expires_in":600}
                     """
-                )
-                : new(400, """{"error":"expired_token"}""");
+                ),
+                false => new(400, """{"error":"expired_token"}"""),
+            };
 
         ExternalServicesConfig.Current.AuthBaseUrl = auth.BaseUrl;
 
@@ -131,14 +132,16 @@ public class ExpiredDeviceCodeIsReplacedTests : IDisposable
     {
         using LoopbackHttpServer auth = new();
         auth.Handler = request =>
-            request.Path.Contains("/auth/device")
-                ? new(
+            request.Path.Contains("/auth/device") switch
+            {
+                true => new(
                     200,
                     """
                     {"device_code":"dc-2","user_code":"CCCC-DDDD","verification_uri":"http://127.0.0.1/device","verification_uri_complete":"http://127.0.0.1/device?user_code=CCCC-DDDD","interval":1,"expires_in":600}
                     """
-                )
-                : new(400, """{"error":"access_denied"}""");
+                ),
+                false => new(400, """{"error":"access_denied"}"""),
+            };
 
         ExternalServicesConfig.Current.AuthBaseUrl = auth.BaseUrl;
 

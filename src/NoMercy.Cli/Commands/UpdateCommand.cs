@@ -163,9 +163,11 @@ internal static class UpdateCommand
 
                 // Step 4: Apply the swap, keeping the old binary until the new one is proven
                 // What a rollback may use. A backup only counts once it holds the previous binary.
-                PreviousBinary previous = File.Exists(currentPath)
-                    ? PreviousBinary.NotReplaced
-                    : PreviousBinary.None;
+                PreviousBinary previous = File.Exists(currentPath) switch
+                {
+                    true => PreviousBinary.NotReplaced,
+                    false => PreviousBinary.None,
+                };
 
                 Task<int> RollBackAsync() =>
                     RollBackUpdateAsync(
@@ -225,9 +227,11 @@ internal static class UpdateCommand
                                 + "still running, so it is still starting. It was left running and "
                                 + "nothing was restored."
                                 + (
-                                    File.Exists(backupPath)
-                                        ? $" The previous version is kept at {backupPath}."
-                                        : string.Empty
+                                    File.Exists(backupPath) switch
+                                    {
+                                        true => $" The previous version is kept at {backupPath}.",
+                                        false => string.Empty,
+                                    }
                                 )
                         );
                         return (int)ExitCode.Timeout;
@@ -265,7 +269,11 @@ internal static class UpdateCommand
     {
         if (serverProcessExists())
         {
-            string previousPath = previous == PreviousBinary.InBackup ? backupPath : currentPath;
+            string previousPath = previous switch
+            {
+                PreviousBinary.InBackup => backupPath,
+                _ => currentPath,
+            };
             await Console.Error.WriteLineAsync(
                 "A server process is still running, so nothing was restored or started. "
                     + $"The previous version is at {previousPath}."
@@ -296,9 +304,11 @@ internal static class UpdateCommand
         }
 
         Console.WriteLine(
-            previous == PreviousBinary.InBackup
-                ? "Previous version restored and started."
-                : "The previous version was not replaced and was started."
+            previous switch
+            {
+                PreviousBinary.InBackup => "Previous version restored and started.",
+                _ => "The previous version was not replaced and was started.",
+            }
         );
         return (int)ExitCode.ServerError;
     }
@@ -393,7 +403,11 @@ internal static class UpdateCommand
             };
 
             Process? process = Process.Start(startInfo);
-            return process is null ? null : () => process.HasExited;
+            return process switch
+            {
+                null => null,
+                _ => () => process.HasExited,
+            };
         }
         catch (Exception ex)
         {
@@ -444,7 +458,11 @@ internal static class UpdateCommand
         try
         {
             StatusResponse? status = await client.GetAsync<StatusResponse>(ApiRoutes.Status, ct);
-            return string.IsNullOrEmpty(status?.Version) ? null : status.Version;
+            return string.IsNullOrEmpty(status?.Version) switch
+            {
+                true => null,
+                false => status.Version,
+            };
         }
         catch
         {

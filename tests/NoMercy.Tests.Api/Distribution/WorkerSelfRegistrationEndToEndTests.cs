@@ -302,9 +302,11 @@ public class WorkerSelfRegistrationEndToEndTests(AnonymousNoMercyApiFactory fact
     private static string? ReasonOf(string body)
     {
         using JsonDocument json = JsonDocument.Parse(body);
-        return json.RootElement.TryGetProperty("reason", out JsonElement reason)
-            ? reason.GetString()
-            : null;
+        return json.RootElement.TryGetProperty("reason", out JsonElement reason) switch
+        {
+            true => reason.GetString(),
+            false => null,
+        };
     }
 
     private sealed record RecordedResponse(

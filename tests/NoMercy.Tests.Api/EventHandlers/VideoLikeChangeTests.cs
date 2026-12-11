@@ -12,9 +12,9 @@
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.EventHandlers;
-using NoMercy.Pages.Media.Changes;
 using NoMercy.Events;
 using NoMercy.Events.Media;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 using Xunit;
 
@@ -54,7 +54,8 @@ public sealed class VideoLikeChangeTests
                 value.ToUser(
                     Owner.ToString(),
                     It.Is<Change>(change =>
-                        change.Changed != null && change.Changed.SequenceEqual(new[] { nameof(VideoLike) })
+                        change.Changed != null
+                        && change.Changed.SequenceEqual(new[] { nameof(VideoLike) })
                     )
                 ),
             Times.Once

@@ -33,10 +33,18 @@ public sealed class InstalledPluginHostExecutable : IPluginHostExecutable
         {
             string beside = System.IO.Path.Combine(
                 AppContext.BaseDirectory,
-                Software.IsWindows ? "NoMercy.PluginHost.exe" : "NoMercy.PluginHost"
+                Software.IsWindows switch
+                {
+                    true => "NoMercy.PluginHost.exe",
+                    false => "NoMercy.PluginHost",
+                }
             );
 
-            return File.Exists(beside) ? beside : null;
+            return File.Exists(beside) switch
+            {
+                true => beside,
+                false => null,
+            };
         }
     }
 }
@@ -112,8 +120,7 @@ public sealed class PluginHostLauncher(
         foreach ((string key, string value) in plan.Environment)
             start.Environment[key] = value;
 
-        Process process =
-            Process.Start(start)
+        Process process = Process.Start(start)
             ?? throw new PluginRefusedException(
                 new PluginRefusal(
                     PluginRefusalCodes.HostServicesRemoved,

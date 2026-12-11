@@ -46,9 +46,11 @@ public class SeasonPaletteSource : IPaletteSource
             return PaletteResult.NoImage();
 
         string json = await MovieDbImageManager.ColorPalette("poster", season.Poster);
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

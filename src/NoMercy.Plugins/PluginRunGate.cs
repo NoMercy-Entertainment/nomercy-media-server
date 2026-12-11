@@ -81,8 +81,16 @@ public class PluginRunGate(
     /// not have is not refused: there is nothing to stop.
     /// </summary>
     public PluginRefusal? MayRun(Ulid pluginId) =>
-        plugins?.Find(pluginId) is { } plugin ? MayRun(plugin) : null;
+        plugins?.Find(pluginId) switch
+        {
+            { } plugin => MayRun(plugin),
+            _ => null,
+        };
 
     public PluginRefusal? LastRefusal(Ulid pluginId) =>
-        _last.TryGetValue(pluginId, out PluginRefusal? refusal) ? refusal : null;
+        _last.TryGetValue(pluginId, out PluginRefusal? refusal) switch
+        {
+            true => refusal,
+            false => null,
+        };
 }

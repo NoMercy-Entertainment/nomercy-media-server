@@ -156,7 +156,11 @@ public class PluginAwaitingConsentTests
         public bool Contains(Ulid pluginId) => _granted.ContainsKey(pluginId);
 
         public PluginConsentGrant? Get(Ulid pluginId) =>
-            _granted.TryGetValue(pluginId, out PluginConsentGrant? grant) ? grant : null;
+            _granted.TryGetValue(pluginId, out PluginConsentGrant? grant) switch
+            {
+                true => grant,
+                false => null,
+            };
 
         public void Add(
             Ulid pluginId,
@@ -173,8 +177,8 @@ public class PluginAwaitingConsentTests
             {
                 Capabilities = capabilities,
                 ManifestVersion = manifestVersion.ToString(),
-                ApprovedCapabilities =
-                    existing?.ApprovedCapabilities ?? new(StringComparer.Ordinal),
+                ApprovedCapabilities = existing?.ApprovedCapabilities
+                    ?? new(StringComparer.Ordinal),
             };
         }
 

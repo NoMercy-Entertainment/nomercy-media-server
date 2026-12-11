@@ -21,7 +21,11 @@ public static class NullableExtensions
     /// </summary>
     [return: NotNullIfNotNull(nameof(fallback))]
     public static string? OrWhenEmpty(this string? value, string? fallback) =>
-        string.IsNullOrEmpty(value) ? fallback : value;
+        string.IsNullOrEmpty(value) switch
+        {
+            true => fallback,
+            false => value,
+        };
 
     /// <summary>
     /// Returns the string if not null, otherwise returns an empty string.
@@ -49,5 +53,9 @@ public static class NullableExtensions
     /// Inspired by Kotlin's String?.takeIf { it.isNotBlank() }
     /// </summary>
     public static string? OrNull(this string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
+        string.IsNullOrWhiteSpace(value) switch
+        {
+            true => null,
+            false => value,
+        };
 }

@@ -48,16 +48,28 @@ public static partial class MusicPathParser
     {
         Match match = MatchAlbumPath().Match(directoryPath);
 
-        int year = match.Groups["year"].Success ? int.Parse(match.Groups["year"].Value) : 0;
+        int year = match.Groups["year"].Success switch
+        {
+            true => int.Parse(match.Groups["year"].Value),
+            false => 0,
+        };
 
-        string albumName = match.Groups["album"].Success
-            ? match.Groups["album"].Value
-            : MatchYearTag().Replace(folderName, string.Empty);
+        string albumName = match.Groups["album"].Success switch
+        {
+            true => match.Groups["album"].Value,
+            false => MatchYearTag().Replace(folderName, string.Empty),
+        };
 
-        string? artist = match.Groups["artist"].Success ? match.Groups["artist"].Value : null;
-        string? releaseType = match.Groups["releaseType"].Success
-            ? match.Groups["releaseType"].Value
-            : null;
+        string? artist = match.Groups["artist"].Success switch
+        {
+            true => match.Groups["artist"].Value,
+            false => null,
+        };
+        string? releaseType = match.Groups["releaseType"].Success switch
+        {
+            true => match.Groups["releaseType"].Value,
+            false => null,
+        };
 
         return new(year, albumName, artist, releaseType);
     }

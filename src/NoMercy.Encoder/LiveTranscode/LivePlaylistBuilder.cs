@@ -82,13 +82,21 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
             $"#EXT-X-TARGETDURATION:{targetDurationSeconds.ToString(CultureInfo.InvariantCulture)}"
         );
 
-        int mediaSequence = request.Segments.Count == 0 ? 0 : request.Segments[0].Index;
+        int mediaSequence = request.Segments.Count switch
+        {
+            0 => 0,
+            _ => request.Segments[0].Index,
+        };
         sb.AppendLine(
             $"#EXT-X-MEDIA-SEQUENCE:{mediaSequence.ToString(CultureInfo.InvariantCulture)}"
         );
 
         sb.AppendLine(
-            request.IsComplete ? "#EXT-X-PLAYLIST-TYPE:VOD" : "#EXT-X-PLAYLIST-TYPE:EVENT"
+            request.IsComplete switch
+            {
+                true => "#EXT-X-PLAYLIST-TYPE:VOD",
+                false => "#EXT-X-PLAYLIST-TYPE:EVENT",
+            }
         );
 
         foreach (Segment segment in request.Segments)
@@ -113,10 +121,11 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
 
     private static string BuildFullDurationVod(LivePlaylistRequest request, TimeSpan total)
     {
-        double segmentDuration =
-            request.TargetSegmentDuration.TotalSeconds > 0
-                ? request.TargetSegmentDuration.TotalSeconds
-                : 6;
+        double segmentDuration = (request.TargetSegmentDuration.TotalSeconds > 0) switch
+        {
+            true => request.TargetSegmentDuration.TotalSeconds,
+            false => 6,
+        };
         double totalSeconds = total.TotalSeconds;
         int segmentCount = Math.Max(1, (int)Math.Ceiling(totalSeconds / segmentDuration));
         int targetDurationSeconds = Math.Max(1, (int)Math.Ceiling(segmentDuration));
@@ -154,7 +163,11 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
     {
         double fromTarget = request.TargetSegmentDuration.TotalSeconds;
         if (request.Segments.Count == 0)
-            return fromTarget > 0 ? fromTarget : 6;
+            return (fromTarget > 0) switch
+            {
+                true => fromTarget,
+                false => 6,
+            };
 
         double longest = request.Segments.Max(s => s.Duration.TotalSeconds);
         return Math.Max(fromTarget, longest);
@@ -191,7 +204,11 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
         // a missing one lets it probe the first segment (the safer default the VOD
         // PlaylistGenerator also takes for copy-mode streams).
         int bandwidth = request.BitrateKbps * 1000 + 128_000;
-        string audioAttr = hasAudioGroup ? $",AUDIO=\"{AudioGroupId}\"" : string.Empty;
+        string audioAttr = hasAudioGroup switch
+        {
+            true => $",AUDIO=\"{AudioGroupId}\"",
+            false => string.Empty,
+        };
 
         sb.AppendLine(
             $"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth.ToString(CultureInfo.InvariantCulture)},"
@@ -202,5 +219,10 @@ public class LivePlaylistBuilder : ILivePlaylistBuilder
         return sb.ToString();
     }
 
-    private static string YesNo(bool value) => value ? "YES" : "NO";
+    private static string YesNo(bool value) =>
+        value switch
+        {
+            true => "YES",
+            false => "NO",
+        };
 }

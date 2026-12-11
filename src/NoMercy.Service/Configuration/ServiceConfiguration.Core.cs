@@ -230,8 +230,10 @@ public static partial class ServiceConfiguration
         services.AddSingleton<ResourceMonitor>();
 
         // Network discovery (replaces static Networking.Networking IP/address members)
-        NetworkProbeConfig networkProbeConfig =
-            configuration.GetSection("NetworkProbe").Get<NetworkProbeConfig>() ?? new();
+        NetworkProbeConfig networkProbeConfig = configuration
+            .GetSection("NetworkProbe")
+            .Get<NetworkProbeConfig>()
+            ?? new();
         NetworkProbe.ProbeTargets = networkProbeConfig.ProbeTargets;
 
         services.AddSingleton<INetworkDiscovery>(sp =>
@@ -754,10 +756,8 @@ public static partial class ServiceConfiguration
             // NeedsRecalibration() can honour its 30-day grace window.
             opts.SpeedIndexCachePath = AppFiles.SpeedIndexCachePath;
             // Coordinator and remote-worker settings (docs/distributed-encoding.md).
-            EncoderDistributionSettings.Apply(
-                configuration,
-                opts,
-                warning => Logger.App(warning, LogEventLevel.Warning)
+            EncoderDistributionSettings.Apply(configuration, opts, warning =>
+                Logger.App(warning, LogEventLevel.Warning)
             );
         });
 
@@ -779,15 +779,12 @@ public static partial class ServiceConfiguration
         // Transcode-scoped IStorage — paths are relative to AppFiles.TranscodePath.
         // TrailerCache uses this so it can pass scope-relative paths (Rule 1 of
         // the IStorage path contract) instead of Path.Combine(TranscodePath, ...).
-        services.AddKeyedSingleton<IStorage>(
-            "transcode",
-            (sp, _) =>
-            {
-                IStorageDriver driver = sp.GetRequiredService<IStorageDriver>();
-                Storage.Validation.StoragePathGuard guard = new([AppFiles.TranscodePath], driver);
-                return new Storage.Drivers.Local.LocalStorage(driver, guard);
-            }
-        );
+        services.AddKeyedSingleton<IStorage>("transcode", (sp, _) =>
+        {
+            IStorageDriver driver = sp.GetRequiredService<IStorageDriver>();
+            Storage.Validation.StoragePathGuard guard = new([AppFiles.TranscodePath], driver);
+            return new Storage.Drivers.Local.LocalStorage(driver, guard);
+        });
 
         services.AddSingleton<MediaProcessing.Trailers.ITrailerCache>(
             sp => new MediaProcessing.Trailers.TrailerCache(

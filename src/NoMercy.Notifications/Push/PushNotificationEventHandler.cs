@@ -309,7 +309,11 @@ public class PushNotificationEventHandler : EventSubscriber
             return;
 
         _scans.Remove(libraryId);
-        string failed = tally.Failed > 0 ? $", {tally.Failed} failed" : string.Empty;
+        string failed = (tally.Failed > 0) switch
+        {
+            true => $", {tally.Failed} failed",
+            false => string.Empty,
+        };
         Notify(
             "library-scan-complete",
             new(
@@ -379,7 +383,11 @@ public class PushNotificationEventHandler : EventSubscriber
         }
 
         int minutes = Math.Max(1, (int)Math.Ceiling((@event.NextRetryAtUtc - now).TotalMinutes));
-        string interval = minutes == 1 ? "1 minute" : $"{minutes} minutes";
+        string interval = minutes switch
+        {
+            1 => "1 minute",
+            _ => $"{minutes} minutes",
+        };
         NotifyPlaybackToolsOwners(
             "playback-tools-download-failed",
             new(

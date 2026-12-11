@@ -53,7 +53,13 @@ public class PluginDependencyGateTests
         bool entitled = false
     ) =>
         new(
-            new StubPlugins(dependency is null ? [dependent] : [dependent, dependency]),
+            new StubPlugins(
+                dependency switch
+                {
+                    null => [dependent],
+                    _ => [dependent, dependency],
+                }
+            ),
             new StubEntitlements(entitled),
             new StubClock(Noon),
             () => Owner
@@ -252,14 +258,19 @@ public class PluginDependencyGateTests
     private sealed class StubCatalogue(PluginCatalogueEntry entry) : IPluginCatalogue
     {
         public PluginCatalogueEntry? Find(Ulid pluginId) =>
-            entry.PluginId == pluginId ? entry : null;
+            (entry.PluginId == pluginId) switch
+            {
+                true => entry,
+                false => null,
+            };
     }
 
     private sealed class StubEntitlements(bool entitled) : IPluginEntitlementStore
     {
         public PluginEntitlementBundle Current =>
-            entitled
-                ? new(
+            entitled switch
+            {
+                true => new(
                     Ulid.Empty,
                     Noon,
                     Noon.AddDays(30),
@@ -273,8 +284,9 @@ public class PluginDependencyGateTests
                             PluginEntitlementStatus.Active
                         ),
                     ]
-                )
-                : PluginEntitlementBundle.None;
+                ),
+                false => PluginEntitlementBundle.None,
+            };
 
         public void Save(PluginEntitlementBundle replacement) { }
     }

@@ -103,21 +103,42 @@ public class Episode : ColorPaletteTimeStamps
     public string CreateFolderName()
     {
         return "/"
-            + string.Concat([Tv.Title.CleanFileName().Shorten(), ".S", SeasonNumber.ToString("00"), "E", EpisodeNumber.ToString("00")]
-                )
+            + string.Concat([
+                    Tv.Title.CleanFileName().Shorten(),
+                    ".S",
+                    SeasonNumber.ToString("00"),
+                    "E",
+                    EpisodeNumber.ToString("00"),
+                ])
                 .CleanFileName();
     }
 
     public string CreateTitle()
     {
-        return string.Concat([Tv.Title, " S", SeasonNumber.ToString("00"), "E", EpisodeNumber.ToString("00"), " ", Title, " NoMercy"]
-        );
+        return string.Concat([
+            Tv.Title,
+            " S",
+            SeasonNumber.ToString("00"),
+            "E",
+            EpisodeNumber.ToString("00"),
+            " ",
+            Title,
+            " NoMercy",
+        ]);
     }
 
     public string CreateFileName()
     {
-        return string.Concat([Tv.Title.CleanFileName().Shorten(), ".S", SeasonNumber.ToString("00"), "E", EpisodeNumber.ToString("00"), ".", Title.CleanFileName().Shorten(), ".NoMercy"]
-            )
+        return string.Concat([
+                Tv.Title.CleanFileName().Shorten(),
+                ".S",
+                SeasonNumber.ToString("00"),
+                "E",
+                EpisodeNumber.ToString("00"),
+                ".",
+                Title.CleanFileName().Shorten(),
+                ".NoMercy",
+            ])
             .CleanFileName();
     }
 }

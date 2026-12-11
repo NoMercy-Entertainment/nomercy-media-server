@@ -38,8 +38,7 @@ public class VisualizerBundle
     public static VisualizerBundle LoadEmbedded()
     {
         Assembly assembly = typeof(VisualizerBundle).Assembly;
-        using Stream stream =
-            assembly.GetManifestResourceStream(ResourceName)
+        using Stream stream = assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException("The visualizer bundle is not embedded.");
         using GZipStream gzip = new(stream, CompressionMode.Decompress);
         using StreamReader reader = new(gzip);
@@ -51,9 +50,9 @@ public class VisualizerBundle
     /// <summary>The bundle_hash the update script recorded when it pinned this copy.</summary>
     public static string PinnedHash()
     {
-        using Stream stream =
-            typeof(VisualizerBundle).Assembly.GetManifestResourceStream(HashResourceName)
-            ?? throw new InvalidOperationException("The visualizer bundle pin is not embedded.");
+        using Stream stream = typeof(VisualizerBundle).Assembly.GetManifestResourceStream(
+            HashResourceName
+        ) ?? throw new InvalidOperationException("The visualizer bundle pin is not embedded.");
         using StreamReader reader = new(stream);
         return reader.ReadToEnd().Trim();
     }

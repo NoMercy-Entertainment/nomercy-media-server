@@ -431,11 +431,10 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
         server.Handler = _ => new(200, TokenJson(subject));
         ExternalServicesConfig.Current.AuthBaseUrl = server.BaseUrl;
 
-        MethodInfo poll =
-            typeof(SetupEndpoints).GetMethod(
-                "PollDeviceGrant",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("PollDeviceGrant");
+        MethodInfo poll = typeof(SetupEndpoints).GetMethod(
+            "PollDeviceGrant",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("PollDeviceGrant");
 
         DeviceAuthResponse device = new()
         {
@@ -451,14 +450,16 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
     {
         using LoopbackHttpServer server = new();
         server.Handler = request =>
-            request.Path.Contains("/auth/device")
-                ? new(
+            request.Path.Contains("/auth/device") switch
+            {
+                true => new(
                     200,
                     """
                     {"device_code":"dc-1","user_code":"AAAA-BBBB","verification_uri":"http://127.0.0.1/device","verification_uri_complete":"http://127.0.0.1/device?user_code=AAAA-BBBB","interval":1,"expires_in":600}
                     """
-                )
-                : new(200, TokenJson(subject));
+                ),
+                false => new(200, TokenJson(subject)),
+            };
         ExternalServicesConfig.Current.AuthBaseUrl = server.BaseUrl;
 
         BootOrchestrator orchestrator = new(
@@ -472,11 +473,10 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
             new RealHttpClientFactory()
         );
 
-        MethodInfo attempt =
-            typeof(BootOrchestrator).GetMethod(
-                "RunOneDeviceCodeAttemptAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
+        MethodInfo attempt = typeof(BootOrchestrator).GetMethod(
+            "RunOneDeviceCodeAttemptAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new MissingMethodException("RunOneDeviceCodeAttemptAsync");
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
         Task task = (Task)attempt.Invoke(orchestrator, [cts.Token])!;

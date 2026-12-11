@@ -33,10 +33,7 @@ public class HlsCopiedVideoCodecsTests
         OutputPlan plan = new(
             Format: OutputFormat.Hls,
             VideoOutputs: [Video(videoEncoder)],
-            AudioOutputs:
-            [
-                new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0"),
-            ],
+            AudioOutputs: [new("aac", 192, 2, 48000, StreamAction.Transcode, "eng", "0:a:0")],
             SubtitleOutputs: [],
             Thumbnails: null
         );
@@ -61,7 +58,11 @@ public class HlsCopiedVideoCodecsTests
     [Fact]
     public void An_encoded_video_variant_lists_both_codecs()
     {
-        Assert.Contains("CODECS=\"avc1.640028,mp4a.40.2\"", Generate("libx264"), StringComparison.Ordinal);
+        Assert.Contains(
+            "CODECS=\"avc1.640028,mp4a.40.2\"",
+            Generate("libx264"),
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
@@ -70,13 +71,19 @@ public class HlsCopiedVideoCodecsTests
         string repaired = HlsMasterAudioOnlyCodecsRepair.DropAudioOnlyCodecs(Master(BrokenLine));
 
         Assert.DoesNotContain("CODECS=", repaired, StringComparison.Ordinal);
-        Assert.Contains("FRAME-RATE=23.976,VIDEO-RANGE=SDR,AUDIO=\"audio_aac\"\r\n", repaired, StringComparison.Ordinal);
+        Assert.Contains(
+            "FRAME-RATE=23.976,VIDEO-RANGE=SDR,AUDIO=\"audio_aac\"\r\n",
+            repaired,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
     public void Repair_leaves_a_master_with_a_video_codec_alone()
     {
-        string master = Master("#EXT-X-STREAM-INF:BANDWIDTH=100,RESOLUTION=1920x800,CODECS=\"avc1.640028,mp4a.40.2\"");
+        string master = Master(
+            "#EXT-X-STREAM-INF:BANDWIDTH=100,RESOLUTION=1920x800,CODECS=\"avc1.640028,mp4a.40.2\""
+        );
 
         Assert.Same(master, HlsMasterAudioOnlyCodecsRepair.DropAudioOnlyCodecs(master));
     }

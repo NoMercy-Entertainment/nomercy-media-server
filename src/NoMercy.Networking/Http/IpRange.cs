@@ -59,7 +59,11 @@ public readonly record struct IpRange(IPAddress Network, int PrefixLength)
 
     public bool Contains(IPAddress address)
     {
-        IPAddress candidate = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        IPAddress candidate = address.IsIPv4MappedToIPv6 switch
+        {
+            true => address.MapToIPv4(),
+            false => address,
+        };
 
         if (candidate.AddressFamily != Network.AddressFamily)
             return false;

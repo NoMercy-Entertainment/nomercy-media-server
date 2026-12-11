@@ -78,7 +78,11 @@ public sealed class ConnectivityManagerStateTests : IDisposable
             WasAttempted = true;
             AttemptCount++;
             return Task.FromResult(
-                _succeeds ? new ConnectivityResult(true, confidence) : ConnectivityResult.Failed()
+                _succeeds switch
+                {
+                    true => new ConnectivityResult(true, confidence),
+                    false => ConnectivityResult.Failed(),
+                }
             );
         }
 
@@ -742,17 +746,14 @@ public sealed class ConnectivityManagerStateTests : IDisposable
         );
         ConnectivityManager manager = BuildManager(portForward, tunnel);
 
-        await WithMode(
-            ConnectivityMode.CloudflareTunnel,
-            async () =>
-            {
-                await manager.EvaluateAsync(CancellationToken.None);
+        await WithMode(ConnectivityMode.CloudflareTunnel, async () =>
+        {
+            await manager.EvaluateAsync(CancellationToken.None);
 
-                Assert.False(portForward.WasAttempted);
-                Assert.True(tunnel.WasAttempted);
-                Assert.Equal(ConnectivityState.Tunneled, manager.CurrentState);
-            }
-        );
+            Assert.False(portForward.WasAttempted);
+            Assert.True(tunnel.WasAttempted);
+            Assert.Equal(ConnectivityState.Tunneled, manager.CurrentState);
+        });
     }
 
     [Fact]
@@ -772,18 +773,15 @@ public sealed class ConnectivityManagerStateTests : IDisposable
         );
         ConnectivityManager manager = BuildManager(portForward, tunnel);
 
-        await WithMode(
-            ConnectivityMode.CloudflareTunnel,
-            async () =>
-            {
-                await manager.EvaluateAsync(CancellationToken.None);
+        await WithMode(ConnectivityMode.CloudflareTunnel, async () =>
+        {
+            await manager.EvaluateAsync(CancellationToken.None);
 
-                // Pinned means pinned. Quietly reverting to the transport the operator ruled
-                // out is how they lose trust in the setting.
-                Assert.False(portForward.WasAttempted);
-                Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
-            }
-        );
+            // Pinned means pinned. Quietly reverting to the transport the operator ruled
+            // out is how they lose trust in the setting.
+            Assert.False(portForward.WasAttempted);
+            Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
+        });
     }
 
     [Fact]
@@ -797,16 +795,13 @@ public sealed class ConnectivityManagerStateTests : IDisposable
         );
         ConnectivityManager manager = BuildManager(portForward);
 
-        await WithMode(
-            ConnectivityMode.LocalOnly,
-            async () =>
-            {
-                await manager.EvaluateAsync(CancellationToken.None);
+        await WithMode(ConnectivityMode.LocalOnly, async () =>
+        {
+            await manager.EvaluateAsync(CancellationToken.None);
 
-                Assert.False(portForward.WasAttempted);
-                Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
-            }
-        );
+            Assert.False(portForward.WasAttempted);
+            Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
+        });
     }
 
     // ── Quick tunnel upgrade ────────────────────────────────────────────────
@@ -1049,16 +1044,13 @@ public sealed class ConnectivityManagerStateTests : IDisposable
         );
         ConnectivityManager manager = BuildManager(portForward, tunnel);
 
-        await WithMode(
-            ConnectivityMode.PortForward,
-            async () =>
-            {
-                await manager.EvaluateAsync(CancellationToken.None);
+        await WithMode(ConnectivityMode.PortForward, async () =>
+        {
+            await manager.EvaluateAsync(CancellationToken.None);
 
-                Assert.True(portForward.WasAttempted);
-                Assert.False(tunnel.WasAttempted);
-                Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
-            }
-        );
+            Assert.True(portForward.WasAttempted);
+            Assert.False(tunnel.WasAttempted);
+            Assert.Equal(ConnectivityState.LocalOnly, manager.CurrentState);
+        });
     }
 }

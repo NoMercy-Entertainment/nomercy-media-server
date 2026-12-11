@@ -402,9 +402,7 @@ public class TmdbTvClientTests : TmdbTestBase
         await Task.WhenAll([detailsTask, creditsTask, imagesTask, videosTask]);
 
         // Assert
-        (await detailsTask)
-            .Should()
-            .NotBeNull();
+        (await detailsTask).Should().NotBeNull();
         (await creditsTask).Should().NotBeNull();
         (await imagesTask).Should().NotBeNull();
         (await videosTask).Should().NotBeNull();

@@ -50,9 +50,11 @@ public sealed record PluginPageRequest
     /// offset. Zero when there is no cursor or it is not a whole number.
     /// </summary>
     public int Offset =>
-        int.TryParse(Cursor, NumberStyles.None, CultureInfo.InvariantCulture, out int offset)
-            ? offset
-            : 0;
+        int.TryParse(Cursor, NumberStyles.None, CultureInfo.InvariantCulture, out int offset) switch
+        {
+            true => offset,
+            false => 0,
+        };
 
     /// <summary>
     /// The page a view request's query asks for. A missing or unreadable limit
@@ -70,17 +72,20 @@ public sealed record PluginPageRequest
     }
 
     private static string? Value(IReadOnlyDictionary<string, string> query, string key) =>
-        query.TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value)
-            ? value
-            : null;
+        (query.TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value)) switch
+        {
+            true => value,
+            false => null,
+        };
 
     private static int LimitFrom(string? raw)
     {
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out int limit))
-            return raw is not null && raw.All(char.IsAsciiDigit)
-                // Digits too long for an int: a very large number, so the cap.
-                ? PluginPaging.MaximumPageSize
-                : PluginPaging.DefaultPageSize;
+            return (raw is not null && raw.All(char.IsAsciiDigit)) switch
+            {
+                true => PluginPaging.MaximumPageSize,
+                false => PluginPaging.DefaultPageSize,
+            };
 
         if (limit < 1)
             return PluginPaging.DefaultPageSize;

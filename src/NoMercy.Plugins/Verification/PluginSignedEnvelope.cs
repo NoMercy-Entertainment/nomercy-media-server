@@ -72,9 +72,11 @@ public static class PluginSignedEnvelope
                 return false;
 
             signed.Append(
-                element.ValueKind == JsonValueKind.String
-                    ? element.GetString()
-                    : element.GetRawText()
+                element.ValueKind switch
+                {
+                    JsonValueKind.String => element.GetString(),
+                    _ => element.GetRawText(),
+                }
             );
         }
 

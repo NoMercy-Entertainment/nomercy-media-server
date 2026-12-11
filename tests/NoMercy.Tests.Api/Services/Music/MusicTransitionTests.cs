@@ -255,7 +255,16 @@ public sealed class MusicTransitionTests : IDisposable
 
         await _playback.SendDueTransitionAsync(_user, state);
 
-        _sent.Select(message => message.Name).Should().Equal(sent ? ["PrepareTransition"] : []);
+        _sent
+            .Select(message => message.Name)
+            .Should()
+            .Equal(
+                sent switch
+                {
+                    true => ["PrepareTransition"],
+                    false => [],
+                }
+            );
         state.Transition!.Sent.Should().Be(sent);
     }
 
@@ -571,25 +580,22 @@ public sealed class MusicTransitionTests : IDisposable
 
         // Under the lock the player's tick takes, so the tick that a completed
         // join starts cannot move the position before it is read.
-        await _playback.WithStateLockAsync(
-            _user.Id,
-            async () =>
-            {
-                MusicCrossfadeCompletion completion = await _playback.CompleteCrossfade(
-                    _user,
-                    Device,
-                    _next.Id,
-                    ResumeMs
-                );
+        await _playback.WithStateLockAsync(_user.Id, async () =>
+        {
+            MusicCrossfadeCompletion completion = await _playback.CompleteCrossfade(
+                _user,
+                Device,
+                _next.Id,
+                ResumeMs
+            );
 
-                completion.Should().Be(MusicCrossfadeCompletion.Completed);
-                state.CurrentItem.Should().BeSameAs(_next);
-                state.Time.Should().Be(ResumeMs);
-                state.Transition.Should().BeNull();
-                state.IsCrossfading.Should().BeFalse();
-                state.CrossfadeSignalSent.Should().BeFalse();
-            }
-        );
+            completion.Should().Be(MusicCrossfadeCompletion.Completed);
+            state.CurrentItem.Should().BeSameAs(_next);
+            state.Time.Should().Be(ResumeMs);
+            state.Transition.Should().BeNull();
+            state.IsCrossfading.Should().BeFalse();
+            state.CrossfadeSignalSent.Should().BeFalse();
+        });
 
         _sent
             .Select(message => message.Name)
@@ -607,24 +613,21 @@ public sealed class MusicTransitionTests : IDisposable
         _playback.StartCrossfade(_user.Id, Device, 20_000);
         state.Time = 80_000;
 
-        await _playback.WithStateLockAsync(
-            _user.Id,
-            async () =>
-            {
-                MusicCrossfadeCompletion completion = await _playback.CompleteCrossfade(
-                    _user,
-                    Device,
-                    _playing.Id,
-                    75_000
-                );
+        await _playback.WithStateLockAsync(_user.Id, async () =>
+        {
+            MusicCrossfadeCompletion completion = await _playback.CompleteCrossfade(
+                _user,
+                Device,
+                _playing.Id,
+                75_000
+            );
 
-                completion.Should().Be(MusicCrossfadeCompletion.Completed);
-                state.CurrentItem.Should().BeSameAs(_playing);
-                state.Time.Should().Be(75_000);
-                state.Playlist.Should().Equal(_next, _later);
-                state.Transition.Should().BeNull();
-            }
-        );
+            completion.Should().Be(MusicCrossfadeCompletion.Completed);
+            state.CurrentItem.Should().BeSameAs(_playing);
+            state.Time.Should().Be(75_000);
+            state.Playlist.Should().Equal(_next, _later);
+            state.Transition.Should().BeNull();
+        });
 
         (await OfferAsync(Join())).Should().Be(PluginMusicTransitionAnswer.Accepted);
     }

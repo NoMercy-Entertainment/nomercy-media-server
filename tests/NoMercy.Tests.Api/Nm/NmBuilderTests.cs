@@ -20,10 +20,7 @@ public class NmBuilderTests
             .Pad("4")
             .Gap("2")
             .Color("plum")
-            .Add(
-                Nm.Badge("quality").Text("4K"),
-                Nm.Button("play").AriaLabel("Play")
-            );
+            .Add(Nm.Badge("quality").Text("4K"), Nm.Button("play").AriaLabel("Play"));
 
         string json = Json(card);
 
@@ -63,9 +60,7 @@ public class NmBuilderTests
     {
         // Two Add calls must both survive, or whichever was written second
         // silently wins.
-        NmComponent card = Nm.Card("c")
-            .Add(Nm.Badge("a").Text("1"))
-            .Add(Nm.Badge("b").Text("2"));
+        NmComponent card = Nm.Card("c").Add(Nm.Badge("a").Text("1")).Add(Nm.Badge("b").Text("2"));
 
         string json = Json(card);
 
@@ -77,8 +72,7 @@ public class NmBuilderTests
     public void NestsToAnyDepth()
     {
         NmComponent tree = Nm.Card("outer")
-            .Add(Nm.Card("middle")
-                .Add(Nm.Badge("inner").Text("deep")));
+            .Add(Nm.Card("middle").Add(Nm.Badge("inner").Text("deep")));
 
         Assert.Contains("\"id\":\"inner\"", Json(tree));
         Assert.Contains("\"text\":\"deep\"", Json(tree));

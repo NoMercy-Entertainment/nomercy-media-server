@@ -19,11 +19,11 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
-using NoMercy.Events;
-using NoMercy.Events.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Extensions;
@@ -189,21 +189,23 @@ public class SpecialController(
                 .Items.OrderBy(item => item.Order)
                 .Select(
                     (item, index) =>
-                        item.EpisodeId is not null
-                            ? VideoPlaylistResponseDto.TryCreate(
+                        item.EpisodeId switch
+                        {
+                            not null => VideoPlaylistResponseDto.TryCreate(
                                 item.Episode ?? new Episode(),
                                 "specials",
                                 id,
                                 country,
                                 index
-                            )
-                            : VideoPlaylistResponseDto.TryCreate(
+                            ),
+                            _ => VideoPlaylistResponseDto.TryCreate(
                                 item.Movie ?? new Movie(),
                                 "specials",
                                 id,
                                 country,
                                 index
-                            )
+                            ),
+                        }
                 )
                 .Where(dto => dto is not null)
                 .Select(dto => dto!),
@@ -249,7 +251,11 @@ public class SpecialController(
                 Args = new object[]
                 {
                     special.Title.OrEmpty(),
-                    request.Value ? "liked" : "unliked",
+                    request.Value switch
+                    {
+                        true => "liked",
+                        false => "unliked",
+                    },
                 },
             }
         );
@@ -274,9 +280,11 @@ public class SpecialController(
             new StatusResponseDto<string>
             {
                 Status = "ok",
-                Message = request.Add
-                    ? "Special added to watch list"
-                    : "Special removed from watch list",
+                Message = request.Add switch
+                {
+                    true => "Special added to watch list",
+                    false => "Special removed from watch list",
+                },
             }
         );
     }

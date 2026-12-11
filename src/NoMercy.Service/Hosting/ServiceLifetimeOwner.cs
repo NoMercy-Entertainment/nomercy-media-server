@@ -185,14 +185,11 @@ public sealed class ServiceLifetimeOwner(IServiceConnection? connection)
 
         public Task ConnectAsync(Action onStopRequested, CancellationToken cancellationToken)
         {
-            _sigterm = PosixSignalRegistration.Create(
-                PosixSignal.SIGTERM,
-                context =>
-                {
-                    context.Cancel = true;
-                    onStopRequested();
-                }
-            );
+            _sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+            {
+                context.Cancel = true;
+                onStopRequested();
+            });
             _notifier.Notify(ServiceState.Ready);
             return Task.CompletedTask;
         }

@@ -67,9 +67,11 @@ public static class FingerprintMatcher
         List<(HashRun Run, int Order)> ordered = [.. found.Select((run, order) => (run, order))];
         ordered.Sort(
             (l, r) =>
-                l.Run.Length != r.Run.Length
-                    ? r.Run.Length.CompareTo(l.Run.Length)
-                    : l.Order.CompareTo(r.Order)
+                (l.Run.Length != r.Run.Length) switch
+                {
+                    true => r.Run.Length.CompareTo(l.Run.Length),
+                    false => l.Order.CompareTo(r.Order),
+                }
         );
 
         List<HashRun> kept = [];

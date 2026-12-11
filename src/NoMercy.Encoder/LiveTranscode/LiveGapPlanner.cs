@@ -37,7 +37,11 @@ public static class LiveGapPlanner
         int? lastIndex
     )
     {
-        int segmentDuration = segmentDurationSeconds > 0 ? segmentDurationSeconds : 6;
+        int segmentDuration = (segmentDurationSeconds > 0) switch
+        {
+            true => segmentDurationSeconds,
+            false => 6,
+        };
         int desired = Math.Max(0, desiredIndex);
 
         if (lastIndex is int fileEnd && desired > fileEnd)
@@ -47,7 +51,11 @@ public static class LiveGapPlanner
         // when the file's total segment count is unknown (lastIndex null) the
         // scan never needs to look beyond it — there is nothing further on disk
         // to find.
-        int maxExisting = existing.Count > 0 ? existing.Max() : -1;
+        int maxExisting = (existing.Count > 0) switch
+        {
+            true => existing.Max(),
+            false => -1,
+        };
         int scanBound = lastIndex ?? maxExisting;
 
         int firstMissing = desired;
@@ -68,9 +76,11 @@ public static class LiveGapPlanner
         }
 
         TimeSpan start = TimeSpan.FromSeconds((double)firstMissing * segmentDuration);
-        TimeSpan? stopAt = stopAtIndex is int stop
-            ? TimeSpan.FromSeconds((double)stop * segmentDuration)
-            : null;
+        TimeSpan? stopAt = stopAtIndex switch
+        {
+            int stop => TimeSpan.FromSeconds((double)stop * segmentDuration),
+            _ => null,
+        };
 
         return new LiveGapPlan(start, stopAt);
     }

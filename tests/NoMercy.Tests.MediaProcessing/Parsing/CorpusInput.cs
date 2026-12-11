@@ -34,20 +34,35 @@ internal sealed record CorpusInput(string FileName, string? Directory, string Li
         ".divx",
     ];
 
-    public string Path => Directory is null ? FileName : $"{Directory}/{FileName}";
+    public string Path =>
+        Directory switch
+        {
+            null => FileName,
+            _ => $"{Directory}/{FileName}",
+        };
 
     public static CorpusInput For(SceneCorpusEntry entry, CorpusMode mode)
     {
         string[] segments = entry.Name.Split('/', '\\');
         bool isPath = segments.Length > 1 && HasVideoExtension(segments[^1]);
 
-        string leaf = isPath ? segments[^1] : entry.Name.Replace('/', ' ').Replace('\\', ' ');
-        string stem = HasVideoExtension(leaf)
-            ? System.IO.Path.GetFileNameWithoutExtension(leaf)
-            : leaf;
+        string leaf = isPath switch
+        {
+            true => segments[^1],
+            false => entry.Name.Replace('/', ' ').Replace('\\', ' '),
+        };
+        string stem = HasVideoExtension(leaf) switch
+        {
+            true => System.IO.Path.GetFileNameWithoutExtension(leaf),
+            false => leaf,
+        };
         string fileName = stem + ".mkv";
 
-        string? ownDirectory = isPath ? string.Join('/', segments[..^1]) : null;
+        string? ownDirectory = isPath switch
+        {
+            true => string.Join('/', segments[..^1]),
+            false => null,
+        };
         string? directory = mode switch
         {
             CorpusMode.BatchFolder => ownDirectory ?? entry.Folder ?? $"Download/complete/{stem}",
@@ -69,6 +84,10 @@ internal sealed record CorpusInput(string FileName, string? Directory, string Li
             "movie" => "movie",
             "anime" => "anime",
             "tv" => "tv",
-            _ => entry.Season.HasValue || entry.Episode.HasValue ? "tv" : "movie",
+            _ => (entry.Season.HasValue || entry.Episode.HasValue) switch
+            {
+                true => "tv",
+                false => "movie",
+            },
         };
 }

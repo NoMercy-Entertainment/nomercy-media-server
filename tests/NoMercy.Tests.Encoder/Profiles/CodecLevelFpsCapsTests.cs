@@ -165,7 +165,7 @@ public class CodecLevelFpsCapsTests
                 .BeGreaterThanOrEqualTo(
                     table[i - 1].MaxLumaSamplesPerSec,
                     $"{codec} table entry {table[i].Level} must be >= preceding "
-                             + $"{table[i - 1].Level}"
+                        + $"{table[i - 1].Level}"
                 );
         }
     }

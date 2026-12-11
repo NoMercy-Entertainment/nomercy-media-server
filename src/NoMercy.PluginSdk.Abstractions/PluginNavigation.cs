@@ -82,10 +82,11 @@ public static class PluginNavigation
     /// </summary>
     public static string Resolve(PluginActionIntent intent, string kind, Ulid pluginId)
     {
-        string route =
-            intent.Payload.TryGetValue(RouteKey, out object? value) && value is string text
-                ? text
-                : "/";
+        string route = intent.Payload.TryGetValue(RouteKey, out object? value) switch
+        {
+            true when value is string text => text,
+            _ => "/",
+        };
 
         bool relative =
             !intent.Payload.TryGetValue(RelativeKey, out object? flag) || flag is not false;
@@ -95,6 +96,10 @@ public static class PluginNavigation
 
         string prefix = PluginRoutes.PrefixFor(kind, pluginId);
 
-        return route == "/" ? prefix : prefix + route;
+        return route switch
+        {
+            "/" => prefix,
+            _ => prefix + route,
+        };
     }
 }

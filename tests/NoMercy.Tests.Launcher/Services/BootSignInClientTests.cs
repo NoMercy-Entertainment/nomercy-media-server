@@ -24,7 +24,11 @@ public sealed class BootSignInClientTests
     public async Task StartAsync_PostsBootSignIn_AndReturnsTheDeviceCode()
     {
         await using ScriptedManagementServer server = new(request =>
-            request == "POST /boot/sign-in" ? (200, OpenPrompt) : (200, "{}")
+            request switch
+            {
+                "POST /boot/sign-in" => (200, OpenPrompt),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
@@ -42,9 +46,11 @@ public sealed class BootSignInClientTests
     public async Task GetCurrentAsync_ReadsTheSignInPart_OfBootStatus()
     {
         await using ScriptedManagementServer server = new(request =>
-            request == "GET /boot/status"
-                ? (200, $$"""{"sign_in":{{OpenPrompt}},"steps":[]}""")
-                : (200, "{}")
+            request switch
+            {
+                "GET /boot/status" => (200, $$"""{"sign_in":{{OpenPrompt}},"steps":[]}"""),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
@@ -65,7 +71,11 @@ public sealed class BootSignInClientTests
             {"id":"api","label":"Starting the API","state":"waiting","detail":null}]}
             """;
         await using ScriptedManagementServer server = new(request =>
-            request == "GET /boot/status" ? (200, body) : (200, "{}")
+            request switch
+            {
+                "GET /boot/status" => (200, body),
+                _ => (200, "{}"),
+            }
         );
         using ServerConnection connection = new(server.PipeName);
         BootSignInClient client = new(connection);
@@ -86,6 +96,8 @@ public sealed class BootSignInClientTests
     [InlineData("signed_in", false)]
     public void NeedsSignIn_IsTrueOnlyWhenNoCodeIsLive(string state, bool expected)
     {
-        new SignInPrompt { State = state }.NeedsSignIn.Should().Be(expected);
+        new SignInPrompt { State = state }
+            .NeedsSignIn.Should()
+            .Be(expected);
     }
 }

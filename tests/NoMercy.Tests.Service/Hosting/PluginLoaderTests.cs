@@ -58,10 +58,8 @@ public class PluginLoaderTests
                 Mock.Of<IPluginTrustedKeys>(),
                 NullLogger<PluginRevocationClient>.Instance
             ),
-            new(
-                new("https://example.test/keys.json"),
-                RevocationsAddress,
-                () => new("https://example.test/entitlements")
+            new(new("https://example.test/keys.json"), RevocationsAddress, () =>
+                new("https://example.test/entitlements")
             ),
             NullLogger<PluginRevocationStartupRefresh>.Instance
         );

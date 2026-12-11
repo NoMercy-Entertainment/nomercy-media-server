@@ -61,9 +61,11 @@ public class FolderWatcher : IDisposable
     private static Action CreateWatcher(string folder)
     {
         folder = Path.GetFullPath(folder);
-        return !IsNetworkPath(folder)
-            ? StartFileSystemWatcher(folder)
-            : StartNetworkFileWatcher(folder);
+        return IsNetworkPath(folder) switch
+        {
+            true => StartNetworkFileWatcher(folder),
+            false => StartFileSystemWatcher(folder),
+        };
     }
 
     private static bool IsNetworkPath(string path)

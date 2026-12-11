@@ -303,15 +303,12 @@ namespace NoMercy.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_PriorityProvider",
-                        x => new
-                        {
-                            x.Priority,
-                            x.Country,
-                            x.ProviderId,
-                        }
-                    );
+                    table.PrimaryKey("PK_PriorityProvider", x => new
+                    {
+                        x.Priority,
+                        x.Country,
+                        x.ProviderId,
+                    });
                     table.ForeignKey(
                         name: "FK_PriorityProvider_Providers_ProviderId",
                         column: x => x.ProviderId,

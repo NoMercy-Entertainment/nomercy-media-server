@@ -37,5 +37,9 @@ public class BaseManager : IBaseManager
     /// non-local backend.
     /// </summary>
     protected static string FolderRootPath(IStorage storage, string path) =>
-        storage is LocalStorage ? storage.GetFullPath(path) : path;
+        storage switch
+        {
+            LocalStorage => storage.GetFullPath(path),
+            _ => path,
+        };
 }

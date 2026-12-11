@@ -131,8 +131,7 @@ public sealed class ServiceDataMigration(Action<string> log)
             if (new FileInfo(source).Length != new FileInfo(destination).Length)
                 throw new IOException($"Size differs after copy: {destination}");
             if (
-                source.EndsWith(".db", StringComparison.OrdinalIgnoreCase)
-                && !IsSqlite(destination)
+                source.EndsWith(".db", StringComparison.OrdinalIgnoreCase) && !IsSqlite(destination)
             )
                 throw new IOException($"Database does not open after copy: {destination}");
             found++;

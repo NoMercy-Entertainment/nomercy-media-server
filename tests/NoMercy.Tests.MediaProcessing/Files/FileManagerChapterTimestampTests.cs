@@ -49,11 +49,10 @@ public sealed class FileManagerChapterTimestampTests : IDisposable
 
     private static int InvokeParseVttTimestampMs(string timestamp)
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "ParseVttTimestampMs",
-                BindingFlags.NonPublic | BindingFlags.Static
-            ) ?? throw new InvalidOperationException("ParseVttTimestampMs not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "ParseVttTimestampMs",
+            BindingFlags.NonPublic | BindingFlags.Static
+        ) ?? throw new InvalidOperationException("ParseVttTimestampMs not found");
         return (int)method.Invoke(null, [timestamp])!;
     }
 
@@ -174,11 +173,10 @@ public sealed class FileManagerChapterTimestampTests : IDisposable
         TimeSpan? duration = null
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "GetChapterHashListAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("GetChapterHashListAsync not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "GetChapterHashListAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("GetChapterHashListAsync not found");
 
         return await (Task<List<IChapter>>)
             method.Invoke(manager, [storage, hostFolder, file, duration])!;

@@ -44,7 +44,11 @@ public class AppProcessManager
         {
             lock (_lock)
             {
-                return _appProcess is { HasExited: false } ? _appProcess.Id : null;
+                return _appProcess switch
+                {
+                    { HasExited: false } => _appProcess.Id,
+                    _ => null,
+                };
             }
         }
     }
@@ -54,7 +58,10 @@ public class AppProcessManager
     /// <summary>The route that opens the app on this machine's own server; null while the id is unknown.</summary>
     public static string? OwnServerRoute(string? serverId)
     {
-        if (string.IsNullOrWhiteSpace(serverId) || Guid.TryParse(serverId, out Guid id) && id == Guid.Empty)
+        if (
+            string.IsNullOrWhiteSpace(serverId)
+            || Guid.TryParse(serverId, out Guid id) && id == Guid.Empty
+        )
             return null;
 
         return $"{SelectServersRoute}?server={Uri.EscapeDataString(serverId)}";
@@ -67,10 +74,13 @@ public class AppProcessManager
             if (_appProcess is { HasExited: false })
                 return false;
 
-            route = string.IsNullOrEmpty(route) ? OwnServerRoute(Info.DeviceId.ToString()) : route;
+            route = string.IsNullOrEmpty(route) switch
+            {
+                true => OwnServerRoute(Info.DeviceId.ToString()),
+                false => route,
+            };
 
-            ProcessStartInfo? startInfo =
-                CreateProductionStartInfo(_driver)
+            ProcessStartInfo? startInfo = CreateProductionStartInfo(_driver)
                 ?? CreateInstalledStartInfo(_driver)
                 ?? CreateDevBinaryStartInfo(_driver)
                 ?? CreateDotnetRunStartInfo(_driver);

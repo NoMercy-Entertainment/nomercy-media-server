@@ -20,7 +20,11 @@ public class VideoPlayerStateManager
 
     public VideoPlayerState? GetState(Guid userId)
     {
-        return _playerStates.TryGetValue(userId, out VideoPlayerState? state) ? state : null;
+        return _playerStates.TryGetValue(userId, out VideoPlayerState? state) switch
+        {
+            true => state,
+            false => null,
+        };
     }
 
     public void UpdateState(Guid userId, VideoPlayerState state)

@@ -50,7 +50,10 @@ public sealed class FileChangeGroupTests
         group.Record(WatcherChangeTypes.Deleted, $"{Folder}/01.flac", null);
         group.Record(WatcherChangeTypes.Deleted, $"{Folder}/02.flac", null);
 
-        group.Changes.Select(change => change.FullPath).Should().Equal($"{Folder}/01.flac", $"{Folder}/02.flac");
+        group
+            .Changes.Select(change => change.FullPath)
+            .Should()
+            .Equal($"{Folder}/01.flac", $"{Folder}/02.flac");
     }
 
     [Fact]
@@ -61,7 +64,11 @@ public sealed class FileChangeGroupTests
         group.Record(WatcherChangeTypes.Created, $"{Folder}/01.flac", null);
         group.Record(WatcherChangeTypes.Changed, $"{Folder}/01.flac", null);
 
-        group.Changes.Should().ContainSingle().Which.ChangeType.Should().Be(WatcherChangeTypes.Changed);
+        group
+            .Changes.Should()
+            .ContainSingle()
+            .Which.ChangeType.Should()
+            .Be(WatcherChangeTypes.Changed);
     }
 
     [Fact]

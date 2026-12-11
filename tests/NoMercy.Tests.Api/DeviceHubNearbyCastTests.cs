@@ -56,8 +56,7 @@ public class DeviceHubNearbyCastTests : IClassFixture<NoMercyApiFactory>
             Guid UserId,
             CastIntent Intent,
             bool AndroidReceiver
-        )> Calls
-        { get; } = [];
+        )> Calls { get; } = [];
 
         public Task<bool> WakeAsync(
             Device tv,

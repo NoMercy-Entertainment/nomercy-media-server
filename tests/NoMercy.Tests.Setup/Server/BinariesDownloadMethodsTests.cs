@@ -144,9 +144,11 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
             Name = name,
             BrowserDownloadUrl = new(url),
             Size = 1,
-            Digest = digestOf is null
-                ? string.Empty
-                : "sha256:" + Convert.ToHexString(SHA256.HashData(digestOf)).ToLowerInvariant(),
+            Digest = digestOf switch
+            {
+                null => string.Empty,
+                _ => "sha256:" + Convert.ToHexString(SHA256.HashData(digestOf)).ToLowerInvariant(),
+            },
         };
 
     [Fact]
@@ -425,7 +427,13 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
             $"DownloadLauncher left no file at {launcherPath}. "
                 + $"AppFiles.LauncherExePath now resolves to {AppFiles.LauncherExePath} "
                 + $"and the test's app path {_tempAppPath} "
-                + (Directory.Exists(_tempAppPath) ? "still exists." : "is gone.")
+                + (
+                    Directory.Exists(_tempAppPath) switch
+                    {
+                        true => "still exists.",
+                        false => "is gone.",
+                    }
+                )
         );
     }
 
@@ -599,10 +607,11 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         // Without a fetchable release, DownloadFfmpeg cannot replace it — it must
         // throw so DegradedModeRecovery keeps retrying instead of silently leaving
         // a binary on disk that Windows/the OS loader will refuse to start.
-        ushort wrongMachine =
-            RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? (ushort)0x8664 // PE machine: x64
-                : (ushort)0xAA64; // PE machine: ARM64
+        ushort wrongMachine = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => (ushort)0x8664,
+            _ => (ushort)0xAA64,
+        }; // PE machine: ARM64
         byte[] wrongArchPe = new byte[80];
         wrongArchPe[0] = (byte)'M';
         wrongArchPe[1] = (byte)'Z';
@@ -2121,7 +2130,11 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
         Register(listUrl, Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(releases)));
 
     public int RequestCountFor(string url) =>
-        _requestCounts.TryGetValue(url, out int count) ? count : 0;
+        _requestCounts.TryGetValue(url, out int count) switch
+        {
+            true => count,
+            false => 0,
+        };
 
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,

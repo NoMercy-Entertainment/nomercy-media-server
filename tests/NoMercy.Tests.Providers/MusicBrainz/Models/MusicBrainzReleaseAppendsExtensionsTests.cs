@@ -33,14 +33,26 @@ public class MusicBrainzReleaseAppendsExtensionsTests
             $$"""
             {
               "title": "Test Release",
-              "date": {{(date is null ? "null" : $"\"{date}\"")}},
+              "date": {{(date switch
+            {
+                null => "null",
+                _ => $"\"{date}\""
+            })}},
               "release-events": [
                 { "date": {{(
-                firstReleaseEventDate is null ? "null" : $"\"{firstReleaseEventDate}\""
+                firstReleaseEventDate switch
+                {
+                    null => "null",
+                    _ => $"\"{firstReleaseEventDate}\""
+                }
             )}} }
               ],
               "release-group": { "first-release-date": {{(
-                firstReleaseDate is null ? "null" : $"\"{firstReleaseDate}\""
+                firstReleaseDate switch
+                {
+                    null => "null",
+                    _ => $"\"{firstReleaseDate}\""
+                }
             )}} }
             }
             """

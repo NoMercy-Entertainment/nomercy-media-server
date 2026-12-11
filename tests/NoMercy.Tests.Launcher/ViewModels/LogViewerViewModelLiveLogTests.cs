@@ -52,8 +52,14 @@ public sealed class LogViewerViewModelLiveLogTests
 
         viewModel.AddEntries(Enumerable.Range(0, 3).Select(Entry).ToList());
 
-        viewModel.FilteredEntries.Select(e => e.Message).Should().Equal("line 0", "line 1", "line 2", "line 50");
-        viewModel.LogEntries.Select(e => e.Message).Should().Equal("line 0", "line 1", "line 2", "line 50");
+        viewModel
+            .FilteredEntries.Select(e => e.Message)
+            .Should()
+            .Equal("line 0", "line 1", "line 2", "line 50");
+        viewModel
+            .LogEntries.Select(e => e.Message)
+            .Should()
+            .Equal("line 0", "line 1", "line 2", "line 50");
     }
 
     [Fact]

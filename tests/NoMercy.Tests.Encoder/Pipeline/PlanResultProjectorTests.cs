@@ -254,9 +254,7 @@ public class PlanResultProjectorTests
         variants.Should().HaveCount(2);
 
         // Each variant has VariantId, Video, Audio
-        ((JObject)variants[0])
-            .Should()
-            .ContainKey("VariantId");
+        ((JObject)variants[0]).Should().ContainKey("VariantId");
         ((JObject)variants[0]).Should().ContainKey("Video");
         ((JObject)variants[0]).Should().ContainKey("Audio");
 

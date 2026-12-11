@@ -97,7 +97,11 @@ internal sealed class LinuxResourceProvider : IResourceProvider
         )
         {
             CpuSnapshot? prev = _previousSnapshots.FirstOrDefault(s => s.Label == curr.Label);
-            double util = prev is null ? 0 : Math.Round(CalculatePercent(prev, curr), 1);
+            double util = prev switch
+            {
+                null => 0,
+                _ => Math.Round(CalculatePercent(prev, curr), 1),
+            };
 
             resource.Cpu.Core.Add(new() { Index = coreIndex, Utilization = util });
             if (util > max)
@@ -157,7 +161,11 @@ internal sealed class LinuxResourceProvider : IResourceProvider
     }
 
     private static long ParseLong(string[] parts, int index) =>
-        index < parts.Length && long.TryParse(parts[index], out long v) ? v : 0;
+        true switch
+        {
+            _ when index < parts.Length && long.TryParse(parts[index], out long v) => v,
+            _ => 0,
+        };
 
     // -----------------------------------------------------------------------
     // Memory
@@ -336,5 +344,9 @@ internal sealed class LinuxResourceProvider : IResourceProvider
     // 5555 on a comma-decimal locale (nl-NL, de-DE, ...), corrupting every GPU
     // utilization/power reading on a non-en-US server.
     private static double ParseDouble(string s) =>
-        double.TryParse(s, CultureInfo.InvariantCulture, out double v) ? Math.Round(v, 1) : 0;
+        double.TryParse(s, CultureInfo.InvariantCulture, out double v) switch
+        {
+            true => Math.Round(v, 1),
+            false => 0,
+        };
 }

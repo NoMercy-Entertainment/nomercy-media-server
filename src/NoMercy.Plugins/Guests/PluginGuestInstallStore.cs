@@ -43,11 +43,10 @@ public class PluginGuestInstallStore(string? folder = null) : IPluginGuestInstal
 
             try
             {
-                _cached =
-                    JsonSerializer.Deserialize<Dictionary<string, Guid>>(
-                        System.IO.File.ReadAllText(File),
-                        Json
-                    ) ?? [];
+                _cached = JsonSerializer.Deserialize<Dictionary<string, Guid>>(
+                    System.IO.File.ReadAllText(File),
+                    Json
+                ) ?? [];
             }
             catch (JsonException)
             {
@@ -69,7 +68,11 @@ public class PluginGuestInstallStore(string? folder = null) : IPluginGuestInstal
     }
 
     public Guid? GuestFor(Ulid pluginId) =>
-        Current.TryGetValue(pluginId.ToString(), out Guid guest) ? guest : null;
+        Current.TryGetValue(pluginId.ToString(), out Guid guest) switch
+        {
+            true => guest,
+            false => null,
+        };
 
     public IReadOnlyList<Ulid> PluginsFor(Guid guestId) =>
         [.. Current.Where(entry => entry.Value == guestId).Select(entry => Ulid.Parse(entry.Key))];

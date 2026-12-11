@@ -16,7 +16,8 @@ namespace NoMercy.Database.Migrations.Queue
                 type: "TEXT",
                 maxLength: 256,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: ""
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "OriginalPayloadHash",
@@ -24,7 +25,8 @@ namespace NoMercy.Database.Migrations.Queue
                 type: "TEXT",
                 maxLength: 256,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: ""
+            );
 
             // Existing rows: the handle they were given is their current hash.
             migrationBuilder.Sql("UPDATE QueueJobs SET OriginalPayloadHash = PayloadHash");
@@ -32,7 +34,8 @@ namespace NoMercy.Database.Migrations.Queue
             migrationBuilder.CreateIndex(
                 name: "IX_QueueJobs_OriginalPayloadHash",
                 table: "QueueJobs",
-                column: "OriginalPayloadHash");
+                column: "OriginalPayloadHash"
+            );
         }
 
         /// <inheritdoc />
@@ -40,15 +43,12 @@ namespace NoMercy.Database.Migrations.Queue
         {
             migrationBuilder.DropIndex(
                 name: "IX_QueueJobs_OriginalPayloadHash",
-                table: "QueueJobs");
+                table: "QueueJobs"
+            );
 
-            migrationBuilder.DropColumn(
-                name: "OriginalPayloadHash",
-                table: "QueueJobs");
+            migrationBuilder.DropColumn(name: "OriginalPayloadHash", table: "QueueJobs");
 
-            migrationBuilder.DropColumn(
-                name: "OriginalPayloadHash",
-                table: "FailedJobs");
+            migrationBuilder.DropColumn(name: "OriginalPayloadHash", table: "FailedJobs");
         }
     }
 }

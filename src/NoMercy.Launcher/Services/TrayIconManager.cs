@@ -101,7 +101,11 @@ public class TrayIconManager
         showOnStartup || (!string.IsNullOrEmpty(setupPhase) && setupPhase != "Complete");
 
     internal static LauncherPage PageToOpenOnStartup(ServerState state) =>
-        state == ServerState.Starting ? LauncherPage.Logs : LauncherPage.Server;
+        state switch
+        {
+            ServerState.Starting => LauncherPage.Logs,
+            _ => LauncherPage.Server,
+        };
 
     /// <summary>Tells whether the Windows service is installed. Tests replace it.</summary>
     internal Func<bool> ServiceInstalled { get; init; } = WindowsServiceProbe.IsInstalled;
@@ -249,7 +253,11 @@ public class TrayIconManager
         _processLauncher.OwnServerId = status.ServerId;
 
         string uptimeText = FormatUptime(status.UptimeSeconds);
-        string versionText = string.IsNullOrEmpty(status.Version) ? null! : status.Version;
+        string versionText = string.IsNullOrEmpty(status.Version) switch
+        {
+            true => null!,
+            false => status.Version,
+        };
 
         SetState(
             state,
@@ -327,9 +335,11 @@ public class TrayIconManager
             phaseDetail = ResolveSetupPhaseLabel(setupPhase, setupLabel);
         }
 
-        string tooltipText = string.IsNullOrEmpty(phaseDetail)
-            ? $"NoMercy MediaServer - {stateLabel}"
-            : $"NoMercy MediaServer - {stateLabel} - {phaseDetail}";
+        string tooltipText = string.IsNullOrEmpty(phaseDetail) switch
+        {
+            true => $"NoMercy MediaServer - {stateLabel}",
+            false => $"NoMercy MediaServer - {stateLabel} - {phaseDetail}",
+        };
 
         _trayIcon.ToolTipText = tooltipText;
 
@@ -337,7 +347,11 @@ public class TrayIconManager
     }
 
     internal static WindowState StateWhenOpened(WindowState current) =>
-        current == WindowState.Minimized ? WindowState.Normal : current;
+        current switch
+        {
+            WindowState.Minimized => WindowState.Normal,
+            _ => current,
+        };
 
     internal static string FormatUptime(long totalSeconds)
     {
@@ -370,9 +384,11 @@ public class TrayIconManager
             {
                 SelectedTabIndex = selectedTab,
             };
-            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled()
-                ? new LocalUserAutoStart()
-                : null;
+            viewModel.ServerControlViewModel.UserAutoStart = ServiceInstalled() switch
+            {
+                true => new LocalUserAutoStart(),
+                false => null,
+            };
             _mainWindow = new(viewModel);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
             _mainWindow.QuitRequested += OnQuit;
@@ -415,13 +431,19 @@ public class TrayIconManager
     /// </summary>
     internal static string BuildDashboardUrl(string? appUrl, string? serverId = null)
     {
-        string baseUrl = string.IsNullOrWhiteSpace(appUrl) ? DefaultAppUrl : appUrl;
+        string baseUrl = string.IsNullOrWhiteSpace(appUrl) switch
+        {
+            true => DefaultAppUrl,
+            false => appUrl,
+        };
         string url = $"{baseUrl.TrimEnd('/')}/dashboard/system";
 
         // The app opens this server first and skips its picker; older servers send no id.
-        return string.IsNullOrWhiteSpace(serverId)
-            ? url
-            : $"{url}?server={Uri.EscapeDataString(serverId)}";
+        return string.IsNullOrWhiteSpace(serverId) switch
+        {
+            true => url,
+            false => $"{url}?server={Uri.EscapeDataString(serverId)}",
+        };
     }
 
     internal void OnViewLogs(object? sender, EventArgs e)

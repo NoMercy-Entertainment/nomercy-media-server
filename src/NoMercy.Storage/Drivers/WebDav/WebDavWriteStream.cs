@@ -119,13 +119,11 @@ internal sealed class WebDavWriteStream : Stream
     {
         // For overwrite=false, add If-None-Match: * so the server rejects
         // a PUT that would replace an existing resource (HTTP 412).
-        PutFileParameters parameters = _overwrite
-            ? new() { CancellationToken = ct }
-            : new()
-            {
-                CancellationToken = ct,
-                Headers = [new("If-None-Match", "*")],
-            };
+        PutFileParameters parameters = _overwrite switch
+        {
+            true => new() { CancellationToken = ct },
+            false => new() { CancellationToken = ct, Headers = [new("If-None-Match", "*")] },
+        };
 
         WebDavResponse response = await _client.PutFile(_uri, _buffer, parameters);
 

@@ -246,9 +246,14 @@ public class PluginPlayerTests
 
         public Task<IReadOnlyList<string>> GetAsync(string asked, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<string>>(
-                string.Equals(asked, kind, StringComparison.OrdinalIgnoreCase) && value is not null
-                    ? [value]
-                    : []
+                (
+                    string.Equals(asked, kind, StringComparison.OrdinalIgnoreCase)
+                    && value is not null
+                ) switch
+                {
+                    true => [value],
+                    false => [],
+                }
             );
 
         public Task RequestAsync(

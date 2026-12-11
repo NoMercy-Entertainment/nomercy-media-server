@@ -35,7 +35,11 @@ public record VideoStreamInfo(
 )
 {
     public (int Width, int Height) GetDisplayDimensions() =>
-        Math.Abs(Rotation % 180) == 90 ? (Height, Width) : (Width, Height);
+        Math.Abs(Rotation % 180) switch
+        {
+            90 => (Height, Width),
+            _ => (Width, Height),
+        };
 
     // ffprobe reports sample_aspect_ratio as "num:den". Anamorphic content has
     // non-square pixels (SAR != 1:1) that MUST be squared on transcode or the

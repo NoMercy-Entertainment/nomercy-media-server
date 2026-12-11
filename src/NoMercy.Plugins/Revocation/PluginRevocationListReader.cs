@@ -28,8 +28,7 @@ internal static class PluginRevocationListReader
 
     private static PluginRevocationEntry ReadEntry(JsonElement entry)
     {
-        string id =
-            Text(entry, "listing_id")
+        string id = Text(entry, "listing_id")
             ?? Text(entry, "plugin_id")
             ?? throw new FormatException("A revocation entry names no listing.");
 
@@ -43,9 +42,13 @@ internal static class PluginRevocationListReader
 
     /// <summary>A missing, null, empty or non-text value all read as "not named".</summary>
     private static string? Text(JsonElement entry, string name) =>
-        entry.TryGetProperty(name, out JsonElement value)
-        && value.ValueKind == JsonValueKind.String
-        && !string.IsNullOrWhiteSpace(value.GetString())
-            ? value.GetString()!.Trim()
-            : null;
+        (
+            entry.TryGetProperty(name, out JsonElement value)
+            && value.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(value.GetString())
+        ) switch
+        {
+            true => value.GetString()!.Trim(),
+            false => null,
+        };
 }

@@ -93,6 +93,10 @@ public static class TitleMatchScorer
             FuzzyMatcher.MatchPercentage(title(best), parsedTitle),
             FuzzyMatcher.MatchPercentage(originalTitle(best) ?? string.Empty, parsedTitle)
         );
-        return similarity < MinConfidence ? null : best;
+        return (similarity < MinConfidence) switch
+        {
+            true => null,
+            false => best,
+        };
     }
 }

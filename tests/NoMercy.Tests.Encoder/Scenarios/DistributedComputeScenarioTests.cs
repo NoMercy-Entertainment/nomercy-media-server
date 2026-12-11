@@ -71,37 +71,29 @@ public class DistributedComputeScenarioTests
         int beastReceived = 0;
         int laptopReceived = 0;
 
-        IRemoteWorker beast = MakeDynamicWorker(
-            "beast",
-            8,
-            t =>
-            {
-                Interlocked.Increment(ref beastReceived);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/beast/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "beast"
-                );
-            }
-        );
+        IRemoteWorker beast = MakeDynamicWorker("beast", 8, t =>
+        {
+            Interlocked.Increment(ref beastReceived);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/beast/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "beast"
+            );
+        });
 
-        IRemoteWorker laptop = MakeDynamicWorker(
-            "laptop",
-            2,
-            t =>
-            {
-                Interlocked.Increment(ref laptopReceived);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/laptop/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "laptop"
-                );
-            }
-        );
+        IRemoteWorker laptop = MakeDynamicWorker("laptop", 2, t =>
+        {
+            Interlocked.Increment(ref laptopReceived);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/laptop/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "laptop"
+            );
+        });
 
         InMemoryRemoteWorkerRegistry registry = new();
         registry.Register(beast);
@@ -139,21 +131,17 @@ public class DistributedComputeScenarioTests
         );
 
         int remoteTaskCount = 0;
-        IRemoteWorker remote = MakeDynamicWorker(
-            "remote-box",
-            4,
-            t =>
-            {
-                Interlocked.Increment(ref remoteTaskCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/remote/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "remote-box"
-                );
-            }
-        );
+        IRemoteWorker remote = MakeDynamicWorker("remote-box", 4, t =>
+        {
+            Interlocked.Increment(ref remoteTaskCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/remote/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "remote-box"
+            );
+        });
 
         InMemoryRemoteWorkerRegistry registry = new();
         registry.Register(remote);
@@ -359,21 +347,17 @@ public class DistributedComputeScenarioTests
         results1.Should().AllSatisfy(r => r.Success.Should().BeTrue());
 
         int workerACount = 0;
-        IRemoteWorker workerA = MakeDynamicWorker(
-            "a",
-            4,
-            t =>
-            {
-                Interlocked.Increment(ref workerACount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/a/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "a"
-                );
-            }
-        );
+        IRemoteWorker workerA = MakeDynamicWorker("a", 4, t =>
+        {
+            Interlocked.Increment(ref workerACount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/a/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "a"
+            );
+        });
         registry.Register(workerA);
 
         EncodeTask[] tasks2 = Enumerable
@@ -386,21 +370,17 @@ public class DistributedComputeScenarioTests
         workerACount.Should().BeGreaterThan(0, "new worker should receive tasks");
 
         int workerBCount = 0;
-        IRemoteWorker workerB = MakeDynamicWorker(
-            "b",
-            2,
-            t =>
-            {
-                Interlocked.Increment(ref workerBCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/b/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "b"
-                );
-            }
-        );
+        IRemoteWorker workerB = MakeDynamicWorker("b", 2, t =>
+        {
+            Interlocked.Increment(ref workerBCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/b/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "b"
+            );
+        });
         registry.Register(workerB);
 
         EncodeTask[] tasks3 = Enumerable
@@ -432,53 +412,41 @@ public class DistributedComputeScenarioTests
         int workerBCount = 0;
         int workerCCount = 0;
 
-        IRemoteWorker a = MakeDynamicWorker(
-            "a",
-            4,
-            t =>
-            {
-                Interlocked.Increment(ref workerACount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/a/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "a"
-                );
-            }
-        );
+        IRemoteWorker a = MakeDynamicWorker("a", 4, t =>
+        {
+            Interlocked.Increment(ref workerACount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/a/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "a"
+            );
+        });
 
-        IRemoteWorker b = MakeDynamicWorker(
-            "b",
-            6,
-            t =>
-            {
-                Interlocked.Increment(ref workerBCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/b/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "b"
-                );
-            }
-        );
+        IRemoteWorker b = MakeDynamicWorker("b", 6, t =>
+        {
+            Interlocked.Increment(ref workerBCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/b/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "b"
+            );
+        });
 
-        IRemoteWorker c = MakeDynamicWorker(
-            "c",
-            2,
-            t =>
-            {
-                Interlocked.Increment(ref workerCCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/c/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "c"
-                );
-            }
-        );
+        IRemoteWorker c = MakeDynamicWorker("c", 2, t =>
+        {
+            Interlocked.Increment(ref workerCCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/c/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "c"
+            );
+        });
 
         InMemoryRemoteWorkerRegistry registry = new();
         registry.Register(a);
@@ -497,7 +465,11 @@ public class DistributedComputeScenarioTests
             .Select(i =>
                 MakeTask(
                     $"t{i}",
-                    i % 2 == 0 ? EncodeTaskType.QualityVariant : EncodeTaskType.TimeChunk
+                    (i % 2) switch
+                    {
+                        0 => EncodeTaskType.QualityVariant,
+                        _ => EncodeTaskType.TimeChunk,
+                    }
                 )
             )
             .ToArray();
@@ -607,15 +579,7 @@ public class DistributedComputeScenarioTests
             )
             .Callback(() => Interlocked.Increment(ref localCount))
             .Returns(() =>
-                Task.FromResult(
-                    new ExecutionResult(
-                        true,
-                        0,
-                        "",
-                        TimeSpan.FromSeconds(1),
-                        null
-                    )
-                )
+                Task.FromResult(new ExecutionResult(true, 0, "", TimeSpan.FromSeconds(1), null))
             );
 
         LocalWorkerDispatcher local = new(
@@ -637,9 +601,7 @@ public class DistributedComputeScenarioTests
             .Setup(w => w.ExecuteTaskAsync(It.IsAny<EncodeTask>(), It.IsAny<CancellationToken>()))
             .Returns(
                 (EncodeTask _, CancellationToken __) =>
-                    Task.FromResult(
-                        new DispatchResult("t0", false, "", TimeSpan.Zero, "OOM")
-                    )
+                    Task.FromResult(new DispatchResult("t0", false, "", TimeSpan.Zero, "OOM"))
             );
 
         FakeRegistry registry = new([broken1.Object, broken2.Object]);
@@ -673,9 +635,7 @@ public class DistributedComputeScenarioTests
             .Setup(w => w.ExecuteTaskAsync(It.IsAny<EncodeTask>(), It.IsAny<CancellationToken>()))
             .Returns(
                 (EncodeTask _, CancellationToken __) =>
-                    Task.FromResult(
-                        new DispatchResult("t0", false, "", TimeSpan.Zero, "failure")
-                    )
+                    Task.FromResult(new DispatchResult("t0", false, "", TimeSpan.Zero, "failure"))
             );
 
         registry.Register(flaky.Object);
@@ -725,37 +685,29 @@ public class DistributedComputeScenarioTests
         int fastCount = 0;
         int slowCount = 0;
 
-        IRemoteWorker fast = MakeDynamicWorker(
-            "fast",
-            2,
-            t =>
-            {
-                Interlocked.Increment(ref fastCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/fast/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "fast"
-                );
-            }
-        );
+        IRemoteWorker fast = MakeDynamicWorker("fast", 2, t =>
+        {
+            Interlocked.Increment(ref fastCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/fast/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "fast"
+            );
+        });
 
-        IRemoteWorker slow = MakeDynamicWorker(
-            "slow",
-            1,
-            t =>
-            {
-                Interlocked.Increment(ref slowCount);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/slow/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "slow"
-                );
-            }
-        );
+        IRemoteWorker slow = MakeDynamicWorker("slow", 1, t =>
+        {
+            Interlocked.Increment(ref slowCount);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/slow/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "slow"
+            );
+        });
 
         InMemoryRemoteWorkerRegistry registry = new();
         registry.Register(fast);
@@ -807,39 +759,31 @@ public class DistributedComputeScenarioTests
         int beastHasVariant = 0;
         int laptopHasVariant = 0;
 
-        IRemoteWorker beast = MakeDynamicWorker(
-            "beast",
-            8,
-            t =>
-            {
-                if (t.Type == EncodeTaskType.QualityVariant)
-                    Interlocked.Increment(ref beastHasVariant);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/beast/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "beast"
-                );
-            }
-        );
+        IRemoteWorker beast = MakeDynamicWorker("beast", 8, t =>
+        {
+            if (t.Type == EncodeTaskType.QualityVariant)
+                Interlocked.Increment(ref beastHasVariant);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/beast/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "beast"
+            );
+        });
 
-        IRemoteWorker laptop = MakeDynamicWorker(
-            "laptop",
-            2,
-            t =>
-            {
-                if (t.Type == EncodeTaskType.QualityVariant)
-                    Interlocked.Increment(ref laptopHasVariant);
-                return new DispatchResult(
-                    t.TaskId,
-                    Success: true,
-                    OutputPath: $"/laptop/{t.TaskId}",
-                    Duration: TimeSpan.FromSeconds(1),
-                    WorkerId: "laptop"
-                );
-            }
-        );
+        IRemoteWorker laptop = MakeDynamicWorker("laptop", 2, t =>
+        {
+            if (t.Type == EncodeTaskType.QualityVariant)
+                Interlocked.Increment(ref laptopHasVariant);
+            return new DispatchResult(
+                t.TaskId,
+                Success: true,
+                OutputPath: $"/laptop/{t.TaskId}",
+                Duration: TimeSpan.FromSeconds(1),
+                WorkerId: "laptop"
+            );
+        });
 
         InMemoryRemoteWorkerRegistry registry = new();
         registry.Register(beast);
@@ -887,47 +831,46 @@ public class DistributedComputeScenarioTests
         {
             if (round >= 1)
             {
-                IRemoteWorker w1 = MakeDynamicWorker(
-                    $"r{round}-w1",
-                    4,
-                    t => new DispatchResult(
-                        t.TaskId,
-                        Success: true,
-                        OutputPath: $"/w1/{t.TaskId}",
-                        Duration: TimeSpan.FromSeconds(1),
-                        WorkerId: $"r{round}-w1"
-                    )
-                );
+                IRemoteWorker w1 = MakeDynamicWorker($"r{round}-w1", 4, t => new DispatchResult(
+                    t.TaskId,
+                    Success: true,
+                    OutputPath: $"/w1/{t.TaskId}",
+                    Duration: TimeSpan.FromSeconds(1),
+                    WorkerId: $"r{round}-w1"
+                ));
                 registry.Register(w1);
             }
 
             if (round >= 2)
             {
-                IRemoteWorker w2 = MakeDynamicWorker(
-                    $"r{round}-w2",
-                    2,
-                    t => new DispatchResult(
-                        t.TaskId,
-                        Success: true,
-                        OutputPath: $"/w2/{t.TaskId}",
-                        Duration: TimeSpan.FromSeconds(1),
-                        WorkerId: $"r{round}-w2"
-                    )
-                );
+                IRemoteWorker w2 = MakeDynamicWorker($"r{round}-w2", 2, t => new DispatchResult(
+                    t.TaskId,
+                    Success: true,
+                    OutputPath: $"/w2/{t.TaskId}",
+                    Duration: TimeSpan.FromSeconds(1),
+                    WorkerId: $"r{round}-w2"
+                ));
                 registry.Register(w2);
             }
 
             EncodeTask[] tasks = Enumerable
                 .Range(
                     0,
-                    round == 0 ? 2
-                        : round == 1 ? 4
-                        : 6
+                    round switch
+                    {
+                        0 => 2,
+                        1 => 4,
+                        _ => 6,
+                    }
                 )
                 .Select(i =>
                     MakeTask(
                         $"r{round}-t{i}",
-                        i % 2 == 0 ? EncodeTaskType.QualityVariant : EncodeTaskType.TimeChunk
+                        (i % 2) switch
+                        {
+                            0 => EncodeTaskType.QualityVariant,
+                            _ => EncodeTaskType.TimeChunk,
+                        }
                     )
                 )
                 .ToArray();
@@ -969,13 +912,7 @@ public class DistributedComputeScenarioTests
             )
             .Returns(() =>
                 Task.FromResult(
-                    new ExecutionResult(
-                        true,
-                        0,
-                        string.Empty,
-                        TimeSpan.FromSeconds(1),
-                        null
-                    )
+                    new ExecutionResult(true, 0, string.Empty, TimeSpan.FromSeconds(1), null)
                 )
             );
         return mock;
@@ -996,10 +933,5 @@ public class DistributedComputeScenarioTests
     }
 
     private static EncodeTask MakeTask(string id, EncodeTaskType type) =>
-        new(
-            id,
-            new("ffmpeg", ["-i", "in.mkv", "out.ts"], null),
-            $"/out/{id}",
-            type
-        );
+        new(id, new("ffmpeg", ["-i", "in.mkv", "out.ts"], null), $"/out/{id}", type);
 }

@@ -74,10 +74,7 @@ public class DiscFingerprintTests
     {
         // Two discs with identical titles but different labels must
         // fingerprint identically — the label is not physical disc content.
-        DiscInfo discA = MakeDisc((0, TimeSpan.FromMinutes(90))) with
-        {
-            DiscLabel = "COPY_A",
-        };
+        DiscInfo discA = MakeDisc((0, TimeSpan.FromMinutes(90))) with { DiscLabel = "COPY_A" };
         DiscInfo discB = MakeDisc((0, TimeSpan.FromMinutes(90))) with { DiscLabel = "COPY_B" };
 
         string fingerprintA = NoMercy.OpticalMedia.Metadata.DiscFingerprint.Compute(discA);

@@ -49,6 +49,10 @@ public class ProgressAggregator
             return null;
         double totalEstimatedSeconds = elapsed.TotalSeconds / (percent / 100.0);
         double remainingSeconds = totalEstimatedSeconds - elapsed.TotalSeconds;
-        return remainingSeconds > 0 ? TimeSpan.FromSeconds(remainingSeconds) : TimeSpan.Zero;
+        return (remainingSeconds > 0) switch
+        {
+            true => TimeSpan.FromSeconds(remainingSeconds),
+            false => TimeSpan.Zero,
+        };
     }
 }

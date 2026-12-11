@@ -206,7 +206,11 @@ public static class V1DriverBridgeSeed
         while (await reader.ReadAsync())
         {
             string driverId = reader.GetString(0);
-            string? configJson = reader.IsDBNull(1) ? null : reader.GetString(1);
+            string? configJson = reader.IsDBNull(1) switch
+            {
+                true => null,
+                false => reader.GetString(1),
+            };
 
             if (string.IsNullOrEmpty(configJson))
                 continue;

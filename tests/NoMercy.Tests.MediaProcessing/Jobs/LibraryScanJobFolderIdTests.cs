@@ -50,7 +50,9 @@ public class LibraryScanJobFolderIdTests
         Ulid folderId = Ulid.NewUlid();
 
         LibraryScanJob read = SerializationHelper.Deserialize<LibraryScanJob>(
-            SerializationHelper.Serialize(new LibraryScanJob { LibraryId = libraryId, FolderId = folderId })
+            SerializationHelper.Serialize(
+                new LibraryScanJob { LibraryId = libraryId, FolderId = folderId }
+            )
         );
 
         read.LibraryId.Should().Be(libraryId);

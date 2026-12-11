@@ -82,10 +82,19 @@ public sealed class SignInViewModel(
     /// <summary>Open until the boot is over; a start on a stored sign-in never reports "signed_in".</summary>
     public bool ShowDialog => IsVisible && !_dismissed && !IsBootOver;
 
-    private bool IsBootOver => Steps.Count > 0 ? Steps.All(s => s.IsDone) : IsSignedIn;
+    private bool IsBootOver =>
+        Steps.Count switch
+        {
+            0 => IsSignedIn,
+            _ => Steps.All(s => s.IsDone),
+        };
 
     public string? QrUrl =>
-        _prompt.IsOpen ? _prompt.VerificationUriComplete ?? _prompt.VerificationUri : null;
+        _prompt.IsOpen switch
+        {
+            true => _prompt.VerificationUriComplete ?? _prompt.VerificationUri,
+            false => null,
+        };
 
     public Bitmap? QrCode
     {
@@ -125,10 +134,13 @@ public sealed class SignInViewModel(
     public bool SignInButtonEnabled => CanSignIn && (!_busy || _prompt.IsOpen);
 
     public string SignInButtonText =>
-        _prompt.IsOpen ? LauncherText.OpenInBrowser()
-        : _busy ? "Signing in…"
-        : !CanSignIn ? "Preparing sign-in…"
-        : "Sign in with NoMercy";
+        true switch
+        {
+            _ when _prompt.IsOpen => LauncherText.OpenInBrowser(),
+            _ when _busy => "Signing in…",
+            _ when !CanSignIn => "Preparing sign-in…",
+            _ => "Sign in with NoMercy",
+        };
 
     public string SignInError => _signInError;
 
@@ -146,10 +158,20 @@ public sealed class SignInViewModel(
     /// <summary>The dialog is one column of stages; a second column opens for sign-in or a failed stage.</summary>
     public bool ShowRightColumn => HasFailure || ShowSignInColumn;
 
-    public int ColumnCount => ShowRightColumn ? 2 : 1;
+    public int ColumnCount =>
+        ShowRightColumn switch
+        {
+            true => 2,
+            false => 1,
+        };
 
     /// <summary>Alone, the stage list spans the whole card.</summary>
-    public int StepsColumnSpan => ShowRightColumn ? 1 : 3;
+    public int StepsColumnSpan =>
+        ShowRightColumn switch
+        {
+            true => 1,
+            false => 3,
+        };
 
     /// <summary>The one sign-in button: opens the browser once a code is live, else asks for one.</summary>
     public async Task SignInAsync(CancellationToken ct = default)
@@ -288,7 +310,12 @@ public sealed class SignInViewModel(
             openUrl(url);
     }
 
-    public TimeSpan PollInterval => _prompt.IsOpen ? OpenCodePollInterval : IdlePollInterval;
+    public TimeSpan PollInterval =>
+        _prompt.IsOpen switch
+        {
+            true => OpenCodePollInterval,
+            false => IdlePollInterval,
+        };
 
     public void StartPolling()
     {
@@ -397,7 +424,11 @@ public sealed class SignInViewModel(
 public sealed class BootStepItem(BootStepInfo step, string? lastError)
 {
     public string Label =>
-        IsDone && !string.IsNullOrEmpty(step.DoneLabel) ? step.DoneLabel : step.Label;
+        (IsDone && !string.IsNullOrEmpty(step.DoneLabel)) switch
+        {
+            true => step.DoneLabel,
+            false => step.Label,
+        };
 
     public string Id => step.Id;
 
@@ -418,7 +449,12 @@ public sealed class BootStepItem(BootStepInfo step, string? lastError)
             _ => "Waiting",
         };
 
-    public string Error => IsFailed ? step.Detail ?? lastError ?? string.Empty : string.Empty;
+    public string Error =>
+        IsFailed switch
+        {
+            true => step.Detail ?? lastError ?? string.Empty,
+            false => string.Empty,
+        };
 
     public BootStepItem AsDone() =>
         new(

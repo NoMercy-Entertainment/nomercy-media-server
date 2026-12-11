@@ -99,9 +99,11 @@ public class WorkerSelfRegistrationSigningTests
             CancellationToken cancellationToken
         )
         {
-            byte[] body = request.Content is null
-                ? []
-                : await request.Content.ReadAsByteArrayAsync(cancellationToken);
+            byte[] body = request.Content switch
+            {
+                null => [],
+                _ => await request.Content.ReadAsByteArrayAsync(cancellationToken),
+            };
 
             _first.TrySetResult(
                 new(
@@ -117,8 +119,10 @@ public class WorkerSelfRegistrationSigningTests
         }
 
         private static string? Header(HttpRequestMessage request, string name) =>
-            request.Headers.TryGetValues(name, out IEnumerable<string>? values)
-                ? values.FirstOrDefault()
-                : null;
+            request.Headers.TryGetValues(name, out IEnumerable<string>? values) switch
+            {
+                true => values.FirstOrDefault(),
+                false => null,
+            };
     }
 }

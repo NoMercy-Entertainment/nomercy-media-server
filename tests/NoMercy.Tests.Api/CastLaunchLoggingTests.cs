@@ -54,11 +54,8 @@ public class CastLaunchLoggingTests
             )
             .ThrowsAsync(new TimeoutException("receiver did not answer"));
 
-        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(
-            false,
-            TargetIp,
-            true,
-            () => Task.FromResult<LaunchCustomData?>(null)
+        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(false, TargetIp, true, () =>
+            Task.FromResult<LaunchCustomData?>(null)
         );
 
         outcome.Should().Be(CastLaunchOutcome.Failed);
@@ -77,11 +74,8 @@ public class CastLaunchLoggingTests
         (CastPanelWakeLauncher launcher, _, CapturingLogger<CastPanelWakeLauncher> log) =
             NewLauncher();
 
-        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(
-            false,
-            null,
-            true,
-            () => Task.FromResult<LaunchCustomData?>(null)
+        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(false, null, true, () =>
+            Task.FromResult<LaunchCustomData?>(null)
         );
 
         outcome.Should().Be(CastLaunchOutcome.NoAddress);
@@ -99,11 +93,8 @@ public class CastLaunchLoggingTests
         ) = NewLauncher();
         chromeCast.Setup(c => c.FindReceiverNameByIpAsync(TargetIp)).ReturnsAsync((string?)null);
 
-        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(
-            false,
-            TargetIp,
-            true,
-            () => Task.FromResult<LaunchCustomData?>(null)
+        CastLaunchOutcome outcome = await launcher.LaunchIfColdAsync(false, TargetIp, true, () =>
+            Task.FromResult<LaunchCustomData?>(null)
         );
 
         outcome.Should().Be(CastLaunchOutcome.NoReceiver);

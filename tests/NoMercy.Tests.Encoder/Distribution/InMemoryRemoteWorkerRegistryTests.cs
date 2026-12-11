@@ -54,9 +54,8 @@ public class InMemoryRemoteWorkerRegistryTests
         // being evicted as stale.
         DateTime t0 = new(2026, 4, 17, 12, 0, 0, DateTimeKind.Utc);
         DateTime now = t0;
-        InMemoryRemoteWorkerRegistry sut = new(
-            staleAfter: TimeSpan.FromSeconds(10),
-            clock: () => now
+        InMemoryRemoteWorkerRegistry sut = new(staleAfter: TimeSpan.FromSeconds(10), clock: () =>
+            now
         );
         sut.Register(MakeWorker("beast"));
 
@@ -81,9 +80,8 @@ public class InMemoryRemoteWorkerRegistryTests
     public void GetActiveWorkers_EvictsStale()
     {
         DateTime now = new(2026, 4, 17, 12, 0, 0, DateTimeKind.Utc);
-        InMemoryRemoteWorkerRegistry sut = new(
-            staleAfter: TimeSpan.FromSeconds(30),
-            clock: () => now
+        InMemoryRemoteWorkerRegistry sut = new(staleAfter: TimeSpan.FromSeconds(30), clock: () =>
+            now
         );
         sut.Register(MakeWorker("ghost"));
 

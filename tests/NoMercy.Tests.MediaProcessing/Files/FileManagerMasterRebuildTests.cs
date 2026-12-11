@@ -414,9 +414,17 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
 
         string masterPath = Path.Combine(
             hostDir,
-            fileName.EndsWith(".m3u8") ? fileName.TrimStart('/') : fileName.TrimStart('/') + ".m3u8"
+            fileName.EndsWith(".m3u8") switch
+            {
+                true => fileName.TrimStart('/'),
+                false => fileName.TrimStart('/') + ".m3u8",
+            }
         );
-        return File.Exists(masterPath) ? await File.ReadAllTextAsync(masterPath) : null;
+        return File.Exists(masterPath) switch
+        {
+            true => await File.ReadAllTextAsync(masterPath),
+            false => null,
+        };
     }
 
     private string OldEpisode(string name)
@@ -749,7 +757,11 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
                     Height: height,
                     FrameRate: 23.976,
                     BitDepth: bitDepth,
-                    PixelFormat: bitDepth >= 10 ? "yuv420p10le" : "yuv420p",
+                    PixelFormat: (bitDepth >= 10) switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                     ColorPrimaries: "bt2020",
                     ColorTransfer: colorTransfer,
                     ColorSpace: "bt2020nc",
@@ -812,11 +824,10 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
         string hostFolder
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "GetVideoHashList",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("GetVideoHashList not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "GetVideoHashList",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("GetVideoHashList not found");
 
         return (List<IVideo>)method.Invoke(manager, [storage, hostFolder])!;
     }
@@ -829,11 +840,10 @@ public sealed partial class FileManagerMasterRebuildTests : IDisposable
         List<IVideo> video
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "RebuildHlsMasterFromDiskAsync",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("RebuildHlsMasterFromDiskAsync not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "RebuildHlsMasterFromDiskAsync",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("RebuildHlsMasterFromDiskAsync not found");
 
         await (Task)method.Invoke(manager, [storage, hostFolder, fileName, video])!;
     }

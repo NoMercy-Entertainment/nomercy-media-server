@@ -47,9 +47,11 @@ public class SessionManager(LiveSessionLimits limits) : ISessionManager
     {
         lock (_gate)
         {
-            int pendingForUser = userId is null
-                ? 0
-                : _pending.Count(reservation => reservation.UserId == userId);
+            int pendingForUser = userId switch
+            {
+                null => 0,
+                _ => _pending.Count(reservation => reservation.UserId == userId),
+            };
             if (!HasFreeSlot(userId, _pending.Count, pendingForUser))
                 return null;
 

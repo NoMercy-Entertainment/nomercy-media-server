@@ -39,10 +39,13 @@ public static class ContentSegmentStore
         // A transaction the caller already opened stays the caller's to commit.
         // A provider without transactions (the in-memory one tests use) has no
         // window to close.
-        await using IDbContextTransaction? transaction =
+        await using IDbContextTransaction? transaction = (
             context.Database.CurrentTransaction is null && context.Database.IsRelational()
-                ? await context.Database.BeginTransactionAsync(ct)
-                : null;
+        ) switch
+        {
+            true => await context.Database.BeginTransactionAsync(ct),
+            false => null,
+        };
 
         List<ContentSegment> manual = await ManualRowsAsync(context, work, ct);
         HashSet<Ulid> manualIds = [.. manual.Select(row => row.Id)];

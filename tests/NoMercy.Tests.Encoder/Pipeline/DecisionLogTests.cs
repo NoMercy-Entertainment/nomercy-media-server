@@ -20,14 +20,7 @@ public class ScopedDecisionLogTests
     {
         ScopedDecisionLog log = new();
         log.Add(new("analyze", "analyze.dv_present", "msg-1"));
-        log.Add(
-            new(
-                "plan",
-                "plan.encoder_resolved",
-                "msg-2",
-                new { encoder = "h264_nvenc" }
-            )
-        );
+        log.Add(new("plan", "plan.encoder_resolved", "msg-2", new { encoder = "h264_nvenc" }));
 
         IReadOnlyList<DecisionLog> snapshot = log.Snapshot();
 

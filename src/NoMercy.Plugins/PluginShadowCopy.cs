@@ -40,8 +40,7 @@ internal static class PluginShadowCopy
     /// </summary>
     public static string Create(string pluginsPath, string absoluteAssemblyPath)
     {
-        string pluginDir =
-            Path.GetDirectoryName(absoluteAssemblyPath)
+        string pluginDir = Path.GetDirectoryName(absoluteAssemblyPath)
             ?? throw new InvalidOperationException("Plugin directory could not be determined.");
 
         string shadowDir = Path.Combine(

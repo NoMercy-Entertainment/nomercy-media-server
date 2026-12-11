@@ -77,7 +77,10 @@ public class LibraryAutoRefreshCronJob(
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(ex, "Library auto-refresh could not read the libraries; no scans queued");
+            logger.LogError(
+                ex,
+                "Library auto-refresh could not read the libraries; no scans queued"
+            );
             return;
         }
 
@@ -102,7 +105,11 @@ public class LibraryAutoRefreshCronJob(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Library auto-refresh could not queue a scan for {LibraryId}", id);
+                logger.LogError(
+                    ex,
+                    "Library auto-refresh could not queue a scan for {LibraryId}",
+                    id
+                );
             }
         }
 

@@ -1,7 +1,9 @@
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="NoMercy.Launcher.App"
-             RequestedThemeVariant="Default">
+<Application
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="NoMercy.Launcher.App"
+    RequestedThemeVariant="Default"
+>
     <Application.Styles>
         <FluentTheme />
 

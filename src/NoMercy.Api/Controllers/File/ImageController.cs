@@ -64,7 +64,11 @@ public class ImageController(
     private string RequestedExtension(ImageConvertArguments request)
     {
         MagickFormat format = imageService.Parse(request.Type ?? "png");
-        return format == MagickFormat.Jpeg ? "jpg" : format.ToString().ToLowerInvariant();
+        return format switch
+        {
+            MagickFormat.Jpeg => "jpg",
+            _ => format.ToString().ToLowerInvariant(),
+        };
     }
 
     // Built from what changes the output only. The source size stands in for its content,

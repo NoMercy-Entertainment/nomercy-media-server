@@ -132,9 +132,11 @@ public class WebPushEnvelope : IWebPushEnvelope
     }
 
     private ECDiffieHellman CreateServerKey() =>
-        _fixedServerKey is null
-            ? ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256)
-            : ImportPrivateScalar(_fixedServerKey);
+        _fixedServerKey switch
+        {
+            null => ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256),
+            _ => ImportPrivateScalar(_fixedServerKey),
+        };
 
     /// <summary>
     /// .NET has no direct API to compute a P-256 public point from a raw private

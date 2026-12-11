@@ -47,14 +47,11 @@ public sealed class ReadsDuringLongWriteTests : IDisposable
         // Mirrors the server's MediaContext: a pooled file database with the same
         // split-query setting, execution strategy and connection interceptors.
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                _connectionString,
-                o =>
-                {
-                    o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
-                    o.ExecutionStrategy(deps => new SqliteRetryingExecutionStrategy(deps));
-                }
-            )
+            .UseSqlite(_connectionString, o =>
+            {
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+                o.ExecutionStrategy(deps => new SqliteRetryingExecutionStrategy(deps));
+            })
             .AddInterceptors([
                 new EntityBaseUpdatedAtInterceptor(),
                 new SqliteNormalizeSearchInterceptor(),

@@ -180,13 +180,19 @@ public static partial class PicardNaming
         if (!sameArtist)
             return Wrap(context.TrackArtistsCredited);
 
-        return string.IsNullOrWhiteSpace(context.TrackArtistsAdditional)
-            ? string.Empty
-            : $" [feat. {NoSlash(context.TrackArtistsAdditional)}]";
+        return string.IsNullOrWhiteSpace(context.TrackArtistsAdditional) switch
+        {
+            true => string.Empty,
+            false => $" [feat. {NoSlash(context.TrackArtistsAdditional)}]",
+        };
     }
 
     private static string Wrap(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? string.Empty : $" [{NoSlash(value)}]";
+        string.IsNullOrWhiteSpace(value) switch
+        {
+            true => string.Empty,
+            false => $" [{NoSlash(value)}]",
+        };
 
     // A slash inside a name would add a folder level once the parts are joined with slashes.
     private static string NoSlash(string value) => value.Replace('/', '_');
@@ -203,19 +209,33 @@ public static partial class PicardNaming
     {
         string name = (artistSort ?? string.Empty).TrimStart();
 
-        return name.Length > 0 && char.IsLetter(name[0])
-            ? char.ToUpperInvariant(name[0]).ToString()
-            : "#";
+        return (name.Length > 0 && char.IsLetter(name[0])) switch
+        {
+            true => char.ToUpperInvariant(name[0]).ToString(),
+            false => "#",
+        };
     }
 
     private static string Year(int? year) =>
-        year is null or <= 0 ? "0000" : year.Value.ToString("D4");
+        year switch
+        {
+            null or <= 0 => "0000",
+            _ => year.Value.ToString("D4"),
+        };
 
     private static string Fallback(string? value, string fallback) =>
-        string.IsNullOrWhiteSpace(value) ? fallback : NoSlash(value.Trim());
+        string.IsNullOrWhiteSpace(value) switch
+        {
+            true => fallback,
+            false => NoSlash(value.Trim()),
+        };
 
     private static string Truncate(string value) =>
-        value.Length <= TitleMaxLength ? value : $"{value[..(TitleMaxLength - 3)]}...";
+        (value.Length <= TitleMaxLength) switch
+        {
+            true => value,
+            false => $"{value[..(TitleMaxLength - 3)]}...",
+        };
 
     /// <summary>
     /// Applied to the joined path, never to a fragment: the script sanitizes once at the

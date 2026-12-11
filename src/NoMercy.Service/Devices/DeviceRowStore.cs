@@ -24,11 +24,18 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task Save(Guid ownerId, string deviceId, DeviceHello hello, DateTimeOffset seen)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        Device? row = await context.Devices.FirstOrDefaultAsync(device => device.DeviceId == deviceId);
+        Device? row = await context.Devices.FirstOrDefaultAsync(device =>
+            device.DeviceId == deviceId
+        );
 
         if (row is null)
         {
-            row = new() { DeviceId = deviceId, Type = hello.Kind!, IsActive = true };
+            row = new()
+            {
+                DeviceId = deviceId,
+                Type = hello.Kind!,
+                IsActive = true,
+            };
             context.Devices.Add(row);
         }
 
@@ -67,15 +74,24 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task<StoredDevice?> Find(string deviceId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        Device? row = await context.Devices.AsNoTracking().FirstOrDefaultAsync(device => device.DeviceId == deviceId);
+        Device? row = await context
+            .Devices.AsNoTracking()
+            .FirstOrDefaultAsync(device => device.DeviceId == deviceId);
 
-        return row is { OwnerUserId: not null } ? Stored(row) : null;
+        return row switch
+        {
+            { OwnerUserId: not null } => Stored(row),
+            _ => null,
+        };
     }
 
     public async Task<IReadOnlyList<StoredDevice>> OwnedBy(Guid ownerId)
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        List<Device> rows = await context.Devices.AsNoTracking().Where(device => device.OwnerUserId == ownerId).ToListAsync();
+        List<Device> rows = await context
+            .Devices.AsNoTracking()
+            .Where(device => device.OwnerUserId == ownerId)
+            .ToListAsync();
 
         return rows.Select(Stored).ToList();
     }
@@ -83,7 +99,10 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
     public async Task<IReadOnlyList<StoredDevice>> All()
     {
         await using MediaContext context = await contexts.CreateDbContextAsync();
-        List<Device> rows = await context.Devices.AsNoTracking().Where(device => device.OwnerUserId != null).ToListAsync();
+        List<Device> rows = await context
+            .Devices.AsNoTracking()
+            .Where(device => device.OwnerUserId != null)
+            .ToListAsync();
 
         return rows.Select(Stored).ToList();
     }
@@ -94,12 +113,24 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
             row.OwnerUserId!.Value,
             row.CustomName ?? row.Name,
             row.Kind ?? KindOf(row.Type),
-            row.Kinds.Count > 0 ? row.Kinds : KindsOf(row.Type),
+            (row.Kinds.Count > 0) switch
+            {
+                true => row.Kinds,
+                false => KindsOf(row.Type),
+            },
             row.LastSeen is not null,
-            row.LastSeen is { } seen ? new DateTimeOffset(DateTime.SpecifyKind(seen, DateTimeKind.Utc)) : null
+            row.LastSeen switch
+            {
+                { } seen => new DateTimeOffset(DateTime.SpecifyKind(seen, DateTimeKind.Utc)),
+                _ => null,
+            }
         )
         {
-            Lan = row is { LanIp: { } ip, LanPort: { } port } ? new() { Ip = ip, Port = port } : null,
+            Lan = row switch
+            {
+                { LanIp: { } ip, LanPort: { } port } => new() { Ip = ip, Port = port },
+                _ => null,
+            },
         };
 
     // The same mapping as the AddDeviceTypedCapabilities migration, for rows an old hub writes after it.
@@ -111,5 +142,9 @@ internal sealed class DeviceRowStore(IDbContextFactory<MediaContext> contexts) :
         };
 
     private static IReadOnlyList<string> KindsOf(string type) =>
-        KindOf(type) == "speaker" ? ["music"] : EveryKind;
+        KindOf(type) switch
+        {
+            "speaker" => ["music"],
+            _ => EveryKind,
+        };
 }

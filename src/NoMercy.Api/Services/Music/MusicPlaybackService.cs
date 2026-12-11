@@ -239,15 +239,11 @@ public class MusicPlaybackService
         // every tick kept adding 100ms, so the position ran at double speed.
         // Swap atomically and dispose exactly the timer this one replaced.
         Timer? replacedTimer = null;
-        _timers.AddOrUpdate(
-            user.Id,
-            timer,
-            (_, existing) =>
-            {
-                replacedTimer = existing;
-                return timer;
-            }
-        );
+        _timers.AddOrUpdate(user.Id, timer, (_, existing) =>
+        {
+            replacedTimer = existing;
+            return timer;
+        });
         replacedTimer?.Dispose();
     }
 
@@ -331,9 +327,11 @@ public class MusicPlaybackService
         if (IsHeldByItsOwnCrossfade(state, nowUtc))
             return false;
 
-        int timeoutMs = state.ActiveDeviceProvenAlive
-            ? ActiveDeviceStaleTimeoutMs
-            : ActiveDeviceFirstReportTimeoutMs;
+        int timeoutMs = state.ActiveDeviceProvenAlive switch
+        {
+            true => ActiveDeviceStaleTimeoutMs,
+            false => ActiveDeviceFirstReportTimeoutMs,
+        };
 
         return nowUtc - state.LastActiveHeartbeatUtc > TimeSpan.FromMilliseconds(timeoutMs);
     }
@@ -513,9 +511,11 @@ public class MusicPlaybackService
         if (MusicJoinRules.Due(state, CrossfadeLeewayMs) is not { } offer)
             return;
 
-        PlaylistTrackDto? nextItem = offer.LeadsBackIntoItsTrack
-            ? state.CurrentItem
-            : PeekNextTrack(state);
+        PlaylistTrackDto? nextItem = offer.LeadsBackIntoItsTrack switch
+        {
+            true => state.CurrentItem,
+            false => PeekNextTrack(state),
+        };
         string? url = _transitionLinks?.For(offer, user.Id);
 
         if (nextItem is null || url is null)
@@ -542,7 +542,11 @@ public class MusicPlaybackService
                     DurationMs = offer.DurationMs,
                     OutgoingStopMs = offer.OutgoingStopMs,
                     IncomingResumeMs = offer.IncomingResumeMs,
-                    Data = offer.Data is null ? null : new(offer.Data),
+                    Data = offer.Data switch
+                    {
+                        null => null,
+                        _ => new(offer.Data),
+                    },
                 },
                 Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             }

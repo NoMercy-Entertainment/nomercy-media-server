@@ -23,9 +23,12 @@ public sealed class ServerControlViewModelStatusLifetimeTests
 
     private static ScriptedManagementServer Server() =>
         new(r =>
-            r == "GET /manage/status" ? (200, Running)
-            : r == "POST /manage/app/start" ? (200, "{}")
-            : (200, "{}")
+            r switch
+            {
+                "GET /manage/status" => (200, Running),
+                "POST /manage/app/start" => (200, "{}"),
+                _ => (200, "{}"),
+            }
         );
 
     private static async Task<ServerControlViewModel> LaunchedAsync(

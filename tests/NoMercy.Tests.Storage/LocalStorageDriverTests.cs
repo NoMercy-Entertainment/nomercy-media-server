@@ -359,7 +359,10 @@ public sealed class LocalStorageDriverTests : IDisposable
                 .EnumerateEntries(_root, "*.rollback", SearchOption.AllDirectories)
                 .ToList();
 
-            entries.Select(e => Path.GetFileName(e.Path)).Should().BeEquivalentTo(["a.rollback", "h.rollback"]);
+            entries
+                .Select(e => Path.GetFileName(e.Path))
+                .Should()
+                .BeEquivalentTo(["a.rollback", "h.rollback"]);
         }
         finally
         {

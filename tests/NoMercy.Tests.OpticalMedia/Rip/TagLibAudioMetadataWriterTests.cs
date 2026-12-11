@@ -95,36 +95,32 @@ public class TagLibAudioMetadataWriterTests : IDisposable
     [Fact]
     public async Task WriteTagsAsync_Title_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(title: "My Song"),
-            tag => tag.Title.Should().Be("My Song")
+        await WriteAndReopenAsync(BasicMetadata(title: "My Song"), tag =>
+            tag.Title.Should().Be("My Song")
         );
     }
 
     [Fact]
     public async Task WriteTagsAsync_Artist_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(artist: "David Bowie"),
-            tag => tag.FirstPerformer.Should().Be("David Bowie")
+        await WriteAndReopenAsync(BasicMetadata(artist: "David Bowie"), tag =>
+            tag.FirstPerformer.Should().Be("David Bowie")
         );
     }
 
     [Fact]
     public async Task WriteTagsAsync_AlbumArtist_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(albumArtist: "Various Artists"),
-            tag => tag.FirstAlbumArtist.Should().Be("Various Artists")
+        await WriteAndReopenAsync(BasicMetadata(albumArtist: "Various Artists"), tag =>
+            tag.FirstAlbumArtist.Should().Be("Various Artists")
         );
     }
 
     [Fact]
     public async Task WriteTagsAsync_Album_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(album: "Ziggy Stardust"),
-            tag => tag.Album.Should().Be("Ziggy Stardust")
+        await WriteAndReopenAsync(BasicMetadata(album: "Ziggy Stardust"), tag =>
+            tag.Album.Should().Be("Ziggy Stardust")
         );
     }
 
@@ -149,27 +145,24 @@ public class TagLibAudioMetadataWriterTests : IDisposable
     [Fact]
     public async Task WriteTagsAsync_Genre_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(genre: "Glam Rock"),
-            tag => tag.FirstGenre.Should().Be("Glam Rock")
+        await WriteAndReopenAsync(BasicMetadata(genre: "Glam Rock"), tag =>
+            tag.FirstGenre.Should().Be("Glam Rock")
         );
     }
 
     [Fact]
     public async Task WriteTagsAsync_MusicBrainzTrackId_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(trackId: "abc-123-def"),
-            tag => tag.MusicBrainzTrackId.Should().Be("abc-123-def")
+        await WriteAndReopenAsync(BasicMetadata(trackId: "abc-123-def"), tag =>
+            tag.MusicBrainzTrackId.Should().Be("abc-123-def")
         );
     }
 
     [Fact]
     public async Task WriteTagsAsync_MusicBrainzReleaseId_RoundTrips()
     {
-        await WriteAndReopenAsync(
-            BasicMetadata(releaseId: "rel-456-ghi"),
-            tag => tag.MusicBrainzReleaseId.Should().Be("rel-456-ghi")
+        await WriteAndReopenAsync(BasicMetadata(releaseId: "rel-456-ghi"), tag =>
+            tag.MusicBrainzReleaseId.Should().Be("rel-456-ghi")
         );
     }
 
@@ -193,9 +186,8 @@ public class TagLibAudioMetadataWriterTests : IDisposable
         try
         {
             AlbumArtSource source = new(FilePath: jpegPath, Url: null, Type: AlbumArtType.Front);
-            await WriteAndReopenAsync(
-                BasicMetadata(coverArt: source),
-                tag => tag.Pictures.Should().HaveCount(1, "one picture should be embedded")
+            await WriteAndReopenAsync(BasicMetadata(coverArt: source), tag =>
+                tag.Pictures.Should().HaveCount(1, "one picture should be embedded")
             );
         }
         finally
@@ -259,9 +251,8 @@ public class TagLibAudioMetadataWriterTests : IDisposable
             Url: $"http://127.0.0.1:{server.Port}/cover.jpg",
             Type: AlbumArtType.Front
         );
-        await WriteAndReopenAsync(
-            BasicMetadata(coverArt: source),
-            tag => tag.Pictures.Should().HaveCount(1, "the downloaded cover must be embedded")
+        await WriteAndReopenAsync(BasicMetadata(coverArt: source), tag =>
+            tag.Pictures.Should().HaveCount(1, "the downloaded cover must be embedded")
         );
     }
 
@@ -276,9 +267,8 @@ public class TagLibAudioMetadataWriterTests : IDisposable
             Type: AlbumArtType.Front
         );
 
-        await WriteAndReopenAsync(
-            BasicMetadata(coverArt: source),
-            tag => tag.Pictures.Should().BeEmpty("a failed cover download must degrade, not throw")
+        await WriteAndReopenAsync(BasicMetadata(coverArt: source), tag =>
+            tag.Pictures.Should().BeEmpty("a failed cover download must degrade, not throw")
         );
     }
 
@@ -291,9 +281,8 @@ public class TagLibAudioMetadataWriterTests : IDisposable
             Type: AlbumArtType.Front
         );
 
-        await WriteAndReopenAsync(
-            BasicMetadata(coverArt: source),
-            tag => tag.Pictures.Should().BeEmpty()
+        await WriteAndReopenAsync(BasicMetadata(coverArt: source), tag =>
+            tag.Pictures.Should().BeEmpty()
         );
     }
 

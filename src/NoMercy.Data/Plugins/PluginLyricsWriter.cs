@@ -60,8 +60,8 @@ public class PluginLyricsWriter(
         LyricsSources.Transcribed,
     };
 
-    private readonly ILogger<PluginLyricsWriter> _logger =
-        logger ?? NullLogger<PluginLyricsWriter>.Instance;
+    private readonly ILogger<PluginLyricsWriter> _logger = logger
+        ?? NullLogger<PluginLyricsWriter>.Instance;
 
     public Task<PluginLyricsState?> GetStateAsync(Guid trackId, CancellationToken ct = default) =>
         PluginCallGuard.RunOrAsync(
@@ -190,9 +190,11 @@ public class PluginLyricsWriter(
 
         // Checked once more at the write itself: another writer may have
         // landed between the read above and this statement.
-        return changed == 0
-            ? VersionConflict(track.LyricsVersion + 1, write.ExpectedVersion)
-            : PluginWriteResult.Accepted();
+        return changed switch
+        {
+            0 => VersionConflict(track.LyricsVersion + 1, write.ExpectedVersion),
+            _ => PluginWriteResult.Accepted(),
+        };
     }
 
     private async Task<PluginWriteResult> ClearCoreAsync(
@@ -231,9 +233,11 @@ public class PluginLyricsWriter(
                 ct
             );
 
-        return changed == 0
-            ? VersionConflict(track.LyricsVersion + 1, expectedVersion)
-            : PluginWriteResult.Accepted();
+        return changed switch
+        {
+            0 => VersionConflict(track.LyricsVersion + 1, expectedVersion),
+            _ => PluginWriteResult.Accepted(),
+        };
     }
 
     /// <summary>

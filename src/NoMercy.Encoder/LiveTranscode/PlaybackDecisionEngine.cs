@@ -35,9 +35,11 @@ public class PlaybackDecisionEngine : IPlaybackDecisionEngine
 
         VideoStreamInfo video = media.VideoStreams[0];
         VideoCodecType? sourceCodec = MapVideoCodec(video.Codec);
-        VideoCodecCapability? capability = sourceCodec is null
-            ? null
-            : client.Video.FirstOrDefault(v => v.Codec == sourceCodec.Value);
+        VideoCodecCapability? capability = sourceCodec switch
+        {
+            null => null,
+            _ => client.Video.FirstOrDefault(v => v.Codec == sourceCodec.Value),
+        };
 
         bool videoCodecOk = capability is not null;
         bool bitDepthOk = capability is not null && video.BitDepth <= capability.MaxBitDepth;
@@ -131,8 +133,16 @@ public class PlaybackDecisionEngine : IPlaybackDecisionEngine
         if (client.Video.Length > 0 || client.SupportedVideoCodecs is null)
             return client;
 
-        int maxBitDepth = client.Supports10Bit == true ? 10 : 8;
-        string[] hdrFormats = client.SupportsHdr ? ["hdr10", "hlg"] : [];
+        int maxBitDepth = client.Supports10Bit switch
+        {
+            true => 10,
+            _ => 8,
+        };
+        string[] hdrFormats = client.SupportsHdr switch
+        {
+            true => ["hdr10", "hlg"],
+            false => [],
+        };
         int maxWidth = client.MaxWidth ?? int.MaxValue;
         int maxHeight = client.MaxHeight ?? int.MaxValue;
 
@@ -150,18 +160,21 @@ public class PlaybackDecisionEngine : IPlaybackDecisionEngine
             )),
         ];
 
-        AudioCodecCapability[] audio =
+        AudioCodecCapability[] audio = (
             client.Audio.Length > 0 || client.SupportedAudioCodecs is null
-                ? client.Audio
-                :
-                [
-                    .. client.SupportedAudioCodecs.Select(codec => new AudioCodecCapability(
-                        Codec: codec,
-                        MaxChannels: client.MaxAudioChannels,
-                        Passthrough: false,
-                        Decode: true
-                    )),
-                ];
+        ) switch
+        {
+            true => client.Audio,
+            false =>
+            [
+                .. client.SupportedAudioCodecs.Select(codec => new AudioCodecCapability(
+                    Codec: codec,
+                    MaxChannels: client.MaxAudioChannels,
+                    Passthrough: false,
+                    Decode: true
+                )),
+            ],
+        };
 
         return client with
         {

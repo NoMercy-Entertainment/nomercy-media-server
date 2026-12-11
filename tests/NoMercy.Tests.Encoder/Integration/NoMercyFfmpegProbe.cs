@@ -42,7 +42,11 @@ internal static class NoMercyFfmpegProbe
         if (!string.IsNullOrWhiteSpace(overridePath) && File.Exists(overridePath))
             return overridePath;
 
-        string binaryName = OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg";
+        string binaryName = OperatingSystem.IsWindows() switch
+        {
+            true => "ffmpeg.exe",
+            false => "ffmpeg",
+        };
 
         foreach (string root in CandidateRoots())
         {
@@ -60,9 +64,17 @@ internal static class NoMercyFfmpegProbe
             return null;
 
         string dir = Path.GetDirectoryName(ffmpegPath) ?? string.Empty;
-        string probeName = OperatingSystem.IsWindows() ? "ffprobe.exe" : "ffprobe";
+        string probeName = OperatingSystem.IsWindows() switch
+        {
+            true => "ffprobe.exe",
+            false => "ffprobe",
+        };
         string candidate = Path.Combine(dir, probeName);
-        return File.Exists(candidate) ? candidate : null;
+        return File.Exists(candidate) switch
+        {
+            true => candidate,
+            false => null,
+        };
     }
 
     /// <summary>
@@ -76,7 +88,11 @@ internal static class NoMercyFfmpegProbe
         if (!string.IsNullOrWhiteSpace(overridePath) && File.Exists(overridePath))
             return overridePath;
 
-        string binaryName = OperatingSystem.IsWindows() ? "packager.exe" : "packager";
+        string binaryName = OperatingSystem.IsWindows() switch
+        {
+            true => "packager.exe",
+            false => "packager",
+        };
 
         foreach (string root in CandidateRoots())
         {

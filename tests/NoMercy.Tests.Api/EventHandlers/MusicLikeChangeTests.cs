@@ -52,7 +52,8 @@ public sealed class MusicLikeChangeTests
                 value.ToUser(
                     Owner.ToString(),
                     It.Is<Change>(change =>
-                        change.Changed != null && change.Changed.SequenceEqual(new[] { nameof(MusicLike) })
+                        change.Changed != null
+                        && change.Changed.SequenceEqual(new[] { nameof(MusicLike) })
                     )
                 ),
             Times.Once

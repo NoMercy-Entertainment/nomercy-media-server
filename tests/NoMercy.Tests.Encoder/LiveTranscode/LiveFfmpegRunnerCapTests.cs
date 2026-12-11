@@ -110,8 +110,8 @@ public class LiveFfmpegRunnerCapTests
         ILiveSessionTransport? transport = null
     )
     {
-        IHardwareCapabilities hw =
-            hardware ?? new HardwareCapabilities([], Environment.ProcessorCount);
+        IHardwareCapabilities hw = hardware
+            ?? new HardwareCapabilities([], Environment.ProcessorCount);
 
         EncoderOptions opts = new()
         {
@@ -212,7 +212,11 @@ public class LiveFfmpegRunnerCapTests
             .Returns(
                 async (ResourceRequirement req, CancellationToken token) =>
                 {
-                    bool grantable = req.GpuSlots > 0 ? gpuGrantable : cpuGrantable;
+                    bool grantable = (req.GpuSlots > 0) switch
+                    {
+                        true => gpuGrantable,
+                        false => cpuGrantable,
+                    };
                     if (!grantable)
                         await Task.Delay(Timeout.Infinite, token);
 

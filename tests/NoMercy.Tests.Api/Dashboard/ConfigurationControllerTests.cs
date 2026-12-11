@@ -242,7 +242,11 @@ public class ConfigurationControllerTests : IClassFixture<NoMercyApiFactory>
             .RootElement.GetProperty("data")
             .GetProperty("internal_port")
             .GetInt32();
-        int newInternalPort = currentInternalPort == 1 ? 2 : currentInternalPort - 1;
+        int newInternalPort = currentInternalPort switch
+        {
+            1 => 2,
+            _ => currentInternalPort - 1,
+        };
 
         HttpResponseMessage patchResponse = await PatchAsync(
             _authed,

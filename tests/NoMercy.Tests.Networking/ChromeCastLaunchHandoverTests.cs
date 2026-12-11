@@ -107,8 +107,12 @@ public sealed class ChromeCastLaunchHandoverTests
     {
         ChromecastStatus staleSnapshot = Status(App("925B4C3C", "session-5", "transport-5"));
 
-        Assert.True(ChromeCastService.LaunchAlreadyRunning(staleSnapshot, stoppedOldSession: false));
-        Assert.False(ChromeCastService.LaunchAlreadyRunning(staleSnapshot, stoppedOldSession: true));
+        Assert.True(
+            ChromeCastService.LaunchAlreadyRunning(staleSnapshot, stoppedOldSession: false)
+        );
+        Assert.False(
+            ChromeCastService.LaunchAlreadyRunning(staleSnapshot, stoppedOldSession: true)
+        );
         Assert.False(ChromeCastService.LaunchAlreadyRunning(null, stoppedOldSession: false));
     }
 

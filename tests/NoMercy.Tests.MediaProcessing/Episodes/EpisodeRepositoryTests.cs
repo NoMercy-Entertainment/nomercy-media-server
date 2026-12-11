@@ -201,9 +201,12 @@ public class EpisodeRepositoryTests : IDisposable
         stored
             .Should()
             .Satisfy(
-                new Expression<Func<Episode, bool>>[]{e => e.EpisodeNumber == 1 && e.Title == "Episode 1",
+                new Expression<Func<Episode, bool>>[]
+                {
+                    e => e.EpisodeNumber == 1 && e.Title == "Episode 1",
                     e => e.EpisodeNumber == 2 && e.Title == "Episode 2",
-                    e => e.EpisodeNumber == 3 && e.Title == "Episode 3"}
+                    e => e.EpisodeNumber == 3 && e.Title == "Episode 3",
+                }
             );
     }
 
@@ -540,8 +543,11 @@ public class EpisodeRepositoryTests : IDisposable
         stored
             .Should()
             .Satisfy(
-                new Expression<Func<Image, bool>>[]{i => i.FilePath == "/still1.jpg" && i.VoteAverage == 8.0,
-                    i => i.FilePath == "/still2.jpg" && i.VoteAverage == 7.5}
+                new Expression<Func<Image, bool>>[]
+                {
+                    i => i.FilePath == "/still1.jpg" && i.VoteAverage == 8.0,
+                    i => i.FilePath == "/still2.jpg" && i.VoteAverage == 7.5,
+                }
             );
     }
 }

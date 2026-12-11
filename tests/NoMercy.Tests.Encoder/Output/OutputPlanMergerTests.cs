@@ -49,7 +49,11 @@ public class OutputPlanMergerTests
             ExtraFlags: [],
             SegmentNameTemplate: segmentTemplate,
             PlaylistNameTemplate: playlistTemplate,
-            VideoRange: isHdrOutput ? VideoRange.Pq : VideoRange.Sdr
+            VideoRange: isHdrOutput switch
+            {
+                true => VideoRange.Pq,
+                false => VideoRange.Sdr,
+            }
         );
 
     private static AudioOutputPlan MakeAudio(

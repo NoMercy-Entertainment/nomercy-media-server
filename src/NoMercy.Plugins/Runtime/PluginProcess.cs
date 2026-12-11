@@ -68,8 +68,7 @@ public class PluginProcess(
 
         // The name is only a label; this is the file. A name the owner never
         // approved resolves to nothing, and nothing is what runs.
-        string path =
-            approved.PathFor(pluginId, binary)
+        string path = approved.PathFor(pluginId, binary)
             ?? throw new PluginRefusedException(
                 PluginRefusalMessages.ProcessSpawnUndeclared(pluginId.ToString(), binary)
             );

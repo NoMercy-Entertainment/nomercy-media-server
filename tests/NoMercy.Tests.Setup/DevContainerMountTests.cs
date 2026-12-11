@@ -54,21 +54,37 @@ public partial class DevContainerMountTests
         {
             Dictionary<string, string> environment = new()
             {
-                ["HOME"] = OperatingSystem.IsWindows() ? "" : temporaryHome,
-                ["LOCALAPPDATA"] = OperatingSystem.IsWindows() ? temporaryHome : "",
+                ["HOME"] = OperatingSystem.IsWindows() switch
+                {
+                    true => "",
+                    false => temporaryHome,
+                },
+                ["LOCALAPPDATA"] = OperatingSystem.IsWindows() switch
+                {
+                    true => temporaryHome,
+                    false => "",
+                },
             };
             string source = Expand(Source(mount), environment);
             string expandedCommand = Expand(command, environment);
             string script = Path.Combine(
                 temporaryHome,
-                OperatingSystem.IsWindows() ? "initialize.cmd" : "initialize.sh"
+                OperatingSystem.IsWindows() switch
+                {
+                    true => "initialize.cmd",
+                    false => "initialize.sh",
+                }
             );
             File.WriteAllText(script, expandedCommand + Environment.NewLine);
 
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 using Process process = new();
-                process.StartInfo.FileName = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh";
+                process.StartInfo.FileName = OperatingSystem.IsWindows() switch
+                {
+                    true => "cmd.exe",
+                    false => "/bin/sh",
+                };
                 if (OperatingSystem.IsWindows())
                 {
                     process.StartInfo.ArgumentList.Add("/d");

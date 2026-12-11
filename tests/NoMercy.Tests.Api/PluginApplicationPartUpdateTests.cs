@@ -115,7 +115,12 @@ public class PluginApplicationPartUpdateTests
 
         public IReadOnlyList<PluginInfo> GetInstalledPlugins() => [Info()];
 
-        public IPlugin? GetPluginInstance(Ulid pluginId) => pluginId == PluginId ? Instance : null;
+        public IPlugin? GetPluginInstance(Ulid pluginId) =>
+            (pluginId == PluginId) switch
+            {
+                true => Instance,
+                false => null,
+            };
 
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;

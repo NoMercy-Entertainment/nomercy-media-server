@@ -80,7 +80,11 @@ internal static class HubArgumentSummary
         List<string> parts = [];
         for (int index = 0; index < arguments.Count; index++)
         {
-            string name = index < parameters.Length ? parameters[index].Name ?? "arg" : "arg";
+            string name = (index < parameters.Length) switch
+            {
+                true => parameters[index].Name ?? "arg",
+                false => "arg",
+            };
             parts.Add(DescribeValue(name, arguments[index]));
         }
 
@@ -106,10 +110,13 @@ internal static class HubArgumentSummary
             return $"{name}[{jArray.Count}]";
 
         if (value is string text)
-            return
-                AllowedNames.Contains(key) && SessionLogText.SafeIdentifierOrNull(text) is { } safe
-                ? $"{name}={safe}"
-                : $"{name}=<string>";
+            return true switch
+            {
+                _ when AllowedNames.Contains(key)
+                        && SessionLogText.SafeIdentifierOrNull(text) is { } safe =>
+                    $"{name}={safe}",
+                _ => $"{name}=<string>",
+            };
 
         if (value is IEnumerable and not string)
             return $"{name}[{((IEnumerable)value).Cast<object?>().Count()}]";
@@ -133,7 +140,11 @@ internal static class HubArgumentSummary
         foreach ((string name, object? value) in properties)
         {
             string key = name.Replace("_", string.Empty, StringComparison.Ordinal);
-            object? plain = value is JValue jValue ? jValue.Value : value;
+            object? plain = value switch
+            {
+                JValue jValue => jValue.Value,
+                _ => value,
+            };
             if (
                 IsSensitive(key)
                 || !AllowedNames.Contains(key)
@@ -165,7 +176,9 @@ internal static class HubArgumentSummary
         );
 
     private static string Format(object value) =>
-        value is IFormattable formattable
-            ? formattable.ToString(null, CultureInfo.InvariantCulture)
-            : value.ToString() ?? string.Empty;
+        value switch
+        {
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? string.Empty,
+        };
 }

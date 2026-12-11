@@ -157,9 +157,11 @@ public class PluginRunGateTests
         {
             Asked++;
 
-            return Code is null
-                ? null
-                : new(Code, plugin.Id.ToString(), "w", "y", "f", PluginRefusalSeverity.Blocked);
+            return Code switch
+            {
+                null => null,
+                _ => new(Code, plugin.Id.ToString(), "w", "y", "f", PluginRefusalSeverity.Blocked),
+            };
         }
     }
 }

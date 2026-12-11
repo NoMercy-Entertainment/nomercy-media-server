@@ -45,7 +45,11 @@ public class FilesystemController(
                 new DirectoryTreeListing
                 {
                     Status = "ok",
-                    Path = string.IsNullOrEmpty(request.Folder) ? null : request.Folder,
+                    Path = string.IsNullOrEmpty(request.Folder) switch
+                    {
+                        true => null,
+                        false => request.Folder,
+                    },
                     Parent = parent,
                     Data = entries,
                 }

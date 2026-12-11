@@ -58,8 +58,10 @@ public class HardwarePreferenceResolverCultureTests
             Thread.CurrentThread.CurrentCulture = new(culture);
 
             // 250 / 100 = 2.5x exactly — clean single-decimal ratio.
-            SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 250)]
-            );
+            SpeedIndex index = MakeSpeedIndex([
+                (VideoCodecType.H264, "libx264", 100),
+                (VideoCodecType.H264, "h264_nvenc", 250),
+            ]);
             ScopedDecisionLog log = new();
 
             HardwareResolutionResult result = _resolver.Resolve(
@@ -92,8 +94,10 @@ public class HardwarePreferenceResolverCultureTests
         {
             Thread.CurrentThread.CurrentCulture = new(culture);
 
-            SpeedIndex index = MakeSpeedIndex([(VideoCodecType.H264, "libx264", 100), (VideoCodecType.H264, "h264_nvenc", 250)]
-            );
+            SpeedIndex index = MakeSpeedIndex([
+                (VideoCodecType.H264, "libx264", 100),
+                (VideoCodecType.H264, "h264_nvenc", 250),
+            ]);
             ScopedDecisionLog log = new();
 
             HardwareResolutionResult result = _resolver.Resolve(

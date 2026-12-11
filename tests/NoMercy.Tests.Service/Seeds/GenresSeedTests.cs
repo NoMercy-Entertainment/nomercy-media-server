@@ -36,9 +36,8 @@ public sealed class GenresSeedTests : ProviderHttpHarness
         _connection = new("DataSource=:memory:");
         _connection.Open();
         _options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                _connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(_connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .Options;
 
@@ -201,7 +200,10 @@ public sealed class GenresSeedTests : ProviderHttpHarness
             await seedContext.SaveChangesAsync();
         }
 
-        Handler.WhenGet("genre/movie/list", MockResponse.Json(HttpStatusCode.OK, "{\"genres\":[]}"));
+        Handler.WhenGet(
+            "genre/movie/list",
+            MockResponse.Json(HttpStatusCode.OK, "{\"genres\":[]}")
+        );
         Handler.WhenGet("genre/tv/list", MockResponse.Json(HttpStatusCode.OK, "{\"genres\":[]}"));
 
         await using (MediaContext firstContext = new(_options))

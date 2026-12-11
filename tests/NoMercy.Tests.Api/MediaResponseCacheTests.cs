@@ -24,13 +24,18 @@ namespace NoMercy.Tests.Api;
 public sealed class MediaResponseCacheTests
 {
     private static IEnumerable<Type> MediaControllers() =>
-        typeof(TvShowsController).Assembly.GetTypes()
-            .Where(t => t.Namespace == typeof(TvShowsController).Namespace
-                        && typeof(ControllerBase).IsAssignableFrom(t));
+        typeof(TvShowsController)
+            .Assembly.GetTypes()
+            .Where(t =>
+                t.Namespace == typeof(TvShowsController).Namespace
+                && typeof(ControllerBase).IsAssignableFrom(t)
+            );
 
     private static IEnumerable<(string Name, ResponseCacheAttribute Cache)> CachedActions() =>
         from controller in MediaControllers()
-        from action in controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        from action in controller.GetMethods(
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly
+        )
         let cache = action.GetCustomAttribute<ResponseCacheAttribute>()
         where cache is not null
         select ($"{controller.Name}.{action.Name}", cache);
@@ -47,7 +52,9 @@ public sealed class MediaResponseCacheTests
     [MemberData(nameof(CachedMediaActions))]
     public void MediaActionIsNeverStoredByTheBrowser(string action)
     {
-        foreach ((string _, ResponseCacheAttribute cache) in CachedActions().Where(a => a.Name == action))
+        foreach (
+            (string _, ResponseCacheAttribute cache) in CachedActions().Where(a => a.Name == action)
+        )
             Assert.True(cache.NoStore, $"{action} sends max-age={cache.Duration}");
     }
 }

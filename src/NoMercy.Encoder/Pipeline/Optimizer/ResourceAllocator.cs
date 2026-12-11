@@ -18,9 +18,11 @@ public class ResourceAllocator(IHardwareCapabilities hardware, IResourceMonitor 
 {
     public async Task AllocateResourcesAsync(List<ExecutionGroup> groups)
     {
-        IReadOnlyList<GpuProcessSample> gpuSamples = hardware.HasGpu
-            ? await monitor.SampleGpuAsync()
-            : [];
+        IReadOnlyList<GpuProcessSample> gpuSamples = hardware.HasGpu switch
+        {
+            true => await monitor.SampleGpuAsync(),
+            false => [],
+        };
         int leastLoadedGpuIndex = FindLeastLoadedGpuIndex(gpuSamples);
 
         for (int groupIndex = 0; groupIndex < groups.Count; groupIndex++)
@@ -29,10 +31,11 @@ public class ResourceAllocator(IHardwareCapabilities hardware, IResourceMonitor 
 
             if (group.RequiresGpu && hardware.HasGpu)
             {
-                string gpuDeviceId =
-                    leastLoadedGpuIndex < hardware.Gpus.Count
-                        ? hardware.Gpus[leastLoadedGpuIndex].Name
-                        : hardware.Gpus[0].Name;
+                string gpuDeviceId = (leastLoadedGpuIndex < hardware.Gpus.Count) switch
+                {
+                    true => hardware.Gpus[leastLoadedGpuIndex].Name,
+                    false => hardware.Gpus[0].Name,
+                };
 
                 // A GPU group still decodes and filters on the CPU, so it has
                 // to declare that share too. Leaving it at 0 told the planner a
@@ -40,10 +43,11 @@ public class ResourceAllocator(IHardwareCapabilities hardware, IResourceMonitor 
                 groups[groupIndex] = group with
                 {
                     DeviceId = gpuDeviceId,
-                    CpuThreadsRequired =
-                        group.CpuThreadsRequired == 0
-                            ? EncodeThreadBudget.GpuEncodeWithCpuFilters
-                            : group.CpuThreadsRequired,
+                    CpuThreadsRequired = group.CpuThreadsRequired switch
+                    {
+                        0 => EncodeThreadBudget.GpuEncodeWithCpuFilters,
+                        _ => group.CpuThreadsRequired,
+                    },
                 };
                 continue;
             }

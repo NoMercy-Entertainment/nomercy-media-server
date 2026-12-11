@@ -42,8 +42,7 @@ public class WhisperTranscriber(
     )
     {
         // A blank override means "no override", so the configured model applies.
-        string modelPath =
-            FirstNonBlank(options_?.ModelPath, options.WhisperModelPath)
+        string modelPath = FirstNonBlank(options_?.ModelPath, options.WhisperModelPath)
             ?? throw new InvalidOperationException(
                 "WhisperModelPath is not configured on EncoderOptions and no override supplied."
             );
@@ -56,8 +55,7 @@ public class WhisperTranscriber(
             );
         }
 
-        string outputDirectory =
-            Path.GetDirectoryName(inputPath)
+        string outputDirectory = Path.GetDirectoryName(inputPath)
             ?? throw new InvalidOperationException("Input path has no parent directory.");
 
         string outputName = $"{Path.GetFileNameWithoutExtension(inputPath)}.{language}.whisper";
@@ -77,12 +75,22 @@ public class WhisperTranscriber(
         // Select audio stream, apply whisper filter with model, language, queue,
         // destination, and format, then discard video output.
         int queue = 3;
-        int translate = options_?.TranslateToEnglish == true ? 1 : 0;
+        int translate = options_?.TranslateToEnglish switch
+        {
+            true => 1,
+            _ => 0,
+        };
 
         string whisperFilter =
             $"whisper=model={FilterGraphPathEscaper.Escape(modelLease.Path)}:language={language}"
             + $":queue={queue}:destination={FilterGraphPathEscaper.Escape(outputLease.Path)}:format={format}"
-            + (translate == 1 ? ":translate=1" : "");
+            + (
+                translate switch
+                {
+                    1 => ":translate=1",
+                    _ => "",
+                }
+            );
 
         string[] args =
         [

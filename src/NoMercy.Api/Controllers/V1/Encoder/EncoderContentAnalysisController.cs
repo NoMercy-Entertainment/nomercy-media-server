@@ -287,15 +287,12 @@ public class EncoderContentAnalysisController(
         if (body.EndSeconds <= body.StartSeconds)
             return BadRequestResponse("end_seconds must be greater than start_seconds");
 
-        ContentSegment? segment = await contentSegmentRepository.UpdateAsync(
-            id,
-            s =>
-            {
-                s.StartSeconds = body.StartSeconds;
-                s.EndSeconds = body.EndSeconds;
-                s.Source = "manual";
-            }
-        );
+        ContentSegment? segment = await contentSegmentRepository.UpdateAsync(id, s =>
+        {
+            s.StartSeconds = body.StartSeconds;
+            s.EndSeconds = body.EndSeconds;
+            s.Source = "manual";
+        });
 
         if (segment is null)
             return NotFoundResponse("Content segment not found");

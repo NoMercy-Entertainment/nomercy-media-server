@@ -27,9 +27,7 @@ public abstract class AbstractShowExtraDataJob<T, TS> : IShouldQueue
 {
     protected AbstractShowExtraDataJob() { }
 
-    protected AbstractShowExtraDataJob(
-        ILoggerFactory loggerFactory
-    )
+    protected AbstractShowExtraDataJob(ILoggerFactory loggerFactory)
     {
         LoggerFactory = loggerFactory;
     }

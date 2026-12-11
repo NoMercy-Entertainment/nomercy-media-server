@@ -36,11 +36,21 @@ public sealed class AccountDevicesClientTests
 
         public string Reply { get; set; } = "{}";
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
         {
-            string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            string? body = request.Content switch
+            {
+                null => null,
+                _ => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
             Sent.Add((request, body));
-            return new(Status) { Content = new StringContent(Reply, Encoding.UTF8, "application/json") };
+            return new(Status)
+            {
+                Content = new StringContent(Reply, Encoding.UTF8, "application/json"),
+            };
         }
     }
 
@@ -64,27 +74,50 @@ public sealed class AccountDevicesClientTests
     [Fact]
     public async Task A_report_posts_the_rows_to_the_server_group_with_the_server_token_and_the_contract_names()
     {
-        _handler.Reply = """{"status":"ok","data":{"accepted":1,"refused":[{"deviceId":"phone-1","reason":"not a user of this server"}]}}""";
+        _handler.Reply =
+            """{"status":"ok","data":{"accepted":1,"refused":[{"deviceId":"phone-1","reason":"not a user of this server"}]}}""";
 
-        UplinkReply reply = await _client.Report([Tv(), Tv(online: false) with { DeviceId = "phone-1", Kind = "phone", Lan = null, LastSeen = null }]);
+        UplinkReply reply = await _client.Report([
+            Tv(),
+            Tv(online: false) with
+            {
+                DeviceId = "phone-1",
+                Kind = "phone",
+                Lan = null,
+                LastSeen = null,
+            },
+        ]);
 
         (HttpRequestMessage request, string? body) = _handler.Sent.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Post);
-        request.RequestUri!.ToString().Should().Be($"{ExternalServicesConfig.Current.ApiServerBaseUrl}devices");
+        request
+            .RequestUri!.ToString()
+            .Should()
+            .Be($"{ExternalServicesConfig.Current.ApiServerBaseUrl}devices");
         request.Headers.Authorization!.ToString().Should().Be($"Bearer {ServerToken}");
 
-        JObject sent = JObject.Load(new JsonTextReader(new StringReader(body!)) { DateParseHandling = DateParseHandling.None });
+        JObject sent = JObject.Load(
+            new JsonTextReader(new StringReader(body!))
+            {
+                DateParseHandling = DateParseHandling.None,
+            }
+        );
         sent.Properties().Select(property => property.Name).Should().Equal("id", "devices");
         sent["id"]!.Value<string>().Should().Be(_client.ThisServer.Id);
         JObject row = (JObject)sent["devices"]![0]!;
-        row.Properties().Select(property => property.Name)
-            .Should().Equal("userId", "deviceId", "name", "kind", "kinds", "lan", "online", "lastSeen");
+        row.Properties()
+            .Select(property => property.Name)
+            .Should()
+            .Equal("userId", "deviceId", "name", "kind", "kinds", "lan", "online", "lastSeen");
         row["userId"]!.Value<string>().Should().Be(Owner.ToString());
         row["kinds"]!.ToObject<string[]>().Should().Equal("music", "video");
         row["lan"]!["ip"]!.Value<string>().Should().Be("192.0.2.10");
         row["lan"]!["port"]!.Value<int>().Should().Be(7700);
         row["online"]!.Value<bool>().Should().BeTrue();
-        DateTimeOffset.Parse(row["lastSeen"]!.Value<string>()!, CultureInfo.InvariantCulture).Should().Be(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        DateTimeOffset
+            .Parse(row["lastSeen"]!.Value<string>()!, CultureInfo.InvariantCulture)
+            .Should()
+            .Be(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
         sent["devices"]![1]!["lan"]!.Type.Should().Be(JTokenType.Null);
 
         reply.Accepted.Should().Be(1);
@@ -125,11 +158,17 @@ public sealed class AccountDevicesClientTests
             ]}
             """;
 
-        IReadOnlyList<DeviceRegistry.ListedDevice> devices = await _client.Of("user-token", "video");
+        IReadOnlyList<DeviceRegistry.ListedDevice> devices = await _client.Of(
+            "user-token",
+            "video"
+        );
 
         (HttpRequestMessage request, _) = _handler.Sent.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Get);
-        request.RequestUri!.ToString().Should().Be($"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices?for=video");
+        request
+            .RequestUri!.ToString()
+            .Should()
+            .Be($"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices?for=video");
         request.Headers.Authorization!.ToString().Should().Be("Bearer user-token");
 
         devices.Should().HaveCount(2);
@@ -153,7 +192,11 @@ public sealed class AccountDevicesClientTests
 
         await _client.Of("user-token", null);
 
-        _handler.Sent.Single().Request.RequestUri!.ToString().Should().Be($"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices");
+        _handler
+            .Sent.Single()
+            .Request.RequestUri!.ToString()
+            .Should()
+            .Be($"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices");
     }
 
     [Fact]

@@ -25,9 +25,11 @@ public static class TrackLyricsMapping
     /// </summary>
     public static void ApplyLyrics(this ITrackLyricsDto dto, Track track)
     {
-        dto.Lyrics = track.Lyrics is null
-            ? null
-            : LyricTimeline.ShiftBy(track.Lyrics, track.LyricsOffset);
+        dto.Lyrics = track.Lyrics switch
+        {
+            null => null,
+            _ => LyricTimeline.ShiftBy(track.Lyrics, track.LyricsOffset),
+        };
         dto.LyricsOffset = track.LyricsOffset;
         dto.LyricsSource = track.LyricsSource;
         dto.LyricsTiming = track.LyricsTiming;

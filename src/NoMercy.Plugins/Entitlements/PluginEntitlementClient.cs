@@ -110,7 +110,11 @@ public class PluginEntitlementClient(
     /// read too, since that is what an earlier bundle carried.
     /// </summary>
     private static Ulid ServerId(string value) =>
-        Guid.TryParse(value, out Guid uuid) ? new(uuid) : Ulid.Parse(value);
+        Guid.TryParse(value, out Guid uuid) switch
+        {
+            true => new(uuid),
+            false => Ulid.Parse(value),
+        };
 
     // A status this server cannot name refuses the whole bundle: guessing
     // "active" would run a plugin whose purchase nomercy.tv did not confirm.
@@ -153,17 +157,30 @@ public class PluginEntitlementClient(
                         .Select(entitlement => new PluginEntitlement(
                             Ulid.Parse(entitlement.GetProperty("listing_id").GetString()!),
                             entitlement.GetProperty("user_id").GetGuid(),
-                            entitlement.GetProperty("tier").GetString() == "paid"
-                                ? PluginTier.Paid
-                                : PluginTier.Free,
-                            entitlement.TryGetProperty("max_shared_seats", out JsonElement seats)
-                            && seats.ValueKind == JsonValueKind.Number
-                                ? seats.GetInt32()
-                                : null,
-                            entitlement.TryGetProperty("valid_until", out JsonElement expires)
-                            && expires.ValueKind == JsonValueKind.String
-                                ? expires.GetDateTimeOffset()
-                                : null,
+                            entitlement.GetProperty("tier").GetString() switch
+                            {
+                                "paid" => PluginTier.Paid,
+                                _ => PluginTier.Free,
+                            },
+                            (
+                                entitlement.TryGetProperty(
+                                    "max_shared_seats",
+                                    out JsonElement seats
+                                )
+                                && seats.ValueKind == JsonValueKind.Number
+                            ) switch
+                            {
+                                true => seats.GetInt32(),
+                                false => null,
+                            },
+                            (
+                                entitlement.TryGetProperty("valid_until", out JsonElement expires)
+                                && expires.ValueKind == JsonValueKind.String
+                            ) switch
+                            {
+                                true => expires.GetDateTimeOffset(),
+                                false => null,
+                            },
                             Status(entitlement.GetProperty("status").GetString())
                         )),
                 ]

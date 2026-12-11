@@ -68,53 +68,49 @@ public class StorageJob : IShouldQueue
         // mutating it directly from inside the parallel loop lost updates.
         ConcurrentDictionary<string, StorageUsageDelta> deltas = new();
 
-        await Parallel.ForEachAsync(
-            libraries,
-            SystemParallelism.Options,
-            (library, _) =>
+        await Parallel.ForEachAsync(libraries, SystemParallelism.Options, (library, _) =>
+        {
+            List<Metadata?> movieMetaData = library
+                .LibraryMovies.Select(l => l.Movie)
+                .SelectMany(m => m.VideoFiles)
+                .Where(m => m.Metadata is not null)
+                .Select(vf => vf.Metadata)
+                .ToList();
+
+            List<Metadata?> tvMetaData = library
+                .LibraryTvs.Select(l => l.Tv)
+                .SelectMany(t => t.Episodes)
+                .SelectMany(e => e.VideoFiles)
+                .Where(m => m.Metadata is not null)
+                .Select(vf => vf.Metadata)
+                .ToList();
+
+            List<Metadata?> albumMetaData = library
+                .AlbumLibraries.Select(l => l.Album)
+                .Where(m => m.Metadata is not null)
+                .Select(vf => vf.Metadata)
+                .ToList();
+
+            foreach (FolderLibrary folderLibraries in library.FolderLibraries)
             {
-                List<Metadata?> movieMetaData = library
-                    .LibraryMovies.Select(l => l.Movie)
-                    .SelectMany(m => m.VideoFiles)
-                    .Where(m => m.Metadata is not null)
-                    .Select(vf => vf.Metadata)
-                    .ToList();
+                string path = folderLibraries.Folder.Path;
+                StorageDto? storage = Storage.Find(s => s.Path == path);
 
-                List<Metadata?> tvMetaData = library
-                    .LibraryTvs.Select(l => l.Tv)
-                    .SelectMany(t => t.Episodes)
-                    .SelectMany(e => e.VideoFiles)
-                    .Where(m => m.Metadata is not null)
-                    .Select(vf => vf.Metadata)
-                    .ToList();
+                if (storage?.Data is null)
+                    return default;
 
-                List<Metadata?> albumMetaData = library
-                    .AlbumLibraries.Select(l => l.Album)
-                    .Where(m => m.Metadata is not null)
-                    .Select(vf => vf.Metadata)
-                    .ToList();
+                StorageUsageDelta delta = ComputeFolderUsageDelta(
+                    path,
+                    movieMetaData,
+                    tvMetaData,
+                    albumMetaData
+                );
 
-                foreach (FolderLibrary folderLibraries in library.FolderLibraries)
-                {
-                    string path = folderLibraries.Folder.Path;
-                    StorageDto? storage = Storage.Find(s => s.Path == path);
-
-                    if (storage?.Data is null)
-                        return default;
-
-                    StorageUsageDelta delta = ComputeFolderUsageDelta(
-                        path,
-                        movieMetaData,
-                        tvMetaData,
-                        albumMetaData
-                    );
-
-                    deltas.AddOrUpdate(path, delta, (_, existing) => existing.Add(delta));
-                }
-
-                return default;
+                deltas.AddOrUpdate(path, delta, (_, existing) => existing.Add(delta));
             }
-        );
+
+            return default;
+        });
 
         foreach ((string path, StorageUsageDelta delta) in deltas)
         {
@@ -204,30 +200,26 @@ public class StorageJob : IShouldQueue
 
     private static async Task CountFolder(List<string> folders, string library, StorageDto storage)
     {
-        await Parallel.ForEachAsync(
-            folders,
-            SystemParallelism.Options,
-            (folder, _) =>
+        await Parallel.ForEachAsync(folders, SystemParallelism.Options, (folder, _) =>
+        {
+            long size = GetDirectorySize(new(folder));
+
+            switch (library)
             {
-                long size = GetDirectorySize(new(folder));
-
-                switch (library)
-                {
-                    case MediaTypes.MovieMediaType:
-                        storage.Data.Movies += size;
-                        break;
-                    case MediaTypes.TvMediaType:
-                    case MediaTypes.AnimeMediaType:
-                        storage.Data.Shows += size;
-                        break;
-                    case MediaTypes.MusicMediaType:
-                        storage.Data.Music += size;
-                        break;
-                }
-
-                return default;
+                case MediaTypes.MovieMediaType:
+                    storage.Data.Movies += size;
+                    break;
+                case MediaTypes.TvMediaType:
+                case MediaTypes.AnimeMediaType:
+                    storage.Data.Shows += size;
+                    break;
+                case MediaTypes.MusicMediaType:
+                    storage.Data.Music += size;
+                    break;
             }
-        );
+
+            return default;
+        });
     }
 }
 

@@ -139,14 +139,16 @@ public class EncoderHardwareController(
     public IActionResult GetCapabilities()
     {
         CapabilityReport? report = probe.GetCachedReport();
-        return report is null
-            ? Ok(
+        return report switch
+        {
+            null => Ok(
                 new
                 {
                     status = "probe_pending",
                     message = "Capability probe has not completed yet.",
                 }
-            )
-            : Ok(report);
+            ),
+            _ => Ok(report),
+        };
     }
 }

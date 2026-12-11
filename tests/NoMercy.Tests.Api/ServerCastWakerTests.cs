@@ -148,11 +148,7 @@ public class ServerCastWakerTests
         Device tv = RegisteredTv();
         (ServerCastWaker waker, Mock<IChromeCastService> chromeCast, ConnectedClients clients) =
             MakeWakerWithHubs(appSeenOnTheBus: tv);
-        clients.Clients["connection-1"] = new()
-        {
-            DeviceId = tv.DeviceId,
-            Endpoint = "/videoHub",
-        };
+        clients.Clients["connection-1"] = new() { DeviceId = tv.DeviceId, Endpoint = "/videoHub" };
 
         await waker.WakeAsync(tv, Guid.NewGuid(), CastIntent.Idle(), null);
         await Task.Delay(300);

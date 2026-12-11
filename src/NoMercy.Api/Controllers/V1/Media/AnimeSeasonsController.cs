@@ -89,8 +89,16 @@ public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository
                     .WithId(year)
                     .WithTitle(year)
                     .WithNavigation(
-                        index == 0 ? null : years[index - 1],
-                        index == years.Length - 1 ? null : years[index + 1]
+                        index switch
+                        {
+                            0 => null,
+                            _ => years[index - 1],
+                        },
+                        (index == years.Length - 1) switch
+                        {
+                            true => null,
+                            false => years[index + 1],
+                        }
                     )
                     .WithItems(carouselItems.Select(card => Component.GroupCard().WithData(card)))
             );
@@ -130,27 +138,30 @@ public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository
         if (seasonDetail is null || (movies.Count == 0 && tvShows.Count == 0))
             return NotFoundResponse("Anime season not found");
 
-        ComponentEnvelope response =
-            request.Version == "lolomo"
-                ? LolomoPage(
-                    "anime-season-carousels",
-                    [
-                        TitleCardCarousel(
-                            "anime-season-carousels",
-                            $"{QuarterName(seasonDetail.Quarter).Localize()} {seasonDetail.Year}",
-                            movies,
-                            tvShows
-                        ),
-                    ]
-                )
-                : TitleCardGrid("anime-season-items", movies, tvShows);
+        ComponentEnvelope response = request.Version switch
+        {
+            "lolomo" => LolomoPage(
+                "anime-season-carousels",
+                [
+                    TitleCardCarousel(
+                        "anime-season-carousels",
+                        $"{QuarterName(seasonDetail.Quarter).Localize()} {seasonDetail.Year}",
+                        movies,
+                        tvShows
+                    ),
+                ]
+            ),
+            _ => TitleCardGrid("anime-season-items", movies, tvShows),
+        };
 
         return Ok(ComponentResponse.From(response));
     }
 
     // The quarter is stored as "WINTER" or "winter"; the header reads "Winter".
     private static string QuarterName(string quarter) =>
-        quarter.Length == 0
-            ? quarter
-            : char.ToUpperInvariant(quarter[0]) + quarter[1..].ToLowerInvariant();
+        quarter.Length switch
+        {
+            0 => quarter,
+            _ => char.ToUpperInvariant(quarter[0]) + quarter[1..].ToLowerInvariant(),
+        };
 }

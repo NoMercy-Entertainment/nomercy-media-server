@@ -244,9 +244,24 @@ public class InfoResponseItemDtoTests
             Title = "Movie",
             RecommendationFrom =
             [
-                new() { MediaId = 10, Poster = "/ten.jpg", Adult = false },
-                new() { MediaId = 11, Poster = "/eleven.jpg", Adult = null },
-                new() { MediaId = 12, Poster = "/twelve.jpg", Adult = true },
+                new()
+                {
+                    MediaId = 10,
+                    Poster = "/ten.jpg",
+                    Adult = false,
+                },
+                new()
+                {
+                    MediaId = 11,
+                    Poster = "/eleven.jpg",
+                    Adult = null,
+                },
+                new()
+                {
+                    MediaId = 12,
+                    Poster = "/twelve.jpg",
+                    Adult = true,
+                },
             ],
         };
 

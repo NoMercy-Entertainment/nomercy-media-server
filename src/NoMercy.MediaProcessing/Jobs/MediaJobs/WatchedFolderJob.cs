@@ -60,8 +60,10 @@ public class WatchedFolderJob : AbstractMediaJob
             LibraryType = LibraryType,
         };
 
-        return LibraryType == MediaTypes.InboxMediaType
-            ? Inbox.ClassifyFolderAsync(created, CancellationToken.None)
-            : Watcher.ImportFolderAsync(created);
+        return (LibraryType == MediaTypes.InboxMediaType) switch
+        {
+            true => Inbox.ClassifyFolderAsync(created, CancellationToken.None),
+            false => Watcher.ImportFolderAsync(created),
+        };
     }
 }

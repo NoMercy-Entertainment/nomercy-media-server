@@ -291,12 +291,16 @@ public class LiveEncoder(
     )
     {
         int segmentDuration = options.DefaultSegmentDurationSeconds;
-        int? lastIndex =
-            sourceInfo.Duration > TimeSpan.Zero
-                ? (int)Math.Ceiling(sourceInfo.Duration.TotalSeconds / segmentDuration) - 1
-                : null;
-        int desiredIndex =
-            segmentDuration > 0 ? (int)(desiredPosition.TotalSeconds / segmentDuration) : 0;
+        int? lastIndex = (sourceInfo.Duration > TimeSpan.Zero) switch
+        {
+            true => (int)Math.Ceiling(sourceInfo.Duration.TotalSeconds / segmentDuration) - 1,
+            false => null,
+        };
+        int desiredIndex = (segmentDuration > 0) switch
+        {
+            true => (int)(desiredPosition.TotalSeconds / segmentDuration),
+            false => 0,
+        };
 
         LiveGapPlan? plan = LiveGapPlanner.Plan(
             segmentInventory.Snapshot(outputDirectory),

@@ -48,7 +48,11 @@ public class PluginMembership(IUserCache userCache) : IPluginMembership
         ];
 
     public int SeatsTakenFor(Ulid pluginId) =>
-        Register().TryGetValue(pluginId.ToString(), out List<Guid>? seated) ? seated.Count : 0;
+        Register().TryGetValue(pluginId.ToString(), out List<Guid>? seated) switch
+        {
+            true => seated.Count,
+            false => 0,
+        };
 
     private static Dictionary<string, List<Guid>> Register()
     {
@@ -58,9 +62,9 @@ public class PluginMembership(IUserCache userCache) : IPluginMembership
         try
         {
             return JsonSerializer.Deserialize<Dictionary<string, List<Guid>>>(
-                    System.IO.File.ReadAllText(File),
-                    Json
-                ) ?? [];
+                System.IO.File.ReadAllText(File),
+                Json
+            ) ?? [];
         }
         catch (JsonException)
         {

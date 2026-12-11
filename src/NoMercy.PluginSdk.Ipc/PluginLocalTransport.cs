@@ -31,7 +31,9 @@ public static class PluginLocalTransport
     /// one the client accepts.
     /// </summary>
     public static Uri AddressFor(string endpoint) =>
-        new($"http://{(Software.IsWindows ? "pipe" : "socket")}.nomercy.invalid");
+        new(
+            $"http://{(Software.IsWindows switch { true => "pipe", false => "socket" })}.nomercy.invalid"
+        );
 
     /// <summary>
     /// Opens the one connection the address stands for.

@@ -288,7 +288,8 @@ public class BootProgressTests
                 progress.Complete(step);
 
             IReadOnlyList<BootStepSnapshot> rows = progress.Steps;
-            int firstOpen = rows.ToList().FindIndex(r => r.State is BootStepState.Waiting or BootStepState.Running);
+            int firstOpen = rows.ToList()
+                .FindIndex(r => r.State is BootStepState.Waiting or BootStepState.Running);
             if (firstOpen >= 0 && rows.Skip(firstOpen).Any(r => r.State == BootStepState.Done))
                 problems.Add(
                     $"after {call} {step}: {string.Join(", ", rows.Select(r => $"{r.Step}={r.State}"))}"

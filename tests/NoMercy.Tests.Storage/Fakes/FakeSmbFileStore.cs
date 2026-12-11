@@ -69,9 +69,11 @@ internal sealed class FakeSmbFileStore : ISMBFileStore
         string key = Key(path);
         handle = key;
 
-        bool exists = createOptions.HasFlag(CreateOptions.FILE_DIRECTORY_FILE)
-            ? _directories.Contains(key)
-            : _files.Contains(key);
+        bool exists = createOptions.HasFlag(CreateOptions.FILE_DIRECTORY_FILE) switch
+        {
+            true => _directories.Contains(key),
+            false => _files.Contains(key),
+        };
         if (!exists)
         {
             fileStatus = FileStatus.FILE_DOES_NOT_EXIST;
@@ -114,12 +116,20 @@ internal sealed class FakeSmbFileStore : ISMBFileStore
                 new FileDirectoryInformation
                 {
                     FileName = name,
-                    FileAttributes = isDirectory ? FileAttributes.Directory : FileAttributes.Normal,
+                    FileAttributes = isDirectory switch
+                    {
+                        true => FileAttributes.Directory,
+                        false => FileAttributes.Normal,
+                    },
                 }
             );
         }
 
-        return result.Count == 0 ? NTStatus.STATUS_NO_SUCH_FILE : NTStatus.STATUS_NO_MORE_FILES;
+        return result.Count switch
+        {
+            0 => NTStatus.STATUS_NO_SUCH_FILE,
+            _ => NTStatus.STATUS_NO_MORE_FILES,
+        };
     }
 
     public NTStatus Disconnect() => NTStatus.STATUS_SUCCESS;
@@ -198,7 +208,11 @@ internal sealed class FakeSmbFileStore : ISMBFileStore
     private static string ParentOf(string key)
     {
         int slash = key.LastIndexOf('/');
-        return slash < 0 ? string.Empty : key[..slash];
+        return (slash < 0) switch
+        {
+            true => string.Empty,
+            false => key[..slash],
+        };
     }
 
     private static string NameOf(string key) => key[(key.LastIndexOf('/') + 1)..];

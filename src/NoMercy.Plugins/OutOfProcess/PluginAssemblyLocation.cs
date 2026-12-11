@@ -32,9 +32,11 @@ internal sealed class PluginAssemblyLocation(
     {
         string dataFolder = Path.Combine(pluginsPath, "data", pluginId.ToString());
 
-        string assembly = registry.TryGetValue(pluginId, out LoadedPlugin? loaded)
-            ? loaded.Info.AssemblyPath ?? string.Empty
-            : string.Empty;
+        string assembly = registry.TryGetValue(pluginId, out LoadedPlugin? loaded) switch
+        {
+            true => loaded.Info.AssemblyPath ?? string.Empty,
+            false => string.Empty,
+        };
 
         // Whether it may start anything, asked of the grant rather than the
         // manifest. A manifest states an intention; the grant is the

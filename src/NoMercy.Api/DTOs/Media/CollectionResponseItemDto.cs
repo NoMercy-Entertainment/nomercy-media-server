@@ -139,11 +139,10 @@ public record CollectionResponseItemDto
                 )
                 .Average();
 
-        VoteAverage =
-            collection
-                .CollectionMovies.Where(movie => movie.Movie.VoteAverage != null)
-                .Select(movie => movie.Movie.VoteAverage)
-                .Average()
+        VoteAverage = collection
+            .CollectionMovies.Where(movie => movie.Movie.VoteAverage != null)
+            .Select(movie => movie.Movie.VoteAverage)
+            .Average()
             ?? 0;
 
         Keywords = collection
@@ -224,10 +223,9 @@ public record CollectionResponseItemDto
         Favorite = false;
         Link = new($"/collection/{Id}", UriKind.Relative);
 
-        VoteAverage =
-            tmdbCollectionAppends
-                .Parts.Where(movie => movie.VoteAverage > 0)
-                .Average(movie => (double?)movie.VoteAverage)
+        VoteAverage = tmdbCollectionAppends
+            .Parts.Where(movie => movie.VoteAverage > 0)
+            .Average(movie => (double?)movie.VoteAverage)
             ?? 0;
 
         Keywords = [];

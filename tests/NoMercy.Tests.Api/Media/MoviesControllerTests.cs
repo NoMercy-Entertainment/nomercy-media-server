@@ -49,7 +49,9 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
     {
         HttpResponseMessage response = await _unauthed.GetAsync($"/api/v1/movie/{SeededMovieId}");
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -96,7 +98,11 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
 
         response
             .StatusCode.Should()
-            .BeOneOf([HttpStatusCode.NotFound, HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable]);
+            .BeOneOf([
+                HttpStatusCode.NotFound,
+                HttpStatusCode.OK,
+                HttpStatusCode.ServiceUnavailable,
+            ]);
     }
 
     [Fact]
@@ -106,7 +112,9 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
             $"/api/v1/movie/{SeededMovieId}/available"
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -145,7 +153,9 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
             $"/api/v1/movie/{SeededMovieId}"
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -232,7 +242,9 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
             new { value = true }
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 
     [Fact]
@@ -257,6 +269,8 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
             new { add = true }
         );
 
-        response.StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
+        response
+            .StatusCode.Should()
+            .BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden]);
     }
 }

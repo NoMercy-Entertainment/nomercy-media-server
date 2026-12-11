@@ -79,14 +79,15 @@ public class ReclaimController(IReclaimScanService reclaimScanService) : BaseCon
 
         long offset = (long)clampedPageIndex * clampedPageSize;
 
-        ReclaimableItemDto[] items =
-            offset >= latest.Items.Count
-                ? []
-                : latest
-                    .Items.Skip((int)offset)
-                    .Take(clampedPageSize)
-                    .Select(item => new ReclaimableItemDto(item))
-                    .ToArray();
+        ReclaimableItemDto[] items = (offset >= latest.Items.Count) switch
+        {
+            true => [],
+            false => latest
+                .Items.Skip((int)offset)
+                .Take(clampedPageSize)
+                .Select(item => new ReclaimableItemDto(item))
+                .ToArray(),
+        };
 
         return Ok(
             new

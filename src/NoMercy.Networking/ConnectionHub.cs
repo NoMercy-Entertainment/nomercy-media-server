@@ -71,9 +71,9 @@ public class ConnectionHub : Hub
     public string GetLanguageFromContext()
     {
         return _httpContextAccessor
-                .HttpContext?.Request.Headers.AcceptLanguage.FirstOrDefault()
-                ?.Split("_")
-                .FirstOrDefault()
+            .HttpContext?.Request.Headers.AcceptLanguage.FirstOrDefault()
+            ?.Split("_")
+            .FirstOrDefault()
             ?? LocalizationHelper.CurrentLocalizer.TargetLanguage;
     }
 

@@ -123,7 +123,13 @@ public class PluginLoaderDisposalTests : IDisposable
               "version": "0.1.0",
               "description": "Sample plugin for the test suite",
               "assembly": "NoMercy.Plugin.Samples.Echo.dll",
-              "autoEnabled": {{(autoEnabled ? "true" : "false")}}
+              "autoEnabled": {{(
+                autoEnabled switch
+                {
+                    true => "true",
+                    false => "false",
+                }
+            )}}
             }
             """;
         File.WriteAllText(Path.Combine(_echoPluginDir, "plugin.json"), manifestJson);

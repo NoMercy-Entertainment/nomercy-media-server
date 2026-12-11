@@ -44,9 +44,11 @@ public sealed class ManagementPipeSecurityTests
         : ISidKindLookup
     {
         public ManagementSidKind KindOf(SecurityIdentifier sid) =>
-            kinds.TryGetValue(sid.Value, out ManagementSidKind kind)
-                ? kind
-                : ManagementSidKind.Unknown;
+            kinds.TryGetValue(sid.Value, out ManagementSidKind kind) switch
+            {
+                true => kind,
+                false => ManagementSidKind.Unknown,
+            };
     }
 
     private static FakeKindLookup MadeUpAccounts() =>

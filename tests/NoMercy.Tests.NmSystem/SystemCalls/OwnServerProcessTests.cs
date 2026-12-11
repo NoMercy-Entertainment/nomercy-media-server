@@ -26,7 +26,11 @@ public sealed class OwnServerProcessTests
     public void IsOwnExecutable_MatchesOnlyItsOwnFolders(string? relative, bool expected)
     {
         string root = Path.Combine(AppContext.BaseDirectory, "made-up-root");
-        string? path = relative is null ? null : Path.Combine(root, relative);
+        string? path = relative switch
+        {
+            null => null,
+            _ => Path.Combine(root, relative),
+        };
 
         bool own = OwnServerProcess.IsOwnExecutable(
             path,

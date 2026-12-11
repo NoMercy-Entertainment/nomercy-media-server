@@ -68,9 +68,11 @@ public sealed class LyricsAlignModelInstallerTests
             () =>
             {
                 Interlocked.Increment(ref _downloads);
-                return fails
-                    ? Task.FromException(new HttpRequestException("github is down"))
-                    : Task.CompletedTask;
+                return fails switch
+                {
+                    true => Task.FromException(new HttpRequestException("github is down")),
+                    false => Task.CompletedTask,
+                };
             },
             _clock
         );

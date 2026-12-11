@@ -72,9 +72,11 @@ public class OpenSubtitlesBaseClient : ExternalApiClient
     // verbatim leaked the token on every call.
     private static string Redact(string payload)
     {
-        return string.IsNullOrEmpty(AccessToken) || string.IsNullOrEmpty(payload)
-            ? payload
-            : payload.Replace(AccessToken, "***");
+        return (string.IsNullOrEmpty(AccessToken) || string.IsNullOrEmpty(payload)) switch
+        {
+            true => payload,
+            false => payload.Replace(AccessToken, "***"),
+        };
     }
 
     private async Task<string> SendAsync(string url, string xml)

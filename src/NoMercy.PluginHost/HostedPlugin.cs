@@ -46,13 +46,12 @@ public sealed class HostedPlugin : IHostedPlugin, IDisposable
         _loadContext = new(launch.AssemblyPath);
 
         Assembly assembly = _loadContext.LoadFromAssemblyPath(launch.AssemblyPath);
-        Type entry =
-            assembly
-                .GetTypes()
-                .FirstOrDefault(type =>
-                    typeof(IPlugin).IsAssignableFrom(type)
-                    && type is { IsAbstract: false, IsInterface: false }
-                )
+        Type entry = assembly
+            .GetTypes()
+            .FirstOrDefault(type =>
+                typeof(IPlugin).IsAssignableFrom(type)
+                && type is { IsAbstract: false, IsInterface: false }
+            )
             ?? throw new InvalidOperationException(
                 $"{launch.AssemblyPath} carries no type implementing IPlugin"
             );
@@ -113,7 +112,11 @@ public sealed class PluginHostLoadContext(string assemblyPath)
 
         string? path = _resolver.ResolveAssemblyToPath(assemblyName);
 
-        return path is null ? null : LoadFromAssemblyPath(path);
+        return path switch
+        {
+            null => null,
+            _ => LoadFromAssemblyPath(path),
+        };
     }
 
     // The NoMercy.* names the server shares in process

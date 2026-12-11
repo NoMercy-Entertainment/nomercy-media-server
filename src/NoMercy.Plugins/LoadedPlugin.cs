@@ -44,7 +44,9 @@ internal sealed class LoadedPlugin(
 
     /// <summary>The assembly file the runtime actually mapped, when one was.</summary>
     public string? LoadedAssemblyPath =>
-        ShadowDirectory is null || Info.AssemblyPath is null
-            ? null
-            : Path.Combine(ShadowDirectory, Path.GetFileName(Info.AssemblyPath));
+        (ShadowDirectory is null || Info.AssemblyPath is null) switch
+        {
+            true => null,
+            false => Path.Combine(ShadowDirectory, Path.GetFileName(Info.AssemblyPath)),
+        };
 }

@@ -88,9 +88,11 @@ public partial class FfProbeService : IFfProbeService
             // faststart / streamable containers — ffprobe reads a few MB and
             // exits without pulling the whole file across the network.
             string json = await RunFfprobeStdinWithRetry(driver, file, ct);
-            FfProbeRawResult? raw = string.IsNullOrEmpty(json)
-                ? null
-                : json.FromJson<FfProbeRawResult>();
+            FfProbeRawResult? raw = string.IsNullOrEmpty(json) switch
+            {
+                true => null,
+                false => json.FromJson<FfProbeRawResult>(),
+            };
 
             // The pipe is non-seekable and byte-capped, so it can't handle an
             // imperfect or legacy encode whose metadata it can't reach in one
@@ -228,9 +230,11 @@ public partial class FfProbeService : IFfProbeService
             if (variantUri is not null)
             {
                 string masterDir = Path.GetDirectoryName(masterPath)!.Replace('\\', '/');
-                string variantPath = variantUri.StartsWith('/')
-                    ? variantUri
-                    : masterDir.TrimEnd('/') + "/" + variantUri;
+                string variantPath = variantUri.StartsWith('/') switch
+                {
+                    true => variantUri,
+                    false => masterDir.TrimEnd('/') + "/" + variantUri,
+                };
                 duration = await SumExtinfDurationAsync(driver, variantPath, ct);
             }
 
@@ -241,8 +245,16 @@ public partial class FfProbeService : IFfProbeService
                 FilePath = masterPath,
                 Duration = duration,
                 Format = format,
-                VideoStreams = videoStream is not null ? [videoStream] : [],
-                AudioStreams = audioStream is not null ? [audioStream] : [],
+                VideoStreams = videoStream switch
+                {
+                    not null => [videoStream],
+                    _ => [],
+                },
+                AudioStreams = audioStream switch
+                {
+                    not null => [audioStream],
+                    _ => [],
+                },
                 SubtitleStreams = [],
                 ImageStreams = [],
                 PrimaryVideoStream = videoStream,
@@ -278,7 +290,11 @@ public partial class FfProbeService : IFfProbeService
                 continue;
             string tail = line["#EXTINF:".Length..];
             int comma = tail.IndexOf(',');
-            string num = comma >= 0 ? tail[..comma] : tail;
+            string num = (comma >= 0) switch
+            {
+                true => tail[..comma],
+                false => tail,
+            };
             if (
                 double.TryParse(
                     num,
@@ -419,7 +435,11 @@ public partial class FfProbeService : IFfProbeService
             FormatName = raw.Format?.FormatName,
             FormatLongName = raw.Format?.FormatLongName,
             Duration = duration,
-            BitRate = long.TryParse(raw.Format?.BitRate, out long br) ? br : 0,
+            BitRate = long.TryParse(raw.Format?.BitRate, out long br) switch
+            {
+                true => br,
+                false => 0,
+            },
             Tags = raw.Format?.Tags,
         };
 
@@ -432,10 +452,26 @@ public partial class FfProbeService : IFfProbeService
             AudioStreams = audioStreams,
             SubtitleStreams = subtitleStreams,
             ImageStreams = imageStreams,
-            PrimaryVideoStream = videoStreams.Count > 0 ? videoStreams[0] : null,
-            PrimaryAudioStream = audioStreams.Count > 0 ? audioStreams[0] : null,
-            PrimarySubtitleStream = subtitleStreams.Count > 0 ? subtitleStreams[0] : null,
-            PrimaryImageStream = imageStreams.Count > 0 ? imageStreams[0] : null,
+            PrimaryVideoStream = (videoStreams.Count > 0) switch
+            {
+                true => videoStreams[0],
+                false => null,
+            },
+            PrimaryAudioStream = (audioStreams.Count > 0) switch
+            {
+                true => audioStreams[0],
+                false => null,
+            },
+            PrimarySubtitleStream = (subtitleStreams.Count > 0) switch
+            {
+                true => subtitleStreams[0],
+                false => null,
+            },
+            PrimaryImageStream = (imageStreams.Count > 0) switch
+            {
+                true => imageStreams[0],
+                false => null,
+            },
         };
     }
 
@@ -474,7 +510,11 @@ public partial class FfProbeService : IFfProbeService
                 );
                 if (attempt < MaxRetries)
                 {
-                    int delayMs = IsResourceExhaustionError(ex) ? 2000 * attempt : 500;
+                    int delayMs = IsResourceExhaustionError(ex) switch
+                    {
+                        true => 2000 * attempt,
+                        false => 500,
+                    };
                     await Task.Delay(delayMs, ct);
                 }
             }
@@ -486,11 +526,13 @@ public partial class FfProbeService : IFfProbeService
     private bool IsResourceExhaustionError(Exception ex)
     {
         // Win32 ERROR_COMMITMENT_LIMIT (paging file too small) and similar resource errors
-        return ex is Win32Exception win32Ex
-            ? win32Ex.NativeErrorCode is 1455 or 8 // ERROR_COMMITMENT_LIMIT or ERROR_NOT_ENOUGH_MEMORY
-            : ex.Message.Contains("paging file", StringComparison.OrdinalIgnoreCase)
+        return ex switch
+        {
+            Win32Exception win32Ex => win32Ex.NativeErrorCode is 1455 or 8,
+            _ => ex.Message.Contains("paging file", StringComparison.OrdinalIgnoreCase)
                 || ex.Message.Contains("wisselbestand", StringComparison.OrdinalIgnoreCase)
-                || ex.Message.Contains("not enough memory", StringComparison.OrdinalIgnoreCase);
+                || ex.Message.Contains("not enough memory", StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     internal static ProcessStartInfo CreateStartInfo(string arguments) =>
@@ -511,7 +553,11 @@ public partial class FfProbeService : IFfProbeService
 
     internal static string BuildProbeArguments(string file, string? forcedFormat = null)
     {
-        string inputFormat = forcedFormat is null ? string.Empty : $"-f {forcedFormat} ";
+        string inputFormat = forcedFormat switch
+        {
+            null => string.Empty,
+            _ => $"-f {forcedFormat} ",
+        };
         return $"-hide_banner -v quiet {inputFormat}-show_format -show_streams -print_format json \"{file}\"";
     }
 
@@ -533,7 +579,11 @@ public partial class FfProbeService : IFfProbeService
             return json;
 
         string forced = await RunFfprobeWithRetry(file, ct, "mp3");
-        return NeedsForcedMp3Retry(forced) || string.IsNullOrEmpty(forced) ? json : forced;
+        return (NeedsForcedMp3Retry(forced) || string.IsNullOrEmpty(forced)) switch
+        {
+            true => json,
+            false => forced,
+        };
     }
 
     private async Task<string> RunFfprobe(string file, CancellationToken ct, string? forcedFormat)
@@ -637,7 +687,11 @@ public partial class FfProbeService : IFfProbeService
                 );
                 if (attempt < MaxRetries)
                 {
-                    int delayMs = IsResourceExhaustionError(ex) ? 2000 * attempt : 500;
+                    int delayMs = IsResourceExhaustionError(ex) switch
+                    {
+                        true => 2000 * attempt,
+                        false => 500,
+                    };
                     await Task.Delay(delayMs, ct);
                 }
             }

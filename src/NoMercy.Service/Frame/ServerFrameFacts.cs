@@ -51,10 +51,16 @@ public sealed class ServerFrameFacts(
             .Libraries.AsNoTracking()
             .Where(library => library.LibraryUsers.Any(grant => grant.UserId == userId))
             .Where(library => library.Type != MediaTypes.InboxMediaType)
-            .Select(library => new FrameLibrary(library.Id.ToString(), library.Title, library.Type, library.Order ?? 0))
+            .Select(library => new FrameLibrary(
+                library.Id.ToString(),
+                library.Title,
+                library.Type,
+                library.Order ?? 0
+            ))
             .ToListAsync(ct);
 
-        bool hasAnime = await context.AnimeThemeTv.AnyAsync(ct) || await context.AnimeThemeMovie.AnyAsync(ct);
+        bool hasAnime =
+            await context.AnimeThemeTv.AnyAsync(ct) || await context.AnimeThemeMovie.AnyAsync(ct);
 
         return new(
             viewer,
@@ -81,7 +87,11 @@ public sealed class ServerFrameFacts(
         return FrameViewer.User;
     }
 
-    private async Task<List<FramePluginEntry>> PluginEntriesAsync(FrameViewer viewer, string language, CancellationToken ct)
+    private async Task<List<FramePluginEntry>> PluginEntriesAsync(
+        FrameViewer viewer,
+        string language,
+        CancellationToken ct
+    )
     {
         List<FramePluginEntry> entries = [];
 
@@ -92,8 +102,11 @@ public sealed class ServerFrameFacts(
 
             List<PluginNavEntry> own =
             [
-                .. plugin.NavEntries.Where(entry => PluginSections.Contains(entry.Section))
-                    .Where(entry => viewer == FrameViewer.Owner || entry.Access != PluginRouteAccess.Owner),
+                .. plugin
+                    .NavEntries.Where(entry => PluginSections.Contains(entry.Section))
+                    .Where(entry =>
+                        viewer == FrameViewer.Owner || entry.Access != PluginRouteAccess.Owner
+                    ),
             ];
 
             if (own.Count == 0)
@@ -106,18 +119,32 @@ public sealed class ServerFrameFacts(
         return entries;
     }
 
-    private static FramePluginEntry EntryOf(PluginInfo info, PluginNavEntry entry, Dictionary<string, string> words)
+    private static FramePluginEntry EntryOf(
+        PluginInfo info,
+        PluginNavEntry entry,
+        Dictionary<string, string> words
+    )
     {
         string route = PluginRoutes.PrefixFor(entry.Section, info.Id).TrimEnd('/');
         if (entry.Route != "/")
             route += entry.Route;
 
         string label = words.GetValueOrDefault(entry.Label, entry.Label);
-        return new($"plugin-{info.Id}-{entry.Route.Trim('/')}".TrimEnd('-'), entry.Section, label, entry.Icon ?? "jigsawPiece", route);
+        return new(
+            $"plugin-{info.Id}-{entry.Route.Trim('/')}".TrimEnd('-'),
+            entry.Section,
+            label,
+            entry.Icon ?? "jigsawPiece",
+            route
+        );
     }
 
     // One plugin's unreadable word bundle costs that plugin its translations, never the whole frame.
-    private async Task<Dictionary<string, string>> WordsOfAsync(PluginInfo info, string language, CancellationToken ct)
+    private async Task<Dictionary<string, string>> WordsOfAsync(
+        PluginInfo info,
+        string language,
+        CancellationToken ct
+    )
     {
         try
         {
@@ -125,7 +152,11 @@ public sealed class ServerFrameFacts(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogWarning("Plugin {Plugin} frame labels stay untranslated: {Reason}", info.Name, exception.Message);
+            logger.LogWarning(
+                "Plugin {Plugin} frame labels stay untranslated: {Reason}",
+                info.Name,
+                exception.Message
+            );
             return [];
         }
     }

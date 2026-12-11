@@ -80,8 +80,8 @@ public class SceneCorpusTitleTests
             "scene-corpus.title-baseline.json"
         );
         return JsonSerializer.Deserialize<List<TitleBaselineEntry>>(
-                File.ReadAllText(path),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-            ) ?? throw new InvalidDataException("title baseline holds no list.");
+            File.ReadAllText(path),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        ) ?? throw new InvalidDataException("title baseline holds no list.");
     }
 }

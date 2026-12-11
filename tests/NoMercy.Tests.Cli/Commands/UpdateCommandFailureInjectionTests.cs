@@ -76,26 +76,38 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
     )
     {
         // The command asks for the running version only when an earlier backup is still there.
-        string statusBody = versionBeforeStop is null
-            ? "{}"
-            : $$"""{"version":"{{versionBeforeStop}}"}""";
-        Func<Stream, Task>[] statusResponder = File.Exists(AppFiles.ServerExePath + ".previous")
-            ? [stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", statusBody)]
-            : [];
+        string statusBody = versionBeforeStop switch
+        {
+            null => "{}",
+            _ => $$"""{"version":"{{versionBeforeStop}}"}""",
+        };
+        Func<Stream, Task>[] statusResponder = File.Exists(
+            AppFiles.ServerExePath + ".previous"
+        ) switch
+        {
+            true =>
+            [
+                stream =>
+                    FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", statusBody),
+            ],
+            false => [],
+        };
 
         FakeManagementPipeServer server = new();
         Task<List<string>> requestsTask = server.RunSequenceAsync([
             stream => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", downloadBody),
             .. statusResponder,
             stream =>
-                stopAcknowledged
-                    ? FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", "true")
-                    : FakeManagementPipeServer.WriteResponseAsync(
+                stopAcknowledged switch
+                {
+                    true => FakeManagementPipeServer.WriteResponseAsync(stream, 200, "OK", "true"),
+                    false => FakeManagementPipeServer.WriteResponseAsync(
                         stream,
                         500,
                         "Internal Server Error",
                         ""
                     ),
+                },
             _ => Task.CompletedTask,
         ]);
 
@@ -105,10 +117,26 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         root.Subcommands.Add(
             UpdateCommand.Create(
                 pipeOption,
-                useRealStopWait ? new ClosedEndpointClientFactory() : new CliClientFactory(),
-                startServer: startServer ?? (_ => serverStarts ? () => true : null),
+                useRealStopWait switch
+                {
+                    true => new ClosedEndpointClientFactory(),
+                    false => new CliClientFactory(),
+                },
+                startServer: startServer
+                    ?? (
+                        _ =>
+                            serverStarts switch
+                            {
+                                true => () => true,
+                                false => null,
+                            }
+                    ),
                 awaitVersion: (_, _) => Task.FromResult(versionAfterStart),
-                awaitExit: useRealStopWait ? null : (_, _) => Task.FromResult(true),
+                awaitExit: useRealStopWait switch
+                {
+                    true => null,
+                    false => (_, _) => Task.FromResult(true),
+                },
                 moveStagedBinary: moveStagedBinary,
                 serverProcessExists: () => serverProcessExists,
                 stopTimeout: TimeSpan.FromSeconds(2)
@@ -272,12 +300,20 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
 
         using ConsoleCapture console = new();
         int exitCode = await RunAsync(
-            versionAfterStart: updatedBinaryStarted ? null : "9.9.9",
+            versionAfterStart: updatedBinaryStarted switch
+            {
+                true => null,
+                false => "9.9.9",
+            },
             startServer: path =>
             {
                 string binary = File.ReadAllText(path);
                 startedBinaries.Add(binary);
-                return binary == "NEW" && updatedBinaryStarted ? () => true : null;
+                return (binary == "NEW" && updatedBinaryStarted) switch
+                {
+                    true => () => true,
+                    false => null,
+                };
             }
         );
 
@@ -359,14 +395,26 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
                 startedBinaries.Add(File.ReadAllText(path));
                 return null;
             },
-            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null,
+            moveStagedBinary: swapFails switch
+            {
+                true => (_, _) => throw new IOException("swap failed"),
+                false => null,
+            },
             serverProcessExists: true
         );
 
         exitCode.Should().Be((int)ExitCode.RollbackFailed);
         File.ReadAllText(_backupPath).Should().Be("OLD");
         File.Exists(_currentExePath).Should().Be(!swapFails);
-        startedBinaries.Should().HaveCount(swapFails ? 0 : 1);
+        startedBinaries
+            .Should()
+            .HaveCount(
+                swapFails switch
+                {
+                    true => 0,
+                    false => 1,
+                }
+            );
         console
             .Error.Should()
             .Contain("A server process is still running")
@@ -386,7 +434,11 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         int exitCode = await RunAsync(
             versionAfterStart: null,
             startServer: _ => () => true,
-            moveStagedBinary: swapFails ? (_, _) => throw new IOException("swap failed") : null
+            moveStagedBinary: swapFails switch
+            {
+                true => (_, _) => throw new IOException("swap failed"),
+                false => null,
+            }
         );
 
         exitCode.Should().Be((int)ExitCode.ServerError);
@@ -463,15 +515,12 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         int exitCode;
         try
         {
-            exitCode = await RunAsync(
-                versionAfterStart: null,
-                startServer: path =>
-                {
-                    startedBinaries.Add(File.ReadAllText(path));
-                    heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
-                    return () => true;
-                }
-            );
+            exitCode = await RunAsync(versionAfterStart: null, startServer: path =>
+            {
+                startedBinaries.Add(File.ReadAllText(path));
+                heldBackup ??= new(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None);
+                return () => true;
+            });
         }
         finally
         {
@@ -491,14 +540,11 @@ public sealed class UpdateCommandFailureInjectionTests : IDisposable
         List<string> startedBinaries = [];
 
         using ConsoleCapture console = new();
-        int exitCode = await RunAsync(
-            versionAfterStart: null,
-            startServer: path =>
-            {
-                startedBinaries.Add(File.ReadAllText(path));
-                return () => true;
-            }
-        );
+        int exitCode = await RunAsync(versionAfterStart: null, startServer: path =>
+        {
+            startedBinaries.Add(File.ReadAllText(path));
+            return () => true;
+        });
 
         exitCode.Should().Be((int)ExitCode.RollbackFailed);
         startedBinaries.Should().Equal("NEW");

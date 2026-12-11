@@ -88,7 +88,7 @@ public sealed class AutoStartCommandTests
                 stream,
                 200,
                 "OK",
-                $"{{\"enabled\":{(enabled ? "true" : "false")}}}"
+                $"{{\"enabled\":{(enabled switch { true => "true", false => "false" })}}}"
             )
         );
 

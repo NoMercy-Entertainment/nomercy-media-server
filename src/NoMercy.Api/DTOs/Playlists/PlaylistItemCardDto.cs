@@ -93,8 +93,8 @@ public record PlaylistItemCardDto
 
     private static PlaylistItemCardDto FromMovie(PlaylistItem item)
     {
-        Movie movie =
-            item.Movie ?? throw new InvalidOperationException("PlaylistItem.Movie not loaded");
+        Movie movie = item.Movie
+            ?? throw new InvalidOperationException("PlaylistItem.Movie not loaded");
         string? title = movie.Translations.FirstOrDefault()?.Title;
         string? overview = movie.Translations.FirstOrDefault()?.Overview;
         bool playable = movie.VideoFiles.Any(v => v.Folder != null);
@@ -113,7 +113,11 @@ public record PlaylistItemCardDto
             Year = movie.ReleaseDate.ParseYear(),
             Duration = movie.VideoFiles.Newest(v => v.Folder != null)?.Duration?.ToSeconds(),
             Link = new($"/movie/{movie.Id}", UriKind.Relative),
-            PlayLink = playable ? new($"/movie/{movie.Id}/watch", UriKind.Relative) : null,
+            PlayLink = playable switch
+            {
+                true => new($"/movie/{movie.Id}/watch", UriKind.Relative),
+                false => null,
+            },
         };
     }
 
@@ -146,8 +150,8 @@ public record PlaylistItemCardDto
 
     private static PlaylistItemCardDto FromEpisode(PlaylistItem item)
     {
-        Episode episode =
-            item.Episode ?? throw new InvalidOperationException("PlaylistItem.Episode not loaded");
+        Episode episode = item.Episode
+            ?? throw new InvalidOperationException("PlaylistItem.Episode not loaded");
         string? title = episode.Translations.FirstOrDefault()?.Title;
         string? overview = episode.Translations.FirstOrDefault()?.Overview;
         bool playable = episode.VideoFiles.Any(v => v.Folder != null);
@@ -165,19 +169,21 @@ public record PlaylistItemCardDto
             Year = episode.AirDate.ParseYear(),
             Duration = episode.VideoFiles.Newest(v => v.Folder != null)?.Duration?.ToSeconds(),
             Link = new($"/tv/{episode.TvId}", UriKind.Relative),
-            PlayLink = playable
-                ? new(
+            PlayLink = playable switch
+            {
+                true => new(
                     $"/tv/{episode.TvId}/watch?season={episode.SeasonNumber}&episode={episode.EpisodeNumber}",
                     UriKind.Relative
-                )
-                : null,
+                ),
+                false => null,
+            },
         };
     }
 
     private static PlaylistItemCardDto FromSpecial(PlaylistItem item)
     {
-        Special special =
-            item.Special ?? throw new InvalidOperationException("PlaylistItem.Special not loaded");
+        Special special = item.Special
+            ?? throw new InvalidOperationException("PlaylistItem.Special not loaded");
 
         return new()
         {

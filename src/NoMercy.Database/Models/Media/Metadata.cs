@@ -58,13 +58,28 @@ public class Metadata : MetadataTracks
     public long FolderSize { get; set; }
 
     [JsonProperty("movie_size")]
-    public long MovieSize => Type == MediaType.Movie ? CalculateVideoSize() : 0;
+    public long MovieSize =>
+        Type switch
+        {
+            MediaType.Movie => CalculateVideoSize(),
+            _ => 0,
+        };
 
     [JsonProperty("show_size")]
-    public long TvSize => Type == MediaType.Tv ? CalculateVideoSize() : 0;
+    public long TvSize =>
+        Type switch
+        {
+            MediaType.Tv => CalculateVideoSize(),
+            _ => 0,
+        };
 
     [JsonProperty("music_size")]
-    public long MusicSize => Type == MediaType.Music ? Audio?.Sum(a => a.FileSize) ?? 0 : 0;
+    public long MusicSize =>
+        Type switch
+        {
+            MediaType.Music => Audio?.Sum(a => a.FileSize) ?? 0,
+            _ => 0,
+        };
 
     [JsonProperty("other_size")]
     public long OtherSize => FolderSize - (MovieSize + TvSize + MusicSize);
@@ -83,7 +98,12 @@ public class Metadata : MetadataTracks
     [JsonProperty("previews")]
     public List<IPreview>? Previews
     {
-        get => _previews != null ? JsonConvert.DeserializeObject<List<IPreview>>(_previews) : null;
+        get =>
+            _previews switch
+            {
+                not null => JsonConvert.DeserializeObject<List<IPreview>>(_previews),
+                _ => null,
+            };
         init => _previews = JsonConvert.SerializeObject(value);
     }
 
@@ -97,7 +117,12 @@ public class Metadata : MetadataTracks
     [JsonProperty("fonts")]
     public List<IFont>? Fonts
     {
-        get => _fonts != null ? JsonConvert.DeserializeObject<List<IFont>>(_fonts) : null;
+        get =>
+            _fonts switch
+            {
+                not null => JsonConvert.DeserializeObject<List<IFont>>(_fonts),
+                _ => null,
+            };
         init => _fonts = JsonConvert.SerializeObject(value);
     }
 
@@ -111,7 +136,12 @@ public class Metadata : MetadataTracks
     [JsonProperty("fonts_file")]
     public IFontsFile? FontsFile
     {
-        get => _fonts_file != null ? JsonConvert.DeserializeObject<IFontsFile>(_fonts_file) : null;
+        get =>
+            _fonts_file switch
+            {
+                not null => JsonConvert.DeserializeObject<IFontsFile>(_fonts_file),
+                _ => null,
+            };
         init => _fonts_file = JsonConvert.SerializeObject(value);
     }
 
@@ -126,9 +156,11 @@ public class Metadata : MetadataTracks
     public IChapterFile? ChapterFile
     {
         get =>
-            _chapters_file != null
-                ? JsonConvert.DeserializeObject<IChapterFile>(_chapters_file)
-                : null;
+            _chapters_file switch
+            {
+                not null => JsonConvert.DeserializeObject<IChapterFile>(_chapters_file),
+                _ => null,
+            };
         init => _chapters_file = JsonConvert.SerializeObject(value);
     }
 
@@ -142,7 +174,12 @@ public class Metadata : MetadataTracks
     [JsonProperty("chapters")]
     public List<IChapter>? Chapters
     {
-        get => _chapters != null ? JsonConvert.DeserializeObject<List<IChapter>>(_chapters) : null;
+        get =>
+            _chapters switch
+            {
+                not null => JsonConvert.DeserializeObject<List<IChapter>>(_chapters),
+                _ => null,
+            };
         init => _chapters = JsonConvert.SerializeObject(value);
     }
 

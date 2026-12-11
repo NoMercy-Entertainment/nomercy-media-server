@@ -120,7 +120,11 @@ public record KnownForDto
     {
         Character = cast.Role.Character;
         Title = cast.Movie?.Title ?? cast.Tv?.Title;
-        MediaType = cast.Movie is not null ? MediaTypes.MovieMediaType : MediaTypes.TvMediaType;
+        MediaType = cast.Movie switch
+        {
+            not null => MediaTypes.MovieMediaType,
+            _ => MediaTypes.TvMediaType,
+        };
         Year = cast.Movie?.ReleaseDate.ParseYear() ?? cast.Tv?.FirstAirDate.ParseYear();
         Id = cast.Movie?.Id ?? cast.Tv?.Id;
         Adult = cast.Movie?.Adult ?? false;
@@ -139,17 +143,22 @@ public record KnownForDto
         NumberOfItems =
             (cast.Movie?.VideoFiles.Count ?? 0)
             + (cast.Tv?.Episodes.Count(e => e.VideoFiles.Count != 0) ?? 0);
-        HaveItems =
-            cast.Movie?.VideoFiles.Count > 0
-                ? 1
-                : cast.Tv?.Episodes.Count(e => e.VideoFiles.Count != 0) ?? 0;
+        HaveItems = (cast.Movie?.VideoFiles.Count > 0) switch
+        {
+            true => 1,
+            false => cast.Tv?.Episodes.Count(e => e.VideoFiles.Count != 0) ?? 0,
+        };
         ColorPalette = cast.Movie?.ColorPalette ?? cast.Tv?.ColorPalette;
     }
 
     public KnownForDto(Crew crew)
     {
         Title = crew.Movie?.Title ?? crew.Tv?.Title;
-        MediaType = crew.Movie is not null ? MediaTypes.MovieMediaType : MediaTypes.TvMediaType;
+        MediaType = crew.Movie switch
+        {
+            not null => MediaTypes.MovieMediaType,
+            _ => MediaTypes.TvMediaType,
+        };
         Year = crew.Movie?.ReleaseDate.ParseYear() ?? crew.Tv?.FirstAirDate.ParseYear();
         Id = crew.Movie?.Id ?? crew.Tv?.Id;
         Adult = crew.Movie?.Adult ?? false;
@@ -169,10 +178,11 @@ public record KnownForDto
         NumberOfItems =
             (crew.Movie?.VideoFiles.Count ?? 0)
             + (crew.Tv?.Episodes.Count(e => e.VideoFiles.Count > 0) ?? 0);
-        HaveItems =
-            crew.Movie?.VideoFiles.Count > 0
-                ? 1
-                : crew.Tv?.Episodes.Count(e => e.VideoFiles.Count > 0) ?? 0;
+        HaveItems = (crew.Movie?.VideoFiles.Count > 0) switch
+        {
+            true => 1,
+            false => crew.Tv?.Episodes.Count(e => e.VideoFiles.Count > 0) ?? 0,
+        };
         ColorPalette = crew.Movie?.ColorPalette ?? crew.Tv?.ColorPalette;
     }
 
@@ -205,18 +215,22 @@ public record KnownForDto
         EpisodeCount = crew.EpisodeCount;
         Link = new($"/{crew.MediaType}/{Id}", UriKind.Relative);
 
-        NumberOfItems =
-            person
-                ?.Casts.Where(c =>
-                    c.MovieId == crew.Id
-                    || c.TvId == crew.Id
-                    || c.SeasonId == crew.Id
-                    || c.EpisodeId == crew.Id
-                )
-                .Sum(c =>
-                    (c.Movie != null && c.Movie.VideoFiles.Count != 0 ? 1 : 0)
-                    + (c.Tv?.NumberOfEpisodes ?? 0)
-                )
+        NumberOfItems = person
+            ?.Casts.Where(c =>
+                c.MovieId == crew.Id
+                || c.TvId == crew.Id
+                || c.SeasonId == crew.Id
+                || c.EpisodeId == crew.Id
+            )
+            .Sum(c =>
+                (
+                    (c.Movie != null && c.Movie.VideoFiles.Count != 0) switch
+                    {
+                        true => 1,
+                        false => 0,
+                    }
+                ) + (c.Tv?.NumberOfEpisodes ?? 0)
+            )
             ?? 0;
 
         HasItem =
@@ -233,18 +247,29 @@ public record KnownForDto
                 )
             ) == true;
 
-        HaveItems =
-            person
-                ?.Casts.Where(c =>
-                    c.MovieId == crew.Id
-                    || c.TvId == crew.Id
-                    || c.SeasonId == crew.Id
-                    || c.EpisodeId == crew.Id
+        HaveItems = person
+            ?.Casts.Where(c =>
+                c.MovieId == crew.Id
+                || c.TvId == crew.Id
+                || c.SeasonId == crew.Id
+                || c.EpisodeId == crew.Id
+            )
+            .Sum(c =>
+                (
+                    c.Movie switch
+                    {
+                        { VideoFiles.Count: > 0 } => 1,
+                        _ => 0,
+                    }
                 )
-                .Sum(c =>
-                    (c.Movie is { VideoFiles.Count: > 0 } ? 1 : 0)
-                    + (c.Tv != null ? c.Tv.Episodes.Count(e => e.VideoFiles.Count != 0) : 0)
+                + (
+                    c.Tv switch
+                    {
+                        not null => c.Tv.Episodes.Count(e => e.VideoFiles.Count != 0),
+                        _ => 0,
+                    }
                 )
+            )
             ?? 0;
     }
 
@@ -290,32 +315,47 @@ public record KnownForDto
                 )
             ) == true;
 
-        NumberOfItems =
-            person
-                ?.Crews.Where(c =>
-                    c.MovieId == crew.Id
-                    || c.TvId == crew.Id
-                    || c.SeasonId == crew.Id
-                    || c.EpisodeId == crew.Id
-                )
-                .Sum(c =>
-                    (c.Movie != null && c.Movie.VideoFiles.Count != 0 ? 1 : 0)
-                    + (c.Tv?.NumberOfEpisodes ?? 0)
-                )
+        NumberOfItems = person
+            ?.Crews.Where(c =>
+                c.MovieId == crew.Id
+                || c.TvId == crew.Id
+                || c.SeasonId == crew.Id
+                || c.EpisodeId == crew.Id
+            )
+            .Sum(c =>
+                (
+                    (c.Movie != null && c.Movie.VideoFiles.Count != 0) switch
+                    {
+                        true => 1,
+                        false => 0,
+                    }
+                ) + (c.Tv?.NumberOfEpisodes ?? 0)
+            )
             ?? 0;
 
-        HaveItems =
-            person
-                ?.Crews.Where(c =>
-                    c.MovieId == crew.Id
-                    || c.TvId == crew.Id
-                    || c.SeasonId == crew.Id
-                    || c.EpisodeId == crew.Id
+        HaveItems = person
+            ?.Crews.Where(c =>
+                c.MovieId == crew.Id
+                || c.TvId == crew.Id
+                || c.SeasonId == crew.Id
+                || c.EpisodeId == crew.Id
+            )
+            .Sum(c =>
+                (
+                    c.Movie switch
+                    {
+                        { VideoFiles.Count: > 0 } => 1,
+                        _ => 0,
+                    }
                 )
-                .Sum(c =>
-                    (c.Movie is { VideoFiles.Count: > 0 } ? 1 : 0)
-                    + (c.Tv != null ? c.Tv.Episodes.Count(e => e.VideoFiles.Count != 0) : 0)
+                + (
+                    c.Tv switch
+                    {
+                        not null => c.Tv.Episodes.Count(e => e.VideoFiles.Count != 0),
+                        _ => 0,
+                    }
                 )
+            )
             ?? 0;
     }
 }

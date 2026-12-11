@@ -327,7 +327,7 @@ public partial class FileManager(
 
         Logger.App(
             $"[FindFiles] {Type} id={id}: scan resolved {rawFileCount} file(s), "
-                + $"{(hasCandidates ? "has" : "no")} parseable candidates across {Folders.Count} folder(s)",
+                + $"{(hasCandidates switch { true => "has", false => "no" })} parseable candidates across {Folders.Count} folder(s)",
             LogEventLevel.Information
         );
 
@@ -384,8 +384,18 @@ public partial class FileManager(
                     Logger.App(
                         $"[FindFiles] {Type} id={id}: library root readable, nothing resolved and "
                             + $"the registered media is gone — removed {removed} video file record(s)"
-                            + (folderRemains ? " although its folder is still on disk" : ""),
-                        folderRemains ? LogEventLevel.Warning : LogEventLevel.Information
+                            + (
+                                folderRemains switch
+                                {
+                                    true => " although its folder is still on disk",
+                                    false => "",
+                                }
+                            ),
+                        folderRemains switch
+                        {
+                            true => LogEventLevel.Warning,
+                            false => LogEventLevel.Information,
+                        }
                     );
 
                     // The log line alone is invisible: tell the dashboard too (#731).

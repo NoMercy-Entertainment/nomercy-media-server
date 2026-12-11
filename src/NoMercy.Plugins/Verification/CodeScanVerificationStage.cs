@@ -34,13 +34,17 @@ public sealed class CodeScanVerificationStage : IPluginVerificationStage
             && context.AssemblyPath.Length > package.Length
             && context.AssemblyPath.StartsWith(package, StringComparison.OrdinalIgnoreCase);
 
-        string? refusal = insideArchive
-            ? RefuseArchive(context.PackagePath!, Path.GetFileName(context.AssemblyPath))
-            : Refuse(context.AssemblyPath);
+        string? refusal = insideArchive switch
+        {
+            true => RefuseArchive(context.PackagePath!, Path.GetFileName(context.AssemblyPath)),
+            false => Refuse(context.AssemblyPath),
+        };
 
-        return refusal is null
-            ? (PluginStageOutcome.Pass, null)
-            : (PluginStageOutcome.Fail, refusal);
+        return refusal switch
+        {
+            null => (PluginStageOutcome.Pass, null),
+            _ => (PluginStageOutcome.Fail, refusal),
+        };
     }
 
     /// <summary>
@@ -143,5 +147,9 @@ public sealed class CodeScanVerificationStage : IPluginVerificationStage
     }
 
     private static string? Format(List<string> refusals) =>
-        refusals.Count == 0 ? null : $"{PluginRefusalCode.CodeScan}: {string.Join("; ", refusals)}";
+        refusals.Count switch
+        {
+            0 => null,
+            _ => $"{PluginRefusalCode.CodeScan}: {string.Join("; ", refusals)}",
+        };
 }

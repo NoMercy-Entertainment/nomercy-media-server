@@ -60,7 +60,8 @@ public class EpisodeManager(
         });
 
         logger.LogDebug(
-            "Show {Name}: Season {SeasonNumber} Episodes stored", [show.Name, season.SeasonNumber]
+            "Show {Name}: Season {SeasonNumber} Episodes stored",
+            [show.Name, season.SeasonNumber]
         );
 
         foreach (Episode episode in episodes)
@@ -119,9 +120,21 @@ public class EpisodeManager(
             {
                 Iso31661 = translation.Iso31661,
                 Iso6391 = translation.Iso6391,
-                Name = translation.Name == "" ? null : translation.Name,
-                Title = translation.Data.Title == "" ? null : translation.Data.Title,
-                Overview = translation.Data.Overview == "" ? null : translation.Data.Overview,
+                Name = translation.Name switch
+                {
+                    "" => null,
+                    _ => translation.Name,
+                },
+                Title = translation.Data.Title switch
+                {
+                    "" => null,
+                    _ => translation.Data.Title,
+                },
+                Overview = translation.Data.Overview switch
+                {
+                    "" => null,
+                    _ => translation.Data.Overview,
+                },
                 EnglishName = translation.EnglishName,
                 Homepage = translation.Data.Homepage?.ToString(),
                 EpisodeId = episode.Id,
@@ -131,7 +144,8 @@ public class EpisodeManager(
         await episodeRepository.StoreEpisodeTranslations(translations);
 
         logger.LogInformation(
-            "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Translations stored", [showName, episode.SeasonNumber, episode.EpisodeNumber]
+            "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Translations stored",
+            [showName, episode.SeasonNumber, episode.EpisodeNumber]
         );
     }
 
@@ -158,7 +172,8 @@ public class EpisodeManager(
             await episodeRepository.StoreEpisodeImages(stills);
 
             logger.LogDebug(
-                "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Images stored", [showName, episode.SeasonNumber, episode.EpisodeNumber]
+                "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Images stored",
+                [showName, episode.SeasonNumber, episode.EpisodeNumber]
             );
 
             await using MediaContext db = new();
@@ -176,7 +191,8 @@ public class EpisodeManager(
         catch (Exception e)
         {
             logger.LogError(
-                "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Error storing images: {Message}", [showName, episode.SeasonNumber, episode.EpisodeNumber, e.Message]
+                "Show {ShowName}: Season {SeasonNumber} Episode {EpisodeNumber}: Error storing images: {Message}",
+                [showName, episode.SeasonNumber, episode.EpisodeNumber, e.Message]
             );
         }
     }

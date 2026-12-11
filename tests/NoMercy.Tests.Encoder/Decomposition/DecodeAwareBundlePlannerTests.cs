@@ -143,7 +143,11 @@ public class DecodeAwareBundlePlannerTests
 
     private static AudioOutputPlan AudioOutput(StreamAction action = StreamAction.Copy) =>
         new(
-            EncoderName: action == StreamAction.Copy ? "copy" : "aac",
+            EncoderName: action switch
+            {
+                StreamAction.Copy => "copy",
+                _ => "aac",
+            },
             BitrateKbps: 128,
             Channels: 2,
             SampleRate: 48000,
@@ -162,9 +166,16 @@ public class DecodeAwareBundlePlannerTests
             VideoOutputs: videos,
             AudioOutputs: audios ?? [],
             SubtitleOutputs: [],
-            Thumbnails: hasThumbs
-                ? new ThumbnailOutputPlan(160, 90, 10, SpriteGrid.For(TimeSpan.FromMinutes(24), 10))
-                : null
+            Thumbnails: hasThumbs switch
+            {
+                true => new ThumbnailOutputPlan(
+                    160,
+                    90,
+                    10,
+                    SpriteGrid.For(TimeSpan.FromMinutes(24), 10)
+                ),
+                false => null,
+            }
         );
 
     // ------------------------------------------------------------------ Layer 1: GroupByDecodeClass

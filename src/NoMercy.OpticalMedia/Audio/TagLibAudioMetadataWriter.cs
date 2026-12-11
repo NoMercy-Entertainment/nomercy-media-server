@@ -39,8 +39,16 @@ public sealed class TagLibAudioMetadataWriter : IAudioMetadataWriter
         tag.Track = (uint)metadata.TrackNumber;
         tag.TrackCount = 0;
         tag.Disc = (uint)metadata.DiscNumber;
-        tag.Year = metadata.Year is { } year ? (uint)year : 0;
-        tag.Genres = metadata.Genre is not null ? [metadata.Genre] : [];
+        tag.Year = metadata.Year switch
+        {
+            { } year => (uint)year,
+            _ => 0,
+        };
+        tag.Genres = metadata.Genre switch
+        {
+            not null => [metadata.Genre],
+            _ => [],
+        };
         tag.MusicBrainzTrackId = metadata.MusicBrainzTrackId;
         tag.MusicBrainzReleaseId = metadata.MusicBrainzReleaseId;
 

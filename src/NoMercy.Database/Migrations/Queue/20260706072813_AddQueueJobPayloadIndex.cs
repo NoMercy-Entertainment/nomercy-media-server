@@ -13,15 +13,14 @@ namespace NoMercy.Database.Migrations.Queue
             migrationBuilder.CreateIndex(
                 name: "IX_QueueJobs_Payload",
                 table: "QueueJobs",
-                column: "Payload");
+                column: "Payload"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_QueueJobs_Payload",
-                table: "QueueJobs");
+            migrationBuilder.DropIndex(name: "IX_QueueJobs_Payload", table: "QueueJobs");
         }
     }
 }

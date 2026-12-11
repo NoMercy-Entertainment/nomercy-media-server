@@ -20,7 +20,17 @@ public static class LauncherLog
     public static void Info(string message) => Write("INFO", message);
 
     public static void Error(string message, Exception? ex = null) =>
-        Write("ERROR", message + (ex is not null ? $" | {ex}" : ""));
+        Write(
+            "ERROR",
+            message
+                + (
+                    ex switch
+                    {
+                        not null => $" | {ex}",
+                        _ => "",
+                    }
+                )
+        );
 
     private static void Write(string level, string message)
     {

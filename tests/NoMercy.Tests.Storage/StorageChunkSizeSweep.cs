@@ -40,7 +40,13 @@ namespace NoMercy.Tests.Storage;
 public sealed class StorageChunkSizeSweep(StorageBackendsFixture fix, ITestOutputHelper output)
 {
     private static int PayloadBytes =>
-        (int.TryParse(Environment.GetEnvironmentVariable("NM_BENCH_MB"), out int mb) ? mb : 256)
+        (
+            int.TryParse(Environment.GetEnvironmentVariable("NM_BENCH_MB"), out int mb) switch
+            {
+                true => mb,
+                false => 256,
+            }
+        )
         * 1024
         * 1024;
 
@@ -133,27 +139,21 @@ public sealed class StorageChunkSizeSweep(StorageBackendsFixture fix, ITestOutpu
     {
         int payload = PayloadBytes;
 
-        double write = Time(
-            payload,
-            () =>
-            {
-                using Stream w = driver.OpenWrite(path, overwrite: true);
-                using GeneratedStream src = new(payload);
-                src.CopyTo(w, 1024 * 1024);
-            }
-        );
+        double write = Time(payload, () =>
+        {
+            using Stream w = driver.OpenWrite(path, overwrite: true);
+            using GeneratedStream src = new(payload);
+            src.CopyTo(w, 1024 * 1024);
+        });
 
-        double read = Time(
-            payload,
-            () =>
-            {
-                using Stream r = driver.OpenRead(path);
-                using CountingSink sink = new();
-                r.CopyTo(sink, 1024 * 1024);
-                if (sink.Total != payload)
-                    throw new IOException($"read {sink.Total} of {payload} bytes");
-            }
-        );
+        double read = Time(payload, () =>
+        {
+            using Stream r = driver.OpenRead(path);
+            using CountingSink sink = new();
+            r.CopyTo(sink, 1024 * 1024);
+            if (sink.Total != payload)
+                throw new IOException($"read {sink.Total} of {payload} bytes");
+        });
 
         if (driver.GetFileSize(path) != payload)
             throw new IOException("stored size mismatch");
@@ -167,9 +167,17 @@ public sealed class StorageChunkSizeSweep(StorageBackendsFixture fix, ITestOutpu
         transfer();
         sw.Stop();
         double seconds = sw.Elapsed.TotalSeconds;
-        return seconds > 0 ? payload / 1_000_000.0 / seconds : double.PositiveInfinity;
+        return (seconds > 0) switch
+        {
+            true => payload / 1_000_000.0 / seconds,
+            false => double.PositiveInfinity,
+        };
     }
 
     private static string KiB(int bytes) =>
-        bytes >= 1024 * 1024 ? $"{bytes / (1024 * 1024)}M" : $"{bytes / 1024}K";
+        (bytes >= 1024 * 1024) switch
+        {
+            true => $"{bytes / (1024 * 1024)}M",
+            false => $"{bytes / 1024}K",
+        };
 }

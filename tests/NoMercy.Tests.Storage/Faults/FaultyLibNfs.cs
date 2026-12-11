@@ -237,7 +237,11 @@ internal sealed class FaultyLibNfs : ILibNfs
 
         // Recorded write time so LastModifiedAsync returns a meaningful
         // recent timestamp instead of the Unix epoch.
-        DateTime mtime = _mtimes.TryGetValue(key, out DateTime t) ? t : DateTime.UtcNow;
+        DateTime mtime = _mtimes.TryGetValue(key, out DateTime t) switch
+        {
+            true => t,
+            false => DateTime.UtcNow,
+        };
         ulong mtimeSec = (ulong)new DateTimeOffset(mtime, TimeSpan.Zero).ToUnixTimeSeconds();
 
         if (_files.TryGetValue(key, out byte[]? content))
@@ -280,7 +284,11 @@ internal sealed class FaultyLibNfs : ILibNfs
         }
 
         string parent = Normalise(path);
-        string parentPrefix = parent == "/" ? "/" : parent + "/";
+        string parentPrefix = parent switch
+        {
+            "/" => "/",
+            _ => parent + "/",
+        };
 
         // Collect immediate children (not recursive).
         List<string> entries = [];
@@ -348,7 +356,11 @@ internal sealed class FaultyLibNfs : ILibNfs
             Name = namePtr,
             Inode = (ulong)iter.Cursor,
             // libnfs ftype3: NF3REG=1, NF3DIR=2.
-            Type = isDir ? 2u : 1u,
+            Type = isDir switch
+            {
+                true => 2u,
+                false => 1u,
+            },
         };
         IntPtr entryPtr = Marshal.AllocHGlobal(Marshal.SizeOf<LibNfs.NfsDirent>());
         Marshal.StructureToPtr(entry, entryPtr, fDeleteOld: false);
@@ -403,15 +415,23 @@ internal sealed class FaultyLibNfs : ILibNfs
         }
 
         string key = Normalise(path);
-        int createFlag =
-            OperatingSystem.IsWindows() ? 0x100
-            : OperatingSystem.IsMacOS() ? 0x200
-            : 0x40;
-        int truncateFlag = OperatingSystem.IsMacOS() ? 0x400 : 0x200;
-        int exclusiveFlag =
-            OperatingSystem.IsWindows() ? 0x400
-            : OperatingSystem.IsMacOS() ? 0x800
-            : 0x80;
+        int createFlag = true switch
+        {
+            _ when OperatingSystem.IsWindows() => 0x100,
+            _ when OperatingSystem.IsMacOS() => 0x200,
+            _ => 0x40,
+        };
+        int truncateFlag = OperatingSystem.IsMacOS() switch
+        {
+            true => 0x400,
+            false => 0x200,
+        };
+        int exclusiveFlag = true switch
+        {
+            _ when OperatingSystem.IsWindows() => 0x400,
+            _ when OperatingSystem.IsMacOS() => 0x800,
+            _ => 0x80,
+        };
         bool isCreate = (flags & createFlag) != 0;
         bool isTrunc = (flags & truncateFlag) != 0;
         bool isExcl = (flags & exclusiveFlag) != 0;
@@ -464,7 +484,11 @@ internal sealed class FaultyLibNfs : ILibNfs
     {
         bool faulted = TryFault(nameof(Close), out int rc, out _);
         _openHandles.TryRemove(fh, out _);
-        return faulted ? rc : 0;
+        return faulted switch
+        {
+            true => rc,
+            false => 0,
+        };
     }
 
     public int Read(IntPtr nfs, IntPtr fh, IntPtr buf, int count)

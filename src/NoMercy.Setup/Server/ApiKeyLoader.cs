@@ -144,16 +144,20 @@ public sealed class ApiKeyLoader : IApiKeyLoader, IDisposable, IAsyncDisposable
             ApplyKeys(cachedData, fromNetwork: false);
             string cachedAt = cachedData.CachedAt ?? "unknown";
 
-            DateTime? cachedAtDate = cachedData.CachedAt is not null
-                ? DateTime.TryParse(
+            DateTime? cachedAtDate = cachedData.CachedAt switch
+            {
+                not null => DateTime.TryParse(
                     cachedData.CachedAt,
                     System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.RoundtripKind,
                     out DateTime parsed
-                )
-                    ? parsed
-                    : null
-                : null;
+                ) switch
+                {
+                    true => parsed,
+                    false => null,
+                },
+                _ => null,
+            };
 
             if (cachedAtDate.HasValue && (DateTime.UtcNow - cachedAtDate.Value).TotalDays > 30)
             {
@@ -226,7 +230,11 @@ public sealed class ApiKeyLoader : IApiKeyLoader, IDisposable, IAsyncDisposable
 
     /// <summary>Keys fetched from the API in this process, not only read from the cache.</summary>
     private bool KeysFromNetwork =>
-        _apiKeyStore is ApiKeyStore store ? store.KeysFromNetwork : _apiKeyStore.KeysLoaded;
+        _apiKeyStore switch
+        {
+            ApiKeyStore store => store.KeysFromNetwork,
+            _ => _apiKeyStore.KeysLoaded,
+        };
 
     private async Task<ApiInfoResponse?> TryFetchFromNetwork(CancellationToken ct)
     {

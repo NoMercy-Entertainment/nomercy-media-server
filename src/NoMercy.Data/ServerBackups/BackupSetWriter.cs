@@ -161,7 +161,11 @@ public sealed class BackupSetWriter(
             Path = relative,
             Size = storage.GetFileSize(target),
             Sha256 = await BackupFiles.Sha256Async(storage, target, cancellationToken),
-            LastMigration = applied.Count > 0 ? applied[^1] : null,
+            LastMigration = (applied.Count > 0) switch
+            {
+                true => applied[^1],
+                false => null,
+            },
             Damaged = damage is not null,
             Damage = damage,
         };

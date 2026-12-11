@@ -104,9 +104,21 @@ public class PlanStageSmartCopyTests
             EncoderInfo: new(
                 FfmpegName: ffmpegName,
                 RequiredVendor: null,
-                Presets: ffmpegName == "copy" ? [] : ["medium"],
-                Profiles: ffmpegName == "copy" ? [] : ["main", "main10"],
-                Levels: ffmpegName == "copy" ? [] : ["5.1"],
+                Presets: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["medium"],
+                },
+                Profiles: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["main", "main10"],
+                },
+                Levels: ffmpegName switch
+                {
+                    "copy" => [],
+                    _ => ["5.1"],
+                },
                 QualityRange: new(0, 51, 23),
                 SupportedRateControl: [RateControlMode.Crf],
                 Supports10Bit: supports10Bit,
@@ -140,10 +152,26 @@ public class PlanStageSmartCopyTests
                     Height: height,
                     FrameRate: 24.0,
                     BitDepth: bitDepth,
-                    PixelFormat: bitDepth >= 10 ? "yuv420p10le" : "yuv420p",
-                    ColorPrimaries: hdr ? "bt2020" : "bt709",
-                    ColorTransfer: hdr ? "smpte2084" : "bt709",
-                    ColorSpace: hdr ? "bt2020nc" : "bt709",
+                    PixelFormat: (bitDepth >= 10) switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
+                    ColorPrimaries: hdr switch
+                    {
+                        true => "bt2020",
+                        false => "bt709",
+                    },
+                    ColorTransfer: hdr switch
+                    {
+                        true => "smpte2084",
+                        false => "bt709",
+                    },
+                    ColorSpace: hdr switch
+                    {
+                        true => "bt2020nc",
+                        false => "bt709",
+                    },
                     IsDefault: true,
                     BitRateKbps: 12000
                 ),

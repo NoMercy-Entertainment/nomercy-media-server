@@ -49,9 +49,8 @@ public class NoMercyLoggerTests
     [Fact]
     public void Log_BelowMinimumLevel_IsSuppressed()
     {
-        (ILogger logger, StringWriter sink, _) = Build(
-            "NoMercy.Service.Whatever",
-            o => o.MinimumLevel = LogLevel.Warning
+        (ILogger logger, StringWriter sink, _) = Build("NoMercy.Service.Whatever", o =>
+            o.MinimumLevel = LogLevel.Warning
         );
 
         logger.LogInformation("ignored");

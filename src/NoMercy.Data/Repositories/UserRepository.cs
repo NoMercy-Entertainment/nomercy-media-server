@@ -158,13 +158,19 @@ public class UserRepository(MediaContext context, IDbContextFactory<MediaContext
         List<Ulid> everyLibraryId = await permContext.Libraries.Select(l => l.Id).ToListAsync();
 
         // No flag sent: a full list keeps the flag as stored, a narrower one clears it.
-        bool grantAll =
-            allLibraries ?? (user.AllLibraries && everyLibraryId.All(requestedIds.Contains));
+        bool grantAll = allLibraries
+            ?? (user.AllLibraries && everyLibraryId.All(requestedIds.Contains));
         user.AllLibraries = grantAll;
 
         user.LibraryUser.Clear();
 
-        foreach (Ulid libraryId in grantAll ? everyLibraryId : requestedIds)
+        foreach (
+            Ulid libraryId in grantAll switch
+            {
+                true => everyLibraryId,
+                false => requestedIds,
+            }
+        )
             user.LibraryUser.Add(new() { LibraryId = libraryId, UserId = targetUserId });
 
         await permContext.SaveChangesAsync();

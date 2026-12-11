@@ -192,8 +192,11 @@ internal static class ColorQuantizer
                 ColorSwatch swatch = swatches[i];
                 double satDistance = Math.Abs(swatch.Saturation - target.TargetSaturation);
                 double lumDistance = Math.Abs(swatch.Luminance - target.TargetLuminance);
-                double popNormalized =
-                    maxPopulation > 0 ? (double)swatch.Population / maxPopulation : 0;
+                double popNormalized = (maxPopulation > 0) switch
+                {
+                    true => (double)swatch.Population / maxPopulation,
+                    false => 0,
+                };
 
                 double score =
                     1.0
@@ -260,9 +263,21 @@ internal static class ColorQuantizer
         double gNorm = g / 255.0;
         double bNorm = b / 255.0;
 
-        double rLinear = rNorm <= 0.04045 ? rNorm / 12.92 : Math.Pow((rNorm + 0.055) / 1.055, 2.4);
-        double gLinear = gNorm <= 0.04045 ? gNorm / 12.92 : Math.Pow((gNorm + 0.055) / 1.055, 2.4);
-        double bLinear = bNorm <= 0.04045 ? bNorm / 12.92 : Math.Pow((bNorm + 0.055) / 1.055, 2.4);
+        double rLinear = (rNorm <= 0.04045) switch
+        {
+            true => rNorm / 12.92,
+            false => Math.Pow((rNorm + 0.055) / 1.055, 2.4),
+        };
+        double gLinear = (gNorm <= 0.04045) switch
+        {
+            true => gNorm / 12.92,
+            false => Math.Pow((gNorm + 0.055) / 1.055, 2.4),
+        };
+        double bLinear = (bNorm <= 0.04045) switch
+        {
+            true => bNorm / 12.92,
+            false => Math.Pow((bNorm + 0.055) / 1.055, 2.4),
+        };
 
         return 0.2126 * rLinear + 0.7152 * gLinear + 0.0722 * bLinear;
     }
@@ -287,7 +302,11 @@ internal static class ColorQuantizer
         }
         else
         {
-            saturation = luminance <= 0.5 ? delta / (max + min) : delta / (2.0 - max - min);
+            saturation = (luminance <= 0.5) switch
+            {
+                true => delta / (max + min),
+                false => delta / (2.0 - max - min),
+            };
         }
 
         return (saturation, luminance);

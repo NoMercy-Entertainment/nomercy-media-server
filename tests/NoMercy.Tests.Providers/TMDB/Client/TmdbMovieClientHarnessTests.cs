@@ -91,7 +91,11 @@ public sealed class TmdbMovieClientHarnessTests : ProviderHttpHarness
         RuntimeServerSettings.Current.AllowAdultContent = allowAdultContent;
         try
         {
-            int movieId = allowAdultContent ? 900_003 : 900_004;
+            int movieId = allowAdultContent switch
+            {
+                true => 900_003,
+                false => 900_004,
+            };
             TmdbMovieDetails body = TmdbMovieMockData.GenerateMovieWithId(movieId);
             Handler.WhenGet($"movie/{movieId}", MockResponse.Json(HttpStatusCode.OK, body));
 
@@ -204,16 +208,17 @@ public sealed class TmdbMovieClientHarnessTests : ProviderHttpHarness
         TestApiKeyStore.Instance.TmdbToken = "tmdb-test-token";
         const int movieId = 900_008;
         TmdbMovieDetails movie = TmdbMovieMockData.GenerateMovieWithId(movieId);
-        object body =
-            route == "latest"
-                ? movie
-                : new TmdbPaginatedResponse<TmdbMovie>
-                {
-                    Page = 1,
-                    Results = [movie],
-                    TotalPages = 1,
-                    TotalResults = 1,
-                };
+        object body = route switch
+        {
+            "latest" => movie,
+            _ => new TmdbPaginatedResponse<TmdbMovie>
+            {
+                Page = 1,
+                Results = [movie],
+                TotalPages = 1,
+                TotalResults = 1,
+            },
+        };
         Handler.WhenGet($"movie/{route}", MockResponse.Json(HttpStatusCode.OK, body));
 
         // List routes carry no id, so a unique language is what keeps the shared

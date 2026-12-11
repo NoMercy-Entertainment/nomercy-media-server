@@ -13,8 +13,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Encoder.Startup;
-
 using NoMercy.NmSystem.Lifecycle;
+
 namespace NoMercy.Tests.Encoder.Startup;
 
 /// <summary>

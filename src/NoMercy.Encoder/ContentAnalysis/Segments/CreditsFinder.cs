@@ -32,9 +32,11 @@ public static class CreditsFinder
         );
         List<CreditsBlock> blocks = [];
         OcrScan? ocr = episode.Ocr;
-        List<double> textFrames = ocr is null
-            ? []
-            : [.. ocr.Samples.Where(s => s.Words >= SegmentRules.OcrWords).Select(s => s.Time)];
+        List<double> textFrames = ocr switch
+        {
+            null => [],
+            _ => [.. ocr.Samples.Where(s => s.Words >= SegmentRules.OcrWords).Select(s => s.Time)],
+        };
 
         if (episode.Black is not null)
         {
@@ -136,7 +138,11 @@ public static class CreditsFinder
         [
             .. strictBlack.Where(b => b.Start < moved && moved <= b.End + 1.0).Select(b => b.Start),
         ];
-        return touching.Count > 0 ? touching.Max() : moved;
+        return (touching.Count > 0) switch
+        {
+            true => touching.Max(),
+            false => moved,
+        };
     }
 
     private static List<CreditsBlock> MergeBlocks(List<CreditsBlock> blocks, double gap)

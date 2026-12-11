@@ -61,9 +61,11 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
         new(JsonConvertText(body), Encoding.UTF8, "application/json");
 
     private static string JsonConvertText(object body) =>
-        body is JToken token
-            ? token.ToString(Newtonsoft.Json.Formatting.None)
-            : JObject.FromObject(body).ToString();
+        body switch
+        {
+            JToken token => token.ToString(Newtonsoft.Json.Formatting.None),
+            _ => JObject.FromObject(body).ToString(),
+        };
 
     private static async Task<JObject> BodyOf(HttpResponseMessage response) =>
         JObject.Parse(await response.Content.ReadAsStringAsync());
@@ -129,9 +131,8 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
         JObject shaders = await BodyOf(
             await _viewer.GetAsync($"{Base}?format=shadertoy,twigl-geek&take=1000")
         );
-        Assert.All(
-            (JArray)shaders["data"]!,
-            row => Assert.Contains((string)row["format"]!, new[] { "shadertoy", "twigl-geek" })
+        Assert.All((JArray)shaders["data"]!, row =>
+            Assert.Contains((string)row["format"]!, new[] { "shadertoy", "twigl-geek" })
         );
 
         Assert.Equal(
@@ -369,9 +370,8 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
 
         JObject mine = await BodyOf(await _moderator.GetAsync($"{Base}?favorites=true"));
         JObject theirs = await BodyOf(await _viewer.GetAsync($"{Base}?favorites=true"));
-        Assert.Contains(
-            ((JArray)mine["data"]!),
-            row => (string)row["id"]! == id && (bool)row["is_favorite"]!
+        Assert.Contains(((JArray)mine["data"]!), row =>
+            (string)row["id"]! == id && (bool)row["is_favorite"]!
         );
         Assert.DoesNotContain(((JArray)theirs["data"]!), row => (string)row["id"]! == id);
 
@@ -449,12 +449,13 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
 
         using IServiceScope scope = _factory.Services.CreateScope();
         MediaContext context = scope.ServiceProvider.GetRequiredService<MediaContext>();
-        await new VisualizerBundleSeeder(context).SeedAsync(
-            bundle,
-            name =>
-                name == StaticName ? StaticBytes
-                : name == AnimatedName ? AnimatedBytes
-                : null
+        await new VisualizerBundleSeeder(context).SeedAsync(bundle, name =>
+            name switch
+            {
+                StaticName => StaticBytes,
+                AnimatedName => AnimatedBytes,
+                _ => null,
+            }
         );
         return bundle.Entries.Take(3).Select(e => VisualizerSlug.ToId(e.Slug).ToString()).ToArray();
     }
@@ -465,7 +466,11 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
     public async Task Preview_IsImmutableWebpWithAContentHashETag(string kind)
     {
         string id = (await SeedPreviews())[0];
-        byte[] expected = kind == "static" ? StaticBytes : AnimatedBytes;
+        byte[] expected = kind switch
+        {
+            "static" => StaticBytes,
+            _ => AnimatedBytes,
+        };
 
         HttpResponseMessage first = await _viewer.GetAsync($"{Base}/{id}/preview/{kind}");
 
@@ -515,7 +520,10 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
     public async Task Preview_OfADisabledEntryIsHiddenFromViewersOnly()
     {
         string id = (await SeedPreviews())[0];
-        await _moderator.PutAsync($"{Base}/{id}/enabled", Json(new JObject { ["enabled"] = false }));
+        await _moderator.PutAsync(
+            $"{Base}/{id}/enabled",
+            Json(new JObject { ["enabled"] = false })
+        );
 
         Assert.Equal(
             HttpStatusCode.NotFound,
@@ -533,7 +541,8 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
     {
         string[] ids = await SeedPreviews();
 
-        JArray rows = (JArray)(await BodyOf(await _moderator.GetAsync($"{Base}?take=1000")))["data"]!;
+        JArray rows = (JArray)
+            (await BodyOf(await _moderator.GetAsync($"{Base}?take=1000")))["data"]!;
         JObject Row(string id) => (JObject)rows.First(r => (string)r["id"]! == id);
 
         Assert.Equal($"{Base}/{ids[0]}/preview/static", (string)Row(ids[0])["preview_static"]!);
@@ -548,7 +557,10 @@ public class VisualizersControllerTests : IClassFixture<NoMercyApiFactory>
     public async Task Preview_SurvivesAReseedAndKeepsTheModeratorChoice()
     {
         string id = (await SeedPreviews())[0];
-        await _moderator.PutAsync($"{Base}/{id}/enabled", Json(new JObject { ["enabled"] = false }));
+        await _moderator.PutAsync(
+            $"{Base}/{id}/enabled",
+            Json(new JObject { ["enabled"] = false })
+        );
 
         await SeedPreviews();
 

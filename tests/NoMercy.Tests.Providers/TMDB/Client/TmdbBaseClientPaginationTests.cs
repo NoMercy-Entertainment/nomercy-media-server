@@ -120,9 +120,8 @@ public class TmdbBaseClientPaginationTests : IDisposable
 
         ServiceCollection services = new();
         services
-            .AddHttpClient(
-                HttpClientNames.Tmdb,
-                client => client.BaseAddress = new("https://api.themoviedb.org/3/")
+            .AddHttpClient(HttpClientNames.Tmdb, client =>
+                client.BaseAddress = new("https://api.themoviedb.org/3/")
             )
             .ConfigurePrimaryHttpMessageHandler(() => new TotalPagesHandler(totalPages));
 

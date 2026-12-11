@@ -237,7 +237,11 @@ public class AuthManager
         try
         {
             string? subject = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Subject;
-            return Guid.TryParse(subject, out Guid id) ? id : null;
+            return Guid.TryParse(subject, out Guid id) switch
+            {
+                true => id,
+                false => null,
+            };
         }
         catch
         {
@@ -288,7 +292,13 @@ public class AuthManager
         }
         catch
         {
-            expiresAt = DateTime.UtcNow.AddSeconds(tokens.ExpiresIn > 0 ? tokens.ExpiresIn : 300);
+            expiresAt = DateTime.UtcNow.AddSeconds(
+                (tokens.ExpiresIn > 0) switch
+                {
+                    true => tokens.ExpiresIn,
+                    false => 300,
+                }
+            );
         }
 
         await StoreTokensAsync(

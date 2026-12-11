@@ -171,7 +171,9 @@ internal static class ConfigCommand
     }
 
     private static string ValueKind(Type targetType) =>
-        (Nullable.GetUnderlyingType(targetType) ?? targetType) == typeof(int)
-            ? "a whole number"
-            : "text";
+        ((Nullable.GetUnderlyingType(targetType) ?? targetType) == typeof(int)) switch
+        {
+            true => "a whole number",
+            false => "text",
+        };
 }

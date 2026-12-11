@@ -198,7 +198,10 @@ public class BundleGarbageCollectorBranchTests
         storage.Seed(
             $"{LibraryRoot}/Mixed Movie/.nomercy.json",
             ToJsonBytes(
-                MakeBlueprint([MakeEncode(aliveId, "alive-again"), MakeEncode(deadId, "dead-again")])
+                MakeBlueprint([
+                    MakeEncode(aliveId, "alive-again"),
+                    MakeEncode(deadId, "dead-again"),
+                ])
             )
         );
 

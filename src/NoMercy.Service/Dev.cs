@@ -20,7 +20,11 @@ namespace NoMercy.Service;
 
 public static partial class Dev
 {
-    [GeneratedRegex(@"BANDWIDTH\s*=\s*\d+", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(
+        @"BANDWIDTH\s*=\s*\d+",
+        RegexOptions.IgnoreCase,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex BandwidthRegex();
 
     [GeneratedRegex(@"video_(\d+)x(\d+)", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
@@ -248,7 +252,11 @@ public static partial class Dev
                     {
                         string payload = vline.Substring("#EXTINF:".Length);
                         int comma = payload.IndexOf(',');
-                        string durStr = comma >= 0 ? payload.Substring(0, comma) : payload;
+                        string durStr = (comma >= 0) switch
+                        {
+                            true => payload.Substring(0, comma),
+                            false => payload,
+                        };
                         if (
                             double.TryParse(
                                 durStr,

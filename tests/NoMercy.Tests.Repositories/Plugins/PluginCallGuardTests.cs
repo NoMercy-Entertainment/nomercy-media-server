@@ -234,7 +234,11 @@ public class PluginCallGuardTests
     [InlineData("")]
     public async Task EveryGuardedFailure_LogsTheOneTemplate_WithAUlidPluginId(string pluginId)
     {
-        string id = pluginId.Length == 0 ? SharedPluginId : pluginId;
+        string id = pluginId.Length switch
+        {
+            0 => SharedPluginId,
+            _ => pluginId,
+        };
 
         List<KeyValuePair<string, object?>> logged = [];
         Mock<ILogger> logger = new();

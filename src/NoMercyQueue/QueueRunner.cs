@@ -130,8 +130,8 @@ public class QueueRunner
         _resourceBudget = resourceBudget;
         _resourceAwareQueues = resourceAwareQueues ?? new HashSet<string>();
         _activityGate = activityGate;
-        _queueReadyStages =
-            queueReadyStages ?? new Dictionary<string, NoMercy.NmSystem.Lifecycle.BootStage>();
+        _queueReadyStages = queueReadyStages
+            ?? new Dictionary<string, NoMercy.NmSystem.Lifecycle.BootStage>();
         _logger = loggerFactory.CreateLogger<QueueRunner>();
         _jobQueue = new(
             queueContext,
@@ -242,7 +242,11 @@ public class QueueRunner
 
     private QueueWorker AddWorker(string name)
     {
-        IResourceBudget? budget = _resourceAwareQueues.Contains(name) ? _resourceBudget : null;
+        IResourceBudget? budget = _resourceAwareQueues.Contains(name) switch
+        {
+            true => _resourceBudget,
+            false => null,
+        };
 
         QueueWorker queueWorkerInstance = new(
             _jobQueue,
@@ -259,9 +263,15 @@ public class QueueRunner
                 NoMercy.NmSystem.Lifecycle.BootStage.All
             ),
             hostStopping: _hostStopping,
-            runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
-                ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
-                : null,
+            runLimits: true switch
+            {
+                _ when _jobTimeouts.TryGetValue(name, out TimeSpan limit) => new(
+                    limit,
+                    _detachedJobTimeout,
+                    _workers[name].DetachSlots
+                ),
+                _ => null,
+            },
             progress: _progress,
             backgroundPause: _backgroundPause
         );
@@ -405,7 +415,14 @@ public class QueueRunner
             return;
 
         foreach (string key in (string[])[ServerPausedKey, .. EncoderPausedKeys])
-            await _configurationStore.SetValueAsync(key, paused ? "true" : "false");
+            await _configurationStore.SetValueAsync(
+                key,
+                paused switch
+                {
+                    true => "true",
+                    false => "false",
+                }
+            );
     }
 
     private bool IsPersistedPaused() =>

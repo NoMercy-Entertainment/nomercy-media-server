@@ -49,8 +49,7 @@ public sealed class MissingMediaIsClearedOnlyWhenTheRootReadsBackTests : IDispos
 
     private readonly List<string> _log = [];
 
-    public MissingMediaIsClearedOnlyWhenTheRootReadsBackTests() =>
-        Logger.LogEmitted += Capture;
+    public MissingMediaIsClearedOnlyWhenTheRootReadsBackTests() => Logger.LogEmitted += Capture;
 
     private void Capture(LogEntry entry)
     {
@@ -233,9 +232,7 @@ public sealed class MissingMediaIsClearedOnlyWhenTheRootReadsBackTests : IDispos
 
         await manager.FindFiles(MovieId, library);
 
-        FindFilesLines()
-            .Should()
-            .NotContain(m => m.Contains("removing") || m.Contains("removed"));
+        FindFilesLines().Should().NotContain(m => m.Contains("removing") || m.Contains("removed"));
     }
 
     [Fact]

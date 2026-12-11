@@ -388,7 +388,11 @@ public class DiscRipperTests
 
         RipRequest request = MakeVideoRequest(
             discType: discType,
-            audioTracks: explicitlyExcluded ? [new(StreamIndex: 1, Include: false)] : [],
+            audioTracks: explicitlyExcluded switch
+            {
+                true => [new(StreamIndex: 1, Include: false)],
+                false => [],
+            },
             subtitles: [new(StreamIndex: 2, Include: true, Policy: SubtitlePolicy.Copy)]
         );
         await ripper.RipAsync(request, "/out", CancellationToken.None);

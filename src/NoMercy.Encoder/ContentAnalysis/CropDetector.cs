@@ -65,7 +65,7 @@ public partial class CropDetector(
     private const int HdrCropDetectLimit = 128;
 
     private static string CropDetectFilter(bool sourceIsHdr) =>
-        $"cropdetect=limit={(sourceIsHdr ? HdrCropDetectLimit : SdrCropDetectLimit)}:round=4:reset=0";
+        $"cropdetect=limit={(sourceIsHdr switch { true => HdrCropDetectLimit, false => SdrCropDetectLimit })}:round=4:reset=0";
 
     private static readonly HashSet<string> HdrTransfers = ["smpte2084", "arib-std-b67"];
 
@@ -106,9 +106,11 @@ public partial class CropDetector(
         try
         {
             long size = storage.SizeOrZero(inputPath);
-            return size > 0
-                ? new(inputPath, size, storage.LastModified(inputPath).UtcTicks, sourceIsHdr)
-                : null;
+            return (size > 0) switch
+            {
+                true => new(inputPath, size, storage.LastModified(inputPath).UtcTicks, sourceIsHdr),
+                false => null,
+            };
         }
         catch (Exception)
         {
@@ -129,8 +131,8 @@ public partial class CropDetector(
         // HDR flag so no extra probe runs. Callers that don't (the on-demand
         // content-analysis API) pass null and we probe the transfer here so
         // the limit is still transfer-correct instead of silently SDR.
-        bool isHdr =
-            sourceIsHdr ?? await ProbeIsHdrAsync(inputLease.Path, ct).ConfigureAwait(false);
+        bool isHdr = sourceIsHdr
+            ?? await ProbeIsHdrAsync(inputLease.Path, ct).ConfigureAwait(false);
 
         string[] args =
         [
@@ -218,7 +220,11 @@ public partial class CropDetector(
         string bestCrop = top.Key;
         int count = top.Value;
 
-        double confidence = totalObservations > 0 ? (double)count / totalObservations : 0;
+        double confidence = (totalObservations > 0) switch
+        {
+            true => (double)count / totalObservations,
+            false => 0,
+        };
 
         if (count < MinObservations)
         {

@@ -198,7 +198,13 @@ public sealed class DiscRipJobCdTaggingTests : ProviderHttpHarness
                   ]
                 }
               ],
-              "cover-art-archive": { "front": {{(hasFrontCover ? "true" : "false")}} }
+              "cover-art-archive": { "front": {{(
+                hasFrontCover switch
+                {
+                    true => "true",
+                    false => "false",
+                }
+            )}} }
             }
             """;
 

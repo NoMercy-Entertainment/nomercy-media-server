@@ -32,7 +32,9 @@ public class EncoderPipelineExtensionTests
 
         // The abstractions type may not be loaded in this assembly context but
         // the names are demonstrably different — structural proof of disambiguation.
-        pipelineExtension.FullName.Should().NotBe("NoMercy.PluginSdk.Abstractions.IEncoderPlugin");
+        pipelineExtension
+            .FullName.Should()
+            .NotBe("NoMercy.PluginSdk.Abstractions.IEncoderPlugin");
     }
 
     [Fact]

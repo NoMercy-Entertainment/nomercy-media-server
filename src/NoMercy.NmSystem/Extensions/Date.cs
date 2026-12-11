@@ -79,14 +79,20 @@ public static class Date
 
     public static int ParseYear(this DateTime? self)
     {
-        return string.IsNullOrEmpty(self.ToString()) ? 0 : _parseYear(self);
+        return string.IsNullOrEmpty(self.ToString()) switch
+        {
+            true => 0,
+            false => _parseYear(self),
+        };
     }
 
     public static int ParseYear(this DateTime self)
     {
-        return string.IsNullOrEmpty(self.ToString(CultureInfo.InvariantCulture))
-            ? 0
-            : _parseYear(self);
+        return string.IsNullOrEmpty(self.ToString(CultureInfo.InvariantCulture)) switch
+        {
+            true => 0,
+            false => _parseYear(self),
+        };
     }
 
     public static string ToHis(this double time)

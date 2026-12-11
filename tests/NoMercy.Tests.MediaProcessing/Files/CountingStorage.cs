@@ -53,7 +53,12 @@ public class CountingStorage : DispatchProxy
 
     /// <summary>Every "Method path" key that was called more than once.</summary>
     public List<string> Repeated() =>
-        [.. Calls.GroupBy(call => call).Where(group => group.Count() > 1).Select(group => group.Key)];
+        [
+            .. Calls
+                .GroupBy(call => call)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key),
+        ];
 
     public int CountOf(string method) =>
         Calls.Count(call => call.StartsWith(method + " ", StringComparison.Ordinal));

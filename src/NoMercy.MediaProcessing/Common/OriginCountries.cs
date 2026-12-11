@@ -32,7 +32,11 @@ public static class OriginCountries
                 .Select(country => country.Trim())
                 .Where(country => country.Length > 0),
         ];
-        return codes.Count == 0 ? null : string.Join(Separator, codes);
+        return codes.Count switch
+        {
+            0 => null,
+            _ => string.Join(Separator, codes),
+        };
     }
 
     /// <summary>The list a stored column value stands for, or null when nothing is stored.</summary>

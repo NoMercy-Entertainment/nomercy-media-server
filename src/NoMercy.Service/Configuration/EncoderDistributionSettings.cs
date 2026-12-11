@@ -102,10 +102,12 @@ public static class EncoderDistributionSettings
             return;
         }
 
-        TimeSpan clamped =
-            interval < MinimumHeartbeatInterval ? MinimumHeartbeatInterval
-            : interval > MaximumHeartbeatInterval ? MaximumHeartbeatInterval
-            : interval;
+        TimeSpan clamped = true switch
+        {
+            _ when interval < MinimumHeartbeatInterval => MinimumHeartbeatInterval,
+            _ when interval > MaximumHeartbeatInterval => MaximumHeartbeatInterval,
+            _ => interval,
+        };
         if (clamped != interval)
             warn(
                 $"{name} {interval} is outside {MinimumHeartbeatInterval} to "
@@ -117,5 +119,9 @@ public static class EncoderDistributionSettings
 
     // The value is used as given: the signing key must match the other side byte for byte.
     private static string? Read(IConfigurationSection section, string key) =>
-        string.IsNullOrWhiteSpace(section[key]) ? null : section[key];
+        string.IsNullOrWhiteSpace(section[key]) switch
+        {
+            true => null,
+            false => section[key],
+        };
 }

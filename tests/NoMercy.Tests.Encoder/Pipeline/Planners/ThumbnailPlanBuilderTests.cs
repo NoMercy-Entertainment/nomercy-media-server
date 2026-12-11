@@ -72,7 +72,11 @@ public class ThumbnailPlanBuilderTests
     private static VideoOutput BuildVideoOutput(StreamPolicy policy) =>
         new(
             Policy: policy,
-            Codec: policy == StreamPolicy.Copy ? VideoCodecType.Copy : VideoCodecType.H264,
+            Codec: policy switch
+            {
+                StreamPolicy.Copy => VideoCodecType.Copy,
+                _ => VideoCodecType.H264,
+            },
             Width: 1920,
             Height: 1080,
             RateControl: NoMercy.Encoder.Profiles.RateControlMode.Crf,

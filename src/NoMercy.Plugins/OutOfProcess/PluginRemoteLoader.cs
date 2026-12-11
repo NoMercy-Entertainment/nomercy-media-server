@@ -69,14 +69,10 @@ public sealed class PluginRemoteLoader(
 
         PluginHostChannel channel = new(description.Id, supervisor.TokenFor(description.Id));
 
-        return new RemotePlugin(
-            description,
-            channel,
-            async () =>
-            {
-                await supervisor.StopAsync(description.Id, CancellationToken.None);
-                channel.Dispose();
-            }
-        );
+        return new RemotePlugin(description, channel, async () =>
+        {
+            await supervisor.StopAsync(description.Id, CancellationToken.None);
+            channel.Dispose();
+        });
     }
 }

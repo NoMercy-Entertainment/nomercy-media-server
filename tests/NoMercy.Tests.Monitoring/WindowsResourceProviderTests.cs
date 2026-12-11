@@ -145,7 +145,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
 
         provider.Dispose();
@@ -179,7 +179,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         ReflectionHelpers.SetField(provider, "_cpuTotal", null);
         Resource resource = NewResource();
@@ -197,7 +197,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         ReflectionHelpers.SetField(provider, "_cpuTotal", CreateBrokenCounter());
         Resource resource = NewResource();
@@ -215,7 +215,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         PerformanceCounter healthyCore = new(
             "Processor Information",
@@ -247,7 +247,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         ReflectionHelpers.SetField(provider, "_cpuTotal", null);
 
@@ -261,7 +261,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         ReflectionHelpers.SetField(
             provider,
@@ -284,7 +284,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         provider.Collect(); // real WarmUp already primed _gpuCounters/_gpuLastRefresh once
         ReflectionHelpers.SetField(provider, "_gpuLastRefresh", DateTime.MinValue);
@@ -303,7 +303,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         WindowsResourceProvider provider = CreateProvider();
         provider.Collect();
         Type entryType = ReflectionHelpers
@@ -312,7 +312,8 @@ public class WindowsResourceProviderTests : IDisposable
             .GetGenericArguments()[0];
 
         object brokenEntry = Activator.CreateInstance(
-            entryType, ["0x00000000_0xDEADBEEF", "3D", CreateBrokenCounter()]
+            entryType,
+            ["0x00000000_0xDEADBEEF", "3D", CreateBrokenCounter()]
         )!;
 
         IList counters = (IList)
@@ -337,7 +338,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         // WarmUp() only reads _cpuTotal (it never rebuilds it — that happens once
         // in InitCpuCounters), so a broken counter placed here beforehand survives
         // to be exercised by WarmUp's own try/catch around NextValue().
@@ -354,8 +355,16 @@ public class WindowsResourceProviderTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Theory]
-    [InlineData(["pid_1234_luid_0x00000000_0x0001E147_phys_0_eng_0_engtype_3D", "luid_", "0x00000000_0x0001E147"])]
-    [InlineData(["pid_9_luid_0xAAAAAAAA_0xBBBBBBBB_phys_0_eng_1_engtype_VideoDecode", "luid_", "0xAAAAAAAA_0xBBBBBBBB"])]
+    [InlineData([
+        "pid_1234_luid_0x00000000_0x0001E147_phys_0_eng_0_engtype_3D",
+        "luid_",
+        "0x00000000_0x0001E147",
+    ])]
+    [InlineData([
+        "pid_9_luid_0xAAAAAAAA_0xBBBBBBBB_phys_0_eng_1_engtype_VideoDecode",
+        "luid_",
+        "0xAAAAAAAA_0xBBBBBBBB",
+    ])]
     public void ExtractSegment_ParsesLuidFromInstanceName(
         string instance,
         string prefix,
@@ -364,11 +373,12 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string? result = (string?)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
-                "ExtractSegment", [instance, prefix]
+                "ExtractSegment",
+                [instance, prefix]
             );
 
         result.Should().Be(expected);
@@ -379,11 +389,12 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string? result = (string?)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
-                "ExtractSegment", ["pid_1234_phys_0_eng_0_engtype_3D", "luid_"]
+                "ExtractSegment",
+                ["pid_1234_phys_0_eng_0_engtype_3D", "luid_"]
             );
 
         result.Should().BeNull();
@@ -394,11 +405,12 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string? result = (string?)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
-                "ExtractSegment", ["pid_1234_luid_onlyonepart", "luid_"]
+                "ExtractSegment",
+                ["pid_1234_luid_onlyonepart", "luid_"]
             );
 
         result.Should().BeNull();
@@ -412,7 +424,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string? result = (string?)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
@@ -428,7 +440,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string? result = (string?)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
@@ -444,11 +456,12 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string result = (string)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
-                "ResolveGpuName", ["0xDEAD_0xBEEF", 42]
+                "ResolveGpuName",
+                ["0xDEAD_0xBEEF", 42]
             )!;
 
         result.Should().Be("GPU 42");
@@ -459,7 +472,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         // DxgiLuidNames is built once from this host's real DXGI adapters. On a
         // host with at least one non-software adapter, the "found" branch is
         // exercised with a real key; on a headless host with none, there is
@@ -472,14 +485,17 @@ public class WindowsResourceProviderTests : IDisposable
         if (luidNames.Count == 0)
             return;
 
-        (string luid, string name) = luidNames.First() is { Key: { } k, Value: { } v }
-            ? (k, v)
-            : ("0x0", "Unknown");
+        (string luid, string name) = luidNames.First() switch
+        {
+            { Key: { } k, Value: { } v } => (k, v),
+            _ => ("0x0", "Unknown"),
+        };
 
         string result = (string)
             ReflectionHelpers.InvokeStatic(
                 typeof(WindowsResourceProvider),
-                "ResolveGpuName", [luid, 0]
+                "ResolveGpuName",
+                [luid, 0]
             )!;
 
         result.Should().Be(name);
@@ -490,7 +506,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         string[] allowedEngineTypes =
         [
             "3D",
@@ -532,7 +548,7 @@ public class WindowsResourceProviderTests : IDisposable
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return;
-        
+
         object result = ReflectionHelpers.InvokeStatic(
             typeof(WindowsResourceProvider),
             "BuildDxgiLuidNames"

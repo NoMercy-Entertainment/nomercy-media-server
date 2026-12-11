@@ -57,11 +57,10 @@ public sealed class FileManagerHashListTests : IDisposable
         string hostFolder
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "GetVideoHashList",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("GetVideoHashList not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "GetVideoHashList",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("GetVideoHashList not found");
 
         return (List<IVideo>)method.Invoke(manager, [storage, hostFolder])!;
     }
@@ -72,11 +71,10 @@ public sealed class FileManagerHashListTests : IDisposable
         string hostFolder
     )
     {
-        MethodInfo method =
-            typeof(FileManager).GetMethod(
-                "GetAudioHashList",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            ) ?? throw new InvalidOperationException("GetAudioHashList not found");
+        MethodInfo method = typeof(FileManager).GetMethod(
+            "GetAudioHashList",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        ) ?? throw new InvalidOperationException("GetAudioHashList not found");
 
         return (List<IAudio>)method.Invoke(manager, [storage, hostFolder])!;
     }

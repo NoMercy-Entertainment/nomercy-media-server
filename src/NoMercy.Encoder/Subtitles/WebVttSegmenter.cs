@@ -58,7 +58,11 @@ public sealed partial class WebVttSegmenter
     public IReadOnlyList<WebVttSegment> SliceWhole(string vttContent)
     {
         (_, List<ParsedCue> cues) = Parse(vttContent);
-        double seconds = cues.Count == 0 ? 1 : Math.Ceiling(cues.Max(c => c.End).TotalSeconds);
+        double seconds = cues.Count switch
+        {
+            0 => 1,
+            _ => Math.Ceiling(cues.Max(c => c.End).TotalSeconds),
+        };
         return SliceContent(vttContent, TimeSpan.FromSeconds(Math.Max(1, seconds)));
     }
 
@@ -190,9 +194,11 @@ public sealed partial class WebVttSegmenter
 
     private static TimeSpan ParseTs(Match m, int hourGroupIndex)
     {
-        int hours = m.Groups[hourGroupIndex].Success
-            ? int.Parse(m.Groups[hourGroupIndex].Value, CultureInfo.InvariantCulture)
-            : 0;
+        int hours = m.Groups[hourGroupIndex].Success switch
+        {
+            true => int.Parse(m.Groups[hourGroupIndex].Value, CultureInfo.InvariantCulture),
+            false => 0,
+        };
         int minutes = int.Parse(m.Groups[hourGroupIndex + 1].Value, CultureInfo.InvariantCulture);
         int seconds = int.Parse(m.Groups[hourGroupIndex + 2].Value, CultureInfo.InvariantCulture);
         int ms = int.Parse(m.Groups[hourGroupIndex + 3].Value, CultureInfo.InvariantCulture);

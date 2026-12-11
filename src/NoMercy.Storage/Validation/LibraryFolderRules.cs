@@ -79,9 +79,11 @@ public static partial class LibraryFolderRules
         }
 
         string resolved = Resolve(normalized);
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        StringComparison comparison = OperatingSystem.IsWindows() switch
+        {
+            true => StringComparison.OrdinalIgnoreCase,
+            false => StringComparison.Ordinal,
+        };
 
         foreach (string tree in EnvironmentTrees())
         {

@@ -38,7 +38,14 @@ public class PluginLibraryImportTests
         return (
             new(
                 Torrent,
-                new StubWriter(canWrite, writable.Length == 0 ? [Granted] : writable),
+                new StubWriter(
+                    canWrite,
+                    writable.Length switch
+                    {
+                        0 => [Granted],
+                        _ => writable,
+                    }
+                ),
                 scanner,
                 NullLogger.Instance
             ),
@@ -166,7 +173,15 @@ public class PluginLibraryImportTests
         PluginImportResult result = await import.RegisterAsync(Request(library: library));
 
         result.Ok.Should().Be(filed);
-        scanner.Imported.Should().HaveCount(filed ? 1 : 0);
+        scanner
+            .Imported.Should()
+            .HaveCount(
+                filed switch
+                {
+                    true => 1,
+                    false => 0,
+                }
+            );
         writer.Checked.Should().Equal(library);
         writer.Listed.Should().Be(0);
     }

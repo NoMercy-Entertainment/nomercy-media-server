@@ -38,7 +38,11 @@ public sealed class AppIconTests
         )
         {
             ReadOnlySpan<byte> entry = icon.AsSpan(6 + index * 16, 16);
-            int size = entry[0] == 0 ? 256 : entry[0];
+            int size = entry[0] switch
+            {
+                0 => 256,
+                _ => entry[0],
+            };
             ReadOnlySpan<byte> picture = icon.AsSpan(
                 BinaryPrimitives.ReadInt32LittleEndian(entry[12..]),
                 BinaryPrimitives.ReadInt32LittleEndian(entry[8..])
@@ -47,10 +51,12 @@ public sealed class AppIconTests
                 BinaryPrimitives.ReadInt32LittleEndian(picture) == BitmapHeaderBytes
                 && BinaryPrimitives.ReadInt32LittleEndian(picture[4..]) == size;
             bool isPng = picture.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]);
-            string kind =
-                isBitmap ? "bitmap"
-                : isPng ? "png"
-                : "unknown";
+            string kind = true switch
+            {
+                _ when isBitmap => "bitmap",
+                _ when isPng => "png",
+                _ => "unknown",
+            };
             stored.Add($"{size} {kind}");
         }
 

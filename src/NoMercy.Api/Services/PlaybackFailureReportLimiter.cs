@@ -25,16 +25,13 @@ public sealed class PlaybackFailureReportLimiter : IDisposable
         Guid,
         Guid
     >(userId =>
-        RateLimitPartition.GetSlidingWindowLimiter(
-            userId,
-            _ => new SlidingWindowRateLimiterOptions
-            {
-                PermitLimit = ReportsPerMinute,
-                Window = TimeSpan.FromMinutes(1),
-                SegmentsPerWindow = 6,
-                QueueLimit = 0,
-            }
-        )
+        RateLimitPartition.GetSlidingWindowLimiter(userId, _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = ReportsPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            QueueLimit = 0,
+        })
     );
 
     public bool TryAcquire(Guid userId)

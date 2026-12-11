@@ -67,8 +67,11 @@ public class AuthManagerTests : IDisposable
     {
         JwtSecurityTokenHandler handler = new();
         // notBefore must be strictly before expires — use earliest of (now-5min, expires-1min)
-        DateTime notBefore =
-            validTo < DateTime.UtcNow ? validTo.AddMinutes(-10) : DateTime.UtcNow.AddMinutes(-5);
+        DateTime notBefore = (validTo < DateTime.UtcNow) switch
+        {
+            true => validTo.AddMinutes(-10),
+            false => DateTime.UtcNow.AddMinutes(-5),
+        };
         JwtSecurityToken token = new(
             issuer: "https://auth.nomercy.tv/realms/NoMercyTV",
             audience: "nomercy-server",
@@ -170,11 +173,10 @@ public class AuthManagerTests : IDisposable
     [Fact]
     public void ParseExpiresAt_RoundTripUtcString_PreservesUtcKindAndValueOnAnyHost()
     {
-        MethodInfo parseExpiresAt =
-            typeof(AuthManager).GetMethod(
-                "ParseExpiresAt",
-                BindingFlags.NonPublic | BindingFlags.Static
-            ) ?? throw new InvalidOperationException("ParseExpiresAt not found via reflection");
+        MethodInfo parseExpiresAt = typeof(AuthManager).GetMethod(
+            "ParseExpiresAt",
+            BindingFlags.NonPublic | BindingFlags.Static
+        ) ?? throw new InvalidOperationException("ParseExpiresAt not found via reflection");
 
         DateTime expectedUtc = new(2030, 6, 15, 12, 30, 0, DateTimeKind.Utc);
         string metadataJson = $"{{\"expires_at\":\"{expectedUtc:O}\",\"token_type\":\"Bearer\"}}";

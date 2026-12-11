@@ -54,9 +54,9 @@ public class JobPayloadsCarryIdsNotGraphsTests
         // already loaded depends on what else the run happened to touch, so the
         // same check found a different set of jobs alone than it did in a full
         // suite. The output directory is the same either way.
-        string probeDirectory =
-            Path.GetDirectoryName(typeof(JobPayloadsCarryIdsNotGraphsTests).Assembly.Location)
-            ?? AppContext.BaseDirectory;
+        string probeDirectory = Path.GetDirectoryName(
+            typeof(JobPayloadsCarryIdsNotGraphsTests).Assembly.Location
+        ) ?? AppContext.BaseDirectory;
 
         Assembly[] assemblies =
         [
@@ -148,9 +148,11 @@ public class JobPayloadsCarryIdsNotGraphsTests
     {
         try
         {
-            return type.GetConstructor(Type.EmptyTypes) is null
-                ? null
-                : Activator.CreateInstance(type);
+            return type.GetConstructor(Type.EmptyTypes) switch
+            {
+                null => null,
+                _ => Activator.CreateInstance(type),
+            };
         }
         catch (Exception)
         {

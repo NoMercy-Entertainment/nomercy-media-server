@@ -49,15 +49,17 @@ public class PluginInstallSourceDto
         new()
         {
             Kind = provenance.Kind,
-            Repository = provenance.RepositoryUrl is null
-                ? null
-                : new()
+            Repository = provenance.RepositoryUrl switch
+            {
+                null => null,
+                _ => new()
                 {
                     Name = provenance.RepositoryName,
                     Url = provenance.RepositoryUrl,
                     Trusted = provenance.RepositoryTrusted ?? false,
                     Removed = provenance.RepositoryRemoved ?? false,
                 },
+            },
             OfficialMarketplace = provenance.FromOfficialMarketplace,
             ChecksumVerified = provenance.ChecksumVerified,
             Version = provenance.Version,

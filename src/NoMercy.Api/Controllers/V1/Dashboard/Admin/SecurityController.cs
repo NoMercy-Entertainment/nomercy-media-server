@@ -65,7 +65,11 @@ public class SecurityController(
         if (ClientIpResolver.IsPrivateNetwork(address))
             return BadRequestResponse("Refusing to ban an address on your own network.");
 
-        int minutes = request.Minutes > 0 ? request.Minutes : 60;
+        int minutes = (request.Minutes > 0) switch
+        {
+            true => request.Minutes,
+            false => 60,
+        };
 
         IpBan ban = await abuseGuard.BanAsync(
             address,

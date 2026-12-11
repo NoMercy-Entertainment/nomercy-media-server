@@ -194,7 +194,11 @@ public class BundleGarbageCollectorTests
         TestStorage storage = new();
         SeedBlueprint(
             storage,
-            mediaFolder, [MakeEncode(aliveId, "web-1080p", $"{LibraryRoot}/{mediaFolder}"), MakeEncode(deadId, "web-720p-legacy", $"{LibraryRoot}/{mediaFolder}")]
+            mediaFolder,
+            [
+                MakeEncode(aliveId, "web-1080p", $"{LibraryRoot}/{mediaFolder}"),
+                MakeEncode(deadId, "web-720p-legacy", $"{LibraryRoot}/{mediaFolder}"),
+            ]
         );
 
         (MediaContext _, IDbContextFactory<MediaContext> factory) = MakeDb(aliveId);

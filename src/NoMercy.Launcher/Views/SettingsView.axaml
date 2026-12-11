@@ -1,96 +1,147 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:NoMercy.Launcher.ViewModels"
-        x:Class="NoMercy.Launcher.Views.SettingsView"
-        x:DataType="vm:SettingsViewModel"
-        Classes="form">
-
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NoMercy.Launcher.ViewModels"
+    x:Class="NoMercy.Launcher.Views.SettingsView"
+    x:DataType="vm:SettingsViewModel"
+    Classes="form"
+>
     <DockPanel>
-    <!-- Why the page is empty or its fields are disabled. -->
-    <StackPanel x:Name="LoadState" DockPanel.Dock="Top" Margin="36,0,36,24"
-                Spacing="{DynamicResource Nm-Space-2}"
-                IsVisible="{Binding HasLoadStateText}">
-        <TextBlock x:Name="LoadStateTextBlock" Classes="helper" Text="{Binding LoadStateText}"
-                   AutomationProperties.LiveSetting="Polite" />
-        <Button x:Name="RetryButton" Classes="pill primary" Content="Retry"
-                HorizontalAlignment="Left" Click="OnRetryClick"
-                IsVisible="{Binding CanRetry}" />
-    </StackPanel>
-
-    <ScrollViewer x:Name="FormRows" IsVisible="{Binding ConfigLoaded}">
-        <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-6}">
-            <StackPanel Classes="field">
-                <TextBlock Classes="field-label" Text="Server name" />
-                <TextBox Text="{Binding ConfigServerName}"
-                         IsEnabled="{Binding IsServerRunning}"
-                         AutomationProperties.Name="Server name" />
-            </StackPanel>
-
-            <!-- The ports cannot be changed here, so they are plain text and not fields. -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
-                <StackPanel Classes="field">
-                    <TextBlock Classes="field-label" Text="Internal port" />
-                    <TextBlock Classes="fact-value inset" Text="{Binding InternalPort}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="External port" />
-                    <TextBlock Classes="fact-value inset" Text="{Binding ExternalPort}" />
-                </StackPanel>
-            </Grid>
-
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
-                  ColumnSpacing="{DynamicResource Nm-Space-3}"
-                  RowSpacing="{DynamicResource Nm-Space-3}">
-                <StackPanel Classes="field">
-                    <TextBlock Classes="field-label" Text="Library workers" />
-                    <NumericUpDown Value="{Binding LibraryWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Library workers" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Import workers" />
-                    <NumericUpDown Value="{Binding ImportWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Import workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Extras workers" />
-                    <NumericUpDown Value="{Binding ExtrasWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Extras workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="1" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Encoder workers" />
-                    <NumericUpDown Value="{Binding EncoderWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Encoder workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="2" Classes="field">
-                    <TextBlock Classes="field-label" Text="Cron workers" />
-                    <NumericUpDown Value="{Binding CronWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Cron workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="2" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Image workers" />
-                    <NumericUpDown Value="{Binding ImageWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Image workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="3" Classes="field">
-                    <TextBlock Classes="field-label" Text="File workers" />
-                    <NumericUpDown Value="{Binding FileWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="File workers" />
-                </StackPanel>
-                <StackPanel Grid.Row="3" Grid.Column="1" Classes="field">
-                    <TextBlock Classes="field-label" Text="Music workers" />
-                    <NumericUpDown Value="{Binding MusicWorkers}" Minimum="1" Maximum="32"
-                                   IsEnabled="{Binding IsServerRunning}"
-                                   AutomationProperties.Name="Music workers" />
-                </StackPanel>
-            </Grid>
+        <!-- Why the page is empty or its fields are disabled. -->
+        <StackPanel
+            x:Name="LoadState"
+            DockPanel.Dock="Top"
+            Margin="36,0,36,24"
+            Spacing="{DynamicResource Nm-Space-2}"
+            IsVisible="{Binding HasLoadStateText}"
+        >
+            <TextBlock
+                x:Name="LoadStateTextBlock"
+                Classes="helper"
+                Text="{Binding LoadStateText}"
+                AutomationProperties.LiveSetting="Polite"
+            />
+            <Button
+                x:Name="RetryButton"
+                Classes="pill primary"
+                Content="Retry"
+                HorizontalAlignment="Left"
+                Click="OnRetryClick"
+                IsVisible="{Binding CanRetry}"
+            />
         </StackPanel>
-    </ScrollViewer>
+
+        <ScrollViewer x:Name="FormRows" IsVisible="{Binding ConfigLoaded}">
+            <StackPanel Margin="24,0,24,12" Spacing="{DynamicResource Nm-Space-6}">
+                <StackPanel Classes="field">
+                    <TextBlock Classes="field-label" Text="Server name" />
+                    <TextBox
+                        Text="{Binding ConfigServerName}"
+                        IsEnabled="{Binding IsServerRunning}"
+                        AutomationProperties.Name="Server name"
+                    />
+                </StackPanel>
+
+                <!-- The ports cannot be changed here, so they are plain text and not fields. -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Nm-Space-3}">
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="field-label" Text="Internal port" />
+                        <TextBlock Classes="fact-value inset" Text="{Binding InternalPort}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="External port" />
+                        <TextBlock Classes="fact-value inset" Text="{Binding ExternalPort}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid
+                    ColumnDefinitions="*,*"
+                    RowDefinitions="Auto,Auto,Auto,Auto"
+                    ColumnSpacing="{DynamicResource Nm-Space-3}"
+                    RowSpacing="{DynamicResource Nm-Space-3}"
+                >
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="field-label" Text="Library workers" />
+                        <NumericUpDown
+                            Value="{Binding LibraryWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Library workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="Import workers" />
+                        <NumericUpDown
+                            Value="{Binding ImportWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Import workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="Extras workers" />
+                        <NumericUpDown
+                            Value="{Binding ExtrasWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Extras workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="Encoder workers" />
+                        <NumericUpDown
+                            Value="{Binding EncoderWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Encoder workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Classes="field">
+                        <TextBlock Classes="field-label" Text="Cron workers" />
+                        <NumericUpDown
+                            Value="{Binding CronWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Cron workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="Image workers" />
+                        <NumericUpDown
+                            Value="{Binding ImageWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Image workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Classes="field">
+                        <TextBlock Classes="field-label" Text="File workers" />
+                        <NumericUpDown
+                            Value="{Binding FileWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="File workers"
+                        />
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Grid.Column="1" Classes="field">
+                        <TextBlock Classes="field-label" Text="Music workers" />
+                        <NumericUpDown
+                            Value="{Binding MusicWorkers}"
+                            Minimum="1"
+                            Maximum="32"
+                            IsEnabled="{Binding IsServerRunning}"
+                            AutomationProperties.Name="Music workers"
+                        />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </UserControl>

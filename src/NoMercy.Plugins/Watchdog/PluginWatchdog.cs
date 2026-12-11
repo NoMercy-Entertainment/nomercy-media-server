@@ -67,7 +67,11 @@ public class PluginWatchdog(
     private readonly ConcurrentDictionary<Ulid, PluginRefusal> _refusals = new();
 
     public PluginRefusal? LastRefusal(Ulid pluginId) =>
-        _refusals.TryGetValue(pluginId, out PluginRefusal? refusal) ? refusal : null;
+        _refusals.TryGetValue(pluginId, out PluginRefusal? refusal) switch
+        {
+            true => refusal,
+            false => null,
+        };
 
     public PluginWatchdogAction Observe(Ulid pluginId, PluginResourceSample sample)
     {

@@ -151,7 +151,11 @@ public class PluginAbstractionsTests
                 new AuthResult
                 {
                     IsAuthenticated = token == "valid-token",
-                    UserName = token == "valid-token" ? "testuser" : null,
+                    UserName = token switch
+                    {
+                        "valid-token" => "testuser",
+                        _ => null,
+                    },
                 }
             );
         }
@@ -563,14 +567,11 @@ public class PluginAbstractionsTests
         TestPluginContext context = new(bus);
 
         List<string> received = [];
-        context.Events.Subscribe<string>(
-            "radio.started",
-            (payload, _) =>
-            {
-                received.Add(payload);
-                return Task.CompletedTask;
-            }
-        );
+        context.Events.Subscribe<string>("radio.started", (payload, _) =>
+        {
+            received.Add(payload);
+            return Task.CompletedTask;
+        });
 
         await context.Events.PublishAsync("radio.stopped", "kink");
         await context.Events.PublishAsync("radio.started", "kink");

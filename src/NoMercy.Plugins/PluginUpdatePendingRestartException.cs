@@ -39,6 +39,5 @@ public class PluginUpdatePendingRestartException(string folderName)
     /// for enable and uninstall, so this reads as the same kind of answer
     /// rather than a second one invented here.
     /// </summary>
-    public PluginRestartRequirement Restart { get; } =
-        new(PluginRestartReason.AssemblyStillLoaded);
+    public PluginRestartRequirement Restart { get; } = new(PluginRestartReason.AssemblyStillLoaded);
 }

@@ -35,9 +35,8 @@ public class MusicGroupCoversTests
             Row(genre, "/c.jpg", 3),
         ];
 
-        Dictionary<Guid, GroupPoster[]> posters = await MusicGroupCovers.PickAsync(
-            rows,
-            cover => Task.FromResult(cover != "/missing.jpg")
+        Dictionary<Guid, GroupPoster[]> posters = await MusicGroupCovers.PickAsync(rows, cover =>
+            Task.FromResult(cover != "/missing.jpg")
         );
 
         Assert.Equal(["/a.jpg", "/c.jpg"], posters[genre].Select(poster => poster.Src));

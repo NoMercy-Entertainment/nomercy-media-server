@@ -263,7 +263,11 @@ public sealed class AudioImportTrackFileMatchingTests
         (MediaFile, AudioTagModel) first = TitledFile("/Lib/A/01 Intro.mp3", "Intro", 1, 1, 60);
         (MediaFile, AudioTagModel) second = TitledFile("/Lib/B/01 Intro.mp3", "Intro", 1, 1, 60);
         MusicBrainzTrack track = Track("Intro", position: 1, durationSeconds: 60);
-        List<(MediaFile, AudioTagModel)> files = reverse ? [second, first] : [first, second];
+        List<(MediaFile, AudioTagModel)> files = reverse switch
+        {
+            true => [second, first],
+            false => [first, second],
+        };
 
         Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks([track], files);
 
@@ -286,9 +290,11 @@ public sealed class AudioImportTrackFileMatchingTests
         );
         (MediaFile, AudioTagModel) normal = TitledFile("/Lib/A/01 Intro.mp3", "Intro", 1, 1, 60);
         MusicBrainzTrack track = Track("Intro", position: 1, durationSeconds: 60);
-        List<(MediaFile, AudioTagModel)> files = reverse
-            ? [normal, displaced]
-            : [displaced, normal];
+        List<(MediaFile, AudioTagModel)> files = reverse switch
+        {
+            true => [normal, displaced],
+            false => [displaced, normal],
+        };
 
         Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks([track], files);
 

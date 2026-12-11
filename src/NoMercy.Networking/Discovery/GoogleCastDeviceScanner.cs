@@ -82,9 +82,11 @@ public sealed class GoogleCastDeviceScanner : ICastMdnsRegistry, IDisposable
     {
         _logger = logger;
         _probeTargets = probeTargets;
-        _eurekaClient = eurekaHandler is null
-            ? new HttpClient { Timeout = EurekaTimeout }
-            : new HttpClient(eurekaHandler, disposeHandler: false) { Timeout = EurekaTimeout };
+        _eurekaClient = eurekaHandler switch
+        {
+            null => new HttpClient { Timeout = EurekaTimeout },
+            _ => new HttpClient(eurekaHandler, disposeHandler: false) { Timeout = EurekaTimeout },
+        };
         _multicast = multicast ?? new MdnsMulticastTransport();
         _discovery = new(_multicast.Service);
     }

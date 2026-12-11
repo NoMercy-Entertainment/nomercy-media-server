@@ -157,9 +157,14 @@ public class DegradedModeRecovery : IDegradedModeRecovery
                             $"Playback tools download failed: {reason}",
                             LogEventLevel.Error
                         );
-                        IEventBus? bus =
-                            _eventBus
-                            ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+                        IEventBus? bus = _eventBus
+                            ?? (
+                                EventBusProvider.IsConfigured switch
+                                {
+                                    true => EventBusProvider.Current,
+                                    false => null,
+                                }
+                            );
                         if (bus is not null)
                             await bus.PublishAsync(
                                 new PlaybackToolsDownloadFailedEvent
@@ -381,8 +386,14 @@ public class DegradedModeRecovery : IDegradedModeRecovery
         if (tasks.BinariesReady)
             return;
 
-        IEventBus? bus =
-            eventBus ?? (EventBusProvider.IsConfigured ? EventBusProvider.Current : null);
+        IEventBus? bus = eventBus
+            ?? (
+                EventBusProvider.IsConfigured switch
+                {
+                    true => EventBusProvider.Current,
+                    false => null,
+                }
+            );
         try
         {
             IStorageDriver driver = new LocalStorageDriver();

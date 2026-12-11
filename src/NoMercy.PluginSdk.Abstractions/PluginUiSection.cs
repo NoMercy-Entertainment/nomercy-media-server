@@ -78,5 +78,9 @@ public static class PluginUiSection
     /// dropping it.
     /// </summary>
     public static string OrFallback(string? section) =>
-        section is not null && All.Contains(section) ? section : Addon;
+        (section is not null && All.Contains(section)) switch
+        {
+            true => section,
+            false => Addon,
+        };
 }

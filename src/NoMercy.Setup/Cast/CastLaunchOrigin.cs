@@ -25,9 +25,11 @@ public static class CastLaunchOrigin
     public static string ServerUrl(INetworkDiscovery? networkDiscovery)
     {
         string? external = networkDiscovery?.ExternalAddress;
-        return string.IsNullOrEmpty(external)
-            ? ExternalServicesConfig.Current.ApiBaseUrl
-            : external;
+        return string.IsNullOrEmpty(external) switch
+        {
+            true => ExternalServicesConfig.Current.ApiBaseUrl,
+            false => external,
+        };
     }
 
     /// <summary>The first language tag of the sender's Accept-Language header.</summary>
@@ -37,6 +39,10 @@ public static class CastLaunchOrigin
             return DefaultLocale;
 
         string first = acceptLanguage.Split(',')[0].Split(';')[0].Trim();
-        return string.IsNullOrEmpty(first) ? DefaultLocale : first;
+        return string.IsNullOrEmpty(first) switch
+        {
+            true => DefaultLocale,
+            false => first,
+        };
     }
 }

@@ -49,7 +49,10 @@ public class PluginEntitlementPushController(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger?.LogError(exception, "Plugin entitlements: a verified push could not be stored.");
+            logger?.LogError(
+                exception,
+                "Plugin entitlements: a verified push could not be stored."
+            );
 
             return Problem("The entitlement bundle could not be stored.", statusCode: 500);
         }

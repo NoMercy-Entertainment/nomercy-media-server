@@ -311,25 +311,25 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
             );
 
         // Step 2: Hydrate only the unique entries with all includes
-        List<UserData> userData =
-            uniqueIds.Count == 0
-                ? []
-                : await IncludeCardData(
-                        context
-                            .UserData.AsNoTracking()
-                            .AsSplitQuery()
-                            .Where(ud => uniqueIds.Contains(ud.Id)),
-                        country,
-                        ud => ud.Movie,
-                        ud => ud.Tv,
-                        ud => ud.Collection,
-                        ud => ud.Special
-                    )
-                    .Include(ud => ud.VideoFile)
-                    .ThenInclude(vf => vf.Episode)
-                    .OrderByDescending(ud => ud.LastPlayedDate)
-                    .ThenByDescending(ud => ud.Id)
-                    .ToListAsync(ct);
+        List<UserData> userData = uniqueIds.Count switch
+        {
+            0 => [],
+            _ => await IncludeCardData(
+                    context
+                        .UserData.AsNoTracking()
+                        .AsSplitQuery()
+                        .Where(ud => uniqueIds.Contains(ud.Id)),
+                    country,
+                    ud => ud.Movie,
+                    ud => ud.Tv,
+                    ud => ud.Collection,
+                    ud => ud.Special
+                )
+                .Include(ud => ud.VideoFile)
+                .OrderByDescending(ud => ud.LastPlayedDate)
+                .ThenByDescending(ud => ud.Id)
+                .ToListAsync(ct),
+        };
 
         userData.AddRange(await GetWatchListCardsAsync(userId, country, ct));
 
@@ -431,11 +431,13 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
                     LastPlayedDate = DateTime
                         .SpecifyKind(item.CreatedAt, DateTimeKind.Utc)
                         .ToString("o"),
-                    Type =
-                        item.MovieId != null ? MediaTypes.MovieMediaType
-                        : item.TvId != null ? MediaTypes.TvMediaType
-                        : item.CollectionId != null ? MediaTypes.CollectionMediaType
-                        : MediaTypes.SpecialMediaType,
+                    Type = true switch
+                    {
+                        _ when item.MovieId is not null => MediaTypes.MovieMediaType,
+                        _ when item.TvId is not null => MediaTypes.TvMediaType,
+                        _ when item.CollectionId is not null => MediaTypes.CollectionMediaType,
+                        _ => MediaTypes.SpecialMediaType,
+                    },
                     MovieId = item.MovieId,
                     Movie = item.Movie,
                     TvId = item.TvId,
@@ -998,10 +1000,13 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
         CancellationToken ct = default
     )
     {
-        IQueryable<Image> images =
-            mediaType == MediaTypes.TvMediaType
-                ? context.Images.AsNoTracking().Where(image => image.TvId == id)
-                : context.Images.AsNoTracking().Where(image => image.MovieId == id);
+        IQueryable<Image> images = mediaType switch
+        {
+            MediaTypes.TvMediaType => context
+                .Images.AsNoTracking()
+                .Where(image => image.TvId == id),
+            _ => context.Images.AsNoTracking().Where(image => image.MovieId == id),
+        };
 
         string? logo = await PickForLanguageAsync(images, "logo", language, ct);
 
@@ -1024,13 +1029,15 @@ public class HomeRepository(MediaContext context, IDbContextFactory<MediaContext
         string mediaType,
         CancellationToken ct = default
     ) =>
-        mediaType == MediaTypes.TvMediaType
-            ? context
+        mediaType switch
+        {
+            MediaTypes.TvMediaType => context
                 .TvUser.AsNoTracking()
-                .AnyAsync(row => row.TvId == id && row.UserId == userId, ct)
-            : context
+                .AnyAsync(row => row.TvId == id && row.UserId == userId, ct),
+            _ => context
                 .MovieUser.AsNoTracking()
-                .AnyAsync(row => row.MovieId == id && row.UserId == userId, ct);
+                .AnyAsync(row => row.MovieId == id && row.UserId == userId, ct),
+        };
 
     /// <summary>
     /// The best-voted image of a type in the caller's language, falling back to English.

@@ -63,7 +63,11 @@ internal sealed class InMemoryStorageDriver : IStorageDriver
         _dirs.Remove(key);
         if (!recursive)
             return;
-        string prefix = key.Length == 0 ? string.Empty : key + "/";
+        string prefix = key.Length switch
+        {
+            0 => string.Empty,
+            _ => key + "/",
+        };
         foreach (
             string fileKey in _files
                 .Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
@@ -79,10 +83,18 @@ internal sealed class InMemoryStorageDriver : IStorageDriver
     }
 
     public long GetFileSize(string path) =>
-        _files.TryGetValue(Key(path), out byte[]? bytes) ? bytes.Length : 0L;
+        _files.TryGetValue(Key(path), out byte[]? bytes) switch
+        {
+            true => bytes.Length,
+            false => 0L,
+        };
 
     public DateTime GetLastWriteTimeUtc(string path) =>
-        _mtimes.TryGetValue(Key(path), out DateTime t) ? t : DateTime.UnixEpoch;
+        _mtimes.TryGetValue(Key(path), out DateTime t) switch
+        {
+            true => t,
+            false => DateTime.UnixEpoch,
+        };
 
     public DateTime GetCreationTimeUtc(string path) => GetLastWriteTimeUtc(path);
 
@@ -137,7 +149,11 @@ internal sealed class InMemoryStorageDriver : IStorageDriver
     )
     {
         string prefix = Key(directory);
-        string withSlash = prefix.Length == 0 ? string.Empty : prefix + "/";
+        string withSlash = prefix.Length switch
+        {
+            0 => string.Empty,
+            _ => prefix + "/",
+        };
 
         foreach (string fileKey in _files.Keys)
         {

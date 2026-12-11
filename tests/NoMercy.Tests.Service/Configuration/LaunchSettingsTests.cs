@@ -26,13 +26,23 @@ public class LaunchSettingsTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "NoMercy.Server.sln")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        string path = Path.Combine(dir.FullName, "src", "NoMercy.Service", "Properties", "launchSettings.json");
+        string path = Path.Combine(
+            dir.FullName,
+            "src",
+            "NoMercy.Service",
+            "Properties",
+            "launchSettings.json"
+        );
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
         return doc.RootElement.GetProperty("profiles").Clone();
     }
 
     private static string Args(JsonElement profile) =>
-        profile.TryGetProperty("commandLineArgs", out JsonElement args) ? args.GetString() ?? "" : "";
+        profile.TryGetProperty("commandLineArgs", out JsonElement args) switch
+        {
+            true => args.GetString() ?? "",
+            false => "",
+        };
 
     private static bool IsDev(string args) =>
         args.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(a => a is "--dev" or "-d");

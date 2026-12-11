@@ -28,7 +28,12 @@ public class ResourceMonitorService(
 
     public TimeSpan TickTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
-    public int ActiveSubscribers => _broadcasting ? 1 : 0;
+    public int ActiveSubscribers =>
+        _broadcasting switch
+        {
+            true => 1,
+            false => 0,
+        };
 
     public void Start()
     {
@@ -147,5 +152,9 @@ public class ResourceMonitorService(
     /// interval, so the loop should continue immediately).
     /// </summary>
     public static int NextDelayMs(bool failed, int elapsedMs, int intervalMs) =>
-        failed ? intervalMs : intervalMs - elapsedMs;
+        failed switch
+        {
+            true => intervalMs,
+            false => intervalMs - elapsedMs,
+        };
 }

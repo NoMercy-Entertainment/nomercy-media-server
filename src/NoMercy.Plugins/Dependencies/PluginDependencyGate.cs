@@ -31,7 +31,11 @@ public class PluginDependencyGate(
 )
 {
     public PluginRefusal? Check(Ulid pluginId) =>
-        plugins.Find(pluginId) is { } dependent ? Check(dependent) : null;
+        plugins.Find(pluginId) switch
+        {
+            { } dependent => Check(dependent),
+            _ => null,
+        };
 
     public PluginRefusal? Check(PluginInfo dependent)
     {

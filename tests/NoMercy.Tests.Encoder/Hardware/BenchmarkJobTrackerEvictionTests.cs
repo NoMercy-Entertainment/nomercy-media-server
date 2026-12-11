@@ -22,7 +22,11 @@ public class BenchmarkJobTrackerEvictionTests
     private static BenchmarkJobStatus Job(string id, DateTime? completedAt) =>
         new(
             JobId: id,
-            Status: completedAt is null ? "running" : "completed",
+            Status: completedAt switch
+            {
+                null => "running",
+                _ => "completed",
+            },
             StartedAt: DateTime.UtcNow,
             CompletedAt: completedAt,
             MeasurementCount: 0,

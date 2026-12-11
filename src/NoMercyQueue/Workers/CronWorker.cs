@@ -99,7 +99,11 @@ public class CronWorker : BackgroundService
             Name = name,
             CronExpression = cronExpression,
             JobType = jobType,
-            Parameters = parameters != null ? JsonConvert.SerializeObject(parameters) : null,
+            Parameters = parameters switch
+            {
+                not null => JsonConvert.SerializeObject(parameters),
+                _ => null,
+            },
             IsEnabled = true,
         };
 
@@ -343,10 +347,13 @@ public class CronWorker : BackgroundService
     }
 
     private bool RunsWhilePaused(CronJobModel job) =>
-        _instanceExecutors.TryGetValue(job.JobType, out ICronJobExecutor? instance)
-            ? instance is IRunsWhilePaused
-            : _registeredJobs.TryGetValue(job.JobType, out Type? type)
-                && type.IsAssignableTo(typeof(IRunsWhilePaused));
+        true switch
+        {
+            _ when _instanceExecutors.TryGetValue(job.JobType, out ICronJobExecutor? instance) =>
+                instance is IRunsWhilePaused,
+            _ => _registeredJobs.TryGetValue(job.JobType, out Type? type)
+                && type.IsAssignableTo(typeof(IRunsWhilePaused)),
+        };
 
     private void UpdateDatabaseJob(CronJobModel job)
     {

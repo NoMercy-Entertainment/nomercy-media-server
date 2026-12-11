@@ -37,9 +37,7 @@ public class AutoLadderValidatorTests
     [Fact]
     public void Rule1_MinRungs_exceeds_MaxRungs_rejects()
     {
-        EncodingProfile profile = ProfileWithAutoLadder(
-            new() { MinRungs = 5, MaxRungs = 3 }
-        );
+        EncodingProfile profile = ProfileWithAutoLadder(new() { MinRungs = 5, MaxRungs = 3 });
 
         ProfileValidationResult result = ProfileValidator.Validate(profile);
 
@@ -71,11 +69,7 @@ public class AutoLadderValidatorTests
     {
         LadderTier[] tiers = [new(1920, 1080, "1080p", null, null, null)];
         EncodingProfile profile = ProfileWithAutoLadder(
-            new()
-            {
-                Tiers = tiers,
-                BitrateStrategy = BitrateStrategy.AppleHlsRecommended,
-            }
+            new() { Tiers = tiers, BitrateStrategy = BitrateStrategy.AppleHlsRecommended }
         );
 
         ProfileValidationResult result = ProfileValidator.Validate(profile);
@@ -91,11 +85,7 @@ public class AutoLadderValidatorTests
     {
         LadderTier[] tiers = [new(1920, 1080, "1080p", null, null, null)];
         EncodingProfile profile = ProfileWithAutoLadder(
-            new()
-            {
-                Tiers = tiers,
-                BitrateStrategy = BitrateStrategy.PercentOfSource,
-            }
+            new() { Tiers = tiers, BitrateStrategy = BitrateStrategy.PercentOfSource }
         );
 
         ProfileValidationResult result = ProfileValidator.Validate(profile);
@@ -278,9 +268,7 @@ public class AutoLadderValidatorTests
     [Fact]
     public void Rule6_NonEmptyTiers_passes()
     {
-        EncodingProfile profile = ProfileWithAutoLadder(
-            new() { Tiers = LadderTiers.Standard }
-        );
+        EncodingProfile profile = ProfileWithAutoLadder(new() { Tiers = LadderTiers.Standard });
 
         ProfileValidationResult result = ProfileValidator.Validate(profile);
 

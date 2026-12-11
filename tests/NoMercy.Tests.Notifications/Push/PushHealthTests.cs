@@ -51,9 +51,17 @@ public class PushHealthTests
             CancellationToken cancellationToken = default
         )
         {
-            Exception? outcome = Calls < outcomes.Length ? outcomes[Calls] : null;
+            Exception? outcome = (Calls < outcomes.Length) switch
+            {
+                true => outcomes[Calls],
+                false => null,
+            };
             Calls++;
-            return outcome is null ? Task.CompletedTask : Task.FromException(outcome);
+            return outcome switch
+            {
+                null => Task.CompletedTask,
+                _ => Task.FromException(outcome),
+            };
         }
     }
 
@@ -128,9 +136,11 @@ public class PushHealthTests
         PushSubscriptionKey[] known = [new(7, "BJ1V", "c2Vj")];
         int call = 0;
         FakePushKeyClient keys = new(() =>
-            call++ == 0
-                ? Task.FromResult(known)
-                : Task.FromException<PushSubscriptionKey[]>(new TaskCanceledException("slow"))
+            call++ switch
+            {
+                0 => Task.FromResult(known),
+                _ => Task.FromException<PushSubscriptionKey[]>(new TaskCanceledException("slow")),
+            }
         );
         CachingPushKeyClient cache = new(keys, ttl: TimeSpan.Zero, health: new(_log));
 

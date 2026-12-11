@@ -45,8 +45,7 @@ public sealed class PluginLanForwardResult(PluginLanTarget target, string versio
         http.SetEndpoint(endpoint);
         http.Request.RouteValues = values;
 
-        RequestDelegate action =
-            endpoint.RequestDelegate
+        RequestDelegate action = endpoint.RequestDelegate
             ?? throw new InvalidOperationException(
                 $"The plugin endpoint {endpoint.DisplayName} has nothing to run."
             );

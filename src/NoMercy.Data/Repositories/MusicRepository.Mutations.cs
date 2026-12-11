@@ -219,7 +219,11 @@ public partial class MusicRepository
 
         artist.Name = name;
         artist.Description = description;
-        artist.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        artist.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         artist._colorPalette = colorPalette;
 
         return await mediaContext.SaveChangesAsync(ct);
@@ -237,7 +241,11 @@ public partial class MusicRepository
         if (artist is null)
             return;
 
-        artist.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        artist.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         artist._colorPalette = colorPalette;
 
         await mediaContext.SaveChangesAsync(ct);
@@ -259,7 +267,11 @@ public partial class MusicRepository
 
         album.Name = name;
         album.Description = description;
-        album.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        album.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         album._colorPalette = colorPalette;
 
         return await mediaContext.SaveChangesAsync(ct);
@@ -277,7 +289,11 @@ public partial class MusicRepository
         if (album is null)
             return;
 
-        album.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        album.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         album._colorPalette = colorPalette;
 
         await mediaContext.SaveChangesAsync(ct);
@@ -302,7 +318,11 @@ public partial class MusicRepository
 
         playlist.Name = name;
         playlist.Description = description;
-        playlist.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        playlist.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         playlist._colorPalette = colorPalette;
 
         return await mediaContext.SaveChangesAsync(ct);
@@ -323,7 +343,11 @@ public partial class MusicRepository
         if (playlist is null)
             return;
 
-        playlist.Cover = string.IsNullOrEmpty(cover) ? null : cover;
+        playlist.Cover = string.IsNullOrEmpty(cover) switch
+        {
+            true => null,
+            false => cover,
+        };
         playlist._colorPalette = colorPalette;
 
         await mediaContext.SaveChangesAsync(ct);

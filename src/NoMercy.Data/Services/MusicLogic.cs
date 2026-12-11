@@ -70,9 +70,21 @@ public partial class MusicLogic : IAsyncDisposable
         Files = listPath.Files;
 
         Match match = PathRegex().Match(listPath.Path);
-        ArtistName = match.Groups["artist"].Success ? match.Groups["artist"].Value : string.Empty;
-        AlbumName = match.Groups["album"].Success ? match.Groups["album"].Value : string.Empty;
-        Year = match.Groups["year"].Success ? Convert.ToInt32(match.Groups["year"].Value) : 1970;
+        ArtistName = match.Groups["artist"].Success switch
+        {
+            true => match.Groups["artist"].Value,
+            false => string.Empty,
+        };
+        AlbumName = match.Groups["album"].Success switch
+        {
+            true => match.Groups["album"].Value,
+            false => string.Empty,
+        };
+        Year = match.Groups["year"].Success switch
+        {
+            true => Convert.ToInt32(match.Groups["year"].Value),
+            false => 1970,
+        };
 
         Folder = LibraryFolderResolver.FolderHolding(Library, listPath.Path, _storageFactory);
 
@@ -136,10 +148,12 @@ public partial class MusicLogic : IAsyncDisposable
                         file,
                         ffProbeData
                     );
-                    List<AcoustIdFingerprintReleaseGroups> matchingReleases = fingerPrintRecording
-                        is null
-                        ? []
-                        : ReleasesMatchingFolder(fingerPrintRecording, Files?.Count);
+                    List<AcoustIdFingerprintReleaseGroups> matchingReleases =
+                        fingerPrintRecording switch
+                        {
+                            null => [],
+                            _ => ReleasesMatchingFolder(fingerPrintRecording, Files?.Count),
+                        };
 
                     // A recording pressed on several releases lists them in no
                     // useful order, so one with another track count is passed over,
@@ -431,8 +445,8 @@ public partial class MusicLogic : IAsyncDisposable
             if (!matchesTrackCount)
                 continue;
 
-            string fileNameSanitized =
-                file.Parsed?.Title?.RemoveDiacritics().RemoveNonAlphaNumericCharacters()
+            string fileNameSanitized = file.Parsed?.Title?.RemoveDiacritics()
+                .RemoveNonAlphaNumericCharacters()
                 ?? string.Empty;
             string recordNameSanitized = (
                 recording.Title?.RemoveDiacritics().RemoveNonAlphaNumericCharacters()
@@ -469,9 +483,11 @@ public partial class MusicLogic : IAsyncDisposable
     {
         string artistName = artist.RemoveDiacritics();
 
-        string artistFolder = char.IsNumber(artistName[0])
-            ? "#"
-            : artistName[0].ToString().ToUpper();
+        string artistFolder = char.IsNumber(artistName[0]) switch
+        {
+            true => "#",
+            false => artistName[0].ToString().ToUpper(),
+        };
 
         return $"/{artistFolder}/{artistName}";
     }
@@ -499,9 +515,11 @@ public partial class MusicLogic : IAsyncDisposable
             Title = musicBrainzRelease.MusicBrainzReleaseGroup.Title,
             Description = string.IsNullOrEmpty(
                 musicBrainzRelease.MusicBrainzReleaseGroup.Disambiguation
-            )
-                ? null
-                : musicBrainzRelease.MusicBrainzReleaseGroup.Disambiguation,
+            ) switch
+            {
+                true => null,
+                false => musicBrainzRelease.MusicBrainzReleaseGroup.Disambiguation,
+            },
             Year = musicBrainzRelease.MusicBrainzReleaseGroup.FirstReleaseDate.ParseYear(),
             LibraryId = Library.Id,
         };
@@ -575,8 +593,8 @@ public partial class MusicLogic : IAsyncDisposable
             out string relativeFolder,
             out _
         );
-        string folder =
-            StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
+        string folder = StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/'))
+            ?? string.Empty;
 
         Album insert = new()
         {
@@ -584,9 +602,11 @@ public partial class MusicLogic : IAsyncDisposable
             Name = musicBrainzRelease.Title,
             TitleSort = musicBrainzRelease.Title.TitleSort(),
             Country = musicBrainzRelease.Country,
-            Disambiguation = string.IsNullOrEmpty(musicBrainzRelease.Disambiguation)
-                ? null
-                : musicBrainzRelease.Disambiguation,
+            Disambiguation = string.IsNullOrEmpty(musicBrainzRelease.Disambiguation) switch
+            {
+                true => null,
+                false => musicBrainzRelease.Disambiguation,
+            },
             Year = musicBrainzRelease.ResolvedYear() ?? 0,
             Tracks = media.Tracks.Length,
 
@@ -677,9 +697,11 @@ public partial class MusicLogic : IAsyncDisposable
         {
             Id = musicBrainzArtist.Id,
             Name = musicBrainzArtist.Name,
-            Disambiguation = string.IsNullOrEmpty(musicBrainzArtist.Disambiguation)
-                ? null
-                : musicBrainzArtist.Disambiguation,
+            Disambiguation = string.IsNullOrEmpty(musicBrainzArtist.Disambiguation) switch
+            {
+                true => null,
+                false => musicBrainzArtist.Disambiguation,
+            },
             Country = musicBrainzArtist.Country,
             // Use the same display-order sort title as TMDB titles: strip a leading
             // article and keep first-name-first. MusicBrainz's SortName inverts people
@@ -779,8 +801,7 @@ public partial class MusicLogic : IAsyncDisposable
         {
             Id = musicBrainzTrack.Id,
             Name = musicBrainzTrack.Title,
-            Date =
-                musicBrainzRelease.DateTime
+            Date = musicBrainzRelease.DateTime
                 ?? musicBrainzRelease.ReleaseEvents?.FirstOrDefault()?.DateTime,
             DiscNumber = musicBrainzMedia.Position,
             TrackNumber = musicBrainzTrack.Position,

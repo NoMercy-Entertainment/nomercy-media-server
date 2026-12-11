@@ -203,7 +203,15 @@ public class BundleHostStopTests
         );
 
         (thrown is OperationCanceledException).Should().Be(stopTheHost);
-        outcomes.Should().HaveCount(stopTheHost ? 0 : 1);
+        outcomes
+            .Should()
+            .HaveCount(
+                stopTheHost switch
+                {
+                    true => 0,
+                    false => 1,
+                }
+            );
     }
 
     [Fact]

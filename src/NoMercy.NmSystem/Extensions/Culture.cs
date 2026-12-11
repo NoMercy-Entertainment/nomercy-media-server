@@ -51,10 +51,11 @@ public static class Culture
 
         // Only replace if the language is not English
         bool isEnglish = iso3.Equals("eng", StringComparison.OrdinalIgnoreCase);
-        string tag =
-            !isEnglish && LegacyIsoMap.TryGetValue(iso3, out string? legacyCode)
-                ? legacyCode
-                : iso3;
+        string tag = LegacyIsoMap.TryGetValue(iso3, out string? legacyCode) switch
+        {
+            true when !isEnglish => legacyCode,
+            _ => iso3,
+        };
 
         return tag;
     }
@@ -89,10 +90,17 @@ public static class Culture
 
         string bare = code.Trim().Split('-', '_')[0].ToLowerInvariant();
 
-        string iso3 =
-            bare.Length == 2 && Iso3ByIso2.TryGetValue(bare, out string? mapped) ? mapped : bare;
+        string iso3 = Iso3ByIso2.TryGetValue(bare, out string? mapped) switch
+        {
+            true when bare.Length == 2 => mapped,
+            _ => bare,
+        };
 
-        return LegacyIsoMap.TryGetValue(iso3, out string? bibliographic) ? bibliographic : iso3;
+        return LegacyIsoMap.TryGetValue(iso3, out string? bibliographic) switch
+        {
+            true => bibliographic,
+            false => iso3,
+        };
     }
 
     private static readonly Dictionary<string, string> EnglishNameByCode = BuildEnglishNameMap();
@@ -139,9 +147,11 @@ public static class Culture
         if (string.IsNullOrWhiteSpace(code))
             return "Unknown";
 
-        return EnglishNameByCode.TryGetValue(code, out string? name)
-            ? name
-            : code.ToUpperInvariant();
+        return EnglishNameByCode.TryGetValue(code, out string? name) switch
+        {
+            true => name,
+            false => code.ToUpperInvariant(),
+        };
     }
 
     private static string StripRegion(string englishName)

@@ -48,7 +48,9 @@ public class PluginTelemetryService(
                 await reporter.SendAsync(windowStart, stoppingToken);
             }
             catch (Exception exception)
-                when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
+                when (exception is not OperationCanceledException
+                    || !stoppingToken.IsCancellationRequested
+                )
             {
                 // An HttpClient timeout inside the reporter surfaces as a
                 // TaskCanceledException, which IS an OperationCanceledException. Only

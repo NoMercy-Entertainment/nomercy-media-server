@@ -90,7 +90,11 @@ public sealed class FfmpegEpisodeSignalProbe(
 
     /// <summary>A language tag safe inside a filtergraph (letters only), or null.</summary>
     internal static string? LanguageTag(string? language) =>
-        language is { Length: >= 2 and <= 8 } && language.All(char.IsAsciiLetter) ? language : null;
+        (language is { Length: >= 2 and <= 8 } && language.All(char.IsAsciiLetter)) switch
+        {
+            true => language,
+            false => null,
+        };
 
     /// <summary>One audio pass; <c>NoSuchStream</c> when the stream specifier matched nothing.</summary>
     private async Task<(AudioSignals? Signals, bool NoSuchStream)> ReadAudioAsync(
@@ -414,7 +418,11 @@ public sealed class FfmpegEpisodeSignalProbe(
             "null",
             "-",
         ];
-        return await RunAsync(args, stderr, ShortPassTimeout, source.VideoPath, ct) ? stderr : null;
+        return (await RunAsync(args, stderr, ShortPassTimeout, source.VideoPath, ct)) switch
+        {
+            true => stderr,
+            false => null,
+        };
     }
 
     private static string[] WindowArgs(string input, double start, double length) =>

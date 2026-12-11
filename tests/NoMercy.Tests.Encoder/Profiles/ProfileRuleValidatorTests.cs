@@ -150,7 +150,11 @@ public class ProfileRuleValidatorTests
             IsDefault: true,
             BitRateKbps: 5000,
             AverageFrameRate: frameRate,
-            RealFrameRate: variableFrameRate ? frameRate + 5 : frameRate,
+            RealFrameRate: variableFrameRate switch
+            {
+                true => frameRate + 5,
+                false => frameRate,
+            },
             Rotation: 0
         );
         return new(
@@ -543,10 +547,7 @@ public class ProfileRuleValidatorTests
     {
         EncodingProfile profile = ProfileFor(audio: [Audio(AudioCodecType.Aac, 192)]);
         // Audio-only container so other rules don't trip
-        profile = profile with
-        {
-            Container = Container.Aac,
-        };
+        profile = profile with { Container = Container.Aac };
         ValidationEnvelope env = ProfileRuleValidator.Validate(profile);
         Assert.False(HasRule(env, EncoderRuleId.ProfileNoOutputs));
     }
@@ -859,10 +860,7 @@ public class ProfileRuleValidatorTests
     {
         // The real escape hatch the pipeline merges is VideoOutput.CustomArguments,
         // which was validated by nothing. A video-level -rc override must fire.
-        VideoOutput video = Video() with
-        {
-            CustomArguments = new() { ["-rc"] = "cbr" },
-        };
+        VideoOutput video = Video() with { CustomArguments = new() { ["-rc"] = "cbr" } };
         EncodingProfile profile = ProfileFor(video);
 
         ValidationEnvelope env = ProfileRuleValidator.Validate(profile);
@@ -890,10 +888,7 @@ public class ProfileRuleValidatorTests
     public void CustomArgsReservedFlag_AllowsNonReservedPerVideoFlag()
     {
         // A genuinely-informational per-output flag stays permitted.
-        VideoOutput video = Video() with
-        {
-            CustomArguments = new() { ["-loglevel"] = "info" },
-        };
+        VideoOutput video = Video() with { CustomArguments = new() { ["-loglevel"] = "info" } };
         EncodingProfile profile = ProfileFor(video);
 
         ValidationEnvelope env = ProfileRuleValidator.Validate(profile);

@@ -79,7 +79,11 @@ public sealed class MusicTrackReconcilerTests : IDisposable
 
     private string Write(string name, string folder = "")
     {
-        string directory = folder.Length == 0 ? AlbumFolder : folder;
+        string directory = folder.Length switch
+        {
+            0 => AlbumFolder,
+            _ => folder,
+        };
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, name);
         File.WriteAllText(path, name);
@@ -131,9 +135,14 @@ public sealed class MusicTrackReconcilerTests : IDisposable
             CancellationToken cancellationToken
         ) =>
             Task.FromResult(
-                facts.TryGetValue(System.IO.Path.GetFileName(path), out TrackFileFacts? found)
-                    ? found
-                    : null
+                facts.TryGetValue(
+                    System.IO.Path.GetFileName(path),
+                    out TrackFileFacts? found
+                ) switch
+                {
+                    true => found,
+                    false => null,
+                }
             );
     }
 

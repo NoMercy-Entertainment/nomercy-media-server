@@ -36,7 +36,12 @@ public static class VisualizerSlug
         return new(hash.AsSpan(0, 16).ToArray());
     }
 
-    public static string Family(string format) => format == "milkdrop" ? "milkdrop" : "shader";
+    public static string Family(string format) =>
+        format switch
+        {
+            "milkdrop" => "milkdrop",
+            _ => "shader",
+        };
 
     /// <summary>A unique-looking slug for a user entry: family, name in the slug alphabet, short suffix.</summary>
     public static string Create(string format, string name)

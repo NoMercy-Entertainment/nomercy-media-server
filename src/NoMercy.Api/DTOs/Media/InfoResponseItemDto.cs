@@ -182,22 +182,22 @@ public record InfoResponseItemDto
 
         TitleSort = movie.Title.TitleSort(movie.ReleaseDate);
 
-        Duration =
-            movie.VideoFiles.Count != 0
-                ? movie
-                    .VideoFiles.Select(videoFile => videoFile.Duration?.ToSeconds() ?? 0)
-                    .Average()
-                    .ToInt()
-                : movie.Duration ?? 0;
+        Duration = movie.VideoFiles.Count switch
+        {
+            not 0 => movie
+                .VideoFiles.Select(videoFile => videoFile.Duration?.ToSeconds() ?? 0)
+                .Average()
+                .ToInt(),
+            _ => movie.Duration ?? 0,
+        };
 
         Year = movie.ReleaseDate.ParseYear();
         VoteAverage = movie.VoteAverage ?? 0;
 
         ColorPalette = movie.ColorPalette;
-        Backdrop =
-            movie
-                .Images.FirstOrDefault(image => image is { Type: "backdrop", Iso6391: null })
-                ?.FilePath
+        Backdrop = movie
+            .Images.FirstOrDefault(image => image is { Type: "backdrop", Iso6391: null })
+            ?.FilePath
             ?? movie.Backdrop;
         Poster = movie.Poster;
 
@@ -420,10 +420,9 @@ public record InfoResponseItemDto
         VoteAverage = tv.VoteAverage ?? 0;
 
         ColorPalette = tv.ColorPalette;
-        Backdrop =
-            tv.Images.FirstOrDefault(image =>
-                image is { Type: "backdrop", Iso6391: null }
-            )?.FilePath
+        Backdrop = tv.Images.FirstOrDefault(image =>
+            image is { Type: "backdrop", Iso6391: null }
+        )?.FilePath
             ?? tv.Backdrop;
         Poster = tv.Poster;
 
@@ -567,22 +566,21 @@ public record InfoResponseItemDto
             translation
         ));
 
-        Duration =
-            tmdbTv.EpisodeRunTime?.Length > 0
-                ? (tmdbTv.EpisodeRunTime.Average() * tmdbTv.NumberOfEpisodes).ToInt() * 60
-                : 0;
+        Duration = (tmdbTv.EpisodeRunTime?.Length > 0) switch
+        {
+            true => (tmdbTv.EpisodeRunTime.Average() * tmdbTv.NumberOfEpisodes).ToInt() * 60,
+            false => 0,
+        };
 
         NumberOfItems = tmdbTv.NumberOfEpisodes;
         HaveItems = 0;
         Year = tmdbTv.FirstAirDate.ParseYear();
         VoteAverage = tmdbTv.VoteAverage;
 
-        Backdrop =
-            tmdbTv.Images.Backdrops.FirstOrDefault(media => media.Iso6391 is "")?.FilePath
+        Backdrop = tmdbTv.Images.Backdrops.FirstOrDefault(media => media.Iso6391 is "")?.FilePath
             ?? tmdbTv.BackdropPath;
 
-        Poster =
-            tmdbTv.Images.Posters.FirstOrDefault(poster => poster.Iso6391 is "")?.FilePath
+        Poster = tmdbTv.Images.Posters.FirstOrDefault(poster => poster.Iso6391 is "")?.FilePath
             ?? tmdbTv.PosterPath;
 
         ExternalIds = new()
@@ -696,27 +694,23 @@ public record InfoResponseItemDto
             translation
         ));
 
-        Year =
-            collection
-                .CollectionMovies.MinBy(collectionMovie => collectionMovie.Movie.ReleaseDate)
-                ?.Movie.ReleaseDate.ParseYear()
+        Year = collection
+            .CollectionMovies.MinBy(collectionMovie => collectionMovie.Movie.ReleaseDate)
+            ?.Movie.ReleaseDate.ParseYear()
             ?? 0;
 
-        VoteAverage =
-            collection.CollectionMovies.Average(collectionMovie =>
-                collectionMovie.Movie.VoteAverage
-            ) ?? 0;
+        VoteAverage = collection.CollectionMovies.Average(collectionMovie =>
+            collectionMovie.Movie.VoteAverage
+        ) ?? 0;
 
         ColorPalette = collection.ColorPalette;
-        Backdrop =
-            collection
-                .Images.FirstOrDefault(image => image is { Type: "backdrop", Iso6391: null })
-                ?.FilePath
+        Backdrop = collection
+            .Images.FirstOrDefault(image => image is { Type: "backdrop", Iso6391: null })
+            ?.FilePath
             ?? collection.Backdrop;
-        Poster =
-            collection
-                .Images.FirstOrDefault(image => image is { Type: "poster", Iso6391: null })
-                ?.FilePath
+        Poster = collection
+            .Images.FirstOrDefault(image => image is { Type: "poster", Iso6391: null })
+            ?.FilePath
             ?? collection.Poster;
 
         ContentRatings = collection.CollectionMovies.Select(certificationMovie => new ContentRating

@@ -38,5 +38,9 @@ internal static class SegmentMath
 
     /// <summary>Partners needed in the same zone: 1 with fewer than 3, else max(2, 40 %).</summary>
     public static int NeededPartners(int partners) =>
-        partners < 3 ? 1 : Math.Max(2, (int)Math.Ceiling(SegmentRules.NeedFraction * partners));
+        (partners < 3) switch
+        {
+            true => 1,
+            false => Math.Max(2, (int)Math.Ceiling(SegmentRules.NeedFraction * partners)),
+        };
 }

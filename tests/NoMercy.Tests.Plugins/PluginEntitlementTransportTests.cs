@@ -115,11 +115,13 @@ public class PluginEntitlementTransportTests : IDisposable
         new(
             new HttpClient(),
             store,
-            trusted
-                ? new PluginTrustedKeys(
+            trusted switch
+            {
+                true => new PluginTrustedKeys(
                     new Dictionary<string, string> { ["nomercy-1"] = _publicKey }
-                )
-                : PluginTrustedKeys.None,
+                ),
+                false => PluginTrustedKeys.None,
+            },
             NullLogger<PluginEntitlementClient>.Instance,
             Ulid.Parse(ServerId)
         );

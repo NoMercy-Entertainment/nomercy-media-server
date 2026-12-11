@@ -40,7 +40,12 @@ public class PluginQuotaMeter(
         new();
 
     /// <summary>How much disk this plugin is holding right now.</summary>
-    public long DiskUsed(Ulid pluginId) => _disk.TryGetValue(pluginId, out long used) ? used : 0;
+    public long DiskUsed(Ulid pluginId) =>
+        _disk.TryGetValue(pluginId, out long used) switch
+        {
+            true => used,
+            false => 0,
+        };
 
     /// <summary>
     /// Null when the write may happen. Refused before the bytes land, because
@@ -108,7 +113,12 @@ public class PluginQuotaMeter(
         (DateTimeOffset Second, long Bytes) spent = _upload.AddOrUpdate(
             pluginId,
             (second, bytes),
-            (_, held) => held.Second == second ? (second, held.Bytes + bytes) : (second, bytes)
+            (_, held) =>
+                (held.Second == second) switch
+                {
+                    true => (second, held.Bytes + bytes),
+                    false => (second, bytes),
+                }
         );
 
         if (spent.Bytes <= quota.UploadBytesPerSecond)

@@ -39,9 +39,8 @@ public sealed class MusicGenresSeedTests : ProviderHttpHarness
     private static MediaContext BuildContext(SqliteConnection connection)
     {
         DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
-            .UseSqlite(
-                connection,
-                o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
             .Options;
         MediaContext context = new(options);
@@ -103,10 +102,9 @@ public sealed class MusicGenresSeedTests : ProviderHttpHarness
         using SqliteConnection connection = new("DataSource=:memory:");
         connection.Open();
 
-        Handler.WhenGet(
-            "genre/all",
-            _ => new HttpResponseMessage(HttpStatusCode.InternalServerError)
-        );
+        Handler.WhenGet("genre/all", _ => new HttpResponseMessage(
+            HttpStatusCode.InternalServerError
+        ));
 
         await using MediaContext context = BuildContext(connection);
         await MusicGenresSeed.Init(context);

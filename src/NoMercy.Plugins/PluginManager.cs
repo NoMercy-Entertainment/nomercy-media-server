@@ -92,8 +92,8 @@ public class PluginManager
     )
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-        _serviceProvider =
-            serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _serviceProvider = serviceProvider
+            ?? throw new ArgumentNullException(nameof(serviceProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _pluginsPath = pluginsPath ?? throw new ArgumentNullException(nameof(pluginsPath));
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
@@ -102,21 +102,20 @@ public class PluginManager
         // One instance for every store this manager builds itself, and the
         // container's own instance when it supplies one: see
         // IPluginPlatformConfiguration for why one file needs one lock.
-        _platformConfiguration =
-            platformConfiguration ?? new PluginPlatformConfiguration(_pluginsPath, _storage);
+        _platformConfiguration = platformConfiguration
+            ?? new PluginPlatformConfiguration(_pluginsPath, _storage);
         _verifier = verifier ?? new PluginVerifier();
         _sideloadPolicy = sideloadPolicy;
         _guestInstaller = guestInstaller;
-        _consentService =
-            consentService
+        _consentService = consentService
             ?? new PluginConsentService(
                 new ConfigPluginConsentStore(PlatformConfiguration()),
                 _logger
             );
         _registry = registry ?? new PluginRegistry();
         _approvals = approvalStore ?? new ConfigPluginApprovalStore(PlatformConfiguration());
-        _installSources =
-            installSourceStore ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
+        _installSources = installSourceStore
+            ?? new ConfigPluginInstallSourceStore(PlatformConfiguration());
         _dropGate = new(_approvals);
         _assemblyTracker = assemblyTracker;
         _registerScheduledWork = registerScheduledWork;
@@ -126,8 +125,7 @@ public class PluginManager
         // written through it does not survive a restart — that is the safe
         // failure, because the alternative default is a secret on disk in the
         // clear. The server's registration always passes the real factory.
-        IPluginContextFactory factory =
-            contextFactory
+        IPluginContextFactory factory = contextFactory
             ?? new PluginContextFactory(
                 _eventBus,
                 _serviceProvider,
@@ -976,11 +974,15 @@ public class PluginManager
             }
 
             string relative = Path.GetRelativePath(pluginDir, info.Path);
-            bool leftover = complete
-                ? !staged.Contains(relative)
+            bool leftover = complete switch
+            {
+                true => !staged.Contains(relative)
                     && relative != PluginSideloadMarker.FileName
-                    && !relative.EndsWith(RollbackSuffix, StringComparison.Ordinal)
-                : relative is PluginFileManifest.FileName or PluginPackageHashMarker.FileName;
+                    && !relative.EndsWith(RollbackSuffix, StringComparison.Ordinal),
+                false => relative
+                    is PluginFileManifest.FileName
+                        or PluginPackageHashMarker.FileName,
+            };
 
             if (leftover)
             {
@@ -1096,9 +1098,11 @@ public class PluginManager
         if (!fromMarketplace)
             return PluginInstallSourceKind.File;
 
-        return listedBy is null
-            ? PluginInstallSourceKind.Unknown
-            : PluginInstallSourceKind.Repository;
+        return listedBy switch
+        {
+            null => PluginInstallSourceKind.Unknown,
+            _ => PluginInstallSourceKind.Repository,
+        };
     }
 
     /// <summary>
@@ -1551,7 +1555,11 @@ public class PluginManager
             {
                 string manifestPath = _storage.CombinePath(pluginDir, "plugin.json");
                 bool hasManifest = _storage.Exists(manifestPath);
-                List<StorageEntry> dllEntries = hasManifest ? [] : DllsIn(pluginDir);
+                List<StorageEntry> dllEntries = hasManifest switch
+                {
+                    true => [],
+                    false => DllsIn(pluginDir),
+                };
 
                 if (!hasManifest && dllEntries.Count == 0)
                 {
@@ -1684,7 +1692,13 @@ public class PluginManager
         try
         {
             HashSet<string> folders = await ReadRecordedFoldersAsync(ct);
-            if (recorded ? !folders.Add(folder) : !folders.Remove(folder))
+            if (
+                recorded switch
+                {
+                    true => !folders.Add(folder),
+                    false => !folders.Remove(folder),
+                }
+            )
             {
                 return;
             }
@@ -1762,7 +1776,11 @@ public class PluginManager
     }
 
     public PluginInfo? GetPluginInfo(Ulid pluginId) =>
-        _registry.TryGetValue(pluginId, out LoadedPlugin? loaded) ? loaded.Info : null;
+        _registry.TryGetValue(pluginId, out LoadedPlugin? loaded) switch
+        {
+            true => loaded.Info,
+            false => null,
+        };
 
     public async Task<Dictionary<string, string>?> ReadTranslationsAsync(
         Ulid pluginId,
@@ -1802,7 +1820,11 @@ public class PluginManager
         // Falls back to the locale the plugin was authored in. A viewer whose
         // language a plugin does not ship should read it in the language it was
         // written in, never in empty labels.
-        string wanted = declared.Locales.Contains(locale) ? locale : declared.Source;
+        string wanted = declared.Locales.Contains(locale) switch
+        {
+            true => locale,
+            false => declared.Source,
+        };
 
         string fullRoot = Path.GetFullPath(root);
         string localeFile = Path.GetFullPath(

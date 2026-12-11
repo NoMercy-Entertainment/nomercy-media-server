@@ -76,7 +76,11 @@ public static class SourceStorageResolver
     internal static string? DirectoryOf(string path)
     {
         int lastSeparator = path.LastIndexOfAny(['/', '\\']);
-        return lastSeparator <= 0 ? null : path[..lastSeparator];
+        return (lastSeparator <= 0) switch
+        {
+            true => null,
+            false => path[..lastSeparator],
+        };
     }
 
     /// <summary>

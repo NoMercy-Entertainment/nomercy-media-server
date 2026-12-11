@@ -88,25 +88,45 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     }
 
     // The hot slot of every library row, compiled once from the page bricks.
-    private static readonly Func<MediaContext, Guid, Ulid, string?, int, IAsyncEnumerable<TitleCardRow>> NewestMovies =
-        CompiledBricks.Compile((MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
-            context.Movies.AsNoTracking().AsSingleQuery()
+    private static readonly Func<
+        MediaContext,
+        Guid,
+        Ulid,
+        string?,
+        int,
+        IAsyncEnumerable<TitleCardRow>
+    > NewestMovies = CompiledBricks.Compile(
+        (MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+            context
+                .Movies.AsNoTracking()
+                .AsSingleQuery()
                 .VisibleTo(userId)
                 .InLibrary(libraryId)
                 .Playable()
                 .Newest()
                 .Take(count)
-                .AsPlacedCardRow(language));
+                .AsPlacedCardRow(language)
+    );
 
-    private static readonly Func<MediaContext, Guid, Ulid, string?, int, IAsyncEnumerable<TitleCardRow>> NewestShows =
-        CompiledBricks.Compile((MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
-            context.Tvs.AsNoTracking().AsSingleQuery()
+    private static readonly Func<
+        MediaContext,
+        Guid,
+        Ulid,
+        string?,
+        int,
+        IAsyncEnumerable<TitleCardRow>
+    > NewestShows = CompiledBricks.Compile(
+        (MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+            context
+                .Tvs.AsNoTracking()
+                .AsSingleQuery()
                 .VisibleTo(userId)
                 .InLibrary(libraryId)
                 .ListedInLibrary()
                 .Newest()
                 .Take(count)
-                .AsPlacedCardRow(language));
+                .AsPlacedCardRow(language)
+    );
 
     /// <summary>The <paramref name="count"/> newest movies and shows of one library; movies first, newest first.</summary>
     public async Task<List<TitleCardRow>> NewestInLibrary(
@@ -119,8 +139,11 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<TitleCardRow> rows = await NewestMovies(context, userId, libraryId, language, count).ToListAsync(ct);
-        rows.AddRange(await NewestShows(context, userId, libraryId, language, count).ToListAsync(ct));
+        List<TitleCardRow> rows = await NewestMovies(context, userId, libraryId, language, count)
+            .ToListAsync(ct);
+        rows.AddRange(
+            await NewestShows(context, userId, libraryId, language, count).ToListAsync(ct)
+        );
 
         return rows;
     }

@@ -31,13 +31,16 @@ public class HlsDerivativesValidatorTests
             Id: Ulid.NewUlid(),
             Name: "validator-test",
             Container: container,
-            Video: videoPolicy == StreamPolicy.Omit
-                ? null
-                : new(
+            Video: videoPolicy switch
+            {
+                StreamPolicy.Omit => null,
+                _ => new(
                     Policy: videoPolicy,
-                    Codec: videoPolicy == StreamPolicy.Copy
-                        ? VideoCodecType.Copy
-                        : VideoCodecType.H264,
+                    Codec: videoPolicy switch
+                    {
+                        StreamPolicy.Copy => VideoCodecType.Copy,
+                        _ => VideoCodecType.H264,
+                    },
                     Width: 1920,
                     Height: 1080,
                     RateControl: RateControlMode.Crf,
@@ -56,6 +59,7 @@ public class HlsDerivativesValidatorTests
                     SegmentNameTemplate: "video/{label}",
                     PlaylistNameTemplate: "video/{label}/playlist"
                 ),
+            },
             Audio:
             [
                 new(
@@ -189,11 +193,7 @@ public class HlsDerivativesValidatorTests
     {
         EncodingProfile profile = HlsProfile(
             Container.Mkv,
-            hlsDerivatives: new()
-            {
-                GenerateMasterPlaylist = false,
-                GenerateSpriteVtt = false,
-            }
+            hlsDerivatives: new() { GenerateMasterPlaylist = false, GenerateSpriteVtt = false }
         );
 
         ProfileValidationResult result = ProfileValidator.Validate(profile);

@@ -55,9 +55,11 @@ public class StorageController(
             includeHandMadeCopies,
             HttpContext.RequestAborted
         );
-        return result is null
-            ? ConflictResponse("A clean-up or the nightly maintenance is already running.")
-            : Ok(StorageCleanupResultDto.From(result));
+        return result switch
+        {
+            null => ConflictResponse("A clean-up or the nightly maintenance is already running."),
+            _ => Ok(StorageCleanupResultDto.From(result)),
+        };
     }
 
     [HttpGet]

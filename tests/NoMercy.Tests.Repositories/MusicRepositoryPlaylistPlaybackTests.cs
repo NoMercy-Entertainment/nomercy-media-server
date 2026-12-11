@@ -1195,17 +1195,14 @@ public class MusicRepositoryPlaylistPlaybackTests : IDisposable
         );
 
         Assert.Equal(3, result.Count);
-        Assert.All(
-            result,
-            at =>
-            {
-                AlbumTrack link = at.Track.AlbumTrack.First();
-                Assert.Equal("Shared Album", link.Album.Name);
-                Assert.NotEmpty(link.Album.Images);
-                Assert.NotEmpty(link.Album.Translations);
-                Assert.Equal("A shared album", link.Album.Translations.First().Description);
-            }
-        );
+        Assert.All(result, at =>
+        {
+            AlbumTrack link = at.Track.AlbumTrack.First();
+            Assert.Equal("Shared Album", link.Album.Name);
+            Assert.NotEmpty(link.Album.Images);
+            Assert.NotEmpty(link.Album.Translations);
+            Assert.Equal("A shared album", link.Album.Translations.First().Description);
+        });
     }
 
     #endregion

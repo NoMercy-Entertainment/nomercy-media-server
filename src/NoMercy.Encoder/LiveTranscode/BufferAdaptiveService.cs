@@ -311,10 +311,8 @@ public class BufferAdaptiveService(
             return false;
         }
 
-        int sweepCount = _raiseSweepCounts.AddOrUpdate(
-            session.SessionId,
-            1,
-            (_, previous) => previous + 1
+        int sweepCount = _raiseSweepCounts.AddOrUpdate(session.SessionId, 1, (_, previous) =>
+            previous + 1
         );
 
         if (sweepCount < thresholds.RaiseSustainSweeps)
@@ -394,8 +392,16 @@ public class BufferAdaptiveService(
         else
         {
             int currentIndex = Array.FindIndex(available, q => q.Id == current.Id);
-            int nextIndex = currentIndex >= 0 ? currentIndex + 1 : available.Length - 1;
-            target = nextIndex < available.Length ? available[nextIndex] : null;
+            int nextIndex = (currentIndex >= 0) switch
+            {
+                true => currentIndex + 1,
+                false => available.Length - 1,
+            };
+            target = (nextIndex < available.Length) switch
+            {
+                true => available[nextIndex],
+                false => null,
+            };
         }
 
         if (target is null || target.Id == current.Id)

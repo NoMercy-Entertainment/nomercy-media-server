@@ -40,9 +40,12 @@ public partial class FileManager
         if (siblingCopy is not null)
             return siblingCopy;
 
-        return await LibraryIsMassMissing(library)
-            ? $"too many titles of library '{library.Title}' ({library.Id}) are missing at once"
-            : null;
+        return (await LibraryIsMassMissing(library)) switch
+        {
+            true =>
+                $"too many titles of library '{library.Title}' ({library.Id}) are missing at once",
+            false => null,
+        };
     }
 
     /// <summary>Names a folder in a library root called like the stored title folder plus a suffix.</summary>

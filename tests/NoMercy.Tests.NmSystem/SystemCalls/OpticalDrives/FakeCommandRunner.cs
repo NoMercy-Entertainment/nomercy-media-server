@@ -45,8 +45,10 @@ internal sealed class FakeCommandRunner : ICommandRunner
         if (_failure is not null)
             throw _failure;
 
-        return _responses.TryGetValue(commandLine, out Shell.ExecResult? result)
-            ? result
-            : new() { ExitCode = 0, StandardOutput = string.Empty };
+        return _responses.TryGetValue(commandLine, out Shell.ExecResult? result) switch
+        {
+            true => result,
+            false => new() { ExitCode = 0, StandardOutput = string.Empty },
+        };
     }
 }

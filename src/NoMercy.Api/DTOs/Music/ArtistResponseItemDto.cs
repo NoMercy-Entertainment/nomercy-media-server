@@ -88,10 +88,9 @@ public record ArtistResponseItemDto
 
     public ArtistResponseItemDto(Artist artist, Guid userId, string? country = "US")
     {
-        string? description =
-            artist
-                .Translations.FirstOrDefault(translation => translation.Iso31661 == country)
-                ?.Description
+        string? description = artist
+            .Translations.FirstOrDefault(translation => translation.Iso31661 == country)
+            ?.Description
             ?? artist.Description;
 
         Image? thumb = artist
@@ -99,9 +98,11 @@ public record ArtistResponseItemDto
             .FirstOrDefault(i => i.Type == "thumb");
         Image? background = artist.Images.FirstOrDefault(image => image.Type == "background");
 
-        Backdrop = background?.FilePath is not null
-            ? new Uri($"/images/music{background.FilePath}", UriKind.Relative).ToString()
-            : null;
+        Backdrop = background?.FilePath switch
+        {
+            not null => new Uri($"/images/music{background.FilePath}", UriKind.Relative).ToString(),
+            _ => null,
+        };
 
         JToken? palette = artist._colorPalette.ToRaw() ?? thumb?._colorPalette.ToRaw();
 
@@ -197,6 +198,10 @@ public record ArtistResponseItemDto
     {
         string key = new string(name.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
-        return key.Length > 0 ? key : name.Trim().ToLowerInvariant();
+        return (key.Length > 0) switch
+        {
+            true => key,
+            false => name.Trim().ToLowerInvariant(),
+        };
     }
 }

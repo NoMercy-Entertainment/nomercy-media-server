@@ -69,9 +69,11 @@ public class PlanStageEmitHdrAndSdrTests
             )
             .Returns(
                 (VideoCodecType codec, IHardwareCapabilities _, EncoderPreference _) =>
-                    codec == VideoCodecType.H265
-                        ? BuildResolved("libx265", supports10Bit: true)
-                        : BuildResolved("libx264", supports10Bit: false)
+                    codec switch
+                    {
+                        VideoCodecType.H265 => BuildResolved("libx265", supports10Bit: true),
+                        _ => BuildResolved("libx264", supports10Bit: false),
+                    }
             );
 
         _stage = new(

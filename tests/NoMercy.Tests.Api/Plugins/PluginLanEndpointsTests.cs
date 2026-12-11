@@ -196,10 +196,14 @@ public class PluginLanEndpointsTests
     private sealed class OwnedBy(Ulid owner) : IPluginAssemblyCatalog
     {
         public Ulid? OwnerOf(Assembly assembly) =>
-            ReferenceEquals(assembly, PluginAssembly)
-            || ReferenceEquals(assembly, typeof(PluginLanController).Assembly)
-                ? owner
-                : null;
+            (
+                ReferenceEquals(assembly, PluginAssembly)
+                || ReferenceEquals(assembly, typeof(PluginLanController).Assembly)
+            ) switch
+            {
+                true => owner,
+                false => null,
+            };
 
         public bool AllowsAnonymousRest(Assembly assembly) => false;
     }

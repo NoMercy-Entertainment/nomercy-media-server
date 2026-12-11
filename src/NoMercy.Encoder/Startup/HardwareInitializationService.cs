@@ -168,9 +168,12 @@ public class HardwareInitializationService(
                             + $"({gpu.VramMb}MB VRAM, max {gpu.MaxEncoderSessions} sessions)"
                     );
             summary.Append(
-                usableHardwareEncoders.Count == 0
-                    ? "\n  HW init probe : no hardware encoders usable (software-only)"
-                    : $"\n  HW init probe : usable [{string.Join(", ", usableHardwareEncoders)}]"
+                usableHardwareEncoders.Count switch
+                {
+                    0 => "\n  HW init probe : no hardware encoders usable (software-only)",
+                    _ =>
+                        $"\n  HW init probe : usable [{string.Join(", ", usableHardwareEncoders)}]",
+                }
             );
             logger.LogInformation("{HardwareSummary}", summary.ToString());
         }

@@ -30,8 +30,7 @@ public class JsonDriverFingerprintStore(
 {
     private string ResolvePath()
     {
-        string dir =
-            Path.GetDirectoryName(options.SpeedIndexCachePath ?? "speed_index.json")
+        string dir = Path.GetDirectoryName(options.SpeedIndexCachePath ?? "speed_index.json")
             ?? Path.GetTempPath();
 
         return Path.Combine(dir, "driver_fingerprint.json");
@@ -48,7 +47,11 @@ public class JsonDriverFingerprintStore(
         {
             string json = Encoding.UTF8.GetString(storage.Read(path));
             FingerprintDto? dto = JsonConvert.DeserializeObject<FingerprintDto>(json);
-            string? hash = dto?.Hash is { Length: > 0 } h ? h : null;
+            string? hash = dto?.Hash switch
+            {
+                { Length: > 0 } h => h,
+                _ => null,
+            };
 
             return Task.FromResult(hash);
         }

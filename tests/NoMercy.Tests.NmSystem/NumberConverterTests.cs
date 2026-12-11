@@ -84,7 +84,10 @@ public class NumberConverterTests
     [InlineData(["10000", "ten thousand"])]
     [InlineData(["999999", "nine hundred ninety nine thousand nine hundred ninety nine"])]
     [InlineData(["1000000000", "one billion"])]
-    [InlineData(["999999999", "nine hundred ninety nine million nine hundred ninety nine thousand nine hundred ninety nine"])]
+    [InlineData([
+        "999999999",
+        "nine hundred ninety nine million nine hundred ninety nine thousand nine hundred ninety nine",
+    ])]
     [InlineData(["1000000001", "one billion one"])]
     public void ToName_ConvertesNumbersToWordsForLargeNumbers(string input, string expected)
     {

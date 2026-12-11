@@ -13,8 +13,8 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Libraries;
-using NoMercy.Tests.Database.Queries.Budget;
 using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Media;
@@ -68,9 +68,8 @@ public class LibrariesPageAnimeTests
 
         Assert.Equal(["Anime Themes", "Anime Seasons"], rows.Select(row => row.Title?.Key));
         Assert.Equal(["/anime/themes", "/anime/seasons"], rows.Select(row => row.MoreLink));
-        Assert.All(
-            rows,
-            row => Assert.All(row.Items, item => Assert.Equal("NMGroupCard", item.Component))
+        Assert.All(rows, row =>
+            Assert.All(row.Items, item => Assert.Equal("NMGroupCard", item.Component))
         );
     }
 

@@ -89,8 +89,11 @@ public static class VisualizerMetadataValidator
         string trimmed = value?.Trim() ?? "";
         if (trimmed.Length == 0 && required)
         {
-            string id =
-                field == "/name" ? VisualizerRuleId.SchemaInvalid : VisualizerRuleId.FieldRequired;
+            string id = field switch
+            {
+                "/name" => VisualizerRuleId.SchemaInvalid,
+                _ => VisualizerRuleId.FieldRequired,
+            };
             Add(rules, id, field, $"{field[1..]} is required.");
         }
         else if (trimmed.Length > 256 || trimmed.Any(char.IsControl))

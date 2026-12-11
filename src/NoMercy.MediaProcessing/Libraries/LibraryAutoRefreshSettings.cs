@@ -40,6 +40,10 @@ public class LibraryAutoRefreshSettings(IConfigurationStore configurationStore)
     private int ReadInt(string key, int fallback)
     {
         string? raw = configurationStore.GetValue(key);
-        return int.TryParse(raw, out int parsed) && parsed >= 1 ? parsed : fallback;
+        return (int.TryParse(raw, out int parsed) && parsed >= 1) switch
+        {
+            true => parsed,
+            false => fallback,
+        };
     }
 }

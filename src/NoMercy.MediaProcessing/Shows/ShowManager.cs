@@ -106,15 +106,22 @@ public class ShowManager(
 
             CreatedAt = folderCreatedAt,
 
-            Duration =
-                showAppends.EpisodeRunTime?.Length > 0
-                    ? (int?)showAppends.EpisodeRunTime?.Average()
-                    : 0,
+            Duration = (showAppends.EpisodeRunTime?.Length > 0) switch
+            {
+                true => (int?)showAppends.EpisodeRunTime?.Average(),
+                false => 0,
+            },
             OriginCountry = OriginCountries.Join(showAppends.OriginCountry),
-            SpokenLanguages =
-                showAppends.SpokenLanguages.Length > 0 ? showAppends.SpokenLanguages[0].Name : null,
-            Trailer =
-                showAppends.Videos.Results.Length > 0 ? showAppends.Videos.Results[0].Key : null,
+            SpokenLanguages = (showAppends.SpokenLanguages.Length > 0) switch
+            {
+                true => showAppends.SpokenLanguages[0].Name,
+                false => null,
+            },
+            Trailer = (showAppends.Videos.Results.Length > 0) switch
+            {
+                true => showAppends.Videos.Results[0].Key,
+                false => null,
+            },
         };
 
         await showRepository.AddAsync(show, folderDateIsReal);
@@ -315,9 +322,21 @@ public class ShowManager(
             {
                 Iso31661 = translation.Iso31661,
                 Iso6391 = translation.Iso6391,
-                Name = translation.Name == "" ? null : translation.Name,
-                Title = translation.Data.Title == "" ? null : translation.Data.Title,
-                Overview = translation.Data.Overview == "" ? null : translation.Data.Overview,
+                Name = translation.Name switch
+                {
+                    "" => null,
+                    _ => translation.Name,
+                },
+                Title = translation.Data.Title switch
+                {
+                    "" => null,
+                    _ => translation.Data.Title,
+                },
+                Overview = translation.Data.Overview switch
+                {
+                    "" => null,
+                    _ => translation.Data.Overview,
+                },
                 EnglishName = translation.EnglishName,
                 Homepage = translation.Data.Homepage?.ToString(),
                 Biography = translation.Data.Biography,

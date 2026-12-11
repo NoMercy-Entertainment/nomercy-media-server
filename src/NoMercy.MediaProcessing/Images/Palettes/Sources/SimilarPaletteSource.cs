@@ -49,9 +49,11 @@ public class SimilarPaletteSource : IPaletteSource
             new("poster", similar.Poster),
             new("backdrop", similar.Backdrop),
         ]);
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

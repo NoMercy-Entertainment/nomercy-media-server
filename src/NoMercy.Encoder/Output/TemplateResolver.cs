@@ -50,14 +50,26 @@ public static class TemplateResolver
         // media layout: HDR variants stay bare ("1920x795"), SDR tonemaps get
         // an explicit "_SDR" suffix ("1920x795_SDR"). Single token so builtins
         // can use one template ("video_{label}/video_{label}") for both.
-        string label = isHdrOutput ? framesize : $"{framesize}_SDR";
+        string label = isHdrOutput switch
+        {
+            true => framesize,
+            false => $"{framesize}_SDR",
+        };
         return new()
         {
             ["type"] = "video",
             ["framesize"] = framesize,
             ["label"] = label,
-            ["colorspace"] = isHdrOutput ? "HDR" : "SDR",
-            ["colorrange"] = isHdrOutput ? "HDR" : "SDR",
+            ["colorspace"] = isHdrOutput switch
+            {
+                true => "HDR",
+                false => "SDR",
+            },
+            ["colorrange"] = isHdrOutput switch
+            {
+                true => "HDR",
+                false => "SDR",
+            },
         };
     }
 

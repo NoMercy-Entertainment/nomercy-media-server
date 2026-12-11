@@ -90,8 +90,8 @@ public class MusicPlaylistManager
             .Select(x => new PlaylistTrackDto(x, country))
             .ToList();
 
-        PlaylistTrackDto item =
-            playlist.FirstOrDefault(p => p.Id == trackId) ?? throw new("Playlist track not found");
+        PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
+            ?? throw new("Playlist track not found");
         return (item, playlist.QueueAfter(track => track.Id == trackId));
     }
 
@@ -113,8 +113,8 @@ public class MusicPlaylistManager
             .ThenBy(x => x.Track)
             .ToList();
 
-        PlaylistTrackDto item =
-            playlist.FirstOrDefault(p => p.Id == trackId) ?? throw new("Album track not found");
+        PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
+            ?? throw new("Album track not found");
         return (item, playlist.QueueAfter(track => track.Id == trackId));
     }
 
@@ -141,8 +141,8 @@ public class MusicPlaylistManager
             .ThenBy(x => x.Track)
             .ToList();
 
-        PlaylistTrackDto item =
-            playlist.FirstOrDefault(p => p.Id == trackId) ?? throw new("Artist track not found");
+        PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
+            ?? throw new("Artist track not found");
         return (item, playlist.QueueAfter(track => track.Id == trackId));
     }
 
@@ -168,8 +168,8 @@ public class MusicPlaylistManager
             .ThenBy(x => x.Track)
             .ToList();
 
-        PlaylistTrackDto item =
-            playlist.FirstOrDefault(p => p.Id == trackId) ?? throw new("Genre track not found");
+        PlaylistTrackDto item = playlist.FirstOrDefault(p => p.Id == trackId)
+            ?? throw new("Genre track not found");
         return (item, playlist.QueueAfter(track => track.Id == trackId));
     }
 }

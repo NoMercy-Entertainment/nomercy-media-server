@@ -94,7 +94,11 @@ public sealed record NfsDriverConfig(
         string normalized = export.Replace('\\', '/');
         if (!normalized.StartsWith('/'))
             normalized = "/" + normalized;
-        return normalized.TrimEnd('/') is "" ? "/" : normalized.TrimEnd('/');
+        return normalized.TrimEnd('/') switch
+        {
+            "" => "/",
+            _ => normalized.TrimEnd('/'),
+        };
     }
 
     // -----------------------------------------------------------------------

@@ -22,28 +22,19 @@ public class HttpClientProviderTests : IDisposable
     public HttpClientProviderTests()
     {
         ServiceCollection services = new();
-        services.AddHttpClient(
-            HttpClientNames.Tmdb,
-            client =>
-            {
-                client.BaseAddress = new("https://api.themoviedb.org/3/");
-            }
-        );
-        services.AddHttpClient(
-            HttpClientNames.MusicBrainz,
-            client =>
-            {
-                client.BaseAddress = new("https://musicbrainz.org/ws/2/");
-                client.DefaultRequestHeaders.Add("User-Agent", "Anonymous");
-            }
-        );
-        services.AddHttpClient(
-            HttpClientNames.FanArt,
-            client =>
-            {
-                client.BaseAddress = new("http://webservice.fanart.tv/v3/");
-            }
-        );
+        services.AddHttpClient(HttpClientNames.Tmdb, client =>
+        {
+            client.BaseAddress = new("https://api.themoviedb.org/3/");
+        });
+        services.AddHttpClient(HttpClientNames.MusicBrainz, client =>
+        {
+            client.BaseAddress = new("https://musicbrainz.org/ws/2/");
+            client.DefaultRequestHeaders.Add("User-Agent", "Anonymous");
+        });
+        services.AddHttpClient(HttpClientNames.FanArt, client =>
+        {
+            client.BaseAddress = new("http://webservice.fanart.tv/v3/");
+        });
         services.AddHttpClient(HttpClientNames.General);
 
         _serviceProvider = services.BuildServiceProvider();

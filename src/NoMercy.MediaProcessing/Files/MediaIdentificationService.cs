@@ -386,12 +386,11 @@ public partial class MediaIdentificationService(
         // Tv table is the source of truth for show metadata after a scan, and
         // a freshly added show may have been written by EnsureShowInLibraryAsync
         // above.
-        string? showName =
-            await ctx
-                .Tvs.AsNoTracking()
-                .Where(t => t.Id == show.Id)
-                .Select(t => t.Title)
-                .FirstOrDefaultAsync()
+        string? showName = await ctx
+            .Tvs.AsNoTracking()
+            .Where(t => t.Id == show.Id)
+            .Select(t => t.Title)
+            .FirstOrDefaultAsync()
             ?? show.Name;
 
         MovieOrEpisode match = new()
@@ -726,20 +725,21 @@ public partial class MediaIdentificationService(
             // specials inside both season sub-groups, plus the dedicated "Special Episodes"
             // sub-group itself), so "most season-0 episodes" would pick one essentially at
             // random. A season-0-explicit file was never in scope for this resolver.
-            TmdbEpisodeGroup? targetGroup =
-                seasonNumber < 1
-                    ? null
-                    : groupDetails
-                        .Groups.Where(g => g.Episodes.Length > 0)
-                        .Select(g => new
-                        {
-                            Group = g,
-                            SameSeasonCount = g.Episodes.Count(e => e.SeasonNumber == seasonNumber),
-                        })
-                        .Where(g => g.SameSeasonCount > 0)
-                        .OrderByDescending(g => g.SameSeasonCount)
-                        .Select(g => g.Group)
-                        .FirstOrDefault();
+            TmdbEpisodeGroup? targetGroup = (seasonNumber < 1) switch
+            {
+                true => null,
+                false => groupDetails
+                    .Groups.Where(g => g.Episodes.Length > 0)
+                    .Select(g => new
+                    {
+                        Group = g,
+                        SameSeasonCount = g.Episodes.Count(e => e.SeasonNumber == seasonNumber),
+                    })
+                    .Where(g => g.SameSeasonCount > 0)
+                    .OrderByDescending(g => g.SameSeasonCount)
+                    .Select(g => g.Group)
+                    .FirstOrDefault(),
+            };
 
             if (targetGroup == null)
                 continue;
@@ -775,22 +775,24 @@ public partial class MediaIdentificationService(
             int lastSameSeasonIndex = orderedGroupEpisodes.FindLastIndex(e =>
                 e.SeasonNumber == seasonNumber
             );
-            List<TmdbEpisodeGroupEpisode> trailingExtras =
-                lastSameSeasonIndex >= 0
-                    ? [.. orderedGroupEpisodes.Skip(lastSameSeasonIndex + 1)]
-                    : [];
+            List<TmdbEpisodeGroupEpisode> trailingExtras = (lastSameSeasonIndex >= 0) switch
+            {
+                true => [.. orderedGroupEpisodes.Skip(lastSameSeasonIndex + 1)],
+                false => [],
+            };
 
             // episodeNumber is 1-based and can be 0 or negative for a file the filename
             // parser could not read an episode number out of — ElementAtOrDefault (not
             // the list indexer) is what keeps that a null-and-continue instead of an
             // unhandled ArgumentOutOfRangeException that aborts identification for the
             // whole file, TVDB fallback included, before it ever runs.
-            TmdbEpisodeGroupEpisode? target =
-                episodeNumber <= sameSeasonEpisodes.Count
-                    ? sameSeasonEpisodes.ElementAtOrDefault(episodeNumber - 1)
-                    : trailingExtras.ElementAtOrDefault(
-                        episodeNumber - sameSeasonEpisodes.Count - 1
-                    );
+            TmdbEpisodeGroupEpisode? target = (episodeNumber <= sameSeasonEpisodes.Count) switch
+            {
+                true => sameSeasonEpisodes.ElementAtOrDefault(episodeNumber - 1),
+                false => trailingExtras.ElementAtOrDefault(
+                    episodeNumber - sameSeasonEpisodes.Count - 1
+                ),
+            };
 
             if (target == null)
                 continue;
@@ -877,12 +879,13 @@ public partial class MediaIdentificationService(
 
         // Same episodeNumber <= 0 guard as the TMDB-group path: the list indexer
         // throws for a negative index, ElementAtOrDefault does not.
-        TvdbEpisode? target =
-            episodeNumber <= sameSeasonTvdbEpisodes.Count
-                ? sameSeasonTvdbEpisodes.ElementAtOrDefault(episodeNumber - 1)
-                : orderedTvdbEpisodes
-                    .Where(e => e.SeasonNumber != seasonNumber)
-                    .ElementAtOrDefault(episodeNumber - sameSeasonTvdbEpisodes.Count - 1);
+        TvdbEpisode? target = (episodeNumber <= sameSeasonTvdbEpisodes.Count) switch
+        {
+            true => sameSeasonTvdbEpisodes.ElementAtOrDefault(episodeNumber - 1),
+            false => orderedTvdbEpisodes
+                .Where(e => e.SeasonNumber != seasonNumber)
+                .ElementAtOrDefault(episodeNumber - sameSeasonTvdbEpisodes.Count - 1),
+        };
 
         if (target == null)
         {
@@ -989,7 +992,11 @@ public partial class MediaIdentificationService(
         if (releaseBlock.Success)
             tail = tail[..releaseBlock.Index].TrimEnd('.', ' ', '-', '_');
 
-        return string.IsNullOrWhiteSpace(tail) ? null : tail;
+        return string.IsNullOrWhiteSpace(tail) switch
+        {
+            true => null,
+            false => tail,
+        };
     }
 
     [GeneratedRegex(

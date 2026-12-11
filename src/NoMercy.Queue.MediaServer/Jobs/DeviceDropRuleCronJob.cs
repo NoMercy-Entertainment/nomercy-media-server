@@ -55,7 +55,8 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             // CronWorker's outer wrapper can't drop the diagnostic detail.
             _logger.LogError(
                 ex,
-                "DeviceDropRuleCronJob failed: {ErrorType} — {ErrorMessage}", [ex.GetType().Name, ex.Message]
+                "DeviceDropRuleCronJob failed: {ErrorType} — {ErrorMessage}",
+                [ex.GetType().Name, ex.Message]
             );
             throw;
         }
@@ -129,9 +130,16 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             .Select(d =>
             {
                 DateTime? lastSeen = MaxOf(d.WsConnectedAt, d.MdnsSeenAt);
-                string reason =
-                    lastSeen.HasValue && now - lastSeen.Value >= TtlWindow ? "ttl" : "efuse";
-                string name = string.IsNullOrEmpty(d.CustomName) ? d.Name : d.CustomName!;
+                string reason = (lastSeen.HasValue && now - lastSeen.Value >= TtlWindow) switch
+                {
+                    true => "ttl",
+                    false => "efuse",
+                };
+                string name = string.IsNullOrEmpty(d.CustomName) switch
+                {
+                    true => d.Name,
+                    false => d.CustomName!,
+                };
                 return (d.Id, d.OwnerUserId!.Value, name, reason);
             })
             .ToList();
@@ -181,6 +189,10 @@ public class DeviceDropRuleCronJob : ICronJobExecutor
             (null, null) => null,
             (null, _) => b,
             (_, null) => a,
-            _ => a >= b ? a : b,
+            _ => (a >= b) switch
+            {
+                true => a,
+                false => b,
+            },
         };
 }

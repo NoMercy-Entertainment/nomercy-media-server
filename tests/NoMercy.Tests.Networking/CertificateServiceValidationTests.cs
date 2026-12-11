@@ -100,7 +100,14 @@ public sealed class CertificateServiceValidationTests : IDisposable
         File.WriteAllText(certPath, cert.ExportCertificatePem());
 
         using RSA? rsa = cert.GetRSAPrivateKey();
-        File.WriteAllText(keyPath, rsa is null ? string.Empty : rsa.ExportRSAPrivateKeyPem());
+        File.WriteAllText(
+            keyPath,
+            rsa switch
+            {
+                null => string.Empty,
+                _ => rsa.ExportRSAPrivateKeyPem(),
+            }
+        );
     }
 
     /// <summary>
@@ -450,7 +457,11 @@ public sealed class CertificateServiceValidationTests : IDisposable
         {
             callCount++;
             return new(
-                callCount <= 40 ? HttpStatusCode.Accepted : HttpStatusCode.InternalServerError
+                (callCount <= 40) switch
+                {
+                    true => HttpStatusCode.Accepted,
+                    false => HttpStatusCode.InternalServerError,
+                }
             );
         });
         CertificateService service = BuildFastRetryService(factory);

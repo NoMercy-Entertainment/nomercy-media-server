@@ -21,7 +21,9 @@ public sealed class PluginErrorOccurredEvent : EventBase, IEventExplainsItself
     public string? ExceptionType { get; init; }
 
     public string Why =>
-        ExceptionType is null
-            ? $"{PluginName}: {ErrorMessage}"
-            : $"{PluginName}: {ErrorMessage} ({ExceptionType})";
+        ExceptionType switch
+        {
+            null => $"{PluginName}: {ErrorMessage}",
+            _ => $"{PluginName}: {ErrorMessage} ({ExceptionType})",
+        };
 }

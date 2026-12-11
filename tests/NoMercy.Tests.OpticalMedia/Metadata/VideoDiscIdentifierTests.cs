@@ -206,9 +206,14 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
         new(
             Type: OpticalDiscType.Dvd,
             DiscLabel: label,
-            Titles: durationSec > 0
-                ? [new(0, "Main", TimeSpan.FromSeconds(durationSec), [], [], [], [], 0, true)]
-                : [],
+            Titles: (durationSec > 0) switch
+            {
+                true =>
+                [
+                    new(0, "Main", TimeSpan.FromSeconds(durationSec), [], [], [], [], 0, true),
+                ],
+                false => [],
+            },
             AudioTracks: null,
             TotalDuration: TimeSpan.FromSeconds(durationSec),
             DiscTitle: embeddedTitle
@@ -217,58 +222,59 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
     private static string EmptySearchResults() =>
         """{"page":1,"results":[],"total_pages":0,"total_results":0}""";
 
-    private static string MovieSearchResults(int id, string title, string releaseDate) =>
-        $$"""
+    private static string MovieSearchResults(int id, string title, string releaseDate) => $$"""
+        {
+          "page": 1,
+          "results": [
             {
-              "page": 1,
-              "results": [
-                {
-                  "id": {{id}},
-                  "title": "{{title}}",
-                  "original_title": "{{title}}",
-                  "release_date": "{{releaseDate}}",
-                  "poster_path": "/poster.jpg",
-                  "backdrop_path": "/backdrop.jpg"
-                }
-              ],
-              "total_pages": 1,
-              "total_results": 1
+              "id": {{id}},
+              "title": "{{title}}",
+              "original_title": "{{title}}",
+              "release_date": "{{releaseDate}}",
+              "poster_path": "/poster.jpg",
+              "backdrop_path": "/backdrop.jpg"
             }
-            """;
+          ],
+          "total_pages": 1,
+          "total_results": 1
+        }
+        """;
 
-    private static string TvSearchResults(int id, string name, string firstAirDate) =>
-        $$"""
+    private static string TvSearchResults(int id, string name, string firstAirDate) => $$"""
+        {
+          "page": 1,
+          "results": [
             {
-              "page": 1,
-              "results": [
-                {
-                  "id": {{id}},
-                  "name": "{{name}}",
-                  "original_name": "{{name}}",
-                  "first_air_date": "{{firstAirDate}}",
-                  "poster_path": "/poster.jpg",
-                  "backdrop_path": "/backdrop.jpg"
-                }
-              ],
-              "total_pages": 1,
-              "total_results": 1
+              "id": {{id}},
+              "name": "{{name}}",
+              "original_name": "{{name}}",
+              "first_air_date": "{{firstAirDate}}",
+              "poster_path": "/poster.jpg",
+              "backdrop_path": "/backdrop.jpg"
             }
-            """;
+          ],
+          "total_pages": 1,
+          "total_results": 1
+        }
+        """;
 
     private static string MovieDetails(int runtimeMinutes) =>
         $$"""{ "runtime": {{runtimeMinutes}} }""";
 
-    private static string MovieSearchResultsNoImages(int id, string title, string releaseDate) =>
-        $$"""
-            {
-              "page": 1,
-              "results": [
-                { "id": {{id}}, "title": "{{title}}", "original_title": "{{title}}", "release_date": "{{releaseDate}}" }
-              ],
-              "total_pages": 1,
-              "total_results": 1
-            }
-            """;
+    private static string MovieSearchResultsNoImages(
+        int id,
+        string title,
+        string releaseDate
+    ) => $$"""
+        {
+          "page": 1,
+          "results": [
+            { "id": {{id}}, "title": "{{title}}", "original_title": "{{title}}", "release_date": "{{releaseDate}}" }
+          ],
+          "total_pages": 1,
+          "total_results": 1
+        }
+        """;
 
     [Fact]
     public async Task IdentifyAsync_NoLabelOrEmbeddedTitle_ReturnsNeedsManualAssignment_WithoutAnyHttpCall()
@@ -400,23 +406,24 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
     public async Task IdentifyAsync_NoMatchesOnFullQuery_FallsBackToFirstWord()
     {
         const int movieId = 603;
-        Handler.WhenGet(
-            "search/movie",
-            request =>
+        Handler.WhenGet("search/movie", request =>
+        {
+            string query = Microsoft
+                .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
+                .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv) switch
             {
-                string query = Microsoft
-                    .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
-                    .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv)
-                    ? qv.ToString()
-                    : "";
-                return query == "Matrix"
-                    ? MockResponse.Json(
-                        HttpStatusCode.OK,
-                        MovieSearchResults(movieId, "The Matrix", "1999-03-31")
-                    )(request)
-                    : MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request);
-            }
-        );
+                true => qv.ToString(),
+                false => "",
+            };
+            return query switch
+            {
+                "Matrix" => MockResponse.Json(
+                    HttpStatusCode.OK,
+                    MovieSearchResults(movieId, "The Matrix", "1999-03-31")
+                )(request),
+                _ => MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request),
+            };
+        });
         Handler.WhenGet("search/tv", MockResponse.Json(HttpStatusCode.OK, EmptySearchResults()));
         Handler.WhenGet(
             $"movie/{movieId}",
@@ -457,23 +464,24 @@ public sealed class VideoDiscIdentifierHttpTests : ProviderHttpHarness
     public async Task IdentifyAsync_PrefersEmbeddedDiscTitleOverVolumeLabel()
     {
         const int movieId = 155;
-        Handler.WhenGet(
-            "search/movie",
-            request =>
+        Handler.WhenGet("search/movie", request =>
+        {
+            string query = Microsoft
+                .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
+                .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv) switch
             {
-                string query = Microsoft
-                    .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query)
-                    .TryGetValue("query", out Microsoft.Extensions.Primitives.StringValues qv)
-                    ? qv.ToString()
-                    : "";
-                return query.Contains("Dark Knight", StringComparison.OrdinalIgnoreCase)
-                    ? MockResponse.Json(
-                        HttpStatusCode.OK,
-                        MovieSearchResults(movieId, "The Dark Knight", "2008-07-16")
-                    )(request)
-                    : MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request);
-            }
-        );
+                true => qv.ToString(),
+                false => "",
+            };
+            return query.Contains("Dark Knight", StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => MockResponse.Json(
+                    HttpStatusCode.OK,
+                    MovieSearchResults(movieId, "The Dark Knight", "2008-07-16")
+                )(request),
+                false => MockResponse.Json(HttpStatusCode.OK, EmptySearchResults())(request),
+            };
+        });
         Handler.WhenGet("search/tv", MockResponse.Json(HttpStatusCode.OK, EmptySearchResults()));
         Handler.WhenGet(
             $"movie/{movieId}",

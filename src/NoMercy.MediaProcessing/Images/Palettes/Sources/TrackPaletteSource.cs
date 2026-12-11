@@ -71,9 +71,11 @@ public class TrackPaletteSource : IPaletteSource
             return PaletteResult.NoImage();
 
         string json = await CoverArtImageManagerManager.ColorPalette("cover", new(filePath));
-        return string.IsNullOrWhiteSpace(json)
-            ? PaletteResult.NoImage()
-            : PaletteResult.Success(json);
+        return string.IsNullOrWhiteSpace(json) switch
+        {
+            true => PaletteResult.NoImage(),
+            false => PaletteResult.Success(json),
+        };
     }
 
     public async Task PersistAsync(

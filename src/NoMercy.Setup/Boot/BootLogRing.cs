@@ -102,16 +102,12 @@ public sealed class BootLogRing
         {
             List<BootLogLine> backfill = _lines.ToList();
             _subscribers.Add(live);
-            return new(
-                backfill,
-                live,
-                () =>
-                {
-                    lock (_lock)
-                        _subscribers.Remove(live);
-                    live.Writer.TryComplete();
-                }
-            );
+            return new(backfill, live, () =>
+            {
+                lock (_lock)
+                    _subscribers.Remove(live);
+                live.Writer.TryComplete();
+            });
         }
     }
 

@@ -40,7 +40,11 @@ public sealed record PluginIndexSignature(
             Version: version.Version,
             Sha256: version.Checksum,
             PublisherId: entry.PublisherId,
-            Tier: entry.Tier == PluginTier.Paid ? "paid" : "free",
+            Tier: entry.Tier switch
+            {
+                PluginTier.Paid => "paid",
+                _ => "free",
+            },
             Capabilities: version.Capabilities ?? []
         );
     }

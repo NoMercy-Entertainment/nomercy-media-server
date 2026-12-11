@@ -128,5 +128,9 @@ public class PluginPlayer(
     /// rather than quietly widened to everything.
     /// </summary>
     private static string HostOf(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) ? parsed.Host : url;
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) switch
+        {
+            true => parsed.Host,
+            false => url,
+        };
 }

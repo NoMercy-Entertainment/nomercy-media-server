@@ -85,7 +85,11 @@ public static class MediaCorpusGenerator
         ]);
 
         // Audio source(s) — one or two tracks for dual-audio releases.
-        int audioTracks = entry.DualAudio ? 2 : 1;
+        int audioTracks = entry.DualAudio switch
+        {
+            true => 2,
+            false => 1,
+        };
         for (int i = 0; i < audioTracks; i++)
             args.AddRange(["-f", "lavfi", "-i", $"sine=frequency={220 + (i * 220)}:duration=1"]);
 
@@ -106,7 +110,11 @@ public static class MediaCorpusGenerator
                     "-preset",
                     "ultrafast",
                     "-pix_fmt",
-                    entry.Hdr ? "yuv420p10le" : "yuv420p",
+                    entry.Hdr switch
+                    {
+                        true => "yuv420p10le",
+                        false => "yuv420p",
+                    },
                 ],
                 MediaVideoCodec.H265 => ["-c:v", "libx265", "-preset", "ultrafast"],
                 MediaVideoCodec.Av1 => ["-c:v", "libaom-av1", "-cpu-used", "8", "-b:v", "200k"],

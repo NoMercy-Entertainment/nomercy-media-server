@@ -107,10 +107,11 @@ public class ExecutableArchitectureTests
     public void MatchesProcess_WrongArchitecture_ReturnsFalse()
     {
         // The bug this guards against: an ARM64 windows ffmpeg on an x64 machine.
-        ushort wrongMachine =
-            RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? (ushort)0x8664
-                : (ushort)0xAA64;
+        ushort wrongMachine = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => (ushort)0x8664,
+            _ => (ushort)0xAA64,
+        };
         using MemoryStream stream = new(PeExecutable(wrongMachine));
 
         ExecutableArchitecture.MatchesProcess(stream).Should().BeFalse();

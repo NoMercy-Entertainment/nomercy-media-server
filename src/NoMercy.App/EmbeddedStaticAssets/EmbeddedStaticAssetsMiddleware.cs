@@ -197,7 +197,10 @@ public sealed partial class EmbeddedStaticAssetsMiddleware
         };
 
         _assetCache.TryAdd(filePath, asset);
-        _logger.LogDebug("Cached embedded asset: {Path} ({Size} bytes)", [filePath, content.Length]);
+        _logger.LogDebug(
+            "Cached embedded asset: {Path} ({Size} bytes)",
+            [filePath, content.Length]
+        );
 
         return asset;
     }
@@ -233,12 +236,7 @@ public sealed partial class EmbeddedStaticAssetsMiddleware
         string regexPattern =
             "^" + Regex.Escape(pattern).Replace(@"\*\*", ".*").Replace("\\*", "[^/]*") + "$";
 
-        return Regex.IsMatch(
-            path,
-            regexPattern,
-            RegexOptions.IgnoreCase,
-            TimeSpan.FromSeconds(1)
-        );
+        return Regex.IsMatch(path, regexPattern, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
     }
 
     private byte[] InjectHtmlContent(byte[] content)
@@ -272,7 +270,13 @@ public sealed partial class EmbeddedStaticAssetsMiddleware
             if (script.TrimStart().StartsWith("<script", StringComparison.OrdinalIgnoreCase))
             {
                 // Already a complete script tag
-                sb.Append(minify ? script.Trim() : script);
+                sb.Append(
+                    minify switch
+                    {
+                        true => script.Trim(),
+                        false => script,
+                    }
+                );
             }
             else
             {
@@ -297,7 +301,13 @@ public sealed partial class EmbeddedStaticAssetsMiddleware
             )
             {
                 // Already a complete tag
-                sb.Append(minify ? style.Trim() : style);
+                sb.Append(
+                    minify switch
+                    {
+                        true => style.Trim(),
+                        false => style,
+                    }
+                );
             }
             else
             {
@@ -316,7 +326,13 @@ public sealed partial class EmbeddedStaticAssetsMiddleware
         StringBuilder sb = new();
         foreach (string meta in metaTags)
         {
-            sb.Append(minify ? meta.Trim() : meta);
+            sb.Append(
+                minify switch
+                {
+                    true => meta.Trim(),
+                    false => meta,
+                }
+            );
         }
         return sb.ToString();
     }

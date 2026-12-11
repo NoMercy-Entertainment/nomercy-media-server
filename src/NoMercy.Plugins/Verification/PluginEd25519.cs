@@ -67,8 +67,10 @@ public static class PluginEd25519
     {
         Span<byte> buffer = new byte[value.Length];
 
-        return Convert.TryFromBase64String(value, buffer, out int written)
-            ? buffer[..written].ToArray()
-            : [];
+        return Convert.TryFromBase64String(value, buffer, out int written) switch
+        {
+            true => buffer[..written].ToArray(),
+            false => [],
+        };
     }
 }

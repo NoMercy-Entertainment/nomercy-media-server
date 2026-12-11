@@ -332,7 +332,15 @@ internal sealed class S3WriteStream : Stream
         string payloadHash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
 
         Uri endpointUri = new(_endpoint.TrimEnd('/'));
-        string host = endpointUri.Host + (endpointUri.IsDefaultPort ? "" : $":{endpointUri.Port}");
+        string host =
+            endpointUri.Host
+            + (
+                endpointUri.IsDefaultPort switch
+                {
+                    true => "",
+                    false => $":{endpointUri.Port}",
+                }
+            );
         string canonicalUri = "/" + Uri.EscapeDataString(_bucket) + "/" + S3SigV4.EscapeKey(_key);
 
         DateTime now = DateTime.UtcNow;
@@ -344,14 +352,27 @@ internal sealed class S3WriteStream : Stream
         const string signedHeaders = "content-length;host;x-amz-content-sha256;x-amz-date";
 
         string canonicalRequest = string.Join(
-            "\n", [method.Method, canonicalUri, canonicalQueryString, canonicalHeaders, signedHeaders, payloadHash]
+            "\n",
+            [
+                method.Method,
+                canonicalUri,
+                canonicalQueryString,
+                canonicalHeaders,
+                signedHeaders,
+                payloadHash,
+            ]
         );
 
         string credentialScope = $"{dateStamp}/{_region}/s3/aws4_request";
         string stringToSign = string.Join(
-            "\n", ["AWS4-HMAC-SHA256", amzDate, credentialScope, Convert
-                .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
-                .ToLowerInvariant()
+            "\n",
+            [
+                "AWS4-HMAC-SHA256",
+                amzDate,
+                credentialScope,
+                Convert
+                    .ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequest)))
+                    .ToLowerInvariant(),
             ]
         );
 
@@ -367,7 +388,13 @@ internal sealed class S3WriteStream : Stream
         string url =
             _endpoint.TrimEnd('/')
             + canonicalUri
-            + (canonicalQueryString.Length > 0 ? "?" + canonicalQueryString : string.Empty);
+            + (
+                (canonicalQueryString.Length > 0) switch
+                {
+                    true => "?" + canonicalQueryString,
+                    false => string.Empty,
+                }
+            );
 
         using HttpRequestMessage req = new(method, url);
         ByteArrayContent content = new(payload);
@@ -384,9 +411,11 @@ internal sealed class S3WriteStream : Stream
     }
 
     private static string? FirstHeader(HttpResponseMessage res, string name) =>
-        res.Headers.TryGetValues(name, out IEnumerable<string>? values)
-            ? values.FirstOrDefault()
-            : null;
+        res.Headers.TryGetValues(name, out IEnumerable<string>? values) switch
+        {
+            true => values.FirstOrDefault(),
+            false => null,
+        };
 
     private static void EnsureSuccess(HttpResponseMessage res, string op, string body)
     {

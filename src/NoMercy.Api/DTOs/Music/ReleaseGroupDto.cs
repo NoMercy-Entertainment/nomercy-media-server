@@ -57,9 +57,11 @@ public record ReleaseGroupDto
             )
             ?.Description;
 
-        Description = !string.IsNullOrEmpty(description)
-            ? description
-            : artistReleaseGroup.ReleaseGroup.Description;
+        Description = string.IsNullOrEmpty(description) switch
+        {
+            true => artistReleaseGroup.ReleaseGroup.Description,
+            false => description,
+        };
 
         Id = artistReleaseGroup.ReleaseGroupId;
         Title = artistReleaseGroup.ReleaseGroup.Title;

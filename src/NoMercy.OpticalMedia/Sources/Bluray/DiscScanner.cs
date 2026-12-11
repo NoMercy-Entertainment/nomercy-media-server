@@ -46,9 +46,11 @@ public partial class DiscScanner(
         OpticalDiscType discType = drivePath.StartsWith(
             "bluray:",
             StringComparison.OrdinalIgnoreCase
-        )
-            ? OpticalDiscType.BluRay
-            : OpticalDiscType.Dvd;
+        ) switch
+        {
+            true => OpticalDiscType.BluRay,
+            false => OpticalDiscType.Dvd,
+        };
 
         // For Blu-ray drives, run a 1-second ffprobe pre-scan to detect AACS /
         // BD+ failures before attempting the full (potentially slow) scan.
@@ -178,9 +180,11 @@ public partial class DiscScanner(
         {
             foreach (JsonElement stream in streams.EnumerateArray())
             {
-                string codecType = stream.TryGetProperty("codec_type", out JsonElement t)
-                    ? (t.GetString() ?? "")
-                    : "";
+                string codecType = stream.TryGetProperty("codec_type", out JsonElement t) switch
+                {
+                    true => (t.GetString() ?? ""),
+                    false => "",
+                };
 
                 switch (codecType)
                 {
@@ -223,17 +227,33 @@ public partial class DiscScanner(
 
     private static VideoStreamInfo ParseVideo(JsonElement stream) =>
         new(
-            Index: stream.TryGetProperty("index", out JsonElement i) ? i.GetInt32() : 0,
-            Codec: stream.TryGetProperty("codec_name", out JsonElement c)
-                ? (c.GetString() ?? "")
-                : "",
-            Width: stream.TryGetProperty("width", out JsonElement w) ? w.GetInt32() : 0,
-            Height: stream.TryGetProperty("height", out JsonElement h) ? h.GetInt32() : 0,
+            Index: stream.TryGetProperty("index", out JsonElement i) switch
+            {
+                true => i.GetInt32(),
+                false => 0,
+            },
+            Codec: stream.TryGetProperty("codec_name", out JsonElement c) switch
+            {
+                true => (c.GetString() ?? ""),
+                false => "",
+            },
+            Width: stream.TryGetProperty("width", out JsonElement w) switch
+            {
+                true => w.GetInt32(),
+                false => 0,
+            },
+            Height: stream.TryGetProperty("height", out JsonElement h) switch
+            {
+                true => h.GetInt32(),
+                false => 0,
+            },
             FrameRate: 0,
             BitDepth: 8,
-            PixelFormat: stream.TryGetProperty("pix_fmt", out JsonElement px)
-                ? (px.GetString() ?? "")
-                : "",
+            PixelFormat: stream.TryGetProperty("pix_fmt", out JsonElement px) switch
+            {
+                true => (px.GetString() ?? ""),
+                false => "",
+            },
             ColorPrimaries: null,
             ColorTransfer: null,
             ColorSpace: null,
@@ -253,15 +273,27 @@ public partial class DiscScanner(
         }
 
         return new(
-            Index: stream.TryGetProperty("index", out JsonElement i) ? i.GetInt32() : 0,
-            Codec: stream.TryGetProperty("codec_name", out JsonElement c)
-                ? (c.GetString() ?? "")
-                : "",
-            Channels: stream.TryGetProperty("channels", out JsonElement ch) ? ch.GetInt32() : 0,
-            SampleRate: stream.TryGetProperty("sample_rate", out JsonElement sr)
-            && int.TryParse(sr.GetString(), out int srInt)
-                ? srInt
-                : 0,
+            Index: stream.TryGetProperty("index", out JsonElement i) switch
+            {
+                true => i.GetInt32(),
+                false => 0,
+            },
+            Codec: stream.TryGetProperty("codec_name", out JsonElement c) switch
+            {
+                true => (c.GetString() ?? ""),
+                false => "",
+            },
+            Channels: stream.TryGetProperty("channels", out JsonElement ch) switch
+            {
+                true => ch.GetInt32(),
+                false => 0,
+            },
+            SampleRate: true switch
+            {
+                _ when stream.TryGetProperty("sample_rate", out JsonElement sr)
+                        && int.TryParse(sr.GetString(), out int srInt) => srInt,
+                _ => 0,
+            },
             BitRateKbps: 0,
             Language: language,
             IsDefault: false,
@@ -281,10 +313,16 @@ public partial class DiscScanner(
         }
 
         return new(
-            Index: stream.TryGetProperty("index", out JsonElement i) ? i.GetInt32() : 0,
-            Codec: stream.TryGetProperty("codec_name", out JsonElement c)
-                ? (c.GetString() ?? "")
-                : "",
+            Index: stream.TryGetProperty("index", out JsonElement i) switch
+            {
+                true => i.GetInt32(),
+                false => 0,
+            },
+            Codec: stream.TryGetProperty("codec_name", out JsonElement c) switch
+            {
+                true => (c.GetString() ?? ""),
+                false => "",
+            },
             Language: language,
             IsDefault: false,
             IsForced: false
@@ -399,7 +437,11 @@ public partial class DiscScanner(
         if (string.IsNullOrEmpty(stdErr))
             return "(no stderr)";
         string[] lines = stdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return lines.Length <= 3 ? stdErr : string.Join('\n', lines[^3..]);
+        return (lines.Length <= 3) switch
+        {
+            true => stdErr,
+            false => string.Join('\n', lines[^3..]),
+        };
     }
 
     [GeneratedRegex(@"[0-9A-Fa-f]{32}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

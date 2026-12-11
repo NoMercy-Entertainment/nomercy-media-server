@@ -124,9 +124,8 @@ public sealed class AuthInvariantTests
 
         Assert.Null(context.Result);
         Assert.Same(principal, context.Principal);
-        Assert.Contains(
-            identity.Claims,
-            c => c.Type == ClaimTypes.NameIdentifier && c.Value == originalClaim.Value
+        Assert.Contains(identity.Claims, c =>
+            c.Type == ClaimTypes.NameIdentifier && c.Value == originalClaim.Value
         );
         Assert.Contains(identity.Claims, c => c is { Type: "plan", Value: "pro" });
         Assert.DoesNotContain(identity.Claims, c => c.Type == ClaimTypes.Role);
@@ -134,7 +133,10 @@ public sealed class AuthInvariantTests
     }
 
     private static string UnsignedJwt() =>
-        BuildJwt("""{"alg":"none","typ":"JWT"}""", """{"sub":"11111111-1111-1111-1111-111111111111"}""");
+        BuildJwt(
+            """{"alg":"none","typ":"JWT"}""",
+            """{"sub":"11111111-1111-1111-1111-111111111111"}"""
+        );
 
     private static string ExpiredUnsignedJwt() =>
         BuildJwt(
@@ -146,7 +148,8 @@ public sealed class AuthInvariantTests
         $"{Base64Url(header)}.{Base64Url(payload)}.";
 
     private static string Base64Url(string json) =>
-        Convert.ToBase64String(Encoding.UTF8.GetBytes(json))
+        Convert
+            .ToBase64String(Encoding.UTF8.GetBytes(json))
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
@@ -206,7 +209,8 @@ public sealed class AuthInvariantTests
         public Task InstallPluginAsync(string packageUrl, CancellationToken ct = default) =>
             Task.CompletedTask;
 
-        public Task EnablePluginAsync(Ulid pluginId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task EnablePluginAsync(Ulid pluginId, CancellationToken ct = default) =>
+            Task.CompletedTask;
 
         public Task DisablePluginAsync(Ulid pluginId, CancellationToken ct = default) =>
             Task.CompletedTask;
@@ -241,7 +245,10 @@ public sealed class AuthInvariantTests
                 JwtBearerDefaults.AuthenticationScheme,
                 options =>
                 {
-                    options.Configuration = new() { Issuer = ExternalServicesConfig.Current.AuthBaseUrl };
+                    options.Configuration = new()
+                    {
+                        Issuer = ExternalServicesConfig.Current.AuthBaseUrl,
+                    };
                 }
             );
         }

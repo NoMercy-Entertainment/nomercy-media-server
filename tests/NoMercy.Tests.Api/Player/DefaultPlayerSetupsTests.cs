@@ -24,9 +24,21 @@ public class DefaultPlayerSetupsTests
     {
         Assert.Equal(
             [
-                "sync", "video-preferences", "volume-memory", "subtitle-overlay", "audio-focus", "message",
-                "touch-zones", "cast-sender", "desktop-ui", "tv-key-handler", "key-handler",
-                "live-source", "preview-thumbnails", "subtitles-ass", "media-session",
+                "sync",
+                "video-preferences",
+                "volume-memory",
+                "subtitle-overlay",
+                "audio-focus",
+                "message",
+                "touch-zones",
+                "cast-sender",
+                "desktop-ui",
+                "tv-key-handler",
+                "key-handler",
+                "live-source",
+                "preview-thumbnails",
+                "subtitles-ass",
+                "media-session",
             ],
             DefaultPlayerSetups.Video(hasSegments: false).Plugins.Select(plugin => plugin.Id)
         );
@@ -35,7 +47,10 @@ public class DefaultPlayerSetupsTests
     [Fact]
     public void ATitleWithMarkers_AlsoGetsSegmentSkip_AfterTheTouchZones()
     {
-        List<string> ids = [.. DefaultPlayerSetups.Video(hasSegments: true).Plugins.Select(plugin => plugin.Id)];
+        List<string> ids =
+        [
+            .. DefaultPlayerSetups.Video(hasSegments: true).Plugins.Select(plugin => plugin.Id),
+        ];
 
         Assert.Equal(ids.IndexOf("touch-zones") + 1, ids.IndexOf("segment-skip"));
     }
@@ -45,8 +60,14 @@ public class DefaultPlayerSetupsTests
     {
         Assert.Equal(
             [
-                "audio-focus", "volume-memory", "media-session", "auto-advance", "music-connect", "lyrics",
-                "visualizer-library", "key-handler",
+                "audio-focus",
+                "volume-memory",
+                "media-session",
+                "auto-advance",
+                "music-connect",
+                "lyrics",
+                "visualizer-library",
+                "key-handler",
             ],
             DefaultPlayerSetups.Music().Plugins.Select(plugin => plugin.Id)
         );
@@ -55,7 +76,9 @@ public class DefaultPlayerSetupsTests
     [Fact]
     public void TheTouchZones_SeekTenSeconds()
     {
-        PlayerPluginEntry touch = DefaultPlayerSetups.Video(hasSegments: false).Plugins.Single(plugin => plugin.Id == "touch-zones");
+        PlayerPluginEntry touch = DefaultPlayerSetups
+            .Video(hasSegments: false)
+            .Plugins.Single(plugin => plugin.Id == "touch-zones");
 
         Assert.Equal(10, touch.Settings!["seek_seconds"]);
     }
@@ -67,7 +90,9 @@ public class DefaultPlayerSetupsTests
     [InlineData("touch-zones")]
     public void TheControlPlugins_LoadOnEveryDevice_AsTodaysPlayersDo(string id)
     {
-        PlayerPluginEntry entry = DefaultPlayerSetups.Video(hasSegments: false).Plugins.Single(plugin => plugin.Id == id);
+        PlayerPluginEntry entry = DefaultPlayerSetups
+            .Video(hasSegments: false)
+            .Plugins.Single(plugin => plugin.Id == id);
 
         Assert.Null(entry.When);
     }
@@ -75,7 +100,9 @@ public class DefaultPlayerSetupsTests
     [Fact]
     public void TheMusicKeyHandler_LoadsOnEveryDevice_AsTodaysPlayersDo()
     {
-        PlayerPluginEntry keys = DefaultPlayerSetups.Music().Plugins.Single(plugin => plugin.Id == "key-handler");
+        PlayerPluginEntry keys = DefaultPlayerSetups
+            .Music()
+            .Plugins.Single(plugin => plugin.Id == "key-handler");
 
         Assert.Null(keys.When);
     }
@@ -93,7 +120,10 @@ public class DefaultPlayerSetupsTests
     [Fact]
     public void APage_CanBuildItsOwnSetup_FromTheDefault()
     {
-        PlayerSetup own = DefaultPlayerSetups.Music().Without("lyrics").With(new PlayerPluginEntry("scrobble"));
+        PlayerSetup own = DefaultPlayerSetups
+            .Music()
+            .Without("lyrics")
+            .With(new PlayerPluginEntry("scrobble"));
 
         Assert.DoesNotContain(own.Plugins, plugin => plugin.Id == "lyrics");
         Assert.Equal("scrobble", own.Plugins[^1].Id);
@@ -103,7 +133,8 @@ public class DefaultPlayerSetupsTests
     [Fact]
     public void EverySetting_IsPureData()
     {
-        IEnumerable<object> settings = DefaultPlayerSetups.Video(hasSegments: true)
+        IEnumerable<object> settings = DefaultPlayerSetups
+            .Video(hasSegments: true)
             .Plugins.Concat(DefaultPlayerSetups.Music().Plugins)
             .SelectMany(plugin => plugin.Settings?.Values ?? []);
 

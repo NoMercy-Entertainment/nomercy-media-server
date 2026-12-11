@@ -338,7 +338,11 @@ public class AnimeGroupItemPostersTests : IDisposable
                 TitleSort: $"title {id:D2}",
                 TextlessPoster: null,
                 // Titles 1 and 2 share one poster.
-                Poster: id == 2 ? "/1.jpg" : $"/{id}.jpg"
+                Poster: id switch
+                {
+                    2 => "/1.jpg",
+                    _ => $"/{id}.jpg",
+                }
             ));
 
         GroupItemPosters

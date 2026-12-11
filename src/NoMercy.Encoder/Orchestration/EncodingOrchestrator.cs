@@ -36,8 +36,8 @@ public class EncodingOrchestrator(
     ISourceStager? sourceStager = null
 ) : IEncodingOrchestrator
 {
-    private readonly ISourceStager _sourceStager =
-        sourceStager ?? new SourceStager(options: new(), logger: logger);
+    private readonly ISourceStager _sourceStager = sourceStager
+        ?? new SourceStager(options: new(), logger: logger);
 
     public async Task<EncodingResult> EncodeAsync(
         EncodingRequest request,
@@ -118,8 +118,9 @@ public class EncodingOrchestrator(
         // Cross-backend: source staged via AcquireLocalPathAsync; remote destination
         // gets a local temp working dir, then artifacts upload via destinationStorage.
         IStorage sourceStorage = request.SourceStorage ?? storage;
-        IStorage destinationStorage =
-            request.DestinationStorage ?? request.SourceStorage ?? storage;
+        IStorage destinationStorage = request.DestinationStorage
+            ?? request.SourceStorage
+            ?? storage;
 
         Stopwatch wall = Stopwatch.StartNew();
 
@@ -324,8 +325,7 @@ public class EncodingOrchestrator(
                 return result with
                 {
                     Status = "failed",
-                    EnrichedError =
-                        result.EnrichedError
+                    EnrichedError = result.EnrichedError
                         ?? new EncoderErrorShape(
                             Id: EncoderRuleId.EncoderInitFailed,
                             Message: result.Error?.Message ?? "Encode failed with no details.",
@@ -355,7 +355,11 @@ public class EncodingOrchestrator(
             );
             double durationSec = wall.Elapsed.TotalSeconds;
             double avgFps = result.Metrics?.AverageFps ?? 0;
-            int bitrateKbps = durationSec > 0 ? (int)(outputBytes * 8L / (durationSec * 1000)) : 0;
+            int bitrateKbps = (durationSec > 0) switch
+            {
+                true => (int)(outputBytes * 8L / (durationSec * 1000)),
+                false => 0,
+            };
 
             EncodeStats stats = new(
                 DurationSeconds: durationSec,
@@ -479,7 +483,11 @@ public class EncodingOrchestrator(
         }
 
         double seconds = elapsed.TotalSeconds;
-        double megaBytes = seconds > 0 ? bytes / 1_000_000.0 / seconds : 0;
+        double megaBytes = (seconds > 0) switch
+        {
+            true => bytes / 1_000_000.0 / seconds,
+            false => 0,
+        };
         double megabits = megaBytes * 8; // megabits per second
         logger.LogInformation(
             message: "Staged source for encoding: {Backend} {MB:F0} MB in {Seconds:F1}s "
@@ -508,9 +516,13 @@ public class EncodingOrchestrator(
         string normalizedRoot = Path.GetFullPath(path: StoragePaths.TranscodeRoot);
         string normalizedTempDir = Path.GetFullPath(path: candidateTempDir);
 
-        string rootWithSeparator = normalizedRoot.EndsWith(value: Path.DirectorySeparatorChar)
-            ? normalizedRoot
-            : normalizedRoot + Path.DirectorySeparatorChar;
+        string rootWithSeparator = normalizedRoot.EndsWith(
+            value: Path.DirectorySeparatorChar
+        ) switch
+        {
+            true => normalizedRoot,
+            false => normalizedRoot + Path.DirectorySeparatorChar,
+        };
 
         bool isRootItself = string.Equals(
             a: normalizedTempDir,
@@ -1139,9 +1151,11 @@ public class EncodingOrchestrator(
     {
         if (dest is LocalStorage)
         {
-            return sameVolume
-                ? "Publishing artifacts (same-volume rename)"
-                : "Publishing artifacts to local";
+            return sameVolume switch
+            {
+                true => "Publishing artifacts (same-volume rename)",
+                false => "Publishing artifacts to local",
+            };
         }
 
         string backendLabel = dest.Driver.BackendLabel;
