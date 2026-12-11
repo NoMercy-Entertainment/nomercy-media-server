@@ -26,8 +26,7 @@ internal sealed class DeviceLedger(
     IDbContextFactory<MediaContext> contexts,
     IServiceScopeFactory scopes,
     DeviceBusRegistry bus,
-    IDeviceListChangeNotifier changes,
-    IDeviceStateRepository state
+    IDeviceListChangeNotifier changes
 ) : IDeviceLedger
 {
     public async Task<Found<ForgottenDevice>> Forget(Guid ownerId, string deviceId)
@@ -46,13 +45,40 @@ internal sealed class DeviceLedger(
         return new ForgottenDevice(deviceId);
     }
 
-    public async Task<IReadOnlyList<DeviceNotice>> TakeNotices(Guid ownerId) =>
+    public async Task<IReadOnlyList<DeviceNotice>> Notices(Guid ownerId)
+    {
+        await using MediaContext context = await contexts.CreateDbContextAsync();
+        List<DeviceDropNotice> waiting = await context
+            .DeviceDropNotices.AsNoTracking()
+            .Where(notice => notice.UserId == ownerId && !notice.Acknowledged)
+            .ToListAsync();
+
+        return
         [
-            .. (await state.TakePendingDropNoticesAsync(ownerId)).Select(notice => new DeviceNotice(
+            .. waiting.Select(notice => new DeviceNotice(
+                notice.Id.ToString(),
                 notice.DeviceName,
                 notice.Reason
             )),
         ];
+    }
+
+    public async Task Taken(Guid ownerId, IReadOnlyList<string> ids)
+    {
+        List<Ulid> shown = [.. ids.Select(NoticeId).OfType<Ulid>()];
+        await using MediaContext context = await contexts.CreateDbContextAsync();
+        await context
+            .DeviceDropNotices.Where(notice => notice.UserId == ownerId)
+            .Where(notice => shown.Contains(notice.Id))
+            .ExecuteUpdateAsync(set => set.SetProperty(notice => notice.Acknowledged, true));
+    }
+
+    private static Ulid? NoticeId(string text) =>
+        Ulid.TryParse(text, out Ulid id) switch
+        {
+            true => id,
+            false => null,
+        };
 
     // Another user's device is not found: the caller learns nothing about its id.
     private async Task<Device?> Owned(Guid ownerId, string deviceId)

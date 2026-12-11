@@ -181,6 +181,54 @@ public sealed class DeviceRealtimeTests
             }
         );
 
+    private Task<RealtimeReply> State(RealtimeCaller caller, string deviceId) =>
+        _feature.Handle(
+            caller,
+            "connection-tv",
+            new Envelope
+            {
+                Topic = RoomNames.Device(deviceId),
+                Event = DeviceEvents.State,
+                Payload = JObject.Parse("""{ "foreground": true, "screenOn": false }"""),
+                Version = 0,
+            }
+        );
+
+    [Fact]
+    public async Task A_device_state_is_kept_and_told_to_the_owners_room()
+    {
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+
+        RealtimeReply reply = await State(OnTv, Tv);
+
+        reply.Status.Should().Be("accepted");
+        _devices.Find(Tv)!.Foreground.Should().BeTrue();
+        _devices.Find(Tv)!.ScreenOn.Should().BeFalse();
+        RecordingPublisher.Sent told = _publisher
+            .Of(DeviceEvents.State)
+            .Should()
+            .ContainSingle()
+            .Subject;
+        told.Room.Should().Be(RoomNames.User(Me));
+        told.Payload!["deviceId"]!.Value<string>().Should().Be(Tv);
+        told.Payload["foreground"]!.Value<bool>().Should().BeTrue();
+        told.Payload["screenOn"]!.Value<bool>().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_device_cannot_tell_the_state_of_another_device()
+    {
+        await _devices.Connected(OnTv);
+        await Hello(TvHello());
+
+        RealtimeReply reply = await State(RealtimeCaller.Member(Me, "device-phone", false), Tv);
+
+        reply.Status.Should().Be("refused");
+        _devices.Find(Tv)!.Foreground.Should().BeFalse();
+        _publisher.Of(DeviceEvents.State).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_valid_hello_is_accepted_and_the_device_is_described()
     {

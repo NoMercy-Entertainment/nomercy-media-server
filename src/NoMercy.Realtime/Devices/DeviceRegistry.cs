@@ -45,6 +45,11 @@ public sealed class DeviceRegistry(
         /// <summary>Never sent device.hello and never opened /realtime: it listens on the old device hub only.</summary>
         public bool IsOldClient { get; init; }
 
+        /// <summary>The last device.state of the device; both false until it sends one.</summary>
+        public bool Foreground { get; init; }
+
+        public bool ScreenOn { get; init; }
+
         public IReadOnlyList<string> Kinds => Hello?.Capabilities?.Kinds ?? StoredKinds;
     }
 
@@ -61,6 +66,21 @@ public sealed class DeviceRegistry(
 
         /// <summary>The server the device is on.</summary>
         public DeviceServer? Server { get; init; }
+
+        /// <summary>The device's fingerprint of the old device list; null when this server has none.</summary>
+        public string? Fingerprint { get; init; }
+
+        /// <summary>The app is in front.</summary>
+        public bool Foreground { get; init; }
+
+        /// <summary>The display is on. The picker skips the Cast wake when both are true.</summary>
+        public bool ScreenOn { get; init; }
+
+        /// <summary>Seen on the LAN by Cast.</summary>
+        public bool CastReachable { get; init; }
+
+        /// <summary>False for a Cast device that never ran the app.</summary>
+        public bool IsRegisteredClient { get; init; } = true;
     }
 
     /// <summary>The live entry, or the stored row of a device that is offline or an old client.</summary>
@@ -274,6 +294,31 @@ public sealed class DeviceRegistry(
             hello.Lan
         );
         await publisher.ToUser(ownerId, DeviceEvents.Online, online);
+    }
+
+    /// <summary>Keeps the device's own state and tells the owner. An unknown device is left alone.</summary>
+    public Task State(RealtimeCaller caller, DeviceState state)
+    {
+        if (caller is not { DeviceId: { } deviceId, UserId: { } ownerId })
+            return Task.CompletedTask;
+
+        lock (_lock)
+        {
+            if (!_devices.TryGetValue(deviceId, out KnownDevice? known))
+                return Task.CompletedTask;
+
+            _devices[deviceId] = known with
+            {
+                Foreground = state.Foreground,
+                ScreenOn = state.ScreenOn,
+            };
+        }
+
+        return publisher.ToUser(
+            ownerId,
+            DeviceEvents.State,
+            new DeviceStateChanged(deviceId, state.Foreground, state.ScreenOn)
+        );
     }
 
     private void Keep(string deviceId, Guid ownerId, DeviceHello hello)
