@@ -20,6 +20,7 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Anime;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;

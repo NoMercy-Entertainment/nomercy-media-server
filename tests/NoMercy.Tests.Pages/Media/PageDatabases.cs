@@ -1,0 +1,109 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Api.Components;
+using NoMercy.Database;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.Playlists;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Authorization;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>The made-up media databases the page tests render from. Read only, so shared.</summary>
+internal static class PageDatabases
+{
+    public static readonly Guid Liker = Guid.Parse("00000000-0000-4000-8000-000000000002");
+    public static readonly Guid NoLibraries = Guid.Parse("00000000-0000-4000-8000-000000000003");
+    public static readonly Guid Scanning = Guid.Parse("00000000-0000-4000-8000-000000000004");
+    public static readonly Guid MusicOnly = Guid.Parse("00000000-0000-4000-8000-000000000005");
+    private static readonly Ulid EmptyFilms = Ulid.Parse("01JZ0000000000000000000003");
+
+    /// <summary>The film "Test Film" (11) of the genre Action (28); <see cref="Liker"/> likes it.</summary>
+    public static readonly BudgetDatabase Home = new(movies: 0, shows: 0, extra: SeedHome);
+
+    /// <summary>The film "Alpha Film" (11) and the caller's list "Weekend" of four items.</summary>
+    public static readonly BudgetDatabase Libraries = new(movies: 0, shows: 0, extra: SeedLibraries);
+
+    // A user who sees no library, one who sees only an empty one, and one who sees only music.
+    private static void SeedHome(MediaContext context)
+    {
+        AddFilm(context, "Test Film");
+        context.Genres.Add(new() { Id = 28, Name = "Action" });
+        context.GenreMovie.Add(new() { GenreId = 28, MovieId = 11 });
+        context.Libraries.Add(new Library { Id = EmptyFilms, Title = "Films", Type = MediaTypes.MovieMediaType });
+        context.LibraryUser.AddRange(
+            new(BudgetDatabase.FilmsId, Liker),
+            new(EmptyFilms, Scanning),
+            new(BudgetDatabase.SongsId, MusicOnly)
+        );
+        context.MovieUser.Add(new(11, Liker));
+    }
+
+    private static void SeedLibraries(MediaContext context)
+    {
+        AddFilm(context, "Alpha Film");
+        Guid weekend = Guid.Parse("00000000-0000-4000-8000-000000000101");
+        context.UserPlaylists.Add(new UserPlaylist { Id = weekend, Name = "Weekend", Cover = "/weekend.jpg", UserId = BudgetDatabase.Caller });
+        context.PlaylistItems.AddRange(
+            Enumerable.Range(1, 4).Select(order => new PlaylistItem { UserPlaylistId = weekend, Kind = PlaylistItemKind.Movie, MovieId = 11, Order = order })
+        );
+    }
+
+    private static void AddFilm(MediaContext context, string title)
+    {
+        Movie film = BudgetDatabase.AddMovie(context, 11, title, BudgetDatabase.FilmsId);
+        film.Overview = "A made-up film.";
+        film.Backdrop = "/backdrop.jpg";
+    }
+
+    public static ClientInfo Client(Screen screen, string language = "en", Guid? user = null, bool manager = false) =>
+        new(
+            new((user ?? BudgetDatabase.Caller).ToString(), manager switch { true => [MediaPermission.Moderator], false => new HashSet<string>() }),
+            new(screen, Input.Touch, new HashSet<string>()),
+            language,
+            "US"
+        );
+
+    /// <summary>A row as the engine sends it to a screen: fitted by the kit, or null when it is left out.</summary>
+    public static NMCarousel? AsSent(NMCarousel row, Screen screen)
+    {
+        ((IForClient)row).For(Client(screen));
+
+        return row.Build() switch
+        {
+            null => null,
+            _ => row,
+        };
+    }
+
+    public static ControllerContext ContextFor(Screen screen, string language = "en", Guid? user = null, bool manager = false)
+    {
+        ClientInfo client = Client(screen, language, user, manager);
+
+        ServiceCollection services = new();
+        services.AddSingleton(client);
+        services.AddSingleton(new NoMercy.Rune.Engine.PageRenderer(client));
+        services.AddSingleton<IPageTexts, ServerTexts>();
+
+        return new()
+        {
+            HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() },
+        };
+    }
+}

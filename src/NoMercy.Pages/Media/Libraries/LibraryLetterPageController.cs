@@ -1,0 +1,56 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Extensions;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Paging;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Authorization;
+using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
+
+namespace NoMercy.Pages.Media.Libraries;
+
+/// <summary>
+/// The titles of one letter of a library as a Rune page, beside today's
+/// GET /libraries/{libraryId}/letter/{letter}, which the Play app keeps reading.
+/// </summary>
+[Tags("Media Libraries")]
+[Page("pages/libraries/{libraryId}/letter/{letter}")]
+public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
+{
+    // The grid of today's letter route. The letter is its title: data, so it is not translated.
+    [Slot]
+    [UpdateOn<Library>]
+    public async Task<NMGrid?> Grid(Ulid libraryId, string letter, string? after = null)
+    {
+        int partSize = NMGrid.PartSize(ClientInfo.Device.Screen);
+        List<TitleCardRow> part = await libraries.LetterTitles(
+            ClientInfo.Account.UserId(),
+            libraryId,
+            letter,
+            ClientInfo.Language,
+            partSize,
+            TitleCursor.FromMark(after),
+            Aborted
+        );
+
+        return new NMGrid()
+            .WithId("titles")
+            .WithTitle(letter)
+            .WithItems(part.Select(row => KitCards.Card(PageCard.Of(row))))
+            .WithMoreAfter(TitleCursor.MarkAfter(part, partSize));
+    }
+}

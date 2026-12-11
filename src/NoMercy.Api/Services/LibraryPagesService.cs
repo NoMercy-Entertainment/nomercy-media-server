@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Authorization;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;

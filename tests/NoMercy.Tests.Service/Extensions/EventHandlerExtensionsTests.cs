@@ -14,6 +14,7 @@ using NoMercy.Api.EventHandlers;
 using NoMercy.MediaProcessing.EventHandlers;
 using NoMercy.MediaProcessing.Inbox;
 using NoMercy.Networking.Messaging.EventHandlers;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Service.Extensions;
 
 namespace NoMercy.Tests.Service.Extensions;

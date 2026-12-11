@@ -25,9 +25,19 @@ library.movies.json | only page | NMCard props.haveItems: integer
 library.movies.json | only page | NMCard props.kind: string
 library.movies.json | only page | NMCard props.logo: string
 library.movies.json | only page | NMCard props.numberOfItems: integer
+library.movies.json | only page | NMLetterIndex props: object
+library.movies.json | only page | NMLetterIndex props.id: string
+library.movies.json | only page | NMLetterIndex props.letters: list
+library.movies.json | only page | NMLetterIndex props.letters[]: object
+library.movies.json | only page | NMLetterIndex props.letters[].enabled: boolean
+library.movies.json | only page | NMLetterIndex props.letters[].letter: string
+library.movies.json | only page | NMLetterIndex props.letters[].link: string
 library.movies.json | only page | slot Grid has NMGrid
 library.movies.json | only page | slot Grid link /pages/libraries/01JZ0000000000000000000001/Grid
 library.movies.json | only page | slot Grid update [{"when":"changed","data":"Library"}]
+library.movies.json | only page | slot Index has NMLetterIndex
+library.movies.json | only page | slot Index link /pages/libraries/01JZ0000000000000000000001/Index
+library.movies.json | only page | slot Index update [{"when":"changed","data":"Library"}]
 library.movies.json | only page | slot NothingToShow link /pages/libraries/01JZ0000000000000000000001/NothingToShow
 library.movies.json | only page | slot NothingToShow update [{"when":"changed","data":"Library"}]
 library.movies.tv.json | page lacks | NMCard props.duration: integer
@@ -87,8 +97,18 @@ library.empty.json | page lacks | slot Titles link /libraries/01HEMPTY/Titles
 library.empty.json | page lacks | slot Titles update [{"when":"changed","data":"Library"}]
 library.empty.json | only page | NMEmptyState props.message: object
 library.empty.json | only page | NMEmptyState props.message.key: string
+library.empty.json | only page | NMLetterIndex props: object
+library.empty.json | only page | NMLetterIndex props.id: string
+library.empty.json | only page | NMLetterIndex props.letters: list
+library.empty.json | only page | NMLetterIndex props.letters[]: object
+library.empty.json | only page | NMLetterIndex props.letters[].enabled: boolean
+library.empty.json | only page | NMLetterIndex props.letters[].letter: string
+library.empty.json | only page | NMLetterIndex props.letters[].link: string
 library.empty.json | only page | slot Grid link /pages/libraries/01JZ0000000000000000000001/Grid
 library.empty.json | only page | slot Grid update [{"when":"changed","data":"Library"}]
+library.empty.json | only page | slot Index has NMLetterIndex
+library.empty.json | only page | slot Index link /pages/libraries/01JZ0000000000000000000001/Index
+library.empty.json | only page | slot Index update [{"when":"changed","data":"Library"}]
 library.empty.json | only page | slot NothingToShow has NMEmptyState
 library.empty.json | only page | slot NothingToShow link /pages/libraries/01JZ0000000000000000000001/NothingToShow
 library.empty.json | only page | slot NothingToShow update [{"when":"changed","data":"Library"}]

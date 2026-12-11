@@ -13,18 +13,18 @@ using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Media;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard;
 
-/// <summary>
-/// Who watches or listens to what, live. The owner sees every row and may filter by user,
-/// device and category; anyone else sees only their own rows (ActivityQueries enforces it).
-/// </summary>
+/// <summary>Who watches or listens to what, live. The owner sees and filters every row;
+/// anyone else sees only their own rows (ActivityQueries enforces it).</summary>
 [Tags("Dashboard Activity")]
 [Page("pages/dashboard/activity", Title = "Activity")]
 public class ActivityPageController(ActivityQueries queries, ActivityLogSettings settings)

@@ -1,0 +1,249 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Newtonsoft.Json.Linq;
+using NoMercy.Database.Queries.Continue;
+using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Home;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>Each slot of the Rune home page, from the made-up home database.</summary>
+[Trait("Category", "Home")]
+public class HomePageSlotTests
+{
+    /// <summary>The home of <paramref name="user"/> (the caller by default) over <see cref="PageDatabases.Home"/>.</summary>
+    internal static HomePageController PageFor(
+        Screen screen,
+        Guid? user = null,
+        bool manager = false,
+        string language = "en"
+    )
+    {
+        BudgetDatabase database = PageDatabases.Home;
+
+        return new(
+            new LibraryQueries(database),
+            new GenreQueries(database),
+            new ContinueQueries(database),
+            new TitleQueries(database)
+        )
+        {
+            ControllerContext = PageDatabases.ContextFor(screen, language, user, manager),
+        };
+    }
+
+    [Fact]
+    public async Task NothingToShow_NoLibraries_SaysSoToAnyone()
+    {
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries)
+            .NothingToShow();
+
+        Assert.Equal("No libraries yet", state?.Title?.Key);
+        Assert.Equal("Ask the server owner to add a library.", state?.Message?.Key);
+    }
+
+    [Fact]
+    public async Task NothingToShow_NoLibrariesForAManager_OffersToCreateOne()
+    {
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries, manager: true)
+            .NothingToShow();
+
+        Assert.Equal("Create your first library to get started.", state?.Message?.Key);
+    }
+
+    [Fact]
+    public async Task NothingToShow_ScanningLibrary_SaysItIsScanning()
+    {
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.Scanning).NothingToShow();
+
+        Assert.Equal("Scanning your libraries", state?.Title?.Key);
+    }
+
+    [Fact]
+    public async Task NothingToShow_WithTitles_IsEmpty() =>
+        Assert.Null(await PageFor(Screen.Phone).NothingToShow());
+
+    [Fact]
+    public async Task HomeCard_WithATitle_IsTheHomeCardOfThatTitle()
+    {
+        NMHomeCard? card = await PageFor(Screen.Phone).HomeCard();
+
+        Assert.Equal("Test Film", card?.Title);
+        Assert.Equal("/movie/11", card?.Link);
+    }
+
+    // Today's desktop home card has toggle seen and like between play and info; the page declares them.
+    [Fact]
+    public async Task HomeCard_OnADesktop_DeclaresSeenAndLike()
+    {
+        NMHomeCard? card = await PageFor(Screen.Desktop).HomeCard();
+
+        Assert.Equal(["seen", "like"], card?.Actions?.Select(action => action.Id));
+
+        UiAction seen = card!.Actions![0];
+        Assert.Equal(
+            ("check", "Toggle seen", false, true),
+            (seen.Icon, seen.Title?.Key, seen.IsOn, seen.IsDisabled)
+        );
+
+        UiAction like = card.Actions[1];
+        Assert.Equal(
+            ("heart", "Favorite", false, null),
+            (like.Icon, like.Title?.Key, like.IsOn, like.IsDisabled)
+        );
+        Assert.Equal(
+            ("request", "POST", "/movie/11/like"),
+            (like.Action.Kind, like.Action.Method, like.Action.Target)
+        );
+        Assert.Equal(
+            ("request", "POST", "/movie/11/like"),
+            (like.Undo?.Kind, like.Undo?.Method, like.Undo?.Target)
+        );
+        Assert.True(JObject.FromObject(like.Action.Body!)["value"]?.Value<bool>());
+        Assert.False(JObject.FromObject(like.Undo!.Body!)["value"]?.Value<bool>());
+    }
+
+    [Fact]
+    public async Task HomeCard_OnADesktop_ALikedTitleHasItsLikeOn()
+    {
+        NMHomeCard? card = await PageFor(Screen.Desktop, PageDatabases.Liker).HomeCard();
+
+        Assert.True(card?.Actions?.Single(action => action.Id == "like").IsOn);
+    }
+
+    // The phone and tablet homes have no such buttons today.
+    [Theory]
+    [InlineData(Screen.Phone)]
+    [InlineData(Screen.Tablet)]
+    public async Task HomeCard_OnAPhoneOrTablet_DeclaresNoAction(Screen screen) =>
+        Assert.Null((await PageFor(screen, PageDatabases.Liker).HomeCard())?.Actions);
+
+    [Fact]
+    public async Task Hero_WithATitle_IsTheHeroOfThatTitle()
+    {
+        NMHero? hero = await PageFor(Screen.Tv).Hero();
+
+        Assert.Equal("Test Film", hero?.Title);
+        Assert.Equal("/backdrop.jpg", hero?.Backdrop);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, "HomeCard")]
+    [InlineData(Screen.Tablet, "HomeCard")]
+    [InlineData(Screen.Desktop, "HomeCard")]
+    [InlineData(Screen.Tv, "Hero")]
+    public void HeroSlots_AreChosenByTheScreen(Screen screen, string slotName)
+    {
+        foreach (string name in new[] { "HomeCard", "Hero" })
+        {
+            ShowForAttribute fits = typeof(HomePageController)
+                .GetMethod(name)!
+                .GetCustomAttributes(typeof(ShowForAttribute), false)
+                .Cast<ShowForAttribute>()
+                .Single();
+            ClientInfo client = new(
+                new(Guid.NewGuid().ToString(), new HashSet<string>()),
+                new(screen, Input.Touch, new HashSet<string>()),
+                "en",
+                "US"
+            );
+
+            Assert.Equal(name == slotName, fits.Fits(client));
+        }
+    }
+
+    [Fact]
+    public async Task ContinueWatching_ForANewUser_IsAnEmptyRow()
+    {
+        NMCarousel row = await PageFor(Screen.Phone).ContinueWatching();
+
+        Assert.Equal("Continue watching", row.Title?.Key);
+        Assert.True(row.Title?.Translate);
+        Assert.Empty(row.Items);
+    }
+
+    [Fact]
+    public async Task Genres_WithATitle_IsOneRowWithItsCard()
+    {
+        IEnumerable<NMCarousel> rows = await PageFor(Screen.Phone).Genres();
+
+        NMCarousel row = Assert.Single(rows);
+        Assert.Equal("Action", row.Title?.Key);
+        Assert.False(row.Title?.Translate);
+        Assert.Equal("/genres/28", row.MoreLink);
+        Assert.Single(row.Items);
+    }
+
+    // Today's web home writes "See all" next to a row title; the page sends the words as a key the app translates.
+    [Fact]
+    public async Task Genres_WithATitle_ItsRowCarriesTheSeeAllWordsAsAKey()
+    {
+        NMCarousel? row = PageDatabases.AsSent(
+            Assert.Single(await PageFor(Screen.Desktop).Genres()),
+            Screen.Desktop
+        );
+
+        Assert.Equal("See all", row?.MoreLinkText?.Key);
+        Assert.True(row?.MoreLinkText?.Translate);
+    }
+
+    // Today's TV and cast homes end a row with a "Show All" card.
+    [Theory]
+    [InlineData(Screen.Tv)]
+    [InlineData(Screen.Cast)]
+    public async Task Genres_OnATvScreen_ItsRowCarriesTheShowAllWords(Screen screen)
+    {
+        NMCarousel? row = PageDatabases.AsSent(
+            Assert.Single(await PageFor(screen).Genres()),
+            screen
+        );
+
+        Assert.Equal("Show All", row?.MoreLinkText?.Key);
+    }
+
+    [Fact]
+    public async Task Genres_WithATitle_ItsCardCarriesTheOverviewForTheHero()
+    {
+        IEnumerable<NMCarousel> rows = await PageFor(Screen.Tv).Genres();
+
+        NMCard card = Assert.IsType<NMCard>(Assert.Single(Assert.Single(rows).Items).Props);
+        Assert.Equal("A made-up film.", card.Overview);
+    }
+
+    [Fact]
+    public async Task LatestInLibraries_OnADesktop_IsOneRowPerLibrary()
+    {
+        IEnumerable<NMCarousel> rows = await PageFor(Screen.Desktop).LatestInLibraries();
+
+        NMCarousel row = Assert.Single(rows);
+        Assert.Equal("Latest in {library}", row.Title?.Key);
+        Assert.Equal("Films", JObject.FromObject(row.Title!.Values!)["library"]?.Value<string>());
+        Assert.Single(row.Items);
+    }
+
+    // The home card draws the like state of the hero, so a like reloads it.
+    [Fact]
+    public void HomeCard_ReloadsWhenAVideoLikeChanges() =>
+        Assert.NotEmpty(
+            typeof(HomePageController)
+                .GetMethod(nameof(HomePageController.HomeCard))!
+                .GetCustomAttributes(typeof(UpdateOnAttribute<VideoLike>), inherit: false)
+        );
+}
