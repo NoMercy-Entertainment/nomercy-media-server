@@ -106,7 +106,8 @@ public sealed class SetupEndpointsDeviceGrantPollingTests : IDisposable
             _appContext,
             new LocalStorageDriver(),
             new AuthTokenStore(),
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
         _setupState = new();
 

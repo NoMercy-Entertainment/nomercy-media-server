@@ -48,6 +48,7 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
 {
     private readonly AppDbContext _appContext;
     private readonly AuthTokenStore _tokenStore = new();
+    private readonly RecordingBrowser _browser = new();
     private readonly SetupState _setupState = new();
     private readonly string? _originalAppPath;
     private readonly string _tempAppPath;
@@ -156,7 +157,13 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
     public async Task StoreNewSignInAsync_TwoAtOnceWithNoOwner_RunOneAtATime()
     {
         SlowOwners owners = new();
-        AuthManager authManager = new(_appContext, new LocalStorageDriver(), _tokenStore, owners);
+        AuthManager authManager = new(
+            _appContext,
+            new LocalStorageDriver(),
+            _tokenStore,
+            owners,
+            openBrowser: _browser.Open
+        );
 
         await Task.WhenAll(
             Task.Run(() => authManager.StoreNewSignInAsync(Tokens(Guid.NewGuid()))),
@@ -377,7 +384,7 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private AuthManager BuildAuthManager(FakeServerOwners owners) =>
-        new(_appContext, new LocalStorageDriver(), _tokenStore, owners);
+        new(_appContext, new LocalStorageDriver(), _tokenStore, owners, openBrowser: _browser.Open);
 
     private SetupEndpoints BuildEndpoints(FakeServerOwners owners)
     {
@@ -495,6 +502,7 @@ public sealed class NewSignInOwnerCheckTests : IDisposable
             .Should()
             .BeTrue();
         _tokenStore.AccessToken.Should().NotBeNullOrEmpty();
+        _browser.Opened.Should().OnlyContain(url => url.Contains("prompt=none"));
     }
 
     private static AuthResponse Tokens(Guid subject) =>

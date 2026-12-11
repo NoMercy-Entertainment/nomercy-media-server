@@ -11,6 +11,7 @@
 
 using System.Runtime.CompilerServices;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Tests;
 
@@ -20,6 +21,9 @@ namespace NoMercy.Tests;
 /// app-data root so test assemblies can run in parallel
 /// (<c>default.runsettings</c> MaxCpuCount=0) without sharing a database, cache
 /// or log directory — which is what previously forced serial execution.
+/// It also switches the browser launcher off, so no test run opens a tab on the
+/// developer's desktop. tests/Directory.Build.props links this file into every
+/// test project, which makes it the one initializer per assembly.
 /// </summary>
 public static class TestEnvironmentSetup
 {
@@ -27,6 +31,10 @@ public static class TestEnvironmentSetup
     public static void Initialize()
     {
         Config.IsTest = true;
+        Environment.SetEnvironmentVariable(
+            BrowserLauncher.DisabledVariable,
+            BrowserLauncher.DisabledValue
+        );
         EnsureIsolatedAppData();
 
         string testPath = AppFiles.AppPath;
@@ -49,7 +57,8 @@ public static class TestEnvironmentSetup
 
         string root = Path.Combine(
             Path.GetTempPath(),
-            $"nomercy-test-{Environment.ProcessId}-{Guid.NewGuid():N}");
+            $"nomercy-test-{Environment.ProcessId}-{Guid.NewGuid():N}"
+        );
         Environment.SetEnvironmentVariable("NOMERCY_APP_PATH", root);
         Directory.CreateDirectory(root);
     }
