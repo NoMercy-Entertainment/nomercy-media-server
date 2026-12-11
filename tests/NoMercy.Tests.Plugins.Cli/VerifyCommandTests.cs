@@ -44,13 +44,16 @@ public class VerifyCommandTests : IDisposable
         return folder;
     }
 
-    private const string Clean = """
+    // A clean manifest targets today's contract: an older major gets an advice line.
+    private static readonly string CleanAbi = $"\"targetAbi\": \"{PluginAbi.Current}\"";
+
+    private static readonly string Clean = """
         {
           "id": "5KTKRT4Z2Y9P59Y40W5CX4TQKF",
           "name": "Internet Radio",
           "description": "Radio.",
           "version": "2.0.0",
-          "targetAbi": "13.0",
+          "targetAbi": "current",
           "assembly": "Radio.dll",
           "capabilities": {
             "rest": true,
@@ -61,7 +64,7 @@ public class VerifyCommandTests : IDisposable
             }
           }
         }
-        """;
+        """.Replace("\"targetAbi\": \"current\"", CleanAbi);
 
     [Fact]
     public async Task A_clean_manifest_verifies()
@@ -104,7 +107,7 @@ public class VerifyCommandTests : IDisposable
     public async Task An_abi_one_major_behind_that_still_loads_is_advice_only()
     {
         ScanReport report = await VerifyCommand.RunAsync(
-            Write(Clean.Replace("\"targetAbi\": \"13.0\"", "\"targetAbi\": \"12.0\""))
+            Write(Clean.Replace(CleanAbi, "\"targetAbi\": \"12.0\""))
         );
 
         PluginAbi.IsCompatible("12.0").Should().BeTrue();
@@ -120,7 +123,7 @@ public class VerifyCommandTests : IDisposable
     public async Task An_abi_two_majors_behind_is_blocked()
     {
         ScanReport report = await VerifyCommand.RunAsync(
-            Write(Clean.Replace("\"targetAbi\": \"13.0\"", "\"targetAbi\": \"9.0\""))
+            Write(Clean.Replace(CleanAbi, "\"targetAbi\": \"9.0\""))
         );
 
         report.ExitCode.Should().Be(1);
@@ -142,7 +145,7 @@ public class VerifyCommandTests : IDisposable
         ScanReport report = await VerifyCommand.RunAsync(
             Write(
                 Clean.Replace(
-                    "\"targetAbi\": \"13.0\"",
+                    CleanAbi,
                     $"\"targetAbi\": \"{PluginAbi.Oldest.Major - 1}.0\""
                 )
             )
@@ -298,7 +301,7 @@ public class VerifyCommandTests : IDisposable
     public async Task The_json_output_is_what_a_build_step_reads()
     {
         ScanReport report = await VerifyCommand.RunAsync(
-            Write(Clean.Replace("\"targetAbi\": \"13.0\"", "\"targetAbi\": \"9.0\""))
+            Write(Clean.Replace(CleanAbi, "\"targetAbi\": \"9.0\""))
         );
         StringWriter writer = new();
 
