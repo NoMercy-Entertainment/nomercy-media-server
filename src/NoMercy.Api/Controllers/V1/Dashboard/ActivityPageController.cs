@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Controllers.V1.Media;
@@ -23,8 +24,9 @@ using NoMercy.Rune;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard;
 
-/// <summary>Who watches or listens to what, live. The owner sees and filters every row;
-/// anyone else sees only their own rows (ActivityQueries enforces it).</summary>
+/// <summary>Who watches or listens to what, live. Only the owner and moderators reach the page,
+/// as on the old dashboard list. The owner sees every row; a moderator sees their own rows.</summary>
+[Authorize(Policy = "Moderator")]
 [Tags("Dashboard Activity")]
 [Page("pages/dashboard/activity", Title = "Activity")]
 public class ActivityPageController(ActivityQueries queries, ActivityLogSettings settings)
