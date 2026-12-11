@@ -79,6 +79,7 @@ public static partial class ServiceConfiguration
         services.Replace(ServiceDescriptor.Singleton<IAccountDevices, AccountDevicesClient>());
         services.Replace(ServiceDescriptor.Singleton<IOldDeviceHub, DeviceHubOldDevices>());
         services.Replace(ServiceDescriptor.Singleton<IDeviceLedger, DeviceLedger>());
+        services.Replace(ServiceDescriptor.Singleton<IDeviceSigns, OldListDeviceSigns>());
         services.AddSingleton<RealtimeDeviceListChanges>();
         services.Replace(
             ServiceDescriptor.Singleton<DeviceBusRegistry>(RealtimeDeviceListChanges.Watched)

@@ -28,14 +28,16 @@ public static class DevicesEndpoint
     {
         endpoints.MapGet(Path, List).RequireAuthorization();
         endpoints.MapGet(NoticesPath, Notices).RequireAuthorization();
+        endpoints.MapPost(TakenPath, Taken).RequireAuthorization();
         endpoints.MapDelete(DevicePath, Forget).RequireAuthorization();
         return endpoints;
     }
 
     public const string NoticesPath = Path + "/notices";
+    public const string TakenPath = NoticesPath + "/taken";
     public const string DevicePath = Path + "/{deviceId}";
 
-    // The notices of the caller only; a notice is given once, as on the old device hub.
+    // The notices of the caller only. A plain read: a retry or a prefetch loses nothing.
     private static async Task<IResult> Notices(
         HttpContext http,
         IDeviceLedger ledger,
@@ -44,11 +46,26 @@ public static class DevicesEndpoint
         Caller(http, policy) switch
         {
             { } userId => Results.Content(
-                RuneJson.Write(await ledger.TakeNotices(userId)),
+                RuneJson.Write(await ledger.Notices(userId)),
                 "application/json"
             ),
             null => Results.Forbid(),
         };
+
+    // Removes only what the client says it showed, and only the caller's own.
+    private static async Task<IResult> Taken(
+        HttpContext http,
+        IDeviceLedger ledger,
+        IMediaAuthorizationPolicy policy,
+        TakenNotices taken
+    )
+    {
+        if (Caller(http, policy) is not { } userId)
+            return Results.Forbid();
+
+        await ledger.Taken(userId, taken.Ids ?? []);
+        return Results.NoContent();
+    }
 
     // Another user's device answers as an unknown one: its id is not confirmed.
     private static async Task<IResult> Forget(

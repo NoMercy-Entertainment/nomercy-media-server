@@ -20,20 +20,28 @@ public interface IDeviceLedger
     /// <summary>Removes the owner's device with this client device id and signs it out.</summary>
     Task<Found<ForgottenDevice>> Forget(Guid ownerId, string deviceId);
 
-    /// <summary>The notices of devices dropped while the user was away. A notice is given once.</summary>
-    Task<IReadOnlyList<DeviceNotice>> TakeNotices(Guid ownerId);
+    /// <summary>The notices of devices dropped while the user was away. A plain read: they stay until taken.</summary>
+    Task<IReadOnlyList<DeviceNotice>> Notices(Guid ownerId);
+
+    /// <summary>Marks the owner's notices with these ids as shown. An id of another user changes nothing.</summary>
+    Task Taken(Guid ownerId, IReadOnlyList<string> ids);
 }
 
 public sealed record ForgottenDevice(string DeviceId);
 
 /// <summary>One dropped device: the name the user knew it by, and why it was dropped.</summary>
-public sealed record DeviceNotice(string DeviceName, string Reason);
+public sealed record DeviceNotice(string Id, string DeviceName, string Reason);
+
+/// <summary>The body of the acknowledge: the ids of the notices the client showed.</summary>
+public sealed record TakenNotices(IReadOnlyList<string>? Ids);
 
 internal sealed class NoDeviceLedger : IDeviceLedger
 {
     public Task<Found<ForgottenDevice>> Forget(Guid ownerId, string deviceId) =>
         Task.FromResult<Found<ForgottenDevice>>(new NotFound());
 
-    public Task<IReadOnlyList<DeviceNotice>> TakeNotices(Guid ownerId) =>
+    public Task<IReadOnlyList<DeviceNotice>> Notices(Guid ownerId) =>
         Task.FromResult<IReadOnlyList<DeviceNotice>>([]);
+
+    public Task Taken(Guid ownerId, IReadOnlyList<string> ids) => Task.CompletedTask;
 }

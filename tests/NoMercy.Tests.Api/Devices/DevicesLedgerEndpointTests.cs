@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Net;
+using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -79,18 +80,31 @@ public sealed class DevicesLedgerEndpointTests(NoMercyApiFactory factory)
         await context.SaveChangesAsync();
     }
 
-    private static async Task<List<string>> NoticeNames(HttpClient client)
+    private static async Task<JArray> Notices(HttpClient client)
     {
         HttpResponseMessage response = await client.GetAsync("/api/v1/devices/notices");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        return
-        [
-            .. JArray
-                .Parse(await response.Content.ReadAsStringAsync())
-                .Select(notice => notice.Value<string>("deviceName")!),
-        ];
+        return JArray.Parse(await response.Content.ReadAsStringAsync());
     }
+
+    private static async Task<List<string>> NoticeNames(HttpClient client) =>
+        [.. (await Notices(client)).Select(notice => notice.Value<string>("deviceName")!)];
+
+    private static async Task<string> NoticeId(HttpClient client, string deviceName) =>
+        (await Notices(client))
+            .Single(notice => notice.Value<string>("deviceName") == deviceName)
+            .Value<string>("id")!;
+
+    private static Task<HttpResponseMessage> Take(HttpClient client, string noticeId) =>
+        client.PostAsync(
+            "/api/v1/devices/notices/taken",
+            new StringContent(
+                new JObject { ["ids"] = new JArray(noticeId) }.ToString(),
+                Encoding.UTF8,
+                "application/json"
+            )
+        );
 
     [Fact]
     public async Task Forget_OwnDeviceByItsClientDeviceId_RemovesTheRow()
@@ -163,7 +177,7 @@ public sealed class DevicesLedgerEndpointTests(NoMercyApiFactory factory)
     }
 
     [Fact]
-    public async Task Notices_AreTheCallersOnly_AndGivenOnce()
+    public async Task Notices_AreTheCallersOnly_AndAReadKeepsThem()
     {
         string mine = "Mine " + Guid.NewGuid().ToString("N");
         string theirs = "Theirs " + Guid.NewGuid().ToString("N");
@@ -176,8 +190,47 @@ public sealed class DevicesLedgerEndpointTests(NoMercyApiFactory factory)
 
         Assert.Contains(mine, first);
         Assert.DoesNotContain(theirs, first);
-        Assert.DoesNotContain(mine, second);
+        Assert.Equal(first, second);
         Assert.Contains(theirs, others);
         Assert.DoesNotContain(mine, others);
+    }
+
+    [Fact]
+    public async Task Taken_RemovesOnlyTheNoticeTheClientShowed()
+    {
+        string shown = "Shown " + Guid.NewGuid().ToString("N");
+        string unseen = "Unseen " + Guid.NewGuid().ToString("N");
+        await SeedNotice(Owner, shown);
+        await SeedNotice(Owner, unseen);
+
+        HttpResponseMessage response = await Take(AsOwner, await NoticeId(AsOwner, shown));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        List<string> left = await NoticeNames(AsOwner);
+        Assert.DoesNotContain(shown, left);
+        Assert.Contains(unseen, left);
+    }
+
+    [Fact]
+    public async Task Taken_WithAnotherUsersNotice_ChangesNothing()
+    {
+        string theirs = "Theirs " + Guid.NewGuid().ToString("N");
+        await SeedNotice(Other, theirs);
+
+        HttpResponseMessage response = await Take(AsOwner, await NoticeId(AsOther, theirs));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Contains(theirs, await NoticeNames(AsOther));
+    }
+
+    [Fact]
+    public async Task Taken_WithoutALogin_IsRefused()
+    {
+        HttpResponseMessage response = await Take(
+            factory.CreateClient().AsUnauthenticated(),
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+        );
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }
