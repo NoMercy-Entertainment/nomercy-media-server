@@ -19,10 +19,9 @@ public static class DefaultPlayerSetups
 {
     private const int TouchSeekSeconds = 10;
 
-    private static readonly PlayerWhen PointerScreens = new(["desktop", "tablet"], ["pointer", "keyboard"]);
+    // Today's players load the control bar, the key handler and the touch zones on every device,
+    // so those entries carry no rule. A custom setup may still limit any entry with "when".
     private static readonly PlayerWhen TvScreens = new(["tv", "cast"], []);
-    private static readonly PlayerWhen Touch = new([], ["touch"]);
-    private static readonly PlayerWhen Keyboard = new([], ["keyboard"]);
 
     /// <summary>The watch page player. A title with intro or credit markers also gets segment skip.</summary>
     public static PlayerSetup Video(bool hasSegments) =>
@@ -35,12 +34,12 @@ public static class DefaultPlayerSetups
                 new("subtitle-overlay"),
                 new("audio-focus"),
                 new("message"),
-                new("touch-zones", new Dictionary<string, object> { ["seek_seconds"] = TouchSeekSeconds }, When: Touch),
+                new("touch-zones", new Dictionary<string, object> { ["seek_seconds"] = TouchSeekSeconds }),
                 .. SegmentSkip(hasSegments),
                 new("cast-sender", Services: ["castSender", "pause"]),
-                new("desktop-ui", When: PointerScreens),
+                new("desktop-ui"),
                 new("tv-key-handler", When: TvScreens),
-                new("key-handler", When: Keyboard),
+                new("key-handler"),
                 new("live-source"),
                 new("preview-thumbnails"),
                 new("subtitles-ass"),
@@ -61,7 +60,7 @@ public static class DefaultPlayerSetups
                 new("music-connect"),
                 new("lyrics", Services: ["serverUrl"]),
                 new("visualizer-library", Services: ["http", "serverKey"]),
-                new("key-handler", When: Keyboard),
+                new("key-handler"),
             ],
             []
         );

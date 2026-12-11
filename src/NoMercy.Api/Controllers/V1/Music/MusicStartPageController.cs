@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
+using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Shared;
@@ -42,8 +43,7 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
 
         return new NMContainer()
             .WithId("top-items")
-            .WithItems(
-            [
+            .WithItems([
                 Top(artist, "favorite-artist", "Most listened artist"),
                 Top(album, "favorite-album", "Most listened album"),
                 Top(playlist, "favorite-playlist", "Most listened playlist"),
@@ -54,34 +54,56 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
     [UpdateOn<MusicLike>]
     [Words("Favorite Artists")]
     public async Task<NMCarousel> FavoriteArtists() =>
-        Row("favorite-artists", "Favorite Artists", null,
-            await queries.FavoriteArtists(ClientInfo.Account.UserId(), RowSize, Aborted));
+        Row(
+            "favorite-artists",
+            "Favorite Artists",
+            null,
+            await queries.FavoriteArtists(ClientInfo.Account.UserId(), RowSize, Aborted)
+        );
 
     [Slot]
     [UpdateOn<MusicLike>]
     [Words("Favorite Albums")]
     public async Task<NMCarousel> FavoriteAlbums() =>
-        Row("favorite-albums", "Favorite Albums", null,
-            await queries.FavoriteAlbums(ClientInfo.Account.UserId(), RowSize, Aborted));
+        Row(
+            "favorite-albums",
+            "Favorite Albums",
+            null,
+            await queries.FavoriteAlbums(ClientInfo.Account.UserId(), RowSize, Aborted)
+        );
 
     [Slot]
     [UpdateOn<Playlist>]
     [Words("Playlists")]
     public async Task<NMCarousel> Playlists() =>
-        Row("playlists", "Playlists", "/music/playlists",
-            await queries.Playlists(ClientInfo.Account.UserId(), RowSize, Aborted));
+        Row(
+            "playlists",
+            "Playlists",
+            "/music/playlists",
+            await queries.Playlists(ClientInfo.Account.UserId(), RowSize, Aborted)
+        );
 
     [Slot]
     [UpdateOn<Library>]
     [Words("Artists")]
     public async Task<NMCarousel> Artists() =>
-        Row("artists", "Artists", "/music/artists/letter/_", await queries.NewestArtists(RowSize, Aborted));
+        Row(
+            "artists",
+            "Artists",
+            "/music/artists/letter/_",
+            await queries.NewestArtists(RowSize, Aborted)
+        );
 
     [Slot]
     [UpdateOn<Library>]
     [Words("Albums")]
     public async Task<NMCarousel> Albums() =>
-        Row("albums", "Albums", "/music/albums/letter/_", await queries.NewestAlbums(RowSize, Aborted));
+        Row(
+            "albums",
+            "Albums",
+            "/music/albums/letter/_",
+            await queries.NewestAlbums(RowSize, Aborted)
+        );
 
     [Slot]
     [UpdateOn<Library>]
@@ -143,8 +165,8 @@ public class MusicStartPageController(MusicQueries queries, Random shuffle) : Me
             .WithSubtitle(new Text(TracksLine(row.Kind), new { count = row.TrackCount }))
             .WithLink(row.Link);
 
-        if (row.Cover is not null)
-            card = card.WithCover(row.Cover);
+        if (MusicCover.Url(row.Cover) is { } cover)
+            card = card.WithCover(cover);
         if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
             card = card.WithColor(color);
 

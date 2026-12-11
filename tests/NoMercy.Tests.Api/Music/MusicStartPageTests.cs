@@ -11,6 +11,7 @@
 
 using System.Reflection;
 using NoMercy.Api.Controllers.V1.Music;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Rune;
 using Xunit;
 
@@ -29,20 +30,23 @@ public class MusicStartPageTests
     ];
 
     private static string[] SlotsChangedBy(string data) =>
-    [
-        .. Slots
-            .Where(slot =>
-                slot.GetCustomAttributes()
-                    .OfType<IUpdateRule>()
-                    .Any(rule => rule.Rule.When == "changed" && rule.Rule.Data == data)
-            )
-            .Select(slot => slot.Name),
-    ];
+        [
+            .. Slots
+                .Where(slot =>
+                    slot.GetCustomAttributes()
+                        .OfType<IUpdateRule>()
+                        .Any(rule => rule.Rule.When == "changed" && rule.Rule.Data == data)
+                )
+                .Select(slot => slot.Name),
+        ];
 
     [Fact]
     public void AMusicLike_RefreshesTheTopItemsAndTheFavoriteRows()
     {
-        Assert.Equal(["TopItems", "FavoriteArtists", "FavoriteAlbums"], SlotsChangedBy("MusicLike"));
+        Assert.Equal(
+            ["TopItems", "FavoriteArtists", "FavoriteAlbums"],
+            SlotsChangedBy("MusicLike")
+        );
     }
 
     [Fact]
@@ -57,11 +61,39 @@ public class MusicStartPageTests
         Assert.Equal(["Artists", "Albums", "Genres"], SlotsChangedBy("Library"));
     }
 
+    // The store keeps "/name.jpg"; the server serves music images under /images/music, as every other music answer says.
+    [Theory]
+    [InlineData(MusicKind.Album)]
+    [InlineData(MusicKind.Artist)]
+    [InlineData(MusicKind.Playlist)]
+    public void ACard_SendsItsCoverAsTheAddressTheServerServes(MusicKind kind)
+    {
+        MusicCardRow row = new(kind, "made-up-id", "Made-up", "/made-up.jpg", null, null, 3);
+
+        Assert.Equal("/images/music/made-up.jpg", MusicStartPageController.Card(row).Cover);
+    }
+
+    [Fact]
+    public void ACard_WithoutACover_SendsNone()
+    {
+        MusicCardRow row = new(MusicKind.Album, "made-up-id", "Made-up", "", null, null, 3);
+
+        Assert.Null(MusicStartPageController.Card(row).Cover);
+    }
+
     [Fact]
     public void ThePage_HasTodaysSevenParts_InTodaysOrder()
     {
         Assert.Equal(
-            ["TopItems", "FavoriteArtists", "FavoriteAlbums", "Playlists", "Artists", "Albums", "Genres"],
+            [
+                "TopItems",
+                "FavoriteArtists",
+                "FavoriteAlbums",
+                "Playlists",
+                "Artists",
+                "Albums",
+                "Genres",
+            ],
             Slots.Select(slot => slot.Name)
         );
     }
