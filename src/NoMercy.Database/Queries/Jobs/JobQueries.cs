@@ -1,0 +1,32 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+
+namespace NoMercy.Database.Queries.Jobs;
+
+public sealed class JobQueries(IDbContextFactory<QueueContext> contextFactory)
+{
+    /// <summary>The jobs a worker holds now, longest running first, at most <paramref name="limit"/>.</summary>
+    public async Task<List<RunningJobRow>> Running(int limit, CancellationToken ct)
+    {
+        await using QueueContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .QueueJobs.AsNoTracking()
+            .Where(job => job.ReservedAt != null)
+            .OrderBy(job => job.ReservedAt)
+            .ThenBy(job => job.Id)
+            .Take(limit)
+            .Select(job => new RunningJobRow(job.Id, job.Queue, job.ReservedAt!.Value))
+            .ToListAsync(ct);
+    }
+}
