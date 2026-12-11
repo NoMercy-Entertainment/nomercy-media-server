@@ -31,7 +31,7 @@ internal sealed class RecordingPublisher : IRealtimePublisher
 
     public Task ToRoom(string room, string @event, object? payload)
     {
-        Messages.Add(new(room, @event, payload is null ? null : JToken.FromObject(payload, Rune)));
+        Messages.Add(new(room, @event, payload switch { null => null, _ => JToken.FromObject(payload, Rune) }));
         return Task.CompletedTask;
     }
 

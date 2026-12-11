@@ -95,9 +95,11 @@ public sealed class DeviceRegistry(
     }
 
     private static ListedDevice Listed(StoredDevice row, KnownDevice? live) =>
-        live?.Hello is { } hello
-            ? new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen) { Lan = hello.Lan ?? row.Lan }
-            : new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen) { Lan = row.Lan };
+        live?.Hello switch
+        {
+            { } hello => new(row.Id, hello.Name!, hello.Kind!, live.Kinds, live.IsOnline, live.LastSeen) { Lan = hello.Lan ?? row.Lan },
+            _ => new(row.Id, row.Name, row.Kind, row.Kinds, live?.IsOnline ?? false, row.LastSeen) { Lan = row.Lan }
+        };
 
     private readonly Dictionary<string, KnownDevice> _devices = [];
     private readonly Lock _lock = new();
@@ -143,7 +145,7 @@ public sealed class DeviceRegistry(
 
             KnownDevice left = known with { Connections = known.Connections - 1, LastSeen = time.GetUtcNow() };
             _devices[deviceId] = left;
-            gone = left.IsOnline ? null : left;
+            gone = left.IsOnline switch { true => null, false => left };
         }
 
         return gone switch

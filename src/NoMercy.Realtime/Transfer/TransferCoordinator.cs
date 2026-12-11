@@ -187,7 +187,11 @@ public sealed class TransferCoordinator(
     }
 
     private static string? Text(JObject payload, string field) =>
-        payload[field] is JValue { Type: JTokenType.String } value && value.Value<string>() is { Length: > 0 } text ? text : null;
+        true switch
+        {
+            _ when payload[field] is JValue { Type: JTokenType.String } value && value.Value<string>() is { Length: > 0 } text => text,
+            _ => null
+        };
 
     private static RealtimeReply Refused(int status, string title, string? detail = null) =>
         RealtimeReply.Refused(new Problem { Status = status, Title = title, Detail = detail });

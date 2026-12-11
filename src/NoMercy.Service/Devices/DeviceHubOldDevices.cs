@@ -30,8 +30,6 @@ internal sealed class DeviceHubOldDevices(IHubContext<DeviceHub> hub, ConnectedC
         ];
 
         // The engine's own JSON text, as RuneChange goes over this hub.
-        return connections.Count == 0
-            ? Task.CompletedTask
-            : hub.Clients.Clients(connections).SendAsync(@event, RuneJson.Write(payload));
+        return connections.Count switch { 0 => Task.CompletedTask, _ => hub.Clients.Clients(connections).SendAsync(@event, RuneJson.Write(payload)) };
     }
 }

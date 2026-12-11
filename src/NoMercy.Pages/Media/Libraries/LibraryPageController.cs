@@ -106,15 +106,17 @@ public class LibraryPageController(
         if ((await Titles(libraryId)).Count > 0)
             return null;
 
-        return scanProgress.Snapshot().Scanning
-            ? new NMEmptyState()
+        return scanProgress.Snapshot().Scanning switch
+        {
+            true => new NMEmptyState()
                 .WithTitle("Scanning your libraries")
                 .WithMessage("Content will appear as it's found. This usually takes a few minutes.")
-                .WithIcon("scanning")
-            : new NMEmptyState()
+                .WithIcon("scanning"),
+            false => new NMEmptyState()
                 .WithTitle("This library is empty")
                 .WithMessage("Add media to the library folders and it will appear here.")
-                .WithIcon("library");
+                .WithIcon("library")
+        };
     }
 
     // The hero of a TV and a cast screen. It starts on the first title; the kit view follows the focus.

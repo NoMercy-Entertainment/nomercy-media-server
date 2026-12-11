@@ -42,7 +42,11 @@ public sealed class TransferCoordinatorTests
         public string Kind => "music";
 
         public Task<TransferSnapshot?> Read(Guid ownerId, string deviceId) =>
-            Task.FromResult(deviceId == Phone ? Playing : null);
+            Task.FromResult(deviceId switch
+            {
+                Phone => Playing,
+                _ => null
+            });
 
         public Task Start(Guid ownerId, string deviceId, TransferSnapshot snapshot)
         {

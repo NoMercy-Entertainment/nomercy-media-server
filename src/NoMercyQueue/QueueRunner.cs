@@ -235,7 +235,7 @@ public class QueueRunner
 
     private void SpawnWorker(string name)
     {
-        IResourceBudget? budget = _resourceAwareQueues.Contains(name) ? _resourceBudget : null;
+        IResourceBudget? budget = _resourceAwareQueues.Contains(name) switch { true => _resourceBudget, false => null };
 
         QueueWorker queueWorkerInstance = new(
             _jobQueue,
@@ -252,9 +252,11 @@ public class QueueRunner
                 NoMercy.NmSystem.Lifecycle.BootStage.All
             ),
             hostStopping: _hostStopping,
-            runLimits: _jobTimeouts.TryGetValue(name, out TimeSpan limit)
-                ? new(limit, _detachedJobTimeout, _workers[name].DetachSlots)
-                : null,
+            runLimits: true switch
+            {
+                _ when _jobTimeouts.TryGetValue(name, out TimeSpan limit) => new(limit, _detachedJobTimeout, _workers[name].DetachSlots),
+                _ => null
+            },
             progress: _progress
         );
 

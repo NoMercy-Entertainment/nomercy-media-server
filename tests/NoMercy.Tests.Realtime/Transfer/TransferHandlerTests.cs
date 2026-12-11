@@ -31,7 +31,7 @@ public sealed class TransferHandlerTests
     {
         public List<string> Calls { get; } = [];
 
-        public MusicSession? ActiveOn(Guid ownerId, string deviceId) => deviceId == "phone" ? playing : null;
+        public MusicSession? ActiveOn(Guid ownerId, string deviceId) => deviceId switch { "phone" => playing, _ => null };
 
         public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
 
@@ -42,7 +42,7 @@ public sealed class TransferHandlerTests
     {
         public List<string> Calls { get; } = [];
 
-        public VideoSession? ActiveOn(Guid ownerId, string deviceId) => deviceId == "phone" ? playing : null;
+        public VideoSession? ActiveOn(Guid ownerId, string deviceId) => deviceId switch { "phone" => playing, _ => null };
 
         public void MoveTo(Guid ownerId, string deviceId) => Calls.Add($"move {deviceId}");
 
