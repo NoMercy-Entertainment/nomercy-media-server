@@ -9,17 +9,18 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Dashboard;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
@@ -178,23 +179,57 @@ public class ActivityPageTests : IDisposable
         ];
 
         filters.Select(filter => filter.Name).Should().Equal("user_id", "device_id", "category");
-        filters[0]
-            .Options.Should()
+        Options(filters[0])
+            .Should()
             .Equal(
                 new ActivityFilterOption(_otherUser.ToString(), "Other Person"),
                 new ActivityFilterOption(_viewer.ToString(), "Viewer Person")
             );
-        filters[1]
-            .Options.Should()
+        Options(filters[1])
+            .Should()
             .Equal(
                 new ActivityFilterOption(_otherDevice.ToString(), "Living Room"),
                 new ActivityFilterOption(_viewerDevice.ToString(), "Phone")
             );
+        filters[0].Selected.Should().BeNull();
         filters[1].Selected.Should().Be(_otherDevice.ToString());
-        filters[2]
-            .Options.Select(option => option.Value)
+        Options(filters[2])
+            .Select(option => option.Value)
             .Should()
             .Equal(Enum.GetNames<ActivityCategory>());
+    }
+
+    [Fact]
+    public async Task Feed_Row_GoesOutAsTheKitItemWithItsTimeInUtc()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started", minutesAgo: 5));
+
+        NMActivityItem item = (await Feed(owner: true, null)).Single();
+
+        item.Category.Should().Be(nameof(ActivityCategory.Playback));
+        item.Success.Should().BeTrue();
+        item.ErrorCode.Should().BeNull();
+        item.DeviceName.Should().Be("Phone");
+        item.Time.Should().EndWith("Z");
+        DateTime
+            .Parse(item.Time!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+            .Should()
+            .BeCloseTo(DateTime.UtcNow.AddMinutes(-5), TimeSpan.FromMinutes(1));
+    }
+
+    private static IReadOnlyList<ActivityFilterOption> Options(NMActivityFilter filter) =>
+        filter.Options.Should().BeAssignableTo<IReadOnlyList<ActivityFilterOption>>().Subject;
+
+    [Fact]
+    public async Task Filters_Owner_EachFilterAsksTheFeedSlotAgain()
+    {
+        IEnumerable<NMActivityFilter> filters = await Page(owner: true).Filters(null);
+
+        filters
+            .Select(filter => filter.Action.Should().BeOfType<ActionData>().Subject)
+            .Select(action => (action.Kind, action.Method, action.Target))
+            .Should()
+            .AllBeEquivalentTo(("request", "QUERY", "/pages/dashboard/activity/Feed"));
     }
 
     private async Task<List<NMActivityItem>> Feed(
