@@ -107,7 +107,8 @@ public class OfflineTokenValidationTests : IDisposable
                 new(),
                 new LocalStorageDriver(),
                 new AuthTokenStore(),
-                FakeServerOwners.None()
+                FakeServerOwners.None(),
+                openBrowser: new RecordingBrowser().Open
             ),
             Mock.Of<IApiKeyLoader>(),
             Mock.Of<IDegradedModeRecovery>(),
