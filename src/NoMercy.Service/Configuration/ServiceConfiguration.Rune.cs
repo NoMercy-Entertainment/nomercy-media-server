@@ -53,10 +53,16 @@ public static partial class ServiceConfiguration
         // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
         mvc.Services.AddSingleton<RuneChangePublisher>();
         mvc.Services.Replace(
-            ServiceDescriptor.Singleton<IChangePublisher>(services => new FanOutChangePublisher(
-                ActivatorUtilities.CreateInstance<RuneChangeRealtime>(services),
-                services.GetRequiredService<RuneChangePublisher>()
-            ))
+            // One event per kind per window to each audience: a scan reports every item it touches.
+            ServiceDescriptor.Singleton<IChangePublisher>(services =>
+                ActivatorUtilities.CreateInstance<CoalescedChanges>(
+                    services,
+                    new FanOutChangePublisher(
+                        ActivatorUtilities.CreateInstance<RuneChangeRealtime>(services),
+                        services.GetRequiredService<RuneChangePublisher>()
+                    )
+                )
+            )
         );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
         mvc.Services.AddSingleton<IMusicSessions, PlayerStateMusicSessions>();
