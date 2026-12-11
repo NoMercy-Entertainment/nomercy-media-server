@@ -69,9 +69,9 @@ public partial class HomeGoldenTests
             .ReturnsAsync(
                 new HomeTvsAndMoviesData(
                     [],
-                    withMovie
-                        ?
-                        [
+                    withMovie switch
+                    {
+                        true => [
                             new()
                             {
                                 Id = 11,
@@ -86,8 +86,9 @@ public partial class HomeGoldenTests
                                 CreatedAt = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
                                 ReleaseDate = new(2025, 6, 7, 0, 0, 0, DateTimeKind.Utc),
                             },
-                        ]
-                        : []
+                        ],
+                        false => []
+                    }
                 )
             );
         homeRepository
@@ -109,9 +110,9 @@ public partial class HomeGoldenTests
                 )
             )
             .ReturnsAsync(
-                withMovie
-                    ?
-                    [
+                withMovie switch
+                {
+                    true => [
                         new MovieCardDto
                         {
                             Id = 11,
@@ -119,8 +120,9 @@ public partial class HomeGoldenTests
                             Poster = "/poster.jpg",
                             CreatedAt = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
                         },
-                    ]
-                    : []
+                    ],
+                    false => []
+                }
             );
         libraryRepository
             .Setup(r =>
@@ -164,9 +166,7 @@ public partial class HomeGoldenTests
             Name = "Action",
             MovieIds = [11],
         };
-        HomeParallelData parallel = empty
-            ? new([], [], [], 0, 0, 0)
-            : new([], [genre], [library], 0, 1, 0);
+        HomeParallelData parallel = empty switch { true => new([], [], [], 0, 0, 0), false => new([], [genre], [library], 0, 1, 0) };
 
         HomeService service = ServiceWith(parallel, library, withMovie: !empty);
         ComponentResponse response = await service.GetHomeData(

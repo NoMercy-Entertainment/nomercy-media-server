@@ -38,7 +38,7 @@ public sealed class AccountDevicesClientTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            string? body = request.Content switch { null => null, _ => await request.Content.ReadAsStringAsync(cancellationToken) };
             Sent.Add((request, body));
             return new(Status) { Content = new StringContent(Reply, Encoding.UTF8, "application/json") };
         }

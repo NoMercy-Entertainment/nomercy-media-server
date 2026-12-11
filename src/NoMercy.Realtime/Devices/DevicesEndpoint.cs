@@ -46,8 +46,10 @@ public static class DevicesEndpoint
     }
 
     private static string? BearerOf(HttpRequest request) =>
-        AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out AuthenticationHeaderValue? header)
-        && header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
-            ? header.Parameter
-            : null;
+        true switch
+        {
+            _ when AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out AuthenticationHeaderValue? header)
+        && header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) => header.Parameter,
+            _ => null
+        };
 }

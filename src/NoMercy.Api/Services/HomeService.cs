@@ -951,7 +951,11 @@ public class HomeService(
             userId,
             language,
             country,
-            withLibraryRows ? null : LolomoVersion,
+            withLibraryRows switch
+            {
+                true => null,
+                false => LolomoVersion
+            },
             parallelData
         );
 
@@ -960,7 +964,11 @@ public class HomeService(
 
         return new(
             HomeContent.Titles,
-            heroItem is null ? null : await BuildHeroAsync(heroItem, language),
+            heroItem switch
+            {
+                null => null,
+                _ => await BuildHeroAsync(heroItem, language)
+            },
             heroItem is not null
                 && heroId is int id
                 && await homeRepository.IsLikedAsync(userId, id, heroItem.Type),
@@ -989,10 +997,12 @@ public class HomeService(
     }
 
     private static HomeContent EmptyContent(List<Library> libraries) =>
-        libraries.Count == 0 ? HomeContent.NoLibraries
-        : libraries.All(library => library.Type == MediaTypes.MusicMediaType)
-            ? HomeContent.MusicOnly
-        : HomeContent.Scanning;
+        true switch
+        {
+            _ when libraries.Count is 0 => HomeContent.NoLibraries,
+            _ when libraries.All(library => library.Type == MediaTypes.MusicMediaType) => HomeContent.MusicOnly,
+            _ => HomeContent.Scanning
+        };
 
     private static CardData? PickHeroItem(HomeCarousels carousels) =>
         carousels

@@ -227,9 +227,11 @@ public class LiveTranscodeService(
         string? fittingQuality = null;
         if (maxKbps is { } limit)
             fittingQuality =
-                playbackDecision.Action == PlaybackAction.DirectPlay
-                    ? FitRungForLink(mediaInfo, clientCaps, limit, masterKbps ?? 0, videoFileId)
-                    : StepDownForLink(mediaInfo, clientCaps, limit, videoFileId);
+                playbackDecision.Action switch
+                {
+                    PlaybackAction.DirectPlay => FitRungForLink(mediaInfo, clientCaps, limit, masterKbps ?? 0, videoFileId),
+                    _ => StepDownForLink(mediaInfo, clientCaps, limit, videoFileId)
+                };
 
         if (playbackDecision.Action == PlaybackAction.DirectPlay && fittingQuality is null)
             return await DirectPlayAsync(
@@ -244,9 +246,7 @@ public class LiveTranscodeService(
         // The client picks the audio track from the episode's own language list and
         // passes the ISO code. Absent (older client), fall back to English so a
         // Japanese-default file still opens in English.
-        List<string> preferredLanguages = request.AudioLanguage is { Length: > 0 } lang
-            ? [lang]
-            : ["eng"];
+        List<string> preferredLanguages = request.AudioLanguage switch { { Length: > 0 } lang => [lang], _ => ["eng"] };
 
         // A NoMercy-encoded file already ships each audio track as a separate
         // browser-ready HLS rendition, so the session transcodes video only and its
@@ -500,7 +500,7 @@ public class LiveTranscodeService(
                 1.0,
                 normal
             );
-            return fit.BitrateKbps < normal.BitrateKbps ? fit.Id : null;
+            return (fit.BitrateKbps < normal.BitrateKbps) switch { true => fit.Id, false => null };
         }
         catch (Exception ex)
         {
@@ -552,14 +552,16 @@ public class LiveTranscodeService(
                 budget
             );
             LiveQuality? fit =
-                available.Length == 0
-                    ? null
-                    : qualitySelector.SelectForBandwidth(
+                available.Length switch
+                {
+                    0 => null,
+                    _ => qualitySelector.SelectForBandwidth(
                         available,
                         (int)Math.Floor(limitKbps),
                         1.0,
                         available[0]
-                    );
+                    )
+                };
 
             // The lightest rung comes back when none fits; it still beats a heavier file.
             if (fit is not null && fit.BitrateKbps < fileKbps)
@@ -616,9 +618,7 @@ public class LiveTranscodeService(
 
     private LiveResult StartedResult(ILiveSession session, bool useMaster)
     {
-        string playlistUrl = useMaster
-            ? $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8"
-            : $"/api/v1/streaming/live/sessions/{session.SessionId}/playlist.m3u8";
+        string playlistUrl = useMaster switch { true => $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8", false => $"/api/v1/streaming/live/sessions/{session.SessionId}/playlist.m3u8" };
         LiveQuality quality = session.CurrentQuality;
         DateTime expiresAt = DateTime.UtcNow.AddMinutes(sessionLimits.IdleTimeoutMinutes);
         SelectedVariantDto selectedVariant = new(
@@ -707,9 +707,11 @@ public class LiveTranscodeService(
         // read as permanently low and let the encoder race to the end of the file.
         // Segments are absolutely indexed, so segment N sits at N×segDur.
         double segmentSeconds =
-            runtime.TargetSegmentDuration.TotalSeconds > 0
-                ? runtime.TargetSegmentDuration.TotalSeconds
-                : 6;
+            (runtime.TargetSegmentDuration.TotalSeconds > 0) switch
+            {
+                true => runtime.TargetSegmentDuration.TotalSeconds,
+                false => 6
+            };
         runtime.Session.ReportPlaybackPosition(
             TimeSpan.FromSeconds(index * segmentSeconds),
             authoritative: false
@@ -727,9 +729,7 @@ public class LiveTranscodeService(
         // cleared and the replacement runner writes segments to disk before the
         // drainer re-indexes them — serving from disk decouples delivery from that
         // bookkeeping so a produced segment is never withheld.
-        string? diskPath = runtime.ScratchDirectory is { Length: > 0 } scratch
-            ? storage.CombinePath(scratch, $"seg_{index:D5}.ts")
-            : null;
+        string? diskPath = runtime.ScratchDirectory switch { { Length: > 0 } scratch => storage.CombinePath(scratch, $"seg_{index:D5}.ts"), _ => null };
 
         DateTime deadline = DateTime.UtcNow.Add(SegmentWaitTimeout);
         while (true)
@@ -936,9 +936,11 @@ public class LiveTranscodeService(
     private static int SegmentIndexAt(LiveRuntimeSession runtime, double positionSeconds)
     {
         double segmentSeconds =
-            runtime.TargetSegmentDuration.TotalSeconds > 0
-                ? runtime.TargetSegmentDuration.TotalSeconds
-                : 6;
+            (runtime.TargetSegmentDuration.TotalSeconds > 0) switch
+            {
+                true => runtime.TargetSegmentDuration.TotalSeconds,
+                false => 6
+            };
         return (int)(positionSeconds / segmentSeconds);
     }
 
@@ -1002,9 +1004,11 @@ public class LiveTranscodeService(
         );
 
     private LiveResult SessionGoneOrNotFound(string sessionId) =>
-        streamingService.WasRecentlyRemoved(sessionId)
-            ? LiveResult.Gone("Live session has ended or expired")
-            : LiveResult.NotFound("Live session not found");
+        streamingService.WasRecentlyRemoved(sessionId) switch
+        {
+            true => LiveResult.Gone("Live session has ended or expired"),
+            false => LiveResult.NotFound("Live session not found")
+        };
 
     private async Task PushIfTransportAsync(string sessionId, object message, CancellationToken ct)
     {
@@ -1045,7 +1049,11 @@ public class LiveTranscodeService(
             MaxWidth: dto.MaxWidth,
             MaxHeight: dto.MaxHeight,
             Supports10Bit: dto.Supports10Bit,
-            MaxAudioChannels: dto.MaxAudioChannels > 0 ? dto.MaxAudioChannels : 2
+            MaxAudioChannels: (dto.MaxAudioChannels > 0) switch
+            {
+                true => dto.MaxAudioChannels,
+                false => 2
+            }
         );
     }
 

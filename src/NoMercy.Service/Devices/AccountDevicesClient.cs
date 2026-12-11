@@ -34,9 +34,7 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
         if (ServerRegistrationSwitch.IsSet)
             return new(0, []);
 
-        string token = tokens.AccessToken is { Length: > 0 } accessToken
-            ? accessToken
-            : throw new InvalidOperationException("This server has no token for the account yet");
+        string token = tokens.AccessToken switch { { Length: > 0 } accessToken => accessToken, _ => throw new InvalidOperationException("This server has no token for the account yet") };
 
         ReportBody body = new(ThisServer.Id, devices.Select(Row).ToList());
         using HttpRequestMessage request = Request(HttpMethod.Post, $"{ExternalServicesConfig.Current.ApiServerBaseUrl}devices", token);
@@ -48,7 +46,7 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
 
     public async Task<IReadOnlyList<DeviceRegistry.ListedDevice>> Of(string userToken, string? kind, CancellationToken cancellationToken = default)
     {
-        string query = kind is null ? string.Empty : $"?for={Uri.EscapeDataString(kind)}";
+        string query = kind switch { null => string.Empty, _ => $"?for={Uri.EscapeDataString(kind)}" };
         using HttpRequestMessage request = Request(HttpMethod.Get, $"{ExternalServicesConfig.Current.ApiBaseUrl}v1/devices{query}", userToken);
 
         List<AccountDevice> rows = await Send<List<AccountDevice>>(request, cancellationToken);
@@ -84,7 +82,11 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
             device.Name,
             device.Kind,
             device.Kinds,
-            device.Lan is { } lan ? new(lan.Ip, lan.Port) : null,
+            device.Lan switch
+            {
+                { } lan => new(lan.Ip, lan.Port),
+                _ => null
+            },
             device.Online,
             device.LastSeen
         );
@@ -92,7 +94,11 @@ internal sealed class AccountDevicesClient(IHttpClientFactory clients, IAuthToke
     private static DeviceRegistry.ListedDevice Listed(AccountDevice row) =>
         new(row.DeviceId, row.Name, row.Kind, row.Kinds, row.Online, row.LastSeen)
         {
-            Lan = row.Lan is { Ip: { } ip, Port: { } port } ? new() { Ip = ip, Port = port } : null,
+            Lan = row.Lan switch
+            {
+                { Ip: { } ip, Port: { } port } => new() { Ip = ip, Port = port },
+                _ => null
+            },
             Server = new(row.Server.Id, row.Server.Name, row.Server.Online),
         };
 
