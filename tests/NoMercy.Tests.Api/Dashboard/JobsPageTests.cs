@@ -14,12 +14,12 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Dashboard;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
+using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Authorization;
 using NoMercy.Rune;
@@ -66,7 +66,7 @@ public class JobsPageTests : IDisposable
 
         items.Select(item => item.JobId).Should().Equal(first, later);
         items[0].Queue.Should().Be("encoder");
-        items[0].StartedAt.Should().Be(Now.AddMinutes(-30));
+        items[0].StartedAt.Should().Be("2026-12-10T19:30:00.0000000Z");
     }
 
     [Fact]
