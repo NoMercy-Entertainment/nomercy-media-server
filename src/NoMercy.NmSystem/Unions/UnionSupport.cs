@@ -9,16 +9,16 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Analyzers;
+// The C# 15 compiler needs these two types for a "union". .NET 11 ships them; .NET 10 does not.
+// Delete this file with the move to the .NET 11 runtime.
+#if !NET11_0_OR_GREATER
+namespace System.Runtime.CompilerServices;
 
-/// <summary>
-/// Shared lambda-shape helpers for <see cref="CallbackParameterAnalyzer"/>.
-/// </summary>
-internal static class LambdaArgumentHelpers
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = false)]
+public sealed class UnionAttribute : Attribute;
+
+public interface IUnion
 {
-    /// <summary>
-    /// A one-character parameter name. The discard <c>_</c> is excluded: it already
-    /// says "this value is deliberately unused", which is the clarity the rule wants.
-    /// </summary>
-    internal static bool IsSingleLetter(string name) => name.Length == 1 && name != "_";
+    object? Value { get; }
 }
+#endif

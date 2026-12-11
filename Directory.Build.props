@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- C# 15 (type unions) from the .NET 11 SDK; the runtime stays .NET 10. -->
+    <LangVersion>15</LangVersion>
     <!-- Suppress NETSDK1206: MediaInfo.Core.Native uses version-specific RIDs (third-party, not fixable) -->
     <NoWarn>$(NoWarn);NETSDK1206</NoWarn>
     <!-- Zero warnings, enforced: any warning is a build failure so none can creep back in. -->
@@ -42,21 +44,14 @@
   />
 
   <!--
-      Ship NoMercy.Analyzers (all custom analyzers + code fix providers: named
-      arguments, callback parameter naming, storage path rules) to every project
-      as a companion, the standard "analyzer-as-companion" ProjectReference
-      pattern (OutputItemType="Analyzer" + ReferenceOutputAssembly="false"). This
-      file is inherited by every project under the repo — including the
-      analyzer's own project — so a PackageReference here was circular: the
-      analyzer would need to consume its own not-yet-built package to build
-      itself. The condition excludes the analyzer project from referencing itself.
+      Every project gets the house analyzers and build settings of NoMercy.Strict
+      (packages/tooling/strict-csharp). This repo holds code from before its rules
+      NMS101 to NMS109: they are counted here, and the count only goes down.
     -->
+  <PropertyGroup>
+    <NoMercyStrictCounted>true</NoMercyStrictCounted>
+  </PropertyGroup>
   <ItemGroup>
-    <ProjectReference
-      Include="$(MSBuildThisFileDirectory)src\NoMercy.Analyzers\NoMercy.Analyzers.csproj"
-      Condition="'$(MSBuildProjectName)' != 'NoMercy.Analyzers' and '$(MSBuildProjectName)' != 'NoMercy.Tests.Analyzers'"
-      OutputItemType="Analyzer"
-      ReferenceOutputAssembly="false"
-    />
+    <PackageReference Include="NoMercy.Strict" PrivateAssets="all" />
   </ItemGroup>
 </Project>

@@ -58,6 +58,7 @@ public static class JsonHelper
             new StringEnumConverter(), // Convert enums to strings
             new DoubleConverter(), // Custom converter for double values
             new UlidNewtonsoftConverter(), // Serialize Ulid as canonical 26-char string
+            new Unions.UnionNewtonsoftConverter(), // A union is written as its plain value, never read
         },
     };
 
