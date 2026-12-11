@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Components.Player;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
@@ -30,12 +32,41 @@ public class WatchPageTests : IDisposable
     public WatchPageTests()
     {
         using MediaContext context = _database.CreateDbContext();
-        context.ContentSegments.Add(new() { MovieId = 1001, SegmentType = ContentSegmentType.Intro, StartSeconds = 10, EndSeconds = 60 });
+        context.ContentSegments.Add(
+            new()
+            {
+                MovieId = 1001,
+                SegmentType = ContentSegmentType.Intro,
+                StartSeconds = 10,
+                EndSeconds = 60,
+            }
+        );
         context.SaveChanges();
     }
 
-    private WatchPageController Page(Screen screen = Screen.Desktop) =>
-        new(new SegmentQueries(_database)) { ControllerContext = LibrariesPageSlotTests.ContextFor(screen) };
+    private WatchPageController Page()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton(
+            new ClientInfo(
+                new(BudgetDatabase.Caller.ToString(), new HashSet<string>()),
+                new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
+                "en",
+                "US"
+            )
+        );
+
+        return new(new SegmentQueries(_database))
+        {
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    RequestServices = services.BuildServiceProvider(),
+                },
+            },
+        };
+    }
 
     [Fact]
     public async Task The_host_names_the_title_as_an_item_and_plays_it_fullscreen_from_the_start()
@@ -76,7 +107,9 @@ public class WatchPageTests : IDisposable
     public async Task A_collection_and_a_special_keep_segment_skip_as_today()
     {
         PlayerSetup collection = (await Page().Player("collection", "10"))!.Setup!;
-        PlayerSetup special = (await Page().Player("specials", "01JZ0000000000000000000009"))!.Setup!;
+        PlayerSetup special = (
+            await Page().Player("specials", "01JZ0000000000000000000009")
+        )!.Setup!;
 
         Assert.Contains(collection.Plugins, plugin => plugin.Id == "segment-skip");
         Assert.Contains(special.Plugins, plugin => plugin.Id == "segment-skip");

@@ -52,7 +52,8 @@ public class HomePageSlotTests
     [Fact]
     public async Task NothingToShow_NoLibraries_SaysSoToAnyone()
     {
-        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries).NothingToShow();
+        NMEmptyState? state = await PageFor(Screen.Phone, PageDatabases.NoLibraries)
+            .NothingToShow();
 
         Assert.Equal("No libraries yet", state?.Title?.Key);
         Assert.Equal("Ask the server owner to add a library.", state?.Message?.Key);
@@ -158,7 +159,7 @@ public class HomePageSlotTests
                 .Cast<ShowForAttribute>()
                 .Single();
             ClientInfo client = new(
-                new(Guid.NewGuid(), new HashSet<Permission>()),
+                new(Guid.NewGuid().ToString(), new HashSet<string>()),
                 new(screen, Input.Touch, new HashSet<string>()),
                 "en",
                 "US"

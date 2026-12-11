@@ -49,6 +49,7 @@
     <ProjectReference Include="..\NoMercy.Queue.MediaServer\NoMercy.Queue.MediaServer.csproj" />
     <ProjectReference Include="..\NoMercy.Storage\NoMercy.Storage.csproj" />
     <ProjectReference Include="..\NoMercy.Notifications\NoMercy.Notifications.csproj" />
+    <ProjectReference Include="..\NoMercy.Pages\NoMercy.Pages.csproj" />
   </ItemGroup>
 
   <ItemGroup>
