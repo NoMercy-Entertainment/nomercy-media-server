@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.App;
 
@@ -46,9 +46,9 @@ public static class WebView2Runtime
         FindVersion(
             (hive, subKey) =>
             {
-                using RegistryKey? key = (hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(
-                    subKey
-                );
+                using RegistryKey? key = (
+                    hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser
+                ).OpenSubKey(subKey);
                 return key?.GetValue("pv") as string;
             }
         );
@@ -89,9 +89,14 @@ public static class WebView2Runtime
         const uint MbYesNo = 0x4;
         const uint MbIconError = 0x10;
         const int IdYes = 6;
-        int answer = MessageBoxW(IntPtr.Zero, BuildFailureMessage(reason), "NoMercy App", MbYesNo | MbIconError);
+        int answer = MessageBoxW(
+            IntPtr.Zero,
+            BuildFailureMessage(reason),
+            "NoMercy App",
+            MbYesNo | MbIconError
+        );
         if (answer == IdYes)
-            Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true })?.Dispose();
+            BrowserLauncher.Open(DownloadUrl);
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

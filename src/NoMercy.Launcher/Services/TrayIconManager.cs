@@ -9,13 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.ViewModels;
 using NoMercy.Launcher.Views;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Launcher.Services;
 
@@ -494,8 +494,5 @@ public class TrayIconManager
         _lifetime.Shutdown();
     }
 
-    private static void OpenUrl(string url)
-    {
-        using Process? proc = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-    }
+    private static void OpenUrl(string url) => BrowserLauncher.Open(url);
 }

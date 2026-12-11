@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Avalonia.Media.Imaging;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Launcher.ViewModels;
 
@@ -70,7 +70,8 @@ public sealed class SignInViewModel(
             ?? Steps.FirstOrDefault(s => s.IsRunning)
             ?? Steps.FirstOrDefault(s => !s.IsDone)
             ?? Steps.LastOrDefault()
-        )?.Label ?? Message;
+        )?.Label
+        ?? Message;
 
     public string ProgressError => Steps.FirstOrDefault(s => s.IsFailed)?.Error ?? string.Empty;
 
@@ -83,7 +84,8 @@ public sealed class SignInViewModel(
 
     private bool IsBootOver => Steps.Count > 0 ? Steps.All(s => s.IsDone) : IsSignedIn;
 
-    public string? QrUrl => _prompt.IsOpen ? _prompt.VerificationUriComplete ?? _prompt.VerificationUri : null;
+    public string? QrUrl =>
+        _prompt.IsOpen ? _prompt.VerificationUriComplete ?? _prompt.VerificationUri : null;
 
     public Bitmap? QrCode
     {
@@ -135,7 +137,11 @@ public sealed class SignInViewModel(
     /// <summary>The sign-in column shows once the server reaches its sign-in step (or has no stage list).</summary>
     public bool ShowSignInColumn =>
         ShowSignInButton
-        && (Steps.Count == 0 || _prompt.IsOpen || Steps.Any(s => s.Id == "waiting_for_sign_in" && s.IsRunning));
+        && (
+            Steps.Count == 0
+            || _prompt.IsOpen
+            || Steps.Any(s => s.Id == "waiting_for_sign_in" && s.IsRunning)
+        );
 
     /// <summary>The dialog is one column of stages; a second column opens for sign-in or a failed stage.</summary>
     public bool ShowRightColumn => HasFailure || ShowSignInColumn;
@@ -252,7 +258,9 @@ public sealed class SignInViewModel(
                     return;
                 }
 
-                LauncherLog.Info("Starting sign-in failed: the server did not answer; trying again");
+                LauncherLog.Info(
+                    "Starting sign-in failed: the server did not answer; trying again"
+                );
                 _signInError = DidNotAnswer;
                 Notify();
                 await Task.Delay(retryDelay ?? TimeSpan.FromSeconds(2), ct);
@@ -372,10 +380,13 @@ public sealed class SignInViewModel(
 
     private static void OpenInBrowser(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("https" or "http"))
+        if (
+            !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+            || uri.Scheme is not ("https" or "http")
+        )
             return;
 
-        using Process? process = Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        BrowserLauncher.Open(uri.AbsoluteUri);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>
@@ -385,7 +396,8 @@ public sealed class SignInViewModel(
 /// <summary>One boot stage as the window lists it.</summary>
 public sealed class BootStepItem(BootStepInfo step, string? lastError)
 {
-    public string Label => IsDone && !string.IsNullOrEmpty(step.DoneLabel) ? step.DoneLabel : step.Label;
+    public string Label =>
+        IsDone && !string.IsNullOrEmpty(step.DoneLabel) ? step.DoneLabel : step.Label;
 
     public string Id => step.Id;
 
