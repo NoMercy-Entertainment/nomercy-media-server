@@ -48,6 +48,9 @@ public static class AppFrame
         return new(sections, routes, UpdateOn, VersionOf(sections, routes));
     }
 
+    /// <summary>The entries of the library section: the tabs above a library page of a phone.</summary>
+    public static IReadOnlyList<FrameEntry> LibraryEntries(FrameFacts facts) => Library(facts).Entries;
+
     /// <summary>The app route of a page: "pages/libraries/{libraryId}" -> "/libraries/{libraryId}". The app asks "/pages" + its path.</summary>
     public static string AppRouteOf(string pageRoute)
     {

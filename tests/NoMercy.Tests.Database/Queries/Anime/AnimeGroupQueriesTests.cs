@@ -262,7 +262,8 @@ public sealed class AnimeGroupQueriesTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private sealed class SettingsDatabase : IDbContextFactory<AppDbContext>, IDisposable
+    /// <summary>An empty settings store; the page tests of the anime rows use it too.</summary>
+    public sealed class SettingsDatabase : IDbContextFactory<AppDbContext>, IDisposable
     {
         private readonly SqliteConnection _connection = new("DataSource=:memory:");
         private readonly DbContextOptions<AppDbContext> _options;

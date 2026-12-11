@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Libraries;
 
@@ -45,6 +46,31 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
         TitleCursor cursor,
         CancellationToken ct
     ) => LoadAsync(userId, libraryId, letter, language, partSize, cursor, ct);
+
+    /// <summary>The letters of the index ("#", "A" to "Z") that hold a title of this library, in index order.</summary>
+    public async Task<List<string>> Letters(Guid userId, Ulid libraryId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<string> firsts = await context
+            .Movies.InLibrary(libraryId)
+            .VisibleTo(userId)
+            .Playable()
+            .Select(movie => movie.TitleSort.Substring(0, 1))
+            .Concat(
+                context
+                    .Tvs.InLibrary(libraryId)
+                    .VisibleTo(userId)
+                    .ListedInLibrary()
+                    .Select(show => show.TitleSort.Substring(0, 1))
+            )
+            .Distinct()
+            .ToListAsync(ct);
+
+        HashSet<string> held = [.. firsts.Select(AlphaBucket.LetterFor)];
+
+        return [.. AlphaBucket.Buckets.Where(held.Contains)];
+    }
 
     /// <summary>The asker's media libraries in the owner's order, each with its title count.</summary>
     public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)

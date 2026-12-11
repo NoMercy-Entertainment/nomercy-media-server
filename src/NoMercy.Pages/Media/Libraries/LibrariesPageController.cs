@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
@@ -31,8 +32,13 @@ namespace NoMercy.Pages.Media.Libraries;
 /// </summary>
 [Tags("Media Libraries")]
 [Page("pages/libraries", Title = "Libraries")]
-public class LibrariesPageController(LibraryQueries queries, OverviewQueries overview)
-    : MediaPage
+public class LibrariesPageController(
+    LibraryQueries queries,
+    OverviewQueries overview,
+    AnimeGroupQueries anime,
+    AnimeCarouselSettings animeOrder,
+    TimeProvider time
+) : MediaPage
 {
     // Today's /libraries/mobile sends a library with more titles than this to its letter page.
     private const int TitlesBeforeLetterPage = 500;
@@ -125,7 +131,52 @@ public class LibrariesPageController(LibraryQueries queries, OverviewQueries ove
         KitCards.Summer,
         KitCards.Fall
     )]
-    public Task<IEnumerable<NMCarousel>> Anime() => Task.FromResult<IEnumerable<NMCarousel>>([]);
+    public async Task<IEnumerable<NMCarousel>> Anime()
+    {
+        bool hasVideo = (await LibraryLoad()).Any(entry =>
+            entry.Library.Type != MediaTypes.MusicMediaType
+        );
+        if (!hasVideo || !await anime.AnyThemedTitles(Aborted))
+            return [];
+
+        Guid userId = ClientInfo.Account.UserId();
+        DateOnly today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        int take = NMCarousel.MostItems(ClientInfo.Device.Screen);
+        List<NMCarousel> rows = [];
+
+        foreach ((AnimeGroupKind kind, string id, string title) in AnimeRows)
+        {
+            List<AnimeGroupRow> groups = await anime.Rows(
+                userId,
+                kind,
+                await animeOrder.Order(kind, Aborted),
+                today,
+                take,
+                ClientInfo.Language,
+                Aborted
+            );
+            if (groups.Count == 0)
+                continue;
+
+            rows.Add(
+                new NMCarousel()
+                    .WithId(id)
+                    .WithTitle(new Text(title))
+                    .WithMoreLink($"/anime/{PageGroup.PathOf(kind)}")
+                    .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.Of(group))))
+            );
+        }
+
+        return rows;
+    }
+
+    // The anime rows in the order of today's /libraries routes; a kind with no group has no row.
+    private static readonly (AnimeGroupKind Kind, string Id, string Title)[] AnimeRows =
+    [
+        (AnimeGroupKind.Theme, "anime_themes", "Anime Themes"),
+        (AnimeGroupKind.Demographic, "anime_demographics", "Anime Demographics"),
+        (AnimeGroupKind.Season, "anime_seasons", "Anime Seasons"),
+    ];
 
     // Favorites, the user's lists, collections and specials, in the order of today's routes.
     [Slot]

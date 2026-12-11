@@ -11,13 +11,17 @@
 
 using System.Reflection;
 using Moq;
+using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Overview;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Frame;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
 using NoMercy.Tests.Api.Media;
+using NoMercy.Tests.Database.Queries.Anime;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
@@ -37,12 +41,21 @@ public class LibrariesPageSlotTests
     // More titles than today's /libraries/mobile shows before it sends a row to the letter page.
     private static readonly BudgetDatabase BigLibrary = new(movies: 501, shows: 0);
 
+    // No stored order: each anime row uses the default order of its kind. Read only, so shared.
+    private static readonly AnimeGroupQueriesTests.SettingsDatabase NoSettings = new();
+
     /// <summary>The overview over <paramref name="database"/>, by default <see cref="PageDatabases.Libraries"/>.</summary>
     internal static LibrariesPageController Overview(Screen screen, BudgetDatabase? database = null)
     {
         BudgetDatabase source = database ?? PageDatabases.Libraries;
 
-        return new(new LibraryQueries(source), new OverviewQueries(source))
+        return new(
+            new LibraryQueries(source),
+            new OverviewQueries(source),
+            new AnimeGroupQueries(source),
+            new AnimeCarouselSettings(NoSettings),
+            TimeProvider.System
+        )
         {
             ControllerContext = ContextFor(screen),
         };
@@ -65,11 +78,74 @@ public class LibrariesPageSlotTests
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
             new LibraryQueries(empty switch { true => NoTitles, false => OneFilmOneShow }),
-            new(Mock.Of<NoMercy.Events.IEventBus>())
+            new(Mock.Of<NoMercy.Events.IEventBus>()),
+            new TwoLibraries()
         )
         {
             ControllerContext = ContextFor(screen),
         };
+
+    // The frame facts of a user with the films library and one more video library.
+    internal sealed class TwoLibraries : IFrameFacts
+    {
+        public Task<FrameFacts> ReadAsync(Guid userId, string language, CancellationToken ct) =>
+            Task.FromResult(
+                new FrameFacts(
+                    FrameViewer.User,
+                    OpticalAccess: false,
+                    [new("01SHOWS", "Shows", "tv", 1), new(LibrariesGoldenTests.FilmsId.ToString(), "Films", "movie", 2)],
+                    HasAnime: false,
+                    HasPlayableDisc: false,
+                    DistributedEncoding: false,
+                    []
+                )
+            );
+    }
+
+    // Today's phone bar: the video libraries in the owner's order, then the pages they make meaningful.
+    [Fact]
+    public async Task Tabs_AreTheLibrarySectionOfTheFrame_WithTheOpenLibraryActive()
+    {
+        NMTabs tabs = await OneLibrary(Screen.Phone).Tabs(LibrariesGoldenTests.FilmsId);
+
+        List<PageTab> items = Assert.IsType<List<PageTab>>(tabs.Items);
+        Assert.Equal(
+            ["/libraries/01SHOWS", $"/libraries/{LibrariesGoldenTests.FilmsId}", "/collection", "/specials", "/genres", "/favorites", "/lists"],
+            items.Select(tab => tab.Link)
+        );
+        Assert.Equal("Films", items[1].Label.Key);
+        Assert.Equal("1", tabs.ActiveIndex);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, true)]
+    [InlineData(Screen.Desktop, false)]
+    [InlineData(Screen.Tv, false)]
+    [InlineData(Screen.Cast, false)]
+    public void Tabs_AreForTheScreensThatDrawThePillsToday(Screen screen, bool shown) =>
+        Assert.Equal(shown, Fits(typeof(LibraryPageController), "Tabs", screen));
+
+    [Fact]
+    public async Task Index_HasEveryLetter_AndOnlyALetterWithATitleIsEnabled()
+    {
+        NMLetterIndex index = await OneLibrary(Screen.Phone).Index(LibrariesGoldenTests.FilmsId);
+
+        List<IndexLetter> letters = Assert.IsType<List<IndexLetter>>(index.Letters);
+        Assert.Equal(27, letters.Count);
+        Assert.Equal(["F", "S"], letters.Where(letter => letter.Enabled).Select(letter => letter.Letter));
+        Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/_", letters[0].Link);
+        Assert.Equal($"/libraries/{LibrariesGoldenTests.FilmsId}/letter/F", letters[6].Link);
+    }
+
+    [Theory]
+    [InlineData(Screen.Phone, true)]
+    [InlineData(Screen.Tablet, true)]
+    [InlineData(Screen.Desktop, true)]
+    [InlineData(Screen.Tv, false)]
+    [InlineData(Screen.Cast, false)]
+    public void Index_IsForTheScreensThatDrawTheLetterIndexToday(Screen screen, bool shown) =>
+        Assert.Equal(shown, Fits(typeof(LibraryPageController), "Index", screen));
 
     private static LibraryLetterPageController OneLetter(Screen screen) =>
         new(new LibraryQueries(OneFilmOneShow))
@@ -302,7 +378,8 @@ public class LibrariesPageSlotTests
         using BudgetDatabase big = new(movies: partSize, shows: 1);
         LibraryPageController page = new(
             new LibraryQueries(big),
-            new(Mock.Of<NoMercy.Events.IEventBus>())
+            new(Mock.Of<NoMercy.Events.IEventBus>()),
+            new TwoLibraries()
         )
         {
             ControllerContext = ContextFor(Screen.Desktop),
