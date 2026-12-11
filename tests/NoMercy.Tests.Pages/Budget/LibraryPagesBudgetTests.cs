@@ -37,7 +37,8 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     {
         return new(
             new LibraryQueries(_database),
-            new(Mock.Of<NoMercy.Events.IEventBus>())
+            new(Mock.Of<NoMercy.Events.IEventBus>()),
+            new LibrariesPageSlotTests.TwoLibraries()
         )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(screen),

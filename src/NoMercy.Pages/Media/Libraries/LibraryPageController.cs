@@ -9,9 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Events.Library;
+using NoMercy.Kit;
+using NoMercy.Pages.Frame;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Database.Queries.Libraries;
@@ -32,9 +35,52 @@ namespace NoMercy.Pages.Media.Libraries;
 [Page("pages/libraries/{libraryId}")]
 public class LibraryPageController(
     LibraryQueries libraries,
-    LibraryScanProgressTracker scanProgress
+    LibraryScanProgressTracker scanProgress,
+    IFrameFacts frame
 ) : MediaPage
 {
+    // The pills a phone and a tablet draw above a library today: the library section of the frame.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet)]
+    [UpdateOn<Library>]
+    public async Task<NMTabs> Tabs(Ulid libraryId)
+    {
+        FrameFacts facts = await frame.ReadAsync(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted);
+        List<PageTab> tabs = [.. AppFrame.LibraryEntries(facts).Select(entry => new PageTab(entry.Title, entry.Route))];
+        int open = tabs.FindIndex(tab => tab.Link == $"/libraries/{libraryId}");
+
+        return new NMTabs()
+            .WithItems(tabs)
+            .WithActiveIndex(Math.Max(open, 0).ToString(CultureInfo.InvariantCulture));
+    }
+
+    // The letter index of today's library: every letter, the ones with no title dim.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
+    [UpdateOn<Library>]
+    public async Task<NMLetterIndex> Index(Ulid libraryId)
+    {
+        List<string> held = await libraries.Letters(ClientInfo.Account.UserId(), libraryId, Aborted);
+
+        return new NMLetterIndex().WithLetters(
+            AlphaBucket
+                .Buckets.Select(letter => new IndexLetter(
+                    letter,
+                    $"/libraries/{libraryId}/letter/{LetterRoute(letter)}",
+                    held.Contains(letter)
+                ))
+                .ToList()
+        );
+    }
+
+    // Today's routes name the "#" letter "_": a "#" cannot be part of a path.
+    private static string LetterRoute(string letter) =>
+        letter switch
+        {
+            "#" => "_",
+            _ => letter,
+        };
+
     private Task<List<TitleCardRow>>? _firstPart;
 
     private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
