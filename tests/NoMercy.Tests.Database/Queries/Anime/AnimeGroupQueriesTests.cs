@@ -230,7 +230,7 @@ public sealed class AnimeGroupQueriesTests : IDisposable
 
     // One row of groups costs this many queries however many groups there are: the ranking and the
     // poster pick each read all groups at once, never one group at a time.
-    private const int QueriesPerRow = 13;
+    private const int QueriesPerRow = 12;
 
     [Fact]
     public async Task Order_WithAStoredSetting_ReadsIt()
