@@ -9,8 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Newtonsoft.Json;
-
 namespace NoMercy.Api.Components.Player;
 
 /// <summary>Where a plugin loads, as only the app can know it (SPEC 12.3). Empty means everywhere.</summary>
@@ -29,14 +27,6 @@ public sealed record PlayerPluginEntry(
 
 /// <summary>A component tree placed in a player slot, with data bindings only (SPEC 12.4).</summary>
 public sealed record PlayerOverlay(string Slot, object Tree, object? When = null);
-
-/// <summary>What an NMPlayerHost plays: its type (movie, tv, collection, specials) and its id.
-/// For a title of many items, Start is the id of the playlist item to start; a movie has none.</summary>
-public sealed record PlayerItem(
-    string Type,
-    string Id,
-    [property: JsonProperty(NullValueHandling = NullValueHandling.Ignore)] string? Start = null
-);
 
 /// <summary>The player setup the server sends on an NMPlayerHost: plugins in load order, plus overlays.</summary>
 public sealed record PlayerSetup(

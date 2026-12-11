@@ -37,7 +37,7 @@ public static class AppFrame
         Screen screen
     )
     {
-        List<FrameSection> sections = [Main(facts), Library(facts)];
+        List<FrameSection> sections = [Main(facts, screen), Library(facts)];
 
         if (HasMusic(facts))
             sections.Add(Music(facts));
@@ -77,13 +77,23 @@ public static class AppFrame
     private static bool MayManage(FrameViewer viewer) =>
         viewer is FrameViewer.Owner or FrameViewer.Manager;
 
-    private static bool HasMusic(FrameFacts facts) =>
-        facts.Libraries.Any(library => library.Type == "music");
+    private const string MusicType = "music";
 
-    private static bool HasVideo(FrameFacts facts) =>
-        facts.Libraries.Any(library => library.Type != "music");
+    private static bool IsVideo(FrameLibrary library) => library.Type != MusicType;
 
-    private static FrameSection Main(FrameFacts facts)
+    private static bool HasMusic(FrameFacts facts) => !facts.Libraries.All(IsVideo);
+
+    private static bool HasVideo(FrameFacts facts) => facts.Libraries.Any(IsVideo);
+
+    // The icon each menu shows today: the desktop navbar the double note, every other menu the note pair.
+    private static string MusicIcon(Screen screen) =>
+        screen switch
+        {
+            Screen.Desktop => "noteDouble",
+            _ => "noteEighthPair",
+        };
+
+    private static FrameSection Main(FrameFacts facts, Screen screen)
     {
         List<FrameEntry> entries =
         [
@@ -93,7 +103,7 @@ public static class AppFrame
         ];
 
         if (HasMusic(facts))
-            entries.Add(Entry("music", "nav.music", "noteDouble", "/music/start"));
+            entries.Add(Entry("music", "nav.music", MusicIcon(screen), "/music/start"));
 
         if (facts.HasPlayableDisc && (facts.OpticalAccess || MayManage(facts.Viewer)))
             entries.Add(Entry("physical-media", "nav.physical_media", "disk", "/physical-media"));
@@ -103,18 +113,7 @@ public static class AppFrame
 
     private static FrameSection Library(FrameFacts facts)
     {
-        List<FrameEntry> entries =
-        [
-            .. facts
-                .Libraries.Where(library => library.Type != "music")
-                .OrderBy(library => library.Order)
-                .Select(library => new FrameEntry(
-                    library.Id,
-                    Words.Verbatim(library.Title),
-                    LibraryIcon(library.Type),
-                    $"/libraries/{library.Id}"
-                )),
-        ];
+        List<FrameEntry> entries = [.. VideoLibraries(facts)];
 
         if (facts.Libraries.Any(library => library.Type == "movie"))
             entries.Add(
@@ -122,40 +121,46 @@ public static class AppFrame
             );
 
         if (HasVideo(facts))
-        {
-            entries.Add(Entry("specials", "library.base.specials", "sparkles", "/specials"));
-            entries.Add(Entry("genres", "library.base.genres", "witchHat", "/genres"));
-            entries.Add(Entry("favorites", "library.base.favorites", "heart", "/favorites"));
-            entries.Add(Entry("lists", "library.base.my_lists", "bulletList", "/lists"));
-        }
+            entries.AddRange(VideoLists());
 
         if (HasVideo(facts) && facts.HasAnime)
-        {
-            entries.Add(
-                Entry("anime-themes", "library.base.anime_themes", "witchHat", "/anime/themes")
-            );
-            entries.Add(
-                Entry(
-                    "anime-demographics",
-                    "library.base.anime_demographics",
-                    "user",
-                    "/anime/demographics"
-                )
-            );
-            entries.Add(
-                Entry(
-                    "anime-seasons",
-                    "library.base.anime_seasons",
-                    "collection1",
-                    "/anime/seasons"
-                )
-            );
-        }
+            entries.AddRange(AnimeLists());
 
         entries.AddRange(PluginsIn(facts, "library"));
         entries.AddRange(PluginsIn(facts, "video"));
         return new("library", "nav.libraries", entries);
     }
+
+    private static IEnumerable<FrameEntry> VideoLibraries(FrameFacts facts) =>
+        facts
+            .Libraries.Where(IsVideo)
+            .OrderBy(library => library.Order)
+            .Select(library => new FrameEntry(
+                library.Id,
+                Words.Verbatim(library.Title),
+                LibraryIcon(library.Type),
+                $"/libraries/{library.Id}"
+            ));
+
+    private static FrameEntry[] VideoLists() =>
+        [
+            Entry("specials", "library.base.specials", "sparkles", "/specials"),
+            Entry("genres", "library.base.genres", "witchHat", "/genres"),
+            Entry("favorites", "library.base.favorites", "heart", "/favorites"),
+            Entry("lists", "library.base.my_lists", "bulletList", "/lists"),
+        ];
+
+    private static FrameEntry[] AnimeLists() =>
+        [
+            Entry("anime-themes", "library.base.anime_themes", "witchHat", "/anime/themes"),
+            Entry(
+                "anime-demographics",
+                "library.base.anime_demographics",
+                "user",
+                "/anime/demographics"
+            ),
+            Entry("anime-seasons", "library.base.anime_seasons", "collection1", "/anime/seasons"),
+        ];
 
     private static FrameSection Music(FrameFacts facts) =>
         new(
@@ -193,9 +198,11 @@ public static class AppFrame
             ]
         );
 
-    private static IEnumerable<FrameSection> Dashboard(FrameFacts facts)
-    {
-        yield return new(
+    private static FrameSection[] Dashboard(FrameFacts facts) =>
+        [DashboardSystem(), DashboardContent(), DashboardMonitoring(), DashboardAdvanced(facts)];
+
+    private static FrameSection DashboardSystem() =>
+        new(
             "dashboard-system",
             "nav.system",
             [
@@ -208,7 +215,8 @@ public static class AppFrame
             ]
         );
 
-        yield return new(
+    private static FrameSection DashboardContent() =>
+        new(
             "dashboard-content",
             "nav.content",
             [
@@ -234,7 +242,8 @@ public static class AppFrame
             ]
         );
 
-        yield return new(
+    private static FrameSection DashboardMonitoring() =>
+        new(
             "dashboard-monitoring",
             "nav.monitoring",
             [
@@ -252,7 +261,22 @@ public static class AppFrame
             ]
         );
 
-        List<FrameEntry> advanced =
+    private static FrameSection DashboardAdvanced(FrameFacts facts) =>
+        new(
+            "dashboard-advanced",
+            "nav.advanced",
+            [
+                .. EncodingEntries(),
+                .. Distribution(facts),
+                Entry("reclaim", "nav.reclaim", "disk", "/dashboard/reclaim"),
+                Entry("hardware", "nav.hardware", "speedometer", "/dashboard/hardware"),
+                Entry("plugins", "nav.plugins", "layers", "/dashboard/plugins"),
+                Entry("security-bans", "nav.security_bans", "shield", "/settings/security/bans"),
+                .. PluginsIn(facts, "dashboard"),
+            ]
+        );
+
+    private static FrameEntry[] EncodingEntries() =>
         [
             Entry("intake", "nav.intake", "plugged", "/dashboard/intake"),
             Entry(
@@ -275,25 +299,20 @@ public static class AppFrame
             ),
         ];
 
-        if (facts.DistributedEncoding)
-            advanced.Add(
+    private static FrameEntry[] Distribution(FrameFacts facts) =>
+        facts.DistributedEncoding switch
+        {
+            true =>
+            [
                 Entry(
                     "distribution",
                     "dashboard.distribution.distribution",
                     "serversRack",
                     "/dashboard/distribution"
-                )
-            );
-
-        advanced.Add(Entry("reclaim", "nav.reclaim", "disk", "/dashboard/reclaim"));
-        advanced.Add(Entry("hardware", "nav.hardware", "speedometer", "/dashboard/hardware"));
-        advanced.Add(Entry("plugins", "nav.plugins", "layers", "/dashboard/plugins"));
-        advanced.Add(
-            Entry("security-bans", "nav.security_bans", "shield", "/settings/security/bans")
-        );
-        advanced.AddRange(PluginsIn(facts, "dashboard"));
-        yield return new("dashboard-advanced", "nav.advanced", advanced);
-    }
+                ),
+            ],
+            false => [],
+        };
 
     private static FrameSection Profile(FrameFacts facts)
     {
