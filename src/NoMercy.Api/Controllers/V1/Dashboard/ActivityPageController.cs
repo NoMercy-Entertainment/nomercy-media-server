@@ -9,12 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 
@@ -45,7 +46,7 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
             Aborted
         );
 
-        return rows.Select(NMActivityItem.From);
+        return rows.Select(Item);
     }
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
@@ -58,44 +59,78 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);
 
-        NMActivityFilter[] filters =
+        return
         [
-            NMActivityFilter.For(
+            Filter(
                 ActivityFeedRequest.UserField,
-                [
-                    .. choices.Users.Select(user => new ActivityFilterOption(
-                        user.Id.ToString(),
-                        user.Name
-                    )),
-                ],
+                choices.Users.Select(user => new ActivityFilterOption(
+                    user.Id.ToString(),
+                    user.Name
+                )),
                 filter?.UserId?.ToString()
             ),
-            NMActivityFilter.For(
+            Filter(
                 ActivityFeedRequest.DeviceField,
-                [
-                    .. choices.Devices.Select(device => new ActivityFilterOption(
-                        device.Id.ToString(),
-                        device.Name
-                    )),
-                ],
+                choices.Devices.Select(device => new ActivityFilterOption(
+                    device.Id.ToString(),
+                    device.Name
+                )),
                 filter?.DeviceId?.ToString()
             ),
-            NMActivityFilter.For(
+            Filter(
                 ActivityFeedRequest.CategoryField,
-                [
-                    .. Enum.GetValues<ActivityCategory>()
-                        .Select(category => new ActivityFilterOption(
-                            category.ToString(),
-                            category.ToString()
-                        )),
-                ],
+                Enum.GetNames<ActivityCategory>()
+                    .Select(category => new ActivityFilterOption(category, category)),
                 filter?.Category?.ToString()
             ),
         ];
+    }
 
-        // A choice asks the feed slot again with { name: value } over what the feed was asked with.
-        return filters.Select(choice =>
-            choice.Asking(UiActions.Ask<ActivityPageController>(choice.Name, nameof(Feed)))
-        );
+    // A choice asks the feed slot again with { name: value } over what the feed was asked with.
+    private static NMActivityFilter Filter(
+        string name,
+        IEnumerable<ActivityFilterOption> options,
+        string? selected
+    )
+    {
+        NMActivityFilter filter = new NMActivityFilter()
+            .WithId(name)
+            .WithName(name)
+            .WithOptions(options.ToList())
+            .WithAction(UiActions.Ask<ActivityPageController>(name, nameof(Feed)).Action);
+
+        if (selected is not null)
+            filter = filter.WithSelected(selected);
+
+        return filter;
+    }
+
+    // The time goes out as ISO 8601 in UTC, as the log stores it; the app writes it for the viewer.
+    private static NMActivityItem Item(ActivityFeedRow row)
+    {
+        NMActivityItem item = new NMActivityItem()
+            .WithId($"activity_{row.Id}")
+            .WithCategory(row.Category.ToString())
+            .WithKind(row.Type)
+            .WithTime(
+                DateTime
+                    .SpecifyKind(row.Time, DateTimeKind.Utc)
+                    .ToString("O", CultureInfo.InvariantCulture)
+            )
+            .WithSuccess(row.Success);
+
+        if (row.ErrorCode is not null)
+            item = item.WithErrorCode(row.ErrorCode);
+        if (row.UserName is not null)
+            item = item.WithUserName(row.UserName);
+        if (row.DeviceName is not null)
+            item = item.WithDeviceName(row.DeviceName);
+        if (row.Metadata is not null)
+            item = item.WithDetails(row.Metadata);
+
+        return item;
     }
 }
+
+/// <summary>One choice of an activity filter: the value it sends and the label it shows.</summary>
+public sealed record ActivityFilterOption(string Value, string Label);
