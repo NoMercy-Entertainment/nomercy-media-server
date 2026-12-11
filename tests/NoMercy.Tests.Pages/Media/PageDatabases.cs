@@ -44,6 +44,25 @@ internal static class PageDatabases
         extra: SeedLibraries
     );
 
+    public static readonly int[] ActionFilms = [31, 12, 44, 25, 18];
+
+    /// <summary>Five films of the genre Action (28), linked to it in another order than their ids.</summary>
+    public static readonly BudgetDatabase GenreOrder = new(
+        movies: 0,
+        shows: 0,
+        extra: SeedGenreOrder
+    );
+
+    private static void SeedGenreOrder(MediaContext context)
+    {
+        context.Genres.Add(new() { Id = 28, Name = "Action" });
+        foreach (int id in ActionFilms)
+        {
+            BudgetDatabase.AddMovie(context, id, $"Film {id}", BudgetDatabase.FilmsId);
+            context.GenreMovie.Add(new() { GenreId = 28, MovieId = id });
+        }
+    }
+
     // A user who sees no library, one who sees only an empty one, and one who sees only music.
     private static void SeedHome(MediaContext context)
     {
