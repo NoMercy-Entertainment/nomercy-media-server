@@ -48,6 +48,11 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
             false => deviceId,
         };
 
-        return RealtimeCaller.Member(userId, device, policy.IsOwner(user));
+        return RealtimeCaller.Member(
+            userId,
+            device,
+            policy.IsOwner(user),
+            policy.IsModerator(user)
+        );
     }
 }

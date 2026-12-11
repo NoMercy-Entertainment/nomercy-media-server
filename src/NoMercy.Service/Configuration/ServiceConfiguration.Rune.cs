@@ -17,16 +17,20 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
+using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
 using NoMercy.Rune;
 using NoMercy.Rune.Engine;
+using NoMercy.Service.Dashboard;
 using NoMercy.Service.Devices;
 using NoMercy.Service.Frame;
 using NoMercy.Service.Transfer;
@@ -67,6 +71,7 @@ public static partial class ServiceConfiguration
         );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
         ConfigureDevices(mvc.Services);
+        ConfigureDashboard(mvc.Services);
     }
 
     // The service side of the /realtime devices and their transfer sessions.
@@ -85,6 +90,38 @@ public static partial class ServiceConfiguration
         services.AddSingleton<RealtimeDeviceListChanges>();
         services.Replace(
             ServiceDescriptor.Singleton<DeviceBusRegistry>(RealtimeDeviceListChanges.Watched)
+        );
+    }
+
+    // The old dashboard hub's messages also go to /realtime; its two streams run while either side reads them.
+    private static void ConfigureDashboard(IServiceCollection services)
+    {
+        services.Replace(
+            ServiceDescriptor.Singleton<IClientMessenger>(provider => new DashboardMirror(
+                ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+                provider.GetRequiredService<IRealtimePublisher>()
+            ))
+        );
+        services.AddSingleton<ResourceMonitorService>();
+        services.AddSingleton<LogBroadcastService>();
+        services.AddSingleton<DashboardBroadcasts>();
+        services.Replace(
+            ServiceDescriptor.Singleton<IResourceMonitorService>(provider =>
+                provider.GetRequiredService<DashboardBroadcasts>().Resources
+            )
+        );
+        services.Replace(
+            ServiceDescriptor.Singleton<ILogBroadcastService>(provider =>
+                provider.GetRequiredService<DashboardBroadcasts>().Logs
+            )
+        );
+        services.AddSingleton<IRoomWatcher>(provider =>
+            provider
+                .GetRequiredService<DashboardBroadcasts>()
+                .Resources.For(RoomNames.DashboardResources)
+        );
+        services.AddSingleton<IRoomWatcher>(provider =>
+            provider.GetRequiredService<DashboardBroadcasts>().Logs.For(RoomNames.DashboardLogs)
         );
     }
 

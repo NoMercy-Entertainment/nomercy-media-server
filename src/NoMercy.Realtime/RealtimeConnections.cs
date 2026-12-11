@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.SignalR;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Rooms;
 
 namespace NoMercy.Realtime;
 
@@ -26,7 +27,16 @@ public sealed class RealtimeConnections
 
     private readonly Dictionary<string, Connection> _open = [];
     private readonly HashSet<string> _revokedGrants = [];
+    private readonly Dictionary<string, IRoomWatcher> _watchers;
     private readonly Lock _lock = new();
+
+    public RealtimeConnections()
+        : this([]) { }
+
+    public RealtimeConnections(IEnumerable<IRoomWatcher> watchers)
+    {
+        _watchers = watchers.ToDictionary(watcher => watcher.Room);
+    }
 
     public void Open(HubCallerContext context, RealtimeCaller caller)
     {
@@ -37,21 +47,43 @@ public sealed class RealtimeConnections
     public void Close(string connectionId)
     {
         lock (_lock)
-            _open.Remove(connectionId);
+            if (_open.Remove(connectionId, out Connection? connection))
+                Emptied(connection.Rooms);
     }
 
     public void Joined(string connectionId, string room)
     {
         lock (_lock)
-            if (_open.TryGetValue(connectionId, out Connection? connection))
-                connection.Rooms.Add(room);
+        {
+            if (!_open.TryGetValue(connectionId, out Connection? connection))
+                return;
+
+            // The watcher is told under the lock, so a join and a leave reach it in their order.
+            if (connection.Rooms.Add(room) && InRoom(room) == 1)
+                Watcher(room)?.Watched();
+        }
     }
 
     public void Left(string connectionId, string room)
     {
         lock (_lock)
-            if (_open.TryGetValue(connectionId, out Connection? connection))
-                connection.Rooms.Remove(room);
+            if (
+                _open.TryGetValue(connectionId, out Connection? connection)
+                && connection.Rooms.Remove(room)
+            )
+                Emptied([room]);
+    }
+
+    private IRoomWatcher? Watcher(string room) => _watchers.GetValueOrDefault(room);
+
+    private int InRoom(string room) =>
+        _open.Values.Count(connection => connection.Rooms.Contains(room));
+
+    private void Emptied(IEnumerable<string> rooms)
+    {
+        foreach (string room in rooms)
+            if (Watcher(room) is { } watcher && InRoom(room) == 0)
+                watcher.Unwatched();
     }
 
     public bool IsRevoked(RealtimeCaller caller)
@@ -72,6 +104,7 @@ public sealed class RealtimeConnections
                 .ToList();
             foreach (Connection connection in revoked)
                 _open.Remove(connection.Id);
+            Emptied(revoked.SelectMany(connection => connection.Rooms));
 
             return revoked;
         }
