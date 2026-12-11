@@ -12,6 +12,7 @@
 using Moq;
 using NoMercy.Api.Components;
 using NoMercy.Api.EventHandlers;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.Rune;

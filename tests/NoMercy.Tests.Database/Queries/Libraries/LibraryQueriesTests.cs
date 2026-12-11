@@ -101,6 +101,27 @@ public sealed class LibraryQueriesTests : IDisposable
     }
 
     [Fact]
+    public async Task Letters_OfALibrary_AreTheIndexLettersThatHoldATitle_InOneQuery()
+    {
+        List<string> letters = await _queries.Letters(
+            BudgetDatabase.Caller,
+            BudgetDatabase.FilmsId,
+            CancellationToken.None
+        );
+
+        letters.Should().Equal("F", "S");
+        _database.Budget.Commands.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task Letters_ForAUserOutsideTheLibrary_AreNone()
+    {
+        List<string> letters = await _queries.Letters(Guid.NewGuid(), BudgetDatabase.FilmsId, CancellationToken.None);
+
+        letters.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Libraries_ForTheCaller_ListsOnlyVisibleLibrariesInOwnerOrder()
     {
         List<LibraryRow> libraries = await _queries.Libraries(

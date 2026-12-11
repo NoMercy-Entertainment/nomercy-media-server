@@ -20,4 +20,10 @@ public static class MovieFilters
     /// <summary>Movies with a file that can play.</summary>
     public static IQueryable<Movie> Playable(this IQueryable<Movie> movies) =>
         movies.Where(MediaAvailability.MovieIsAvailable);
+
+    /// <summary>The movies with one of these ids.</summary>
+    public static IQueryable<Movie> Among(
+        this IQueryable<Movie> movies,
+        IReadOnlyCollection<int> ids
+    ) => movies.Where(movie => ids.Contains(movie.Id));
 }

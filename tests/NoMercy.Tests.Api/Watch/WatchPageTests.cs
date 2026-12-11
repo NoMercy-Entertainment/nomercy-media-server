@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Components.Player;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
@@ -44,11 +46,62 @@ public class WatchPageTests : IDisposable
         context.SaveChanges();
     }
 
-    private WatchPageController Page(Screen screen = Screen.Desktop) =>
-        new(new SegmentQueries(_database), new ProgressQueries(_database))
+    private WatchPageController Page()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton(
+            new ClientInfo(
+                new(BudgetDatabase.Caller.ToString(), new HashSet<string>()),
+                new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
+                "en",
+                "US"
+            )
+        );
+
+        return new(
+            new SegmentQueries(_database),
+            new ProgressQueries(_database),
+            new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
+        )
         {
-            ControllerContext = LibrariesPageSlotTests.ContextFor(screen),
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    RequestServices = services.BuildServiceProvider(),
+                },
+            },
         };
+    }
+
+    // Today's playlist of a show marks the episode played last; the page names that episode and its second.
+    [Fact]
+    public async Task A_show_the_user_stopped_in_names_the_episode_and_its_second()
+    {
+        using (MediaContext context = _database.CreateDbContext())
+        {
+            context.UserData.Add(
+                new()
+                {
+                    UserId = LibrariesGoldenTests.Caller,
+                    VideoFileId = context.VideoFiles.Single(file => file.EpisodeId == 20010).Id,
+                    Type = "tv",
+                    Time = 300,
+                    LastPlayedDate = "2026-12-09T10:00:00.0000000Z",
+                }
+            );
+            context.SaveChanges();
+        }
+
+        NMPlayerHost host = (await Page().Player("tv", "2001"))!;
+
+        Assert.Equal(new PlayerItem("tv", "2001", "20010"), host.Item);
+        Assert.Equal(300, host.Start_at_s);
+        Assert.Contains(
+            "\"item\":{\"type\":\"tv\",\"id\":\"2001\",\"start\":\"20010\"}",
+            NoMercy.Rune.Engine.RuneJson.Write(host)
+        );
+    }
 
     // The kit host carries the setup as data; the page fills it with the server's PlayerSetup.
     private async Task<PlayerSetup> Setup(string type, string id) =>

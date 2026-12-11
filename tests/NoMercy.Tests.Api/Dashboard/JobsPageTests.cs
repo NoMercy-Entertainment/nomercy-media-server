@@ -21,6 +21,7 @@ using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
 using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
 using Xunit;
