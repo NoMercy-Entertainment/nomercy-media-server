@@ -107,10 +107,10 @@ public class LibrariesController(
                     new()
                     {
                         Title = entry.Library.Title,
-                        MoreLink =
-                            itemCounts.GetValueOrDefault(entry.Library.Id) > 500
-                                ? new($"/libraries/{entry.Library.Id}/letter/A", UriKind.Relative)
-                                : new($"/libraries/{entry.Library.Id}", UriKind.Relative),
+                        MoreLink = LibraryPaging.LinkFor(
+                            entry.Library.Id,
+                            itemCounts.GetValueOrDefault(entry.Library.Id)
+                        ),
                         Items = entry.Cards,
                     },
                     take: null

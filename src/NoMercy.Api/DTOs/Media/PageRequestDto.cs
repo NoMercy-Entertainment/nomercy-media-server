@@ -18,6 +18,9 @@ public class PageRequestDto
     private const int DefaultTake = 300;
     private const int MaxTake = 1000;
 
+    /// <summary>The most titles one library page holds before it paginates by letter.</summary>
+    public const int MaximumTitlesPerLibraryPage = DefaultTake;
+
     private int _page;
     private int _take = DefaultTake;
 
