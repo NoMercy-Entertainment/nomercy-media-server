@@ -184,25 +184,20 @@ public class HomePageController(
 
         return libraries
             .Where(library => cards[library.Id].Count > 0)
-            .Select(library =>
-                Row(
-                    new HomeRow(
-                        $"library_{library.Id}",
-                        new Text("Latest in {library}", new { library = library.Title }),
-                        (library.Titles > UiLimits.MaximumItemsPerPage) switch
-                        {
-                            true => $"/libraries/{library.Id}/letter/A",
-                            false => $"/libraries/{library.Id}",
-                        },
-                        [
-                            .. cards[library.Id]
-                                .OrderByDescending(card => card.Added)
-                                .Select(PageCard.Of),
-                        ]
-                    )
-                )
-            );
+            .Select(library => Row(LatestIn(library, cards[library.Id])));
     }
+
+    private static HomeRow LatestIn(LibraryRow library, List<TitleCardRow> cards) =>
+        new(
+            $"library_{library.Id}",
+            new Text("Latest in {library}", new { library = library.Title }),
+            (library.Titles > UiLimits.MaximumItemsPerPage) switch
+            {
+                true => $"/libraries/{library.Id}/letter/A",
+                false => $"/libraries/{library.Id}",
+            },
+            [.. cards.OrderByDescending(card => card.Added).Select(PageCard.Of)]
+        );
 
     [Slot]
     [UpdateOn<Library>]
@@ -241,37 +236,64 @@ public class HomePageController(
             return new(HomeContent.Titles, null, false, continueWatching, genreRows);
 
         int id = int.Parse(first.Id);
-        HeroArt art = await titles.HeroArt(first.Kind, id, language, Aborted);
-        HeroCard hero = HeroCard.Of(first) with
-        {
-            Poster = art.Poster ?? first.Poster,
-            PosterIsTextless = art.PosterIsTextless,
-            Logo = art.Logo ?? first.Logo,
-        };
-
         return new(
             HomeContent.Titles,
-            hero,
+            await HeroOf(first, id, language),
             await titles.IsLiked(userId, first.Kind, id, Aborted),
             continueWatching,
             genreRows
         );
     }
 
+    private async Task<HeroCard> HeroOf(PageCard first, int id, string language)
+    {
+        HeroArt art = await titles.HeroArt(first.Kind, id, language, Aborted);
+
+        return HeroCard.Of(first) with
+        {
+            Poster = art.Poster ?? first.Poster,
+            PosterIsTextless = art.PosterIsTextless,
+            Logo = art.Logo ?? first.Logo,
+        };
+    }
+
     // One row per genre with a playable title, by name; each row a random pick of its titles.
     private async Task<List<HomeRow>> GenreRows(Guid userId, string language)
     {
-        Dictionary<int, List<GenreTitle>> picks = (await genres.Titles(userId, Aborted))
-            .GroupBy(title => title.GenreId)
+        Dictionary<int, List<GenreTitle>> picks = Picks(await genres.Titles(userId, Aborted));
+        List<GenreRow> named = await genres.Named(picks.Keys, language, Aborted);
+        Dictionary<(string, int), PageCard> cards = await CardsOf(
+            [.. picks.Values.SelectMany(titles => titles)],
+            language
+        );
+
+        return
+        [
+            .. named
+                .Take(UiLimits.MaximumItemsPerPage)
+                .Select(genre => GenreRowOf(genre, picks[genre.Id], cards))
+                .Where(row => row.Items.Count > 0),
+        ];
+    }
+
+    // Shuffled from a fixed order, so one test seed gives the old and the new home the same rows.
+    private static Dictionary<int, List<GenreTitle>> Picks(List<GenreTitle> all) =>
+        all.GroupBy(title => title.GenreId)
             .ToDictionary(
                 genre => genre.Key,
-                genre => genre.Randomize().Take(UiLimits.MaximumCardsInCarousel).ToList()
+                genre =>
+                    genre
+                        .MoviesThenShowsById()
+                        .Randomize()
+                        .Take(UiLimits.MaximumCardsInCarousel)
+                        .ToList()
             );
 
-        List<GenreRow> named = await genres.Named(picks.Keys, language, Aborted);
-        List<GenreTitle> picked = [.. picks.Values.SelectMany(titles => titles)];
-
-        Dictionary<(string, int), PageCard> cards = (
+    private async Task<Dictionary<(string, int), PageCard>> CardsOf(
+        List<GenreTitle> picked,
+        string language
+    ) =>
+        (
             await genres.Cards(
                 [.. picked.Where(IsMovie).Select(title => title.TitleId).Distinct()],
                 [
@@ -285,23 +307,21 @@ public class HomePageController(
             )
         ).ToDictionary(row => (row.Kind, row.Id), PageCard.Of);
 
-        return
-        [
-            .. named
-                .Take(UiLimits.MaximumItemsPerPage)
-                .Select(genre => new HomeRow(
-                    $"genre_{genre.Id}",
-                    Words.Verbatim(genre.Name),
-                    $"/genres/{genre.Id}",
-                    [
-                        .. picks[genre.Id]
-                            .Where(title => cards.ContainsKey((title.Kind, title.TitleId)))
-                            .Select(title => cards[(title.Kind, title.TitleId)]),
-                    ]
-                ))
-                .Where(row => row.Items.Count > 0),
-        ];
-    }
+    private static HomeRow GenreRowOf(
+        GenreRow genre,
+        List<GenreTitle> picks,
+        Dictionary<(string, int), PageCard> cards
+    ) =>
+        new(
+            $"genre_{genre.Id}",
+            Words.Verbatim(genre.Name),
+            $"/genres/{genre.Id}",
+            [
+                .. picks
+                    .Where(title => cards.ContainsKey((title.Kind, title.TitleId)))
+                    .Select(title => cards[(title.Kind, title.TitleId)]),
+            ]
+        );
 
     private static bool IsMovie(GenreTitle title) => title.Kind == MediaTypes.MovieMediaType;
 

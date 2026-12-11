@@ -114,6 +114,10 @@ public class WatchPageTests : IDisposable
 
         Assert.Equal("video", host.Kind);
         Assert.Equal(new PlayerItem("movie", "1001"), host.Item);
+        Assert.Contains(
+            "\"item\":{\"type\":\"movie\",\"id\":\"1001\"}",
+            NoMercy.Rune.Engine.RuneJson.Write(host)
+        );
         Assert.Equal(0, host.Start_at_s);
         Assert.Equal("fullscreen", host.Mode);
         Assert.True(host.Autoplay);

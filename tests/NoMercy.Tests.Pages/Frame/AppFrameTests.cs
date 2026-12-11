@@ -157,6 +157,23 @@ public sealed class AppFrameTests
             .NotBe(AppFrame.Build(withDisc, [], Screen.Desktop).Version);
     }
 
+    // The icon each menu shows today: the desktop navbar the double note, every other menu the note pair.
+    [Theory]
+    [InlineData(Screen.Desktop, "noteDouble")]
+    [InlineData(Screen.Phone, "noteEighthPair")]
+    [InlineData(Screen.Tablet, "noteEighthPair")]
+    [InlineData(Screen.Tv, "noteEighthPair")]
+    public void Music_entry_carries_the_icon_of_the_screens_own_menu(Screen screen, string icon)
+    {
+        FrameAnswer frame = AppFrame.Build(Facts(FrameViewer.Owner), [], screen);
+
+        frame
+            .Sections.SelectMany(section => section.Entries)
+            .Single(entry => entry.Id == "music")
+            .Icon.Should()
+            .Be(icon);
+    }
+
     [Fact]
     public void No_music_library_means_no_music_entries()
     {
