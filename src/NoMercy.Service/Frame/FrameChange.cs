@@ -33,7 +33,7 @@ public sealed class FrameChange : EventSubscriber
         Track(eventBus.Subscribe<PluginLoadedEvent>((_, _) => Changed(AppFrame.PluginData)));
         Track(eventBus.Subscribe<PluginDisabledEvent>((_, _) => Changed(AppFrame.PluginData)));
         Track(eventBus.Subscribe<PluginAccessChangedEvent>((_, _) => Changed(AppFrame.PluginData)));
-        Track(eventBus.Subscribe<LibraryRefreshedEvent>((_, _) => Changed(AppFrame.LibraryData)));
+        Track(eventBus.Subscribe<LibraryRefreshedEvent>((refreshed, _) => OnRefreshed(refreshed)));
         Track(eventBus.Subscribe<LibraryDeletedEvent>((_, _) => Changed(AppFrame.LibraryData)));
         Track(eventBus.Subscribe<LibraryChangedEvent>((_, _) => Changed(AppFrame.LibraryData)));
 
@@ -50,4 +50,15 @@ public sealed class FrameChange : EventSubscriber
     }
 
     private Task Changed(string data) => _publisher.ToEveryone(new() { Changed = [data] });
+
+    // The key the old clients refresh their library lists on. A refresh of one title, of "continue watching"
+    // or of a dashboard list leaves the frame as it is, and must not make every app load its library slots again.
+    private const string LibrariesKey = "libraries";
+
+    private Task OnRefreshed(LibraryRefreshedEvent refreshed) =>
+        refreshed.QueryKey.Any(part => part is LibrariesKey) switch
+        {
+            true => Changed(AppFrame.LibraryData),
+            false => Task.CompletedTask,
+        };
 }

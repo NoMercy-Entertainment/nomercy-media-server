@@ -39,16 +39,12 @@ public sealed class AccountDeviceList(
             .Select(device => device with { Server = here })
             .ToList();
 
+        local = [.. local.DistinctBy(device => device.Id)];
         if (string.IsNullOrEmpty(userToken) || await Remote(userToken, kind) is not { } remote)
             return new(local, true);
 
-        // This server's own account rows are older than its live list.
-        HashSet<string> localIds = local.Select(device => device.Id).ToHashSet();
-        IEnumerable<DeviceRegistry.ListedDevice> others = remote.Where(device =>
-            device.Server?.Id != here.Id || !localIds.Contains(device.Id)
-        );
-
-        return new([.. local, .. others], false);
+        // One entry per device id: this server's live entry wins, then the first server the account names.
+        return new([.. local.Concat(remote).DistinctBy(device => device.Id)], false);
     }
 
     // Null when the account is unreachable or slow.
