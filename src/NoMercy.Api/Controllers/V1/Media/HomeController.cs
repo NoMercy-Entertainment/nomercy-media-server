@@ -50,7 +50,7 @@ public class HomeController : BaseController
     }
 
     [HttpGet]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> Index(
         [FromQuery] PageRequestDto request,
         CancellationToken ct = default
@@ -106,7 +106,7 @@ public class HomeController : BaseController
 
     [HttpGet("home")]
     [ResponseCache(NoStore = true)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> Home([FromQuery] PageRequestDto request)
     {
         ComponentResponse result = await _homeService.GetHomeData(
@@ -121,7 +121,7 @@ public class HomeController : BaseController
     }
 
     [HttpPost("home/card")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> HomeCard([FromBody] CardRequestDto request)
     {
         ComponentResponse result = await _homeService.GetHomeCard(
@@ -135,7 +135,7 @@ public class HomeController : BaseController
     }
 
     [HttpGet("home/tv")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> HomeTv()
     {
         ComponentResponse result = await _homeService.GetHomeTvContent(
@@ -148,7 +148,7 @@ public class HomeController : BaseController
     }
 
     [HttpPost("home/continue")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> HomeContinue([FromBody] CardRequestDto request)
     {
         ComponentResponse result = await _homeService.GetHomeContinueContent(
@@ -163,7 +163,7 @@ public class HomeController : BaseController
 
     [HttpHead]
     [Route("trailer/{trailerId}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> HasTrailer(string trailerId, CancellationToken ct = default)
     {
         if (
@@ -176,7 +176,7 @@ public class HomeController : BaseController
 
     [HttpGet]
     [Route("trailer/{trailerId}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> Trailer(string trailerId, CancellationToken ct = default)
     {
         if (!TrailerCache.IsValidId(trailerId))
@@ -232,7 +232,7 @@ public class HomeController : BaseController
 
     [HttpDelete]
     [Route("trailer/{trailerId}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.TrailersManage)]
     public async Task<IActionResult> RemoveTrailer(string trailerId, CancellationToken ct = default)
     {
         if (!TrailerCache.IsValidId(trailerId))

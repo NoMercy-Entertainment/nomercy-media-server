@@ -105,7 +105,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
     }
 
     [HttpPost]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Create(
         [FromBody] CreateUserPlaylistRequestDto request,
         CancellationToken ct = default
@@ -141,7 +141,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
     [HttpPatch]
     [Route("{id:guid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Edit(
         Guid id,
         [FromBody] UpdateUserPlaylistRequestDto request,
@@ -172,7 +172,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
     [HttpDelete]
     [Route("{id:guid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Destroy(Guid id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
@@ -189,7 +189,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
     [HttpPost]
     [Route("{id:guid}/items")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> AddItem(
         Guid id,
         [FromBody] AddPlaylistItemRequestDto request,
@@ -232,7 +232,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
     [HttpDelete]
     [Route("{id:guid}/items/{itemId:ulid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> RemoveItem(
         Guid id,
         Ulid itemId,
@@ -253,7 +253,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
     [HttpPut]
     [Route("{id:guid}/items/order")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Reorder(
         Guid id,
         [FromBody] ReorderPlaylistItemsRequestDto request,

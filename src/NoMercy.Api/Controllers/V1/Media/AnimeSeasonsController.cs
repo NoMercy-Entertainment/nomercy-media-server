@@ -24,7 +24,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Anime Seasons")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/seasons")]
 public class AnimeSeasonsController(IAnimeSeasonRepository animeSeasonRepository) : BaseController
 {

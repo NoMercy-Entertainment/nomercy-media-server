@@ -27,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags(tags: "Media People")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 public class PeopleController(
     IPeopleRepository peopleRepository,
     IPersonMetadataProvider personMetadataProvider,

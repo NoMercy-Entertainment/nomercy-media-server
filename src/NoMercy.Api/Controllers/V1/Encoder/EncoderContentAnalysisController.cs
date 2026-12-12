@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using NoMercy.Api.Hubs;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Encoder.Codecs;
@@ -34,7 +35,7 @@ namespace NoMercy.Api.Controllers.V1.Encoder;
 [ApiController]
 [Tags("Encoder Content Analysis")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.AnalysisRun)]
 [Route("api/v{version:apiVersion}/encoder/content-analysis")]
 public class EncoderContentAnalysisController(
     ContentAnalysisService contentAnalysisService,

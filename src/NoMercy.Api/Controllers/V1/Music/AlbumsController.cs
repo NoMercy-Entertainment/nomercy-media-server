@@ -33,7 +33,7 @@ namespace NoMercy.Api.Controllers.V1.Music;
 
 [ApiController]
 [Tags("Music Albums")]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/albums")]
 public class AlbumsController : BaseController
 {
@@ -209,7 +209,7 @@ public class AlbumsController : BaseController
 
     [HttpPost]
     [Route("{id:guid}/rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Rescan(Guid id)
     {
         Album? album = await _musicRepository.GetAlbumWithLibraryFolderAsync(id);
@@ -235,7 +235,7 @@ public class AlbumsController : BaseController
 
     [HttpPatch]
     [Route("{id:guid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Edit(Guid id, [FromBody] CreatePlaylistRequestDto request)
     {
         Album? album = await _musicRepository.GetAlbumForEditAsync(id);
@@ -288,7 +288,7 @@ public class AlbumsController : BaseController
     [HttpPost]
     [Route("{id:guid}/cover")]
     [Consumes("multipart/form-data")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
         Album? album = await _musicRepository.GetAlbumWithLibraryFolderAsync(id);

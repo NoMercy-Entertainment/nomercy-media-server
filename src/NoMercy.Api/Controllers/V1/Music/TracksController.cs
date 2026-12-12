@@ -27,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Music;
 
 [ApiController]
 [Tags(tags: "Music Tracks")]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/tracks")]
 public class TracksController : BaseController
 {

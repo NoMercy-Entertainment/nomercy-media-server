@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Hardware;
@@ -36,7 +37,7 @@ namespace NoMercy.Api.Controllers.V1.Encoder;
 [ApiController]
 [Tags("Encoder Hardware")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Route("api/v{version:apiVersion}/encoder/hardware")]
 public class EncoderHardwareController(
     IBenchmarkJobTracker tracker,

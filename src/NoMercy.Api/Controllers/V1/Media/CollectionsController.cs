@@ -311,7 +311,7 @@ public class CollectionsController(
     }
 
     [HttpDelete]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
     {
         await collectionRepository.DeleteAsync(id, ct);
@@ -321,7 +321,7 @@ public class CollectionsController(
 
     [HttpPost]
     [Route("rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
         Collection? collection = await collectionRepository.GetCollectionForRescanAsync(id, ct);
@@ -357,7 +357,7 @@ public class CollectionsController(
 
     [HttpPost]
     [Route("refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> Refresh(int id, CancellationToken ct = default)
     {
         Collection? collection = await collectionRepository.GetCollectionWithMovieLibrariesAsync(
@@ -383,7 +383,7 @@ public class CollectionsController(
 
     [HttpPost]
     [Route("add")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
     public async Task<IActionResult> Add(int id, CancellationToken ct = default)
     {
         Library? library = await libraryRepository.GetLibraryByTypeAsync(

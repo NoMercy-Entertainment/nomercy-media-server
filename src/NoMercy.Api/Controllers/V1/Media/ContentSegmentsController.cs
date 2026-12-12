@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database.Models.Media;
@@ -32,7 +33,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     /// <c>type</c> (Intro / Outro / Recap / Credits) to narrow.
     /// </summary>
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SegmentsManage)]
     public async Task<IActionResult> List(
         [FromQuery] int pageSize = 100,
         [FromQuery] int pageIndex = 0,
@@ -69,7 +70,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     /// </summary>
     [HttpGet("episode/{episodeId:int}")]
     [ResponseCache(NoStore = true)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetByEpisode(int episodeId)
     {
         List<ContentSegment> segments = await repository.GetForEpisodeAsync(episodeId);
@@ -85,7 +86,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
 
     [HttpGet("movie/{movieId:int}")]
     [ResponseCache(NoStore = true)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetByMovie(int movieId)
     {
         List<ContentSegment> segments = await repository.GetForMovieAsync(movieId);
@@ -100,7 +101,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     }
 
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SegmentsManage)]
     public async Task<IActionResult> Create([FromBody] CreateContentSegmentRequest request)
     {
         if (request.EndSeconds <= request.StartSeconds)
@@ -128,7 +129,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     }
 
     [HttpPut("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SegmentsManage)]
     public async Task<IActionResult> Update(
         string id,
         [FromBody] UpdateContentSegmentRequest request
@@ -170,7 +171,7 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SegmentsManage)]
     public async Task<IActionResult> Delete(string id)
     {
         if (!Ulid.TryParse(id, out Ulid segmentId))

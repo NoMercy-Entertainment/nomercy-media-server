@@ -33,7 +33,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Media Specials")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/specials")]
 public class SpecialController(
     ISpecialRepository specialRepository,
@@ -291,7 +291,7 @@ public class SpecialController(
 
     [HttpPost]
     [Route("{id:ulid}/rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
     public async Task<IActionResult> Rescan(Ulid id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
@@ -333,7 +333,7 @@ public class SpecialController(
 
     [HttpPost]
     [Route("seed")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
     public async Task<IActionResult> Seed()
     {
         try
