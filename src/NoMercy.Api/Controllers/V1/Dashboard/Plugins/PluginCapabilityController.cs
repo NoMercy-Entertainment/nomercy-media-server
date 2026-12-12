@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.Plugins;
+using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
 
@@ -33,7 +34,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [ApiController]
 [Tags("Dashboard Server Plugins")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Route("api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/capabilities", Order = 10)]
 public class PluginCapabilityController(
     IPluginManager pluginManager,

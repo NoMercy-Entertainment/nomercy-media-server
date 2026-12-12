@@ -71,7 +71,7 @@ public class LibrariesController(
     /// through GET /setup/libraries or GET /libraries, without the paths (#127).
     /// </summary>
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Index()
     {
         Guid userId = User.UserId();
@@ -87,7 +87,7 @@ public class LibrariesController(
     }
 
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Store(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] LibraryCreateRequest? request = null
     )
@@ -212,7 +212,7 @@ public class LibrariesController(
 
     [HttpPatch]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Update(Ulid id, [FromBody] LibraryUpdateRequest request)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -424,7 +424,7 @@ public class LibrariesController(
 
     [HttpDelete]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Delete(Ulid id)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -498,7 +498,7 @@ public class LibrariesController(
 
     [HttpPatch]
     [Route("sort")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Sort([FromBody] LibrarySortRequest request)
     {
         List<Library> libraries = await libraryRepository.GetAllLibrariesAsync();
@@ -535,7 +535,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Rescan()
     {
         List<Library> librariesList = await libraryRepository.GetAllLibrariesAsync();
@@ -587,7 +587,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Rescan(Ulid id)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -622,7 +622,7 @@ public class LibrariesController(
     /// </summary>
     [HttpPost]
     [Route("{id:ulid}/repair-track-matches")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> RepairTrackMatches(Ulid id)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -675,7 +675,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> RefreshAll()
     {
         List<Library> librariesList = await libraryRepository.GetAllLibrariesAsync();
@@ -702,7 +702,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Refresh(Ulid id)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -724,7 +724,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("scan-new")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> ScanNewAll()
     {
         List<Library> librariesList = await libraryRepository.GetAllLibrariesAsync();
@@ -748,7 +748,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/scan-new")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> ScanNew(Ulid id)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -770,7 +770,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/folders")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> AddFolder(Ulid id, [FromBody] FolderRequest request)
     {
         Library? library = await libraryRepository.GetLibraryByIdAsync(id);
@@ -934,7 +934,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/folders/{folderId:ulid}/refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> RefreshFolder(Ulid id, Ulid folderId)
     {
         (Library? library, Folder? folder) = await FindLibraryFolder(id, folderId);
@@ -950,7 +950,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/folders/{folderId:ulid}/scan-new")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> ScanNewFolder(Ulid id, Ulid folderId)
     {
         (Library? library, Folder? folder) = await FindLibraryFolder(id, folderId);
@@ -987,7 +987,7 @@ public class LibrariesController(
 
     [HttpPatch]
     [Route("{id:ulid}/folders/{folderId:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> UpdateFolder(
         Ulid id,
         Ulid folderId,
@@ -1043,7 +1043,7 @@ public class LibrariesController(
 
     [HttpDelete]
     [Route("{id:ulid}/folders/{folderId:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> DeleteFolder(Ulid id, Ulid folderId)
     {
         Folder? folder = await folderRepository.GetFolderByIdAsync(folderId);
@@ -1087,7 +1087,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("{id:ulid}/folders/{folderId:ulid}/encoder_profiles")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> AddEncoderProfile(
         Ulid id,
         Ulid folderId,
@@ -1128,7 +1128,7 @@ public class LibrariesController(
 
     [HttpDelete]
     [Route("{id:ulid}/folders/{folderId:ulid}/encoder_profiles/{encoderProfileId:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> DeleteEncoderProfile(
         Ulid id,
         Ulid folderId,
@@ -1169,7 +1169,7 @@ public class LibrariesController(
     /// </summary>
     [HttpGet]
     [Route("anime-classification-audit")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> AnimeClassificationAudit()
     {
         IReadOnlyList<AnimeClassificationMismatch> mismatches =
@@ -1188,7 +1188,7 @@ public class LibrariesController(
 
     [HttpPost]
     [Route("move")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Move([FromBody] MoveRequest request)
     {
         Folder? folder = await folderRepository.GetFolderByIdAsync(request.FolderId);

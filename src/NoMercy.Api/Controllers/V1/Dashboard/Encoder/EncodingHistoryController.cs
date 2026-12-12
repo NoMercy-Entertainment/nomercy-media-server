@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
 
@@ -32,7 +33,7 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     /// <param name="pageSize">Rows per page (1–500, default 50).</param>
     /// <param name="pageIndex">Zero-based page index (default 0).</param>
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Index(
         [FromQuery] int pageSize = 50,
         [FromQuery] int pageIndex = 0
@@ -84,7 +85,7 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     /// </summary>
     [HttpGet("stats")]
     [ResponseCache(Duration = 30)]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Stats()
     {
         EncodingHistoryStats stats = await historyRepository.GetAggregateStatsAsync();
@@ -96,7 +97,7 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     /// the dashboard; the encoded output on disk is untouched.
     /// </summary>
     [HttpDelete("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Delete(string id)
     {
         if (!Ulid.TryParse(id, out Ulid entryId))
@@ -116,7 +117,7 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     /// full history is a coarse change.
     /// </summary>
     [HttpPost("purge")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
     public async Task<IActionResult> Purge([FromBody] PurgeHistoryRequest request)
     {
         int removed = request.OlderThanDays.HasValue switch

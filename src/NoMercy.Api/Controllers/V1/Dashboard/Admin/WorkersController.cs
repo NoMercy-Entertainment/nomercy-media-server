@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Filters;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
 using NoMercy.Encoder.Hardware;
@@ -57,7 +58,7 @@ public class WorkersController(
 ) : BaseController
 {
     [HttpGet]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
     public IActionResult List()
     {
         // Full health snapshot (includes cooled-down workers) so operators
@@ -248,7 +249,7 @@ public class WorkersController(
     /// latest progress snapshot. Empty when no remote tasks are running.
     /// </summary>
     [HttpGet("tasks/progress")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
     public IActionResult ListActiveTaskProgress()
     {
         IReadOnlyList<TaskProgressSnapshot> snapshots = progressStore.GetAll();

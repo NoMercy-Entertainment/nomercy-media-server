@@ -18,6 +18,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.Services;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Storage;
 using NoMercy.NmSystem.Auth;
@@ -42,7 +43,7 @@ public class DriversController(
     // -----------------------------------------------------------------------
 
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.DriversRead)]
     public async Task<IActionResult> Index()
     {
         List<Driver> drivers = await driverRepository.GetAllDriversAsync();
@@ -58,7 +59,7 @@ public class DriversController(
 
     [HttpGet]
     [Route("types")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.DriversRead)]
     public IActionResult GetTypes()
     {
         return Ok(DriverTypeMetadata.All);
@@ -70,7 +71,7 @@ public class DriversController(
 
     [HttpGet]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.DriversRead)]
     public async Task<IActionResult> Show(Ulid id)
     {
         Driver? driver = await driverRepository.GetDriverByIdAsync(id);
@@ -87,7 +88,7 @@ public class DriversController(
 
     [HttpGet]
     [Route("system-local")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.DriversRead)]
     public IActionResult GetSystemLocalId()
     {
         return Ok(new { id = Driver.SystemLocalDriverId.ToString() });
@@ -99,7 +100,7 @@ public class DriversController(
     // -----------------------------------------------------------------------
 
     [HttpPost]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.DriversManage)]
     public async Task<IActionResult> Create([FromBody] CreateDriverRequestDto request)
     {
         string normalizedType = (request.Type ?? string.Empty).Trim().ToLowerInvariant();
@@ -170,7 +171,7 @@ public class DriversController(
 
     [HttpPut]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.DriversManage)]
     public async Task<IActionResult> Update(Ulid id, [FromBody] UpdateDriverRequestDto request)
     {
         Driver? driver = await driverRepository.GetDriverByIdAsync(id);
@@ -269,7 +270,7 @@ public class DriversController(
 
     [HttpPut]
     [Route("{id:ulid}/credentials")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.DriversManage)]
     public async Task<IActionResult> UpdateCredentials(
         Ulid id,
         [FromBody] DriverCredentialsDto request
@@ -318,7 +319,7 @@ public class DriversController(
 
     [HttpDelete]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.DriversManage)]
     public async Task<IActionResult> Delete(Ulid id)
     {
         if (id == Driver.SystemLocalDriverId)

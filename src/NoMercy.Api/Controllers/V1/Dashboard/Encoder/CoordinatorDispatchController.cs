@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
 
@@ -31,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [ApiController]
 [Tags("Distribution Dispatch")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
 [Route("api/v{version:apiVersion}/distribution/workers/dispatch")]
 public class CoordinatorDispatchController(
     IWorkerDispatcher dispatcher,
