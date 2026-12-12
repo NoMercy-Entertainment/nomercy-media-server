@@ -37,10 +37,13 @@ public sealed class RoleFlagCombination
             }
         );
         Policy = new MediaAuthorizationPolicy(cache);
+        Users = cache.Users;
         Principal = PrincipalFor(userId);
     }
 
     public IMediaAuthorizationPolicy Policy { get; }
+
+    public IReadOnlyList<User> Users { get; }
 
     public ClaimsPrincipal Principal { get; }
 

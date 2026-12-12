@@ -61,33 +61,8 @@ public static partial class ServiceConfiguration
             .AddPolicy("api", apiPolicy)
             .AddPolicy(RealtimePolicies.GuestOrMember, GuestOrMemberPolicy.Build());
 
-        // Permission policies backed by IMediaAuthorizationPolicy so endpoints can
-        // declare [Authorize(Policy = ...)] instead of imperative permission checks.
-        services
-            .AddAuthorizationBuilder()
-            .AddPolicy("Owner", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new OwnerRequirement());
-            })
-            .AddPolicy("Moderator", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new ModeratorRequirement());
-            })
-            .AddPolicy("MediaAccess", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new MediaAccessRequirement());
-            })
-            .AddPolicy("OpticalAccess", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new OpticalAccessRequirement());
-            });
-
         services.AddSingleton<IAuthorizationPolicyProvider, MediaPermissionPolicyProvider>();
-        services.AddScoped<IAuthorizationHandler, MediaAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, MediaPermissionHandler>();
         services.AddSingleton<
             IAuthorizationMiddlewareResultHandler,
             ProblemDetailsAuthorizationResultHandler

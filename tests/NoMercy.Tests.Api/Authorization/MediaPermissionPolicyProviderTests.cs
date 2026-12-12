@@ -25,35 +25,28 @@ namespace NoMercy.Tests.Api.Authorization;
 [Trait("Category", "Authorization")]
 public sealed class MediaPermissionPolicyProviderTests
 {
-    private static readonly string[] LegacyPolicyNames =
-    [
-        "Owner",
-        "Moderator",
-        "MediaAccess",
-        "OpticalAccess",
-    ];
+    private const string PlainPolicyName = "api";
 
     private static (MediaPermissionPolicyProvider provider, AuthorizationOptions options) Build()
     {
         AuthorizationOptions options = new();
-        foreach (string name in LegacyPolicyNames)
-            options.AddPolicy(name, policy => policy.RequireAuthenticatedUser());
+        options.AddPolicy(PlainPolicyName, policy => policy.RequireAuthenticatedUser());
 
         return (new MediaPermissionPolicyProvider(Options.Create(options)), options);
     }
 
-    private static (MediaAuthorizationHandler handler, UserCache cache) BuildHandler()
+    private static (MediaPermissionHandler handler, UserCache cache) BuildHandler()
     {
         UserCache cache = new();
-        MediaAuthorizationHandler handler = new(
+        MediaPermissionHandler handler = new(
             new MediaAuthorizationPolicy(cache),
-            NullLogger<MediaAuthorizationHandler>.Instance
+            NullLogger<MediaPermissionHandler>.Instance
         );
         return (handler, cache);
     }
 
     private static async Task<bool> Succeeds(
-        MediaAuthorizationHandler handler,
+        MediaPermissionHandler handler,
         ClaimsPrincipal user,
         string key
     )
@@ -102,22 +95,22 @@ public sealed class MediaPermissionPolicyProviderTests
             .ContainSingle();
     }
 
+    [Fact]
+    public async Task GetPolicyAsync_ReturnsTheRegisteredPolicy_ForAPlainName()
+    {
+        (MediaPermissionPolicyProvider provider, AuthorizationOptions options) = Build();
+
+        AuthorizationPolicy? policy = await provider.GetPolicyAsync(PlainPolicyName);
+
+        policy.Should().BeSameAs(options.GetPolicy(PlainPolicyName));
+        policy!.Requirements.OfType<MediaPermissionRequirement>().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("Owner")]
     [InlineData("Moderator")]
     [InlineData("MediaAccess")]
     [InlineData("OpticalAccess")]
-    public async Task GetPolicyAsync_ReturnsTheRegisteredPolicy_ForALegacyName(string name)
-    {
-        (MediaPermissionPolicyProvider provider, AuthorizationOptions options) = Build();
-
-        AuthorizationPolicy? policy = await provider.GetPolicyAsync(name);
-
-        policy.Should().BeSameAs(options.GetPolicy(name));
-        policy!.Requirements.OfType<MediaPermissionRequirement>().Should().BeEmpty();
-    }
-
-    [Theory]
     [InlineData("playback.teleport")]
     [InlineData("Playback.Read")]
     [InlineData("")]
@@ -143,7 +136,7 @@ public sealed class MediaPermissionPolicyProviderTests
     [Fact]
     public async Task Handler_Succeeds_WhenTheCallersBundleHoldsTheKey()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
+        (MediaPermissionHandler handler, UserCache cache) = BuildHandler();
         Guid viewerId = Guid.NewGuid();
         cache.AddUser(new User { Id = viewerId, Allowed = true });
 
@@ -159,7 +152,7 @@ public sealed class MediaPermissionPolicyProviderTests
     [Fact]
     public async Task Handler_Fails_WhenTheCallersBundleLacksTheKey()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
+        (MediaPermissionHandler handler, UserCache cache) = BuildHandler();
         Guid viewerId = Guid.NewGuid();
         cache.AddUser(new User { Id = viewerId, Allowed = true });
 
@@ -175,7 +168,7 @@ public sealed class MediaPermissionPolicyProviderTests
     [Fact]
     public async Task Handler_Fails_ForAKeyOutsideTheCatalog_EvenForTheOwner()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
+        (MediaPermissionHandler handler, UserCache cache) = BuildHandler();
         Guid ownerId = Guid.NewGuid();
         cache.AddUser(new User { Id = ownerId, Owner = true });
 

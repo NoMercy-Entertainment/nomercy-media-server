@@ -31,13 +31,13 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
     public IActionResult ListSessions()
     {
         Guid userId = User.UserId();
-        bool isOwner = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderAdmin);
-        bool isModerator = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderManage);
+        bool seesEverySession = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderAdmin);
+        bool seesOwnSessions = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderManage);
         IReadOnlyList<LiveSessionDto> sessions = service.ListSessions(
             userId,
-            includeAll: isOwner || isModerator
+            includeAll: seesEverySession || seesOwnSessions
         );
-        if (isModerator && !isOwner)
+        if (seesOwnSessions && !seesEverySession)
             return Ok(
                 sessions.Where(session => CallerOwnsSession(userId, session.SessionId)).ToList()
             );

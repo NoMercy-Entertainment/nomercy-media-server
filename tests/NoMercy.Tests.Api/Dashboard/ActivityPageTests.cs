@@ -268,15 +268,26 @@ public class ActivityPageTests : IDisposable
     }
 
     [Fact]
-    public void MyActivityPage_PlainUserWithMediaAccess_IsNotGatedByTheModeratorPolicy()
+    public void MyActivityPage_PlainViewer_IsNotGatedByTheActivityRight()
     {
         typeof(MyActivityPageController)
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .Cast<AuthorizeAttribute>()
             .Select(attribute => attribute.Policy)
             .Should()
-            .NotContain("Moderator")
-            .And.Contain("MediaAccess");
+            .NotContain(MediaPermissionKeys.ActivityRead)
+            .And.Contain(MediaPermissionKeys.MediaRead);
+    }
+
+    [Fact]
+    public void ActivityPage_IsGatedByTheActivityRight_OnTopOfMediaRead()
+    {
+        typeof(ActivityPageController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
+            .Cast<AuthorizeAttribute>()
+            .Select(attribute => attribute.Policy)
+            .Should()
+            .Contain([MediaPermissionKeys.ActivityRead, MediaPermissionKeys.MediaRead]);
     }
 
     private ActivityPageController Page(bool owner, string? feedSize = null) =>

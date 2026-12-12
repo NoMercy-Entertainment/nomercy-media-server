@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NoMercy.Api.Middleware;
+using NoMercy.Authorization;
 
 namespace NoMercy.Api.Filters;
 
@@ -23,7 +24,7 @@ internal sealed class HmacSignedOrOwnerFilter(
     IAuthorizationPolicyProvider policyProvider
 ) : IAsyncAuthorizationFilter
 {
-    private const string OwnerPolicyName = "Owner";
+    private const string OwnerPolicyName = MediaPermissionKeys.EncoderAdmin;
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {

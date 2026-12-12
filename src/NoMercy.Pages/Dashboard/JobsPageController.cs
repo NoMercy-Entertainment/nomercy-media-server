@@ -23,7 +23,7 @@ namespace NoMercy.Pages.Dashboard;
 
 /// <summary>The jobs the server works on now. Only the owner sees them: a job names files and titles.
 /// The list loads with the page; each line then follows its own job room for live progress.</summary>
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Jobs")]
 [Page("pages/dashboard/jobs", Title = "Jobs")]
 public class JobsPageController(JobQueries queries, JobsPageSettings settings) : MediaPage

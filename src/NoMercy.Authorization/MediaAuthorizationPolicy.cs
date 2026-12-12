@@ -16,28 +16,22 @@ namespace NoMercy.Authorization;
 
 public class MediaAuthorizationPolicy(IUserCache userCache) : IMediaAuthorizationPolicy
 {
-    public bool IsOwner(ClaimsPrincipal? principal)
+    public bool Holds(ClaimsPrincipal? principal, string key) =>
+        MediaRoleResolver.Holds(
+            userCache.GetUser(principal.UserId()),
+            IsServerOwner(principal),
+            key
+        );
+
+    public IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>
+        MediaRoleResolver
+            .RolesOf(userCache.GetUser(principal.UserId()), IsServerOwner(principal))
+            .SelectMany(role => role.Keys)
+            .ToHashSet(StringComparer.Ordinal);
+
+    private bool IsServerOwner(ClaimsPrincipal? principal)
     {
         User? owner = userCache.Users.FirstOrDefault(u => u.Owner);
         return owner is not null && principal?.UserId() == owner.Id;
     }
-
-    public bool IsModerator(ClaimsPrincipal? principal) =>
-        userCache.Users.Any(u => u.Manage && u.Id == principal.UserId()) || IsOwner(principal);
-
-    public bool IsAllowed(ClaimsPrincipal? principal) =>
-        userCache.Users.Any(u => u.Allowed && u.Id == principal.UserId()) || IsOwner(principal);
-
-    public bool IsOpticalAccess(ClaimsPrincipal? principal) =>
-        userCache.Users.Any(u => u.OpticalAccess && u.Id == principal.UserId())
-        || IsModerator(principal);
-
-    public bool Holds(ClaimsPrincipal? principal, string key) =>
-        MediaRoleResolver.Holds(userCache.GetUser(principal.UserId()), IsOwner(principal), key);
-
-    public IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>
-        MediaRoleResolver
-            .RolesOf(userCache.GetUser(principal.UserId()), IsOwner(principal))
-            .SelectMany(role => role.Keys)
-            .ToHashSet(StringComparer.Ordinal);
 }

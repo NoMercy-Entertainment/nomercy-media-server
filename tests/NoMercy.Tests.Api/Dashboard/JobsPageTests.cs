@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +55,17 @@ public class JobsPageTests : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    [Fact]
+    public void JobsPage_IsGatedByTheTasksRight_OnTopOfMediaRead()
+    {
+        typeof(JobsPageController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
+            .Cast<AuthorizeAttribute>()
+            .Select(attribute => attribute.Policy)
+            .Should()
+            .Contain([MediaPermissionKeys.TasksManage, MediaPermissionKeys.MediaRead]);
+    }
 
     [Fact]
     public async Task Running_Owner_SeesOnlyTheJobsAWorkerHolds_LongestRunningFirst()
