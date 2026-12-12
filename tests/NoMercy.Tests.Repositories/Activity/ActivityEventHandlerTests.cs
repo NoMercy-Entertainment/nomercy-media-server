@@ -98,6 +98,39 @@ public class ActivityEventHandlerTests : IDisposable
         JObject.Parse(row.Metadata!).Value<string>("library_id").Should().Be(libraryId.ToString());
     }
 
+    [Fact]
+    public async Task LibraryScanStarted_Library_StoresScanStartedWithTheLibraryName()
+    {
+        await _bus.PublishAsync(
+            new LibraryScanStartedEvent { LibraryId = Ulid.NewUlid(), LibraryName = "Movies" }
+        );
+
+        ActivityLog row = Rows().Should().ContainSingle().Subject;
+        row.Category.Should().Be(ActivityCategory.Library);
+        row.Type.Should().Be("library.scan_started");
+        JObject.Parse(row.Metadata!).Value<string>("library").Should().Be("Movies");
+    }
+
+    [Fact]
+    public async Task LibraryScanCompleted_Library_StoresScanCompletedWithItemsAndSeconds()
+    {
+        await _bus.PublishAsync(
+            new LibraryScanCompletedEvent
+            {
+                LibraryId = Ulid.NewUlid(),
+                LibraryName = "Movies",
+                ItemsFound = 12,
+                Duration = TimeSpan.FromSeconds(90),
+            }
+        );
+
+        ActivityLog row = Rows().Should().ContainSingle().Subject;
+        row.Category.Should().Be(ActivityCategory.Library);
+        row.Type.Should().Be("library.scan_completed");
+        JObject.Parse(row.Metadata!).Value<int>("items").Should().Be(12);
+        JObject.Parse(row.Metadata!).Value<int>("duration_seconds").Should().Be(90);
+    }
+
     [Theory]
     [InlineData(
         StreamPhase.Started,

@@ -348,6 +348,11 @@ public static class UserSettings
                 case "UseSynthesizedDns":
                     RuntimeServerSettings.Current.UseSynthesizedDns = setting.Value.ToBoolean();
                     break;
+                case "titlesPerPage":
+                    int titlesPerPage = setting.Value.ToInt();
+                    if (titlesPerPage is >= 1 and <= RuntimeServerSettings.MaximumTitlesPerPage)
+                        RuntimeServerSettings.Current.TitlesPerPage = titlesPerPage;
+                    break;
                 case "allowAdultContent":
                     RuntimeServerSettings.Current.AllowAdultContent = setting.Value.ToBoolean();
                     break;

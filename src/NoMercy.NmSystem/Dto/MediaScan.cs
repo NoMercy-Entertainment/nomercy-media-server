@@ -412,8 +412,11 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         FfProbeData? known = _probeMemory.Recall(file, size, modifiedUtc);
         if (known is not null)
         {
-            TagFile? tags =
-                isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
+            TagFile? tags = (isAudioFile && _driver is LocalStorageDriver) switch
+            {
+                true => TagFile.Create(file),
+                false => null,
+            };
             return (known, tags);
         }
 
@@ -438,9 +441,11 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         TagFile? tagFile = null;
         try
         {
-            ffprobe = ProbeRun is null
-                ? await FfProbe.CreateAsync(_driver, file, cancellationToken)
-                : await ProbeRun(file, cancellationToken);
+            ffprobe = ProbeRun switch
+            {
+                null => await FfProbe.CreateAsync(_driver, file, cancellationToken),
+                _ => await ProbeRun(file, cancellationToken),
+            };
             // Every reader of MediaFile.FFprobe takes null as "not
             // probed". A failed probe kept as a result looked like
             // a file with no streams and no duration (#320).

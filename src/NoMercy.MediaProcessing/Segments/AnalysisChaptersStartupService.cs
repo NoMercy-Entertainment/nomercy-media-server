@@ -80,7 +80,7 @@ public sealed class AnalysisChaptersStartupService(
             )
             .Select(vf => new ItemChapters(
                 vf.Episode!.SeasonId,
-                vf.Metadata == null ? null : vf.Metadata._chapters
+                vf.Metadata!._chapters
             ))
             .ToListAsync(ct);
         List<int> seasons =
@@ -102,7 +102,7 @@ public sealed class AnalysisChaptersStartupService(
             )
             .Select(vf => new ItemChapters(
                 vf.MovieId!.Value,
-                vf.Metadata == null ? null : vf.Metadata._chapters
+                vf.Metadata!._chapters
             ))
             .ToListAsync(ct);
         List<int> movies =
