@@ -12,7 +12,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Jobs;
 using NoMercy.Kit.Own;
@@ -20,7 +19,7 @@ using NoMercy.Pages.Media;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Controllers.V1.Dashboard;
+namespace NoMercy.Pages.Dashboard;
 
 /// <summary>The jobs the server works on now. Only the owner sees them: a job names files and titles.
 /// The list loads with the page; each line then follows its own job room for live progress.</summary>

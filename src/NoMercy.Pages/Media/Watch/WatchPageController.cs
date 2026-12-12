@@ -11,7 +11,6 @@
 
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
-using NoMercy.Api.Components.Player;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
@@ -19,7 +18,7 @@ using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Controllers.V1.Media;
+namespace NoMercy.Pages.Media.Watch;
 
 /// <summary>The watch page of a title: one player host that carries the player setup (SPEC 12.2, 12.3).</summary>
 [Tags("Media Watch")]

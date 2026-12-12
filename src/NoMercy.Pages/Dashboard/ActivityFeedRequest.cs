@@ -12,7 +12,7 @@
 using Newtonsoft.Json;
 using NoMercy.Database.Models.Users;
 
-namespace NoMercy.Api.Controllers.V1.Dashboard;
+namespace NoMercy.Pages.Dashboard;
 
 /// <summary>The filter a client sends with QUERY to the activity feed slot. Every field is optional.</summary>
 public sealed record ActivityFeedRequest

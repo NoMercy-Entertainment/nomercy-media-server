@@ -358,6 +358,7 @@ public sealed class EndpointAuthorizationCoverageTests(
                     "NoMercy.Api.Controllers.V1.Encoder",
                     StringComparison.Ordinal
                 )
+                || controllerNamespace.StartsWith("NoMercy.Pages.Dashboard", StringComparison.Ordinal)
             )
         )
             return true;

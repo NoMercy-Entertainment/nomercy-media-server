@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Api.Components.Player;
+namespace NoMercy.Pages.Media.Watch;
 
 /// <summary>Where a plugin loads, as only the app can know it (SPEC 12.3). Empty means everywhere.</summary>
 public sealed record PlayerWhen(IReadOnlyList<string> Screen, IReadOnlyList<string> Input)

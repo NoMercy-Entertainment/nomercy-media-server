@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Api.Components.Player;
+namespace NoMercy.Pages.Media.Watch;
 
 /// <summary>
 /// The setups that cover today's web and KMP players, one ID per feature (SPEC 12.5).

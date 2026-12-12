@@ -12001,7 +12001,7 @@
         }
       }
     },
-    "/api/v{version}/pages/music": {
+    "/api/v{version}/pages/music/start": {
       "get": {
         "tags": [
           "Music"
@@ -12040,7 +12040,7 @@
         }
       }
     },
-    "/api/v{version}/pages/music/translations": {
+    "/api/v{version}/pages/music/start/translations": {
       "get": {
         "tags": [
           "Music"
