@@ -22,6 +22,7 @@ public sealed class PageRouteListTests
     // The path an app opens each screen at. A page that moves away from its path is no longer found by the apps.
     private static readonly string[] AppRoutes =
     [
+        "/activity",
         "/dashboard/activity",
         "/dashboard/jobs",
         "/home",

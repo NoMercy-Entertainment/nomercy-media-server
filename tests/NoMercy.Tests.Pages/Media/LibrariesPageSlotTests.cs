@@ -229,7 +229,7 @@ public class LibrariesPageSlotTests
         );
     }
 
-    // Today's /libraries/mobile sends a library of more than 500 titles to its letter page.
+    // A library of more titles than the titles-per-page setting links to its letter page.
     [Fact]
     public async Task Libraries_OnAPhone_ABigLibraryLinksToItsLetterPage()
     {

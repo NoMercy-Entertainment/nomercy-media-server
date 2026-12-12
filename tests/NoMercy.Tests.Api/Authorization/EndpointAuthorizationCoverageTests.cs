@@ -227,12 +227,6 @@ public sealed class EndpointAuthorizationCoverageTests(
             "MediaAccess: a client reports its own activity.",
         ["POST /api/v{version:apiVersion}/dashboard/activity/playback-failure"] =
             "MediaAccess: a client reports its own playback failure.",
-        ["GET /api/v{version:apiVersion}/pages/activity"] =
-            "MediaAccess: the page of the caller's own activity rows, the owner's too.",
-        ["GET /api/v{version:apiVersion}/pages/activity/Feed"] =
-            "MediaAccess: the caller's own activity rows, the owner's too.",
-        ["GET /api/v{version:apiVersion}/pages/activity/translations"] =
-            "MediaAccess: the words of the caller's own activity page.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/movies"] =
             "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/tv"] =
@@ -365,7 +359,10 @@ public sealed class EndpointAuthorizationCoverageTests(
                     "NoMercy.Api.Controllers.V1.Encoder",
                     StringComparison.Ordinal
                 )
-                || controllerNamespace.StartsWith("NoMercy.Pages.Dashboard", StringComparison.Ordinal)
+                || controllerNamespace.StartsWith(
+                    "NoMercy.Pages.Dashboard",
+                    StringComparison.Ordinal
+                )
             )
         )
             return true;

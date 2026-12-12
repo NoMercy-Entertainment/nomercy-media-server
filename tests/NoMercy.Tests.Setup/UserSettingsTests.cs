@@ -14,7 +14,9 @@ using NoMercy.Database.Models.Common;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.Information;
+using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Setup.Ui;
+using Serilog.Events;
 
 namespace NoMercy.Tests.Setup;
 
@@ -32,6 +34,7 @@ public class UserSettingsTests : IDisposable
     private readonly ReleaseChannel _originalUpdateChannel = RuntimeServerSettings
         .Current
         .UpdateChannel;
+    private readonly int _originalTitlesPerPage = RuntimeServerSettings.Current.TitlesPerPage;
 
     public UserSettingsTests()
     {
@@ -53,6 +56,7 @@ public class UserSettingsTests : IDisposable
         RuntimeServerSettings.Current.ExternalServerPort = _originalExternalPort;
         RuntimeServerSettings.Current.ConnectivityMode = _originalConnectivityMode;
         RuntimeServerSettings.Current.UpdateChannel = _originalUpdateChannel;
+        RuntimeServerSettings.Current.TitlesPerPage = _originalTitlesPerPage;
     }
 
     [Fact]
@@ -243,6 +247,44 @@ public class UserSettingsTests : IDisposable
         UserSettings.ApplySettings(new() { ["updateChannel"] = "alpha" }, silent: true);
 
         RuntimeServerSettings.Current.UpdateChannel.Should().Be(ReleaseChannel.Beta);
+    }
+
+    [Fact]
+    public void ApplySettings_TitlesPerPageInRange_AppliesIt()
+    {
+        UserSettings.ApplySettings(new() { ["titlesPerPage"] = "40" }, silent: true);
+
+        RuntimeServerSettings.Current.TitlesPerPage.Should().Be(40);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("1001")]
+    [InlineData("abc")]
+    public void ApplySettings_TitlesPerPageOutOfRange_KeepsTheCurrentValueAndWarns(string value)
+    {
+        RuntimeServerSettings.Current.TitlesPerPage = 40;
+        List<LogEntry> warnings = [];
+        void Capture(LogEntry entry)
+        {
+            if (entry.LogLevel == LogEventLevel.Warning && entry.Message.Contains("titlesPerPage"))
+                lock (warnings)
+                    warnings.Add(entry);
+        }
+        Logger.LogEmitted += Capture;
+
+        try
+        {
+            UserSettings.ApplySettings(new() { ["titlesPerPage"] = value }, silent: true);
+        }
+        finally
+        {
+            Logger.LogEmitted -= Capture;
+        }
+
+        RuntimeServerSettings.Current.TitlesPerPage.Should().Be(40);
+        warnings.Should().ContainSingle().Which.Message.Should().Contain($"'{value}'");
     }
 
     [Fact]

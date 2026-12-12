@@ -24,6 +24,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard;
+using NoMercy.Pages.Media.Activity;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
@@ -274,7 +275,8 @@ public class ActivityPageTests : IDisposable
             .Cast<AuthorizeAttribute>()
             .Select(attribute => attribute.Policy)
             .Should()
-            .NotContain("Moderator");
+            .NotContain("Moderator")
+            .And.Contain("MediaAccess");
     }
 
     private ActivityPageController Page(bool owner, string? feedSize = null) =>
@@ -311,7 +313,10 @@ public class ActivityPageTests : IDisposable
 
         return new()
         {
-            HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() },
+            HttpContext = new DefaultHttpContext
+            {
+                RequestServices = services.BuildServiceProvider(),
+            },
         };
     }
 
