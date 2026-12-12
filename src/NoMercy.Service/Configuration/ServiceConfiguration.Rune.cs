@@ -22,9 +22,12 @@ using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.PluginSdk.Hub;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Playback;
+using NoMercy.Realtime.Plugins;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
@@ -33,6 +36,7 @@ using NoMercy.Rune.Engine;
 using NoMercy.Service.Dashboard;
 using NoMercy.Service.Devices;
 using NoMercy.Service.Frame;
+using NoMercy.Service.Realtime;
 using NoMercy.Service.Transfer;
 
 namespace NoMercy.Service.Configuration;
@@ -70,8 +74,40 @@ public static partial class ServiceConfiguration
             )
         );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
-        ConfigureDevices(mvc.Services);
-        ConfigureDashboard(mvc.Services);
+        ConfigureRealtimeParts(mvc.Services);
+    }
+
+    // What the service wires into /realtime: devices, the dashboard, plugin and transcode rooms.
+    private static void ConfigureRealtimeParts(IServiceCollection services)
+    {
+        ConfigureDevices(services);
+        ConfigureDashboard(services);
+        ConfigurePluginRooms(services);
+        ConfigureTranscodeRooms(services);
+        services.Replace(
+            ServiceDescriptor.Singleton<IPlaybackCommands, RealtimePlaybackCommands>()
+        );
+    }
+
+    // The old plugin hub keeps its group; a plugin's pushes also reach its /realtime room, and one service routes both.
+    private static void ConfigurePluginRooms(IServiceCollection services)
+    {
+        services.AddSingleton<IRoomAccess, InstalledPluginRoomAccess>();
+        services.Replace(ServiceDescriptor.Singleton<IPluginRequests, RealtimePluginRequests>());
+        services.Replace(
+            ServiceDescriptor.Singleton<IPluginHubContextFactory>(
+                provider => new RealtimePluginHubContexts(
+                    ActivatorUtilities.CreateInstance<PluginHubContextFactory>(provider),
+                    provider.GetRequiredService<IRealtimePublisher>()
+                )
+            )
+        );
+    }
+
+    private static void ConfigureTranscodeRooms(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<ITranscodeSessions, LiveTranscodeSessions>());
+        services.AddSingleton<IRoomPresence, LiveTranscodePresence>();
     }
 
     // The service side of the /realtime devices and their transfer sessions.

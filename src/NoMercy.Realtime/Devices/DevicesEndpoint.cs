@@ -9,12 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using NoMercy.Authorization;
 using NoMercy.NmSystem.Unions;
+using NoMercy.Realtime.Callers;
 using NoMercy.Rune.Engine;
 
 namespace NoMercy.Realtime.Devices;
@@ -149,14 +149,5 @@ public static class DevicesEndpoint
         return Results.Content(RuneJson.Write(answer.Devices), "application/json");
     }
 
-    private static string? BearerOf(HttpRequest request) =>
-        true switch
-        {
-            _ when AuthenticationHeaderValue.TryParse(
-                    request.Headers.Authorization,
-                    out AuthenticationHeaderValue? header
-                ) && header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) =>
-                header.Parameter,
-            _ => null,
-        };
+    private static string? BearerOf(HttpRequest request) => ConnectionBearer.FromHeader(request);
 }

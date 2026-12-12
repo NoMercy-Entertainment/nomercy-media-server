@@ -34,7 +34,11 @@ public static class RoomNames
     public const string TranscodeKind = "transcode";
     public const string AnalysisKind = "analysis";
     public const string MusicSessionKind = "music-session";
+    public const string VideoSessionKind = "video-session";
     public const string PluginKind = "plugin";
+
+    /// <summary>The room every subscriber of a plugin hears; the old plugin hub's group of the plugin.</summary>
+    public const string PluginEventsRoom = "events";
     public const string JobKind = "job";
 
     public static string User(Guid userId) => $"{UserKind}:{userId}";
@@ -48,6 +52,11 @@ public static class RoomNames
     public static string Analysis(string jobId) => $"{AnalysisKind}:{jobId}";
 
     public static string MusicSession(string sessionId) => $"{MusicSessionKind}:{sessionId}";
+
+    /// <summary>The playback of one user, or of one watch party for its guests; the id is the user id or the party id.</summary>
+    public static string VideoSession(string sessionId) => $"{VideoSessionKind}:{sessionId}";
+
+    public static string PluginEvents(string pluginId) => Plugin(pluginId, PluginEventsRoom);
 
     /// <summary>The room of one queued job, by its queue id.</summary>
     public static string Job(int jobId) => $"{JobKind}:{jobId}";

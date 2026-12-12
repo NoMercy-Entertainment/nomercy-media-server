@@ -336,22 +336,11 @@ public sealed class DeviceHub : ConnectionHub
     {
         await base.OnConnectedAsync();
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        // Waits so the 'DeviceListChanged' handler exists before the broadcast lands: the
+        // SignalR Java client drops a push that arrives before its Started callback ran.
+        User? user = await ConnectedUserWhenReadyAsync();
         if (user is null)
             return;
-
-        // Wait briefly so the client's 'DeviceListChanged' handler is registered
-        // before the broadcast lands. Mirrors the same fix on MusicHub — without
-        // this delay the SignalR Java client drops the initial push because the
-        // handler registration happens after the connection's Started callback.
-        try
-        {
-            await Task.Delay(500, Context.ConnectionAborted);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
 
         List<DeviceListItem> list = await GetDevices();
 

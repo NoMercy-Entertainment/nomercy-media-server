@@ -163,7 +163,7 @@ public class PluginHubSendTests
             new Mock<IDbContextFactory<MediaContext>>().Object,
             new ConnectedClients(),
             new Mock<IActivityLogger>().Object,
-            router,
+            new NoMercy.Api.Plugins.PluginRequests(resolver.Object, router),
             resolver.Object
         );
 

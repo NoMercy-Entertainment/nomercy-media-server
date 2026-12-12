@@ -10,7 +10,12 @@
 // -----------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using NoMercy.Api.Hubs;
+using NoMercy.Api.Services.Music;
+using NoMercy.Api.Services.Video;
+using NoMercy.Authorization;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -43,10 +48,10 @@ public class HubCommandInvalidInputTests
     }
 
     [Fact]
-    public async Task MusicHub_RejectsMissingPlaybackIdsBeforeLookingUpUser()
+    public async Task MusicStartPlayback_MissingIds_IsRefusedBeforeLookingUpUser()
     {
-        MusicHub hub = NewHub<MusicHub>();
-        HubCommandResult result = await hub.StartPlaybackCommand(null, null, null);
+        MusicPlaybackCommands commands = NewMusicCommands();
+        HubCommandResult result = await commands.StartPlaybackCommand(null, null, null);
         AssertInvalid(result);
     }
 
@@ -59,10 +64,10 @@ public class HubCommandInvalidInputTests
     }
 
     [Fact]
-    public async Task VideoHub_RejectsNullProgressBeforeLookingUpUser()
+    public async Task VideoSetTime_NullProgress_IsRefusedBeforeLookingUpUser()
     {
-        VideoHub hub = NewHub<VideoHub>();
-        HubCommandResult result = await hub.SetTime(null!);
+        VideoPlaybackCommands commands = NewVideoCommands();
+        HubCommandResult result = await commands.SetTime(null!);
         AssertInvalid(result);
     }
 
@@ -70,14 +75,34 @@ public class HubCommandInvalidInputTests
     [InlineData("volume", 101)]
     [InlineData("seek", -1)]
     [InlineData("item", -1)]
-    public async Task VideoHub_RejectsOutOfRangePlaybackData(string command, int data)
+    public async Task VideoPlaybackCommand_OutOfRangeData_IsRefused(string command, int data)
     {
-        VideoHub hub = NewHub<VideoHub>();
-        HubCommandResult result = await hub.PlaybackCommand(command, data);
+        VideoPlaybackCommands commands = NewVideoCommands();
+        HubCommandResult result = await commands.PlaybackCommand(command, data);
         AssertInvalid(result);
     }
 
+    private static VideoPlaybackCommands NewVideoCommands() =>
+        new(
+            Unbuilt<VideoPlaybackParts>(),
+            Mock.Of<IUserCache>(),
+            NullLogger.Instance,
+            new(Guid.NewGuid(), "connection", "en", "US", null, null, "/videoHub")
+        );
+
+    private static MusicPlaybackCommands NewMusicCommands() =>
+        new(
+            Unbuilt<MusicPlaybackParts>(),
+            Mock.Of<IUserCache>(),
+            NullLogger.Instance,
+            new(Guid.NewGuid(), "connection", "en", "US", null, null, "/musicHub")
+        );
+
     private static T NewHub<T>()
+        where T : class => Unbuilt<T>();
+
+    // An object whose constructor never ran: the input checks must refuse before touching it.
+    private static T Unbuilt<T>()
         where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 
     private static void AssertInvalid(HubCommandResult result)

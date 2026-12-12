@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using NoMercy.Authorization;
+using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Http;
 
@@ -38,6 +40,39 @@ public class ConnectedClients
         ];
 
     public bool IsReachable(Guid userId, string hub) => ConnectionsFor(userId, hub).Count > 0;
+
+    /// <summary>The devices one known user holds on one endpoint (the path a hub was opened on).</summary>
+    public List<Device> DevicesOf(IUserCache users, Guid userId, string endpoint)
+    {
+        User? user = users.GetUser(userId);
+        if (user is null)
+            return [];
+
+        return DevicesOn(user.Id, endpoint);
+    }
+
+    /// <summary>The devices a user holds on one endpoint, without asking the user cache.</summary>
+    public List<Device> DevicesOn(Guid userId, string endpoint)
+    {
+        return Clients
+            .Values.Where(x => x.Sub.Equals(userId))
+            .Where(x => x.Endpoint == endpoint)
+            .Select(c => new Device
+            {
+                Name = c.Name,
+                Ip = c.Ip,
+                DeviceId = c.DeviceId,
+                Browser = c.Browser,
+                Os = c.Os,
+                Model = c.Model,
+                Type = c.Type,
+                Version = c.Version,
+                Id = c.Id,
+                CustomName = c.CustomName,
+                VolumePercent = c.VolumePercent,
+            })
+            .ToList();
+    }
 
     /// <summary>True when the device holds a live connection on the named hub.</summary>
     public bool IsDeviceOnHub(string deviceId, string hub) =>

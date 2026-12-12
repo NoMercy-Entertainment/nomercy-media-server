@@ -567,7 +567,7 @@ public class MusicPlaybackServiceLivenessTests
     // ── WithStateLockAsync (ReportPositionCoreAsync / ReportPositionForItemCommand guard) ──
     // Before this existed, a position report mutated MusicPlayerState and
     // broadcast it with no lock at all — the one hub call that took neither
-    // GetUserLock (PlaybackCommand/StartPlaybackCommand) nor this state lock
+    // MusicCommandLocks.For (PlaybackCommand/StartPlaybackCommand) nor this state lock
     // (StartPlaybackTimer's own 100ms tick). A report landing mid-tick, while
     // HandleTrackCompletion/UpdateStateBasedOnRepeatMode was partway through
     // its several sequential field writes, could broadcast a torn combination

@@ -20,6 +20,8 @@ using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
 using NoMercy.Realtime.Jobs;
+using NoMercy.Realtime.Playback;
+using NoMercy.Realtime.Plugins;
 using NoMercy.Realtime.Problems;
 using NoMercy.Realtime.Resync;
 using NoMercy.Realtime.Rooms;
@@ -49,6 +51,7 @@ public static class RealtimeSetup
         services.AddSingleton<IChangePublisher, RuneChangeRealtime>();
 
         AddDevices(services);
+        AddSessionFeatures(services);
         services.AddSingleton<ITransferHandler, MusicTransferHandler>();
         services.AddSingleton<ITransferHandler, VideoTransferHandler>();
         services.AddSingleton<TransferHandlers>();
@@ -68,6 +71,41 @@ public static class RealtimeSetup
 
         return services;
     }
+
+    // Plugin messages, shared video and music playback, and live transcode rooms.
+    private static void AddSessionFeatures(IServiceCollection services)
+    {
+        AddPlugins(services);
+        AddPlayback(services);
+        services.TryAddSingleton<ITranscodeSessions, NoTranscodeSessions>();
+        services.AddSingleton<IRoomAccess, TranscodeRoomAccess>();
+    }
+
+    // The service side replaces the plugin router with the host's; installed plugins take the host's access rule.
+    private static void AddPlugins(IServiceCollection services)
+    {
+        services.TryAddSingleton<IPluginRequests, NoPluginRequests>();
+        services.AddSingleton<IRealtimeFeature, PluginRealtime>();
+    }
+
+    // Video and music share one feature class; each kind has its room rule and its request events.
+    private static void AddPlayback(IServiceCollection services)
+    {
+        services.TryAddSingleton<IPlaybackCommands, NoPlaybackCommands>();
+        services.TryAddSingleton<IPartyHosts, NoPartyHosts>();
+        services.AddSingleton<IRoomAccess>(new SessionRoomAccess(RoomNames.VideoSessionKind));
+        services.AddSingleton<IRoomAccess>(new SessionRoomAccess(RoomNames.MusicSessionKind));
+        AddPlaybackKind(services, PlaybackKind.Video);
+        AddPlaybackKind(services, PlaybackKind.Music);
+    }
+
+    private static void AddPlaybackKind(IServiceCollection services, PlaybackKind kind) =>
+        services.AddSingleton<IRealtimeFeature>(provider => new PlaybackRealtime(
+            kind,
+            provider.GetRequiredService<IPlaybackCommands>(),
+            provider.GetRequiredService<IPartyHosts>(),
+            provider.GetRequiredService<IRealtimePublisher>()
+        ));
 
     // The service side replaces the six "No" defaults with the real store, ledger, old hub and account.
     private static void AddDevices(IServiceCollection services)

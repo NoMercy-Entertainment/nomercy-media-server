@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.SignalR;
 using Moq;
 using NoMercy.Realtime;
@@ -59,6 +60,32 @@ public sealed class RealtimePublisherTests
             .Should()
             .Be(
                 $"{{\"topic\":\"{RoomNames.User(Me)}\",\"event\":\"RuneChange\",\"payload\":{{\"changed\":[\"MusicLike\"]}},\"version\":1}}"
+            );
+    }
+
+    [Fact]
+    public async Task A_json_object_inside_a_payload_is_sent_as_its_own_json()
+    {
+        JsonNode? data = JsonNode.Parse("{\"n\":1,\"list\":[1,2]}");
+
+        await _publisher.ToUser(Me, "PluginMessage", new { type = "tick", payload = data });
+
+        Sent()
+            .Should()
+            .Be(
+                $"{{\"topic\":\"{RoomNames.User(Me)}\",\"event\":\"PluginMessage\",\"payload\":{{\"type\":\"tick\",\"payload\":{{\"n\":1,\"list\":[1,2]}}}},\"version\":1}}"
+            );
+    }
+
+    [Fact]
+    public async Task A_json_value_as_the_whole_payload_is_sent_as_its_own_json()
+    {
+        await _publisher.ToUser(Me, "PluginMessage", JsonValue.Create("hello"));
+
+        Sent()
+            .Should()
+            .Be(
+                $"{{\"topic\":\"{RoomNames.User(Me)}\",\"event\":\"PluginMessage\",\"payload\":\"hello\",\"version\":1}}"
             );
     }
 
