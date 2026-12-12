@@ -27,7 +27,7 @@ public static partial class ServiceConfiguration
         services.AddCronJob<CertificateRenewalCronJob>("certificate-renewal");
         services.AddSingleton<ActivityLogSettings>();
         services.AddSingleton<JobsPageSettings>();
-        services.AddSingleton<NoMercy.Api.Components.Player.WatchResumeSettings>();
+        services.AddSingleton<NoMercy.Pages.Media.Watch.WatchResumeSettings>();
         services.AddCronJob<ActivityLogRetentionCronJob>("activity-log-retention");
         services.AddSingleton<MaintenanceGate>();
         services.AddScoped<IMaintenancePass<DatabaseMaintenanceResult>>(provider =>

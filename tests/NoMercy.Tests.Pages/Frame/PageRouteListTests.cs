@@ -1,0 +1,50 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Reflection;
+using NoMercy.Pages.Frame;
+using NoMercy.Rune;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Frame;
+
+[Trait("Category", "Unit")]
+public sealed class PageRouteListTests
+{
+    // The path an app opens each screen at. A page that moves away from its path is no longer found by the apps.
+    private static readonly string[] AppRoutes =
+    [
+        "/dashboard/activity",
+        "/dashboard/jobs",
+        "/home",
+        "/libraries",
+        "/libraries/{libraryId}",
+        "/libraries/{libraryId}/letter/{letter}",
+        "/music/start",
+        "/{type}/{id}/watch",
+    ];
+
+    [Fact]
+    public void The_frame_lists_every_page_under_the_path_the_apps_open_it_at()
+    {
+        List<string> routes =
+        [
+            .. typeof(AppFrame)
+                .Assembly.GetTypes()
+                .Select(type => type.GetCustomAttribute<PageAttribute>())
+                .OfType<PageAttribute>()
+                .Select(page => AppFrame.AppRouteOf(page.Route))
+                .Order(StringComparer.Ordinal),
+        ];
+
+        routes.Should().Equal(AppRoutes);
+    }
+}

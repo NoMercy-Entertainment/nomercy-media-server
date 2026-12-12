@@ -13,7 +13,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
@@ -22,7 +21,7 @@ using NoMercy.Pages.Media;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 
-namespace NoMercy.Api.Controllers.V1.Dashboard;
+namespace NoMercy.Pages.Dashboard;
 
 /// <summary>Who watches or listens to what, live. Only the owner and moderators reach the page,
 /// as on the old dashboard list. The owner sees every row; a moderator sees their own rows.</summary>
