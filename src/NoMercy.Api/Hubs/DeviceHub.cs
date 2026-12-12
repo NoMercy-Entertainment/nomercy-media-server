@@ -32,7 +32,7 @@ using NoMercy.Setup.Cast;
 
 namespace NoMercy.Api.Hubs;
 
-[Authorize]
+[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 public sealed class DeviceHub : ConnectionHub
 {
     private readonly IDeviceStateRepository _deviceStateRepository;

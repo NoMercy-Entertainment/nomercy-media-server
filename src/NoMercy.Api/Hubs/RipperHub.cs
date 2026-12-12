@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking;
@@ -22,6 +24,7 @@ using NoMercy.OpticalMedia.Sources;
 
 namespace NoMercy.Api.Hubs;
 
+[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 public class RipperHub : ConnectionHub
 {
     private readonly IDriveMonitor _driveMonitor;
@@ -79,7 +82,7 @@ public class RipperHub : ConnectionHub
 
     private async Task<object?> GetDriveStateCoreAsync(string drivePath)
     {
-        if (!AuthPolicy.IsModerator(Context.User))
+        if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.OpticalManage))
             return HubCommandResult.Forbidden("Moderator access is required.");
 
         if (string.IsNullOrWhiteSpace(drivePath))

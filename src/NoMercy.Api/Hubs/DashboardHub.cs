@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.WebSockets;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking;
@@ -21,6 +23,7 @@ using NoMercy.Networking.Messaging;
 
 namespace NoMercy.Api.Hubs;
 
+[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 public class DashboardHub : ConnectionHub
 {
     private readonly IClientMessenger _clientMessenger;
@@ -50,11 +53,11 @@ public class DashboardHub : ConnectionHub
     public override async Task OnConnectedAsync()
     {
         await base.OnConnectedAsync();
-        if (AuthPolicy.IsModerator(Context.User))
+        if (AuthPolicy.Holds(Context.User, MediaPermissionKeys.LogsRead))
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, "moderators");
             if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
-                client.IsModerator = true;
+                client.ReceivesDashboard = true;
 
             _logBroadcastService.Start();
         }
@@ -77,7 +80,7 @@ public class DashboardHub : ConnectionHub
 
     public HubCommandResult StartResources()
     {
-        if (!AuthPolicy.IsModerator(Context.User))
+        if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
                 "Non-moderator client attempted to start dashboard resource monitoring"
@@ -99,7 +102,7 @@ public class DashboardHub : ConnectionHub
 
     public HubCommandResult StopResources()
     {
-        if (!AuthPolicy.IsModerator(Context.User))
+        if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
                 "Non-moderator client attempted to stop dashboard resource monitoring"

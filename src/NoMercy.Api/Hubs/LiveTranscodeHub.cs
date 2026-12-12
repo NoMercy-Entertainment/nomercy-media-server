@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Encoder.LiveTranscode;
@@ -21,7 +22,7 @@ using NoMercy.Networking.Messaging;
 
 namespace NoMercy.Api.Hubs;
 
-[Authorize]
+[Authorize(Policy = MediaPermissionKeys.PlaybackLive)]
 public class LiveTranscodeHub(
     IHttpContextAccessor httpContextAccessor,
     IDbContextFactory<MediaContext> contextFactory,
