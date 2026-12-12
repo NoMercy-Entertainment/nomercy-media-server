@@ -29,5 +29,7 @@ public static class GuestPermission
         HistoryWrite,
     };
 
+    public static string GrantableText => string.Join(", ", Grantable);
+
     public static bool IsGrantable(string value) => Grantable.Contains(value);
 }

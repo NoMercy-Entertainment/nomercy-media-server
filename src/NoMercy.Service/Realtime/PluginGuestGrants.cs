@@ -51,8 +51,9 @@ internal sealed class PluginGuestGrants(
     }
 
     private IReadOnlySet<string> PermissionsHeldBy(IGuestResolver resolver) =>
-        GuestPermission
-            .Grantable.Where(key => grants.Holds(resolver.Id, PluginGrantKind.GuestAccess, key))
+        grants
+            .Granted(resolver.Id, PluginGrantKind.GuestAccess)
+            .Where(GuestPermission.IsGrantable)
             .ToHashSet(StringComparer.Ordinal);
 
     private GuestTicket? TicketOf(IGuestResolver resolver, Guid subject)

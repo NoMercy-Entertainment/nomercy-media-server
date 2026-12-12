@@ -101,19 +101,10 @@ public class PluginController(
         // The manifest's own list is recorded here, so a client that sends no
         // grants gives the same result as one that does.
         foreach (PluginGrantDeclaration listed in plugin.Capabilities?.Grants ?? [])
-            grantStore.Grant(id, listed.Kind, listed.Value);
+            GrantIfAllowed(id, listed.Kind, listed.Value);
 
         foreach (PluginGrantDto grant in request?.Grants ?? [])
-        {
-            if (
-                string.IsNullOrWhiteSpace(grant.Kind)
-                || string.IsNullOrWhiteSpace(grant.Value)
-                || !PluginGrantDeclarations.CanBeGranted(grant.Kind, grant.Value)
-            )
-                continue;
-
-            grantStore.Grant(id, grant.Kind, grant.Value);
-        }
+            GrantIfAllowed(id, grant.Kind, grant.Value);
 
         try
         {
@@ -127,6 +118,18 @@ public class PluginController(
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Message = "Plugin consent granted" }
         );
+    }
+
+    private void GrantIfAllowed(Ulid id, string kind, string value)
+    {
+        if (
+            string.IsNullOrWhiteSpace(kind)
+            || string.IsNullOrWhiteSpace(value)
+            || !PluginGrantDeclarations.CanBeGranted(kind, value)
+        )
+            return;
+
+        grantStore.Grant(id, kind, value);
     }
 
     /// <summary>Withdraws consent and disables the plugin.</summary>
@@ -176,7 +179,9 @@ public class PluginController(
         if (
             decision.Granted && !PluginGrantDeclarations.CanBeGranted(decision.Kind, decision.Value)
         )
-            return UnprocessableEntityResponse("A guest can be raised to viewer at most");
+            return UnprocessableEntityResponse(
+                $"A guest can hold {GuestPermission.GrantableText} only"
+            );
 
         if (decision.Granted)
             grantStore.Grant(id, decision.Kind, decision.Value);
@@ -236,7 +241,10 @@ public class PluginController(
 
         grantStore.Revoke(id, kind, value);
 
-        if (guestRevoker is not null && kind == PluginGrantKind.GuestAccess)
+        if (
+            guestRevoker is not null
+            && string.Equals(kind, PluginGrantKind.GuestAccess, StringComparison.OrdinalIgnoreCase)
+        )
             await guestRevoker.RevokeAsync(id);
 
         if (grantedLocations is not null)
