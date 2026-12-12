@@ -184,8 +184,8 @@ namespace NoMercy.Database.Migrations.Queue
                     b.HasIndex("Priority", "CreatedAt")
                         .IsDescending(true, false);
 
-                    b.HasIndex("Queue", "ReservedAt", "Priority", "CreatedAt", "Id")
-                        .IsDescending(false, false, true, false, false);
+                    b.HasIndex("Queue", "ReservedAt", "Priority", "Interruptions", "Id")
+                        .IsDescending(false, false, true, true, false);
 
                     b.ToTable("QueueJobs");
                 });
