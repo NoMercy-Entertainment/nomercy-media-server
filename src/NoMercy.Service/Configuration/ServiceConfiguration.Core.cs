@@ -623,6 +623,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<ISpecialRepository, SpecialRepository>();
         services.AddScoped<ITvShowRepository, TvShowRepository>();
         services.AddScoped<IUserDataRepository, UserDataRepository>();
+        services.AddScoped<IWatchHistoryRepository, WatchHistoryRepository>();
         services.AddScoped<IServerConfigurationRepository, ServerConfigurationRepository>();
         services.AddScoped<ITrustedPublisherKeyRepository, TrustedPublisherKeyRepository>();
         services.AddScoped<IUserPlaylistRepository, UserPlaylistRepository>();
