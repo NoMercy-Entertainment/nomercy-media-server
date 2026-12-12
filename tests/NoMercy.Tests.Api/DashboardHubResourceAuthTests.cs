@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.WebSockets;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking.Messaging;
@@ -51,14 +52,22 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     private DashboardHub CreateHub(
         Guid callerUserId,
         out Mock<IResourceMonitorService> resourceMonitorService,
-        out Mock<ILogBroadcastService> logBroadcastService
+        out Mock<ILogBroadcastService> logBroadcastService,
+        IMediaAuthorizationPolicy? policy = null
     )
     {
         IDbContextFactory<MediaContext> contextFactory = _factory.Services.GetRequiredService<
             IDbContextFactory<MediaContext>
         >();
 
-        DefaultHttpContext httpContext = new() { RequestServices = null! };
+        DefaultHttpContext httpContext = new()
+        {
+            RequestServices = policy switch
+            {
+                null => null!,
+                _ => new ServiceCollection().AddSingleton(policy).BuildServiceProvider(),
+            },
+        };
         httpContext.Request.Path = "/dashboardHub";
 
         resourceMonitorService = new();
@@ -97,7 +106,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public void StartResources_StartsMonitor_WhenCallerIsModerator()
+    public void StartResources_StartsMonitor_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,
@@ -130,7 +139,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public void StopResources_StopsServices_WhenCallerIsModerator()
+    public void StopResources_StopsServices_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,
@@ -185,7 +194,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public async Task OnConnectedAsync_StartsLogBroadcast_WhenCallerIsModerator()
+    public async Task OnConnectedAsync_StartsLogBroadcast_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,
@@ -197,6 +206,62 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
         await hub.OnConnectedAsync();
 
         logBroadcastService.Verify(s => s.Start(), Times.Once);
+    }
+
+    private static IMediaAuthorizationPolicy HoldingEveryRightExcept(string missingKey)
+    {
+        Mock<IMediaAuthorizationPolicy> policy = new();
+        policy.Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>())).Returns(true);
+        policy.Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), missingKey)).Returns(false);
+        return policy.Object;
+    }
+
+    [Fact]
+    public void StartResources_IsForbidden_WhenOnlyServerStatusIsMissing()
+    {
+        DashboardHub hub = CreateHub(
+            TestAuthHandler.DefaultUserId,
+            out Mock<IResourceMonitorService> resourceMonitorService,
+            out _,
+            HoldingEveryRightExcept(MediaPermissionKeys.ServerStatus)
+        );
+
+        HubCommandResult result = hub.StartResources();
+
+        result.ErrorCode.Should().Be("forbidden");
+        resourceMonitorService.Verify(s => s.Start(), Times.Never);
+    }
+
+    [Fact]
+    public void StopResources_IsForbidden_WhenOnlyServerStatusIsMissing()
+    {
+        DashboardHub hub = CreateHub(
+            TestAuthHandler.DefaultUserId,
+            out Mock<IResourceMonitorService> resourceMonitorService,
+            out _,
+            HoldingEveryRightExcept(MediaPermissionKeys.ServerStatus)
+        );
+
+        HubCommandResult result = hub.StopResources();
+
+        result.ErrorCode.Should().Be("forbidden");
+        resourceMonitorService.Verify(s => s.Stop(), Times.Never);
+    }
+
+    [Fact]
+    public async Task OnConnectedAsync_DoesNotStartLogBroadcast_WhenOnlyLogsReadIsMissing()
+    {
+        DashboardHub hub = CreateHub(
+            TestAuthHandler.DefaultUserId,
+            out _,
+            out Mock<ILogBroadcastService> logBroadcastService,
+            HoldingEveryRightExcept(MediaPermissionKeys.LogsRead)
+        );
+        StubConnectionPlumbing(hub);
+
+        await hub.OnConnectedAsync();
+
+        logBroadcastService.Verify(s => s.Start(), Times.Never);
     }
 
     // Minimal IHttpContextAccessor stand-in — the real implementation is an

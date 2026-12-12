@@ -78,7 +78,7 @@ public partial class SubtitlesController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view subtitles");
 
         if (type != MediaTypes.MovieMediaType && type != MediaTypes.TvMediaType)
@@ -207,7 +207,7 @@ public partial class SubtitlesController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to download subtitles");
 
         IActionResult? invalid = await ValidateDownloadRequestAsync(request, ct);

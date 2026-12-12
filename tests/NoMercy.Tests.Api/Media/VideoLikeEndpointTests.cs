@@ -39,7 +39,11 @@ public sealed class VideoLikeEndpointTests
         where T : ControllerBase
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(value => value.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        policy
+            .Setup(value =>
+                value.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.MediaRead)
+            )
+            .Returns(true);
         ServiceCollection services = new();
         services.AddSingleton(policy.Object);
 

@@ -22,7 +22,6 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Events;
-using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -44,99 +43,91 @@ public class CollectionsController(
     ICollectionMetadataProvider collectionMetadataProvider,
     IEventBus eventBus,
     ILogger<CollectionsController> logger
-) : BaseController
+) : TitleController(eventBus, logger, TitleKind.Collection)
 {
     [HttpGet]
     [Route("/api/v{version:apiVersion}/collection")]
     [ResponseCache(NoStore = true)]
-    public async Task<IActionResult> Collections(
+    public Task<IActionResult> Collections(
         [FromQuery] PageRequestDto request,
         CancellationToken ct = default
+    ) => ReadAsync(read => CollectionsPageAsync(read, request, ct));
+
+    private async Task<IActionResult> CollectionsPageAsync(
+        TitleRequestContext read,
+        PageRequestDto request,
+        CancellationToken ct
     )
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view collections");
-
-        string language = Language();
-        string country = Country();
-
-        // Use optimized query that projects only needed data
         List<CollectionListDto> collectionDtos = await collectionRepository.GetCollectionsListAsync(
-            userId,
-            language,
-            country,
+            read.UserId,
+            read.Language,
+            read.Country,
             request.Take,
             request.Page,
             ct
         );
 
+        List<CardData> cards = collectionDtos.Select(dto => new CardData(dto)).ToList();
+
         if (request.Version != "lolomo")
-        {
-            List<CardData> cardItems = collectionDtos.Select(dto => new CardData(dto)).ToList();
+            return Ok(ComponentResponse.From(CollectionsGrid(cards)));
 
-            ComponentEnvelope response = Component
-                .Grid()
-                .WithItems(cardItems.Select(item => Component.Card().WithData(item)));
+        return Ok(ComponentResponse.From(LolomoPage("collections", LetterCarousels(cards))));
+    }
 
-            return Ok(ComponentResponse.From(response));
-        }
+    private static ComponentEnvelope CollectionsGrid(List<CardData> cards) =>
+        Component.Grid().WithItems(cards.Select(card => Component.Card().WithData(card)));
 
-        List<ComponentEnvelope> carousels = Letters
-            .Select(
-                (letter, index) =>
+    private static List<ComponentEnvelope> LetterCarousels(List<CardData> cards) =>
+        Letters.Select((letter, index) => LetterCarousel(cards, letter, index)).ToList();
+
+    private static ComponentEnvelope LetterCarousel(List<CardData> cards, string letter, int index)
+    {
+        IEnumerable<CardData> letterCards = cards
+            .Where(card => AlphaBucket.Matches(card.TitleSort, letter))
+            .OrderBy(card => card.TitleSort);
+
+        return Component
+            .Carousel()
+            .WithId(letter)
+            .WithTitle(letter)
+            .WithNavigation(
+                index switch
                 {
-                    List<CardData> letterItems = collectionDtos
-                        .Select(dto => new CardData(dto))
-                        .Where(card => AlphaBucket.Matches(card.TitleSort, letter))
-                        .OrderBy(item => item.TitleSort)
-                        .ToList();
-
-                    return Component
-                        .Carousel()
-                        .WithId(letter)
-                        .WithTitle(letter)
-                        .WithNavigation(
-                            index switch
-                            {
-                                0 => null,
-                                _ => Letters[index - 1],
-                            },
-                            (index == Letters.Length - 1) switch
-                            {
-                                true => null,
-                                false => Letters[index + 1],
-                            }
-                        )
-                        .WithItems(letterItems.Select(item => Component.Card().WithData(item)))
-                        .Build();
+                    0 => null,
+                    _ => Letters[index - 1],
+                },
+                (index == Letters.Length - 1) switch
+                {
+                    true => null,
+                    false => Letters[index + 1],
                 }
             )
-            .ToList();
-
-        return Ok(ComponentResponse.From(LolomoPage("collections", carousels)));
+            .WithItems(letterCards.Select(card => Component.Card().WithData(card)))
+            .Build();
     }
 
     [HttpGet]
     [ResponseCache(NoStore = true)]
-    public async Task<IActionResult> Collection(
+    public Task<IActionResult> Collection(
         int id,
         [FromQuery(Name = "version")] string? responseVersion = null,
         CancellationToken ct = default
+    ) => ReadAsync(read => CollectionInfoAsync(read, id, responseVersion, ct));
+
+    private async Task<IActionResult> CollectionInfoAsync(
+        TitleRequestContext read,
+        int id,
+        string? responseVersion,
+        CancellationToken ct
     )
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view collections");
-
-        string language = Language();
-        string country = Country();
-
         Collection? collection = await collectionRepository.GetCollectionAsync(
-            userId,
+            read.UserId,
             id,
-            language,
-            country,
+            read.Language,
+            read.Country,
             ct
         );
 
@@ -148,7 +139,7 @@ public class CollectionsController(
             return CollectionInfoResponse(new(collection), responseVersion);
 
         TmdbCollectionAppends? collectionAppends =
-            await collectionMetadataProvider.GetCollectionAsync(id, language, ct);
+            await collectionMetadataProvider.GetCollectionAsync(id, read.Language, ct);
 
         if (collectionAppends is null)
             return NotFoundResponse("Collection not found");
@@ -168,48 +159,42 @@ public class CollectionsController(
 
     [HttpGet]
     [Route("available")]
-    public async Task<IActionResult> Available(int id, CancellationToken ct = default)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view collections");
-
-        Collection? collection = await collectionRepository.GetAvailableCollectionAsync(
-            userId,
-            id,
-            ct
+    // The query only returns a collection that has a movie with a stored file.
+    public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
+        AvailableAsync(async userId =>
+            await collectionRepository.GetAvailableCollectionAsync(userId, id, ct) is not null
         );
-
-        // The query only returns a collection that has a movie with a stored file.
-        if (collection is null)
-            return NotFoundResponse("Collection not found");
-
-        return Ok(
-            new StatusResponseDto<AvailableResponseDto>
-            {
-                Data = new() { Available = true },
-                Status = "ok",
-                Message = "Collection is available",
-            }
-        );
-    }
 
     [HttpGet]
     [Route("watch")]
-    public async Task<IActionResult> Watch(int id, CancellationToken ct = default)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view collections");
+    public Task<IActionResult> Watch(int id, CancellationToken ct = default) =>
+        ReadAsync(read => WatchCollectionAsync(read, id, ct));
 
-        string language = Language();
-        string country = Country();
-
-        Collection? collection = await collectionRepository.GetCollectionPlaylistAsync(
-            userId,
+    [HttpPost]
+    [Route("like")]
+    public Task<IActionResult> Like(
+        int id,
+        [FromBody] LikeRequestDto request,
+        CancellationToken ct = default
+    ) =>
+        LikeAsync(
+            userId => collectionRepository.LikeAsync(id, userId, request.Value, ct),
             id,
-            language,
-            country,
+            request.Value,
+            ct
+        );
+
+    private async Task<IActionResult> WatchCollectionAsync(
+        TitleRequestContext read,
+        int id,
+        CancellationToken ct
+    )
+    {
+        Collection? collection = await collectionRepository.GetCollectionPlaylistAsync(
+            read.UserId,
+            id,
+            read.Language,
+            read.Country,
             ct
         );
 
@@ -225,7 +210,7 @@ public class CollectionsController(
                             movie.Movie,
                             "collection",
                             id,
-                            country,
+                            read.Country,
                             index + 1,
                             collection
                         )
@@ -236,79 +221,16 @@ public class CollectionsController(
     }
 
     [HttpPost]
-    [Route("like")]
-    public async Task<IActionResult> Like(
-        int id,
-        [FromBody] LikeRequestDto request,
-        CancellationToken ct = default
-    )
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to like collections");
-
-        bool success = await collectionRepository.LikeAsync(id, userId, request.Value, ct);
-
-        if (!success)
-            return UnprocessableEntityResponse("Collection not found");
-
-        await eventBus.PublishAsync(
-            new VideoItemLikedEvent
-            {
-                UserId = userId,
-                ItemId = id.ToString(),
-                ItemType = "collection",
-                Liked = request.Value,
-            },
-            ct
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "{0}",
-                Args = new object[]
-                {
-                    request.Value switch
-                    {
-                        true => "liked",
-                        false => "unliked",
-                    },
-                },
-            }
-        );
-    }
-
-    [HttpPost]
     [Route("watch-list")]
-    public async Task<IActionResult> AddToWatchList(
+    public Task<IActionResult> AddToWatchList(
         int id,
         [FromBody] WatchListRequestDto request,
         CancellationToken ct = default
-    )
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to manage watch list");
-
-        bool success = await collectionRepository.AddToWatchListAsync(id, userId, request.Add, ct);
-
-        if (!success)
-            return UnprocessableEntityResponse("Collection not found");
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = request.Add switch
-                {
-                    true => "Collection added to watch list",
-                    false => "Collection removed from watch list",
-                },
-            }
+    ) =>
+        WatchListAsync(
+            userId => collectionRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            request.Add
         );
-    }
 
     [HttpDelete]
     [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
@@ -329,57 +251,23 @@ public class CollectionsController(
         if (collection is null)
             return UnprocessableEntityResponse("Collection not found");
 
-        try
-        {
-            foreach (CollectionMovie collectionMovie in collection.CollectionMovies)
-            {
-                jobDispatcher.DispatchJob<FileRescanJob>(
-                    collectionMovie.MovieId,
-                    collectionMovie.Movie.LibraryId
-                );
-            }
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "{Message}", e.Message);
-            return InternalServerErrorResponse(e.Message);
-        }
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Rescanning {0} for files in the background",
-                Args = [collection.Title],
-            }
+        return QueueInBackground(
+            () => DispatchPerMovie<FileRescanJob>(collection),
+            "Rescanning {0} for files in the background",
+            collection.Title
         );
     }
 
     [HttpPost]
     [Route("refresh")]
     [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
-    public async Task<IActionResult> Refresh(int id, CancellationToken ct = default)
-    {
-        Collection? collection = await collectionRepository.GetCollectionWithMovieLibrariesAsync(
+    public Task<IActionResult> Refresh(int id, CancellationToken ct = default) =>
+        QueueImportAsync(
             id,
+            "Refreshing {0} in the background",
+            collection => collection.Title,
             ct
         );
-
-        if (collection is null)
-            return UnprocessableEntityResponse("Collection not found");
-
-        if (!TryQueueMovieImports(collection, out string error))
-            return InternalServerErrorResponse(error);
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Refreshing {0} in the background",
-                Args = [collection.Title],
-            }
-        );
-    }
 
     [HttpPost]
     [Route("add")]
@@ -394,6 +282,16 @@ public class CollectionsController(
         if (library is null)
             return UnprocessableEntityResponse("No movie library found");
 
+        return await QueueImportAsync(id, "Adding {0} in the background", _ => library.Title, ct);
+    }
+
+    private async Task<IActionResult> QueueImportAsync(
+        int id,
+        string message,
+        Func<Collection, string> titleOf,
+        CancellationToken ct
+    )
+    {
         Collection? collection = await collectionRepository.GetCollectionWithMovieLibrariesAsync(
             id,
             ct
@@ -402,36 +300,20 @@ public class CollectionsController(
         if (collection is null)
             return UnprocessableEntityResponse("Collection not found");
 
-        if (!TryQueueMovieImports(collection, out string error))
-            return InternalServerErrorResponse(error);
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Adding {0} in the background",
-                Args = [library.Title],
-            }
+        return QueueInBackground(
+            () => DispatchPerMovie<MovieImportJob>(collection),
+            message,
+            titleOf(collection)
         );
     }
 
-    private bool TryQueueMovieImports(Collection collection, out string error)
+    private void DispatchPerMovie<TJob>(Collection collection)
+        where TJob : AbstractMediaJob, new()
     {
-        try
-        {
-            foreach (CollectionMovie collectionMovie in collection.CollectionMovies)
-                jobDispatcher.DispatchJob<MovieImportJob>(
-                    collectionMovie.MovieId,
-                    collectionMovie.Movie.LibraryId
-                );
-            error = string.Empty;
-            return true;
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "{Message}", e.Message);
-            error = e.Message;
-            return false;
-        }
+        foreach (CollectionMovie collectionMovie in collection.CollectionMovies)
+            jobDispatcher.DispatchJob<TJob>(
+                collectionMovie.MovieId,
+                collectionMovie.Movie.LibraryId
+            );
     }
 }

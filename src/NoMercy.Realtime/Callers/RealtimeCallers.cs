@@ -37,7 +37,7 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
             return null;
 
         // A member is never downgraded to a guest; only a refused account is asked for a grant.
-        return policy.IsAllowed(user) switch
+        return policy.Holds(user, MediaPermissionKeys.ServerInfo) switch
         {
             true => MemberOf(context, user, userId),
             false => guests.GuestOf(user),

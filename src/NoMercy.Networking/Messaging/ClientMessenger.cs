@@ -58,7 +58,7 @@ public class ClientMessenger(
         List<KeyValuePair<string, Client>> targets =
         [
             .. connectedClients.Clients.Where(client =>
-                client.Value.IsModerator && client.Value.Endpoint == "/" + endpoint
+                client.Value.ReceivesDashboard && client.Value.Endpoint == "/" + endpoint
             ),
         ];
 

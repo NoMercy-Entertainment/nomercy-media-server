@@ -34,440 +34,194 @@ namespace NoMercy.Tests.Api.Authorization;
 public sealed class AuthorizationDenyPrecisionTests
 {
     private static readonly Guid OwnerId = Guid.Parse("aa000000-0000-0000-0000-000000000001");
-    private static readonly Guid ModeratorId = Guid.Parse("bb000000-0000-0000-0000-000000000002");
+    private static readonly Guid ManagerId = Guid.Parse("bb000000-0000-0000-0000-000000000002");
     private static readonly Guid AllowedId = Guid.Parse("cc000000-0000-0000-0000-000000000003");
     private static readonly Guid BlockedId = Guid.Parse("dd000000-0000-0000-0000-000000000004");
 
-    private static User OwnerUser =>
+    private static User OwnerUser => UserWith(OwnerId, "Owner", owner: true);
+
+    private static User ManagerUser => UserWith(ManagerId, "Manager", manage: true, allowed: true);
+
+    private static User AllowedUser => UserWith(AllowedId, "Allowed", allowed: true);
+
+    private static User BlockedUser => UserWith(BlockedId, "Blocked");
+
+    private static User UserWith(
+        Guid id,
+        string name,
+        bool owner = false,
+        bool manage = false,
+        bool allowed = false
+    ) =>
         new()
         {
-            Id = OwnerId,
-            Owner = true,
-            Manage = false,
-            Allowed = false,
-            Name = "Owner",
-            Email = "owner@nm.tv",
+            Id = id,
+            Owner = owner,
+            Manage = manage,
+            Allowed = allowed,
+            Name = name,
+            Email = $"{name.ToLowerInvariant()}@example.invalid",
         };
 
-    private static User ModeratorUser =>
-        new()
-        {
-            Id = ModeratorId,
-            Owner = false,
-            Manage = true,
-            Allowed = true,
-            Name = "Mod",
-            Email = "mod@nm.tv",
-        };
-
-    private static User AllowedUser =>
-        new()
-        {
-            Id = AllowedId,
-            Owner = false,
-            Manage = false,
-            Allowed = true,
-            Name = "Allowed",
-            Email = "allowed@nm.tv",
-        };
-
-    private static User BlockedUser =>
-        new()
-        {
-            Id = BlockedId,
-            Owner = false,
-            Manage = false,
-            Allowed = false,
-            Name = "Blocked",
-            Email = "blocked@nm.tv",
-        };
-
-    private static (MediaAuthorizationHandler handler, UserCache cache) BuildHandler()
-    {
-        UserCache cache = new();
-        MediaAuthorizationPolicy policy = new(cache);
-        MediaAuthorizationHandler handler = new(
-            policy,
-            NullLogger<MediaAuthorizationHandler>.Instance
-        );
-        return (handler, cache);
-    }
-
-    private static AuthorizationHandlerContext HandlerContext(
-        ClaimsPrincipal user,
-        IAuthorizationRequirement requirement
-    ) => new([requirement], user, null);
-
-    private static IAuthorizationService BuildNamedPolicyService(UserCache cache)
+    private static IAuthorizationService BuildRightPolicyService(UserCache cache)
     {
         ServiceCollection services = new();
         services.AddLogging();
         services.AddSingleton<IUserCache>(cache);
         services.AddSingleton<IMediaAuthorizationPolicy, MediaAuthorizationPolicy>();
-        services.AddScoped<IAuthorizationHandler, MediaAuthorizationHandler>();
-        services
-            .AddAuthorizationBuilder()
-            .AddPolicy("Owner", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new OwnerRequirement());
-            })
-            .AddPolicy("Moderator", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new ModeratorRequirement());
-            })
-            .AddPolicy("MediaAccess", policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new MediaAccessRequirement());
-            });
+        services.AddScoped<IAuthorizationHandler, MediaPermissionHandler>();
+        services.AddAuthorization();
+        services.AddSingleton<IAuthorizationPolicyProvider, MediaPermissionPolicyProvider>();
         ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IAuthorizationService>();
     }
 
-    [Fact]
-    public async Task OwnerRequirement_Denies_WhenPrincipalIsModeratorNotOwner()
+    private static async Task<bool> Admits(User caller, string key, params User[] others)
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(OwnerUser);
-        cache.AddUser(ModeratorUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(ModeratorId),
-            new OwnerRequirement()
-        );
+        UserCache cache = new();
+        cache.AddUser(caller);
+        foreach (User other in others)
+            cache.AddUser(other);
 
-        await handler.HandleAsync(ctx);
+        AuthorizationResult result = await BuildRightPolicyService(cache)
+            .AuthorizeAsync(PrincipalFor(caller.Id), key);
 
-        ctx.HasSucceeded.Should().BeFalse();
+        return result.Succeeded;
     }
 
     [Fact]
-    public async Task OwnerRequirement_Admits_WhenPrincipalIsOwnerRegardlessOfManageFlag()
+    public async Task OwnerRight_Denies_WhenPrincipalIsManagerNotOwner()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(OwnerUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(OwnerId),
-            new OwnerRequirement()
-        );
+        bool admitted = await Admits(ManagerUser, MediaPermissionKeys.UsersManage, OwnerUser);
 
-        await handler.HandleAsync(ctx);
-
-        ctx.HasSucceeded.Should().BeTrue();
+        admitted.Should().BeFalse();
     }
 
     [Fact]
-    public async Task ModeratorRequirement_Admits_WhenPrincipalIsOwnerWithoutManageFlag()
+    public async Task OwnerRight_Admits_WhenPrincipalIsOwnerRegardlessOfManageFlag()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(OwnerUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(OwnerId),
-            new ModeratorRequirement()
-        );
+        bool admitted = await Admits(OwnerUser, MediaPermissionKeys.UsersManage);
 
-        await handler.HandleAsync(ctx);
-
-        ctx.HasSucceeded.Should().BeTrue();
+        admitted.Should().BeTrue();
     }
 
     [Fact]
-    public async Task ModeratorRequirement_Denies_WhenPrincipalHasAllowedButNotManageOrOwner()
+    public async Task ManagerRight_Admits_WhenPrincipalIsManager()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(AllowedUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(AllowedId),
-            new ModeratorRequirement()
-        );
+        bool admitted = await Admits(ManagerUser, MediaPermissionKeys.LibraryManage);
 
-        await handler.HandleAsync(ctx);
-
-        ctx.HasSucceeded.Should().BeFalse();
+        admitted.Should().BeTrue();
     }
 
     [Fact]
-    public async Task MediaAccessRequirement_Admits_WhenPrincipalIsOwnerWithoutAllowedFlag()
+    public async Task ManagerRight_Admits_WhenPrincipalIsOwnerWithoutManageFlag()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(OwnerUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(OwnerId),
-            new MediaAccessRequirement()
-        );
+        bool admitted = await Admits(OwnerUser, MediaPermissionKeys.LibraryManage);
 
-        await handler.HandleAsync(ctx);
-
-        ctx.HasSucceeded.Should().BeTrue();
+        admitted.Should().BeTrue();
     }
 
     [Fact]
-    public async Task MediaAccessRequirement_Denies_WhenPrincipalIsInCacheButAllowedFalse()
+    public async Task ManagerRight_Denies_WhenPrincipalHasAllowedButNotManageOrOwner()
     {
-        (MediaAuthorizationHandler handler, UserCache cache) = BuildHandler();
-        cache.AddUser(BlockedUser);
-        AuthorizationHandlerContext ctx = HandlerContext(
-            PrincipalFor(BlockedId),
-            new MediaAccessRequirement()
-        );
+        bool admitted = await Admits(AllowedUser, MediaPermissionKeys.LibraryManage);
 
-        await handler.HandleAsync(ctx);
-
-        ctx.HasSucceeded.Should().BeFalse();
+        admitted.Should().BeFalse();
     }
 
     [Fact]
-    public async Task OwnerPolicy_Denies_WhenPrincipalIsModeratorNotOwner()
+    public async Task ViewerRight_Admits_WhenPrincipalHasAllowedFlag()
+    {
+        bool admitted = await Admits(AllowedUser, MediaPermissionKeys.MediaRead);
+
+        admitted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ViewerRight_Admits_WhenPrincipalIsOwnerWithoutAllowedFlag()
+    {
+        bool admitted = await Admits(OwnerUser, MediaPermissionKeys.MediaRead);
+
+        admitted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ViewerRight_Denies_WhenPrincipalIsInCacheButAllowedFalse()
+    {
+        bool admitted = await Admits(BlockedUser, MediaPermissionKeys.MediaRead);
+
+        admitted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Holds_Denies_WhenPrincipalIdMatchesNonOwnerInMultiUserCache()
     {
         UserCache cache = new();
         cache.AddUser(OwnerUser);
-        cache.AddUser(ModeratorUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(ModeratorId),
-            "Owner"
-        );
-
-        result.Succeeded.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task OwnerPolicy_Admits_WhenPrincipalIsOwner()
-    {
-        UserCache cache = new();
-        cache.AddUser(OwnerUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(OwnerId),
-            "Owner"
-        );
-
-        result.Succeeded.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task ModeratorPolicy_Denies_WhenPrincipalHasAllowedButNotManageOrOwner()
-    {
-        UserCache cache = new();
-        cache.AddUser(AllowedUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(AllowedId),
-            "Moderator"
-        );
-
-        result.Succeeded.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task ModeratorPolicy_Admits_WhenPrincipalIsModeratorWithManageFlag()
-    {
-        UserCache cache = new();
-        cache.AddUser(ModeratorUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(ModeratorId),
-            "Moderator"
-        );
-
-        result.Succeeded.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task ModeratorPolicy_Admits_WhenPrincipalIsOwnerWithoutManageFlag()
-    {
-        UserCache cache = new();
-        cache.AddUser(OwnerUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(OwnerId),
-            "Moderator"
-        );
-
-        result.Succeeded.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task MediaAccessPolicy_Denies_WhenPrincipalIsInCacheButAllowedFalse()
-    {
-        UserCache cache = new();
-        cache.AddUser(BlockedUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(BlockedId),
-            "MediaAccess"
-        );
-
-        result.Succeeded.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task MediaAccessPolicy_Admits_WhenPrincipalHasAllowedFlag()
-    {
-        UserCache cache = new();
-        cache.AddUser(AllowedUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(AllowedId),
-            "MediaAccess"
-        );
-
-        result.Succeeded.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task MediaAccessPolicy_Admits_WhenPrincipalIsOwnerWithoutAllowedFlag()
-    {
-        UserCache cache = new();
-        cache.AddUser(OwnerUser);
-        IAuthorizationService authService = BuildNamedPolicyService(cache);
-
-        AuthorizationResult result = await authService.AuthorizeAsync(
-            PrincipalFor(OwnerId),
-            "MediaAccess"
-        );
-
-        result.Succeeded.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task IsOwner_Denies_WhenPrincipalIdMatchesNonOwnerInMultiUserCache()
-    {
-        UserCache cache = new();
-        cache.AddUser(OwnerUser);
-        cache.AddUser(ModeratorUser);
+        cache.AddUser(ManagerUser);
         MediaAuthorizationPolicy policy = new(cache);
 
-        bool result = policy.IsOwner(PrincipalFor(ModeratorId));
+        bool result = policy.Holds(PrincipalFor(ManagerId), MediaPermissionKeys.UsersManage);
 
         result.Should().BeFalse();
-        await Task.CompletedTask;
     }
 
     [Fact]
-    public async Task IsOwner_Admits_WhenPrincipalIdMatchesOwnerInMultiUserCache()
+    public void Holds_Admits_WhenPrincipalIdMatchesOwnerInMultiUserCache()
     {
         UserCache cache = new();
-        cache.AddUser(ModeratorUser);
+        cache.AddUser(ManagerUser);
         cache.AddUser(AllowedUser);
         cache.AddUser(OwnerUser);
         MediaAuthorizationPolicy policy = new(cache);
 
-        bool result = policy.IsOwner(PrincipalFor(OwnerId));
+        bool result = policy.Holds(PrincipalFor(OwnerId), MediaPermissionKeys.UsersManage);
 
         result.Should().BeTrue();
-        await Task.CompletedTask;
     }
 
     [Fact]
-    public async Task Policy_SeesUserAddedAfterConstruction()
+    public void Policy_SeesUserAddedAfterConstruction()
     {
         UserCache cache = new();
         MediaAuthorizationPolicy policy = new(cache);
 
-        bool beforeAdd = policy.IsAllowed(PrincipalFor(AllowedId));
+        bool beforeAdd = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
         cache.AddUser(AllowedUser);
-        bool afterAdd = policy.IsAllowed(PrincipalFor(AllowedId));
+        bool afterAdd = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
 
         beforeAdd.Should().BeFalse();
         afterAdd.Should().BeTrue();
-        await Task.CompletedTask;
     }
 
     [Fact]
-    public async Task Policy_DeniesAfterAllowedFlagRevokedViaUpdateUser()
+    public void Policy_DeniesAfterAllowedFlagRevokedViaUpdateUser()
     {
         UserCache cache = new();
         cache.AddUser(AllowedUser);
         MediaAuthorizationPolicy policy = new(cache);
 
-        bool beforeRevoke = policy.IsAllowed(PrincipalFor(AllowedId));
-
-        User revoked = new()
-        {
-            Id = AllowedId,
-            Owner = false,
-            Manage = false,
-            Allowed = false,
-            Name = "Allowed",
-            Email = "allowed@nm.tv",
-        };
-        cache.UpdateUser(revoked);
-
-        bool afterRevoke = policy.IsAllowed(PrincipalFor(AllowedId));
+        bool beforeRevoke = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
+        cache.UpdateUser(UserWith(AllowedId, "Allowed"));
+        bool afterRevoke = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
 
         beforeRevoke.Should().BeTrue();
         afterRevoke.Should().BeFalse();
-        await Task.CompletedTask;
     }
 
     [Fact]
-    public async Task Policy_DeniesAfterUserRemovedFromCache()
+    public void Policy_DeniesAfterUserRemovedFromCache()
     {
         UserCache cache = new();
         cache.AddUser(AllowedUser);
         MediaAuthorizationPolicy policy = new(cache);
 
-        bool beforeRemove = policy.IsAllowed(PrincipalFor(AllowedId));
+        bool beforeRemove = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
         cache.RemoveUser(AllowedUser);
-        bool afterRemove = policy.IsAllowed(PrincipalFor(AllowedId));
+        bool afterRemove = policy.Holds(PrincipalFor(AllowedId), MediaPermissionKeys.MediaRead);
 
         beforeRemove.Should().BeTrue();
         afterRemove.Should().BeFalse();
-        await Task.CompletedTask;
-    }
-
-    [Fact]
-    public void CatalogueCompleteness_AllThreeRequirementsHaveFiresOnBadAndSilentOnValidNeighborCoverage()
-    {
-        Type[] requirements =
-        [
-            typeof(OwnerRequirement),
-            typeof(ModeratorRequirement),
-            typeof(MediaAccessRequirement),
-        ];
-
-        IReadOnlyList<string> documentedCoverage =
-        [
-            nameof(OwnerRequirement_Denies_WhenPrincipalIsModeratorNotOwner),
-            nameof(OwnerRequirement_Admits_WhenPrincipalIsOwnerRegardlessOfManageFlag),
-            nameof(ModeratorRequirement_Denies_WhenPrincipalHasAllowedButNotManageOrOwner),
-            nameof(ModeratorRequirement_Admits_WhenPrincipalIsOwnerWithoutManageFlag),
-            nameof(MediaAccessRequirement_Denies_WhenPrincipalIsInCacheButAllowedFalse),
-            nameof(MediaAccessRequirement_Admits_WhenPrincipalIsOwnerWithoutAllowedFlag),
-        ];
-
-        requirements
-            .Should()
-            .AllSatisfy(req =>
-            {
-                string reqName = req.Name;
-                IEnumerable<string> firesOnBad = documentedCoverage.Where(n =>
-                    n.StartsWith(reqName, StringComparison.Ordinal) && n.Contains("Denies")
-                );
-                IEnumerable<string> silentOnValid = documentedCoverage.Where(n =>
-                    n.StartsWith(reqName, StringComparison.Ordinal) && n.Contains("Admits")
-                );
-
-                firesOnBad
-                    .Should()
-                    .NotBeEmpty(
-                        because: $"{reqName} must have at least one fires-on-bad deny test"
-                    );
-                silentOnValid
-                    .Should()
-                    .NotBeEmpty(
-                        because: $"{reqName} must have at least one silent-on-valid-neighbor admit test"
-                    );
-            });
     }
 }
 

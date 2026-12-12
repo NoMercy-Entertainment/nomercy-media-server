@@ -41,7 +41,8 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     private const int MaxImportRecents = 10;
     private const int MaxImportValue = 128;
 
-    private bool IsModerator => AuthPolicy.IsModerator(User);
+    private bool ManagesVisualizers =>
+        AuthPolicy.Holds(User, MediaPermissionKeys.VisualizersManage);
 
     [HttpGet]
     public async Task<IActionResult> List(
@@ -75,7 +76,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
         VisualizerPage result = await repository.ListAsync(
             new(
                 userId,
-                IsModerator,
+                ManagesVisualizers,
                 formats,
                 tag,
                 author,
@@ -132,7 +133,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     [HttpGet("{id:ulid}")]
     public async Task<IActionResult> Get(Ulid id)
     {
-        Visualizer? entity = await repository.GetAsync(id, IsModerator);
+        Visualizer? entity = await repository.GetAsync(id, ManagesVisualizers);
         if (entity is null)
             return NotFoundResponse("Visualizer not found.");
 
@@ -349,7 +350,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
             User.UserId(),
             id,
             favorite,
-            IsModerator
+            ManagesVisualizers
         );
         return result switch
         {
@@ -457,7 +458,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     public async Task<IActionResult> GetPreview(Ulid id, string kind)
     {
         VisualizerPreview? preview = VisualizerPreviewStore.Find(id, kind);
-        if (preview is null || await repository.GetAsync(id, IsModerator) is null)
+        if (preview is null || await repository.GetAsync(id, ManagesVisualizers) is null)
             return NotFoundResponse("Preview not found.");
 
         string etag = ETagOf(preview.Sha256);

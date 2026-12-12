@@ -25,7 +25,6 @@ using NoMercy.Database.Models.Music;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk.Abstractions;
-using NoMercy.PluginSdk.Access;
 
 namespace NoMercy.Api.Controllers.V1;
 
@@ -41,7 +40,6 @@ public class SetupController(
     HomeService homeService,
     ILibraryRepository libraryRepository,
     IPluginManager pluginManager,
-    IPluginAccessResolver accessResolver,
     ILogger<SetupController> logger
 ) : BaseController
 {
@@ -187,7 +185,7 @@ public class SetupController(
     {
         try
         {
-            bool isOwner = accessResolver.IsOwner(User.UserId());
+            bool isOwner = AuthPolicy.Holds(User, MediaPermissionKeys.PluginsManage);
 
             return (pluginManager.GetPluginInstance(info.Id) as IUiPlugin)
                 ?.NavEntries.Where(entry => kinds.Contains(entry.Section))
@@ -235,10 +233,10 @@ public class SetupController(
     public async Task<IActionResult> Libraries()
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.LibraryRead))
             return UnauthorizedResponse("You do not have permission to view libraries");
 
-        bool moderator = AuthPolicy.IsModerator(User);
+        bool moderator = AuthPolicy.Holds(User, MediaPermissionKeys.LibraryManage);
         List<LibrariesResponseItemDto> response = (
             await libraryRepository.GetSetupLibrariesAsync(userId)
         )
@@ -290,10 +288,10 @@ public class SetupController(
     {
         var permissions = new
         {
-            owner = AuthPolicy.IsOwner(User),
-            manager = AuthPolicy.IsModerator(User),
-            allowed = AuthPolicy.IsAllowed(User),
-            optical_access = AuthPolicy.IsOpticalAccess(User),
+            owner = AuthPolicy.Holds(User, MediaPermissionKeys.UsersManage),
+            manager = AuthPolicy.Holds(User, MediaPermissionKeys.LibraryManage),
+            allowed = AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead),
+            optical_access = AuthPolicy.Holds(User, MediaPermissionKeys.OpticalUse),
         };
         // Android 2026.11.0 and older read {data:{...}}; newer clients read the bare fields.
         return Ok(
@@ -312,7 +310,7 @@ public class SetupController(
     public async Task<IActionResult> Index()
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
         List<Playlist> playlistItems = await musicRepository.GetUserPlaylistsAsync(userId);

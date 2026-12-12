@@ -46,7 +46,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
     public async Task<IActionResult> Index(CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.PlaylistsManage))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
         List<UserPlaylistSummary> playlists = await userPlaylistRepository.GetUserPlaylistsAsync(
@@ -67,7 +67,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
     public async Task<IActionResult> Show(Guid id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.PlaylistsManage))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
         UserPlaylistDetail? playlist = await userPlaylistRepository.GetPlaylistAsync(

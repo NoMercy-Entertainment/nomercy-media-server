@@ -24,7 +24,7 @@ namespace NoMercy.Pages.Dashboard;
 
 /// <summary>Who watches or listens to what, live. Only the owner and moderators reach the page,
 /// as on the old dashboard list. The owner sees every row; a moderator sees their own rows.</summary>
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.ActivityRead)]
 [Tags("Dashboard Activity")]
 [Page("pages/dashboard/activity", Title = "Activity")]
 public class ActivityPageController(ActivityFeedReader feed, ActivityQueries queries) : MediaPage
@@ -36,7 +36,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
         feed.Read(
             ClientInfo.Account.UserId(),
-            ClientInfo.Account.Can(MediaPermission.Owner),
+            ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload),
             filter,
             Aborted
         );
@@ -47,7 +47,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMActivityFilter>> Filters([FromBody] ActivityFeedRequest? filter)
     {
-        if (!ClientInfo.Account.Can(MediaPermission.Owner))
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))
             return [];
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);

@@ -20,7 +20,7 @@ namespace NoMercy.Tests.Api;
 /// <summary>
 /// Who may reach <c>/images/{type}/{path}</c>. GET is public on purpose: the
 /// clients load artwork through img tags and CSS backgrounds, which carry no
-/// header. DELETE drops a cached rendition and needs the Moderator policy:
+/// header. DELETE drops a cached rendition and needs a Manager right:
 /// purging server cache files is maintenance, not viewing. (#478, #292)
 /// </summary>
 [Trait("Category", "Characterization")]

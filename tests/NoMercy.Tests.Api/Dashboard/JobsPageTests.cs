@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,17 @@ public class JobsPageTests : IDisposable
     public void Dispose() => _connection.Dispose();
 
     [Fact]
+    public void JobsPage_IsGatedByTheTasksRight_OnTopOfMediaRead()
+    {
+        typeof(JobsPageController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
+            .Cast<AuthorizeAttribute>()
+            .Select(attribute => attribute.Policy)
+            .Should()
+            .Contain([MediaPermissionKeys.TasksManage, MediaPermissionKeys.MediaRead]);
+    }
+
+    [Fact]
     public async Task Running_Owner_SeesOnlyTheJobsAWorkerHolds_LongestRunningFirst()
     {
         int later = Seed("encoder", startedMinutesAgo: 5);
@@ -92,9 +104,9 @@ public class JobsPageTests : IDisposable
 
     private JobsPageController Page(bool owner, string? listSize = null)
     {
-        HashSet<string> permissions = [MediaPermission.MediaAccess];
+        HashSet<string> permissions = [MediaPermissionKeys.PlaybackRead];
         if (owner)
-            permissions.Add(MediaPermission.Owner);
+            permissions.Add(MediaPermissionKeys.ServerWorkload);
 
         ClientInfo client = new(
             new(Guid.NewGuid().ToString(), permissions),

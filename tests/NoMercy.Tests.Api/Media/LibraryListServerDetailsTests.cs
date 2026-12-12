@@ -21,7 +21,6 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.PluginSdk.Abstractions;
-using NoMercy.PluginSdk.Access;
 using Xunit;
 using MediaLibrariesController = NoMercy.Api.Controllers.V1.Media.LibrariesController;
 
@@ -61,8 +60,12 @@ public class LibraryListServerDetailsTests
     private static ControllerContext ContextFor(bool moderator)
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(one => one.IsAllowed(It.IsAny<ClaimsPrincipal>())).Returns(true);
-        policy.Setup(one => one.IsModerator(It.IsAny<ClaimsPrincipal>())).Returns(moderator);
+        policy
+            .Setup(one => one.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.LibraryRead))
+            .Returns(true);
+        policy
+            .Setup(one => one.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.LibraryManage))
+            .Returns(moderator);
 
         ServiceCollection services = new();
         services.AddSingleton(policy.Object);
@@ -110,7 +113,6 @@ public class LibraryListServerDetailsTests
                 null!,
                 libraries.Object,
                 Mock.Of<IPluginManager>(),
-                Mock.Of<IPluginAccessResolver>(),
                 NullLogger<SetupController>.Instance
             )
             {

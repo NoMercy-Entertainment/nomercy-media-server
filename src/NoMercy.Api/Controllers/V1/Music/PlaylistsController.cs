@@ -21,10 +21,8 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Events;
-using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
-using NoMercy.MediaProcessing.Jobs.PaletteJobs;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Music;
@@ -34,66 +32,47 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [Tags("Music Playlists")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/playlists", Order = 3)]
-public class PlaylistsController : BaseController
+public class PlaylistsController(
+    ILogger<PlaylistsController> logger,
+    IMusicRepository musicRepository,
+    IEventBus eventBus,
+    IJobDispatcher jobDispatcher,
+    IMusicCoverStore coverStore
+) : MusicEntityController(logger, musicRepository, eventBus, jobDispatcher, coverStore)
 {
-    private readonly IMusicRepository _musicRepository;
-    private readonly IEventBus _eventBus;
-    private readonly IJobDispatcher _jobDispatcher;
-    private readonly IMusicCoverStore _coverStore;
-
-    private readonly ILogger<PlaylistsController> _logger;
-
-    public PlaylistsController(
-        ILogger<PlaylistsController> logger,
-        IMusicRepository musicService,
-        IEventBus eventBus,
-        IJobDispatcher jobDispatcher,
-        IMusicCoverStore coverStore
-    )
-    {
-        _logger = logger;
-        _musicRepository = musicService;
-        _eventBus = eventBus;
-        _jobDispatcher = jobDispatcher;
-        _coverStore = coverStore;
-    }
+    private const string UpdatedMessage = "Playlist updated successfully";
 
     [HttpGet]
-    public async Task<IActionResult> Index()
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view playlists");
+    public Task<IActionResult> Index() =>
+        WithMusicReadAsync(async userId =>
+        {
+            List<PlaylistCardDto> playlistCards = await MusicRepository.GetPlaylistCardsAsync(
+                userId
+            );
 
-        List<PlaylistCardDto> playlistCards = await _musicRepository.GetPlaylistCardsAsync(userId);
+            ComponentEnvelope response = Component
+                .Grid()
+                .WithItems(playlistCards.Select(Component.CoverOrGroupCard));
 
-        ComponentEnvelope response = Component
-            .Grid()
-            .WithItems(playlistCards.Select(Component.CoverOrGroupCard));
-
-        return Ok(ComponentResponse.From(response));
-    }
+            return Ok(ComponentResponse.From(response));
+        });
 
     [HttpGet]
     [Route("{id:guid}")]
-    public async Task<IActionResult> Show(Guid id)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view playlists");
+    public Task<IActionResult> Show(Guid id) =>
+        WithMusicReadAsync(async userId =>
+        {
+            Playlist? playlist = await MusicRepository.GetPlaylistAsync(userId, id);
 
-        Playlist? playlist = await _musicRepository.GetPlaylistAsync(userId, id);
+            if (playlist == null)
+                return NotFoundResponse("Playlist not found");
 
-        if (playlist == null)
-            return NotFoundResponse("Playlist not found");
+            string language = Language();
 
-        string language = Language();
+            QueueMissingColorPalette("playlist", playlist.Id, playlist._colorPalette);
 
-        if (string.IsNullOrEmpty(playlist._colorPalette) || playlist._colorPalette == "{}")
-            _jobDispatcher.QueueColorPaletteInBackground("playlist", playlist.Id.ToString());
-
-        return Ok(new PlaylistResponseDto { Data = new(playlist, language) });
-    }
+            return Ok(new PlaylistResponseDto { Data = new(playlist, language) });
+        });
 
     [HttpPost]
     [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
@@ -101,7 +80,7 @@ public class PlaylistsController : BaseController
     {
         Guid userId = User.UserId();
 
-        if (await _musicRepository.PlaylistNameExistsAsync(request.Name, userId))
+        if (await MusicRepository.PlaylistNameExistsAsync(request.Name, userId))
             return ConflictResponse("You already have a playlist with that name");
 
         Playlist newPlaylist = new()
@@ -111,28 +90,37 @@ public class PlaylistsController : BaseController
             UserId = userId,
         };
 
-        string slug = $"playlist-{newPlaylist.Id}";
+        if (
+            request.Cover is not null
+            && await AttachCoverAsync(newPlaylist, request.Cover) is { } refusal
+        )
+            return refusal;
 
-        if (request.Cover is not null)
-        {
-            byte[]? binData = ImageDataUri.Decode(request.Cover, out string? coverError);
-            if (binData is null)
-                return BadRequestResponse(coverError!);
+        Logger.LogInformation("{Playlist}", newPlaylist);
 
-            SavedMusicCover saved = await _coverStore.SaveAsync(slug, new MemoryStream(binData));
-            newPlaylist.Cover = saved.Cover;
-            newPlaylist._colorPalette = saved.ColorPalette;
-        }
+        await MusicRepository.CreatePlaylistAsync(newPlaylist, request.Tracks);
 
-        _logger.LogInformation("{Playlist}", newPlaylist);
+        Playlist? playlist = await MusicRepository.GetPlaylistByNameAsync(request.Name, userId);
 
-        await _musicRepository.CreatePlaylistAsync(newPlaylist, request.Tracks);
-
-        Playlist? playlist = await _musicRepository.GetPlaylistByNameAsync(request.Name, userId);
-
-        await _eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["music-playlists"] });
+        await PublishRefreshAsync("music-playlists");
 
         return Ok(new StatusResponseDto<Playlist?> { Data = playlist, Status = "ok" });
+    }
+
+    private async Task<IActionResult?> AttachCoverAsync(Playlist playlist, string dataUri)
+    {
+        (SavedMusicCover? saved, IActionResult? refusal) = await SaveRequestCoverAsync(
+            $"playlist-{playlist.Id}",
+            dataUri
+        );
+
+        if (saved is not null)
+        {
+            playlist.Cover = saved.Cover;
+            playlist._colorPalette = saved.ColorPalette;
+        }
+
+        return refusal;
     }
 
     [HttpPatch]
@@ -141,52 +129,30 @@ public class PlaylistsController : BaseController
     public async Task<IActionResult> Edit(Guid id, [FromBody] CreatePlaylistRequestDto request)
     {
         Guid userId = User.UserId();
-        Playlist? playlist = await _musicRepository.GetPlaylistForEditAsync(id, userId);
+        Playlist? playlist = await MusicRepository.GetPlaylistForEditAsync(id, userId);
 
         if (playlist is null)
             return NotFoundResponse("Playlist not found");
 
-        string slug = $"playlist-{playlist.Id}";
-        string colorPalette = playlist._colorPalette.OrEmpty();
-        string cover = playlist.Cover.OrEmpty();
+        (SavedMusicCover saved, IActionResult? refusal) = await ResolveCoverAsync(
+            $"playlist-{playlist.Id}",
+            request.Cover,
+            new(playlist.Cover.OrEmpty(), playlist._colorPalette.OrEmpty())
+        );
 
-        if (request.Cover is not null)
-        {
-            byte[]? binData = ImageDataUri.Decode(request.Cover, out string? coverError);
-            if (binData is null)
-                return BadRequestResponse(coverError!);
+        if (refusal is not null)
+            return refusal;
 
-            SavedMusicCover saved = await _coverStore.SaveAsync(slug, new MemoryStream(binData));
-            cover = saved.Cover;
-            colorPalette = saved.ColorPalette;
-        }
-
-        int result = await _musicRepository.UpdatePlaylistMetadataAsync(
+        int result = await MusicRepository.UpdatePlaylistMetadataAsync(
             id,
             userId,
             request.Name,
             request.Description,
-            cover,
-            colorPalette
+            saved.Cover,
+            saved.ColorPalette
         );
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "playlists", id] }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Data = (
-                    (result > 0) switch
-                    {
-                        true => "Playlist updated successfully",
-                        false => "No changes made",
-                    }
-                ).Localize(),
-                Status = "ok",
-            }
-        );
+        return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 
     [HttpDelete]
@@ -194,12 +160,12 @@ public class PlaylistsController : BaseController
     [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Destroy(Guid id)
     {
-        int result = await _musicRepository.DeletePlaylistAsync(id, User.UserId());
+        int result = await MusicRepository.DeletePlaylistAsync(id, User.UserId());
 
         if (result == 0)
             return NotFoundResponse("Playlist not found");
 
-        await _eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["music-playlists"] });
+        await PublishRefreshAsync("music-playlists");
 
         return Ok(
             new StatusResponseDto<string>
@@ -212,41 +178,34 @@ public class PlaylistsController : BaseController
 
     [HttpPost]
     [Route("{id:guid}/cover")]
-    [Consumes("multipart/form-data")]
+    [Consumes(MultipartForm)]
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
-        Playlist? playlist = await _musicRepository.GetPlaylistForCoverAsync(id, User.UserId());
+        Playlist? playlist = await MusicRepository.GetPlaylistForCoverAsync(id, User.UserId());
 
         if (playlist is null)
             return NotFoundResponse("Playlist not found");
 
         string slug = $"playlist-{playlist.Id}";
 
-        await using Stream servedCopy = image.OpenReadStream();
-        SavedMusicCover saved = await _coverStore.SaveAsync(slug, servedCopy);
-        string cover = saved.Cover;
-        string colorPalette = saved.ColorPalette;
+        SavedMusicCover saved = await SaveServedCopyAsync(image, slug);
 
-        await _musicRepository.UpdatePlaylistCoverAsync(id, User.UserId(), cover, colorPalette);
-
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "playlists", playlist.Id] }
+        await MusicRepository.UpdatePlaylistCoverAsync(
+            id,
+            User.UserId(),
+            saved.Cover,
+            saved.ColorPalette
         );
 
-        playlist._colorPalette = colorPalette;
+        await PublishRefreshAsync("music", "playlists", playlist.Id);
 
-        return Ok(
-            new StatusResponseDto<ImageUploadResponseDto>
-            {
-                Status = "ok",
-                Message = "Playlist cover updated",
-                Data = new()
-                {
-                    Url = new($"/images/music/{slug}.jpg", UriKind.Relative),
-                    ColorPalette = playlist.ColorPalette,
-                },
-            }
+        playlist._colorPalette = saved.ColorPalette;
+
+        return CoverUpdatedResponse(
+            "Playlist cover updated",
+            $"/images/music/{slug}.jpg",
+            playlist.ColorPalette
         );
     }
 
@@ -258,28 +217,12 @@ public class PlaylistsController : BaseController
         [FromBody] CreatePlaylistTrackRequestDto request
     )
     {
-        int result = await _musicRepository.AddPlaylistTrackAsync(id, request.Id, User.UserId());
+        int result = await MusicRepository.AddPlaylistTrackAsync(id, request.Id, User.UserId());
 
         if (result < 0)
             return NotFoundResponse("Playlist not found");
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "playlists", id] }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Data = (
-                    (result > 0) switch
-                    {
-                        true => "Playlist updated successfully",
-                        false => "No changes made",
-                    }
-                ).Localize(),
-                Status = "ok",
-            }
-        );
+        return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 
     [HttpDelete]
@@ -287,27 +230,11 @@ public class PlaylistsController : BaseController
     [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> RemoveTrack(Guid id, Guid trackId)
     {
-        int result = await _musicRepository.RemovePlaylistTrackAsync(id, trackId, User.UserId());
+        int result = await MusicRepository.RemovePlaylistTrackAsync(id, trackId, User.UserId());
 
         if (result < 0)
             return NotFoundResponse("Track not found in playlist");
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "playlists", id] }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Data = (
-                    (result > 0) switch
-                    {
-                        true => "Playlist updated successfully",
-                        false => "No changes made",
-                    }
-                ).Localize(),
-                Status = "ok",
-            }
-        );
+        return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 }

@@ -14,25 +14,13 @@ using System.Security.Claims;
 namespace NoMercy.Authorization;
 
 /// <summary>
-/// Authorization policy decisions for media access, replacing the static
-/// IsOwner/IsModerator/IsAllowed methods on ClaimsPrincipalExtensions.
+/// Authorization decisions for media access. Code asks for one named right; only
+/// <see cref="MediaRoleResolver"/> turns roles into rights.
 /// </summary>
 public interface IMediaAuthorizationPolicy
 {
-    bool IsOwner(ClaimsPrincipal? principal);
-    bool IsModerator(ClaimsPrincipal? principal);
-    bool IsAllowed(ClaimsPrincipal? principal);
-
-    /// <summary>
-    /// Read-only optical-drive access — probing discs, browsing titles,
-    /// watching live. A household member can hold this without full
-    /// library access (<see cref="IsAllowed"/>), and moderators/the owner
-    /// always have it implicitly.
-    /// </summary>
-    bool IsOpticalAccess(ClaimsPrincipal? principal);
-
-    /// <summary>Whether the caller's role bundle holds the named right. A policy without bundles holds nothing.</summary>
-    bool Holds(ClaimsPrincipal? principal, string key) => false;
+    /// <summary>Whether the caller's role bundle holds the named right.</summary>
+    bool Holds(ClaimsPrincipal? principal, string key);
 
     /// <summary>Every right the caller's role bundle holds, resolved in one pass.</summary>
     IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>

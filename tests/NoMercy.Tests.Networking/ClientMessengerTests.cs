@@ -55,9 +55,9 @@ public class ClientMessengerTests
         Mock<ISingleClientProxy> otherHubProxy = new();
 
         Client moderator = MakeClient(Guid.NewGuid(), "/dashboardHub", moderatorProxy);
-        moderator.IsModerator = true;
+        moderator.ReceivesDashboard = true;
         Client otherHub = MakeClient(Guid.NewGuid(), "/musicHub", otherHubProxy);
-        otherHub.IsModerator = true;
+        otherHub.ReceivesDashboard = true;
         connectedClients.Clients["mod"] = moderator;
         connectedClients.Clients["guest"] = MakeClient(Guid.NewGuid(), "/dashboardHub", guestProxy);
         connectedClients.Clients["other"] = otherHub;

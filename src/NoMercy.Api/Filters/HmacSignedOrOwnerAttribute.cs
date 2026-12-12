@@ -18,8 +18,8 @@ namespace NoMercy.Api.Filters;
 /// only credential, and keeps every other caller to the server owner.
 ///
 /// A request that HmacValidationMiddleware verified passes. Any other request
-/// must satisfy the default policy and the Owner policy, the same checks a plain
-/// <c>[Authorize]</c> plus <c>[Authorize(Policy = "Owner")]</c> apply.
+/// must satisfy the default policy and the encoder-admin right, the same checks a plain
+/// <c>[Authorize]</c> plus <c>[Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]</c> apply.
 ///
 /// The action must also carry <c>[AllowAnonymous]</c>: a headless worker has no
 /// bearer token, and without it UseAuthorization and AccessLogMiddleware turn the
