@@ -35,11 +35,13 @@ public sealed class PlaybackRealtime(
         CancellationToken ct = default
     )
     {
-        if (!playback.Methods.TryGetValue(envelope.Event, out string? method))
+        if (!playback.Methods.TryGetValue(envelope.Event, out PlaybackMethod? known))
             return Refusal.Of(404, "Unknown playback event", envelope.Event);
 
-        if (caller.IsGuest && !playback.GuestMethods.Contains(method))
-            return Refusal.Of(403, "A party guest cannot use this request", envelope.Event);
+        if (caller.IsGuest && !caller.Permissions.Contains(known.Permission))
+            return Refusal.Of(403, "A party guest has not been given this request", envelope.Event);
+
+        string method = known.Name;
 
         if (SessionOf(caller) is not { } sessionId || RoomNames.IdOf(envelope.Topic) != sessionId)
             return Refusal.Of(403, "A request acts only on the caller's own session", null);

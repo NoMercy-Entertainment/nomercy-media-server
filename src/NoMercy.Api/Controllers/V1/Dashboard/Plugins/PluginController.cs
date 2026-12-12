@@ -46,7 +46,8 @@ public class PluginController(
     IPluginRunGate? runGate = null,
     IPluginIsolationFit? isolationFit = null,
     IPluginProvenanceReader? provenance = null,
-    IPluginGrantedLocations? grantedLocations = null
+    IPluginGrantedLocations? grantedLocations = null,
+    IPluginGuestRevoker? guestRevoker = null
 ) : BaseController
 {
     private const long MaximumUploadBytes = 64L * 1024 * 1024;
@@ -104,7 +105,11 @@ public class PluginController(
 
         foreach (PluginGrantDto grant in request?.Grants ?? [])
         {
-            if (string.IsNullOrWhiteSpace(grant.Kind) || string.IsNullOrWhiteSpace(grant.Value))
+            if (
+                string.IsNullOrWhiteSpace(grant.Kind)
+                || string.IsNullOrWhiteSpace(grant.Value)
+                || !PluginGrantDeclarations.CanBeGranted(grant.Kind, grant.Value)
+            )
                 continue;
 
             grantStore.Grant(id, grant.Kind, grant.Value);
@@ -130,6 +135,9 @@ public class PluginController(
     {
         consentService.RevokeConsent(id);
         grantStore.RevokeAll(id);
+
+        if (guestRevoker is not null)
+            await guestRevoker.RevokeAsync(id);
 
         try
         {
@@ -164,6 +172,11 @@ public class PluginController(
     {
         if (string.IsNullOrWhiteSpace(decision.Kind) || string.IsNullOrWhiteSpace(decision.Value))
             return UnprocessableEntityResponse("A grant needs both a kind and a value");
+
+        if (
+            decision.Granted && !PluginGrantDeclarations.CanBeGranted(decision.Kind, decision.Value)
+        )
+            return UnprocessableEntityResponse("A guest can be raised to viewer at most");
 
         if (decision.Granted)
             grantStore.Grant(id, decision.Kind, decision.Value);
@@ -222,6 +235,9 @@ public class PluginController(
             return NotFoundResponse("The plugin does not hold that grant");
 
         grantStore.Revoke(id, kind, value);
+
+        if (guestRevoker is not null && kind == PluginGrantKind.GuestAccess)
+            await guestRevoker.RevokeAsync(id);
 
         if (grantedLocations is not null)
             await grantedLocations.RefreshAsync(id, ct);

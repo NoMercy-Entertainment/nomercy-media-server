@@ -30,6 +30,11 @@ public sealed record RealtimeCaller
 
     public bool IsGuest => GrantId is not null;
 
+    private static readonly IReadOnlySet<string> NoPermissions = new HashSet<string>();
+
+    /// <summary>The guest permissions the owner consented to. Empty for a member, who needs none, and for a guest by default.</summary>
+    public IReadOnlySet<string> Permissions { get; private init; } = NoPermissions;
+
     /// <summary>The signed-in principal and the Accept-Language the connection opened with, for services that act as the user.</summary>
     public ClaimsPrincipal? User { get; private init; }
 
@@ -69,6 +74,15 @@ public sealed record RealtimeCaller
             Bearer = bearer,
         };
 
-    public static RealtimeCaller Guest(string grantId, string partyId) =>
-        new() { GrantId = grantId, PartyId = partyId };
+    public static RealtimeCaller Guest(
+        string grantId,
+        string partyId,
+        IReadOnlySet<string>? permissions = null
+    ) =>
+        new()
+        {
+            GrantId = grantId,
+            PartyId = partyId,
+            Permissions = permissions ?? NoPermissions,
+        };
 }

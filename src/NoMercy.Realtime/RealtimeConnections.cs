@@ -124,14 +124,26 @@ public sealed class RealtimeConnections
         {
             _revokedGrants.Add(grantId);
 
-            List<Connection> revoked = _open
-                .Values.Where(connection => connection.Caller.GrantId == grantId)
-                .ToList();
-            foreach (Connection connection in revoked)
-                _open.Remove(connection.Id);
-            Emptied(revoked.SelectMany(connection => connection.Rooms));
-
-            return revoked;
+            return TakeOff(connection => connection.Caller.GrantId == grantId);
         }
+    }
+
+    /// <summary>Hands back the open guest connections whose grant matches, taken off the list. Their grants are not marked revoked.</summary>
+    public IReadOnlyList<Connection> TakeOffGuests(Func<string, bool> grantMatches)
+    {
+        lock (_lock)
+            return TakeOff(connection =>
+                connection.Caller.GrantId is { } grantId && grantMatches(grantId)
+            );
+    }
+
+    private List<Connection> TakeOff(Func<Connection, bool> matches)
+    {
+        List<Connection> taken = _open.Values.Where(matches).ToList();
+        foreach (Connection connection in taken)
+            _open.Remove(connection.Id);
+        Emptied(taken.SelectMany(connection => connection.Rooms));
+
+        return taken;
     }
 }
