@@ -118,18 +118,6 @@ jobs:
           --blame-hang-dump-type full
           --filter "$FILTER"
 
-      # Without a results folder in the workspace the blame hang dump goes to
-      # a temp folder the runner lacks, and is lost (#669).
-      # failure() is false on a canceled job, and a hung job is often canceled.
-      - name: Upload test results and hang dumps
-        if: ${{ !success() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-${{ github.job }}
-          path: ./testresults
-          retention-days: 7
-          if-no-files-found: ignore
-
       # The plugin template is not in the solution: it references the SDK as
       # NuGet packages, the way a plugin author does, and the root
       # Directory.Packages.props would refuse those versions (NU1008). So the
@@ -232,8 +220,10 @@ jobs:
           --blame-hang-dump-type mini
           --filter "Category=Performance"
 
+      # One upload at the end covers every dotnet test step. failure() is false on a
+      # canceled job and a hung job is often canceled, so always() is needed (#669).
       - name: Upload test results and hang dumps
-        if: failure()
+        if: ${{ always() && !success() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ github.job }}
