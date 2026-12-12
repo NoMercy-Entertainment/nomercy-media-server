@@ -43,6 +43,13 @@ public sealed class InlineRightDeniedResponseTests
     private const int Unauthenticated = 401;
     private const int Forbidden = 403;
 
+    private static ControllerContext HoldingWhen(bool holds, string key) =>
+        holds switch
+        {
+            true => Holding(key),
+            false => Holding(),
+        };
+
     private static ControllerContext Holding(params string[] keys)
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
@@ -266,7 +273,7 @@ public sealed class InlineRightDeniedResponseTests
         repository.Setup(one => one.GetAsync(id, holds)).ReturnsAsync((Visualizer?)null);
         VisualizersController controller = new(repository.Object)
         {
-            ControllerContext = holds ? Holding(MediaPermissionKeys.VisualizersManage) : Holding(),
+            ControllerContext = HoldingWhen(holds, MediaPermissionKeys.VisualizersManage),
         };
 
         await AssertStatus(controller.Get(id), 404);
@@ -298,7 +305,7 @@ public sealed class InlineRightDeniedResponseTests
             null!
         )
         {
-            ControllerContext = holds ? Holding(MediaPermissionKeys.LibraryManage) : Holding(),
+            ControllerContext = HoldingWhen(holds, MediaPermissionKeys.LibraryManage),
         };
 
         IActionResult result = await controller.Home(new());
