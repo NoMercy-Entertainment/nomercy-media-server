@@ -48,7 +48,7 @@ public sealed class MediaScanRescanCostTests : IDisposable
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
-            string path = args is { Length: > 0 } ? args[0] as string ?? "" : "";
+            string path = args?.FirstOrDefault() as string ?? "";
             Calls.AddOrUpdate($"{targetMethod!.Name}|{Path.GetFileName(path)}", 1, (_, n) => n + 1);
             return targetMethod.Invoke(Inner, args);
         }

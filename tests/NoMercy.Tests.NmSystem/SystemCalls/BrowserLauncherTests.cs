@@ -20,7 +20,12 @@ public class BrowserLauncherTests
     private const string Url = "https://auth.example.test/device?user_code=ABCD-1234";
 
     private static Func<string, string?> EnvironmentWith(string? value) =>
-        name => name == BrowserLauncher.DisabledVariable ? value : null;
+        name =>
+            name switch
+            {
+                BrowserLauncher.DisabledVariable => value,
+                _ => null,
+            };
 
     [Fact]
     public void DisabledVariable_IsTheDocumentedName()
@@ -80,9 +85,15 @@ public class BrowserLauncherTests
             return startInfo.FileName;
         }
 
-        startInfo
-            .FileName.Should()
-            .Be(RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "xdg-open" : "open");
+        startInfo.FileName.Should().Be(UnixOpener());
         return startInfo.Arguments;
+    }
+
+    private static string UnixOpener()
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            return "xdg-open";
+
+        return "open";
     }
 }
