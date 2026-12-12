@@ -100,11 +100,6 @@ public class TvShowsController(
     }
 
     [HttpGet]
-    [Route("available")]
-    public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
-        AvailableAsync(userId => tvShowRepository.GetTvAvailableAsync(userId, id, ct));
-
-    [HttpGet]
     [Route("watch")]
     public Task<IActionResult> Watch(int id, CancellationToken ct = default) =>
         ReadAsync(read => WatchShowAsync(read, id, ct));
@@ -157,6 +152,23 @@ public class TvShowsController(
                 .Select(dto => dto!),
         ];
 
+    [HttpGet]
+    [Route("available")]
+    public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
+        AvailableAsync(userId => tvShowRepository.GetTvAvailableAsync(userId, id, ct));
+
+    [HttpPost]
+    [Route("watch-list")]
+    public Task<IActionResult> AddToWatchList(
+        int id,
+        [FromBody] WatchListRequestDto request,
+        CancellationToken ct = default
+    ) =>
+        WatchListAsync(
+            userId => tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            request.Add
+        );
+
     [HttpPost]
     [Route("like")]
     public Task<IActionResult> Like(
@@ -169,18 +181,6 @@ public class TvShowsController(
             id,
             request.Value,
             ct
-        );
-
-    [HttpPost]
-    [Route("watch-list")]
-    public Task<IActionResult> AddToWatchList(
-        int id,
-        [FromBody] WatchListRequestDto request,
-        CancellationToken ct = default
-    ) =>
-        WatchListAsync(
-            userId => tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct),
-            request.Add
         );
 
     [HttpPost]
