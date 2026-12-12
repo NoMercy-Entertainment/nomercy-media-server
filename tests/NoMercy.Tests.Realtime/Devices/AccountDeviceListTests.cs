@@ -93,7 +93,7 @@ public sealed class AccountDeviceListTests
     public async Task A_device_that_told_its_state_on_realtime_is_listed_with_it()
     {
         await LocalTv();
-        await _devices.State(RealtimeCaller.Member(Me, "tv-1", isOwner: false), new(true, true));
+        await _devices.State(RealtimeCaller.Member(Me, "tv-1", TestRoles.Viewer), new(true, true));
 
         AccountDeviceList.Answer answer = await _list.For(Me, Token, "video");
 
@@ -129,7 +129,7 @@ public sealed class AccountDeviceListTests
 
     private async Task LocalTv()
     {
-        RealtimeCaller onTv = RealtimeCaller.Member(Me, "tv-1", isOwner: false);
+        RealtimeCaller onTv = RealtimeCaller.Member(Me, "tv-1", TestRoles.Viewer);
         await _devices.Connected(onTv);
         await _devices.Describe(
             onTv,

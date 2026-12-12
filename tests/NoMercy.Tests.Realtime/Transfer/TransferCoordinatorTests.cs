@@ -92,7 +92,7 @@ public sealed class TransferCoordinatorTests
     private readonly RecordingOldHub _oldHub = new();
 
     private static RealtimeCaller On(string deviceId, Guid? user = null) =>
-        RealtimeCaller.Member(user ?? Me, deviceId, isOwner: false);
+        RealtimeCaller.Member(user ?? Me, deviceId, TestRoles.Viewer);
 
     private TransferCoordinator Coordinator(RealtimeOptions? options = null) =>
         new(_devices, new([_music]), _publisher, _oldHub, options ?? new RealtimeOptions(), _time);

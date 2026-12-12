@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.SignalR;
 using Moq;
+using NoMercy.Authorization;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
@@ -31,7 +32,10 @@ public class LiveTranscodePresenceTests
         _connections = new([], [new LiveTranscodePresence(_tracker.Object)]);
         Mock<HubCallerContext> context = new();
         context.SetupGet(c => c.ConnectionId).Returns("c-1");
-        _connections.Open(context.Object, RealtimeCaller.Member(Guid.NewGuid(), "device-1", true));
+        _connections.Open(
+            context.Object,
+            RealtimeCaller.Member(Guid.NewGuid(), "device-1", MediaRole.Owner.Keys)
+        );
     }
 
     [Fact]

@@ -55,7 +55,8 @@ public sealed class PluginRealtimeTests
     private readonly Requests _requests = new();
     private readonly RoomRights _rights = new([], [new Installed(Me)]);
 
-    private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", false);
+    private static RealtimeCaller Member(Guid id) =>
+        RealtimeCaller.Member(id, "device-1", TestRoles.Viewer);
 
     private static Envelope Send(string method) =>
         new()
