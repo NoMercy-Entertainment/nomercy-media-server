@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json.Linq;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Playback;
 using NoMercy.Realtime.Rooms;
@@ -115,11 +116,14 @@ public sealed class PlaybackRealtimeTests
         Rights().CanJoin(guest, Room(kind, Me.ToString())).Should().BeFalse();
     }
 
+    private static RealtimeCaller GuestHolding(params string[] permissions) =>
+        RealtimeCaller.Guest("grant-1", Party, permissions.ToHashSet());
+
     [Fact]
     public async Task A_guest_request_acts_on_the_session_of_the_party_host()
     {
         PlaybackKind kind = PlaybackKind.Video;
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+        RealtimeCaller guest = GuestHolding(GuestPermission.HistoryWrite);
 
         RealtimeReply reply = await Feature(kind, host: Me)
             .Handle(guest, "c-9", Request(Room(kind, Party), "video.SetTime"));
@@ -128,59 +132,97 @@ public sealed class PlaybackRealtimeTests
         _commands.Calls.Should().ContainSingle().Which.OwnerId.Should().Be(Me);
     }
 
-    public static IEnumerable<object[]> RequestsOutsideTheWatchParty()
+    [Fact]
+    public async Task A_guest_holding_playback_control_may_send_the_video_playback_command()
     {
-        string[] watchParty = ["SetTime", "GetStateCommand", "PlaybackCommand"];
+        PlaybackKind kind = PlaybackKind.Video;
 
-        foreach (
-            (string which, PlaybackKind kind) in new[]
-            {
-                ("video", PlaybackKind.Video),
-                ("music", PlaybackKind.Music),
-            }
-        )
-        foreach (string @event in kind.Methods.Keys)
-            if (!watchParty.Contains(@event[(@event.IndexOf('.') + 1)..]))
-                yield return [which, @event];
+        RealtimeReply reply = await Feature(kind, host: Me)
+            .Handle(
+                GuestHolding(GuestPermission.PlaybackControl),
+                "c-9",
+                Request(Room(kind, Party), "video.PlaybackCommand")
+            );
+
+        reply.Status.Should().Be("accepted");
+        _commands.Calls.Should().ContainSingle().Which.Method.Should().Be("PlaybackCommand");
     }
 
     [Theory]
-    [MemberData(nameof(RequestsOutsideTheWatchParty))]
-    public async Task A_guest_cannot_use_a_request_that_writes_the_hosts_account(
-        string which,
+    [InlineData("video.RemoveWatched")]
+    [InlineData("video.StartPlaybackCommand")]
+    [InlineData("video.SetTime")]
+    [InlineData("video.ChangeDeviceCommand")]
+    public async Task A_guest_holding_only_playback_control_is_refused_every_other_right(
         string @event
     )
     {
-        PlaybackKind kind = KindOf(which);
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+        PlaybackKind kind = PlaybackKind.Video;
 
         RealtimeReply reply = await Feature(kind, host: Me)
-            .Handle(guest, "c-9", Request(Room(kind, Party), @event));
+            .Handle(
+                GuestHolding(GuestPermission.PlaybackControl),
+                "c-9",
+                Request(Room(kind, Party), @event)
+            );
+
+        reply.Problem!.Status.Should().Be(403);
+        _commands.Calls.Should().BeEmpty();
+    }
+
+    public static IEnumerable<object[]> EveryRequest() =>
+        new[] { "video", "music" }.SelectMany(which =>
+            KindOf(which).Methods.Keys.Select(@event => new object[] { which, @event })
+        );
+
+    [Theory]
+    [MemberData(nameof(EveryRequest))]
+    public async Task A_guest_holding_nothing_is_refused_every_request(string which, string @event)
+    {
+        PlaybackKind kind = KindOf(which);
+
+        RealtimeReply reply = await Feature(kind, host: Me)
+            .Handle(GuestHolding(), "c-9", Request(Room(kind, Party), @event));
 
         reply.Problem!.Status.Should().Be(403);
         _commands.Calls.Should().BeEmpty();
     }
 
     [Theory]
-    [InlineData("video.SetTime")]
-    [InlineData("video.GetStateCommand")]
-    [InlineData("video.PlaybackCommand")]
-    public async Task A_guest_can_use_the_watch_party_requests(string @event)
+    [MemberData(nameof(EveryRequest))]
+    public async Task A_guest_holding_every_permission_may_send_every_request(
+        string which,
+        string @event
+    )
     {
-        PlaybackKind kind = PlaybackKind.Video;
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+        PlaybackKind kind = KindOf(which);
 
         RealtimeReply reply = await Feature(kind, host: Me)
-            .Handle(guest, "c-9", Request(Room(kind, Party), @event));
+            .Handle(
+                GuestHolding([.. GuestPermission.Grantable]),
+                "c-9",
+                Request(Room(kind, Party), @event)
+            );
 
         reply.Status.Should().Be("accepted");
-        _commands.Calls.Should().ContainSingle().Which.OwnerId.Should().Be(Me);
+    }
+
+    [Theory]
+    [InlineData("video")]
+    [InlineData("music")]
+    public void Every_request_names_one_permission_a_guest_can_be_given(string which)
+    {
+        PlaybackKind kind = KindOf(which);
+
+        kind.Methods.Values.Select(method => method.Permission)
+            .Should()
+            .OnlyContain(permission => GuestPermission.Grantable.Contains(permission));
     }
 
     [Fact]
     public async Task A_guest_of_a_party_without_a_host_is_refused()
     {
-        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+        RealtimeCaller guest = GuestHolding(GuestPermission.PlaybackControl);
 
         RealtimeReply reply = await Feature(PlaybackKind.Music)
             .Handle(
