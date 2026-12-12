@@ -34,9 +34,11 @@ public sealed class AnalysisChapterPublisher(
         await PublishAsync(await resolver.ResolveSeasonAsync(seasonId, ct), false, ct);
 
     public async Task<int> PublishMovieAsync(int movieId, CancellationToken ct) =>
-        await resolver.ResolveMovieAsync(movieId, ct) is { } source
-            ? await PublishAsync([source], false, ct)
-            : 0;
+        await resolver.ResolveMovieAsync(movieId, ct) switch
+        {
+            { } source => await PublishAsync([source], false, ct),
+            _ => 0,
+        };
 
     public Task<int> PublishAsync(
         IReadOnlyList<ResolvedSegmentSource> sources,
@@ -66,14 +68,7 @@ public sealed class AnalysisChapterPublisher(
         foreach (ResolvedSegmentSource source in usable)
         {
             ct.ThrowIfCancellationRequested();
-            List<ContentSegment> own =
-            [
-                .. stored.Where(s =>
-                    source.EpisodeId is not null
-                        ? s.EpisodeId == source.EpisodeId
-                        : s.MovieId == source.MovieId
-                ),
-            ];
+            List<ContentSegment> own = [.. stored.OwnedBy(source.EpisodeId, source.MovieId)];
             List<ChapterInfo> chapters = AnalysisChapters.Build(
                 source.DurationSeconds!.Value,
                 own,

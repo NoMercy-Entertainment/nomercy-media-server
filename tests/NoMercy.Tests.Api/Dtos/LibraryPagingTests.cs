@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Api.DTOs.Media;
+using NoMercy.NmSystem.Configuration;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dtos;
@@ -20,14 +21,14 @@ namespace NoMercy.Tests.Api.Dtos;
 /// </summary>
 public class LibraryPagingTests
 {
-    private const int OnePage = PageRequestDto.MaximumTitlesPerLibraryPage;
+    private static readonly int OnePage = RuntimeServerSettings.Current.TitlesPerPage;
 
     [Fact]
-    public void MaximumTitlesPerLibraryPage_IsTheDefaultTake_SoAFullPageNeverCutsATitle()
+    public void TitlesPerPage_IsTheDefaultTake_SoAFullPageNeverCutsATitle()
     {
         PageRequestDto request = new();
 
-        PageRequestDto.MaximumTitlesPerLibraryPage.Should().Be(request.Take);
+        RuntimeServerSettings.Current.TitlesPerPage.Should().Be(request.Take);
     }
 
     [Fact]
@@ -62,9 +63,9 @@ public class LibraryPagingTests
 
     [Theory]
     [InlineData(0, "auto")]
-    [InlineData(OnePage, "auto")]
-    [InlineData(OnePage + 1, "letter")]
-    [InlineData(OnePage * 3, "letter")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage, "auto")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage + 1, "letter")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage * 3, "letter")]
     public void PaginationFor_TitleCount_NamesTheMode(int titleCount, string expected)
     {
         LibraryPaging.PaginationFor(titleCount).Should().Be(expected);

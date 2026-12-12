@@ -1,0 +1,56 @@
+name: SDUI gate
+
+# Restores the packages from the public feed, builds, and runs the test projects the SDUI work touches.
+# No private source and no local feed: a restore that needs either fails here.
+on:
+  push:
+    branches: ["sdui/**", "feat/sdui-kit"]
+  pull_request:
+    paths:
+      - "src/NoMercy.Pages/**"
+      - "src/NoMercy.Database/Queries/**"
+      - "src/NoMercy.Realtime/**"
+      - "tests/NoMercy.Tests.Pages/**"
+      - "tests/NoMercy.Tests.Database/**"
+      - "tests/NoMercy.Tests.Realtime/**"
+      - "Directory.Packages.props"
+      - "nuget.config"
+      - ".github/workflows/sdui-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdui-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+          dotnet-quality: "preview"
+
+      - name: Restore
+        run: dotnet restore NoMercy.Server.sln
+
+      - name: Build
+        run: dotnet build NoMercy.Server.sln --no-restore -m:1 /nodeReuse:false /p:UseSharedCompilation=false
+
+      - name: Test Pages
+        run: dotnet test tests/NoMercy.Tests.Pages --no-build
+
+      - name: Test Database
+        run: dotnet test tests/NoMercy.Tests.Database --no-build
+
+      - name: Test Realtime
+        run: dotnet test tests/NoMercy.Tests.Realtime --no-build
+
+      - name: Test Api
+        run: dotnet test tests/NoMercy.Tests.Api --no-build

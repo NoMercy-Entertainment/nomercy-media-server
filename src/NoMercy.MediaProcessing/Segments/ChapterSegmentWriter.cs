@@ -116,24 +116,17 @@ public class ChapterSegmentWriter(
         List<ContentSegmentWritePlan> plans = [];
         foreach (ChapterSource source in sources)
         {
-            List<ContentSegment> existing =
-            [
-                .. stored.Where(s =>
-                    source.EpisodeId switch
-                    {
-                        not null => s.EpisodeId == source.EpisodeId,
-                        _ => s.MovieId == source.MovieId,
-                    }
-                ),
-            ];
-            List<ContentSegment> incoming = source.FromAnalysis
-                ? []
-                :
+            List<ContentSegment> existing = [.. stored.OwnedBy(source.EpisodeId, source.MovieId)];
+            List<ContentSegment> incoming = source.FromAnalysis switch
+            {
+                true => [],
+                false =>
                 [
                     .. classifier
                         .Classify(source.Chapters, source.IsAnime)
                         .Select(found => ToRow(source, found)),
-                ];
+                ],
+            };
 
             ContentSegmentWritePlan plan = ContentSegmentPrecedence.Plan(
                 existing,

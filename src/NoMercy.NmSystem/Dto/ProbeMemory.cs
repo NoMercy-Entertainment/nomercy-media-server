@@ -31,11 +31,15 @@ public sealed class ProbeMemory
     private readonly record struct Entry(long Size, DateTime ModifiedUtc, FfProbeData Probe);
 
     public FfProbeData? Recall(string path, long size, DateTime modifiedUtc) =>
-        _entries.TryGetValue(path, out Entry entry)
-        && entry.Size == size
-        && entry.ModifiedUtc == modifiedUtc
-            ? entry.Probe
-            : null;
+        (
+            _entries.TryGetValue(path, out Entry entry)
+            && entry.Size == size
+            && entry.ModifiedUtc == modifiedUtc
+        ) switch
+        {
+            true => entry.Probe,
+            false => null,
+        };
 
     public void Remember(string path, long size, DateTime modifiedUtc, FfProbeData probe) =>
         _entries[path] = new(size, modifiedUtc, probe);

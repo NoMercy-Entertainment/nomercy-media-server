@@ -10,19 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.NmSystem.Configuration;
 
 namespace NoMercy.Api.DTOs.Media;
 
 public class PageRequestDto
 {
-    private const int DefaultTake = 300;
-    private const int MaxTake = 1000;
-
-    /// <summary>The most titles one library page holds before it paginates by letter.</summary>
-    public const int MaximumTitlesPerLibraryPage = DefaultTake;
-
     private int _page;
-    private int _take = DefaultTake;
+    private int _take = RuntimeServerSettings.Current.TitlesPerPage;
 
     [FromQuery(Name = "page")]
     public int Page
@@ -37,8 +32,8 @@ public class PageRequestDto
     }
 
     // Clamp so a caller can't force an unbounded materialization with e.g.
-    // ?take=500000. MaxTake is generous relative to the 300 default, so normal
-    // paging is unaffected; a non-positive take falls back to the default.
+    // ?take=500000. The maximum is generous relative to the default, so normal
+    // paging is unaffected; a non-positive take falls back to the setting.
     [FromQuery(Name = "take")]
     public int Take
     {
@@ -46,8 +41,8 @@ public class PageRequestDto
         set =>
             _take = (value < 1) switch
             {
-                true => DefaultTake,
-                false => Math.Min(value, MaxTake),
+                true => RuntimeServerSettings.Current.TitlesPerPage,
+                false => Math.Min(value, RuntimeServerSettings.MaximumTitlesPerPage),
             };
     }
 

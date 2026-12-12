@@ -42,9 +42,10 @@ public static class ServerDeploymentDetector
         if (string.IsNullOrEmpty(supervisor))
             return ServerDeployment.Cli;
 
-        return supervisor == ServerRestartPlan.LauncherSupervisor
-            ? ServerDeployment.Launcher
-            : ServerDeployment.Unknown;
+        if (supervisor == ServerRestartPlan.LauncherSupervisor)
+            return ServerDeployment.Launcher;
+
+        return ServerDeployment.Unknown;
     }
 
     public static string Name(ServerDeployment deployment) =>
