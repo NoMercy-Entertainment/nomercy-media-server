@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Api.Services.Video;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.DTOs.Media;
@@ -50,8 +50,6 @@ public record NextUpDto
     private sealed record Play(UserData Data, int Duration);
 
     private sealed record Watched(Episode Episode, Play Play);
-
-    private static int ToleranceSeconds => VideoPlaybackService.CompletionToleranceMs / 1000;
 
     /// <summary>
     /// The continue-watching rule for one show: the episode with unfinished progress (most
@@ -115,7 +113,7 @@ public record NextUpDto
     {
         Play? play = LatestPlay(movie.VideoFiles);
 
-        if (play is null || play.Data.Time is not > 0 || IsFinished(play))
+        if (play is null || play.Data.Time is not > 0 || IsFinished(play, isMovie: true))
             return null;
 
         int time = play.Data.Time ?? 0;
@@ -160,10 +158,9 @@ public record NextUpDto
 
     private static int DurationOf(VideoFile file) => file.Duration?.ToSeconds() ?? 0;
 
-    private static bool IsFinished(Play play) =>
-        play.Duration > 0
-        && play.Data.Time is not null
-        && play.Data.Time.Value >= play.Duration - ToleranceSeconds;
+    private static bool IsFinished(Play play, bool isMovie = false) =>
+        play.Data.Time is not null
+        && WatchedRules.IsFinished(isMovie, play.Data.Time.Value, play.Duration);
 
     private static double ProgressOf(int time, int duration) =>
         duration > 0 ? Math.Round(Math.Clamp(time / (double)duration, 0, 1), 4) : 0;
