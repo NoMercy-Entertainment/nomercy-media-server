@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
-using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Pages.Frame;
 using NoMercy.Rune;
 using Xunit;
@@ -57,8 +56,8 @@ public sealed class PageSlotScreenTests
     }
 
     private static IEnumerable<MethodInfo> Slots() =>
-        new[] { typeof(WatchPageController).Assembly, typeof(AppFrame).Assembly }
-            .SelectMany(assembly => assembly.GetTypes())
+        typeof(AppFrame)
+            .Assembly.GetTypes()
             .Where(type => type.GetCustomAttribute<PageAttribute>() is not null)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
             .Where(method => method.GetCustomAttribute<SlotAttribute>() is not null);

@@ -18,6 +18,7 @@
     <ProjectReference Include="..\NoMercy.Problems\NoMercy.Problems.csproj" />
     <ProjectReference Include="..\NoMercy.NmSystem\NoMercy.NmSystem.csproj" />
     <ProjectReference Include="..\NoMercy.Storage\NoMercy.Storage.csproj" />
+    <ProjectReference Include="..\NoMercy.Queue.MediaServer\NoMercy.Queue.MediaServer.csproj" />
     <PackageReference Include="Asp.Versioning.Mvc" />
     <PackageReference Include="NoMercy.Rune" />
     <PackageReference Include="NoMercy.Kit" />
