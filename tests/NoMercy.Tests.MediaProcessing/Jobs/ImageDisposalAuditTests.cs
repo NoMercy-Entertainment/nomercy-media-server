@@ -26,7 +26,7 @@ public partial class ImageDisposalAuditTests
     public void Source_ImageLoadInLocalScope_HasUsing()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
@@ -68,7 +68,7 @@ public partial class ImageDisposalAuditTests
     public void Source_DownloadCallers_DisposeReturnedImage()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 

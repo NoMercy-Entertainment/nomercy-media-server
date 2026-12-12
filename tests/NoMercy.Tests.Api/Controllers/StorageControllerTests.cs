@@ -90,6 +90,7 @@ public class StorageControllerTests
             filenameParser: null!,
             serverRestarter: null!,
             serverWorkload: null!,
+            runtimeSettings: null!,
             storageUsage: new(TimeSpan.FromMinutes(10))
         );
 

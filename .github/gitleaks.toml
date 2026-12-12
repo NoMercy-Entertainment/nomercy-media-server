@@ -42,8 +42,32 @@ paths = [
 ]
 regexes = ['''Token(?: =>)?(?: =)? "3F2A9C01B7E84D6A";$''']
 
+[[rules.allowlists]]
+description = "Avalonia theme brush names such as Nm-Slate-A4-Brush, not secrets"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''src/NoMercy\.Launcher/Theme/[\w.]+\.axaml$''']
+regexes = ['''^Nm-[A-Za-z]+-A?\d+(?:-Brush)?$''', '''^Nm-Radius-\w+(?:-Corner)?$''', '''^Launcher-[\w-]+-Brush$''']
+
+[[rules.allowlists]]
+description = "Made-up unsigned test JWT in a session log filter test"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''tests/NoMercy\.Tests\.Api/Filters/SessionRequestHttpLogFilterTests\.cs$''']
+regexes = ['''^eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiJ0ZXN0In0\.c2lnbmF0dXJl$''']
+
 [[rules]]
 id = "jwt"
+
+[[rules.allowlists]]
+description = "Made-up unsigned test JWTs in session log filter tests"
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''tests/NoMercy\.Tests\.Api/Filters/SessionRequestHttpLogFilterTests\.cs$''',
+  '''tests/NoMercy\.Tests\.Api/Hubs/Filters/SessionRequestLogFilterTests\.cs$''',
+]
+regexes = ['''^eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiJ0ZXN0In0\.c2lnbmF0dXJl(?:c2lnbmF0dXJl)?$''']
 
 # The TMDB read token is public by design: the NoMercy API hands it to every server.
 [[rules.allowlists]]

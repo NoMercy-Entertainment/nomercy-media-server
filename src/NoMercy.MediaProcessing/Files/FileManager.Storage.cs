@@ -469,15 +469,26 @@ public partial class FileManager
             not null => await GetChapterHashListAsync(
                 storage,
                 hostFolder,
-                Path.GetFileName(chaptersFile.File)
+                Path.GetFileName(chaptersFile.File),
+                item.FFprobe?.Duration
             ),
             _ => [],
         };
+
+        bool chaptersFromAnalysis =
+            chaptersFile?.File is not null
+            && ChapterFileMark.IsFromAnalysis(
+                await storage.ReadAllTextAsync(
+                    storage.CombinePath(hostFolder, Path.GetFileName(chaptersFile.File)),
+                    CancellationToken.None
+                )
+            );
 
         IChapterFile? chaptersFileHashMap = chaptersFile?.File switch
         {
             not null => new()
             {
+                Source = chaptersFromAnalysis ? IChapterFile.AnalysisSource : null,
                 FileName = "/" + Path.GetFileName(chaptersFile.File).Replace("\\", "/"),
                 FileSize = storage.SizeOrZero(
                     storage.CombinePath(hostFolder, Path.GetFileName(chaptersFile.File))

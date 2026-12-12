@@ -58,6 +58,31 @@ public static class RepoPaths
         return matches[0];
     }
 
+    /// <summary>Every hand-written .cs file under src (no obj or bin).</summary>
+    public static string[] SourceFiles() => SourceFilesIn(Src);
+
+    /// <summary>Every .cs file under a folder, without obj and bin (#669).</summary>
+    public static string[] SourceFilesIn(string folder)
+    {
+        List<string> files = [];
+        Walk(folder, files);
+        return [.. files];
+
+        static void Walk(string directory, List<string> files)
+        {
+            files.AddRange(Directory.GetFiles(directory, "*.cs"));
+
+            foreach (string child in Directory.GetDirectories(directory))
+            {
+                string name = Path.GetFileName(child);
+                if (name is "obj" or "bin")
+                    continue;
+
+                Walk(child, files);
+            }
+        }
+    }
+
     private static string ResolveRoot([CallerFilePath] string thisFile = "")
     {
         // Climbing rather than counting folders, so moving this file cannot

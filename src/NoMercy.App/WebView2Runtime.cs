@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.App;
 
@@ -100,7 +100,7 @@ public static class WebView2Runtime
             MbYesNo | MbIconError
         );
         if (answer == IdYes)
-            Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true })?.Dispose();
+            BrowserLauncher.Open(DownloadUrl);
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

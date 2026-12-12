@@ -40,4 +40,23 @@ public class PluginTableColumn
     /// <summary>A CSS-ish width hint. Advisory; a client may ignore it.</summary>
     [JsonPropertyName("width")]
     public string? Width { get; init; }
+
+    /// <summary>
+    /// Whether the client may offer sorting. State lives in <c>?sort=key&amp;order=asc|desc</c>.
+    /// </summary>
+    [JsonPropertyName("sortable")]
+    public bool Sortable { get; init; }
+}
+
+/// <summary>Current page; its presence means the client sends sort, filter and page to the plugin.</summary>
+public class PluginTablePaging
+{
+    [JsonPropertyName("page")]
+    public int Page { get; init; } = 1;
+
+    [JsonPropertyName("pageSize")]
+    public required int PageSize { get; init; }
+
+    [JsonPropertyName("total")]
+    public required int Total { get; init; }
 }

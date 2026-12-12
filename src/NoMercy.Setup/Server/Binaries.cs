@@ -94,6 +94,9 @@ public class Binaries
         "https://api.github.com/repos/NoMercy-Entertainment/nomercy-tesseract/releases/latest";
     private const string GithubWhisperModelApiUrl =
         "https://api.github.com/repos/NoMercy-Entertainment/nomercy-whisper-models/releases/latest";
+    private const string GithubUpscaleModelApiUrl =
+        "https://api.github.com/repos/NoMercy-Entertainment/nomercy-upscale-models/releases/latest";
+
     private const string GithubStemsplitModelApiUrl =
         "https://api.github.com/repos/NoMercy-Entertainment/nomercy-stemsplit-models/releases/latest";
     private const string GithubLyricsAlignModelApiUrl =
@@ -697,6 +700,7 @@ public class Binaries
                 await AttemptDownload("stemsplit model", () =>
                     DownloadStemsplitModel(AppFiles.StemsplitModel)
                 );
+                await AttemptDownload("upscale models", DownloadUpscaleModels);
                 // The lyricsalign model is fetched the first time a plugin's
                 // graph names it (LyricsAlignModelInstaller), not here: it is
                 // 600 MB and most servers never use it. A server that has it
@@ -2281,6 +2285,36 @@ public class Binaries
         );
 
     /// <summary>
+    /// Upscale models and notice from releases/latest, never the newest in the list.
+    /// </summary>
+    internal async Task DownloadUpscaleModels()
+    {
+        GithubReleaseResponse releaseInfo = await GetLatestReleaseInfo(GithubUpscaleModelApiUrl);
+
+        foreach (string model in AppFiles.UpscaleModels)
+        {
+            await DownloadGgufModelAsync(
+                GithubUpscaleModelApiUrl,
+                "nomercy-upscale-models",
+                model,
+                "Upscale " + model,
+                releaseInfo,
+                keepIdenticalLocalFile: true
+            );
+        }
+
+        await DownloadGgufModelAsync(
+            GithubUpscaleModelApiUrl,
+            "nomercy-upscale-models",
+            Path.GetFileNameWithoutExtension(AppFiles.UpscaleNotice),
+            "Upscale notice",
+            releaseInfo,
+            keepIdenticalLocalFile: true,
+            extension: Path.GetExtension(AppFiles.UpscaleNotice)
+        );
+    }
+
+    /// <summary>
     /// Downloads the four RoFormer models of the stemsplit filter's presets
     /// (<see cref="AppFiles.StemsplitRoformerModels"/>) from the nomercy-stemsplit-models
     /// release, each verified the way every model is: against the signed manifest, else
@@ -2409,10 +2443,11 @@ public class Binaries
         string modelName,
         string reportName,
         GithubReleaseResponse? releaseInfo = null,
-        bool keepIdenticalLocalFile = false
+        bool keepIdenticalLocalFile = false,
+        string extension = ".gguf"
     )
     {
-        string destinationPath = Path.Combine(AppFiles.FfmpegFolder, modelName + ".gguf");
+        string destinationPath = Path.Combine(AppFiles.FfmpegFolder, modelName + extension);
 
         releaseInfo ??= await GetLatestReleaseInfo(apiUrl);
         if (releaseInfo.Assets.Length == 0)
@@ -2427,7 +2462,7 @@ public class Binaries
             return;
         }
 
-        string assetName = modelName + ".gguf";
+        string assetName = modelName + extension;
         Asset? asset = releaseInfo.Assets.FirstOrDefault(a =>
             a.Name.Equals(assetName, StringComparison.OrdinalIgnoreCase)
         );

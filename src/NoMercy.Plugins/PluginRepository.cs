@@ -21,7 +21,6 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     private readonly HttpClient _httpClient;
     private readonly ILogger _logger;
     private readonly string _repositoriesFilePath;
-    private readonly string _declinedDefaultFilePath;
     private readonly string _catalogueFilePath;
     private readonly IStorage _storage;
     private readonly List<PluginRepositoryInfo> _repositories = [];
@@ -67,7 +66,6 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         }
 
         _repositoriesFilePath = Path.Combine(configDir, "repositories.json");
-        _declinedDefaultFilePath = Path.Combine(configDir, "default-repository-removed");
         _catalogueFilePath = Path.Combine(configDir, "repository-catalogue.json");
     }
 
@@ -143,12 +141,16 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        bool removedDefault;
         lock (_lock)
         {
-            removedDefault = _repositories.Any(r =>
-                r.Name == name && r.Url == DefaultRepositoryUrl
-            );
+            // The official store is built in. A refusal is a security check,
+            // not a setting.
+            if (_repositories.Any(r => r.Name == name && r.Url == DefaultRepositoryUrl))
+            {
+                throw new OfficialRepositoryProtectedException(
+                    $"Repository '{name}' is the official NoMercy store and cannot be removed."
+                );
+            }
 
             int removed = _repositories.RemoveAll(r => r.Name == name);
             if (removed == 0)
@@ -159,11 +161,6 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
             _pluginsByRepository.Remove(name);
             RebuildAvailablePlugins();
             RebuildTrustedSet();
-        }
-
-        if (removedDefault)
-        {
-            await RecordDefaultRemovedAsync(ct);
         }
 
         await SaveRepositoriesToDiskAsync(ct);
@@ -184,6 +181,13 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
             if (repository is null)
             {
                 throw new InvalidOperationException($"Repository '{name}' not found.");
+            }
+
+            if (!trusted && repository.Url == DefaultRepositoryUrl)
+            {
+                throw new OfficialRepositoryProtectedException(
+                    $"Repository '{name}' is the official NoMercy store and cannot be untrusted."
+                );
             }
 
             repository.Trusted = trusted;
@@ -408,13 +412,12 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
     /// </summary>
     public async Task LoadRepositoriesFromDiskAsync(CancellationToken ct = default)
     {
-        bool declined = _storage.Exists(_declinedDefaultFilePath);
-
+        // Built in: the old "removed" marker is ignored, so the store comes back.
         if (!_storage.Exists(_repositoriesFilePath))
         {
             lock (_lock)
             {
-                if (_repositories.Count == 0 && !declined)
+                if (_repositories.Count == 0)
                 {
                     _repositories.Add(NewDefaultRepository());
                 }
@@ -436,9 +439,10 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
             }
 
             bool moved = MoveOffTheRetiredIndex();
-            bool seeded = !declined && SeedDefaultRepository();
+            bool seeded = SeedDefaultRepository();
+            bool pinned = PinOfficialRepository();
 
-            if (moved || seeded)
+            if (moved || seeded || pinned)
             {
                 await SaveRepositoriesToDiskAsync(ct);
             }
@@ -500,18 +504,27 @@ public class PluginRepository : IPluginRepository, IPluginRepositoryOrigin
         }
     }
 
-    private async Task RecordDefaultRemovedAsync(CancellationToken ct)
+    /// <summary>The official store is always trusted and enabled.</summary>
+    private bool PinOfficialRepository()
     {
-        try
+        lock (_lock)
         {
-            await _storage.WriteAllTextAsync(_declinedDefaultFilePath, "removed", ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                "Failed to record the removed default repository at {Path}: {Error}",
-                [_declinedDefaultFilePath, ex.Message]
-            );
+            bool changed = false;
+
+            foreach (
+                PluginRepositoryInfo repository in _repositories.Where(repository =>
+                    repository.Url == DefaultRepositoryUrl
+                )
+            )
+            {
+                if (!repository.Trusted || !repository.Enabled)
+                    changed = true;
+
+                repository.Trusted = true;
+                repository.Enabled = true;
+            }
+
+            return changed;
         }
     }
 

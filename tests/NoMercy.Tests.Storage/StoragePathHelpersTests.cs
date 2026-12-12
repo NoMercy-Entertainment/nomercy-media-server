@@ -43,17 +43,12 @@ public class StoragePathHelpersTests
     }
 
     [Fact]
-    public void GetName_BackslashOnlyPath_RequiresCallerToNormalizeFirst()
+    public void GetName_BackslashPath_ReturnsTheTrailingSegment()
     {
-        // Rule 2: GetName splits on '/' only, by design. A raw UNC/Windows
-        // path handed in without normalizing separators first returns the
-        // whole string unchanged instead of the trailing segment — this is
-        // exactly what let Track.Filename get stored as
-        // "/\\192.168.2.120\mnt\vault\Media\...\track.mp3" instead of
-        // "/track.mp3" (RecordingManager.Store, MusicLogic.StoreTrack) before
-        // those call sites normalized backslashes to '/' first.
-        string uncPath = "\\\\192.168.2.120\\mnt\\vault\\Media\\track.mp3";
-        StoragePathHelpers.GetName(uncPath).Should().Be(uncPath);
+        // A '/'-only split returned a raw Windows path whole; that once stored
+        // Track.Filename as the full UNC path. Both separators now split.
+        string uncPath = "\\\\192.0.2.10\\mnt\\vault\\Media\\track.mp3";
+        StoragePathHelpers.GetName(uncPath).Should().Be("track.mp3");
         StoragePathHelpers.GetName(uncPath.Replace('\\', '/')).Should().Be("track.mp3");
     }
 

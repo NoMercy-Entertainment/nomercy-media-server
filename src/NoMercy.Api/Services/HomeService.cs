@@ -568,11 +568,7 @@ public class HomeService(
                 MediaTypes.AnimeMediaType => parallelData.AnimeCount,
                 _ => 0,
             };
-            Uri moreLink = (itemCount > UiLimits.MaximumItemsPerPage) switch
-            {
-                true => new($"/libraries/{library.Id}/letter/A", UriKind.Relative),
-                false => new($"/libraries/{library.Id}", UriKind.Relative),
-            };
+            Uri moreLink = LibraryPaging.LinkFor(library.Id, itemCount);
 
             carousels.Add(new(library.Id.ToString(), library.Title, moreLink, items));
         }

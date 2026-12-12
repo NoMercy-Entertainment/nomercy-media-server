@@ -22,7 +22,8 @@ namespace NoMercy.Encoder.ContentAnalysis.Segments.Probes;
 public sealed class SeasonSegmentPipeline(
     IEpisodeSignalProbe probe,
     ISeasonSegmentAnalyzer analyzer,
-    ILogger<SeasonSegmentPipeline> logger
+    ILogger<SeasonSegmentPipeline> logger,
+    int episodesMeasuredAtOnce = SegmentRules.EpisodesMeasuredAtOnce
 ) : ISeasonSegmentPipeline
 {
     public async Task<IReadOnlyList<EpisodeSegments>> AnalyseAsync(
@@ -30,15 +31,24 @@ public sealed class SeasonSegmentPipeline(
         CancellationToken ct
     )
     {
+        EpisodeSignals?[] measuredSignals = new EpisodeSignals?[episodes.Count];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, episodes.Count),
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Max(1, episodesMeasuredAtOnce),
+                CancellationToken = ct,
+            },
+            async (i, token) => measuredSignals[i] = await MeasureAsync(episodes[i], token)
+        );
+
         List<SegmentAnalysisInput> measured = [];
         List<EpisodeSignals> signals = [];
-        foreach (SegmentAnalysisInput episode in episodes)
+        for (int i = 0; i < episodes.Count; i++)
         {
-            ct.ThrowIfCancellationRequested();
-            EpisodeSignals? signal = await MeasureAsync(episode, ct);
-            if (signal is null)
+            if (measuredSignals[i] is not { } signal)
                 continue;
-            measured.Add(episode);
+            measured.Add(episodes[i]);
             signals.Add(signal);
         }
 
@@ -97,7 +107,11 @@ public sealed class SeasonSegmentPipeline(
         CancellationToken ct
     )
     {
-        AudioSignals? audio = await probe.ReadAudioAsync(episode.Source, ct);
+        AudioSignals? audio = await probe.ReadAudioAsync(
+            episode.Source,
+            episode.DurationSeconds,
+            ct
+        );
         if (audio is null)
         {
             logger.LogWarning(
@@ -118,13 +132,6 @@ public sealed class SeasonSegmentPipeline(
             ct
         );
 
-        return new(
-            episode.Key,
-            audio.DurationSeconds,
-            [new FingerprintPart(0, audio.Hashes)],
-            audio.Silences,
-            black,
-            ocr
-        );
+        return new(episode.Key, audio.DurationSeconds, audio.Parts, audio.Silences, black, ocr);
     }
 }

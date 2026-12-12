@@ -165,6 +165,7 @@
     <PackageVersion Include="Ulid" Version="1.4.1" />
     <!-- Cryptography -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.13" />
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.92.0" />
     <!-- AWS -->

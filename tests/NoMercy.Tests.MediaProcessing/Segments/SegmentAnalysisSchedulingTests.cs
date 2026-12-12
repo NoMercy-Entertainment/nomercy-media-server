@@ -190,43 +190,17 @@ public class SegmentAnalysisSchedulingTests
     }
 
     [Fact]
-    public async Task LibraryScan_QueuesEveryEncodedSeasonAndMovie_NeverAnalysedBefore()
+    public async Task LibraryScan_QueuesNoAnalysis_ButAnEncodeStillDoes()
     {
-        await Scheduler().OnLibraryScanCompletedAsync(Scanned(), CancellationToken.None);
+        InMemoryEventBus bus = new();
+        SegmentAnalysisScheduler scheduler = Scheduler(bus);
+        await scheduler.StartAsync(CancellationToken.None);
 
-        _queued.Select(j => j.SeasonId).OfType<int>().Should().Equal(10);
-        _queued.Select(j => j.MovieId).OfType<int>().Should().Equal(129);
-        _queued.Select(j => j.Title).Should().Equal("Hellsing, season 1", "Movie");
-    }
-
-    [Fact]
-    public async Task LibraryScan_SkipsWhatWasAnalysedAlready()
-    {
-        _state
-            .Setup(s =>
-                s.AnalysedAsync(SegmentAnalysisTarget.Season, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(() => [10]);
-        _state
-            .Setup(s => s.AnalysedAsync(SegmentAnalysisTarget.Movie, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => [129]);
-
-        await Scheduler().OnLibraryScanCompletedAsync(Scanned(), CancellationToken.None);
-
+        await bus.PublishAsync(Scanned());
         _queued.Should().BeEmpty();
-    }
 
-    [Fact]
-    public async Task LibraryScan_SkipsWhatKeptFailing()
-    {
-        _state
-            .Setup(s => s.GivenUpAsync(SegmentAnalysisTarget.Season, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => [10]);
-
-        await Scheduler().OnLibraryScanCompletedAsync(Scanned(), CancellationToken.None);
-
-        _queued.Select(j => j.SeasonId).OfType<int>().Should().BeEmpty();
-        _queued.Select(j => j.MovieId).OfType<int>().Should().Equal(129);
+        await bus.PublishAsync(Completed(2));
+        _queued.Should().ContainSingle().Which.SeasonId.Should().Be(10);
     }
 
     [Fact]

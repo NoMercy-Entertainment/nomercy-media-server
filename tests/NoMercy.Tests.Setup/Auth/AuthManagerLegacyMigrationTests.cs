@@ -56,7 +56,8 @@ public sealed class AuthManagerLegacyMigrationTests : IDisposable
             _appContext,
             new LocalStorageDriver(),
             _authTokenStore,
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
 
         Directory.CreateDirectory(AppFiles.ConfigPath);
