@@ -13,8 +13,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NoMercy.Database;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Segments;
+using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Monitoring;
 
 namespace NoMercy.MediaProcessing.Segments;
@@ -67,45 +70,45 @@ public sealed class AnalysisChaptersStartupService(
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        List<int> seasons = await context
+        List<ItemChapters> episodeRows = await context
             .VideoFiles.AsNoTracking()
             .Where(vf =>
                 vf.EpisodeId != null
-                && (
-                    vf.Metadata == null
-                    || vf.Metadata._chapters == null
-                    || vf.Metadata._chapters == ""
-                    || vf.Metadata._chapters == EmptyJsonValue
-                    || vf.Metadata._chapters == EmptyJsonList
-                )
                 && context.ContentSegments.Any(cs =>
                     cs.EpisodeId == vf.EpisodeId && cs.Source == ContentSegmentSource.Analysis
                 )
             )
-            .Select(vf => vf.Episode!.SeasonId)
-            .Distinct()
-            .OrderBy(id => id)
+            .Select(vf => new ItemChapters(
+                vf.Episode!.SeasonId,
+                vf.Metadata == null ? null : vf.Metadata._chapters
+            ))
             .ToListAsync(ct);
+        List<int> seasons =
+        [
+            .. episodeRows
+                .Where(r => NeedsChapters(r.Chapters))
+                .Select(r => r.Id)
+                .Distinct()
+                .Order(),
+        ];
 
-        List<int> movies = await context
+        List<ItemChapters> movieRows = await context
             .VideoFiles.AsNoTracking()
             .Where(vf =>
                 vf.MovieId != null
-                && (
-                    vf.Metadata == null
-                    || vf.Metadata._chapters == null
-                    || vf.Metadata._chapters == ""
-                    || vf.Metadata._chapters == EmptyJsonValue
-                    || vf.Metadata._chapters == EmptyJsonList
-                )
                 && context.ContentSegments.Any(cs =>
                     cs.MovieId == vf.MovieId && cs.Source == ContentSegmentSource.Analysis
                 )
             )
-            .Select(vf => vf.MovieId!.Value)
-            .Distinct()
-            .OrderBy(id => id)
+            .Select(vf => new ItemChapters(
+                vf.MovieId!.Value,
+                vf.Metadata == null ? null : vf.Metadata._chapters
+            ))
             .ToListAsync(ct);
+        List<int> movies =
+        [
+            .. movieRows.Where(r => NeedsChapters(r.Chapters)).Select(r => r.Id).Distinct().Order(),
+        ];
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IAnalysisChapterPublisher publisher =
@@ -117,6 +120,29 @@ public sealed class AnalysisChaptersStartupService(
         foreach (int movieId in movies)
             written += await publisher.PublishMovieAsync(movieId, ct);
         return written;
+    }
+
+    private sealed record ItemChapters(int Id, string? Chapters);
+
+    // Missing (null, empty) or broken (unnamed, point marker, unreadable) stored chapters.
+    private static bool NeedsChapters(string? stored)
+    {
+        if (
+            string.IsNullOrWhiteSpace(stored)
+            || stored == EmptyJsonValue
+            || stored == EmptyJsonList
+        )
+            return true;
+
+        try
+        {
+            List<IChapter>? chapters = new Metadata { _chapters = stored }.Chapters;
+            return chapters is null || FileManager.IsUnnamedChapterList(chapters);
+        }
+        catch (JsonException)
+        {
+            return true;
+        }
     }
 
     private async Task WaitForApplicationStartedAsync(CancellationToken ct)

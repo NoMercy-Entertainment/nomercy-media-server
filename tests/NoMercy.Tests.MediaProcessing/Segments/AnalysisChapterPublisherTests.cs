@@ -99,6 +99,90 @@ public sealed class AnalysisChapterPublisherTests : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("Chapter 3")]
+    [InlineData("Chapter 01")]
+    [InlineData("7")]
+    [InlineData("00:12:30")]
+    public async Task PublishAsync_AnUnmarkedFileWithOnlyUnnamedTitles_IsReplacedByTheAnalysis(
+        string title
+    )
+    {
+        await File.WriteAllTextAsync(
+            ChaptersPath(),
+            $"WEBVTT\n\nChapter 1\n00:00:00.000 --> 00:10:00.000\n{title}\n\nChapter 2\n00:10:00.000 --> 00:23:00.000\n{title}\n"
+        );
+
+        int written = await Publisher().PublishAsync([Source()], CancellationToken.None);
+
+        written.Should().Be(1);
+        ChapterFileMark
+            .IsFromAnalysis(await File.ReadAllTextAsync(ChaptersPath()))
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public async Task PublishAsync_AnUnmarkedFileWithAPointMarker_IsReplacedByTheAnalysis()
+    {
+        await File.WriteAllTextAsync(
+            ChaptersPath(),
+            "WEBVTT\n\nChapter 1\n00:00:00.000 --> 00:00:00.000\nPart A\n\nChapter 2\n00:10:00.000 --> 00:23:00.000\nPart B\n"
+        );
+
+        int written = await Publisher().PublishAsync([Source()], CancellationToken.None);
+
+        written.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task PublishAsync_TheSameAnalysisTwice_WritesNothingTheSecondTime()
+    {
+        await Publisher().PublishAsync([Source()], CancellationToken.None);
+
+        int written = await Publisher().PublishAsync([Source()], CancellationToken.None);
+
+        written.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task PublishAsync_Titles_AreOnlyTheAnalysisVocabulary()
+    {
+        await Publisher().PublishAsync([Source()], CancellationToken.None);
+
+        string[] vocabulary =
+        [
+            AnalysisChapters.IntroTitle,
+            AnalysisChapters.RecapTitle,
+            AnalysisChapters.OutroTitle,
+            AnalysisChapters.CreditsTitle,
+            AnalysisChapters.ColdOpenTitle,
+            AnalysisChapters.AfterCreditsTitle,
+            AnalysisChapters.EpisodeTitle,
+            AnalysisChapters.MovieTitle,
+        ];
+        vocabulary
+            .Should()
+            .Equal(
+                "Intro",
+                "Recap",
+                "Outro",
+                "Credits",
+                "Cold open",
+                "After credits",
+                "Episode",
+                "Movie"
+            );
+        string[] titles =
+        [
+            .. (await File.ReadAllLinesAsync(ChaptersPath()))
+                .Where(l => l.Length > 0 && !l.Contains("-->") && !l.StartsWith("NOTE"))
+                .Where(l => l != "WEBVTT" && !l.StartsWith("Chapter ")),
+        ];
+        titles.Should().OnlyContain(t => vocabulary.Contains(t));
+    }
+
     [Fact]
     public async Task PublishAsync_AFileMarkedFromAnalysis_IsRewrittenByTheNextAnalysis()
     {

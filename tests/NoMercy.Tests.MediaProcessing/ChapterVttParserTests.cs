@@ -208,7 +208,7 @@ public class ChapterVttParserTests
         chapters
             .Select(c => c.Title)
             .Should()
-            .Equal("Start", "Chapter 01", "Chapter 2", "Chapter 03");
+            .Equal("Start", "Chapter 1", "Chapter 2", "Chapter 3");
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public class ChapterVttParserTests
         repaired.Should().NotBeNull();
         repaired!.Select(c => c.StartTime).Should().Equal(67000, 300000, 1200000);
         repaired.Select(c => c.EndTime).Should().Equal(300000, 1200000, 1440000);
-        repaired.Select(c => c.Title).Should().Equal("Chapter 01", "Chapter 2", "Chapter 03");
+        repaired.Select(c => c.Title).Should().Equal("Chapter 1", "Chapter 2", "Chapter 3");
     }
 
     [Fact]
@@ -263,5 +263,38 @@ public class ChapterVttParserTests
         chapters.Should().HaveCount(4);
         chapters[0].Title.Should().Be("Scene 01");
         chapters[0].StartTime.Should().Be(0);
+    }
+
+    [Fact]
+    public void ParseChaptersVtt_UnnamedCuesWithPointMarkers_DropsTheMarkersAndRenumbers()
+    {
+        const string vtt =
+            "WEBVTT\n\n"
+            + "Chapter 01\n00:00:00.000 --> 00:10:00.000\n00:00:00\n\n"
+            + "x\n00:10:00.000 --> 00:10:00.000\n7\n\n"
+            + "Chapter 3\n00:10:00.000 --> 00:20:00.000\n\n";
+
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            vtt,
+            TimeSpan.FromMinutes(20),
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Chapter 1", "Chapter 2");
+        chapters.Select(c => c.EndTime).Should().Equal(600000, 1200000);
+        repaired.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ParseChaptersVtt_NamedCues_KeepTheirTitles()
+    {
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            RealChaptersVtt,
+            TimeSpan.FromMinutes(29),
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Scene 01", "Intro", "Scene 03", "Credits");
+        repaired.Should().BeNull();
     }
 }

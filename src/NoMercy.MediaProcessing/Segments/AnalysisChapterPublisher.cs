@@ -14,6 +14,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.BuildingBlocks;
 using NoMercy.Encoder.PostProcess;
+using NoMercy.MediaProcessing.Files;
 using NoMercy.Storage;
 
 namespace NoMercy.MediaProcessing.Segments;
@@ -83,13 +84,18 @@ public sealed class AnalysisChapterPublisher(
 
             IStorage storage = source.Source.Storage;
             string path = storage.CombinePath(source.ItemFolder!, ChaptersFile);
-            if (
-                storage.Exists(path)
-                && !ChapterFileMark.IsFromAnalysis(await storage.ReadAllTextAsync(path, ct))
-            )
+            if (storage.Exists(path))
             {
-                logger.LogDebug("Chapters: {Path} came from the source file, kept", path);
-                continue;
+                string existing = await storage.ReadAllTextAsync(path, ct);
+                bool fromAnalysis = ChapterFileMark.IsFromAnalysis(existing);
+                if (!fromAnalysis && !FileManager.IsUnnamedChaptersVtt(existing))
+                {
+                    logger.LogDebug("Chapters: {Path} came from the source file, kept", path);
+                    continue;
+                }
+
+                if (fromAnalysis && SameChapters(existing, chapters))
+                    continue;
             }
 
             await writerFor(storage).WriteAnalysisChaptersAsync(source.ItemFolder!, chapters, ct);
@@ -99,5 +105,18 @@ public sealed class AnalysisChapterPublisher(
         if (queueRescan && written.Count > 0)
             await rescan.QueueAsync(written, ct);
         return written.Count;
+    }
+
+    private static bool SameChapters(string existing, List<ChapterInfo> chapters)
+    {
+        List<IChapter> parsed = FileManager.ParseChaptersVtt(existing);
+        return parsed.Count == chapters.Count
+            && parsed
+                .Zip(chapters)
+                .All(p =>
+                    p.First.StartTime == (int)p.Second.Start.TotalMilliseconds
+                    && p.First.EndTime == (int)p.Second.End.TotalMilliseconds
+                    && p.First.Title == p.Second.Title
+                );
     }
 }

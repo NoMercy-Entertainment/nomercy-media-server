@@ -208,7 +208,8 @@ public sealed class FileManagerChapterTimestampTests : IDisposable
         rewritten.Should().StartWith("WEBVTT");
         rewritten.Should().Contain("00:01:07.000 --> 00:05:00.000");
         rewritten.Should().Contain("00:05:00.000 --> 00:24:00.000");
-        rewritten.Should().Contain("Chapter 01").And.Contain("Chapter 2");
+        rewritten.Should().Contain("Chapter 1").And.Contain("Chapter 2");
+        rewritten.Should().NotContain("Chapter 01");
 
         await InvokeGetChapterHashListAsync(
             BuildFileManager(),

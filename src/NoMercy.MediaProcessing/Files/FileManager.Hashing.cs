@@ -446,6 +446,34 @@ public partial class FileManager
     )
     {
         repairedFile = null;
+        List<IChapter> chapters = ReadChapterCues(text);
+        if (chapters.Count == 0)
+            return chapters;
+
+        if (RepairChapters(chapters, duration))
+            repairedFile = [.. chapters];
+
+        return NormalizeChapters(chapters);
+    }
+
+    /// <summary>True when the chapters.vtt text holds only unnamed chapters or a point marker.</summary>
+    internal static bool IsUnnamedChaptersVtt(string text) =>
+        IsUnnamedChapterList(ReadChapterCues(text));
+
+    // Unnamed: every title is empty, "Chapter N", a bare number or a timestamp,
+    // or any entry has no length (start == end).
+    internal static bool IsUnnamedChapterList(IReadOnlyList<IChapter> chapters) =>
+        chapters.Count > 0
+        && (
+            chapters.Any(c => c.EndTime <= c.StartTime)
+            || chapters.All(c => IsUnnamedChapterTitle(c.Title))
+        );
+
+    internal static bool IsUnnamedChapterTitle(string? title) =>
+        string.IsNullOrWhiteSpace(title) || UnnamedChapterTitleRegex().IsMatch(title.Trim());
+
+    private static List<IChapter> ReadChapterCues(string text)
+    {
         List<IChapter> chapters = [];
         if (string.IsNullOrWhiteSpace(text))
             return chapters;
@@ -478,17 +506,22 @@ public partial class FileManager
             );
         }
 
-        if (RepairChapters(chapters, duration))
-            repairedFile = [.. chapters];
-
-        return NormalizeChapters(chapters);
+        return chapters;
     }
 
     // A point marker (end not after start) runs to the next chapter's start, the
     // last one to the item's duration, so a client can place the playhead in it.
+    // A list with only unnamed titles and some real lengths drops its point
+    // markers and is numbered "Chapter 1..N".
     private static bool RepairChapters(List<IChapter> chapters, TimeSpan? duration)
     {
         bool repaired = false;
+
+        bool allUnnamed = chapters.All(c => IsUnnamedChapterTitle(c.Title));
+        if (allUnnamed && chapters.Any(c => c.EndTime > c.StartTime))
+            if (chapters.RemoveAll(c => c.EndTime <= c.StartTime) > 0)
+                repaired = true;
+
         int durationMs = duration is { } length ? (int)length.TotalMilliseconds : 0;
 
         for (int i = 0; i < chapters.Count; i++)
@@ -510,6 +543,17 @@ public partial class FileManager
                 repaired = true;
             }
         }
+
+        if (allUnnamed)
+            for (int n = 0; n < chapters.Count; n++)
+            {
+                string numbered = $"Chapter {n + 1}";
+                if (chapters[n].Title != numbered)
+                {
+                    chapters[n].Title = numbered;
+                    repaired = true;
+                }
+            }
 
         return repaired;
     }
@@ -608,6 +652,13 @@ public partial class FileManager
         matchTimeoutMilliseconds: 1000
     )]
     private static partial Regex ChapterTimingRegex();
+
+    [GeneratedRegex(
+        @"^(?:chapter\s*\d+|\d+|\d{1,3}(?::\d{1,2}){1,2}(?:[.,]\d+)?)$",
+        RegexOptions.IgnoreCase,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex UnnamedChapterTitleRegex();
 
     private static List<VideoTrack> GetExtraFiles(IStorage storage, string hostFolder)
     {
