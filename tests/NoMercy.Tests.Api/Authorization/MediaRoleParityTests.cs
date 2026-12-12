@@ -199,6 +199,26 @@ public sealed class MediaRoleParityTests
     }
 
     [Fact]
+    public void Holds_ManageOnlyAccount_IsDeniedAViewerRightAndGrantedAManagerRight()
+    {
+        User manageOnly = new()
+        {
+            Id = Guid.NewGuid(),
+            Manage = true,
+            Allowed = false,
+        };
+
+        MediaRoleResolver
+            .Holds(manageOnly, false, MediaPermissionKeys.PlaybackStart)
+            .Should()
+            .BeFalse();
+        MediaRoleResolver
+            .Holds(manageOnly, false, MediaPermissionKeys.LibraryManage)
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
     public void Holds_MatchesTodaysPolicies_ForAManagerWhoIsAlsoAllowed()
     {
         ClaimsPrincipal principal = PrincipalFor(ManagerViewerId);

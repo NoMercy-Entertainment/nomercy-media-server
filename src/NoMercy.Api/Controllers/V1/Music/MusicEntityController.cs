@@ -54,17 +54,8 @@ public abstract class MusicEntityController(
 
     protected IJobDispatcher JobDispatcher => jobDispatcher;
 
-    protected async Task<IActionResult> WithMusicReadAsync(
-        string action,
-        Func<Guid, Task<IActionResult>> run
-    )
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
-            return UnauthorizedResponse($"You do not have permission to {action}");
-
-        return await run(userId);
-    }
+    protected Task<IActionResult> WithMusicReadAsync(Func<Guid, Task<IActionResult>> run) =>
+        run(User.UserId());
 
     protected static bool IsAllLettersRequest(string letter, string? version) =>
         version == LolomoVersion && letter is "_" or "all";
@@ -138,6 +129,8 @@ public abstract class MusicEntityController(
 
     protected void QueueMissingColorPalette(string itemType, Guid id, string? colorPalette)
     {
+        // Fire-and-forget: enqueue waits on the queue's write lock, which busy encoder
+        // workers hold. Awaiting it inline made the read block for seconds.
         if (string.IsNullOrEmpty(colorPalette) || colorPalette == "{}")
             JobDispatcher.QueueColorPaletteInBackground(itemType, id.ToString());
     }

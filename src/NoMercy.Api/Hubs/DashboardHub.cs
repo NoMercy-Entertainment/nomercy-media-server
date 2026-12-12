@@ -26,6 +26,8 @@ namespace NoMercy.Api.Hubs;
 [Authorize]
 public class DashboardHub : ConnectionHub
 {
+    public const string DashboardGroup = "dashboard";
+
     private readonly IClientMessenger _clientMessenger;
     private readonly ILogBroadcastService _logBroadcastService;
     private readonly IResourceMonitorService _resourceMonitorService;
@@ -55,7 +57,7 @@ public class DashboardHub : ConnectionHub
         await base.OnConnectedAsync();
         if (AuthPolicy.Holds(Context.User, MediaPermissionKeys.LogsRead))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, "moderators");
+            await Groups.AddToGroupAsync(Context.ConnectionId, DashboardGroup);
             if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
                 client.ReceivesDashboard = true;
 
@@ -68,13 +70,13 @@ public class DashboardHub : ConnectionHub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         await base.OnDisconnectedAsync(exception);
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, "moderators");
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, DashboardGroup);
         _logger.LogDebug("Dashboard client disconnected");
 
         // Teardown when the last dashboard client leaves must NOT depend on the
-        // disconnecting client's role — otherwise a non-moderator being the last
-        // to leave would leak the shared monitor/log-broadcast services. The
-        // public StopResources RPC stays moderator-gated; this internal path does not.
+        // disconnecting client's rights — otherwise a client without the server status
+        // right being the last to leave would leak the shared monitor/log-broadcast
+        // services. The public StopResources RPC stays right-gated; this path does not.
         StopResourcesIfLastClient();
     }
 
@@ -83,7 +85,7 @@ public class DashboardHub : ConnectionHub
         if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
-                "Non-moderator client attempted to start dashboard resource monitoring"
+                "Client without the server status right attempted to start dashboard resource monitoring"
             );
             return HubCommandResult.Forbidden("Moderator access is required.");
         }
@@ -105,7 +107,7 @@ public class DashboardHub : ConnectionHub
         if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
-                "Non-moderator client attempted to stop dashboard resource monitoring"
+                "Client without the server status right attempted to stop dashboard resource monitoring"
             );
             return HubCommandResult.Forbidden("Moderator access is required.");
         }

@@ -20,6 +20,10 @@ public sealed class ApiControllerRightsTests
     private static readonly (string Reason, string[] Actions)[] PlainAuthorizeGroups =
     [
         (
+            "The old device socket checks each frame against its own device; it gets a right with the old hubs",
+            ["NoMercy.Api.WebSockets.DeviceBusEndpoint.Connect"]
+        ),
+        (
             "Any signed-in account reads or changes its own data",
             [
                 "Devices.ForgetDeviceController.Forget",
@@ -31,7 +35,6 @@ public sealed class ApiControllerRightsTests
         (
             "The action checks a named Viewer right in its body",
             [
-                "NoMercy.Api.WebSockets.DeviceBusEndpoint.Connect",
                 "V1.Media.UserDataController.Index",
                 "V1.Media.UserDataController.ContinueWatching",
                 "V1.Media.UserDataController.RemoveContinue",

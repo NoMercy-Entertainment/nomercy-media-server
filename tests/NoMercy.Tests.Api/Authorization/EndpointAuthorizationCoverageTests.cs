@@ -266,26 +266,26 @@ public sealed class EndpointAuthorizationCoverageTests(
     {
         // Every signed-in client of this server, by design.
         ["GET /api/v{version:apiVersion}/dashboard/configuration/languages"] =
-            "Viewer right:the language list for profile and playback settings.",
+            "Viewer right: the language list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/configuration/countries"] =
-            "Viewer right:the country list for profile and playback settings.",
+            "Viewer right: the country list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/server/info"] =
-            "Viewer right:server name, version and hardware; the web account page shows it.",
+            "Viewer right: server name, version and hardware; the web account page shows it.",
         ["GET /api/v{version:apiVersion}/dashboard/server/update/check"] =
             "Every signed-in user reads the last known update status; only a moderator's "
             + "call refreshes it, through UpdateChecker.RefreshAsync, at most once per 10 minutes.",
         ["POST /api/v{version:apiVersion}/dashboard/activity"] =
-            "Viewer right:a client reports its own activity.",
+            "Viewer right: a client reports its own activity.",
         ["POST /api/v{version:apiVersion}/dashboard/activity/playback-failure"] =
-            "Viewer right:a client reports its own playback failure.",
+            "Viewer right: a client reports its own playback failure.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/movies"] =
-            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/tv"] =
-            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/anime"] =
-            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/{type}/{id:int}"] =
-            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/notifications"] =
             "Self-service: checks server.info in the body, touches only the caller, answers 501 today.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/{id:guid}/notifications"] =

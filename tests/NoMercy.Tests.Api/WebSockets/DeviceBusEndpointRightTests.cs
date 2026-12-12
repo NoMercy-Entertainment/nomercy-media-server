@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Net.WebSockets;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -16,7 +17,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.WebSockets;
-using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Messaging;
@@ -28,18 +28,54 @@ namespace NoMercy.Tests.Api.WebSockets;
 public class DeviceBusEndpointRightTests
 {
     [Fact]
-    public async Task Connect_AccountWithoutServerInfo_IsRefusedWithUnauthorizedAndNeverAcceptsTheSocket()
+    public async Task Connect_CachedMemberWithoutAnyNamedRight_AcceptsTheSocket()
     {
         Guid userId = Guid.NewGuid();
-        Mock<IUserCache> userCache = new();
-        userCache.Setup(cache => cache.GetUser(userId)).Returns(new User { Id = userId });
-        Mock<IMediaAuthorizationPolicy> policy = new();
-        policy
-            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.ServerInfo))
-            .Returns(false);
+        Mock<IHttpWebSocketFeature> webSockets = NewWebSocketFeature();
+        DefaultHttpContext httpContext = NewHttpContext(userId, webSockets);
+
+        await NewEndpoint(userId, true, httpContext).Connect();
+
+        httpContext.Response.StatusCode.Should().NotBe(StatusCodes.Status401Unauthorized);
+        webSockets.Verify(
+            feature => feature.AcceptAsync(It.IsAny<WebSocketAcceptContext>()),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task Connect_AccountMissingFromTheUserCache_IsRefusedAndNeverAcceptsTheSocket()
+    {
+        Guid userId = Guid.NewGuid();
+        Mock<IHttpWebSocketFeature> webSockets = NewWebSocketFeature();
+        DefaultHttpContext httpContext = NewHttpContext(userId, webSockets);
+
+        await NewEndpoint(userId, false, httpContext).Connect();
+
+        httpContext.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
+        webSockets.Verify(
+            feature => feature.AcceptAsync(It.IsAny<WebSocketAcceptContext>()),
+            Times.Never
+        );
+    }
+
+    private static Mock<IHttpWebSocketFeature> NewWebSocketFeature()
+    {
+        Mock<WebSocket> closedSocket = new();
+        closedSocket.SetupGet(socket => socket.State).Returns(WebSocketState.Closed);
         Mock<IHttpWebSocketFeature> webSockets = new();
         webSockets.SetupGet(feature => feature.IsWebSocketRequest).Returns(true);
+        webSockets
+            .Setup(feature => feature.AcceptAsync(It.IsAny<WebSocketAcceptContext>()))
+            .ReturnsAsync(closedSocket.Object);
+        return webSockets;
+    }
 
+    private static DefaultHttpContext NewHttpContext(
+        Guid userId,
+        Mock<IHttpWebSocketFeature> webSockets
+    )
+    {
         DefaultHttpContext httpContext = new()
         {
             User = new ClaimsPrincipal(
@@ -47,11 +83,23 @@ public class DeviceBusEndpointRightTests
             ),
         };
         httpContext.Features.Set(webSockets.Object);
+        return httpContext;
+    }
 
-        DeviceBusEndpoint endpoint = new(
+    private static DeviceBusEndpoint NewEndpoint(
+        Guid userId,
+        bool userIsCached,
+        DefaultHttpContext httpContext
+    )
+    {
+        Mock<IUserCache> userCache = new();
+        userCache
+            .Setup(cache => cache.GetUser(userId))
+            .Returns(userIsCached ? new User { Id = userId } : null);
+
+        return new(
             Mock.Of<IDeviceStateRepository>(),
             userCache.Object,
-            policy.Object,
             null!,
             null!,
             null!,
@@ -61,13 +109,5 @@ public class DeviceBusEndpointRightTests
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
         };
-
-        await endpoint.Connect();
-
-        httpContext.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
-        webSockets.Verify(
-            feature => feature.AcceptAsync(It.IsAny<WebSocketAcceptContext>()),
-            Times.Never
-        );
     }
 }
