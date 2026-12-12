@@ -22,8 +22,6 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Events;
-using NoMercy.Events.Library;
-using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Extensions;
@@ -46,124 +44,95 @@ public class TvShowsController(
     IEventBus eventBus,
     IMediaTypeClassifier mediaTypeClassifier,
     ILogger<TvShowsController> logger
-) : BaseController
+) : TitleController(eventBus, logger, TitleKind.TvShow)
 {
     [HttpGet]
     // Never stored: a rescan changes this per-user answer, and the RefreshLibrary
     // refetch must reach the server instead of the browser cache.
     [ResponseCache(NoStore = true)]
-    public async Task<IActionResult> Tv(
+    public Task<IActionResult> Tv(
         int id,
         [FromQuery(Name = "version")] string? responseVersion = null,
         CancellationToken ct = default
+    ) => ReadAsync(read => TvInfoAsync(read, id, responseVersion, ct));
+
+    private async Task<IActionResult> TvInfoAsync(
+        TitleRequestContext read,
+        int id,
+        string? responseVersion,
+        CancellationToken ct
     )
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to view tv shows");
-
-        string language = Language();
-        string country = Country();
-
-        TvDetail? tvDetail = await tvShowRepository.GetTvAsync(userId, id, language, country, ct);
+        TvDetail? tvDetail = await tvShowRepository.GetTvAsync(
+            read.UserId,
+            id,
+            read.Language,
+            read.Country,
+            ct
+        );
 
         if (tvDetail is not null)
             return InfoResponse(
-                new(tvDetail.Tv, country, tvDetail.Similars, tvDetail.Recommendations),
+                new(tvDetail.Tv, read.Country, tvDetail.Similars, tvDetail.Recommendations),
                 responseVersion
             );
 
         TmdbTvShowAppends? tvShowAppends = await tvShowMetadataProvider.GetTvShowAsync(
             id,
-            language,
+            read.Language,
             ct
         );
 
         if (tvShowAppends is null)
             return NotFoundResponse("Tv show not found");
 
-        return InfoResponse(new(tvShowAppends, country), responseVersion);
+        return InfoResponse(new(tvShowAppends, read.Country), responseVersion);
     }
-
-    private IActionResult InfoResponse(InfoResponseItemDto item, string? responseVersion) =>
-        responseVersion switch
-        {
-            "lolomo" => Ok(ComponentResponse.From(InfoPage.Build(item))),
-            _ => Ok(new InfoResponseDto { Data = item }),
-        };
 
     [HttpDelete]
     [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> DeleteTv(int id, CancellationToken ct = default)
     {
         await tvShowRepository.DeleteAsync(id, ct);
-
-        await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["tv", id.ToString()] });
-        await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["libraries"] });
-        await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["home"] });
-        await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["continue-watching"] });
+        await PublishDeletedAsync(id);
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Show deleted" });
     }
 
     [HttpGet]
     [Route("available")]
-    public async Task<IActionResult> Available(int id, CancellationToken ct = default)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to view tv shows");
-
-        bool available = await tvShowRepository.GetTvAvailableAsync(userId, id, ct);
-
-        if (!available)
-            return NotFoundResponse("Tv show not found");
-
-        return Ok(
-            new StatusResponseDto<AvailableResponseDto>
-            {
-                Data = new() { Available = true },
-                Status = "ok",
-                Message = "Tv show is available",
-            }
-        );
-    }
+    public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
+        AvailableAsync(userId => tvShowRepository.GetTvAvailableAsync(userId, id, ct));
 
     [HttpGet]
     [Route("watch")]
-    public async Task<IActionResult> Watch(int id, CancellationToken ct = default)
+    public Task<IActionResult> Watch(int id, CancellationToken ct = default) =>
+        ReadAsync(read => WatchShowAsync(read, id, ct));
+
+    private async Task<IActionResult> WatchShowAsync(
+        TitleRequestContext read,
+        int id,
+        CancellationToken ct
+    )
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to view tv shows");
-
-        string language = Language();
-        string country = Country();
-
-        Tv? tv = await tvShowRepository.GetPlaylistAsync(userId, id, language, country, ct);
+        Tv? tv = await tvShowRepository.GetPlaylistAsync(
+            read.UserId,
+            id,
+            read.Language,
+            read.Country,
+            ct
+        );
 
         if (tv is null)
             return NotFoundResponse("Tv show not found");
 
-        VideoPlaylistResponseDto[] episodes =
-        [
-            .. tv
-                .Seasons.Where(season => season.SeasonNumber > 0)
-                .SelectMany(season => season.Episodes)
-                .Select(episode => VideoPlaylistResponseDto.TryCreate(episode, "tv", id, country))
-                .Where(dto => dto is not null)
-                .Select(dto => dto!),
-        ];
+        VideoPlaylistResponseDto[] episodes = SeasonPlaylist(tv, id, read.Country, season =>
+            season.SeasonNumber > 0
+        );
 
-        VideoPlaylistResponseDto[] extras =
-        [
-            .. tv
-                .Seasons.Where(season => season.SeasonNumber == 0)
-                .SelectMany(season => season.Episodes)
-                .Select(episode => VideoPlaylistResponseDto.TryCreate(episode, "tv", id, country))
-                .Where(dto => dto is not null)
-                .Select(dto => dto!),
-        ];
+        VideoPlaylistResponseDto[] extras = SeasonPlaylist(tv, id, read.Country, season =>
+            season.SeasonNumber == 0
+        );
 
         VideoPlaylistResponseDto[] result =
         [
@@ -173,80 +142,46 @@ public class TvShowsController(
         return Ok(result);
     }
 
+    private static VideoPlaylistResponseDto[] SeasonPlaylist(
+        Tv tv,
+        int id,
+        string country,
+        Func<Season, bool> include
+    ) =>
+        [
+            .. tv
+                .Seasons.Where(include)
+                .SelectMany(season => season.Episodes)
+                .Select(episode => VideoPlaylistResponseDto.TryCreate(episode, "tv", id, country))
+                .Where(dto => dto is not null)
+                .Select(dto => dto!),
+        ];
+
     [HttpPost]
     [Route("like")]
-    public async Task<IActionResult> Like(
+    public Task<IActionResult> Like(
         int id,
         [FromBody] LikeRequestDto request,
         CancellationToken ct = default
-    )
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to like tv shows");
-
-        bool success = await tvShowRepository.LikeAsync(id, userId, request.Value, ct);
-
-        if (!success)
-            return UnprocessableEntityResponse("Tv show not found");
-
-        await eventBus.PublishAsync(
-            new VideoItemLikedEvent
-            {
-                UserId = userId,
-                ItemId = id.ToString(),
-                ItemType = "tv",
-                Liked = request.Value,
-            },
+    ) =>
+        LikeAsync(
+            userId => tvShowRepository.LikeAsync(id, userId, request.Value, ct),
+            id,
+            request.Value,
             ct
         );
 
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "{0}",
-                Args = new object[]
-                {
-                    request.Value switch
-                    {
-                        true => "liked",
-                        false => "unliked",
-                    },
-                },
-            }
-        );
-    }
-
     [HttpPost]
     [Route("watch-list")]
-    public async Task<IActionResult> AddToWatchList(
+    public Task<IActionResult> AddToWatchList(
         int id,
         [FromBody] WatchListRequestDto request,
         CancellationToken ct = default
-    )
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
-            return UnauthorizedResponse("You do not have permission to manage watch list");
-
-        bool success = await tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct);
-
-        if (!success)
-            return UnprocessableEntityResponse("Tv show not found");
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = request.Add switch
-                {
-                    true => "Tv show added to watch list",
-                    false => "Tv show removed from watch list",
-                },
-            }
+    ) =>
+        WatchListAsync(
+            userId => tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            request.Add
         );
-    }
 
     [HttpPost]
     [Route("rescan")]
@@ -258,23 +193,10 @@ public class TvShowsController(
         if (tv is null)
             return UnprocessableEntityResponse("Tv show not found");
 
-        try
-        {
-            jobDispatcher.DispatchJob<FileRescanJob>(id, tv.LibraryId);
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "{Message}", e.Message);
-            return InternalServerErrorResponse(e.Message);
-        }
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Rescanning {0} for files in the background",
-                Args = [tv.Title],
-            }
+        return QueueInBackground(
+            () => jobDispatcher.DispatchJob<FileRescanJob>(id, tv.LibraryId),
+            "Rescanning {0} for files in the background",
+            tv.Title
         );
     }
 
@@ -292,57 +214,54 @@ public class TvShowsController(
         if (tv is null)
             return UnprocessableEntityResponse("Tv show not found");
 
-        Ulid targetLibraryId;
+        (Ulid? targetLibraryId, IActionResult? refusal) = await ResolveRefreshLibraryAsync(
+            id,
+            tv,
+            libraryId,
+            ct
+        );
 
+        if (targetLibraryId is null)
+            return refusal!;
+
+        // The owner pressed add, so the link records that. A show with nothing
+        // on disk yet is still a show they asked for, and the listing shows it.
+        jobDispatcher.DispatchJob(ManualShowImport(id, targetLibraryId.Value));
+
+        return OkStatus("Refreshing {0} data in background", tv.Title);
+    }
+
+    private async Task<(Ulid? LibraryId, IActionResult? Refusal)> ResolveRefreshLibraryAsync(
+        int id,
+        Tv tv,
+        Ulid? libraryId,
+        CancellationToken ct
+    )
+    {
         if (libraryId is not null)
         {
-            Library? specified = await libraryRepository.GetLibraryByIdLiteAsync(
+            (Library? specified, IActionResult? refusal) = await FindSpecifiedLibraryAsync(
                 libraryId.Value,
                 ct
             );
 
-            if (specified is null)
-                return NotFoundResponse("Library not found");
-
-            targetLibraryId = specified.Id;
+            return (specified?.Id, refusal);
         }
-        else
+
+        (bool found, string? mediaType) = await ClassifyShowAsync(id, ct);
+        if (!found)
+            return (null, NotFoundResponse("Tv show not found"));
+
+        // null means the classification lookup was inconclusive, not "confirmed
+        // not anime" — skip reclassification and keep the show where it already
+        // is rather than bounce it on a lookup failure.
+        Library? tvLibrary = mediaType switch
         {
-            (bool found, string? mediaType) = await ClassifyShowAsync(id, ct);
-            if (!found)
-                return NotFoundResponse("Tv show not found");
+            not null => await libraryRepository.GetLibraryByTypeAsync(mediaType, "tv", ct),
+            _ => null,
+        };
 
-            // null means the classification lookup was inconclusive, not "confirmed
-            // not anime" — skip reclassification and keep the show where it already
-            // is rather than bounce it on a lookup failure.
-            Library? tvLibrary = mediaType switch
-            {
-                not null => await libraryRepository.GetLibraryByTypeAsync(mediaType, "tv", ct),
-                _ => null,
-            };
-
-            targetLibraryId = tvLibrary?.Id ?? tv.Library.Id;
-        }
-
-        // The owner pressed add, so the link records that. A show with nothing
-        // on disk yet is still a show they asked for, and the listing shows it.
-        jobDispatcher.DispatchJob(
-            new ShowImportJob
-            {
-                Id = id,
-                LibraryId = targetLibraryId,
-                AddedBy = LibraryLinkOrigin.Manual,
-            }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Refreshing {0} data in background",
-                Args = [tv.Title],
-            }
-        );
+        return (tvLibrary?.Id ?? tv.Library.Id, null);
     }
 
     [HttpPost]
@@ -354,55 +273,69 @@ public class TvShowsController(
         CancellationToken ct = default
     )
     {
-        Library? library;
-
-        if (libraryId is not null)
-        {
-            library = await libraryRepository.GetLibraryByIdLiteAsync(libraryId.Value, ct);
-
-            if (library is null)
-                return NotFoundResponse("Library not found");
-        }
-        else
-        {
-            (bool found, string? mediaType) = await ClassifyShowAsync(id, ct);
-            if (!found)
-                return NotFoundResponse("Tv show not found");
-
-            // No existing placement to fall back to for a brand-new show, so an
-            // inconclusive lookup defaults to "tv" the same way a confirmed "not
-            // anime" already does.
-            library = await libraryRepository.GetLibraryByTypeAsync(mediaType ?? "tv", "tv", ct);
-
-            if (library is null)
-                return UnprocessableEntityResponse("No Tv library found");
-        }
-
-        try
-        {
-            jobDispatcher.DispatchJob(
-                new ShowImportJob
-                {
-                    Id = id,
-                    LibraryId = library.Id,
-                    AddedBy = LibraryLinkOrigin.Manual,
-                }
-            );
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "{Message}", e.Message);
-            return InternalServerErrorResponse(e.Message);
-        }
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Adding {0} in the background",
-                Args = [library.Title],
-            }
+        (Library? library, IActionResult? refusal) = await ResolveAddLibraryAsync(
+            id,
+            libraryId,
+            ct
         );
+
+        if (library is null)
+            return refusal!;
+
+        return QueueInBackground(
+            () => jobDispatcher.DispatchJob(ManualShowImport(id, library.Id)),
+            "Adding {0} in the background",
+            library.Title
+        );
+    }
+
+    private static ShowImportJob ManualShowImport(int id, Ulid libraryId) =>
+        new()
+        {
+            Id = id,
+            LibraryId = libraryId,
+            AddedBy = LibraryLinkOrigin.Manual,
+        };
+
+    private async Task<(Library? Library, IActionResult? Refusal)> ResolveAddLibraryAsync(
+        int id,
+        Ulid? libraryId,
+        CancellationToken ct
+    )
+    {
+        if (libraryId is not null)
+            return await FindSpecifiedLibraryAsync(libraryId.Value, ct);
+
+        (bool found, string? mediaType) = await ClassifyShowAsync(id, ct);
+        if (!found)
+            return (null, NotFoundResponse("Tv show not found"));
+
+        // No existing placement to fall back to for a brand-new show, so an
+        // inconclusive lookup defaults to "tv" the same way a confirmed "not
+        // anime" already does.
+        Library? library = await libraryRepository.GetLibraryByTypeAsync(
+            mediaType ?? "tv",
+            "tv",
+            ct
+        );
+
+        if (library is null)
+            return (null, UnprocessableEntityResponse("No Tv library found"));
+
+        return (library, null);
+    }
+
+    private async Task<(Library? Library, IActionResult? Refusal)> FindSpecifiedLibraryAsync(
+        Ulid libraryId,
+        CancellationToken ct
+    )
+    {
+        Library? specified = await libraryRepository.GetLibraryByIdLiteAsync(libraryId, ct);
+
+        if (specified is null)
+            return (null, NotFoundResponse("Library not found"));
+
+        return (specified, null);
     }
 
     [HttpGet]
