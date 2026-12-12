@@ -66,11 +66,12 @@ public class FfmpegEpisodeSignalProbeTests
             }
         );
 
-        AudioSignals? audio = await Probe(runner).ReadAudioAsync(_source, CancellationToken.None);
+        AudioSignals? audio = await Probe(runner)
+            .ReadAudioAsync(_source, null, CancellationToken.None);
 
         audio.Should().NotBeNull();
         audio!.DurationSeconds.Should().BeApproximately(1380.21, 1e-9);
-        audio.Hashes.Should().Equal(3665379362u, 3660120098u, 61u);
+        audio.Parts.Single().Hashes.Should().Equal(3665379362u, 3660120098u, 61u);
         audio.Silences.Should().HaveCount(2);
         audio.Silences[^1].End.Should().Be(1380.21);
 
@@ -80,6 +81,79 @@ public class FfmpegEpisodeSignalProbeTests
         string.Join(' ', args!)
             .Should()
             .Contain("[0:a:1]asplit[a1][a2];[a1]silencedetect=n=-50dB:d=0.3[ao]");
+    }
+
+    [Fact]
+    public async Task ReadAudio_WithAKnownDuration_SeeksTheHeadAndTailWindowsBeforeTheInput()
+    {
+        List<string[]> calls = [];
+        Mock<IProcessRunner> runner = Runner(
+            (a, stderr) =>
+            {
+                calls.Add(a);
+                File.WriteAllBytes(a[^1], new byte[8]);
+                stderr("  Duration: 00:16:40.00, start: 0.000000, bitrate: 0 kb/s");
+            }
+        );
+
+        AudioSignals? audio = await Probe(runner)
+            .ReadAudioAsync(_source, 1000, CancellationToken.None);
+
+        audio.Should().NotBeNull();
+        calls.Should().HaveCount(2);
+        calls[0].Should().ContainInConsecutiveOrder("-ss", "0", "-t", "300", "-i");
+        calls[1].Should().ContainInConsecutiveOrder("-ss", "750", "-t", "250", "-i");
+    }
+
+    [Fact]
+    public async Task ReadAudio_WithAKnownDuration_PutsTailHashesAndSilencesAtFileTime()
+    {
+        int run = 0;
+        Mock<IProcessRunner> runner = Runner(
+            (a, stderr) =>
+            {
+                File.WriteAllBytes(a[^1], new byte[8]);
+                stderr("  Duration: 00:16:40.00, start: 0.000000, bitrate: 0 kb/s");
+                if (run++ == 1)
+                {
+                    stderr(
+                        "[Parsed_silencedetect_1 @ 0x1] silence_end: 5.5 | silence_duration: 1.5"
+                    );
+                    stderr("[Parsed_silencedetect_1 @ 0x1] silence_start: 240");
+                }
+            }
+        );
+
+        AudioSignals? audio = await Probe(runner)
+            .ReadAudioAsync(_source, 1000, CancellationToken.None);
+
+        audio!.Parts.Select(p => p.OffsetSeconds).Should().Equal(0, 750);
+        audio.Silences.Should().HaveCount(2);
+        audio.Silences[0].Start.Should().BeApproximately(754, 1e-9);
+        audio.Silences[0].End.Should().BeApproximately(755.5, 1e-9);
+        audio.Silences[1].Start.Should().BeApproximately(990, 1e-9);
+        audio.Silences[1].End.Should().BeApproximately(1000, 1e-9);
+    }
+
+    [Fact]
+    public async Task ReadAudio_WithoutAKnownDuration_ReadsTheWholeFileInOneRun()
+    {
+        List<string[]> calls = [];
+        Mock<IProcessRunner> runner = Runner(
+            (a, stderr) =>
+            {
+                calls.Add(a);
+                File.WriteAllBytes(a[^1], new byte[8]);
+                stderr("  Duration: 00:16:40.00, start: 0.000000, bitrate: 0 kb/s");
+            }
+        );
+
+        AudioSignals? audio = await Probe(runner)
+            .ReadAudioAsync(_source, null, CancellationToken.None);
+
+        calls.Should().ContainSingle();
+        calls[0].Should().NotContain(["-ss", "-t"]);
+        audio!.Parts.Should().ContainSingle().Which.OffsetSeconds.Should().Be(0);
     }
 
     [Fact]
@@ -130,7 +204,8 @@ public class FfmpegEpisodeSignalProbeTests
             );
         SegmentMediaSource file = new(_storage, "/media/movie.mkv", 2, "/media/movie.mkv", "jpn");
 
-        AudioSignals? audio = await Probe(runner).ReadAudioAsync(file, CancellationToken.None);
+        AudioSignals? audio = await Probe(runner)
+            .ReadAudioAsync(file, null, CancellationToken.None);
 
         audio.Should().NotBeNull();
         graphs.Should().HaveCount(2);
@@ -154,7 +229,7 @@ public class FfmpegEpisodeSignalProbeTests
         );
         SegmentMediaSource file = new(_storage, "/media/broken.mkv", 0, "/media/broken.mkv", "jpn");
 
-        (await Probe(runner).ReadAudioAsync(file, CancellationToken.None)).Should().BeNull();
+        (await Probe(runner).ReadAudioAsync(file, null, CancellationToken.None)).Should().BeNull();
         passes.Should().Be(1, "only a language that matched no stream is retried by index");
     }
 
@@ -174,7 +249,9 @@ public class FfmpegEpisodeSignalProbeTests
     {
         Mock<IProcessRunner> runner = Runner((_, _) => { }, exitCode: 1);
 
-        (await Probe(runner).ReadAudioAsync(_source, CancellationToken.None)).Should().BeNull();
+        (await Probe(runner).ReadAudioAsync(_source, null, CancellationToken.None))
+            .Should()
+            .BeNull();
     }
 
     [Fact]
@@ -188,7 +265,9 @@ public class FfmpegEpisodeSignalProbeTests
                 )
         );
 
-        (await Probe(runner).ReadAudioAsync(_source, CancellationToken.None)).Should().BeNull();
+        (await Probe(runner).ReadAudioAsync(_source, null, CancellationToken.None))
+            .Should()
+            .BeNull();
     }
 
     [Fact]

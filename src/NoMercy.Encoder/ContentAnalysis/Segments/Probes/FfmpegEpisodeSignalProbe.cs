@@ -48,7 +48,11 @@ public sealed class FfmpegEpisodeSignalProbe(
     private static string Threads =>
         EncodeThreadBudget.AuxiliaryPass.ToString(CultureInfo.InvariantCulture);
 
-    public async Task<AudioSignals?> ReadAudioAsync(SegmentMediaSource source, CancellationToken ct)
+    public async Task<AudioSignals?> ReadAudioAsync(
+        SegmentMediaSource source,
+        double? knownDuration,
+        CancellationToken ct
+    )
     {
         if (LanguageTag(source.AudioLanguage) is { } language)
         {
@@ -58,14 +62,30 @@ public sealed class FfmpegEpisodeSignalProbe(
             (AudioSignals? byLanguage, bool noSuchStream) = await ReadAudioAsync(
                 source,
                 $"0:a:m:language:{language}",
+                knownDuration,
                 ct
             );
             if (byLanguage is not null || !noSuchStream)
                 return byLanguage;
         }
 
-        return (await ReadAudioAsync(source, $"0:a:{source.AudioStreamIndex}", ct)).Signals;
+        return (
+            await ReadAudioAsync(source, $"0:a:{source.AudioStreamIndex}", knownDuration, ct)
+        ).Signals;
     }
+
+    /// <summary>The head and tail windows in file seconds; null (whole track) without a length.</summary>
+    internal static IReadOnlyList<TimeRange?> AudioWindows(double? knownDuration) =>
+        knownDuration is > 0
+            ? new TimeRange?[]
+            {
+                new TimeRange(0, SegmentRules.AudioHeadFraction * knownDuration.Value),
+                new TimeRange(
+                    SegmentRules.AudioTailFraction * knownDuration.Value,
+                    knownDuration.Value
+                ),
+            }
+            : new TimeRange?[] { null };
 
     /// <summary>A language tag safe inside a filtergraph (letters only), or null.</summary>
     internal static string? LanguageTag(string? language) =>
@@ -75,63 +95,71 @@ public sealed class FfmpegEpisodeSignalProbe(
     private async Task<(AudioSignals? Signals, bool NoSuchStream)> ReadAudioAsync(
         SegmentMediaSource source,
         string audioStream,
+        double? knownDuration,
         CancellationToken ct
     )
     {
         string folder = CreateTempFolder();
-        string fingerprintPath = storage.CombinePath(folder, "fp.raw");
         try
         {
             await using LocalPathLease input = source.Storage.AcquireLocalPath(source.AudioPath);
-            List<string> stderr = [];
-            string[] args =
-            [
-                "-hide_banner",
-                "-nostats",
-                "-nostdin",
-                "-threads",
-                Threads,
-                "-i",
-                input.Path,
-                "-filter_complex",
-                $"[{audioStream}]asplit[a1][a2];[a1]silencedetect=n=-50dB:d=0.3[ao]",
-                "-map",
-                "[ao]",
-                "-f",
-                "null",
-                "-",
-                "-map",
-                "[a2]",
-                "-f",
-                "chromaprint",
-                "-fp_format",
-                "raw",
-                "-y",
-                fingerprintPath,
-            ];
-
-            if (!await RunAsync(args, stderr, LongPassTimeout, source.AudioPath, ct))
-                return (null, FfmpegSignalParser.MatchesNoStreams(stderr));
-
-            double? duration = FfmpegSignalParser.InputDuration(stderr);
-            if (duration is null or <= 0 || !storage.Exists(fingerprintPath))
+            List<FingerprintPart> parts = [];
+            List<TimeRange> silences = [];
+            double? duration = null;
+            int index = 0;
+            // One run per window keeps the single-input graph and its own output files.
+            foreach (TimeRange? window in AudioWindows(knownDuration))
             {
-                logger.LogWarning(
-                    "Segment analysis: no duration or fingerprint for {Path}",
-                    source.AudioPath
-                );
-                return (null, false);
+                string fingerprintPath = storage.CombinePath(folder, $"fp{index++}.raw");
+                List<string> stderr = [];
+                string[] args =
+                [
+                    "-hide_banner",
+                    "-nostats",
+                    "-nostdin",
+                    "-threads",
+                    Threads,
+                    .. SeekArgs(window),
+                    "-i",
+                    input.Path,
+                    "-filter_complex",
+                    $"[{audioStream}]asplit[a1][a2];[a1]silencedetect=n=-50dB:d=0.3[ao]",
+                    "-map",
+                    "[ao]",
+                    "-f",
+                    "null",
+                    "-",
+                    "-map",
+                    "[a2]",
+                    "-f",
+                    "chromaprint",
+                    "-fp_format",
+                    "raw",
+                    "-y",
+                    fingerprintPath,
+                ];
+
+                if (!await RunAsync(args, stderr, LongPassTimeout, source.AudioPath, ct))
+                    return (null, FfmpegSignalParser.MatchesNoStreams(stderr));
+
+                duration ??= FfmpegSignalParser.InputDuration(stderr);
+                if (duration is null or <= 0 || !storage.Exists(fingerprintPath))
+                {
+                    logger.LogWarning(
+                        "Segment analysis: no duration or fingerprint for {Path}",
+                        source.AudioPath
+                    );
+                    return (null, false);
+                }
+
+                double offset = window?.Start ?? 0;
+                double end = window is { } read ? read.End : duration.Value;
+                byte[] raw = await storage.ReadAsync(fingerprintPath, ct);
+                parts.Add(new(offset, ChromaprintRaw.Parse(raw)));
+                silences.AddRange(FfmpegSignalParser.Silences(stderr, end, offset));
             }
 
-            byte[] raw = await storage.ReadAsync(fingerprintPath, ct);
-            return (
-                new(
-                    duration.Value,
-                    ChromaprintRaw.Parse(raw),
-                    FfmpegSignalParser.Silences(stderr, duration.Value)
-                ),
-                false
-            );
+            return (new(duration!.Value, parts, silences), false);
         }
         finally
         {
@@ -407,6 +435,9 @@ public sealed class FfmpegEpisodeSignalProbe(
             "-an",
             "-sn",
         ];
+
+    private static string[] SeekArgs(TimeRange? window) =>
+        window is { } w ? ["-ss", Seconds(w.Start), "-t", Seconds(w.Length)] : [];
 
     private static string Seconds(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);

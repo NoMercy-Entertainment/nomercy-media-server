@@ -42,7 +42,13 @@ public sealed class SegmentAnalysisService(
             s => s.EpisodeId!.Value
         );
         IReadOnlyList<EpisodeSegments> answers = await pipeline.AnalyseAsync(
-            [.. sources.Select(s => new SegmentAnalysisInput(Key(s.EpisodeId!.Value), s.Source))],
+            [
+                .. sources.Select(s => new SegmentAnalysisInput(
+                    Key(s.EpisodeId!.Value),
+                    s.Source,
+                    s.DurationSeconds
+                )),
+            ],
             ct
         );
 
@@ -90,7 +96,7 @@ public sealed class SegmentAnalysisService(
             return SegmentAnalysisOutcome.NoSources;
 
         IReadOnlyList<EpisodeSegments> answers = await pipeline.AnalyseAsync(
-            [new SegmentAnalysisInput(Key(movieId), source.Source)],
+            [new SegmentAnalysisInput(Key(movieId), source.Source, source.DurationSeconds)],
             ct
         );
         if (answers.Count == 0)

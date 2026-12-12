@@ -126,6 +126,7 @@ public class SeasonSegmentPipelineTests
 
         public async Task<AudioSignals?> ReadAudioAsync(
             SegmentMediaSource source,
+            double? knownDuration,
             CancellationToken ct
         )
         {
@@ -140,11 +141,7 @@ public class SeasonSegmentPipelineTests
                 if (source.AudioPath == FailAudioFor)
                     return null;
                 EpisodeSignals signals = Episode(source).Signals;
-                return new(
-                    signals.DurationSeconds,
-                    signals.Fingerprint.Single().Hashes,
-                    signals.Silences
-                );
+                return new(signals.DurationSeconds, signals.Fingerprint, signals.Silences);
             }
             finally
             {

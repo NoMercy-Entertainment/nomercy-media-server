@@ -100,7 +100,11 @@ public sealed class SeasonSegmentPipeline(
         CancellationToken ct
     )
     {
-        AudioSignals? audio = await probe.ReadAudioAsync(episode.Source, ct);
+        AudioSignals? audio = await probe.ReadAudioAsync(
+            episode.Source,
+            episode.DurationSeconds,
+            ct
+        );
         if (audio is null)
         {
             logger.LogWarning(
@@ -121,13 +125,6 @@ public sealed class SeasonSegmentPipeline(
             ct
         );
 
-        return new(
-            episode.Key,
-            audio.DurationSeconds,
-            [new FingerprintPart(0, audio.Hashes)],
-            audio.Silences,
-            black,
-            ocr
-        );
+        return new(episode.Key, audio.DurationSeconds, audio.Parts, audio.Silences, black, ocr);
     }
 }
