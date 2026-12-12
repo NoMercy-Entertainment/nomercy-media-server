@@ -29,18 +29,20 @@ public sealed class ApiControllerRightsTests
                 "Devices.ForgetDeviceController.Forget",
                 "V1.Dashboard.Admin.UsersController.NotificationS",
                 "V1.Dashboard.Admin.UsersController.UserNotification",
+                "V1.Playlists.UserPlaylistsController.Show",
+            ]
+        ),
+        (
+            "The action checks IsAllowed in its body; it needs a Viewer right (rights-inline)",
+            [
                 "V1.Media.UserDataController.Index",
                 "V1.Media.UserDataController.ContinueWatching",
                 "V1.Media.UserDataController.RemoveContinue",
                 "V1.Media.UserDataController.Watched",
                 "V1.Media.UserDataController.Favorites",
                 "V1.Playlists.UserPlaylistsController.Index",
-                "V1.Playlists.UserPlaylistsController.Show",
-            ]
-        ),
-        (
-            "Title pages and their watch, like and watch-list actions are open to any signed-in account",
-            [
+                "V1.SetupController.Libraries",
+                "V1.SetupController.Index",
                 "V1.Media.CollectionsController.Collections",
                 "V1.Media.CollectionsController.Collection",
                 "V1.Media.CollectionsController.Available",
@@ -64,12 +66,7 @@ public sealed class ApiControllerRightsTests
         ),
         (
             "Client start-up reads before the account has any role",
-            [
-                "V1.SetupController.Navigation",
-                "V1.SetupController.Libraries",
-                "V1.SetupController.Index",
-                "V1.Dashboard.Admin.ServerController.CheckForUpdate",
-            ]
+            ["V1.SetupController.Navigation", "V1.Dashboard.Admin.ServerController.CheckForUpdate"]
         ),
         (
             "Visualizer catalog and personal settings are open to any signed-in account",
