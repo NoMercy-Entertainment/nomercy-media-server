@@ -18,7 +18,8 @@ namespace NoMercy.Notifications.Push;
 public class PushDispatcher(
     IPushKeyClient keyClient,
     IWebPushEnvelope envelope,
-    IPushRelayClient relayClient
+    IPushRelayClient relayClient,
+    PushDeadLetters? deadLetters = null
 ) : IPushDispatcher
 {
     public async Task DispatchAsync(
@@ -29,6 +30,30 @@ public class PushDispatcher(
         CancellationToken cancellationToken = default
     )
     {
+        if (!await SendAsync(channel, payload, accessToken, audience, null, cancellationToken))
+            return;
+
+        // The relay took a push, so it is reachable again: send what it refused before.
+        foreach (PushDeadLetter letter in deadLetters?.TakeLive() ?? [])
+            await SendAsync(
+                letter.Channel,
+                letter.Payload,
+                accessToken,
+                letter.Audience,
+                letter.FirstFailedAtUtc,
+                cancellationToken
+            );
+    }
+
+    private async Task<bool> SendAsync(
+        string channel,
+        PushPayload payload,
+        string accessToken,
+        string? audience,
+        DateTime? firstFailedAtUtc,
+        CancellationToken cancellationToken
+    )
+    {
         try
         {
             PushSubscriptionKey[] keys = await keyClient.GetKeysAsync(
@@ -37,7 +62,7 @@ public class PushDispatcher(
             );
 
             if (keys.Length == 0)
-                return;
+                return false;
 
             byte[] plaintext = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
 
@@ -59,10 +84,28 @@ public class PushDispatcher(
                 audience,
                 cancellationToken
             );
+            return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Logger.Notify($"Push dispatch to channel {channel} failed: {exception.Message}");
+
+            // Only a refusal the relay cannot have acted on is safe to send again.
+            if (
+                deadLetters is not null
+                && exception is HttpRequestException request
+                && RetryingPushRelayClient.NeverTaken(request)
+            )
+                deadLetters.Add(
+                    new PushDeadLetter(
+                        channel,
+                        payload,
+                        audience,
+                        firstFailedAtUtc ?? deadLetters.UtcNow
+                    )
+                );
+
+            return false;
         }
     }
 }

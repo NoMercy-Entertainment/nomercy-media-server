@@ -146,6 +146,7 @@ public static class EventHandlerExtensions
             sp.GetRequiredService<PushRelayClient>(),
             sp.GetRequiredService<PushHealth>()
         ));
+        services.AddSingleton<PushDeadLetters>();
         services.AddSingleton<IPushDispatcher, PushDispatcher>();
         services.AddSingleton<IPushDispatchQueue, PushDispatchQueue>();
         services.AddSingleton<INotificationTransport, SignalRNotificationTransport>();
