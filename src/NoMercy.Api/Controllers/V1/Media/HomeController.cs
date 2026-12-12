@@ -89,9 +89,9 @@ public class HomeController : BaseController
 
         foreach (
             GenreRowDto<GenreRowItemDto> row in await _homeService.GetLatestInLibraryRowsAsync(
-                userId,
-                language,
-                country,
+                User.UserId(),
+                Language(),
+                Country(),
                 ct
             )
         )
