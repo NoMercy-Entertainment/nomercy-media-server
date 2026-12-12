@@ -45,7 +45,13 @@ public static class SegmentRules
 
     // ---- Stage 3: themes by position
 
-    /// <summary>Head zone: the first 40 % (Silo E05 opens at 14:31 of 50:50).</summary>
+    /// <summary>The audio pass reads the first 30 %: intros end at most at 27.7 % (500 items).</summary>
+    public const double AudioHeadFraction = 0.30;
+
+    /// <summary>The audio pass reads from 75 %: credits start no earlier than 80.8 % (500 items).</summary>
+    public const double AudioTailFraction = 0.75;
+
+    /// <summary>Head zone: the first 40 %. Recorded prototype answers hold at 0.40, not at <see cref="AudioHeadFraction"/>.</summary>
     public const double HeadZone = 0.40;
 
     /// <summary>Tail zone: the last 40 %.</summary>

@@ -19,11 +19,14 @@ namespace NoMercy.Encoder.ContentAnalysis.Segments.Probes;
 public interface IEpisodeSignalProbe
 {
     /// <summary>
-    /// Stage 1: one pass over the whole audio track, chromaprint (raw) and
-    /// silencedetect (-50 dB, 0.3 s) together. No window: openings sit as late
-    /// as 14:31.
+    /// Stage 1: chromaprint (raw) and silencedetect (-50 dB, 0.3 s) together over the
+    /// head and tail windows, input-seeked. Without a known length: the whole track.
     /// </summary>
-    Task<AudioSignals?> ReadAudioAsync(SegmentMediaSource source, CancellationToken ct);
+    Task<AudioSignals?> ReadAudioAsync(
+        SegmentMediaSource source,
+        double? knownDuration,
+        CancellationToken ct
+    );
 
     /// <summary>blackdetect, strict (pic_th 0.98) and loose (pic_th 0.80), over the given windows.</summary>
     Task<BlackRuns?> ReadBlackAsync(

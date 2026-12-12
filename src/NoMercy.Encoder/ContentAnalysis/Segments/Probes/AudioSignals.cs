@@ -11,9 +11,9 @@
 
 namespace NoMercy.Encoder.ContentAnalysis.Segments.Probes;
 
-/// <summary>Stage 1 for one episode: the whole-track fingerprint and its silences.</summary>
+/// <summary>Stage 1 for one episode: fingerprint parts at their file offsets, and silences in file seconds.</summary>
 public sealed record AudioSignals(
     double DurationSeconds,
-    uint[] Hashes,
+    IReadOnlyList<FingerprintPart> Parts,
     IReadOnlyList<TimeRange> Silences
 );

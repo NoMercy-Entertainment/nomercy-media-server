@@ -13,4 +13,9 @@ namespace NoMercy.Encoder.ContentAnalysis.Segments.Probes;
 
 /// <summary>One episode (or a movie) to analyse, in season order.</summary>
 /// <param name="Key">Stable id the caller maps results back with (an episode id).</param>
-public sealed record SegmentAnalysisInput(string Key, SegmentMediaSource Source);
+/// <param name="DurationSeconds">The stored file length when known; the audio pass then reads only the head and tail windows.</param>
+public sealed record SegmentAnalysisInput(
+    string Key,
+    SegmentMediaSource Source,
+    double? DurationSeconds = null
+);
