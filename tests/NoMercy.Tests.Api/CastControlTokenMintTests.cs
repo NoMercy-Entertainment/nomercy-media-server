@@ -239,6 +239,28 @@ public class CastControlTokenMintTests : IClassFixture<NoMercyApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task ReceiverSession_WithoutAuthentication_IsUnauthorized()
+    {
+        HttpResponseMessage response = await _factory
+            .CreateClient()
+            .AsUnauthenticated()
+            .PostAsync("/api/v1/cast/receiver-session", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReceiverSession_CallerWithoutARealBearer_IsRefusedWithoutAPair()
+    {
+        HttpResponseMessage response = await _factory
+            .CreateClient()
+            .AsAuthenticated()
+            .PostAsync("/api/v1/cast/receiver-session", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     /// <summary>
     /// A token carries the device it was minted for. Swapping Y's claims into X's
     /// expectation must not pass.
