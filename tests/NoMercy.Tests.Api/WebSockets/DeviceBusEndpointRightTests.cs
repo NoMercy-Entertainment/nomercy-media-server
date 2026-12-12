@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.WebSockets;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Messaging;
@@ -92,10 +93,13 @@ public class DeviceBusEndpointRightTests
         DefaultHttpContext httpContext
     )
     {
+        User? cached = userIsCached switch
+        {
+            true => new User { Id = userId },
+            false => null,
+        };
         Mock<IUserCache> userCache = new();
-        userCache
-            .Setup(cache => cache.GetUser(userId))
-            .Returns(userIsCached ? new User { Id = userId } : null);
+        userCache.Setup(cache => cache.GetUser(userId)).Returns(cached);
 
         return new(
             Mock.Of<IDeviceStateRepository>(),
