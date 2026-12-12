@@ -164,13 +164,13 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
             .Movies.InLibrary(libraryId)
             .VisibleTo(userId)
             .Playable()
-            .Select(MovieShapes.AsCardRow(language))
+            .AsCardRow(language)
             .Concat(
                 context
                     .Tvs.InLibrary(libraryId)
                     .VisibleTo(userId)
                     .ListedInLibrary()
-                    .Select(TvShapes.AsCardRow(language))
+                    .AsCardRow(language)
             );
 
         if (letter is not null)

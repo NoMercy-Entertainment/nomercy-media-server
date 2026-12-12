@@ -11,29 +11,26 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
-using NoMercy.Database;
-using NoMercy.Database.Models.Common;
 
 namespace NoMercy.Database.Queries.Titles;
 
-public static class TitleShapes
+internal static class TitleShapes
 {
     /// <summary>A card shape that also carries the title's library and when it was added.</summary>
-    public static Expression<Func<T, TitleCardRow>> Placed<T>(
-        this Expression<Func<T, TitleCardRow>> card
+    public static Expression<Func<TitleSource, TitleCardRow>> Placed(
+        this Expression<Func<TitleSource, TitleCardRow>> card
     )
-        where T : Timestamps, IHasLibrary
     {
         MemberInitExpression shape = (MemberInitExpression)card.Body;
         ParameterExpression title = card.Parameters[0];
 
-        return Expression.Lambda<Func<T, TitleCardRow>>(
+        return Expression.Lambda<Func<TitleSource, TitleCardRow>>(
             shape.Update(
                 shape.NewExpression,
                 [
                     .. shape.Bindings,
-                    Bind(nameof(TitleCardRow.LibraryId), title, nameof(IHasLibrary.LibraryId)),
-                    Bind(nameof(TitleCardRow.Added), title, nameof(Timestamps.CreatedAt)),
+                    Bind(nameof(TitleCardRow.LibraryId), title, nameof(TitleSource.LibraryId)),
+                    Bind(nameof(TitleCardRow.Added), title, nameof(TitleSource.CreatedAt)),
                 ]
             ),
             title

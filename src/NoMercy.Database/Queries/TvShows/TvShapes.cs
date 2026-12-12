@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Linq.Expressions;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
@@ -20,58 +19,30 @@ public static class TvShapes
 {
     /// <summary>The shows as cards, as the last brick of a chain.</summary>
     public static IQueryable<TitleCardRow> AsCardRow(this IQueryable<Tv> shows, string? language) =>
-        shows.Select(AsCardRow(language));
+        shows.AsSource().AsCardRow(language);
 
     /// <summary>The shows as cards with their library and added time, as the last brick of a chain.</summary>
     public static IQueryable<TitleCardRow> AsPlacedCardRow(
         this IQueryable<Tv> shows,
         string? language
-    ) => shows.Select(AsCardRow(language).Placed());
+    ) => shows.AsSource().AsPlacedCardRow(language);
 
-    /// <summary>
-    /// The card of a show. With a <paramref name="language"/>, its translated title and
-    /// overview when it has them; without one, the original.
-    /// </summary>
-    public static Expression<Func<Tv, TitleCardRow>> AsCardRow(string? language) =>
-        tv => new TitleCardRow
+    internal static IQueryable<TitleSource> AsSource(this IQueryable<Tv> shows) =>
+        shows.Select(show => new TitleSource
         {
             Kind = MediaTypes.TvMediaType,
-            Id = tv.Id,
-            Title = tv.Translations.Where(t =>
-                    t.Iso6391 == language && t.Title != null && t.Title != ""
-                )
-                .Select(t => t.Title)
-                .FirstOrDefault()
-                ?? tv.Title,
-            TitleSort = tv.TitleSort,
-            Overview = tv.Translations.Where(t =>
-                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                )
-                .Select(t => t.Overview)
-                .FirstOrDefault()
-                ?? tv.Overview,
-            Poster = tv.Poster,
-            Backdrop = tv.Backdrop,
-            Logo = tv
-                .Images.Where(i => i.Type == "logo" && i.Iso6391 == "en")
-                .Select(i => i.FilePath)
-                .FirstOrDefault(),
-            ColorPalette = tv._colorPalette,
-            // An episode counts when a file of its own, or a multi-episode file that spans it, can play.
-            HaveItems = tv
-                .Episodes.Where(e => e.SeasonNumber > 0)
-                .Count(e =>
-                    e.VideoFiles.Any(v => v.Folder != null)
-                    || e.Tv.Episodes.Any(o =>
-                        o.SeasonNumber == e.SeasonNumber
-                        && o.VideoFiles.Any(w =>
-                            w.Folder != null
-                            && w.LastEpisodeNumber != null
-                            && o.EpisodeNumber <= e.EpisodeNumber
-                            && e.EpisodeNumber <= (w.LastEpisodeNumber ?? 0)
-                        )
-                    )
-                ),
-            NumberOfItems = tv.NumberOfEpisodes,
-        };
+            Id = show.Id,
+            Title = show.Title,
+            TitleSort = show.TitleSort,
+            Overview = show.Overview,
+            Translations = show.Translations,
+            Images = show.Images,
+            Poster = show.Poster,
+            Backdrop = show.Backdrop,
+            Palette = show._colorPalette,
+            HaveItems = show.Episodes.AsQueryable().Count(EpisodeBricks.CanPlay),
+            NumberOfItems = show.NumberOfEpisodes,
+            LibraryId = show.LibraryId,
+            CreatedAt = show.CreatedAt,
+        });
 }

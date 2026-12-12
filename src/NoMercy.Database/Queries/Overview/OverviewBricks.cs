@@ -15,26 +15,11 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Shared;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Overview;
-
-/// <summary>A liked movie or show before it is a card: one shape, so one brick writes the card of both.</summary>
-internal sealed class LikedTitle
-{
-    public required string Kind { get; init; }
-    public required int Id { get; init; }
-    public required string Title { get; init; }
-    public string? Overview { get; init; }
-    public IEnumerable<Translation> Translations { get; init; } = [];
-    public IEnumerable<Image> Images { get; init; } = [];
-    public string? Poster { get; init; }
-    public string? Backdrop { get; init; }
-    public string? Palette { get; init; }
-    public required int HaveItems { get; init; }
-    public required int NumberOfItems { get; init; }
-}
 
 /// <summary>The bricks of the overview rows: what is liked, what can play, and the card of each kind.</summary>
 internal static class OverviewBricks
@@ -48,80 +33,30 @@ internal static class OverviewBricks
         (item.Movie != null && item.Movie.VideoFiles.Any())
         || (item.Episode != null && item.Episode.VideoFiles.Any());
 
-    public static IQueryable<LikedTitle> LikedMovies(this MediaContext context, Guid userId) =>
+    public static IQueryable<Movie> LikedMovies(this MediaContext context, Guid userId) =>
         context
             .Movies.Where(movie => movie.MovieUser.Any(like => like.UserId == userId))
-            .Playable()
-            .Select(movie => new LikedTitle
-            {
-                Kind = MediaTypes.MovieMediaType,
-                Id = movie.Id,
-                Title = movie.Title,
-                Overview = movie.Overview,
-                Translations = movie.Translations,
-                Images = movie.Images,
-                Poster = movie.Poster,
-                Backdrop = movie.Backdrop,
-                Palette = movie._colorPalette,
-                HaveItems = movie.VideoFiles.Count(v => v.Folder != null),
-                NumberOfItems = 1,
-            });
+            .Playable();
 
-    public static IQueryable<LikedTitle> LikedShows(this MediaContext context, Guid userId) =>
-        context
-            .Tvs.Where(tv => tv.TvUser.Any(like => like.UserId == userId))
-            .Playable()
-            .Select(tv => new LikedTitle
-            {
-                Kind = MediaTypes.TvMediaType,
-                Id = tv.Id,
-                Title = tv.Title,
-                Overview = tv.Overview,
-                Translations = tv.Translations,
-                Images = tv.Images,
-                Poster = tv.Poster,
-                Backdrop = tv.Backdrop,
-                Palette = tv._colorPalette,
-                HaveItems = tv.Episodes.Count(e =>
-                    e.SeasonNumber > 0 && e.VideoFiles.Any(v => v.Folder != null)
-                ),
-                NumberOfItems = tv.NumberOfEpisodes,
-            });
+    public static IQueryable<Tv> LikedShows(this MediaContext context, Guid userId) =>
+        context.Tvs.Where(tv => tv.TvUser.Any(like => like.UserId == userId)).Playable();
 
-    /// <summary>The cards of liked titles: translated words when there are any, the best English logo.</summary>
-    public static IQueryable<OverviewCardRow> AsCards(
-        this IQueryable<LikedTitle> titles,
-        string? language
+    /// <summary>The cards of titles as overview cards; the card itself is the title card.</summary>
+    public static IQueryable<OverviewCardRow> AsOverviewCards(
+        this IQueryable<TitleCardRow> cards
     ) =>
-        titles.Select(title => new OverviewCardRow
+        cards.Select(card => new OverviewCardRow
         {
-            Kind = title.Kind,
-            TitleId = title.Id,
-            Title = title
-                .Translations.Where(t => t.Iso6391 == language && t.Title != null && t.Title != "")
-                .Select(t => t.Title)
-                .FirstOrDefault()
-                ?? title.Title,
-            Overview = title
-                .Translations.Where(t =>
-                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                )
-                .Select(t => t.Overview)
-                .FirstOrDefault()
-                ?? title.Overview,
-            Poster = title.Poster,
-            Backdrop = title.Backdrop,
-            Logo = title
-                .Images.Where(i =>
-                    i.Type == ArtRules.LogoType && i.Iso6391 == ArtRules.FallbackLanguage
-                )
-                .OrderByDescending(i => i.VoteAverage)
-                .ThenBy(i => i.Id)
-                .Select(i => i.FilePath)
-                .FirstOrDefault(),
-            ColorPalette = title.Palette,
-            HaveItems = title.HaveItems,
-            NumberOfItems = title.NumberOfItems,
+            Kind = card.Kind,
+            TitleId = card.Id,
+            Title = card.Title,
+            Overview = card.Overview,
+            Poster = card.Poster,
+            Backdrop = card.Backdrop,
+            Logo = card.Logo,
+            ColorPalette = card.ColorPalette,
+            HaveItems = card.HaveItems,
+            NumberOfItems = card.NumberOfItems,
         });
 
     /// <summary>The collections with a movie that can play.</summary>
