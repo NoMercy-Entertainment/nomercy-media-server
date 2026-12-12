@@ -23,7 +23,7 @@ using NoMercy.Networking.Messaging;
 
 namespace NoMercy.Api.Hubs;
 
-[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
+[Authorize]
 public class DashboardHub : ConnectionHub
 {
     private readonly IClientMessenger _clientMessenger;
