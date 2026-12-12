@@ -57,7 +57,7 @@ public class WorkersController_RegisterHttpsTests
         );
 
         // Stand up an HttpContext whose principal carries the owner's user id
-        // as ClaimTypes.NameIdentifier — that's what IsOwner() actually checks
+        // as ClaimTypes.NameIdentifier — that's what the owner check actually reads
         // against the seeded static _users list.
         DefaultHttpContext httpContext = new()
         {
@@ -70,7 +70,7 @@ public class WorkersController_RegisterHttpsTests
     }
 
     /// <summary>
-    /// IsOwner() checks the private static <c>_users</c> list inside
+    /// The owner check reads the private static <c>_users</c> list inside
     /// <see cref="ClaimsPrincipalExtensions"/>. Because the list is process-wide,
     /// another test fixture (e.g. NoMercyApiFactory) may have replaced it via
     /// InitializeAsync() or cleared it via Reset() before these tests run.

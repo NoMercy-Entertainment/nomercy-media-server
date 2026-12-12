@@ -100,7 +100,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         "POST /api/v{version:apiVersion}/distribution/workers/{workerId}/tasks/{taskId}/progress",
         // A worker registering, heartbeating and unregistering itself. [HmacSignedOrOwner]
         // admits a request HmacValidationMiddleware verified, or else only the owner
-        // (default + Owner policy); the /dashboard/ alias is never signature-checked,
+        // (default + the owner right encoder.admin); the /dashboard/ alias is never signature-checked,
         // so there it is owner-only as before (WorkersController.cs).
         "POST /api/v{version:apiVersion}/distribution/workers/register",
         "POST /api/v{version:apiVersion}/distribution/workers/{workerId}/heartbeat",
@@ -120,7 +120,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         // Artwork is public on purpose: clients load it through img tags and CSS
         // backgrounds, which carry no Authorization header, and the response sets
         // Access-Control-Allow-Origin: *. AccessLogMiddleware lists /images among
-        // its ignored routes, so nothing gates it. DELETE needs MediaAccess (#478).
+        // its ignored routes, so nothing gates it. DELETE needs a Viewer right (#478).
         "GET /images/{type}/{path}",
         // Sized artwork, anonymous like /images: an img tag sends no token, and only
         // plain names inside the picture root are read (PicturesEndpoint.cs).
@@ -266,49 +266,48 @@ public sealed class EndpointAuthorizationCoverageTests(
     {
         // Every signed-in client of this server, by design.
         ["GET /api/v{version:apiVersion}/dashboard/configuration/languages"] =
-            "MediaAccess: the language list for profile and playback settings.",
+            "Viewer right:the language list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/configuration/countries"] =
-            "MediaAccess: the country list for profile and playback settings.",
+            "Viewer right:the country list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/server/info"] =
-            "MediaAccess: server name, version and hardware; the web account page shows it.",
+            "Viewer right:server name, version and hardware; the web account page shows it.",
         ["GET /api/v{version:apiVersion}/dashboard/server/update/check"] =
             "Every signed-in user reads the last known update status; only a moderator's "
             + "call refreshes it, through UpdateChecker.RefreshAsync, at most once per 10 minutes.",
         ["POST /api/v{version:apiVersion}/dashboard/activity"] =
-            "MediaAccess: a client reports its own activity.",
+            "Viewer right:a client reports its own activity.",
         ["POST /api/v{version:apiVersion}/dashboard/activity/playback-failure"] =
-            "MediaAccess: a client reports its own playback failure.",
+            "Viewer right:a client reports its own playback failure.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/movies"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/tv"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/anime"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/{type}/{id:int}"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right:read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/notifications"] =
-            "Self-service: imperative IsAllowed, touches only the caller, answers 501 today.",
+            "Self-service: checks server.info in the body, touches only the caller, answers 501 today.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/{id:guid}/notifications"] =
-            "Self-service: imperative IsAllowed, reads only the caller (not {id}), answers 501 today.",
+            "Self-service: checks server.info in the body, reads only the caller (not {id}), answers 501 today.",
         ["GET /api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/users/{userId:guid}/export"] =
             "Self-service: the caller's own plugin data, or the owner's; checked in the action.",
         ["DELETE /api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/users/{userId:guid}"] =
             "Self-service: the caller's own plugin data, or the owner's; checked in the action.",
         // Read-only optical access, a permission a household member can hold without
-        // full library access (OpticalAccessRequirement); tray, rip and confirm stay Moderator.
-        ["GET /api/v{version:apiVersion}/dashboard/optical/drives"] = "OpticalAccess by design.",
-        ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}"] =
-            "OpticalAccess by design.",
+        // full library access (the add-on right optical.use); tray, rip and confirm need optical.manage.
+        ["GET /api/v{version:apiVersion}/dashboard/optical/drives"] = "optical.use by design.",
+        ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}"] = "optical.use by design.",
         ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}/probe"] =
-            "OpticalAccess by design.",
+            "optical.use by design.",
         ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}/title/{titleIndex:int}"] =
-            "OpticalAccess by design.",
+            "optical.use by design.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/resolve"] =
-            "OpticalAccess by design: a read-only TMDB match preview.",
+            "optical.use by design: a read-only TMDB match preview.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/play/{playlistId}"] =
-            "OpticalAccess by design: watching a disc live.",
+            "optical.use by design: watching a disc live.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/stop"] =
-            "OpticalAccess by design: any OpticalAccess user can stop another member's disc "
+            "optical.use by design: any optical.use holder can stop another member's disc "
             + "session on that drive; no check ties the session to its starter.",
         // Plugin UI: PluginUiController sits in the dashboard folder but serves every user;
         // IPluginAccessResolver decides per plugin what each caller may see or use.

@@ -109,7 +109,7 @@ public class RecommendationsControllerTests : IClassFixture<NoMercyApiFactory>
     public async Task GetDiagnostics_ReturnsForbidden_WhenAllowedButNotModerator()
     {
         // TestAuthHandler.SecondaryUserId is seeded Allowed=true, Owner=false, Manage=false —
-        // it passes MediaAccess but must fail the stricter Moderator policy this route requires.
+        // it holds the Viewer rights but not the Manager right this route requires.
         HttpResponseMessage response = await _secondaryUser.GetAsync(
             "/api/v1/dashboard/recommendations/diagnostics"
         );

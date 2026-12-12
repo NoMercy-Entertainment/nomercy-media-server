@@ -21,7 +21,7 @@ namespace NoMercy.Tests.Api.Dashboard;
 /// <summary>
 /// Contract tests for <c>api/v1/dashboard/storage</c> — the universal
 /// driver-backed browser behind the "attach a storage backend" dashboard flow.
-/// All three routes require the Moderator policy. Unlike most of the API,
+/// All three routes require a Manager right. Unlike most of the API,
 /// <c>/list</c> and <c>/mkdir</c> deliberately answer runtime failures with
 /// HTTP 200 and <c>{ ok: false, error }</c> rather than a 4xx/5xx — that is
 /// the CURRENT contract this suite characterizes, not a bug to "fix" by

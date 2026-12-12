@@ -17,7 +17,7 @@ using Xunit;
 namespace NoMercy.Tests.Api.Dashboard;
 
 // Locks the current contract of LogController: the class carries
-// [Authorize(Policy = "Moderator")], matching every other Dashboard/Admin
+// the Manager right logs.read, matching every other Dashboard/Admin
 // controller in this suite. A merely-authenticated, non-moderator user (the
 // seeded SecondaryUserId: Allowed=true, Owner=false, Manage=false) is rejected
 // with a 403; the default test identity (Owner+Manage, which satisfies
@@ -64,7 +64,7 @@ public class LogControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task GetLogs_ReturnsForbidden_WhenSecondaryUserNonModerator()
     {
-        // LogController requires the "Moderator" policy: a merely-authenticated,
+        // LogController requires the Manager right logs.read: a merely-authenticated,
         // non-moderator user (Allowed=true, Owner=false, Manage=false) is
         // rejected — server logs are not readable by any authenticated user.
         HttpResponseMessage response = await _secondaryUser.GetAsync(BaseUrl);
