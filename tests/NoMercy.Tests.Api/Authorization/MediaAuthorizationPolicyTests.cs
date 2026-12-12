@@ -19,397 +19,183 @@ namespace NoMercy.Tests.Api.Authorization;
 [Trait("Category", "Authorization")]
 public sealed class MediaAuthorizationPolicyTests
 {
-    private static readonly Guid OwnerId = Guid.Parse("10000000-0000-0000-0000-000000000001");
-    private static readonly Guid ModeratorId = Guid.Parse("20000000-0000-0000-0000-000000000002");
-    private static readonly Guid AllowedUserId = Guid.Parse("30000000-0000-0000-0000-000000000003");
-    private static readonly Guid RandomUserId = Guid.Parse("40000000-0000-0000-0000-000000000004");
+    private static readonly Guid OwnerId = Guid.NewGuid();
+    private static readonly Guid ManagerId = Guid.NewGuid();
+    private static readonly Guid ViewerId = Guid.NewGuid();
+    private static readonly Guid OpticalId = Guid.NewGuid();
+    private static readonly Guid RandomUserId = Guid.NewGuid();
 
-    private static IMediaAuthorizationPolicy BuildPolicy(IEnumerable<User> users)
+    private static IMediaAuthorizationPolicy BuildPolicy(params User[] users)
     {
         UserCache cache = new();
         foreach (User user in users)
             cache.AddUser(user);
+
         return new MediaAuthorizationPolicy(cache);
     }
 
-    [Fact]
-    public void IsOwner_Admits_WhenPrincipalIsOwner()
-    {
-        User owner = new()
+    private static User UserWith(
+        Guid id,
+        bool owner = false,
+        bool manage = false,
+        bool allowed = false,
+        bool optical = false
+    ) =>
+        new()
         {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
+            Id = id,
+            Owner = owner,
+            Manage = manage,
+            Allowed = allowed,
+            OpticalAccess = optical,
+            Name = "Test user",
+            Email = "test@example.invalid",
         };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
 
-        bool result = policy.IsOwner(PrincipalFor(OwnerId));
+    private static IMediaAuthorizationPolicy BuildHousehold() =>
+        BuildPolicy(
+            UserWith(OwnerId, owner: true),
+            UserWith(ManagerId, manage: true),
+            UserWith(ViewerId, allowed: true),
+            UserWith(OpticalId, optical: true)
+        );
 
-        result.Should().BeTrue();
+    [Fact]
+    public void Holds_Admits_TheOwner_OnEveryRight()
+    {
+        IMediaAuthorizationPolicy policy = BuildHousehold();
+
+        List<string> missing = MediaPermissionCatalog
+            .Keys.Where(key => !policy.Holds(PrincipalFor(OwnerId), key))
+            .ToList();
+
+        missing.Should().BeEmpty();
     }
 
     [Fact]
-    public void IsOwner_Denies_WhenPrincipalIsNotOwner()
+    public void Holds_Denies_AManager_OnAnOwnerRight()
     {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsOwner(PrincipalFor(RandomUserId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(ManagerId), MediaPermissionKeys.UsersManage).Should().BeFalse();
     }
 
     [Fact]
-    public void IsOwner_Denies_WhenCacheHasNoOwnerFlagged()
+    public void Holds_Admits_AManager_OnAManagerRight()
     {
-        User nonOwner = new()
-        {
-            Id = OwnerId,
-            Owner = false,
-            Manage = true,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([nonOwner]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsOwner(PrincipalFor(OwnerId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(ManagerId), MediaPermissionKeys.LibraryManage).Should().BeTrue();
     }
 
     [Fact]
-    public void IsOwner_Denies_WhenCacheIsEmpty()
+    public void Holds_Admits_AViewer_OnAViewerRight()
     {
-        IMediaAuthorizationPolicy policy = BuildPolicy([]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsOwner(PrincipalFor(OwnerId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(ViewerId), MediaPermissionKeys.MediaRead).Should().BeTrue();
     }
 
     [Fact]
-    public void IsModerator_Admits_WhenPrincipalHasManageFlag()
+    public void Holds_Denies_AViewer_OnAManagerRight()
     {
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Manage = true,
-            Owner = false,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([moderator]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsModerator(PrincipalFor(ModeratorId));
-
-        result.Should().BeTrue();
+        policy.Holds(PrincipalFor(ViewerId), MediaPermissionKeys.LibraryManage).Should().BeFalse();
     }
 
     [Fact]
-    public void IsModerator_Admits_WhenPrincipalIsOwner()
+    public void Holds_Admits_AnOpticalUser_OnTheOpticalRightOnly()
     {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Manage = false,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsModerator(PrincipalFor(OwnerId));
-
-        result.Should().BeTrue();
+        policy.Holds(PrincipalFor(OpticalId), MediaPermissionKeys.OpticalUse).Should().BeTrue();
+        policy.Holds(PrincipalFor(OpticalId), MediaPermissionKeys.MediaRead).Should().BeFalse();
     }
 
     [Fact]
-    public void IsModerator_Denies_WhenPrincipalLacksManageAndIsNotOwner()
+    public void Holds_Admits_AManagerWhoIsAlsoAViewer_OnBothBundles()
     {
-        User plain = new()
-        {
-            Id = AllowedUserId,
-            Owner = false,
-            Manage = false,
-            Allowed = true,
-            Name = "Plain",
-            Email = "p@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([plain]);
+        Guid bothId = Guid.NewGuid();
+        IMediaAuthorizationPolicy policy = BuildPolicy(
+            UserWith(bothId, manage: true, allowed: true)
+        );
 
-        bool result = policy.IsModerator(PrincipalFor(AllowedUserId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(bothId), MediaPermissionKeys.LibraryManage).Should().BeTrue();
+        policy.Holds(PrincipalFor(bothId), MediaPermissionKeys.MediaRead).Should().BeTrue();
     }
 
     [Fact]
-    public void IsAllowed_Admits_WhenPrincipalHasAllowedFlag()
+    public void Holds_Denies_AnOwnerFlag_WhenAnotherAccountIsTheFirstOwner()
     {
-        User allowed = new()
-        {
-            Id = AllowedUserId,
-            Allowed = true,
-            Owner = false,
-            Name = "Allowed",
-            Email = "a@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([allowed]);
+        Guid secondOwnerId = Guid.NewGuid();
+        IMediaAuthorizationPolicy policy = BuildPolicy(
+            UserWith(OwnerId, owner: true),
+            UserWith(secondOwnerId, owner: true)
+        );
 
-        bool result = policy.IsAllowed(PrincipalFor(AllowedUserId));
-
-        result.Should().BeTrue();
+        policy
+            .Holds(PrincipalFor(secondOwnerId), MediaPermissionKeys.UsersManage)
+            .Should()
+            .BeFalse();
     }
 
     [Fact]
-    public void IsAllowed_Admits_WhenPrincipalIsOwner()
+    public void Holds_Denies_WhenNoAccountIsFlaggedOwner()
     {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Allowed = false,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
+        IMediaAuthorizationPolicy policy = BuildPolicy(UserWith(OwnerId, manage: true));
 
-        bool result = policy.IsAllowed(PrincipalFor(OwnerId));
-
-        result.Should().BeTrue();
+        policy.Holds(PrincipalFor(OwnerId), MediaPermissionKeys.UsersManage).Should().BeFalse();
     }
 
     [Fact]
-    public void IsAllowed_Denies_WhenPrincipalLacksAllowedAndIsNotOwner()
+    public void Holds_Denies_WhenTheCacheIsEmpty()
     {
-        User blocked = new()
-        {
-            Id = RandomUserId,
-            Allowed = false,
-            Owner = false,
-            Name = "Blocked",
-            Email = "b@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([blocked]);
+        IMediaAuthorizationPolicy policy = BuildPolicy();
 
-        bool result = policy.IsAllowed(PrincipalFor(RandomUserId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(OwnerId), MediaPermissionKeys.MediaRead).Should().BeFalse();
     }
 
     [Fact]
-    public void IsAllowed_Denies_WhenUserNotInCache()
+    public void Holds_Denies_ACallerWhoIsNoAccount()
     {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsAllowed(PrincipalFor(RandomUserId));
-
-        result.Should().BeFalse();
+        policy.Holds(PrincipalFor(RandomUserId), MediaPermissionKeys.MediaRead).Should().BeFalse();
     }
 
     [Fact]
-    public void IsOwner_Denies_WhenPrincipalIsNull()
+    public void Holds_Denies_ANullPrincipal()
     {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsOwner(null);
-
-        result.Should().BeFalse();
+        policy.Holds(null, MediaPermissionKeys.MediaRead).Should().BeFalse();
     }
 
     [Fact]
-    public void IsModerator_Denies_WhenPrincipalIsNull()
+    public void RightsOf_ForTheOwner_IsEveryCatalogRight()
     {
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Manage = true,
-            Owner = false,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([moderator]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsModerator(null);
-
-        result.Should().BeFalse();
+        policy.RightsOf(PrincipalFor(OwnerId)).Should().BeEquivalentTo(MediaPermissionCatalog.Keys);
     }
 
     [Fact]
-    public void IsAllowed_Denies_WhenPrincipalIsNull()
+    public void RightsOf_ForAViewer_IsTheViewerBundle()
     {
-        User allowed = new()
-        {
-            Id = AllowedUserId,
-            Allowed = true,
-            Owner = false,
-            Name = "Allowed",
-            Email = "a@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([allowed]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsAllowed(null);
-
-        result.Should().BeFalse();
+        policy
+            .RightsOf(PrincipalFor(ViewerId))
+            .Should()
+            .BeEquivalentTo(MediaPermissionCatalog.KeysAt(MediaPermissionLevel.Viewer));
     }
 
     [Fact]
-    public void IsModerator_Denies_WhenCacheIsEmpty()
+    public void RightsOf_ForANullPrincipal_IsEmpty()
     {
-        IMediaAuthorizationPolicy policy = BuildPolicy([]);
+        IMediaAuthorizationPolicy policy = BuildHousehold();
 
-        bool result = policy.IsModerator(PrincipalFor(ModeratorId));
-
-        result.Should().BeFalse();
-    }
-
-    [Fact]
-    public void IsAllowed_Denies_WhenCacheIsEmpty()
-    {
-        IMediaAuthorizationPolicy policy = BuildPolicy([]);
-
-        bool result = policy.IsAllowed(PrincipalFor(AllowedUserId));
-
-        result.Should().BeFalse();
-    }
-
-    [Fact]
-    public void IsOwner_WithMultipleUsers_IdentifiesOwner()
-    {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Owner = false,
-            Manage = true,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        User allowed = new()
-        {
-            Id = AllowedUserId,
-            Owner = false,
-            Allowed = true,
-            Name = "Allowed",
-            Email = "a@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner, moderator, allowed]);
-
-        bool result = policy.IsOwner(PrincipalFor(OwnerId));
-
-        result.Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsModerator_WithMultipleUsers_IdentifiesModerator()
-    {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Owner = false,
-            Manage = true,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        User allowed = new()
-        {
-            Id = AllowedUserId,
-            Owner = false,
-            Allowed = true,
-            Name = "Allowed",
-            Email = "a@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner, moderator, allowed]);
-
-        bool result = policy.IsModerator(PrincipalFor(ModeratorId));
-
-        result.Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsAllowed_WithMultipleUsers_IdentifiesAllowed()
-    {
-        User owner = new()
-        {
-            Id = OwnerId,
-            Owner = true,
-            Name = "Owner",
-            Email = "o@nm.tv",
-        };
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Owner = false,
-            Manage = true,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        User allowed = new()
-        {
-            Id = AllowedUserId,
-            Owner = false,
-            Allowed = true,
-            Name = "Allowed",
-            Email = "a@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([owner, moderator, allowed]);
-
-        bool result = policy.IsAllowed(PrincipalFor(AllowedUserId));
-
-        result.Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsAllowed_ImpliesModerator()
-    {
-        User moderator = new()
-        {
-            Id = ModeratorId,
-            Owner = false,
-            Manage = true,
-            Allowed = true,
-            Name = "Mod",
-            Email = "m@nm.tv",
-        };
-        IMediaAuthorizationPolicy policy = BuildPolicy([moderator]);
-
-        bool isAllowed = policy.IsAllowed(PrincipalFor(ModeratorId));
-        bool isModerator = policy.IsModerator(PrincipalFor(ModeratorId));
-
-        isAllowed.Should().BeTrue();
-        isModerator.Should().BeTrue();
+        policy.RightsOf(null).Should().BeEmpty();
     }
 }

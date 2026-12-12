@@ -18,7 +18,7 @@ using Xunit;
 
 namespace NoMercy.Tests.Api.Authorization;
 
-/// <summary>The policy provider of the real host: the catalog keys are rights, the four legacy names stay plain policies.</summary>
+/// <summary>The policy provider of the real host: the catalog keys are rights, the four old level names are gone.</summary>
 [Trait("Category", "Authorization")]
 public sealed class MediaPermissionPolicyProviderHostTests(NoMercyApiFactory factory)
     : IClassFixture<NoMercyApiFactory>
@@ -34,12 +34,11 @@ public sealed class MediaPermissionPolicyProviderHostTests(NoMercyApiFactory fac
 
     [Theory]
     [MemberData(nameof(LegacyNames))]
-    public async Task Host_ServesALegacyName_AsAPlainPolicy(string name)
+    public async Task Host_DoesNotServe_ALegacyLevelName(string name)
     {
         AuthorizationPolicy? policy = await Provider.GetPolicyAsync(name);
 
-        policy.Should().NotBeNull();
-        policy!.Requirements.OfType<MediaPermissionRequirement>().Should().BeEmpty();
+        policy.Should().BeNull();
     }
 
     [Fact]

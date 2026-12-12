@@ -99,17 +99,17 @@ public static class MediaPermissionCatalog
         All.Where(match).Select(definition => definition.Key).ToFrozenSet(StringComparer.Ordinal);
 
     private static MediaPermissionDefinition Viewer(string key, string category) =>
-        new(key, category, MediaPermissionLevel.Viewer, false, false);
+        new(key, category, MediaPermissionLevel.Viewer, IsSensitive: false, IsAddOn: false);
 
     private static MediaPermissionDefinition AddOn(string key, string category) =>
-        new(key, category, MediaPermissionLevel.Manager, false, true);
+        new(key, category, MediaPermissionLevel.Manager, IsSensitive: false, IsAddOn: true);
 
     private static MediaPermissionDefinition Manager(
         string key,
         string category,
         bool sensitive = false
-    ) => new(key, category, MediaPermissionLevel.Manager, sensitive, false);
+    ) => new(key, category, MediaPermissionLevel.Manager, sensitive, IsAddOn: false);
 
     private static MediaPermissionDefinition Owner(string key, string category) =>
-        new(key, category, MediaPermissionLevel.Owner, true, false);
+        new(key, category, MediaPermissionLevel.Owner, IsSensitive: true, IsAddOn: false);
 }

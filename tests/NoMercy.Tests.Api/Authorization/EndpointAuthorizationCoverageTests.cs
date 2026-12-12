@@ -191,22 +191,64 @@ public sealed class EndpointAuthorizationCoverageTests(
     }
 
     /// <summary>
-    /// The policies that admit only the people who run the server: "Owner", "Moderator" (the
-    /// Manage permission, or the owner) and every right a viewer lacks. optical.use is left out:
-    /// a household member can hold it as an add-on without any management.
+    /// The rights that admit only the people who run the server: every right a viewer lacks.
+    /// optical.use is left out: a household member can hold it as an add-on without any management.
+    /// The list is written out, so a new right is classified by hand.
     /// </summary>
     private static readonly HashSet<string> AdminPolicies = new(
-        ["Owner", "Moderator", .. AdminRightKeys()],
+        [
+            MediaPermissionKeys.LibraryManage,
+            MediaPermissionKeys.MoviesManage,
+            MediaPermissionKeys.TvManage,
+            MediaPermissionKeys.CollectionsManage,
+            MediaPermissionKeys.SpecialsManage,
+            MediaPermissionKeys.SegmentsManage,
+            MediaPermissionKeys.FilesSearch,
+            MediaPermissionKeys.IntakeManage,
+            MediaPermissionKeys.ServerStatus,
+            MediaPermissionKeys.NotificationsSend,
+            MediaPermissionKeys.TasksManage,
+            MediaPermissionKeys.ReclaimManage,
+            MediaPermissionKeys.MusicManage,
+            MediaPermissionKeys.VisualizersManage,
+            MediaPermissionKeys.OpticalManage,
+            MediaPermissionKeys.EncoderManage,
+            MediaPermissionKeys.StorageBrowse,
+            MediaPermissionKeys.DevicesManage,
+            MediaPermissionKeys.SecurityManage,
+            MediaPermissionKeys.LogsRead,
+            MediaPermissionKeys.ActivityRead,
+            MediaPermissionKeys.ActivityManage,
+            MediaPermissionKeys.ServerConfigure,
+            MediaPermissionKeys.DriversRead,
+            MediaPermissionKeys.UsersPermissions,
+            MediaPermissionKeys.UsersManage,
+            MediaPermissionKeys.DriversManage,
+            MediaPermissionKeys.ServerPower,
+            MediaPermissionKeys.ServerWorkload,
+            MediaPermissionKeys.ServerWallpaper,
+            MediaPermissionKeys.EncoderAdmin,
+            MediaPermissionKeys.AnalysisRun,
+            MediaPermissionKeys.PublishersManage,
+            MediaPermissionKeys.StorageManage,
+            MediaPermissionKeys.BackupsManage,
+            MediaPermissionKeys.PluginsManage,
+        ],
         StringComparer.Ordinal
     );
 
-    private static IEnumerable<string> AdminRightKeys() =>
-        MediaPermissionCatalog
+    [Fact]
+    public void AdminPolicies_NameEveryRightAboveTheViewerBundle_ExceptTheOpticalAddOn()
+    {
+        IEnumerable<string> aboveViewer = MediaPermissionCatalog
             .All.Where(definition =>
                 definition.Level != MediaPermissionLevel.Viewer
                 && definition.Key != MediaPermissionKeys.OpticalUse
             )
             .Select(definition => definition.Key);
+
+        AdminPolicies.Should().BeEquivalentTo(aboveViewer);
+    }
 
     /// <summary>
     /// Admin-area endpoints that do not carry an admin policy, each with the reason.
@@ -335,7 +377,7 @@ public sealed class EndpointAuthorizationCoverageTests(
 
         Assert.True(
             notAdminOnly.Count == 0,
-            "These admin-area endpoints admit a user without the Owner or Moderator policy and "
+            "These admin-area endpoints admit a user without an admin right and "
                 + "are not on the admin allow-list:\n"
                 + string.Join("\n", notAdminOnly)
         );
@@ -451,7 +493,7 @@ public sealed class EndpointAuthorizationCoverageTests(
 
         Assert.True(
             notAdminOnly.Count == 0,
-            "These admin hub methods admit a caller without the Owner or Moderator policy and "
+            "These admin hub methods admit a caller without an admin right and "
                 + "are not on the admin hub allow-list:\n"
                 + string.Join("\n", notAdminOnly)
         );

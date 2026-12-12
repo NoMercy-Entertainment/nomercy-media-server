@@ -24,7 +24,7 @@ namespace NoMercy.Pages.Dashboard;
 
 /// <summary>Who watches or listens to what, live. Only the owner and moderators reach the page,
 /// as on the old dashboard list. The owner sees every row; a moderator sees their own rows.</summary>
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.ActivityRead)]
 [Tags("Dashboard Activity")]
 [Page("pages/dashboard/activity", Title = "Activity")]
 public class ActivityPageController(ActivityFeedReader feed, ActivityQueries queries) : MediaPage
