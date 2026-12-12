@@ -18,11 +18,11 @@ using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
-using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Libraries;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 using UserData = NoMercy.Database.Models.Users.UserData;
@@ -192,11 +192,7 @@ public class HomePageController(
         new(
             $"library_{library.Id}",
             new Text("Latest in {library}", new { library = library.Title }),
-            (library.Titles > RuntimeServerSettings.Current.TitlesPerPage) switch
-            {
-                true => $"/libraries/{library.Id}/letter/A",
-                false => $"/libraries/{library.Id}",
-            },
+            LibraryLinks.MoreLink(library.Id, library.Titles),
             [.. cards.OrderByDescending(card => card.Added).Select(PageCard.Of)]
         );
 

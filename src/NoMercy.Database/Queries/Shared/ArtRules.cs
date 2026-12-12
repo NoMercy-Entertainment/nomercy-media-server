@@ -11,9 +11,10 @@
 
 namespace NoMercy.Database.Queries.Shared;
 
-/// <summary>The fixed values the card reads share: which image is a logo, and the language a card falls back to.</summary>
+/// <summary>The fixed values the card reads share: which image is a poster or a logo, and the language a card falls back to.</summary>
 public static class ArtRules
 {
+    public const string PosterType = "poster";
     public const string LogoType = "logo";
     public const string FallbackLanguage = "en";
 }

@@ -9,24 +9,17 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Newtonsoft.Json;
-using NoMercy.Database.Models.Users;
+using NoMercy.NmSystem.Configuration;
 
-namespace NoMercy.Pages.Dashboard;
+namespace NoMercy.Pages.Media.Libraries;
 
-/// <summary>The filter a client sends with QUERY to the activity feed slot. Every field is optional.</summary>
-public sealed record ActivityFeedRequest
+/// <summary>Where a library row's see-all link opens: the library, or its letter pages once it outgrows one page.</summary>
+internal static class LibraryLinks
 {
-    public const string UserField = "user_id";
-    public const string DeviceField = "device_id";
-    public const string CategoryField = "category";
-
-    [JsonProperty(UserField)]
-    public Guid? UserId { get; init; }
-
-    [JsonProperty(DeviceField)]
-    public Ulid? DeviceId { get; init; }
-
-    [JsonProperty(CategoryField)]
-    public ActivityCategory? Category { get; init; }
+    public static string MoreLink(Ulid libraryId, int titles, bool letterPages = true) =>
+        (letterPages && titles > RuntimeServerSettings.Current.TitlesPerPage) switch
+        {
+            true => $"/libraries/{libraryId}/letter/A",
+            false => $"/libraries/{libraryId}",
+        };
 }

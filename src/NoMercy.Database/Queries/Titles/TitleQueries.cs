@@ -28,8 +28,6 @@ public sealed record HeroArt
 /// <summary>Reads about one movie or show, each one small query.</summary>
 public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    private const string PosterType = "poster";
-
     /// <summary>The hero art of one title, its logo and poster in <paramref name="language"/> or English.</summary>
     public async Task<HeroArt> HeroArt(string kind, int id, string language, CancellationToken ct)
     {
@@ -51,7 +49,7 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
     )
     {
         string? textless = await images
-            .WithType(PosterType)
+            .WithType(ArtRules.PosterType)
             .WithoutLanguage()
             .BestFilePath()
             .FirstOrDefaultAsync(ct);
@@ -60,7 +58,7 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
         {
             Poster = textless
                 ?? await images
-                    .WithType(PosterType)
+                    .WithType(ArtRules.PosterType)
                     .InLanguageOrEnglish(language)
                     .FirstOrDefaultAsync(ct),
             PosterIsTextless = textless is not null,

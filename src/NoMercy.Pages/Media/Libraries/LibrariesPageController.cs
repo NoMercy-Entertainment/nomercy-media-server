@@ -40,9 +40,6 @@ public class LibrariesPageController(
     TimeProvider time
 ) : MediaPage
 {
-    // Today's /libraries/mobile sends a library with more titles than this to its letter page.
-    private const int TitlesBeforeLetterPage = 500;
-
     private Task<List<LibraryCards>>? _libraries;
     private Task<OverviewSections>? _sections;
 
@@ -108,13 +105,7 @@ public class LibrariesPageController(
             new NMCarousel()
                 .WithId($"library_{entry.Library.Id}")
                 .WithTitle(Words.Verbatim(entry.Library.Title))
-                .WithMoreLink(
-                    (!OnATv && entry.Library.Titles > TitlesBeforeLetterPage) switch
-                    {
-                        true => $"/libraries/{entry.Library.Id}/letter/A",
-                        false => $"/libraries/{entry.Library.Id}",
-                    }
-                )
+                .WithMoreLink(LibraryLinks.MoreLink(entry.Library.Id, entry.Library.Titles, !OnATv))
                 .WithItems(entry.Cards.Select(card => KitCards.Card(PageCard.Of(card))))
         );
 

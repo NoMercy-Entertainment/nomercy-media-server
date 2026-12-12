@@ -13,13 +13,12 @@ using Microsoft.AspNetCore.Http;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Kit.Own;
-using NoMercy.Pages.Media;
 using NoMercy.Rune;
 
-namespace NoMercy.Pages.Dashboard;
+namespace NoMercy.Pages.Media.Activity;
 
-/// <summary>What the signed-in user did and watched, for every user with media access. Always
-/// only the caller's own rows, the owner's too: the owner reads everyone's on the dashboard page.</summary>
+/// <summary>What the signed-in user did and watched, for every user with media access. Only the
+/// caller's own rows, the owner's too; the owner reads everyone's on the dashboard page.</summary>
 [Tags("Activity")]
 [Page("pages/activity", Title = "Activity")]
 public class MyActivityPageController(ActivityFeedReader feed) : MediaPage

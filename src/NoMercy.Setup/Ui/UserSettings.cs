@@ -349,9 +349,7 @@ public static class UserSettings
                     RuntimeServerSettings.Current.UseSynthesizedDns = setting.Value.ToBoolean();
                     break;
                 case "titlesPerPage":
-                    int titlesPerPage = setting.Value.ToInt();
-                    if (titlesPerPage is >= 1 and <= RuntimeServerSettings.MaximumTitlesPerPage)
-                        RuntimeServerSettings.Current.TitlesPerPage = titlesPerPage;
+                    ApplyTitlesPerPage(setting.Value);
                     break;
                 case "allowAdultContent":
                     RuntimeServerSettings.Current.AllowAdultContent = setting.Value.ToBoolean();
@@ -382,5 +380,21 @@ public static class UserSettings
                     break;
             }
         }
+    }
+
+    // A value outside 1 to the maximum keeps the current page size and says why in the log.
+    private static void ApplyTitlesPerPage(string value)
+    {
+        int titlesPerPage = value.ToInt();
+        if (titlesPerPage is >= 1 and <= RuntimeServerSettings.MaximumTitlesPerPage)
+        {
+            RuntimeServerSettings.Current.TitlesPerPage = titlesPerPage;
+            return;
+        }
+
+        Logger.App(
+            $"UserSettings: skipping 'titlesPerPage' value '{value}' — not between 1 and {RuntimeServerSettings.MaximumTitlesPerPage}, staying on {RuntimeServerSettings.Current.TitlesPerPage}",
+            LogEventLevel.Warning
+        );
     }
 }
