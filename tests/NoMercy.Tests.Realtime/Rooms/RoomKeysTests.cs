@@ -19,16 +19,6 @@ namespace NoMercy.Tests.Realtime.Rooms;
 [Trait("Category", "Unit")]
 public sealed class RoomKeysTests
 {
-    private static readonly string[] RuledByIdentity = [RoomNames.UserKind, RoomNames.DeviceKind];
-
-    private static readonly string[] RuledByTheirOwnAccess =
-    [
-        RoomNames.TranscodeKind,
-        RoomNames.MusicSessionKind,
-        RoomNames.VideoSessionKind,
-        RoomNames.PluginKind,
-    ];
-
     [Theory]
     [InlineData(RoomNames.Server, MediaPermissionLevel.Viewer)]
     [InlineData(RoomNames.PageKind, MediaPermissionLevel.Viewer)]
@@ -63,12 +53,27 @@ public sealed class RoomKeysTests
 
         List<string> unruled = kinds
             .Where(kind => RoomKeys.Of(kind) is null)
-            .Except(RuledByIdentity)
-            .Except(RuledByTheirOwnAccess)
+            .Except(RoomKeys.DecidedByIdentityOrOwnRule)
             .ToList();
 
         unruled.Should().BeEmpty();
         kinds.Should().Contain(RoomNames.Activity);
+    }
+
+    [Fact]
+    public void DecidedByIdentityOrOwnRule_IsExactlyTheSixKindsWithoutAKey()
+    {
+        RoomKeys
+            .DecidedByIdentityOrOwnRule.Should()
+            .BeEquivalentTo([
+                RoomNames.UserKind,
+                RoomNames.DeviceKind,
+                RoomNames.TranscodeKind,
+                RoomNames.MusicSessionKind,
+                RoomNames.VideoSessionKind,
+                RoomNames.PluginKind,
+            ]);
+        RoomKeys.DecidedByIdentityOrOwnRule.Should().OnlyContain(kind => RoomKeys.Of(kind) == null);
     }
 
     [Theory]

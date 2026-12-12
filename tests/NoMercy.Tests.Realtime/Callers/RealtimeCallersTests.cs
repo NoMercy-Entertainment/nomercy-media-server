@@ -86,11 +86,14 @@ public sealed class RealtimeCallersTests
         Mock<IMediaAuthorizationPolicy> policy = new();
         policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
         policy
-            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.PlaybackRead))
-            .Returns(true);
-        policy
-            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.LogsRead))
-            .Returns(true);
+            .Setup(p => p.RightsOf(It.IsAny<ClaimsPrincipal?>()))
+            .Returns(
+                new HashSet<string>
+                {
+                    MediaPermissionKeys.PlaybackRead,
+                    MediaPermissionKeys.LogsRead,
+                }
+            );
 
         RealtimeCaller caller = new RealtimeCallers(policy.Object, Mock.Of<IGuestGrants>()).Of(
             CallerContexts.Of(Me)
