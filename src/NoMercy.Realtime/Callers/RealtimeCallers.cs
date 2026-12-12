@@ -22,6 +22,7 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
 {
     // The apps already name their device with client_id when they open a hub.
     private const string DeviceQuery = "client_id";
+    private const string CountryHeader = "country";
 
     public RealtimeCaller? Of(HubCallerContext context)
     {
@@ -45,24 +46,32 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
 
     private RealtimeCaller MemberOf(HubCallerContext context, ClaimsPrincipal user, Guid userId)
     {
-        string? deviceId = context.GetHttpContext()?.Request.Query[DeviceQuery].FirstOrDefault();
-
-        string? device = string.IsNullOrEmpty(deviceId) switch
-        {
-            true => null,
-            false => deviceId,
-        };
+        HttpContext? http = context.GetHttpContext();
 
         return RealtimeCaller.Member(
             userId,
-            device,
+            NonEmpty(http?.Request.Query[DeviceQuery].FirstOrDefault()),
             policy.IsOwner(user),
             policy.IsModerator(user),
             user,
-            LanguageOf(context)
+            http?.Request.Headers.AcceptLanguage.ToString(),
+            LanguageOf(http),
+            CountryOf(http),
+            ConnectionBearer.From(http)
         );
     }
 
-    private static string? LanguageOf(HubCallerContext context) =>
-        context.GetHttpContext()?.Request.Headers.AcceptLanguage.ToString();
+    private static string? LanguageOf(HttpContext? http) =>
+        NonEmpty(http?.Request.Headers.AcceptLanguage.FirstOrDefault()?.Split('_')[0]);
+
+    private static string CountryOf(HttpContext? http) =>
+        NonEmpty(http?.Request.Headers[CountryHeader].FirstOrDefault())
+        ?? RealtimeCaller.DefaultCountry;
+
+    private static string? NonEmpty(string? value) =>
+        string.IsNullOrEmpty(value) switch
+        {
+            true => null,
+            false => value,
+        };
 }

@@ -30,12 +30,13 @@ public sealed class UserRealtime(
     public Task<RealtimeReply> Handle(
         RealtimeCaller caller,
         string connectionId,
-        Envelope envelope
+        Envelope envelope,
+        CancellationToken ct = default
     ) =>
         envelope.Event switch
         {
             UserEvents.SettingChanged => SettingChanged(caller, connectionId, envelope),
-            _ => Task.FromResult(Refused(404, "Unknown user event", envelope.Event)),
+            _ => Task.FromResult(Refusal.Of(404, "Unknown user event", envelope.Event)),
         };
 
     public IReadOnlyList<Envelope> CatchUp(RealtimeCaller caller, string room, long seen) =>
@@ -53,13 +54,13 @@ public sealed class UserRealtime(
     {
         // The hub checks the room as well; a user changes only their own settings.
         if (!IsOwnRoom(caller, envelope.Topic))
-            return Refused(403, "A user changes only their own settings", null);
+            return Refusal.Of(403, "A user changes only their own settings");
 
         if (
             SettingChangeRules.FirstInvalidField(envelope.Payload, options.UserSettings) is
             { } field
         )
-            return Refused(400, "Invalid setting change", field);
+            return Refusal.Of(400, "Invalid setting change", field);
 
         string name = envelope.Payload!.Value<string>(SettingChangeRules.NameField)!;
         JObject change = new()
@@ -83,7 +84,4 @@ public sealed class UserRealtime(
 
     private static bool IsOwnRoom(RealtimeCaller caller, string room) =>
         caller.UserId is { } userId && room == RoomNames.User(userId);
-
-    private static RealtimeReply Refused(int status, string title, string? detail) =>
-        Refusal.Of(status, title, detail);
 }

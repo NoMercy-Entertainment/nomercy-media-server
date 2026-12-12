@@ -16,35 +16,6 @@ using NoMercy.Realtime.Rooms;
 
 namespace NoMercy.Service.Realtime;
 
-/// <summary>A plugin's push on /realtime: the same message as on the old plugin hub, with the same fields.</summary>
-internal static class PluginMessages
-{
-    public static object Of(Ulid pluginId, string type, object? payload) =>
-        new
-        {
-            pluginId,
-            type,
-            payload,
-        };
-}
-
-/// <summary>Answers a plugin's reply to the one connection that sent the message.</summary>
-internal sealed class RealtimePluginClient(
-    IRealtimePublisher publisher,
-    string connectionId,
-    string topic,
-    Ulid pluginId
-) : IPluginHubClient
-{
-    public Task SendAsync(string type, object? payload) =>
-        publisher.ToConnection(
-            connectionId,
-            topic,
-            PluginEvents.Message,
-            PluginMessages.Of(pluginId, type, payload)
-        );
-}
-
 /// <summary>A plugin's pushes go to the old hub's group and to the plugin's /realtime room.</summary>
 internal sealed class RealtimePluginHubContext(
     IPluginHubContext old,
@@ -76,12 +47,22 @@ internal sealed class RealtimePluginHubContext(
 
     public void Handle(
         string method,
-        Func<PluginCaller, System.Text.Json.Nodes.JsonNode?, CancellationToken, Task<object?>> handler
+        Func<
+            PluginCaller,
+            System.Text.Json.Nodes.JsonNode?,
+            CancellationToken,
+            Task<object?>
+        > handler
     ) => old.Handle(method, handler);
 
     public void HandleWithAccess(
         string method,
         PluginRouteAccess access,
-        Func<PluginCaller, System.Text.Json.Nodes.JsonNode?, CancellationToken, Task<object?>> handler
+        Func<
+            PluginCaller,
+            System.Text.Json.Nodes.JsonNode?,
+            CancellationToken,
+            Task<object?>
+        > handler
     ) => old.HandleWithAccess(method, access, handler);
 }

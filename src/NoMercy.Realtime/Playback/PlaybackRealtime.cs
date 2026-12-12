@@ -31,39 +31,60 @@ public sealed class PlaybackRealtime(
     public async Task<RealtimeReply> Handle(
         RealtimeCaller caller,
         string connectionId,
-        Envelope envelope
+        Envelope envelope,
+        CancellationToken ct = default
     )
     {
         if (!playback.Methods.TryGetValue(envelope.Event, out string? method))
-            return Refused(404, "Unknown playback event", envelope.Event);
+            return Refusal.Of(404, "Unknown playback event", envelope.Event);
+
+        if (caller.IsGuest && !playback.GuestMethods.Contains(method))
+            return Refusal.Of(403, "A party guest cannot use this request", envelope.Event);
 
         if (SessionOf(caller) is not { } sessionId || RoomNames.IdOf(envelope.Topic) != sessionId)
-            return Refused(403, "A request acts only on the caller's own session", null);
+            return Refusal.Of(403, "A request acts only on the caller's own session", null);
 
         if (OwnerOf(caller, sessionId) is not { } owner)
-            return Refused(403, "This party has no host on this server", null);
+            return Refusal.Of(403, "This party has no host on this server", null);
 
         PlaybackResult result = await commands.Run(
             playback,
-            new(
-                owner,
-                caller.DeviceId,
-                connectionId,
-                method,
-                envelope.Payload,
-                caller.AcceptLanguage
-            )
+            CallOf(owner, caller, connectionId, method, envelope)
         );
 
         if (result.State is not null)
-            await publisher.ToConnection(connectionId, envelope.Topic, playback.StateEvent, result.State);
+            await publisher.ToConnection(
+                connectionId,
+                envelope.Topic,
+                playback.StateEvent,
+                result.State
+            );
 
         return result.Status switch
         {
             < 300 => RealtimeReply.Accepted(),
-            _ => Refused(result.Status, result.Detail ?? "The request failed", method),
+            _ => Refusal.Of(result.Status, result.Detail ?? "The request failed", method),
         };
     }
+
+    private static PlaybackCall CallOf(
+        Guid owner,
+        RealtimeCaller caller,
+        string connectionId,
+        string method,
+        Envelope envelope
+    ) =>
+        new(
+            owner,
+            caller.DeviceId,
+            connectionId,
+            method,
+            envelope.Payload,
+            caller.AcceptLanguage,
+            caller.Language,
+            caller.Country,
+            caller.Bearer
+        );
 
     private static string? SessionOf(RealtimeCaller caller) =>
         caller switch
@@ -79,7 +100,4 @@ public sealed class PlaybackRealtime(
             true => parties.HostOf(sessionId),
             false => caller.UserId,
         };
-
-    private static RealtimeReply Refused(int status, string title, string? detail) =>
-        Refusal.Of(status, title, detail);
 }

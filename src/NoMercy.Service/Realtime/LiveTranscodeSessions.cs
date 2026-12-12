@@ -29,4 +29,6 @@ internal sealed class LiveTranscodePresence(ILiveSessionPresenceTracker tracker)
 
     public void Left(string connectionId, string room) =>
         tracker.OnUnsubscribed(connectionId, RoomNames.IdOf(room));
+
+    public void Closed(string connectionId) => tracker.OnConnectionClosed(connectionId);
 }

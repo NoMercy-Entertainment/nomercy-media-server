@@ -18,7 +18,7 @@ namespace NoMercy.Api.Services.Video;
 public sealed partial class VideoPlaybackCommands
 {
     private CastIntent ResolveVideoIntent(Guid userId) =>
-        _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? state) switch
+        _parts.StateManager.TryGetValue(userId, out VideoPlayerState? state) switch
         {
             true => IntentFor(state),
             false => CastIntent.Idle(),

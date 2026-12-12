@@ -28,21 +28,24 @@ public sealed class PluginRealtime(IPluginRequests requests, RoomRights rights) 
     public async Task<RealtimeReply> Handle(
         RealtimeCaller caller,
         string connectionId,
-        Envelope envelope
+        Envelope envelope,
+        CancellationToken ct = default
     )
     {
         if (envelope.Event != PluginEvents.Send)
-            return Refused(404, "Unknown plugin event", envelope.Event);
+            return Refusal.Of(404, "Unknown plugin event", envelope.Event);
 
-        string pluginRoom = RoomNames.IdOf(envelope.Topic);
-        string pluginId = pluginRoom.Split(':')[0];
-        string? method = envelope.Payload?.Value<string>(MethodField);
+        string pluginId = RoomNames.IdOf(envelope.Topic).Split(':')[0];
 
-        if (string.IsNullOrWhiteSpace(pluginId) || string.IsNullOrWhiteSpace(method))
-            return Refused(400, "A plugin message needs a plugin and a method", null);
+        if (
+            envelope.Payload is not JObject body
+            || string.IsNullOrWhiteSpace(pluginId)
+            || MethodOf(body) is not { } method
+        )
+            return Refusal.Of(400, "A plugin message needs a plugin and a method", null);
 
         if (!rights.CanJoin(caller, envelope.Topic))
-            return Refused(403, "No access to this plugin", pluginId);
+            return NoAccess(pluginId);
 
         bool delivered = await requests.Send(
             caller,
@@ -50,16 +53,24 @@ public sealed class PluginRealtime(IPluginRequests requests, RoomRights rights) 
             envelope.Topic,
             pluginId,
             method,
-            envelope.Payload![PayloadField]
+            body[PayloadField],
+            ct
         );
 
         return delivered switch
         {
             true => RealtimeReply.Accepted(),
-            false => Refused(403, "No access to this plugin", pluginId),
+            false => NoAccess(pluginId),
         };
     }
 
-    private static RealtimeReply Refused(int status, string title, string? detail) =>
-        Refusal.Of(status, title, detail);
+    private static RealtimeReply NoAccess(string pluginId) =>
+        Refusal.Of(403, "No access to this plugin", pluginId);
+
+    private static string? MethodOf(JObject body) =>
+        body[MethodField] switch
+        {
+            JValue { Value: string text } when !string.IsNullOrWhiteSpace(text) => text,
+            _ => null,
+        };
 }

@@ -15,10 +15,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
-using NoMercy.Api.Plugins;
-using NoMercy.PluginSdk.Hub;
-using NoMercy.Realtime.Plugins;
-using NoMercy.Service.Realtime;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Networking.Messaging;
@@ -26,10 +22,12 @@ using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.PluginSdk.Hub;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Playback;
+using NoMercy.Realtime.Plugins;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
@@ -38,6 +36,7 @@ using NoMercy.Rune.Engine;
 using NoMercy.Service.Dashboard;
 using NoMercy.Service.Devices;
 using NoMercy.Service.Frame;
+using NoMercy.Service.Realtime;
 using NoMercy.Service.Transfer;
 
 namespace NoMercy.Service.Configuration;
@@ -93,12 +92,11 @@ public static partial class ServiceConfiguration
     // The old plugin hub keeps its group; a plugin's pushes also reach its /realtime room, and one service routes both.
     private static void ConfigurePluginRooms(IServiceCollection services)
     {
-        services.AddSingleton<PluginRequests>();
         services.AddSingleton<IRoomAccess, InstalledPluginRoomAccess>();
         services.Replace(ServiceDescriptor.Singleton<IPluginRequests, RealtimePluginRequests>());
         services.Replace(
-            ServiceDescriptor.Singleton<IPluginHubContextFactory>(provider =>
-                new RealtimePluginHubContexts(
+            ServiceDescriptor.Singleton<IPluginHubContextFactory>(
+                provider => new RealtimePluginHubContexts(
                     ActivatorUtilities.CreateInstance<PluginHubContextFactory>(provider),
                     provider.GetRequiredService<IRealtimePublisher>()
                 )

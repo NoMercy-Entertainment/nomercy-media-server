@@ -24,7 +24,8 @@ public interface IPluginRequests
         string topic,
         string pluginId,
         string method,
-        JToken? payload
+        JToken? payload,
+        CancellationToken ct = default
     );
 }
 
@@ -36,6 +37,7 @@ internal sealed class NoPluginRequests : IPluginRequests
         string topic,
         string pluginId,
         string method,
-        JToken? payload
+        JToken? payload,
+        CancellationToken ct = default
     ) => Task.FromResult(false);
 }

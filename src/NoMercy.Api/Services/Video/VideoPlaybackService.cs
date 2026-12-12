@@ -26,6 +26,8 @@ namespace NoMercy.Api.Services.Video;
 
 public class VideoPlaybackService
 {
+    public const string HubName = "videoHub";
+
     private readonly VideoPlayerStateManager _stateManager;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IClientMessenger _clientMessenger;
@@ -128,14 +130,14 @@ public class VideoPlaybackService
                 new()
                 {
                     Event = new() { EventId = PlayerStateEventId, State = state },
-                    Source = "videoHub",
+                    Source = HubName,
                     Type = VideoEventType.PlayerStateChanged,
                     User = user,
                 },
             ],
         };
 
-        await _clientMessenger.SendTo("VideoPlayerState", "videoHub", user.Id, payload);
+        await _clientMessenger.SendTo("VideoPlayerState", HubName, user.Id, payload);
     }
 
     private void UpdateState(VideoPlayerState state, int currentIndex)

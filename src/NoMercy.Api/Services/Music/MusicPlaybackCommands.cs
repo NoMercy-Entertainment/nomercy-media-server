@@ -208,50 +208,14 @@ public sealed partial class MusicPlaybackCommands
         {
             _logger.LogInformation("Invalid playlist type: {Message}", ex.Message);
 
-            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
-            Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
-            try
-            {
-                await _activityLogger.LogFailureAsync(
-                    "failure.playback_start",
-                    user.Id,
-                    deviceId2,
-                    errorCode: ex.GetType().Name,
-                    message: ex.Message
-                );
-            }
-            catch (Exception logEx)
-            {
-                _logger.LogWarning(
-                    "Failed to log failure.playback_start: {Message}",
-                    logEx.Message
-                );
-            }
+            await LogStartFailureAsync(user, ex);
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogInformation("Error in StartPlaybackCommand: {Message}", ex.Message);
 
-            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
-            Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
-            try
-            {
-                await _activityLogger.LogFailureAsync(
-                    "failure.playback_start",
-                    user.Id,
-                    deviceId2,
-                    errorCode: ex.GetType().Name,
-                    message: ex.Message
-                );
-            }
-            catch (Exception logEx)
-            {
-                _logger.LogWarning(
-                    "Failed to log failure.playback_start: {Message}",
-                    logEx.Message
-                );
-            }
+            await LogStartFailureAsync(user, ex);
             throw;
         }
         finally
@@ -331,6 +295,31 @@ public sealed partial class MusicPlaybackCommands
             device.Id
         );
 
+        await LogPlaybackStartedAsync(user, device, item);
+    }
+
+    private async Task LogStartFailureAsync(User user, Exception ex)
+    {
+        _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
+        Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
+        try
+        {
+            await _activityLogger.LogFailureAsync(
+                "failure.playback_start",
+                user.Id,
+                deviceId2,
+                errorCode: ex.GetType().Name,
+                message: ex.Message
+            );
+        }
+        catch (Exception logEx)
+        {
+            _logger.LogWarning("Failed to log failure.playback_start: {Message}", logEx.Message);
+        }
+    }
+
+    private async Task LogPlaybackStartedAsync(User user, Device device, PlaylistTrackDto item)
+    {
         try
         {
             await _activityLogger.LogPlaybackAsync(
@@ -481,25 +470,7 @@ public sealed partial class MusicPlaybackCommands
         // promoting them to active. The active flag is governed by
         // UpdateDeviceInfo, which respects an existing active device.
         Device device = GetCallerDevice();
-        try
-        {
-            await _activityLogger.LogPlaybackAsync(
-                "playback.started",
-                user.Id,
-                device.Id,
-                Ulid.Empty,
-                new
-                {
-                    media_type = "audio",
-                    track_id = item.Id,
-                    title = item.Name,
-                }
-            );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning("Failed to log playback.started: {Message}", ex.Message);
-        }
+        await LogPlaybackStartedAsync(user, device, item);
     }
 
     private void UpdatePlaylistInfo(
@@ -574,24 +545,24 @@ public sealed partial class MusicPlaybackCommands
         return playerState;
     }
 
+    // The music player's commands, matched without regard to case as before.
+    private static readonly HashSet<string> MusicCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "play",
+        "pause",
+        "seek",
+        "next",
+        "previous",
+        "stop",
+        "mute",
+        "shuffle",
+        "repeat",
+    };
+
     public Task<HubCommandResult> PlaybackCommand(string? command, object? data = null)
     {
-        if (
-            string.IsNullOrWhiteSpace(command)
-            || !new[]
-            {
-                "play",
-                "pause",
-                "seek",
-                "next",
-                "previous",
-                "stop",
-                "mute",
-                "shuffle",
-                "repeat",
-            }.Contains(command, StringComparer.OrdinalIgnoreCase)
-        )
-            return Task.FromResult(HubCommandResult.Invalid("Unknown playback command."));
+        if (!PlaybackCommandNames.IsKnown(command, MusicCommands))
+            return PlaybackCommandNames.Unknown();
 
         if (command.Equals("seek", StringComparison.OrdinalIgnoreCase))
         {
@@ -738,6 +709,20 @@ public sealed partial class MusicPlaybackCommands
             ),
         };
 
+    // Runs a position report under the user's state lock; with no state yet it publishes the empty answer instead.
+    private Task WithReportingStateAsync(User user, Func<MusicPlayerState, Client?, Task> report) =>
+        _musicPlaybackService.WithStateLockAsync(user.Id, async () =>
+        {
+            if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? state))
+            {
+                await _musicPlaybackService.UpdatePlaybackState(user, state);
+                return;
+            }
+
+            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller);
+            await report(state, caller);
+        });
+
     private async Task ReportPositionCoreAsync(int? positionMs, long? capturedAtMs)
     {
         User? user = _users.GetUser(_caller.UserId);
@@ -751,16 +736,8 @@ public sealed partial class MusicPlaybackCommands
         // mutate MusicPlayerState and broadcast it with no lock at all, the one
         // hub call in this file that didn't, racing StartPlaybackTimer's own
         // tick for the same object.
-        await _musicPlaybackService.WithStateLockAsync(user.Id, async () =>
+        await WithReportingStateAsync(user, async (playerState, caller) =>
         {
-            if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
-            {
-                await _musicPlaybackService.UpdatePlaybackState(user, playerState);
-                return;
-            }
-
-            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller);
-
             // Liveness first, ahead of the ignore-window gate below: a report from the
             // ACTIVE device that is about to be dropped for landing inside the ignore
             // window still proves the device is alive right now. Only the device the
@@ -875,16 +852,8 @@ public sealed partial class MusicPlaybackCommands
         // See MusicPlaybackService.WithStateLockAsync's own doc: this is the
         // item-tagged twin of ReportPositionCoreAsync and shares the same fix —
         // the same per-user lock StartPlaybackTimer's own tick takes.
-        await _musicPlaybackService.WithStateLockAsync(user.Id, async () =>
+        await WithReportingStateAsync(user, async (playerState, caller) =>
         {
-            if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
-            {
-                await _musicPlaybackService.UpdatePlaybackState(user, playerState);
-                return;
-            }
-
-            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller);
-
             // Liveness first, ahead of both drop gates below: a report from the ACTIVE
             // device that is about to be rejected as stale-item or as landing inside
             // the ignore window still proves the device is alive right now. Only the
@@ -1005,7 +974,9 @@ public sealed partial class MusicPlaybackCommands
                 if (user is null)
                     return;
 
-                if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client))
+                if (
+                    !_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client)
+                )
                     return;
 
                 completion = await _musicPlaybackService.CompleteCrossfade(

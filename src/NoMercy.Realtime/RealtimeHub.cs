@@ -162,7 +162,9 @@ public sealed class RealtimeHub(
                 RealtimeReply.Refused(new() { Status = 404, Title = "No feature for this room" })
             );
 
-        return RuneJson.Write(await feature.Handle(caller, Context.ConnectionId, envelope));
+        return RuneJson.Write(
+            await feature.Handle(caller, Context.ConnectionId, envelope, Context.ConnectionAborted)
+        );
     }
 
     // A picker may command another device of its own account (a transfer); joining that device's room stays refused.

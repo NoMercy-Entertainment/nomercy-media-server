@@ -30,9 +30,7 @@ internal sealed class RealtimePlaybackCommands(
     ILogger<MusicPlaybackCommands> musicLogger
 ) : IPlaybackCommands
 {
-    private const string VideoHub = "videoHub";
     private const string MusicHub = "musicHub";
-    private const string DefaultCountry = "US";
 
     public async Task<PlaybackResult> Run(PlaybackKind kind, PlaybackCall call)
     {
@@ -44,14 +42,19 @@ internal sealed class RealtimePlaybackCommands(
         return new(NoPlaybackCommands.NotImplemented, "Playback is not wired for this kind");
     }
 
+    // A start acts on the calling device's open hub connection; a request without one is refused.
     private async Task<PlaybackResult> RunVideo(PlaybackCall call)
     {
+        string? connection = OpenConnectionOf(call, VideoPlaybackService.HubName);
+        if (connection is null && VideoPlaybackRequests.NeedsDevice(call.Method))
+            return new(PlaybackResults.Conflict, "No open video hub connection for this device");
+
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         VideoPlaybackCommands commands = new(
             scope.ServiceProvider.GetRequiredService<VideoPlaybackParts>(),
             users,
             videoLogger,
-            CallerOf(call, VideoHub, OpenConnectionOf(call, VideoHub) ?? call.ConnectionId)
+            CallerOf(call, VideoPlaybackService.HubName, connection ?? call.ConnectionId)
         );
 
         return await VideoPlaybackRequests.Run(commands, call.Method, call.Payload);
@@ -75,18 +78,18 @@ internal sealed class RealtimePlaybackCommands(
         return await MusicPlaybackRequests.Run(commands, call.Method, call.Payload);
     }
 
-    private static PlaybackCaller CallerOf(PlaybackCall call, string hub, string connection) =>
+    internal static PlaybackCaller CallerOf(PlaybackCall call, string hub, string connection) =>
         new(
             call.OwnerId,
             connection,
-            LanguageOf(call.AcceptLanguage),
-            DefaultCountry,
+            call.Language ?? LocalizationHelper.CurrentLocalizer.TargetLanguage,
+            call.Country,
             call.AcceptLanguage,
-            null,
-            "/" + hub
+            call.Bearer,
+            $"/{hub}"
         );
 
-    // The commands find the calling device through its hub connection; with none, they act without a device.
+    // The commands find the calling device through its hub connection.
     private string? OpenConnectionOf(PlaybackCall call, string hub) =>
         clients
             .ConnectionsFor(call.OwnerId, hub)
@@ -96,8 +99,4 @@ internal sealed class RealtimePlaybackCommands(
 
     private static bool IsDevice(string connected, string? requested) =>
         string.Equals(connected, requested, StringComparison.OrdinalIgnoreCase);
-
-    private static string LanguageOf(string? acceptLanguage) =>
-        acceptLanguage?.Split('_').FirstOrDefault()
-        ?? LocalizationHelper.CurrentLocalizer.TargetLanguage;
 }

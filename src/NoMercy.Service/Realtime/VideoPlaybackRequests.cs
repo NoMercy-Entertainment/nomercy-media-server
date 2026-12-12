@@ -19,6 +19,11 @@ namespace NoMercy.Service.Realtime;
 /// <summary>Runs one /realtime video request on the video commands; the payload keys are the old hub parameter names.</summary>
 internal static class VideoPlaybackRequests
 {
+    private const string Start = "StartPlaybackCommand";
+
+    /// <summary>Only a start reads the calling device's hub connection; the other requests need none.</summary>
+    public static bool NeedsDevice(string method) => method == Start;
+
     public static async Task<PlaybackResult> Run(
         VideoPlaybackCommands commands,
         string method,
@@ -28,7 +33,7 @@ internal static class VideoPlaybackRequests
         {
             "SetTime" => PlaybackResults.Of(await commands.SetTime(Progress(payload))),
             "RemoveWatched" => PlaybackResults.Of(await commands.RemoveWatched(Progress(payload))),
-            "StartPlaybackCommand" => PlaybackResults.Of(
+            Start => PlaybackResults.Of(
                 await commands.StartPlaybackCommand(
                     Arg<string>(payload, "type"),
                     Arg<object>(payload, "listId"),
