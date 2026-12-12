@@ -21,6 +21,7 @@ using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.PluginSdk.Hooks;
+using NoMercy.Realtime;
 using NoMercy.Service.Authorization;
 using NoMercy.Setup.Auth;
 using Serilog.Events;
@@ -54,7 +55,11 @@ public static partial class ServiceConfiguration
             })
             .Build();
 
-        services.AddAuthorizationBuilder().SetDefaultPolicy(apiPolicy).AddPolicy("api", apiPolicy);
+        services
+            .AddAuthorizationBuilder()
+            .SetDefaultPolicy(apiPolicy)
+            .AddPolicy("api", apiPolicy)
+            .AddPolicy(RealtimePolicies.GuestOrMember, GuestOrMemberPolicy.Build());
 
         // Permission policies backed by IMediaAuthorizationPolicy so endpoints can
         // declare [Authorize(Policy = ...)] instead of imperative permission checks.

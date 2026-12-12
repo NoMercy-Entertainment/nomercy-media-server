@@ -98,9 +98,17 @@ Always present; `[]` when the plugin holds nothing. Each entry is one runtime
 grant the owner gave this plugin, with the same shape as the existing
 `PluginGrant` in the client (`{ kind, value }`). `value` `"*"` is
 `PluginGrant.Everything`, every member of that kind. Kinds seen today are
-`network.host`, `library.write`, `player.source`, `capability` and
-`capability.<name>`; show an unknown kind as its raw string rather than
+`network.host`, `library.write`, `player.source`, `guest.access`, `capability`
+and `capability.<name>`; show an unknown kind as its raw string rather than
 hiding it.
+
+`guest.access` lets a plugin vouch for someone who is not a member of this
+server. Guest access is off unless the plugin declares it. Each value is one
+right the owner sees on the consent screen: `playback.read` (read the playback
+state and position), `playback.control` (play, pause, seek, volume),
+`playback.start` (start playback or move it to another device) and
+`history.write` (write watch history). No other value is accepted, so owner and
+manager rights can never be given to a guest.
 
 ## Taking one grant back
 
