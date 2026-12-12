@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+
 namespace NoMercy.Authorization;
 
 /// <summary>A role name and the bundle of rights it holds. Users see the name, never the keys.</summary>
@@ -18,10 +20,7 @@ public sealed record MediaRole(string Name, IReadOnlySet<string> Keys)
 
     public static readonly MediaRole Manager = new(
         "manager",
-        MediaPermissionCatalog
-            .KeysAt(MediaPermissionLevel.Manager)
-            .Union(MediaPermissionCatalog.KeysAt(MediaPermissionLevel.Optical))
-            .ToHashSet(StringComparer.Ordinal)
+        MediaPermissionCatalog.KeysAt(MediaPermissionLevel.Manager)
     );
 
     public static readonly MediaRole Viewer = new(
@@ -29,11 +28,11 @@ public sealed record MediaRole(string Name, IReadOnlySet<string> Keys)
         MediaPermissionCatalog.KeysAt(MediaPermissionLevel.Viewer)
     );
 
-    public static readonly MediaRole Guest = new("guest", new HashSet<string>());
+    public static readonly MediaRole Guest = new("guest", FrozenSet<string>.Empty);
 
     internal static readonly MediaRole OpticalAddOn = new(
         "optical",
-        MediaPermissionCatalog.KeysAt(MediaPermissionLevel.Optical)
+        MediaPermissionCatalog.AddOnKeys()
     );
 
     public bool Holds(string key) => Keys.Contains(key);

@@ -16,6 +16,5 @@ public enum MediaPermissionLevel
 {
     Viewer,
     Manager,
-    Optical,
     Owner,
 }
