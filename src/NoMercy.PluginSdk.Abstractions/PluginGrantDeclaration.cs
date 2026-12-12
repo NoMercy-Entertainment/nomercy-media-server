@@ -63,7 +63,7 @@ public static class PluginGrantDeclarations
                 );
             else if (!CanBeGranted(grant.Kind, grant.Value))
                 problems.Add(
-                    $"capabilities.grants lists guest.access with the value '{grant.Value}'. A guest can hold {string.Join(", ", GuestPermission.Grantable)} only."
+                    $"capabilities.grants lists guest.access with the value '{grant.Value}'. A guest can hold {GuestPermission.GrantableText} only."
                 );
         }
 
@@ -72,7 +72,8 @@ public static class PluginGrantDeclarations
 
     /// <summary>False for a value no owner may give, whoever asks: a guest right that is not named in <see cref="GuestPermission"/>.</summary>
     public static bool CanBeGranted(string kind, string value) =>
-        kind != PluginGrantKind.GuestAccess || GuestPermission.IsGrantable(value);
+        !string.Equals(kind, PluginGrantKind.GuestAccess, StringComparison.OrdinalIgnoreCase)
+        || GuestPermission.IsGrantable(value);
 
     public static bool IsKnownKind(string kind)
     {
