@@ -13,7 +13,7 @@ using NoMercy.Encoder.Errors;
 
 namespace NoMercy.Encoder.Pipeline;
 
-public abstract record StageResult;
+public closed record class StageResult;
 
 public sealed record StageSuccess<T>(T Value) : StageResult;
 

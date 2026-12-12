@@ -17,7 +17,7 @@ namespace NoMercy.Encoder.Pipeline;
 /// (CRF slider vs. bitrate fields) and to explain the rate-control choice
 /// in the per-job decisions panel.
 /// </summary>
-public abstract record RateControl
+public closed record class RateControl
 {
     /// <summary>
     /// Constant-rate factor (quality-driven). Lower = better quality.
