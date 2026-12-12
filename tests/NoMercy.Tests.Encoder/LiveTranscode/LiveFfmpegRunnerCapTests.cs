@@ -435,6 +435,9 @@ public class LiveFfmpegRunnerCapTests
     {
         ResourceBudget budget = MakeRealBudget(gpuSlots: 1);
         budget.Acquire(new ResourceRequirement("GPU", 1, 0));
+        await budget
+            .AcquireAsync(new ResourceRequirement("GPU", 1, 0, Interactive: true))
+            .WaitAsync(LeaseDeadline);
         budget.Acquire(new ResourceRequirement(null, 0, 31));
         List<ResourceLease> seen = [];
         LiveFfmpegRunner runner = BuildRealBudgetRunner(budget, seen);
@@ -510,6 +513,66 @@ public class LiveFfmpegRunnerCapTests
         budget.Release(fits!);
         budget.Release(live);
         budget.AvailableCpuThreads().Should().Be(32);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_InteractiveGpuFull_TakesReservedSlotAtOnce()
+    {
+        ResourceBudget budget = MakeRealBudget(gpuSlots: 1);
+        ResourceLease queue = budget.Acquire(new ResourceRequirement("GPU", 1, 0));
+
+        Task<ResourceLease> live = budget.AcquireAsync(
+            new ResourceRequirement("GPU", 1, 2, Interactive: true)
+        );
+
+        ResourceLease granted = await live.WaitAsync(TimeSpan.FromMilliseconds(500));
+        budget.Release(granted);
+        budget.Release(queue);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_InteractiveGpuReserveTaken_SecondViewerWaitsForARealSlot()
+    {
+        ResourceBudget budget = MakeRealBudget(gpuSlots: 1);
+        ResourceLease queue = budget.Acquire(new ResourceRequirement("GPU", 1, 0));
+        ResourceLease first = await budget
+            .AcquireAsync(new ResourceRequirement("GPU", 1, 2, Interactive: true))
+            .WaitAsync(LeaseDeadline);
+
+        Task<ResourceLease> second = budget.AcquireAsync(
+            new ResourceRequirement("GPU", 1, 2, Interactive: true)
+        );
+
+        await Task.Delay(200);
+        second.IsCompleted.Should().BeFalse();
+        budget.Release(queue);
+        ResourceLease granted = await second.WaitAsync(LeaseDeadline);
+        budget.Release(granted);
+        budget.Release(first);
+    }
+
+    [Fact]
+    public async Task Release_InteractiveGpuReserve_DoesNotGrowTheGpuSemaphore()
+    {
+        ResourceBudget budget = MakeRealBudget(gpuSlots: 1);
+        ResourceLease queue = budget.Acquire(new ResourceRequirement("GPU", 1, 0));
+        ResourceLease live = await budget
+            .AcquireAsync(new ResourceRequirement("GPU", 1, 2, Interactive: true))
+            .WaitAsync(LeaseDeadline);
+
+        budget.Release(live);
+        budget.Release(queue);
+
+        ResourceLease? one = budget.TryAcquire(
+            new ResourceRequirement("GPU", 1, 0),
+            TimeSpan.Zero
+        );
+        ResourceLease? two = budget.TryAcquire(
+            new ResourceRequirement("GPU", 1, 0),
+            TimeSpan.Zero
+        );
+        one.Should().NotBeNull();
+        two.Should().BeNull();
     }
 
     [Fact]
