@@ -67,7 +67,7 @@ public class PluginUserDataController(
 
     private IActionResult? Refuse(Ulid pluginId, Guid userId)
     {
-        if (userId != User.UserId() && !policy.IsOwner(User))
+        if (userId != User.UserId() && !policy.Holds(User, MediaPermissionKeys.PluginsManage))
             return UnauthorizedResponse("That is not your account");
 
         if (plugins.GetPluginInfo(pluginId) is null)

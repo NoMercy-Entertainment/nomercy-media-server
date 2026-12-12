@@ -147,7 +147,7 @@ public class PluginBasePathController(
     [HttpGet("api/v{version:apiVersion}/plugins/{id:ulid}/_/settings")]
     public IActionResult Settings(Ulid id)
     {
-        bool owner = policy.IsOwner(User);
+        bool owner = policy.Holds(User, MediaPermissionKeys.PluginsManage);
 
         return Answer(id, ownerOnly: false, plugin => new DataResponseDto<PluginSettingsPageDto>
         {
@@ -222,7 +222,7 @@ public class PluginBasePathController(
         if (access.Resolve(id, User.UserId()) == PluginAccess.None)
             return ForbiddenResponse(PluginAccessRefusal.For(id));
 
-        if (ownerOnly && !policy.IsOwner(User))
+        if (ownerOnly && !policy.Holds(User, MediaPermissionKeys.PluginsManage))
             return ForbiddenResponse(PluginAccessRefusal.For(id));
 
         if (plugins.GetPluginInfo(id) is not { } plugin)

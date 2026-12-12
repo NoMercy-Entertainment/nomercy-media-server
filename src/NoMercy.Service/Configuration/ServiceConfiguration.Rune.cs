@@ -174,18 +174,6 @@ public static partial class ServiceConfiguration
     private sealed class MediaAccountPermissions(IMediaAuthorizationPolicy policy)
         : IAccountPermissions
     {
-        public IReadOnlySet<string> For(ClaimsPrincipal user)
-        {
-            HashSet<string> permissions = [];
-
-            if (policy.IsOwner(user))
-                permissions.Add(MediaPermission.Owner);
-            if (policy.IsModerator(user))
-                permissions.Add(MediaPermission.Moderator);
-            if (policy.IsAllowed(user))
-                permissions.Add(MediaPermission.MediaAccess);
-
-            return permissions;
-        }
+        public IReadOnlySet<string> For(ClaimsPrincipal user) => policy.RightsOf(user);
     }
 }

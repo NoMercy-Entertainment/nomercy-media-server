@@ -65,7 +65,9 @@ public class HomePageController(
 
         return data.Content switch
         {
-            HomeContent.NoLibraries => ClientInfo.Account.Can(MediaPermission.Moderator) switch
+            HomeContent.NoLibraries => ClientInfo.Account.Can(
+                MediaPermissionKeys.LibraryManage
+            ) switch
             {
                 true => new NMEmptyState()
                     .WithTitle("No libraries yet")

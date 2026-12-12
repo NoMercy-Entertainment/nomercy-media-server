@@ -39,7 +39,8 @@ namespace NoMercy.Api.Plugins;
 /// </summary>
 public class PluginControllerCapabilityFilter(
     IPluginManager pluginManager,
-    IPluginAccessResolver accessResolver
+    IPluginAccessResolver accessResolver,
+    IMediaAuthorizationPolicy policy
 ) : IAsyncActionFilter
 {
     public Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -89,7 +90,10 @@ public class PluginControllerCapabilityFilter(
         // access for. Only an owner-only action asks who is calling.
         if (info.Capabilities.RestAnonymous)
         {
-            return (ownerOnly && !accessResolver.IsOwner(context.HttpContext.User.UserId())) switch
+            return (
+                ownerOnly
+                && !policy.Holds(context.HttpContext.User, MediaPermissionKeys.PluginsManage)
+            ) switch
             {
                 true => Refuse(context, pluginId),
                 false => next(),

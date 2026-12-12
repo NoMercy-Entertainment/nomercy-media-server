@@ -26,6 +26,7 @@ using Newtonsoft.Json;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.Plugins;
+using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Networking.Messaging;
@@ -147,10 +148,18 @@ public class PluginDeclaredAccessTests
             controller
         );
 
+        Mock<IMediaAuthorizationPolicy> policy = new();
+        policy
+            .Setup(one =>
+                one.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.PluginsManage)
+            )
+            .Returns((ClaimsPrincipal? principal, string _) => principal.UserId() == OwnerId);
+
         bool reached = false;
         await new PluginControllerCapabilityFilter(
             manager.Object,
-            Resolver()
+            Resolver(),
+            policy.Object
         ).OnActionExecutionAsync(context, () =>
         {
             reached = true;

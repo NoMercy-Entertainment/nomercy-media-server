@@ -298,9 +298,9 @@ public class ActivityPageTests : IDisposable
 
     private static ControllerContext ContextFor(bool owner, Guid userId)
     {
-        HashSet<string> permissions = [MediaPermission.MediaAccess];
+        HashSet<string> permissions = [MediaPermissionKeys.PlaybackRead];
         if (owner)
-            permissions.Add(MediaPermission.Owner);
+            permissions.Add(MediaPermissionKeys.ServerWorkload);
 
         ClientInfo client = new(
             new(userId.ToString(), permissions),

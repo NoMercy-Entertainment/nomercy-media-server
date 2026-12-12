@@ -36,7 +36,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
         feed.Read(
             ClientInfo.Account.UserId(),
-            ClientInfo.Account.Can(MediaPermission.Owner),
+            ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload),
             filter,
             Aborted
         );
@@ -47,7 +47,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMActivityFilter>> Filters([FromBody] ActivityFeedRequest? filter)
     {
-        if (!ClientInfo.Account.Can(MediaPermission.Owner))
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))
             return [];
 
         ActivityFilterChoices choices = await queries.FilterChoices(Aborted);
