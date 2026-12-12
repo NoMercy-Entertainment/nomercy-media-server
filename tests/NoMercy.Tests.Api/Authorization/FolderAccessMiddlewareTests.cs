@@ -321,7 +321,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task Denies_WithForbidden_WhenUserIsRegisteredButNotAllowed()
     {
-        // Same rule the MediaAccess policy applies to every API endpoint.
+        // Same rule the Viewer rights apply to every API endpoint.
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{GrantedFolderId}/some-file.mkv",

@@ -104,7 +104,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public void StartResources_StartsMonitor_WhenCallerIsModerator()
+    public void StartResources_StartsMonitor_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,
@@ -137,7 +137,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public void StopResources_StopsServices_WhenCallerIsModerator()
+    public void StopResources_StopsServices_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,
@@ -192,7 +192,7 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
-    public async Task OnConnectedAsync_StartsLogBroadcast_WhenCallerIsModerator()
+    public async Task OnConnectedAsync_StartsLogBroadcast_WhenCallerHoldsTheRight()
     {
         DashboardHub hub = CreateHub(
             TestAuthHandler.DefaultUserId,

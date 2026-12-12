@@ -19,9 +19,8 @@ namespace NoMercy.Tests.Api.Music;
 /// AlbumsController / ArtistsController / PlaylistsController used to carry a
 /// bare class-level [Authorize] on their GET reads — any authenticated
 /// principal, allowed or not, could list albums/artists/playlists. The class
-/// attribute is now [Authorize(Policy="MediaAccess")], which composes with the
-/// controllers' existing method-level [Authorize(Policy="Moderator")]
-/// mutations. TestAuthHandler.SecondaryUserId (Allowed=true, Manage=false,
+/// attribute now names the Viewer right music.read, which composes with the
+/// method-level Manager rights on the mutations. TestAuthHandler.SecondaryUserId (Allowed=true, Manage=false,
 /// Owner=false) proves the read tier still admits any allowed user — this is
 /// NOT a tightening for reads relative to what any real seeded user sees
 /// (every seeded test user is Allowed=true), it locks that MediaAccess reads

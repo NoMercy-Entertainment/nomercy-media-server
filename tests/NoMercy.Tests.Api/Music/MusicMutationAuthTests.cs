@@ -25,9 +25,8 @@ namespace NoMercy.Tests.Api.Music;
 /// no seeded music-library row is ever mutated or deleted by this suite.
 ///
 /// TestAuthHandler.SecondaryUserId is Allowed=true, Manage=false, Owner=false —
-/// it passes [Authorize(Policy="MediaAccess")] (only requires Allowed), but
-/// fails [Authorize(Policy="Moderator")] (requires Manage or Owner). Every
-/// Moderator-gated action below is exercised with the secondary user
+/// it holds the Viewer rights (Allowed), but no Manager right (those need
+/// Manage or Owner). Every Manager-gated action below is exercised with the secondary user
 /// specifically to prove that gate actually rejects a non-moderator, not just
 /// that the default (Owner+Manage) test identity can call it — the exact gap
 /// called out for this batch.
@@ -181,9 +180,9 @@ public class MusicMutationAuthTests : IClassFixture<NoMercyApiFactory>
     }
 
     // =========================================================================
-    // AlbumsController — class-level [Authorize(Policy="MediaAccess")], plus a
+    // AlbumsController — class-level Viewer right music.read, plus a
     // manual MusicRead right check on Like (same tier: Allowed=true
-    // suffices); Rescan / Edit / Cover are [Authorize(Policy="Moderator")].
+    // suffices); Rescan / Edit / Cover need the Manager right music.manage.
     // =========================================================================
 
     [Fact]
@@ -458,8 +457,7 @@ public class MusicMutationAuthTests : IClassFixture<NoMercyApiFactory>
 
     // =========================================================================
     // PlaylistsController — Create/Edit/Destroy/AddTrack/RemoveTrack are
-    // [Authorize(Policy="MediaAccess")] (Allowed=true suffices); Cover is
-    // [Authorize(Policy="Moderator")].
+    // a Viewer right (Allowed=true suffices); Cover needs a Manager right.
     // =========================================================================
 
     [Fact]
