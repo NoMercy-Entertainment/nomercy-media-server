@@ -172,7 +172,13 @@ public sealed class SignInViewModelTests
             {"id":"sign_in","label":"Signed in","state":"done"},{"id":"ready","label":"Ready","state":"done"}]}
             """;
 
-        SignInViewModel model = await RefreshedAsync(r => r == "GET /boot/status" ? (200, done) : (200, "{}"));
+        SignInViewModel model = await RefreshedAsync(r =>
+            r switch
+            {
+                "GET /boot/status" => (200, done),
+                _ => (200, "{}"),
+            }
+        );
 
         model.ShowDialog.Should().BeFalse("every stage is done, so the boot is over");
     }

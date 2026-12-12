@@ -42,7 +42,11 @@ public sealed class DeviceBusLivenessTests
         public override WebSocketCloseStatus? CloseStatus => null;
         public override string? CloseStatusDescription => null;
         public override WebSocketState State =>
-            Aborted ? WebSocketState.Aborted : WebSocketState.Open;
+            Aborted switch
+            {
+                true => WebSocketState.Aborted,
+                false => WebSocketState.Open,
+            };
         public override string? SubProtocol => null;
 
         public override void Abort() => Aborted = true;
