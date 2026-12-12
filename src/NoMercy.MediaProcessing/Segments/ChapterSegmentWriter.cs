@@ -124,12 +124,14 @@ public class ChapterSegmentWriter(
                         : s.MovieId == source.MovieId
                 ),
             ];
-            List<ContentSegment> incoming =
-            [
-                .. classifier
-                    .Classify(source.Chapters, source.IsAnime)
-                    .Select(found => ToRow(source, found)),
-            ];
+            List<ContentSegment> incoming = source.FromAnalysis
+                ? []
+                :
+                [
+                    .. classifier
+                        .Classify(source.Chapters, source.IsAnime)
+                        .Select(found => ToRow(source, found)),
+                ];
 
             ContentSegmentWritePlan plan = ContentSegmentPrecedence.Plan(
                 existing,

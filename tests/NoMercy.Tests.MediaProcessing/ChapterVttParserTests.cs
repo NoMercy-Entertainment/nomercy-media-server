@@ -188,6 +188,71 @@ public class ChapterVttParserTests
         chapters.Select(chapter => chapter.EndTime).Should().Equal(47000, 136000, 1362000, 1468000);
     }
 
+    private const string PointMarkerVtt =
+        "WEBVTT Chapter 1\n\n"
+        + "00:01:07 --> 00:01:07\nChapter 01\n\n"
+        + "Chapter 2\n00:05:00 --> 00:05:00\n\n"
+        + "Chapter 3\n00:20:00 --> 00:20:00\nChapter 03\n";
+
+    [Fact]
+    public void Point_markers_end_at_the_next_start_and_the_last_at_the_item_duration()
+    {
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            PointMarkerVtt,
+            TimeSpan.FromMinutes(24),
+            out List<IChapter>? _
+        );
+
+        chapters.Select(c => c.StartTime).Should().Equal(0, 67000, 300000, 1200000);
+        chapters.Select(c => c.EndTime).Should().Equal(67000, 300000, 1200000, 1440000);
+        chapters
+            .Select(c => c.Title)
+            .Should()
+            .Equal("Start", "Chapter 1", "Chapter 2", "Chapter 3");
+    }
+
+    [Fact]
+    public void Point_markers_give_back_the_repaired_list_to_write_without_the_start_chapter()
+    {
+        FileManager.ParseChaptersVtt(
+            PointMarkerVtt,
+            TimeSpan.FromMinutes(24),
+            out List<IChapter>? repaired
+        );
+
+        repaired.Should().NotBeNull();
+        repaired!.Select(c => c.StartTime).Should().Equal(67000, 300000, 1200000);
+        repaired.Select(c => c.EndTime).Should().Equal(300000, 1200000, 1440000);
+        repaired.Select(c => c.Title).Should().Equal("Chapter 1", "Chapter 2", "Chapter 3");
+    }
+
+    [Fact]
+    public void A_file_with_real_ranges_and_titles_needs_no_repair()
+    {
+        FileManager.ParseChaptersVtt(
+            RealChaptersVtt,
+            TimeSpan.FromMinutes(30),
+            out List<IChapter>? repaired
+        );
+
+        repaired.Should().BeNull();
+    }
+
+    [Fact]
+    public void An_empty_title_becomes_chapter_n_and_asks_for_a_rewrite()
+    {
+        const string emptyTitle = "WEBVTT\n\nChapter 1\n00:00:00.000 --> 00:10:00.000\n";
+
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            emptyTitle,
+            null,
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Chapter 1");
+        repaired.Should().NotBeNull();
+    }
+
     [Fact]
     public void Does_not_prepend_when_the_first_chapter_already_starts_at_zero()
     {
@@ -198,5 +263,38 @@ public class ChapterVttParserTests
         chapters.Should().HaveCount(4);
         chapters[0].Title.Should().Be("Scene 01");
         chapters[0].StartTime.Should().Be(0);
+    }
+
+    [Fact]
+    public void ParseChaptersVtt_UnnamedCuesWithPointMarkers_DropsTheMarkersAndRenumbers()
+    {
+        const string vtt =
+            "WEBVTT\n\n"
+            + "Chapter 01\n00:00:00.000 --> 00:10:00.000\n00:00:00\n\n"
+            + "x\n00:10:00.000 --> 00:10:00.000\n7\n\n"
+            + "Chapter 3\n00:10:00.000 --> 00:20:00.000\n\n";
+
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            vtt,
+            TimeSpan.FromMinutes(20),
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Chapter 1", "Chapter 2");
+        chapters.Select(c => c.EndTime).Should().Equal(600000, 1200000);
+        repaired.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ParseChaptersVtt_NamedCues_KeepTheirTitles()
+    {
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            RealChaptersVtt,
+            TimeSpan.FromMinutes(29),
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Scene 01", "Intro", "Scene 03", "Credits");
+        repaired.Should().BeNull();
     }
 }

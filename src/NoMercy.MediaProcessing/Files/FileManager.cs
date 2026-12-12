@@ -18,6 +18,8 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.BuildingBlocks;
+using NoMercy.Encoder.PostProcess;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
@@ -37,9 +39,13 @@ public partial class FileManager(
     IStorageFactory storageFactory,
     IMediaAnalyzer mediaAnalyzer,
     IFilenameParserPipeline filenameParser,
-    IPluginMediaSourceProvider? pluginMediaSources = null
+    IPluginMediaSourceProvider? pluginMediaSources = null,
+    Func<IStorage, IChapterWriter>? chapterWriterFor = null
 ) : IFileManager
 {
+    private readonly Func<IStorage, IChapterWriter> _chapterWriterFor =
+        chapterWriterFor ?? (storage => new ChapterWriter(storage));
+
     private readonly FilenameResolver _resolver = new(filenameParser);
 
     private IStorage StorageFor(Folder folder) =>

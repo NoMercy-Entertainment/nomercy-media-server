@@ -48,7 +48,6 @@ public static partial class ServiceConfiguration
         services.AddCronJob<DeviceDropRuleCronJob>("device-drop-rule-job");
         services.AddCronJob<DatabaseBackupCronJob>("database-backup");
         services.AddCronJob<IpBanExpiryCronJob>("ip-ban-expiry");
-        services.AddCronJob<ChapterSegmentSweepCronJob>("chapter-segment-sweep");
         services.AddSingleton<LibraryAutoRefreshSettings>();
         services.AddSingleton<LibraryAutoRefreshState>();
         services.AddCronJob<LibraryAutoRefreshCronJob>("library-auto-refresh");

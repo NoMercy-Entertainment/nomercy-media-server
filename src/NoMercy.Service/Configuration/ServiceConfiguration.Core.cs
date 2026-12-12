@@ -661,6 +661,11 @@ public static partial class ServiceConfiguration
         services.AddScoped<ISegmentAnalysisWriter, ContentSegmentAnalysisWriter>();
         services.AddScoped<ISegmentSourceResolver, SegmentSourceResolver>();
         services.AddScoped<ISegmentAnalysisService, SegmentAnalysisService>();
+        services.AddScoped<IAnalysisChapterPublisher, AnalysisChapterPublisher>();
+        services.AddScoped<IChapterRescanQueue, ChapterRescanQueue>();
+        services.AddSingleton<
+            Func<NoMercy.Storage.IStorage, NoMercy.Encoder.BuildingBlocks.IChapterWriter>
+        >(storage => new NoMercy.Encoder.PostProcess.ChapterWriter(storage));
         services.AddSingleton<ISegmentAnalysisState, SegmentAnalysisState>();
         services.AddSingleton<ISegmentAnalysisLocks, SegmentAnalysisLocks>();
         services.AddScoped<HomeService>();
@@ -813,7 +818,7 @@ public static partial class ServiceConfiguration
             MediaProcessing.Segments.ChapterSegmentWriter
         >();
         services.AddHostedService<ChapterSegmentSubscriber>();
-        services.AddHostedService<MediaProcessing.Segments.ChapterSegmentStartupSweepService>();
+        services.AddHostedService<MediaProcessing.Segments.AnalysisChaptersStartupService>();
         services.AddHostedService<PaletteBackfillStartupService>();
         services.AddHostedService<MusicCoverRenameStartupService>();
         services.AddHostedService<MusicCoverRepairStartupService>();

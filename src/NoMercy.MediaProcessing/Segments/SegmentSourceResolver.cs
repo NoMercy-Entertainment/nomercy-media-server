@@ -42,7 +42,8 @@ public sealed class SegmentSourceResolver(
         string Share,
         string HostFolder,
         string Filename,
-        string Languages
+        string Languages,
+        string? Duration
     );
 
     private sealed record Candidate(
@@ -82,7 +83,8 @@ public sealed class SegmentSourceResolver(
                 v.Share,
                 v.HostFolder,
                 v.Filename,
-                v.Languages
+                v.Languages,
+                v.Duration
             ))
             .ToListAsync(ct);
 
@@ -122,7 +124,8 @@ public sealed class SegmentSourceResolver(
                 v.Share,
                 v.HostFolder,
                 v.Filename,
-                v.Languages
+                v.Languages,
+                v.Duration
             ))
             .ToListAsync(ct);
         FileRow? newest = rows.OrderByDescending(r => r.Id).FirstOrDefault();
@@ -235,7 +238,11 @@ public sealed class SegmentSourceResolver(
                     0,
                     candidate.Storage.CombinePath(folder, master.VideoUris[0])
                 )
-            );
+            )
+            {
+                ItemFolder = folder,
+                DurationSeconds = StoredDuration.Seconds(file.Duration),
+            };
         }
 
         SingleFileAudio audioStream = SingleFileAudio.Choose(candidate.Tracks, language);
@@ -249,7 +256,11 @@ public sealed class SegmentSourceResolver(
                 candidate.Path,
                 audioStream.Language
             )
-        );
+        )
+        {
+            ItemFolder = folder,
+            DurationSeconds = StoredDuration.Seconds(file.Duration),
+        };
     }
 
     /// <summary>VideoFile.Languages: a JSON array of the file's audio languages.</summary>

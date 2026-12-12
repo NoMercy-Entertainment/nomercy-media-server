@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
@@ -192,6 +193,37 @@ public sealed class ChapterSegmentWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task Chapters_generated_from_the_analysis_never_become_chapter_segments()
+    {
+        AddSegment(
+            AnimeEpisodeId,
+            ContentSegmentSource.Analysis,
+            ContentSegmentType.Credits,
+            1281.64,
+            1361.08,
+            AnalysisSegmentRows.ButtonOnlyCredits
+        );
+        AddFile(
+            episodeId: AnimeEpisodeId,
+            chapters:
+            [
+                Chapter(0, 0, 82500, "Intro"),
+                Chapter(1, 82500, 1281640, "Episode"),
+                Chapter(2, 1281640, 1361080, "Credits"),
+                Chapter(3, 1361080, 1380210, "After credits"),
+            ],
+            chaptersFileSource: IChapterFile.AnalysisSource
+        );
+
+        await _writer.ClassifyEpisodeAsync(AnimeEpisodeId, CancellationToken.None);
+
+        List<ContentSegment> rows = Segments(AnimeEpisodeId);
+        rows.Should().ContainSingle();
+        rows[0].Source.Should().Be(ContentSegmentSource.Analysis);
+        rows[0].Confidence.Should().Be(AnalysisSegmentRows.ButtonOnlyCredits);
+    }
+
+    [Fact]
     public async Task A_movie_is_classified_by_title()
     {
         AddFile(
@@ -367,7 +399,12 @@ public sealed class ChapterSegmentWriterTests : IDisposable
         context.SaveChanges();
     }
 
-    private void AddFile(int? episodeId = null, int? movieId = null, IChapter[]? chapters = null)
+    private void AddFile(
+        int? episodeId = null,
+        int? movieId = null,
+        IChapter[]? chapters = null,
+        string? chaptersFileSource = null
+    )
     {
         using MediaContext context = new(_options);
         // Each file gets a later timestamp: two ULIDs in one millisecond order randomly.
@@ -378,6 +415,9 @@ public sealed class ChapterSegmentWriterTests : IDisposable
             Filename = $"{fileId}.m3u8",
             HostFolder = $"/media/{fileId}",
             Chapters = chapters is null ? null : [.. chapters],
+            ChapterFile = chaptersFileSource is null
+                ? null
+                : new IChapterFile { FileName = "/chapters.vtt", Source = chaptersFileSource },
         };
         context.Metadata.Add(metadata);
         context.VideoFiles.Add(
@@ -400,7 +440,8 @@ public sealed class ChapterSegmentWriterTests : IDisposable
         string source,
         ContentSegmentType type,
         double start,
-        double end
+        double end,
+        double confidence = 1.0
     )
     {
         using MediaContext context = new(_options);
@@ -412,7 +453,7 @@ public sealed class ChapterSegmentWriterTests : IDisposable
                 SegmentType = type,
                 StartSeconds = start,
                 EndSeconds = end,
-                Confidence = 1.0,
+                Confidence = confidence,
             }
         );
         context.SaveChanges();

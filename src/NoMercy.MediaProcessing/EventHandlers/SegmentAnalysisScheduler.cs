@@ -16,7 +16,6 @@ using NoMercy.Database;
 using NoMercy.Encoder.Composition;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
-using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Jobs.SegmentJobs;
 using NoMercy.MediaProcessing.Segments;
 using NoMercyQueue.Core.Interfaces;
@@ -24,12 +23,9 @@ using NoMercyQueue.Core.Interfaces;
 namespace NoMercy.MediaProcessing.EventHandlers;
 
 /// <summary>
-/// Queues the intro / credits / end-of-content analysis (#598). It replaces the
-/// chromaprint detector's two triggers: after an encode the item's season (or
-/// the movie) is analysed again; after a library scan every season and movie of
-/// the library that was never analysed is queued (the backfill), except items
-/// that failed <see cref="ISegmentAnalysisState.MaxFailures"/> times. A new
-/// encode clears those failures: the item's files changed. The queue
+/// Queues the intro / credits / end-of-content analysis (#598): after an encode
+/// the item's season (or the movie) is analyzed. A library scan queues nothing.
+/// A new encode clears the item's failures: its files changed. The queue
 /// keeps one copy of an identical pending job, and the analysis job sits below
 /// encodes on the encoder queue, so a season encoded in one batch is analysed
 /// once, after its last episode.
@@ -55,9 +51,6 @@ public sealed class SegmentAnalysisScheduler(
         }
 
         _subscriptions.Add(eventBus.Subscribe<EncodingCompletedEvent>(OnEncodingCompletedAsync));
-        _subscriptions.Add(
-            eventBus.Subscribe<LibraryScanCompletedEvent>(OnLibraryScanCompletedAsync)
-        );
         return Task.CompletedTask;
     }
 
@@ -129,71 +122,6 @@ public sealed class SegmentAnalysisScheduler(
                 ex,
                 "Segment analysis: could not queue after encode {JobId}",
                 evt.JobId
-            );
-        }
-    }
-
-    internal async Task OnLibraryScanCompletedAsync(
-        LibraryScanCompletedEvent evt,
-        CancellationToken ct
-    )
-    {
-        try
-        {
-            await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-            List<int> seasons = await context
-                .Seasons.AsNoTracking()
-                .Where(s =>
-                    context.LibraryTv.Any(lt => lt.LibraryId == evt.LibraryId && lt.TvId == s.TvId)
-                    && s.Episodes.Any(e => e.VideoFiles.Any())
-                )
-                .Select(s => s.Id)
-                .ToListAsync(ct);
-            Dictionary<int, string> movies = await context
-                .Movies.AsNoTracking()
-                .Where(m =>
-                    context.LibraryMovie.Any(lm =>
-                        lm.LibraryId == evt.LibraryId && lm.MovieId == m.Id
-                    ) && m.VideoFiles.Any()
-                )
-                .ToDictionaryAsync(m => m.Id, m => m.Title, ct);
-
-            HashSet<int> doneSeasons = await state.AnalysedAsync(SegmentAnalysisTarget.Season, ct);
-            doneSeasons.UnionWith(await state.GivenUpAsync(SegmentAnalysisTarget.Season, ct));
-            HashSet<int> doneMovies = await state.AnalysedAsync(SegmentAnalysisTarget.Movie, ct);
-            doneMovies.UnionWith(await state.GivenUpAsync(SegmentAnalysisTarget.Movie, ct));
-            List<int> todoSeasons = [.. seasons.Where(id => !doneSeasons.Contains(id))];
-            List<int> todoMovies = [.. movies.Keys.Where(id => !doneMovies.Contains(id)).Order()];
-            Dictionary<int, string> seasonTitles = await SeasonTitlesAsync(
-                context,
-                todoSeasons,
-                ct
-            );
-
-            foreach (int seasonId in todoSeasons)
-                Dispatch(
-                    SegmentAnalysisJob.ForSeason(
-                        seasonId,
-                        seasonTitles.GetValueOrDefault(seasonId, string.Empty)
-                    )
-                );
-            foreach (int movieId in todoMovies)
-                Dispatch(SegmentAnalysisJob.ForMovie(movieId, movies[movieId]));
-
-            if (todoSeasons.Count + todoMovies.Count > 0)
-                logger.LogInformation(
-                    "Segment analysis: queued {Seasons} season(s) and {Movies} movie(s) of {Library}",
-                    todoSeasons.Count,
-                    todoMovies.Count,
-                    evt.LibraryName
-                );
-        }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
-        {
-            logger.LogWarning(
-                ex,
-                "Segment analysis: could not queue the backfill for {Library}",
-                evt.LibraryName
             );
         }
     }

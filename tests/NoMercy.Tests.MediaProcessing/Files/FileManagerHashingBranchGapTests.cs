@@ -241,7 +241,7 @@ public sealed class FileManagerHashingBranchGapTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void ParseChaptersVtt_TimingLineWithNoTitleLine_ProducesEmptyTitle()
+    public void ParseChaptersVtt_TimingLineWithNoTitleLine_ProducesNumberedTitle()
     {
         // Starts at 0 so NormalizeChapters has nothing to prepend — isolates
         // the title ternary's false branch (no line after the timing line).
@@ -250,7 +250,7 @@ public sealed class FileManagerHashingBranchGapTests : IDisposable
         List<IChapter> chapters = FileManager.ParseChaptersVtt(text);
 
         chapters.Should().ContainSingle();
-        chapters[0].Title.Should().BeEmpty();
+        chapters[0].Title.Should().Be("Chapter 1");
         chapters[0].StartTime.Should().Be(0);
         chapters[0].EndTime.Should().Be(10000);
     }

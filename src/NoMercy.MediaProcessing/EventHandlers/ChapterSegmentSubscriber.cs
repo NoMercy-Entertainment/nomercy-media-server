@@ -21,8 +21,7 @@ namespace NoMercy.MediaProcessing.EventHandlers;
 /// Classifies an episode's or movie's chapters right after its encode. The
 /// event comes after the encode's library refresh, so the chapters.vtt the
 /// encoder wrote is already stored. The work is a few database reads, so it
-/// runs inline; a failure is logged and never fails the encode. The daily
-/// <c>ChapterSegmentSweepCronJob</c> catches anything this misses.
+/// runs inline; a failure is logged and never fails the encode.
 /// </summary>
 public class ChapterSegmentSubscriber(
     IEventBus eventBus,

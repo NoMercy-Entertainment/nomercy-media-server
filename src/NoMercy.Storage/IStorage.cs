@@ -249,23 +249,23 @@ public interface IStorage
     {
         if (string.IsNullOrEmpty(path))
             return string.Empty;
-        string trimmed = path.TrimEnd('/');
-        int idx = trimmed.LastIndexOf('/');
+        string trimmed = path.TrimEnd('/', '\\');
+        int idx = trimmed.LastIndexOfAny(['/', '\\']);
         return idx < 0 ? trimmed : trimmed[(idx + 1)..];
     }
 
     /// <summary>
     /// Returns the parent directory segment of a storage-relative path — the
     /// storage-aware equivalent of <c>System.IO.Path.GetDirectoryName</c>.
-    /// Splits on <c>'/'</c> (Rule 2). Returns null when the path has no parent
-    /// (i.e. it is already the scope root).
+    /// Splits on <c>'/'</c> and on the <c>'\\'</c> the local driver's join writes on Windows.
+    /// Returns null when the path has no parent (i.e. it is already the scope root).
     /// </summary>
     string? GetParent(string path)
     {
         if (string.IsNullOrEmpty(path))
             return null;
-        string trimmed = path.TrimEnd('/');
-        int idx = trimmed.LastIndexOf('/');
+        string trimmed = path.TrimEnd('/', '\\');
+        int idx = trimmed.LastIndexOfAny(['/', '\\']);
         if (idx < 0)
             return null;
         string parent = trimmed[..idx];

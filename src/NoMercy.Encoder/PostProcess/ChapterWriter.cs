@@ -18,11 +18,25 @@ namespace NoMercy.Encoder.PostProcess;
 
 public class ChapterWriter(IStorage storage) : IChapterWriter
 {
-    public async Task WriteChaptersAsync(
+    public Task WriteChaptersAsync(
         string outputDirectory,
         IReadOnlyList<ChapterInfo> chapters,
         CancellationToken ct,
         bool includeThumbUris = false
+    ) => WriteAsync(outputDirectory, chapters, includeThumbUris, false, ct);
+
+    public Task WriteAnalysisChaptersAsync(
+        string outputDirectory,
+        IReadOnlyList<ChapterInfo> chapters,
+        CancellationToken ct
+    ) => WriteAsync(outputDirectory, chapters, false, true, ct);
+
+    private async Task WriteAsync(
+        string outputDirectory,
+        IReadOnlyList<ChapterInfo> chapters,
+        bool includeThumbUris,
+        bool fromAnalysis,
+        CancellationToken ct
     )
     {
         if (chapters.Count == 0)
@@ -30,6 +44,11 @@ public class ChapterWriter(IStorage storage) : IChapterWriter
 
         StringBuilder sb = new();
         sb.AppendLine("WEBVTT");
+        if (fromAnalysis)
+        {
+            sb.AppendLine();
+            sb.AppendLine(ChapterFileMark.FromAnalysis);
+        }
         sb.AppendLine();
 
         for (int i = 0; i < chapters.Count; i++)
@@ -45,7 +64,7 @@ public class ChapterWriter(IStorage storage) : IChapterWriter
             sb.AppendLine();
         }
 
-        string chaptersFile = Path.Combine(outputDirectory, "chapters.vtt");
+        string chaptersFile = storage.CombinePath(outputDirectory, "chapters.vtt");
         await storage.WriteAsync(chaptersFile, Encoding.UTF8.GetBytes(sb.ToString()), ct);
     }
 
