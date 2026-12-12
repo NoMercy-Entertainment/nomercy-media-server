@@ -50,4 +50,26 @@ public sealed class IStorageDefaultMembersAdditionalTests
 
         storage.GetParent("/file.txt").Should().BeNull();
     }
+
+    [Fact]
+    public void GetParent_of_a_joined_episode_file_keeps_the_episode_folder()
+    {
+        // The segment analysis lost the episode folder of every HLS episode on Windows.
+        IStorage storage = NewStorage();
+        string file = storage.CombinePath("Libraries/Anime/Show.(1997)/Show.S04E01", "/Show.S04E01.NoMercy.m3u8");
+
+        storage.GetParent(file).Should().Be("Libraries/Anime/Show.(1997)/Show.S04E01");
+        storage.GetName(file).Should().Be("Show.S04E01.NoMercy.m3u8");
+    }
+
+    [Fact]
+    public void GetParent_and_GetName_split_on_a_backslash_too()
+    {
+        IStorage storage = NewStorage();
+
+        storage.GetParent("Libraries/Anime/Show/Show.S04E01\\Show.S04E01.m3u8").Should().Be("Libraries/Anime/Show/Show.S04E01");
+        storage.GetName("Libraries/Anime/Show/Show.S04E01\\Show.S04E01.m3u8").Should().Be("Show.S04E01.m3u8");
+        StoragePathHelpers.GetParent("Show/Show.S04E01\\Show.S04E01.m3u8").Should().Be("Show/Show.S04E01");
+        StoragePathHelpers.GetName("Show/Show.S04E01\\Show.S04E01.m3u8").Should().Be("Show.S04E01.m3u8");
+    }
 }

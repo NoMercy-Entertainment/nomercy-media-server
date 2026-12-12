@@ -30,8 +30,8 @@ public static class StoragePathHelpers
     {
         if (string.IsNullOrEmpty(path))
             return string.Empty;
-        string trimmed = path.TrimEnd('/');
-        int idx = trimmed.LastIndexOf('/');
+        string trimmed = path.TrimEnd('/', '\\');
+        int idx = trimmed.LastIndexOfAny(['/', '\\']);
         return idx < 0 ? trimmed : trimmed[(idx + 1)..];
     }
 
@@ -44,8 +44,8 @@ public static class StoragePathHelpers
     {
         if (string.IsNullOrEmpty(path))
             return null;
-        string trimmed = path.TrimEnd('/');
-        int idx = trimmed.LastIndexOf('/');
+        string trimmed = path.TrimEnd('/', '\\');
+        int idx = trimmed.LastIndexOfAny(['/', '\\']);
         if (idx < 0)
             return null;
         string parent = trimmed[..idx];
