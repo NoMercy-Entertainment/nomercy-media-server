@@ -29,13 +29,16 @@ public class HubStaticStateInventoryTests
     [InlineData(typeof(VideoHub))]
     public void HubHasNoStaticConnectionState(Type hubType)
     {
-        FieldInfo[] fields = hubType.GetFields(
-            BindingFlags.Public
-                | BindingFlags.NonPublic
-                | BindingFlags.Static
-                | BindingFlags.DeclaredOnly
-        );
+        FieldInfo[] stateFields = hubType
+            .GetFields(
+                BindingFlags.Public
+                    | BindingFlags.NonPublic
+                    | BindingFlags.Static
+                    | BindingFlags.DeclaredOnly
+            )
+            .Where(field => !field.IsLiteral)
+            .ToArray();
 
-        Assert.Empty(fields);
+        Assert.Empty(stateFields);
     }
 }

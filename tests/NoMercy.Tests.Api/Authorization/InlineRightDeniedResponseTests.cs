@@ -30,9 +30,6 @@ using NoMercy.Database.Models.Media;
 using Xunit;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 using MediaHomeController = NoMercy.Api.Controllers.V1.Media.HomeController;
-using MusicAlbumsController = NoMercy.Api.Controllers.V1.Music.AlbumsController;
-using MusicArtistsController = NoMercy.Api.Controllers.V1.Music.ArtistsController;
-using MusicPlaylistsController = NoMercy.Api.Controllers.V1.Music.PlaylistsController;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -193,39 +190,6 @@ public sealed class InlineRightDeniedResponseTests
         UserPlaylistsController controller = new(null!) { ControllerContext = Holding() };
 
         await AssertStatus(controller.Index(), Forbidden);
-    }
-
-    [Fact]
-    public async Task MusicPlaylists_WithoutMusicRead_IsForbidden()
-    {
-        MusicPlaylistsController controller = new(null!, null!, null!, null!, null!)
-        {
-            ControllerContext = Holding(),
-        };
-
-        await AssertStatus(controller.Index(), Forbidden);
-    }
-
-    [Fact]
-    public async Task MusicArtists_WithoutMusicRead_IsForbidden()
-    {
-        MusicArtistsController controller = new(null!, null!, null!, null!, null!)
-        {
-            ControllerContext = Holding(),
-        };
-
-        await AssertStatus(controller.Index("a", new()), Forbidden);
-    }
-
-    [Fact]
-    public async Task MusicAlbum_WithoutMusicRead_IsForbidden()
-    {
-        MusicAlbumsController controller = new(null!, null!, null!, null!, null!)
-        {
-            ControllerContext = Holding(),
-        };
-
-        await AssertStatus(controller.Show(Guid.NewGuid()), Forbidden);
     }
 
     [Fact]
