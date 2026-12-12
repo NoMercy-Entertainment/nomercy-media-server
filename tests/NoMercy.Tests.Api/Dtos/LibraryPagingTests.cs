@@ -63,9 +63,9 @@ public class LibraryPagingTests
 
     [Theory]
     [InlineData(0, "auto")]
-    [InlineData(OnePage, "auto")]
-    [InlineData(OnePage + 1, "letter")]
-    [InlineData(OnePage * 3, "letter")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage, "auto")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage + 1, "letter")]
+    [InlineData(RuntimeServerSettings.DefaultTitlesPerPage * 3, "letter")]
     public void PaginationFor_TitleCount_NamesTheMode(int titleCount, string expected)
     {
         LibraryPaging.PaginationFor(titleCount).Should().Be(expected);
