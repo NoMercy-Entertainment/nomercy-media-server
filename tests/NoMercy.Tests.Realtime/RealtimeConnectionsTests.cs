@@ -48,7 +48,7 @@ public sealed class RealtimeConnectionsTests
         context.SetupGet(caller => caller.ConnectionId).Returns(connectionId);
         _connections.Open(
             context.Object,
-            RealtimeCaller.Member(Me, null, isOwner: false, isModerator: true)
+            RealtimeCaller.Member(Me, null, TestRoles.ManagerAndViewer)
         );
     }
 

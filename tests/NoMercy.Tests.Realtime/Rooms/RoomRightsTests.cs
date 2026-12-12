@@ -24,12 +24,12 @@ public sealed class RoomRightsTests
     private static readonly RealtimeCaller Member = RealtimeCaller.Member(
         Me,
         "device-1",
-        isOwner: false
+        TestRoles.Viewer
     );
     private static readonly RealtimeCaller Owner = RealtimeCaller.Member(
         Me,
         "device-1",
-        isOwner: true
+        TestRoles.Owner
     );
     private static readonly RealtimeCaller Guest = RealtimeCaller.Guest("grant-1", "party-7");
 
@@ -70,8 +70,7 @@ public sealed class RoomRightsTests
         RealtimeCaller moderator = RealtimeCaller.Member(
             Other,
             "device-2",
-            isOwner: false,
-            isModerator: true
+            TestRoles.ManagerAndViewer
         );
         string[] rooms =
         [
@@ -96,8 +95,7 @@ public sealed class RoomRightsTests
         RealtimeCaller moderator = RealtimeCaller.Member(
             Other,
             "device-2",
-            isOwner: false,
-            isModerator: true
+            TestRoles.ManagerAndViewer
         );
 
         rights.CanJoin(moderator, RoomNames.Activity).Should().BeFalse();

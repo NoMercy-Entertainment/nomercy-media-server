@@ -204,12 +204,16 @@ public sealed class RealtimeHubTests
         string reply = await Hub(Member(Me))
             .Send(
                 RuneJson.Write(
-                    new Envelope { Topic = RoomNames.MusicSession(Me.ToString()), Event = "seek" }
+                    new Envelope
+                    {
+                        Topic = RoomNames.MusicSession(Me.ToString()),
+                        Event = "music.PlaybackCommand",
+                    }
                 )
             );
 
         reply.Should().Be("{\"status\":\"accepted\"}");
-        _seek.Got.Should().ContainSingle(envelope => envelope.Event == "seek");
+        _seek.Got.Should().ContainSingle(envelope => envelope.Event == "music.PlaybackCommand");
     }
 
     [Fact]

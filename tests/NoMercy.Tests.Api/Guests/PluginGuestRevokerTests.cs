@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.SignalR;
 using Moq;
+using NoMercy.Authorization;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Guests;
@@ -57,7 +58,7 @@ public sealed class PluginGuestRevokerTests
         Mock<HubCallerContext> theirs = Open("c-3", GuestOf(OtherPlugin, "friend-1"));
         Mock<HubCallerContext> member = Open(
             "c-4",
-            RealtimeCaller.Member(Guid.NewGuid(), "device-1", false)
+            RealtimeCaller.Member(Guid.NewGuid(), "device-1", MediaRole.Viewer.Keys)
         );
 
         await _revoker.RevokeAsync(PartyPlugin);

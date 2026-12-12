@@ -13,6 +13,7 @@ using System.Security.Claims;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Plugins;
+using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Hub;
@@ -58,7 +59,12 @@ public class RealtimePluginRequestsTests
         ClaimsPrincipal user = new(
             new ClaimsIdentity([new(ClaimTypes.NameIdentifier, UserId.ToString())], "Test")
         );
-        RealtimeCaller caller = RealtimeCaller.Member(UserId, "device-1", true, user: user);
+        RealtimeCaller caller = RealtimeCaller.Member(
+            UserId,
+            "device-1",
+            MediaRole.Owner.Keys,
+            user: user
+        );
 
         return _requests.Send(caller, "c-1", "plugin:x", Plugin.ToString(), "ping", payload);
     }
