@@ -24,7 +24,7 @@ using NoMercy.OpticalMedia.Sources;
 
 namespace NoMercy.Api.Hubs;
 
-[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
+[Authorize]
 public class RipperHub : ConnectionHub
 {
     private readonly IDriveMonitor _driveMonitor;

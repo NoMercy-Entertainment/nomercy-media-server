@@ -9,11 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking;
@@ -28,7 +26,6 @@ namespace NoMercy.Api.Hubs;
 /// client-invokable methods — all messages originate from the server via
 /// <see cref="DriveMonitorEventHandler"/>.
 /// </summary>
-[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 public class DrivesHub : ConnectionHub
 {
     private readonly ILogger<DrivesHub> _logger;
