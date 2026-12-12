@@ -10,7 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using NoMercy.Api.Hubs;
+using NoMercy.Api.Services.Video;
+using NoMercy.Authorization;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -61,8 +65,8 @@ public class HubCommandInvalidInputTests
     [Fact]
     public async Task VideoHub_RejectsNullProgressBeforeLookingUpUser()
     {
-        VideoHub hub = NewHub<VideoHub>();
-        HubCommandResult result = await hub.SetTime(null!);
+        VideoPlaybackCommands commands = NewVideoCommands();
+        HubCommandResult result = await commands.SetTime(null!);
         AssertInvalid(result);
     }
 
@@ -72,10 +76,18 @@ public class HubCommandInvalidInputTests
     [InlineData("item", -1)]
     public async Task VideoHub_RejectsOutOfRangePlaybackData(string command, int data)
     {
-        VideoHub hub = NewHub<VideoHub>();
-        HubCommandResult result = await hub.PlaybackCommand(command, data);
+        VideoPlaybackCommands commands = NewVideoCommands();
+        HubCommandResult result = await commands.PlaybackCommand(command, data);
         AssertInvalid(result);
     }
+
+    private static VideoPlaybackCommands NewVideoCommands() =>
+        new(
+            NewHub<VideoPlaybackParts>(),
+            Mock.Of<IUserCache>(),
+            NullLogger.Instance,
+            new(Guid.NewGuid(), "connection", "en", "US", null, null, "/videoHub")
+        );
 
     private static T NewHub<T>()
         where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));

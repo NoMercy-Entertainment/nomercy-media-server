@@ -357,29 +357,9 @@ public class ConnectionHub : Hub
         }
     }
 
-    public List<Device> Devices()
-    {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
-        if (user is null)
-            return [];
+    /// <summary>The path this hub was opened on; the key of its entries in the connected clients.</summary>
+    public string EndpointName => Endpoint;
 
-        return ConnectedClients
-            .Clients.Values.Where(x => x.Sub.Equals(user.Id))
-            .Where(x => x.Endpoint == Endpoint)
-            .Select(c => new Device
-            {
-                Name = c.Name,
-                Ip = c.Ip,
-                DeviceId = c.DeviceId,
-                Browser = c.Browser,
-                Os = c.Os,
-                Model = c.Model,
-                Type = c.Type,
-                Version = c.Version,
-                Id = c.Id,
-                CustomName = c.CustomName,
-                VolumePercent = c.VolumePercent,
-            })
-            .ToList();
-    }
+    public List<Device> Devices() =>
+        ConnectedClients.DevicesOf(UserCacheService, Context.User.UserId(), Endpoint);
 }

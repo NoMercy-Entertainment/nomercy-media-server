@@ -10,80 +10,77 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Media;
+using NoMercy.Api.Hubs;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Cast;
-using NoMercy.Api.Services.Video;
+using NoMercy.Api.Services.Playback;
+using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
+using NoMercy.Data.Repositories;
+using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Cast;
+using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
+using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.Setup.Cast;
 
-namespace NoMercy.Api.Hubs;
+namespace NoMercy.Api.Services.Video;
 
-public partial class VideoHub
+/// <summary>The video playback commands for one caller; the video hub and /realtime both run them here.</summary>
+public sealed partial class VideoPlaybackCommands
 {
-    // A control press for a casting device (the web receiver): relayed to that one device of the
-    // caller's own user. It changes no player state or saved preference on the server.
-    public async Task<HubCommandResult> CastDeviceCommand(CastDeviceCommandRequest request)
+    private readonly PlaybackCaller _caller;
+    private readonly IUserCache _users;
+    private readonly ILogger _logger;
+    private readonly ConnectedClients ConnectedClients;
+    private readonly IActivityLogger ActivityLogger;
+    private readonly IClientMessenger _clientMessenger;
+    private readonly VideoPlaybackService _videoPlaybackService;
+    private readonly VideoPlayerStateManager _videoPlayerStateManager;
+    private readonly VideoPlaylistManager _videoPlaylistManager;
+    private readonly VideoPlaybackCommandHandler _commandHandler;
+    private readonly CastSessionTokenService _castTokenService;
+    private readonly DeviceBusRegistry _busRegistry;
+    private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
+    private readonly INetworkDiscovery? _networkDiscovery;
+    private readonly IUserDataRepository _userDataRepository;
+    private readonly IVideoFileRepository _videoFileRepository;
+
+    public VideoPlaybackCommands(
+        VideoPlaybackParts parts,
+        IUserCache users,
+        ILogger logger,
+        PlaybackCaller caller
+    )
     {
-        if (string.IsNullOrWhiteSpace(request.DeviceId))
-            return HubCommandResult.Invalid("Device id is required.");
-        if (!CastDeviceCommandRequest.Known.Contains(request.Command, StringComparer.Ordinal))
-            return HubCommandResult.Invalid("Unknown cast device command.");
-        if (!IsValidCastDeviceData(request.Command, request.Data))
-            return HubCommandResult.Invalid("Cast device command data is out of range.");
-        if (UserCacheService.GetUser(Context.User.UserId()) is null)
-            return HubCommandResult.Forbidden("Caller is not available.");
-
-        int delivered = await _clientMessenger.SendToDevice(
-            "CastDeviceCommand",
-            "videoHub",
-            Context.User.UserId(),
-            request.DeviceId,
-            new CastDeviceCommandRequest
-            {
-                DeviceId = request.DeviceId,
-                Command = request.Command,
-                Data = request.Data,
-            }
-        );
-
-        return (delivered > 0) switch
-        {
-            true => HubCommandResult.Success(),
-            false => HubCommandResult.NotFound("Device is not connected."),
-        };
+        _caller = caller;
+        _users = users;
+        _logger = logger;
+        ConnectedClients = parts.ConnectedClients;
+        ActivityLogger = parts.ActivityLogger;
+        _clientMessenger = parts.ClientMessenger;
+        _videoPlaybackService = parts.PlaybackService;
+        _videoPlayerStateManager = parts.StateManager;
+        _videoPlaylistManager = parts.PlaylistManager;
+        _commandHandler = parts.CommandHandler;
+        _castTokenService = parts.CastTokens;
+        _busRegistry = parts.BusRegistry;
+        _castPanelWakeLauncher = parts.WakeLauncher;
+        _networkDiscovery = parts.NetworkDiscovery;
+        _userDataRepository = parts.UserData;
+        _videoFileRepository = parts.VideoFiles;
     }
 
-    // The hub protocol delivers a loose value as a JValue; a direct call passes the plain value.
-    private static bool IsValidCastDeviceData(string command, object? data)
-    {
-        object? value = data switch
-        {
-            JValue json => json.Value,
-            _ => data,
-        };
-
-        return command switch
-        {
-            "seek" => value is int or long or float or double
-                && Convert.ToDouble(value) is >= 0 and <= int.MaxValue / 1000,
-            "audio" or "subtitle" => value is string { Length: <= 16 },
-            "item" => value is int or long && Convert.ToInt64(value) is >= 0 and <= 100_000,
-            _ => true,
-        };
-    }
+    private List<Device> Devices() =>
+        ConnectedClients.DevicesOf(_users, _caller.UserId, _caller.Endpoint);
 
     public async Task<HubCommandResult> SetTime(VideoProgressRequest request)
     {
@@ -92,7 +89,7 @@ public partial class VideoHub
             return error;
         if (request.VideoId == Ulid.Empty)
             return HubCommandResult.Invalid("Video id is required.");
-        if (UserCacheService.GetUser(Context.User.UserId()) is null)
+        if (_users.GetUser(_caller.UserId) is null)
             return HubCommandResult.Forbidden("Caller is not available.");
 
         try
@@ -111,9 +108,9 @@ public partial class VideoHub
 
     private async Task SetTimeCoreAsync(VideoProgressRequest request)
     {
-        Guid userId = Context.User.UserId();
+        Guid userId = _caller.UserId;
 
-        User? user = UserCacheService.Users.FirstOrDefault(x => x.Id.Equals(userId));
+        User? user = _users.Users.FirstOrDefault(x => x.Id.Equals(userId));
 
         if (user is null)
             return;
@@ -161,7 +158,7 @@ public partial class VideoHub
     // user's other connections, such as the web sender's cast remote, can mirror it.
     private async Task RelayCastDeviceStateAsync(Guid userId, VideoProgressRequest request)
     {
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+        if (!ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
             return;
 
         bool? playState = (
@@ -177,7 +174,7 @@ public partial class VideoHub
             "CastDeviceState",
             "videoHub",
             userId,
-            Context.ConnectionId,
+            _caller.ConnectionId,
             new CastDeviceStateDto
             {
                 DeviceId = caller.DeviceId,
@@ -197,7 +194,7 @@ public partial class VideoHub
     // is ignored. A reporter does not claim the session; only a start or a device change does.
     private bool ReportsFromActiveDevice(VideoPlayerState state) =>
         state.DeviceId is not null
-        && ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller)
+        && ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller)
         && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase);
 
     public async Task<HubCommandResult> RemoveWatched(VideoProgressRequest request)
@@ -224,11 +221,7 @@ public partial class VideoHub
 
     private async Task<int> RemoveWatchedCoreAsync(VideoProgressRequest request)
     {
-        string? guid = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(guid, out Guid userId))
-            return 0;
-
-        User? user = UserCacheService.Users.FirstOrDefault(x => x.Id.Equals(userId));
+        User? user = _users.Users.FirstOrDefault(x => x.Id.Equals(_caller.UserId));
 
         if (user is null)
             return 0;
@@ -290,7 +283,7 @@ public partial class VideoHub
 
     private async Task StartPlaybackCoreAsync(string? type, dynamic? listId, int? itemId)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -311,8 +304,8 @@ public partial class VideoHub
             return;
         }
 
-        string language = GetLanguageFromContext();
-        string country = GetCountryFromContext();
+        string language = _caller.Language;
+        string country = _caller.Country;
         VideoPlaylistResponseDto? playbackItem = null;
 
         try
@@ -344,10 +337,10 @@ public partial class VideoHub
                 ex.Message
             );
 
-            User? user2 = UserCacheService.GetUser(Context.User.UserId());
+            User? user2 = _users.GetUser(_caller.UserId);
             if (user2 is not null)
             {
-                ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client2);
+                ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
                 Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
                 try
                 {
@@ -378,10 +371,10 @@ public partial class VideoHub
                 playbackItem?.Id ?? itemId
             );
 
-            User? user2 = UserCacheService.GetUser(Context.User.UserId());
+            User? user2 = _users.GetUser(_caller.UserId);
             if (user2 is not null)
             {
-                ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client2);
+                ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
                 Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
                 try
                 {
@@ -485,7 +478,7 @@ public partial class VideoHub
         }
     }
 
-    private Device GetCallingDevice() => ConnectedClients.Clients[Context.ConnectionId];
+    private Device GetCallingDevice() => ConnectedClients.Clients[_caller.ConnectionId];
 
     private static bool IsCurrentPlaylist(
         VideoPlayerState state,
@@ -551,9 +544,9 @@ public partial class VideoHub
 
     private void UpdateDeviceInfo(VideoPlayerState state)
     {
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device))
+        if (!ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
             return;
-        if (ReachableActiveDevice(Context.User.UserId(), state) is not null)
+        if (ReachableActiveDevice(_caller.UserId, state) is not null)
             return;
         state.DeviceId = device.DeviceId;
         state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
@@ -605,7 +598,7 @@ public partial class VideoHub
 
     public VideoPlayerState? GetStateCommand()
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return null;
 
@@ -668,7 +661,7 @@ public partial class VideoHub
 
     private async Task PlaybackCoreAsync(string? command, object? data = null)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -687,7 +680,7 @@ public partial class VideoHub
             return;
         }
 
-        ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device);
+        ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device);
 
         await _commandHandler.HandleCommand(user, command, data, state, device);
 
@@ -706,7 +699,7 @@ public partial class VideoHub
         if (string.IsNullOrWhiteSpace(deviceId))
             return HubCommandResult.Invalid("Device id is required.");
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return HubCommandResult.Forbidden("Caller is not available.");
 
@@ -737,7 +730,7 @@ public partial class VideoHub
         List<Device> connectedDevices
     )
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return HubCommandResult.Forbidden("Caller is not available.");
 
@@ -810,11 +803,9 @@ public partial class VideoHub
             Ulid targetUlid = targetTv.Id;
             string serverIdString = Info.DeviceId.ToString();
             string serverUrl = CastLaunchOrigin.ServerUrl(_networkDiscovery);
-            string locale = CastLaunchOrigin.SenderLocale(
-                _httpContextAccessor.HttpContext?.Request.Headers.AcceptLanguage.ToString()
-            );
+            string locale = CastLaunchOrigin.SenderLocale(_caller.AcceptLanguage);
             CastIntent intent = ResolveVideoIntent(user.Id);
-            string? callerBearer = CallerBearer.From(Context);
+            string? callerBearer = _caller.Bearer;
             bool targetHasApp = CastAppPresence.HasApp(
                 _busRegistry.AppSeenAt(targetTv.Id),
                 DateTime.UtcNow,
