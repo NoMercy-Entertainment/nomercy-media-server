@@ -1384,7 +1384,7 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         foreach (
             string file in AppFiles
                 .UpscaleModels.Select(model => model + ".gguf")
-                .Append(AppFiles.UpscaleNotice)
+                .Concat(AppFiles.UpscaleNotices)
         )
         {
             handler.Register(UpscaleUrl(file), UpscaleBytes(file));
@@ -1399,13 +1399,22 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
     }
 
     [Fact]
-    public async Task DownloadUpscaleModels_PutsBothModelsAndTheNoticeBesideFfmpeg()
+    public async Task DownloadUpscaleModels_PutsEveryModelAndBothNoticesBesideFfmpeg()
     {
         FakeHttpHandler handler = UpscaleRelease(DateTimeOffset.UtcNow.AddDays(-1));
 
         await BuildBinaries(handler).DownloadUpscaleModels();
 
-        Assert.Equal(2, AppFiles.UpscaleModels.Count);
+        Assert.Equal(
+            [
+                "realesr-animevideov3",
+                "realesr-general-x4v3",
+                "RealESRGAN_x4plus",
+                "RealESRGAN_x2plus",
+                "AnimeSR_v2",
+            ],
+            AppFiles.UpscaleModels
+        );
         foreach (string model in AppFiles.UpscaleModels)
         {
             Assert.Equal(
@@ -1415,9 +1424,33 @@ public sealed class BinariesDownloadMethodsTests : IDisposable
         }
 
         Assert.Equal(
-            UpscaleBytes(AppFiles.UpscaleNotice),
-            await File.ReadAllBytesAsync(AppFiles.UpscaleNoticePath)
+            ["NOTICE-realesrgan-models.md", "NOTICE-animesr-models.md"],
+            AppFiles.UpscaleNotices
         );
+        foreach (string notice in AppFiles.UpscaleNotices)
+        {
+            Assert.Equal(
+                UpscaleBytes(notice),
+                await File.ReadAllBytesAsync(AppFiles.UpscaleNoticePath(notice))
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData("realesr-animevideov3", 4)]
+    [InlineData("realesr-general-x4v3", 4)]
+    [InlineData("RealESRGAN_x4plus", 4)]
+    [InlineData("RealESRGAN_x2plus", 2)]
+    [InlineData("AnimeSR_v2", 4)]
+    public void UpscaleScale_PerModel_IsTheFactorTheModelEnlargesBy(string model, int expected)
+    {
+        Assert.Equal(expected, AppFiles.UpscaleScale(model));
+    }
+
+    [Fact]
+    public void UpscaleScale_UnknownModel_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => AppFiles.UpscaleScale("not-a-model"));
     }
 
     [Fact]

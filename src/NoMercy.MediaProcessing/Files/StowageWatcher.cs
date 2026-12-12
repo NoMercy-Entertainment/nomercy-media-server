@@ -102,6 +102,7 @@ internal class StowageWatcher : IDisposable
         // and don't enter change-detection until a baseline exists, otherwise the
         // first successful scan would report every pre-existing file as newly Created.
         bool seeded = false;
+        int failures = 0;
         do
         {
             try
@@ -111,24 +112,36 @@ internal class StowageWatcher : IDisposable
             }
             catch (Exception ex)
             {
-                Logger.Error(
-                    $"StowageWatcher initial scan of '{_path}' failed, retrying: {ex.Message}"
-                );
+                if (ShouldLogFailure(++failures))
+                    Logger.Error(
+                        $"StowageWatcher initial scan of '{_path}' failed {failures} time(s), retrying: {ex.Message}"
+                    );
             }
         } while (!seeded && await timer.WaitForNextTickAsync(ct));
 
+        failures = 0;
         while (await timer.WaitForNextTickAsync(ct))
         {
             try
             {
                 await Scan(initial: false);
+                failures = 0;
             }
             catch (Exception ex)
             {
-                Logger.Error($"Fout: {ex.Message}");
+                if (ShouldLogFailure(++failures))
+                    Logger.Error(
+                        $"StowageWatcher scan of '{_path}' failed {failures} time(s): {ex.Message}"
+                    );
             }
         }
     }
+
+    // A share that stays offline fails every tick; log the first failure and then once per hour.
+    internal const int RepeatFailureLogEveryTicks = 60;
+
+    internal static bool ShouldLogFailure(int consecutiveFailures) =>
+        consecutiveFailures == 1 || consecutiveFailures % RepeatFailureLogEveryTicks == 0;
 
     private async Task Scan(bool initial)
     {

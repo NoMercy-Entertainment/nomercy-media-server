@@ -183,17 +183,43 @@ public static class AppFiles
     public static string StemsplitRoformerModelPath(string model) =>
         Path.Combine(FfmpegFolder, model + ".gguf");
 
-    // The Real-ESRGAN models of the ffmpeg upscale filter, beside ffmpeg so a bare file
-    // name resolves there. The notice (BSD 3-Clause) has to travel with them.
+    // The models of the ffmpeg upscale filter, beside ffmpeg so a bare file name resolves
+    // there. The notices (Real-ESRGAN BSD 3-Clause, AnimeSR Apache 2.0) travel with them.
     public static IReadOnlyList<string> UpscaleModels { get; } =
-    ["realesr-animevideov3", "realesr-general-x4v3"];
+    [
+        "realesr-animevideov3",
+        "realesr-general-x4v3",
+        "RealESRGAN_x4plus",
+        "RealESRGAN_x2plus",
+        "AnimeSR_v2",
+    ];
 
-    public static string UpscaleNotice => "NOTICE-realesrgan-models.md";
+    public static IReadOnlyList<string> UpscaleNotices { get; } =
+    ["NOTICE-realesrgan-models.md", "NOTICE-animesr-models.md"];
+
+    private const int UpscaleDefaultScale = 4;
+
+    private static readonly IReadOnlyDictionary<string, int> UpscaleScaleOverrides = new Dictionary<
+        string,
+        int
+    >
+    {
+        ["RealESRGAN_x2plus"] = 2,
+    };
+
+    /// <summary>How many times wider and higher the model's output is than its input.</summary>
+    public static int UpscaleScale(string model)
+    {
+        if (!UpscaleModels.Contains(model))
+            throw new ArgumentException($"Unknown upscale model: {model}", nameof(model));
+
+        return UpscaleScaleOverrides.GetValueOrDefault(model, UpscaleDefaultScale);
+    }
 
     public static string UpscaleModelPath(string model) =>
         Path.Combine(FfmpegFolder, model + ".gguf");
 
-    public static string UpscaleNoticePath => Path.Combine(FfmpegFolder, UpscaleNotice);
+    public static string UpscaleNoticePath(string notice) => Path.Combine(FfmpegFolder, notice);
 
     // What this machine's stemsplit filter said about RoFormer: refused, and
     // for which ffmpeg build and GPUs. Read before every stem split.
@@ -307,13 +333,15 @@ public static class AppFiles
         )
             return;
 
-        string legacyBase = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string legacyBase = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData
+        );
         if (string.Equals(legacyBase, AppDataPath, StringComparison.OrdinalIgnoreCase))
             return;
 
         string oldRoot = Path.Combine(legacyBase, Path.GetFileName(AppPath));
-        ServiceDataMigrationOutcome outcome = new ServiceDataMigration(
-            message => Logger.Setup(message)
+        ServiceDataMigrationOutcome outcome = new ServiceDataMigration(message =>
+            Logger.Setup(message)
         ).Run(oldRoot, AppPath);
 
         if (outcome is ServiceDataMigrationOutcome.Busy or ServiceDataMigrationOutcome.Failed)
