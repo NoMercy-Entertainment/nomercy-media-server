@@ -33,4 +33,10 @@ public interface IMediaAuthorizationPolicy
 
     /// <summary>Whether the caller's role bundle holds the named right. A policy without bundles holds nothing.</summary>
     bool Holds(ClaimsPrincipal? principal, string key) => false;
+
+    /// <summary>Every right the caller's role bundle holds, resolved in one pass.</summary>
+    IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>
+        MediaPermissionCatalog
+            .Keys.Where(key => Holds(principal, key))
+            .ToHashSet(StringComparer.Ordinal);
 }

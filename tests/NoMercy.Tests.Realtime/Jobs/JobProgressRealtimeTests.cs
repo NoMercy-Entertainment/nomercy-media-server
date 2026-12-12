@@ -106,11 +106,11 @@ public sealed class JobProgressRealtimeTests
         RoomRights rights = new([]);
 
         rights
-            .CanJoin(RealtimeCaller.Member(Me, "device-1", isOwner: true), RoomNames.Job(7))
+            .CanJoin(RealtimeCaller.Member(Me, "device-1", TestRoles.Owner), RoomNames.Job(7))
             .Should()
             .BeTrue();
         rights
-            .CanJoin(RealtimeCaller.Member(Me, "device-1", isOwner: false), RoomNames.Job(7))
+            .CanJoin(RealtimeCaller.Member(Me, "device-1", TestRoles.Viewer), RoomNames.Job(7))
             .Should()
             .BeFalse();
         rights

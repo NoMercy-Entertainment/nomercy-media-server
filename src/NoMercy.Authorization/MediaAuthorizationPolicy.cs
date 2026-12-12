@@ -34,4 +34,10 @@ public class MediaAuthorizationPolicy(IUserCache userCache) : IMediaAuthorizatio
 
     public bool Holds(ClaimsPrincipal? principal, string key) =>
         MediaRoleResolver.Holds(userCache.GetUser(principal.UserId()), IsOwner(principal), key);
+
+    public IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>
+        MediaRoleResolver
+            .RolesOf(userCache.GetUser(principal.UserId()), IsOwner(principal))
+            .SelectMany(role => role.Keys)
+            .ToHashSet(StringComparer.Ordinal);
 }

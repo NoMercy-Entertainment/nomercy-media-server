@@ -11,14 +11,12 @@
 
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Connections.Features;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Primitives;
 using Moq;
 using NoMercy.Authorization;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Guests;
+using NoMercy.Tests.Realtime.Fakes;
 using Xunit;
 
 namespace NoMercy.Tests.Realtime.Callers;
@@ -32,23 +30,10 @@ public sealed class RealtimeCallersTests
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
         policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
-        DefaultHttpContext http = new();
-        request(http);
-        Mock<IHttpContextFeature> feature = new();
-        feature.SetupGet(f => f.HttpContext).Returns(http);
-        FeatureCollection features = new();
-        features.Set(feature.Object);
-        Mock<HubCallerContext> context = new();
-        context
-            .SetupGet(c => c.User)
-            .Returns(
-                new ClaimsPrincipal(
-                    new ClaimsIdentity([new(ClaimTypes.NameIdentifier, Me.ToString())], "Test")
-                )
-            );
-        context.SetupGet(c => c.Features).Returns(features);
 
-        return new RealtimeCallers(policy.Object, Mock.Of<IGuestGrants>()).Of(context.Object)!;
+        return new RealtimeCallers(policy.Object, Mock.Of<IGuestGrants>()).Of(
+            CallerContexts.Of(Me, request)
+        )!;
     }
 
     [Fact]
@@ -93,5 +78,31 @@ public sealed class RealtimeCallersTests
         );
 
         caller.Bearer.Should().Be("token-2");
+    }
+
+    [Fact]
+    public void Of_ForAMember_CarriesExactlyTheKeysThePolicyHolds()
+    {
+        Mock<IMediaAuthorizationPolicy> policy = new();
+        policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        policy
+            .Setup(p => p.RightsOf(It.IsAny<ClaimsPrincipal?>()))
+            .Returns(
+                new HashSet<string>
+                {
+                    MediaPermissionKeys.PlaybackRead,
+                    MediaPermissionKeys.LogsRead,
+                }
+            );
+
+        RealtimeCaller caller = new RealtimeCallers(policy.Object, Mock.Of<IGuestGrants>()).Of(
+            CallerContexts.Of(Me)
+        )!;
+
+        caller
+            .Permissions.Should()
+            .BeEquivalentTo([MediaPermissionKeys.PlaybackRead, MediaPermissionKeys.LogsRead]);
+        caller.Holds(MediaPermissionKeys.LogsRead).Should().BeTrue();
+        caller.Holds(MediaPermissionKeys.ServerAdmin).Should().BeFalse();
     }
 }

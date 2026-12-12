@@ -51,7 +51,8 @@ public sealed class TranscodeRoomAccessTests
 
     private static RoomRights Rights() => new([], [new TranscodeRoomAccess(new Sessions())]);
 
-    private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", true);
+    private static RealtimeCaller Member(Guid id) =>
+        RealtimeCaller.Member(id, "device-1", TestRoles.Owner);
 
     [Fact]
     public void Only_the_owner_of_a_live_session_joins_its_room()

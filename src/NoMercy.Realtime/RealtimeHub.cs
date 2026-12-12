@@ -59,7 +59,7 @@ public sealed class RealtimeHub(
             await Add(RoomNames.User(userId));
         if (caller.DeviceId is { } deviceId)
             await Add(RoomNames.Device(deviceId));
-        if (!caller.IsGuest)
+        if (rights.CanJoin(caller, RoomNames.Server))
             await Add(RoomNames.Server);
 
         await devices.Connected(caller);
@@ -156,6 +156,9 @@ public sealed class RealtimeHub(
             return RuneJson.Write(
                 RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" })
             );
+
+        if (RequestRights.RefusalFor(caller, envelope) is { } refusal)
+            return RuneJson.Write(refusal);
 
         if (!_features.TryGetValue(RoomNames.KindOf(envelope.Topic), out IRealtimeFeature? feature))
             return RuneJson.Write(

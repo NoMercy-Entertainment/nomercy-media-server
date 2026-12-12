@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Moq;
 using Newtonsoft.Json.Linq;
+using NoMercy.Authorization;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
@@ -105,7 +106,7 @@ public sealed class RealtimeHubTests
         );
 
     private static RealtimeCaller Member(Guid id) =>
-        RealtimeCaller.Member(id, "device-1", isOwner: false);
+        RealtimeCaller.Member(id, "device-1", TestRoles.Viewer);
 
     [Fact]
     public async Task A_member_is_in_their_user_device_and_server_rooms_from_the_start()
@@ -126,7 +127,7 @@ public sealed class RealtimeHubTests
     }
 
     [Fact]
-    public async Task A_plain_user_cannot_join_the_dashboard_rooms_and_a_moderator_can()
+    public async Task A_plain_user_cannot_join_the_dashboard_rooms_and_a_manager_can()
     {
         string rooms = RuneJson.Write(
             new[] { RoomNames.Dashboard, RoomNames.DashboardResources, RoomNames.DashboardLogs }
@@ -140,7 +141,7 @@ public sealed class RealtimeHubTests
         refused.Should().Contain("\"status\":\"refused\"");
 
         string accepted = await Hub(
-                RealtimeCaller.Member(Other, "device-2", isOwner: false, isModerator: true)
+                RealtimeCaller.Member(Other, "device-2", TestRoles.ManagerAndViewer)
             )
             .Join(rooms);
 
@@ -204,12 +205,16 @@ public sealed class RealtimeHubTests
         string reply = await Hub(Member(Me))
             .Send(
                 RuneJson.Write(
-                    new Envelope { Topic = RoomNames.MusicSession(Me.ToString()), Event = "seek" }
+                    new Envelope
+                    {
+                        Topic = RoomNames.MusicSession(Me.ToString()),
+                        Event = "music.PlaybackCommand",
+                    }
                 )
             );
 
         reply.Should().Be("{\"status\":\"accepted\"}");
-        _seek.Got.Should().ContainSingle(envelope => envelope.Event == "seek");
+        _seek.Got.Should().ContainSingle(envelope => envelope.Event == "music.PlaybackCommand");
     }
 
     [Fact]
@@ -219,6 +224,70 @@ public sealed class RealtimeHubTests
             .Send(RuneJson.Write(new Envelope { Topic = RoomNames.Dashboard, Event = "x" }));
 
         reply.Should().Contain("\"status\":\"refused\"");
+    }
+
+    [Fact]
+    public async Task Send_of_a_request_no_feature_knows_is_refused_with_not_found_before_the_feature()
+    {
+        string reply = await Hub(Member(Me))
+            .Send(
+                RuneJson.Write(
+                    new Envelope
+                    {
+                        Topic = RoomNames.MusicSession(Me.ToString()),
+                        Event = "music.NoSuchCommand",
+                    }
+                )
+            );
+
+        JObject body = JObject.Parse(reply);
+        body.Value<string>("status").Should().Be("refused");
+        body["problem"]!.Value<int>("status").Should().Be(404);
+        body["problem"]!.Value<string>("title").Should().Be("Unknown request");
+        _seek.Got.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Send_of_a_request_whose_right_the_caller_lacks_is_refused_with_forbidden_before_the_feature()
+    {
+        RealtimeCaller viewerWithoutControl = RealtimeCaller.Member(
+            Me,
+            "device-1",
+            TestRoles.ViewerWithout(MediaPermissionKeys.PlaybackControl)
+        );
+
+        string reply = await Hub(viewerWithoutControl)
+            .Send(
+                RuneJson.Write(
+                    new Envelope
+                    {
+                        Topic = RoomNames.MusicSession(Me.ToString()),
+                        Event = "music.PlaybackCommand",
+                    }
+                )
+            );
+
+        JObject body = JObject.Parse(reply);
+        body.Value<string>("status").Should().Be("refused");
+        body["problem"]!.Value<int>("status").Should().Be(403);
+        body["problem"]!.Value<string>("title").Should().Be(RequestRights.NotHeld);
+        _seek.Got.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_member_without_the_server_info_right_is_not_added_to_the_server_room()
+    {
+        RealtimeCaller withoutServerInfo = RealtimeCaller.Member(
+            Me,
+            "device-1",
+            TestRoles.ViewerWithout(MediaPermissionKeys.ServerInfo)
+        );
+
+        await Hub(withoutServerInfo).OnConnectedAsync();
+
+        Joined(RoomNames.Server, Times.Never());
+        Joined(RoomNames.User(Me), Times.Once());
+        Joined(RoomNames.Device("device-1"), Times.Once());
     }
 
     [Fact]
@@ -236,8 +305,8 @@ public sealed class RealtimeHubTests
     [Fact]
     public async Task A_member_may_send_to_another_of_their_own_devices_but_not_to_someone_elses()
     {
-        await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", isOwner: false));
-        await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", isOwner: false));
+        await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", TestRoles.Viewer));
+        await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", TestRoles.Viewer));
 
         string mine = await Hub(Member(Me))
             .Send(
