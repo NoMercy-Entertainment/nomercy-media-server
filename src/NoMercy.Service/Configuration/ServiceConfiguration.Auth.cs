@@ -86,6 +86,7 @@ public static partial class ServiceConfiguration
                 policy.AddRequirements(new OpticalAccessRequirement());
             });
 
+        services.AddSingleton<IAuthorizationPolicyProvider, MediaPermissionPolicyProvider>();
         services.AddScoped<IAuthorizationHandler, MediaAuthorizationHandler>();
         services.AddSingleton<
             IAuthorizationMiddlewareResultHandler,
