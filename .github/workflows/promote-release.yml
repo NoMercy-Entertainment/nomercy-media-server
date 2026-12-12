@@ -79,7 +79,9 @@ jobs:
 
       # A gate whose own tests fail cannot be trusted to refuse anything.
       - name: Test the gate
-        run: bash .github/scripts/promote-gate.test.sh
+        run: |
+          bash .github/scripts/promote-gate.test.sh
+          bash .github/scripts/rollback-note.test.sh
 
       - name: Collect the release, its CI runs and the current stable
         run: |
@@ -207,6 +209,10 @@ jobs:
           else
             title="NoMercy MediaServer v${VERSION} (beta)"
             flags=(--prerelease)
+          fi
+
+          if [ "$CHANNEL" = "stable" ]; then
+            body=$(printf '%s' "$body" | bash .github/scripts/rollback-note.sh "$VERSION" "$CURRENT_STABLE")
           fi
 
           printf '%s\n%s' "$marker" "$body" > /tmp/body.md

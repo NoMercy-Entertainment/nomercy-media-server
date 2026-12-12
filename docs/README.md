@@ -7,6 +7,14 @@
 - [`encoder-errors.md`](encoder-errors.md) — the catalog of every
   `EncoderRuleId` / `EncoderRuntimeErrorId` constant the encoder pipeline can
   emit.
+- [`outbound-calls.md`](outbound-calls.md) — every host the server calls, why,
+  and the off switch each call has today. A test keeps it in step with the source.
+- [`connect-conformance.md`](connect-conformance.md) — the NoMercy Connect
+  rules, the server tests that enforce them and the checks a client passes.
+- [`subtitles-ass.md`](subtitles-ass.md) — what the server does for styled
+  subtitles and why the render worker is not in the server.
+- [`store-listings.md`](store-listings.md) — the order and the assets for
+  desktop and NAS store listings after 1.0.
 - [`segments.md`](segments.md) — for client teams: content segment sources,
   which one wins, confidence, `credits_start` and `content_end`.
 - [`plugins/manifest.md`](plugins/manifest.md) — the fields of a plugin's

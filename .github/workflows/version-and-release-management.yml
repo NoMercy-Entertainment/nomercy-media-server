@@ -59,6 +59,14 @@ jobs:
         if: github.ref == 'refs/heads/dev'
         run: bash .github/scripts/stamp-version.test.sh
 
+      - name: Test the release runners switch
+        if: github.ref == 'refs/heads/dev'
+        run: bash .github/scripts/release-runners.test.sh
+
+      - name: Test the macOS installer arch option
+        if: github.ref == 'refs/heads/dev'
+        run: bash packaging/macos/tests/build-pkg-arch.test.sh
+
       - name: Check for source changes
         id: check-changes
         if: github.ref == 'refs/heads/dev'

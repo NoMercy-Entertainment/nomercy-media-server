@@ -1,6 +1,10 @@
 name: 'Build macOS Installer Payload'
 description: 'Publish all projects into shared runtime directory for macOS installer'
 inputs:
+  arch:
+    description: 'Target CPU: x64 (Intel) or arm64 (Apple silicon)'
+    required: false
+    default: 'x64'
   dotnet-version:
     description: '.NET version to use'
     required: false
@@ -12,7 +16,7 @@ inputs:
 outputs:
   payload-path:
     description: 'Path to the shared runtime output'
-    value: ./installer-payload
+    value: ./installer-payload-${{ inputs.arch }}
 
 runs:
   using: 'composite'
@@ -33,25 +37,25 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Service/NoMercy.Service.csproj \
-          --configuration Release --runtime osx-x64 --self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
-          --output ./installer-payload
+          --output ./installer-payload-${{ inputs.arch }}
 
     - name: Publish Launcher (shared runtime)
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Launcher/NoMercy.Launcher.csproj \
-          --configuration Release --runtime osx-x64 --self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
-          --output ./installer-payload
+          --output ./installer-payload-${{ inputs.arch }}
 
     - name: Publish CLI (shared runtime)
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Cli/NoMercy.Cli.csproj \
-          --configuration Release --runtime osx-x64 --self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
-          --output ./installer-payload
+          --output ./installer-payload-${{ inputs.arch }}
 
     - name: Verify app repo token
       shell: bash
@@ -98,13 +102,13 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.App/NoMercy.App.csproj \
-          --configuration Release --runtime osx-x64 --self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
-          --output ./installer-payload
+          --output ./installer-payload-${{ inputs.arch }}
 
     - name: List payload
       shell: bash
       run: |
-        FILE_COUNT=$(find ./installer-payload -type f | wc -l)
-        TOTAL_SIZE=$(du -sm ./installer-payload | cut -f1)
+        FILE_COUNT=$(find ./installer-payload-${{ inputs.arch }} -type f | wc -l)
+        TOTAL_SIZE=$(du -sm ./installer-payload-${{ inputs.arch }} | cut -f1)
         echo "Payload: ${FILE_COUNT} files, ${TOTAL_SIZE}MB total"
