@@ -13,6 +13,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Hubs;
+using NoMercy.Api.Services.Music;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using Xunit;
@@ -49,8 +50,8 @@ public class HubCommandInvalidInputTests
     [Fact]
     public async Task MusicHub_RejectsMissingPlaybackIdsBeforeLookingUpUser()
     {
-        MusicHub hub = NewHub<MusicHub>();
-        HubCommandResult result = await hub.StartPlaybackCommand(null, null, null);
+        MusicPlaybackCommands commands = NewMusicCommands();
+        HubCommandResult result = await commands.StartPlaybackCommand(null, null, null);
         AssertInvalid(result);
     }
 
@@ -87,6 +88,14 @@ public class HubCommandInvalidInputTests
             Mock.Of<IUserCache>(),
             NullLogger.Instance,
             new(Guid.NewGuid(), "connection", "en", "US", null, null, "/videoHub")
+        );
+
+    private static MusicPlaybackCommands NewMusicCommands() =>
+        new(
+            NewHub<MusicPlaybackParts>(),
+            Mock.Of<IUserCache>(),
+            NullLogger.Instance,
+            new(Guid.NewGuid(), "connection", "en", "US", null, null, "/musicHub")
         );
 
     private static T NewHub<T>()
