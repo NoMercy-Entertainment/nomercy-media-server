@@ -48,7 +48,7 @@ public class HubCommandInvalidInputTests
     }
 
     [Fact]
-    public async Task MusicHub_RejectsMissingPlaybackIdsBeforeLookingUpUser()
+    public async Task MusicStartPlayback_MissingIds_IsRefusedBeforeLookingUpUser()
     {
         MusicPlaybackCommands commands = NewMusicCommands();
         HubCommandResult result = await commands.StartPlaybackCommand(null, null, null);
@@ -64,7 +64,7 @@ public class HubCommandInvalidInputTests
     }
 
     [Fact]
-    public async Task VideoHub_RejectsNullProgressBeforeLookingUpUser()
+    public async Task VideoSetTime_NullProgress_IsRefusedBeforeLookingUpUser()
     {
         VideoPlaybackCommands commands = NewVideoCommands();
         HubCommandResult result = await commands.SetTime(null!);
@@ -75,7 +75,7 @@ public class HubCommandInvalidInputTests
     [InlineData("volume", 101)]
     [InlineData("seek", -1)]
     [InlineData("item", -1)]
-    public async Task VideoHub_RejectsOutOfRangePlaybackData(string command, int data)
+    public async Task VideoPlaybackCommand_OutOfRangeData_IsRefused(string command, int data)
     {
         VideoPlaybackCommands commands = NewVideoCommands();
         HubCommandResult result = await commands.PlaybackCommand(command, data);
@@ -84,7 +84,7 @@ public class HubCommandInvalidInputTests
 
     private static VideoPlaybackCommands NewVideoCommands() =>
         new(
-            NewHub<VideoPlaybackParts>(),
+            Unbuilt<VideoPlaybackParts>(),
             Mock.Of<IUserCache>(),
             NullLogger.Instance,
             new(Guid.NewGuid(), "connection", "en", "US", null, null, "/videoHub")
@@ -92,13 +92,17 @@ public class HubCommandInvalidInputTests
 
     private static MusicPlaybackCommands NewMusicCommands() =>
         new(
-            NewHub<MusicPlaybackParts>(),
+            Unbuilt<MusicPlaybackParts>(),
             Mock.Of<IUserCache>(),
             NullLogger.Instance,
             new(Guid.NewGuid(), "connection", "en", "US", null, null, "/musicHub")
         );
 
     private static T NewHub<T>()
+        where T : class => Unbuilt<T>();
+
+    // An object whose constructor never ran: the input checks must refuse before touching it.
+    private static T Unbuilt<T>()
         where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 
     private static void AssertInvalid(HubCommandResult result)

@@ -43,7 +43,8 @@ public sealed class PluginRealtimeTests
             string topic,
             string pluginId,
             string method,
-            JToken? payload
+            JToken? payload,
+            CancellationToken ct = default
         )
         {
             Sent.Add((method, payload));
@@ -61,7 +62,11 @@ public sealed class PluginRealtimeTests
         {
             Topic = RoomNames.PluginEvents(PluginId),
             Event = PluginEvents.Send,
-            Payload = new JObject { ["method"] = method, ["payload"] = new JObject { ["n"] = 1 } },
+            Payload = new JObject
+            {
+                ["method"] = method,
+                ["payload"] = new JObject { ["n"] = 1 },
+            },
         };
 
     [Fact]
@@ -85,6 +90,33 @@ public sealed class PluginRealtimeTests
         _rights.CanJoin(Member(Me), room).Should().BeTrue();
         _rights.CanJoin(Member(Other), room).Should().BeFalse();
         _rights.CanJoin(Member(Me), RoomNames.PluginEvents("plugin-2")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("array")]
+    [InlineData("string")]
+    [InlineData("number")]
+    public async Task A_message_whose_payload_is_not_an_object_is_refused_with_a_400(string kind)
+    {
+        PluginRealtime feature = new(_requests, _rights);
+        JToken payload = kind switch
+        {
+            "array" => new JArray("ping"),
+            "string" => new JValue("ping"),
+            _ => new JValue(5),
+        };
+
+        RealtimeReply reply = await feature.Handle(
+            Member(Me),
+            "c-1",
+            Send("ping") with
+            {
+                Payload = payload,
+            }
+        );
+
+        reply.Problem!.Status.Should().Be(400);
+        _requests.Sent.Should().BeEmpty();
     }
 
     [Fact]

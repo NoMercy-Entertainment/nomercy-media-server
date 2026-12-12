@@ -47,7 +47,8 @@ public sealed class RealtimeHubTests
         public Task<RealtimeReply> Handle(
             RealtimeCaller caller,
             string connectionId,
-            Envelope envelope
+            Envelope envelope,
+            CancellationToken ct = default
         )
         {
             Got.Add(envelope);

@@ -40,9 +40,13 @@ public sealed class TranscodeRoomAccessTests
 
         public string Kind => RoomNames.TranscodeKind;
 
-        public void Joined(string connectionId, string room) => Log.Add($"joined {connectionId} {room}");
+        public void Joined(string connectionId, string room) =>
+            Log.Add($"joined {connectionId} {room}");
 
-        public void Left(string connectionId, string room) => Log.Add($"left {connectionId} {room}");
+        public void Left(string connectionId, string room) =>
+            Log.Add($"left {connectionId} {room}");
+
+        public void Closed(string connectionId) => Log.Add($"closed {connectionId}");
     }
 
     private static RoomRights Rights() => new([], [new TranscodeRoomAccess(new Sessions())]);
@@ -80,11 +84,13 @@ public sealed class TranscodeRoomAccessTests
         connections.Joined("c-1", RoomNames.Transcode("live-2"));
         connections.Close("c-1");
 
-        presence.Log.Should().Equal(
-            "joined c-1 transcode:live-1",
-            "left c-1 transcode:live-1",
-            "joined c-1 transcode:live-2",
-            "left c-1 transcode:live-2"
-        );
+        presence
+            .Log.Should()
+            .Equal(
+                "joined c-1 transcode:live-1",
+                "left c-1 transcode:live-1",
+                "joined c-1 transcode:live-2",
+                "closed c-1"
+            );
     }
 }
