@@ -82,65 +82,8 @@ public partial class VideoHub : ConnectionHub
         _videoFileRepository = videoFileRepository;
     }
 
-    // ── Cast-receiver helpers (Phase 0) ──────────────────────────────────────
-
-    private CastIntent ResolveVideoIntent(Guid userId) =>
-        // If the user has a live video player state when handing off to the TV,
-        // resume that exact item. Otherwise idle — receiver shows the splash.
-        _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? state) switch
-        {
-            true => IntentFor(state),
-            false => CastIntent.Idle(),
-        };
-
-    internal static CastIntent IntentFor(VideoPlayerState state)
-    {
-        if (state.CurrentItem is null)
-            return CastIntent.Idle();
-
-        // CurrentList is "/{type}/{listId}/watch" — extract type for navigation.
-        string path = state.CurrentList.ToString().TrimStart('/');
-        string[] parts = path.Split('/');
-        if (parts.Length < 2)
-            return CastIntent.Idle();
-
-        string mediaType = parts[0];
-        // The list id (the show or movie): receivers open /{type}/{id}/watch, and an episode id there is a 404.
-        string mediaId = parts[1];
-        int? resumeAt = (state.Time > 0) switch
-        {
-            true => state.Time / 1000,
-            false => null,
-        };
-        // The language the handing-off device was playing travels with the
-        // position, for the same reason the position does: the receiver opens
-        // its own session and would otherwise start the episode over in whatever
-        // the file declares.
-        string? audioLanguage = state.CurrentAudio?.Language;
-        // The caption travels the same way: the television keeps its own pick.
-        ISubtitle? caption = state.CurrentCaption;
-        // Movies in a collection reuse Season/Episode as an index, so only a show carries them.
-        bool isEpisode = mediaType == "tv";
-        return CastIntent.PlayVideo(
-            mediaType,
-            mediaId,
-            resumeAt,
-            audioLanguage,
-            caption?.Language,
-            caption?.Type,
-            caption?.Codec,
-            isEpisode switch
-            {
-                true => state.CurrentItem.Season,
-                false => null,
-            },
-            isEpisode switch
-            {
-                true => state.CurrentItem.Episode,
-                false => null,
-            }
-        );
-    }
+    internal static CastIntent IntentFor(VideoPlayerState state) =>
+        VideoPlaybackCommands.IntentFor(state);
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {

@@ -271,8 +271,9 @@ public class ConnectionHub : Hub
     /// </summary>
     protected async Task<List<Device>> ConnectedDevicesRosterAsync(Guid userId)
     {
-        List<Device> connected = DevicesOn("/musicHub", userId);
-        IOwnedTvRoster? owned = _httpContextAccessor.HttpContext?.RequestServices?.GetService<IOwnedTvRoster>();
+        List<Device> connected = ConnectedClients.DevicesOn(userId, "/musicHub");
+        IOwnedTvRoster? owned =
+            _httpContextAccessor.HttpContext?.RequestServices?.GetService<IOwnedTvRoster>();
         if (owned is null)
             return connected;
 
@@ -376,34 +377,9 @@ public class ConnectionHub : Hub
         }
     }
 
-    public List<Device> Devices()
-    {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
-        if (user is null)
-            return [];
+    /// <summary>The path this hub was opened on; the key of its entries in the connected clients.</summary>
+    public string EndpointName => Endpoint;
 
-        return DevicesOn(Endpoint, user.Id);
-    }
-
-    private List<Device> DevicesOn(string endpoint, Guid userId)
-    {
-        return ConnectedClients
-            .Clients.Values.Where(x => x.Sub.Equals(userId))
-            .Where(x => x.Endpoint == endpoint)
-            .Select(c => new Device
-            {
-                Name = c.Name,
-                Ip = c.Ip,
-                DeviceId = c.DeviceId,
-                Browser = c.Browser,
-                Os = c.Os,
-                Model = c.Model,
-                Type = c.Type,
-                Version = c.Version,
-                Id = c.Id,
-                CustomName = c.CustomName,
-                VolumePercent = c.VolumePercent,
-            })
-            .ToList();
-    }
+    public List<Device> Devices() =>
+        ConnectedClients.DevicesOf(UserCacheService, Context.User.UserId(), Endpoint);
 }

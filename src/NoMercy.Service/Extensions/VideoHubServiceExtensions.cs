@@ -25,6 +25,7 @@ public static class VideoHubServiceExtensions
 
         // Scoped - one instance per request
         services.AddScoped<VideoPlaylistManager>();
+        services.AddScoped<VideoPlaybackParts>();
         services.AddScoped<VideoHub>();
 
         return services;
