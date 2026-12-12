@@ -988,7 +988,7 @@ public class PluginDeclaredAccessTests
             new Mock<IDbContextFactory<MediaContext>>().Object,
             new ConnectedClients(),
             new Mock<IActivityLogger>().Object,
-            router,
+            new NoMercy.Api.Plugins.PluginRequests(Resolver(), router),
             Resolver()
         )
         {
