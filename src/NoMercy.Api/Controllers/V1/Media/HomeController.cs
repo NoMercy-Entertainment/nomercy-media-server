@@ -110,7 +110,7 @@ public class HomeController : BaseController
             Language(),
             Country(),
             request.Version,
-            AuthPolicy.IsModerator(User)
+            AuthPolicy.Holds(User, MediaPermissionKeys.LibraryManage)
         );
 
         return Ok(result);

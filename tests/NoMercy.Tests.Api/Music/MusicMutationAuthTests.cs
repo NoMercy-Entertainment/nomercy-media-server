@@ -182,7 +182,7 @@ public class MusicMutationAuthTests : IClassFixture<NoMercyApiFactory>
 
     // =========================================================================
     // AlbumsController — class-level [Authorize(Policy="MediaAccess")], plus a
-    // manual AuthPolicy.IsAllowed() check on Like (same tier: Allowed=true
+    // manual MusicRead right check on Like (same tier: Allowed=true
     // suffices); Rescan / Edit / Cover are [Authorize(Policy="Moderator")].
     // =========================================================================
 

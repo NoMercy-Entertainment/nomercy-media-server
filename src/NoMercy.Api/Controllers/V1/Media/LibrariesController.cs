@@ -47,7 +47,7 @@ public class LibrariesController(
     {
         Guid userId = User.UserId();
 
-        bool moderator = AuthPolicy.IsModerator(User);
+        bool moderator = AuthPolicy.Holds(User, MediaPermissionKeys.LibraryManage);
         List<LibrariesResponseItemDto> response = (await libraryRepository.GetLibraries(userId, ct))
             .Select(library => new LibrariesResponseItemDto(library))
             .Select(item =>

@@ -64,7 +64,7 @@ public class AlbumsController : BaseController
     public async Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view albums");
 
         string language = Language();
@@ -144,7 +144,7 @@ public class AlbumsController : BaseController
     public async Task<IActionResult> Show(Guid id)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view albums");
 
         string language = Language();
@@ -165,7 +165,7 @@ public class AlbumsController : BaseController
     public async Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to like albums");
 
         Album? album = await _musicRepository.GetAlbumAsync(userId, id);

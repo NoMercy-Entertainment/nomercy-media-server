@@ -59,7 +59,7 @@ public class TvShowsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view tv shows");
 
         string language = Language();
@@ -111,7 +111,7 @@ public class TvShowsController(
     public async Task<IActionResult> Available(int id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view tv shows");
 
         bool available = await tvShowRepository.GetTvAvailableAsync(userId, id, ct);
@@ -134,7 +134,7 @@ public class TvShowsController(
     public async Task<IActionResult> Watch(int id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view tv shows");
 
         string language = Language();
@@ -182,7 +182,7 @@ public class TvShowsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to like tv shows");
 
         bool success = await tvShowRepository.LikeAsync(id, userId, request.Value, ct);
@@ -227,7 +227,7 @@ public class TvShowsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to manage watch list");
 
         bool success = await tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct);
@@ -410,7 +410,7 @@ public class TvShowsController(
     public async Task<IActionResult> Missing(int id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view library");
         string language = Language();
 
