@@ -236,7 +236,8 @@ jobs:
           | Platform | Download |
           |----------|----------|
           | **Windows** | [NoMercyMediaServer-${VERSION}-windows-x64-setup.exe](${DL}/NoMercyMediaServer-${VERSION}-windows-x64-setup.exe) |
-          | **macOS** | [NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg) |
+          | **macOS, Apple silicon** | [NoMercyMediaServer-${VERSION}-macos-arm64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-arm64-setup.pkg) |
+          | **macOS, Intel** | [NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg) |
           | **Linux** | [repo.nomercy.tv](https://repo.nomercy.tv) — see [setup instructions](${REPO}#installation) |
           | **Docker** | See Docker section below |
 

@@ -4,9 +4,11 @@ set -euo pipefail
 VERSION=""
 PAYLOAD_PATH=""
 OUTPUT_PATH="./output"
+ARCH="x64"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --arch) ARCH="$2"; shift 2 ;;
         --version) VERSION="$2"; shift 2 ;;
         --payload-path) PAYLOAD_PATH="$2"; shift 2 ;;
         --output-path) OUTPUT_PATH="$2"; shift 2 ;;
@@ -15,7 +17,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$VERSION" || -z "$PAYLOAD_PATH" ]]; then
-    echo "Usage: $0 --version <version> --payload-path <path> [--output-path <path>]"
+    echo "Usage: $0 --version <version> --payload-path <path> [--arch x64|arm64] [--output-path <path>]"
+    exit 1
+fi
+
+if [[ "$ARCH" != "x64" && "$ARCH" != "arm64" ]]; then
+    echo "--arch must be x64 or arm64, got '${ARCH}'"
     exit 1
 fi
 
@@ -122,6 +129,6 @@ productbuild \
     --distribution "${SCRIPT_DIR}/distribution.xml" \
     --package-path "${COMPONENT_PKGS}" \
     --version "${VERSION}" \
-    "${OUTPUT_PATH}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg"
+    "${OUTPUT_PATH}/NoMercyMediaServer-${VERSION}-macos-${ARCH}-setup.pkg"
 
-echo "=== macOS installer built: ${OUTPUT_PATH}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg ==="
+echo "=== macOS installer built: ${OUTPUT_PATH}/NoMercyMediaServer-${VERSION}-macos-${ARCH}-setup.pkg ==="

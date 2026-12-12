@@ -12,6 +12,7 @@ assets=$(jq -nc --arg v "$v" '[
   "manifest.json", "manifest.json.sig", "release-info.json",
   "nomercy-linux-x64", "nomercy-windows-x64.exe", "nomercy-macos-x64", "nomercy-macos-arm64",
   "NoMercyMediaServer-\($v)-windows-x64-setup.exe", "NoMercyMediaServer-\($v)-macos-x64-setup.pkg",
+  "NoMercyMediaServer-\($v)-macos-arm64-setup.pkg",
   "NoMercyMediaServer-\($v)-windows-x64-setup.exe.sha256",
   "nomercy_\($v)_amd64.deb", "nomercy-\($v)-1.x86_64.rpm", "nomercy-\($v)-1-x86_64.pkg.tar.zst"
 ] | map({name: .})')
@@ -33,6 +34,7 @@ release draft.json '.isDraft = true'
 release retracted.json '.body = "> [!CAUTION]\n> **RETRACTED v1.0.14.** broke playback\n" + .body'
 release no-deb.json '.assets |= map(select(.name != "nomercy_1.0.14_amd64.deb"))'
 release no-installer-checksum.json '.assets |= map(select(.name != "NoMercyMediaServer-1.0.14-windows-x64-setup.exe.sha256"))'
+release no-arm64-pkg.json '.assets |= map(select(.name != "NoMercyMediaServer-1.0.14-macos-arm64-setup.pkg"))'
 release null-body.json '.body = null'
 # A stable promotion whose "Update the GitHub release" step succeeded (marker
 # rewritten to stable, isPrerelease flipped) before a later step (Docker move,
@@ -82,6 +84,7 @@ refused "retracted, to beta" "was retracted" "$tmp/retracted.json" "$tmp/green.j
 refused "retracted, to stable with skip_beta" "was retracted" "$tmp/retracted.json" "$tmp/green.json" $v stable true
 refused "missing asset" "missing the asset nomercy_1.0.14_amd64.deb" "$tmp/no-deb.json" "$tmp/green.json" $v beta false
 refused "missing installer checksum" "missing the asset NoMercyMediaServer-1.0.14-windows-x64-setup.exe.sha256" "$tmp/no-installer-checksum.json" "$tmp/green.json" $v beta false
+refused "missing Apple silicon installer" "missing the asset NoMercyMediaServer-1.0.14-macos-arm64-setup.pkg" "$tmp/no-arm64-pkg.json" "$tmp/green.json" $v beta false
 refused "no successful CI run" "no successful CI/CD Pipeline run" "$tmp/nightly.json" "$tmp/red.json" $v beta false
 refused "no CI run at all" "no successful CI/CD Pipeline run" "$tmp/nightly.json" "$tmp/none.json" $v stable true
 refused "never beta, to stable" "was never a beta" "$tmp/nightly.json" "$tmp/green.json" $v stable false
