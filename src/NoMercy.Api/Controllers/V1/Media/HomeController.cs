@@ -56,14 +56,10 @@ public class HomeController : BaseController
         CancellationToken ct = default
     )
     {
-        Guid userId = User.UserId();
-        string language = Language();
-        string country = Country();
-
         List<GenreRowDto<GenreRowItemDto>> result = await _homeService.GetHomePageContent(
-            userId,
-            language,
-            country,
+            User.UserId(),
+            Language(),
+            Country(),
             request
         );
 
