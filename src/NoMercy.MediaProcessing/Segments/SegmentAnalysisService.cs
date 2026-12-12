@@ -21,6 +21,7 @@ public sealed class SegmentAnalysisService(
     ISegmentSourceResolver resolver,
     ISeasonSegmentPipeline pipeline,
     ISegmentAnalysisWriter writer,
+    IAnalysisChapterPublisher chapters,
     ILogger<SegmentAnalysisService> logger
 ) : ISegmentAnalysisService
 {
@@ -60,6 +61,17 @@ public sealed class SegmentAnalysisService(
             .. answers.Select(a => new AnalysedItem(episodeByKey[a.Key], null, a)),
         ];
         await writer.WriteAsync(items, ct);
+        await PublishChaptersAsync(
+            [
+                .. sources.Join(
+                    answers,
+                    s => Key(s.EpisodeId!.Value),
+                    a => a.Key,
+                    (s, a) => s with { DurationSeconds = a.DurationSeconds }
+                ),
+            ],
+            ct
+        );
         logger.LogInformation(
             "Segment analysis: season {SeasonId}, {Count} of {Sources} episode(s) stored",
             seasonId,
@@ -85,7 +97,27 @@ public sealed class SegmentAnalysisService(
             return SegmentAnalysisOutcome.NothingMeasured;
 
         await writer.WriteAsync([new AnalysedItem(null, movieId, answers[0])], ct);
+        await PublishChaptersAsync(
+            [source with { DurationSeconds = answers[0].DurationSeconds }],
+            ct
+        );
         return SegmentAnalysisOutcome.Analysed;
+    }
+
+    // The analysis result is stored by now: a chapters failure never fails it.
+    private async Task PublishChaptersAsync(
+        IReadOnlyList<ResolvedSegmentSource> sources,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            await chapters.PublishAsync(sources, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Segment analysis: the chapters.vtt could not be written");
+        }
     }
 
     private static string Key(int id) => id.ToString(CultureInfo.InvariantCulture);

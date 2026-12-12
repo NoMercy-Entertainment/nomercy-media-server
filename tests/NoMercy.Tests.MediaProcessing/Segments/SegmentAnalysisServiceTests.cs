@@ -99,6 +99,7 @@ public class SegmentAnalysisServiceTests
             _resolver.Object,
             _pipeline.Object,
             _writer.Object,
+            Mock.Of<IAnalysisChapterPublisher>(),
             NullLogger<SegmentAnalysisService>.Instance
         );
 }

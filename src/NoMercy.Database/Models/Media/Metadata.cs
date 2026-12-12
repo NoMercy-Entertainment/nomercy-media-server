@@ -303,4 +303,10 @@ public class IChapter
     public string Title { get; set; } = string.Empty;
 }
 
-public class IChapterFile : IHash { }
+public class IChapterFile : IHash
+{
+    public const string AnalysisSource = "analysis";
+
+    [JsonProperty("source", NullValueHandling = NullValueHandling.Ignore)]
+    public string? Source { get; set; }
+}

@@ -170,7 +170,8 @@ public sealed class FileManagerChapterTimestampTests : IDisposable
         FileManager manager,
         IStorage storage,
         string hostFolder,
-        string file
+        string file,
+        TimeSpan? duration = null
     )
     {
         MethodInfo method =
@@ -179,7 +180,44 @@ public sealed class FileManagerChapterTimestampTests : IDisposable
                 BindingFlags.NonPublic | BindingFlags.Instance
             ) ?? throw new InvalidOperationException("GetChapterHashListAsync not found");
 
-        return await (Task<List<IChapter>>)method.Invoke(manager, [storage, hostFolder, file])!;
+        return await (Task<List<IChapter>>)
+            method.Invoke(manager, [storage, hostFolder, file, duration])!;
+    }
+
+    [Fact]
+    public async Task GetChapterHashListAsync_PointMarkerFile_IsRepairedAndRewrittenOnce()
+    {
+        string hostDir = Path.Combine(_tempRoot, "Show.PointMarkers");
+        Directory.CreateDirectory(hostDir);
+        string path = Path.Combine(hostDir, "chapters.vtt");
+        File.WriteAllText(
+            path,
+            "WEBVTT Chapter 1\n\n00:01:07 --> 00:01:07\nChapter 01\n\nChapter 2\n00:05:00 --> 00:05:00\n"
+        );
+
+        List<IChapter> result = await InvokeGetChapterHashListAsync(
+            BuildFileManager(),
+            BuildLocalStorage(),
+            hostDir,
+            "chapters.vtt",
+            TimeSpan.FromMinutes(24)
+        );
+
+        result.Select(c => c.EndTime).Should().Equal(67000, 300000, 1440000);
+        string rewritten = File.ReadAllText(path);
+        rewritten.Should().StartWith("WEBVTT");
+        rewritten.Should().Contain("00:01:07.000 --> 00:05:00.000");
+        rewritten.Should().Contain("00:05:00.000 --> 00:24:00.000");
+        rewritten.Should().Contain("Chapter 01").And.Contain("Chapter 2");
+
+        await InvokeGetChapterHashListAsync(
+            BuildFileManager(),
+            BuildLocalStorage(),
+            hostDir,
+            "chapters.vtt",
+            TimeSpan.FromMinutes(24)
+        );
+        File.ReadAllText(path).Should().Be(rewritten);
     }
 
     [Fact]

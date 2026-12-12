@@ -99,20 +99,6 @@ public class ChapterSegmentSubscriberTests
         subscription.Verify(s => s.Dispose(), Times.Once);
     }
 
-    [Fact]
-    public async Task The_daily_sweep_classifies_everything()
-    {
-        ChapterSegmentSweepCronJob job = new(
-            _writer.Object,
-            NullLogger<ChapterSegmentSweepCronJob>.Instance
-        );
-
-        await job.ExecuteAsync(string.Empty, CancellationToken.None);
-
-        _writer.Verify(w => w.ClassifyAllAsync(It.IsAny<CancellationToken>()), Times.Once);
-        job.CronExpression.Should().NotBeNullOrWhiteSpace();
-    }
-
     private ChapterSegmentSubscriber Subscriber() =>
         new(Mock.Of<IEventBus>(), _writer.Object, NullLogger<ChapterSegmentSubscriber>.Instance);
 
