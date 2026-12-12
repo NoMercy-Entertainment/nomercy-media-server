@@ -18,7 +18,4 @@ public static class PluginEvents
 
     /// <summary>What a plugin pushes to its room, to one user, or answers to the sender: pluginId, type, payload.</summary>
     public const string Message = "PluginMessage";
-
-    /// <summary>What a user may do with a plugin changed: pluginId, access.</summary>
-    public const string AccessChanged = "PluginAccessChanged";
 }

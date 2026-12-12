@@ -37,22 +37,10 @@ namespace NoMercy.Api.Services.Video;
 /// <summary>The video playback commands for one caller; the video hub and /realtime both run them here.</summary>
 public sealed partial class VideoPlaybackCommands
 {
+    private readonly VideoPlaybackParts _parts;
     private readonly PlaybackCaller _caller;
     private readonly IUserCache _users;
     private readonly ILogger _logger;
-    private readonly ConnectedClients ConnectedClients;
-    private readonly IActivityLogger ActivityLogger;
-    private readonly IClientMessenger _clientMessenger;
-    private readonly VideoPlaybackService _videoPlaybackService;
-    private readonly VideoPlayerStateManager _videoPlayerStateManager;
-    private readonly VideoPlaylistManager _videoPlaylistManager;
-    private readonly VideoPlaybackCommandHandler _commandHandler;
-    private readonly CastSessionTokenService _castTokenService;
-    private readonly DeviceBusRegistry _busRegistry;
-    private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
-    private readonly INetworkDiscovery? _networkDiscovery;
-    private readonly IUserDataRepository _userDataRepository;
-    private readonly IVideoFileRepository _videoFileRepository;
 
     public VideoPlaybackCommands(
         VideoPlaybackParts parts,
@@ -61,26 +49,14 @@ public sealed partial class VideoPlaybackCommands
         PlaybackCaller caller
     )
     {
+        _parts = parts;
         _caller = caller;
         _users = users;
         _logger = logger;
-        ConnectedClients = parts.ConnectedClients;
-        ActivityLogger = parts.ActivityLogger;
-        _clientMessenger = parts.ClientMessenger;
-        _videoPlaybackService = parts.PlaybackService;
-        _videoPlayerStateManager = parts.StateManager;
-        _videoPlaylistManager = parts.PlaylistManager;
-        _commandHandler = parts.CommandHandler;
-        _castTokenService = parts.CastTokens;
-        _busRegistry = parts.BusRegistry;
-        _castPanelWakeLauncher = parts.WakeLauncher;
-        _networkDiscovery = parts.NetworkDiscovery;
-        _userDataRepository = parts.UserData;
-        _videoFileRepository = parts.VideoFiles;
     }
 
     private List<Device> Devices() =>
-        ConnectedClients.DevicesOf(_users, _caller.UserId, _caller.Endpoint);
+        _parts.ConnectedClients.DevicesOf(_users, _caller.UserId, _caller.Endpoint);
 
     public async Task<HubCommandResult> SetTime(VideoProgressRequest request)
     {
@@ -94,7 +70,7 @@ public sealed partial class VideoPlaybackCommands
 
         try
         {
-            if (!await _videoFileRepository.ExistsAsync(request.VideoId))
+            if (!await _parts.VideoFiles.ExistsAsync(request.VideoId))
                 return HubCommandResult.NotFound("Video was not found.");
             await SetTimeCoreAsync(request);
             return HubCommandResult.Success();
@@ -117,17 +93,26 @@ public sealed partial class VideoPlaybackCommands
 
         // Only the active device owns the clock; a passive device's report never moves it.
         if (
-            _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState)
+            _parts.StateManager.TryGetValue(user.Id, out VideoPlayerState? playerState)
             && ReportsFromActiveDevice(playerState)
         )
         {
-            await _videoPlaybackService.ApplyClientProgress(user, playerState, request.Time * 1000);
+            await _parts.PlaybackService.ApplyClientProgress(
+                user,
+                playerState,
+                request.Time * 1000
+            );
             AdoptReportedAudio(playerState, request.Audio);
         }
 
-        await _userDataRepository.UpsertWatchProgressAsync(
+        await SaveWatchProgressAsync(user.Id, request);
+        await RelayCastDeviceStateAsync(user.Id, request);
+    }
+
+    private Task SaveWatchProgressAsync(Guid userId, VideoProgressRequest request) =>
+        _parts.UserData.UpsertWatchProgressAsync(
             new(
-                user.Id,
+                userId,
                 request.PlaylistType,
                 Convert.ToString((object?)request.PlaylistId) ?? string.Empty,
                 request.TmdbId,
@@ -138,9 +123,6 @@ public sealed partial class VideoPlaybackCommands
                 request.SubtitleType
             )
         );
-
-        await RelayCastDeviceStateAsync(user.Id, request);
-    }
 
     // A device switch hands the TV the session audio (IntentFor), so it must be the track the active device plays.
     private static void AdoptReportedAudio(VideoPlayerState state, string? language)
@@ -158,11 +140,11 @@ public sealed partial class VideoPlaybackCommands
     // user's other connections, such as the web sender's cast remote, can mirror it.
     private async Task RelayCastDeviceStateAsync(Guid userId, VideoProgressRequest request)
     {
-        if (!ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
+        if (!_parts.ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
             return;
 
         bool? playState = (
-            _videoPlayerStateManager.TryGetValue(userId, out VideoPlayerState? playerState)
+            _parts.StateManager.TryGetValue(userId, out VideoPlayerState? playerState)
             && ReportsFromActiveDevice(playerState)
         ) switch
         {
@@ -170,9 +152,9 @@ public sealed partial class VideoPlaybackCommands
             false => null,
         };
 
-        await _clientMessenger.SendToOthers(
+        await _parts.ClientMessenger.SendToOthers(
             "CastDeviceState",
-            "videoHub",
+            VideoPlaybackService.HubName,
             userId,
             _caller.ConnectionId,
             new CastDeviceStateDto
@@ -194,7 +176,7 @@ public sealed partial class VideoPlaybackCommands
     // is ignored. A reporter does not claim the session; only a start or a device change does.
     private bool ReportsFromActiveDevice(VideoPlayerState state) =>
         state.DeviceId is not null
-        && ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller)
+        && _parts.ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller)
         && caller.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase);
 
     public async Task<HubCommandResult> RemoveWatched(VideoProgressRequest request)
@@ -243,159 +225,12 @@ public sealed partial class VideoPlaybackCommands
             _ => null,
         };
 
-        return await _userDataRepository.RemoveForItemAsync(
+        return await _parts.UserData.RemoveForItemAsync(
             user.Id,
             request.PlaylistType,
             intId,
             ulidId
         );
-    }
-
-    public Task<HubCommandResult> StartPlaybackCommand(string? type, dynamic? listId, int? itemId)
-    {
-        if (
-            string.IsNullOrWhiteSpace(type)
-            || type
-                is not (
-                    MediaTypes.MovieMediaType
-                    or MediaTypes.TvMediaType
-                    or MediaTypes.CollectionMediaType
-                    or MediaTypes.SpecialMediaType
-                )
-            || listId is null
-            || itemId is <= 0
-        )
-            return Task.FromResult(
-                HubCommandResult.Invalid("Playback type or item id is invalid.")
-            );
-
-        // Clients send the list id as a string or a JSON number (a long); the
-        // playlist lookup parses text, so normalize both here.
-        string listIdText = Convert.ToString((object)listId, CultureInfo.InvariantCulture) ?? "";
-        if (string.IsNullOrWhiteSpace(listIdText))
-            return Task.FromResult(HubCommandResult.Invalid("Playback list id is invalid."));
-
-        return HubCommandResult.ExecuteAsync(
-            () => StartPlaybackCoreAsync(type, listIdText, itemId),
-            _logger
-        );
-    }
-
-    private async Task StartPlaybackCoreAsync(string? type, dynamic? listId, int? itemId)
-    {
-        User? user = _users.GetUser(_caller.UserId);
-        if (user is null)
-            return;
-
-        if (string.IsNullOrEmpty(type) || listId is null)
-        {
-            _logger.LogWarning(
-                "{Name}: [VideoHub.StartPlaybackCommand] ignored — null arg (type='{Null}', listId={Set})",
-                user.Name,
-                type ?? "<null>",
-                (
-                    listId switch
-                    {
-                        null => "<null>",
-                        _ => "set",
-                    }
-                )
-            );
-            return;
-        }
-
-        string language = _caller.Language;
-        string country = _caller.Country;
-        VideoPlaylistResponseDto? playbackItem = null;
-
-        try
-        {
-            dynamic? playlistResult = await _videoPlaylistManager.GetPlaylist(
-                user.Id,
-                type,
-                listId,
-                itemId,
-                language,
-                country
-            );
-            playbackItem = playlistResult.Item1;
-
-            await HandlePlaybackState(
-                user,
-                type,
-                listId,
-                playlistResult.Item1,
-                playlistResult.Item2
-            );
-        }
-        catch (ArgumentException ex)
-        {
-            _logger.LogInformation(
-                "Invalid playlist type for {Title} ({ItemId}): {Message}",
-                playbackItem?.Title,
-                playbackItem?.Id ?? itemId,
-                ex.Message
-            );
-
-            User? user2 = _users.GetUser(_caller.UserId);
-            if (user2 is not null)
-            {
-                ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
-                Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
-                try
-                {
-                    await ActivityLogger.LogFailureAsync(
-                        "failure.playback_start",
-                        user2.Id,
-                        deviceId2,
-                        errorCode: ex.GetType().Name,
-                        message: $"Playback start failed for {playbackItem?.Title ?? "<unknown>"} (item {playbackItem?.Id ?? itemId}): {ex.Message}"
-                    );
-                }
-                catch (Exception logEx)
-                {
-                    _logger.LogWarning(
-                        "Failed to log failure.playback_start: {Message}",
-                        logEx.Message
-                    );
-                }
-            }
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Error in StartPlaybackCommand for {Title} ({ItemId})",
-                playbackItem?.Title,
-                playbackItem?.Id ?? itemId
-            );
-
-            User? user2 = _users.GetUser(_caller.UserId);
-            if (user2 is not null)
-            {
-                ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
-                Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
-                try
-                {
-                    await ActivityLogger.LogFailureAsync(
-                        "failure.playback_start",
-                        user2.Id,
-                        deviceId2,
-                        errorCode: ex.GetType().Name,
-                        message: $"Playback start failed for {playbackItem?.Title ?? "<unknown>"} (item {playbackItem?.Id ?? itemId}): {ex.Message}"
-                    );
-                }
-                catch (Exception logEx)
-                {
-                    _logger.LogWarning(
-                        "Failed to log failure.playback_start: {Message}",
-                        logEx.Message
-                    );
-                }
-            }
-            throw;
-        }
     }
 
     private async Task HandlePlaybackState(
@@ -406,7 +241,7 @@ public sealed partial class VideoPlaybackCommands
         List<VideoPlaylistResponseDto> playlist
     )
     {
-        VideoPlayerState? playerState = _videoPlayerStateManager.GetState(user.Id);
+        VideoPlayerState? playerState = _parts.StateManager.GetState(user.Id);
 
         if (
             playerState is null
@@ -439,8 +274,8 @@ public sealed partial class VideoPlaybackCommands
         Device device = GetCallingDevice();
         // Cast/remote-control needs the current item's structured chapter/audio/
         // caption/quality lists, which live on Metadata, not the slim wire DTO.
-        Metadata? metadata = await _videoFileRepository.GetMetadataAsync(item.VideoId);
-        User? userPreference = await _userDataRepository.GetWithPlaybackPreferencesAsync(user.Id);
+        Metadata? metadata = await _parts.VideoFiles.GetMetadataAsync(item.VideoId);
+        User? userPreference = await _parts.UserData.GetWithPlaybackPreferencesAsync(user.Id);
         VideoPlayerState videoPlayerState = VideoPlayerStateFactory.Create(
             userPreference,
             metadata,
@@ -458,13 +293,22 @@ public sealed partial class VideoPlaybackCommands
                 ?? Device.DefaultVolumePercent;
         }
 
-        _videoPlayerStateManager.UpdateState(user.Id, videoPlayerState);
-        await _videoPlaybackService.UpdatePlaybackState(user, videoPlayerState);
-        await _videoPlaybackService.PublishStartedEventAsync(user.Id, videoPlayerState);
+        _parts.StateManager.UpdateState(user.Id, videoPlayerState);
+        await _parts.PlaybackService.UpdatePlaybackState(user, videoPlayerState);
+        await _parts.PlaybackService.PublishStartedEventAsync(user.Id, videoPlayerState);
+        await LogPlaybackStartedAsync(user, device, item);
+    }
 
+    // A failed activity row never stops the playback that already started.
+    private async Task LogPlaybackStartedAsync(
+        User user,
+        Device device,
+        VideoPlaylistResponseDto item
+    )
+    {
         try
         {
-            await ActivityLogger.LogPlaybackAsync(
+            await _parts.ActivityLogger.LogPlaybackAsync(
                 "playback.started",
                 user.Id,
                 device.Id,
@@ -478,7 +322,7 @@ public sealed partial class VideoPlaybackCommands
         }
     }
 
-    private Device GetCallingDevice() => ConnectedClients.Clients[_caller.ConnectionId];
+    private Device GetCallingDevice() => _parts.ConnectedClients.Clients[_caller.ConnectionId];
 
     private static bool IsCurrentPlaylist(
         VideoPlayerState state,
@@ -507,8 +351,8 @@ public sealed partial class VideoPlaybackCommands
             state.CurrentItem is null
             || state.Playlist.IndexOf(state.CurrentItem) == state.Playlist.Count - 1;
         UpdateDeviceInfo(state);
-        await _videoPlaybackService.UpdatePlaybackState(user, state);
-        await _videoPlaybackService.PublishStartedEventAsync(user.Id, state);
+        await _parts.PlaybackService.UpdatePlaybackState(user, state);
+        await _parts.PlaybackService.PublishStartedEventAsync(user.Id, state);
     }
 
     private async Task HandlePlaylistChange(
@@ -522,29 +366,15 @@ public sealed partial class VideoPlaybackCommands
     {
         UpdateDeviceInfo(state);
         UpdatePlaylistInfo(state, type, listId, item, playlist);
-        await _videoPlaybackService.UpdatePlaybackState(user, state);
-        await _videoPlaybackService.PublishStartedEventAsync(user.Id, state);
+        await _parts.PlaybackService.UpdatePlaybackState(user, state);
+        await _parts.PlaybackService.PublishStartedEventAsync(user.Id, state);
 
-        Device device = GetCallingDevice();
-        try
-        {
-            await ActivityLogger.LogPlaybackAsync(
-                "playback.started",
-                user.Id,
-                device.Id,
-                item.VideoId,
-                new { media_type = "video", title = item.Title }
-            );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning("Failed to log playback.started: {Message}", ex.Message);
-        }
+        await LogPlaybackStartedAsync(user, GetCallingDevice(), item);
     }
 
     private void UpdateDeviceInfo(VideoPlayerState state)
     {
-        if (!ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
+        if (!_parts.ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
             return;
         if (ReachableActiveDevice(_caller.UserId, state) is not null)
             return;
@@ -559,8 +389,8 @@ public sealed partial class VideoPlaybackCommands
     {
         if (state?.DeviceId is null)
             return null;
-        return ConnectedClients
-            .ConnectionsFor(userId, "videoHub")
+        return _parts
+            .ConnectedClients.ConnectionsFor(userId, VideoPlaybackService.HubName)
             .Select(connection => connection.Value)
             .FirstOrDefault(client =>
                 client.DeviceId.Equals(state.DeviceId, StringComparison.OrdinalIgnoreCase)
@@ -602,41 +432,41 @@ public sealed partial class VideoPlaybackCommands
         if (user is null)
             return null;
 
-        _videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState);
+        _parts.StateManager.TryGetValue(user.Id, out VideoPlayerState? playerState);
         if (playerState is null)
             return null;
 
         return playerState;
     }
 
+    // The video player's commands, matched exactly as the clients send them.
+    private static readonly HashSet<string> VideoCommands = new(StringComparer.Ordinal)
+    {
+        "play",
+        "pause",
+        "seek",
+        "item",
+        "episode",
+        "forward",
+        "backward",
+        "next",
+        "previous",
+        "nextChapter",
+        "previousChapter",
+        "stop",
+        "mute",
+        "volume",
+        "audio",
+        "cycleAudio",
+        "caption",
+        "cycleCaption",
+        "quality",
+    };
+
     public Task<HubCommandResult> PlaybackCommand(string? command, object? data = null)
     {
-        if (
-            string.IsNullOrWhiteSpace(command)
-            || !new[]
-            {
-                "play",
-                "pause",
-                "seek",
-                "item",
-                "episode",
-                "forward",
-                "backward",
-                "next",
-                "previous",
-                "nextChapter",
-                "previousChapter",
-                "stop",
-                "mute",
-                "volume",
-                "audio",
-                "cycleAudio",
-                "caption",
-                "cycleCaption",
-                "quality",
-            }.Contains(command, StringComparer.Ordinal)
-        )
-            return Task.FromResult(HubCommandResult.Invalid("Unknown playback command."));
+        if (!PlaybackCommandNames.IsKnown(command, VideoCommands))
+            return PlaybackCommandNames.Unknown();
 
         if (command == "seek" && data is JObject seek)
         {
@@ -674,15 +504,15 @@ public sealed partial class VideoPlaybackCommands
             return;
         }
 
-        if (!_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? state))
+        if (!_parts.StateManager.TryGetValue(user.Id, out VideoPlayerState? state))
         {
-            await _videoPlaybackService.UpdatePlaybackState(user, null);
+            await _parts.PlaybackService.UpdatePlaybackState(user, null);
             return;
         }
 
-        ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device);
+        _parts.ConnectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device);
 
-        await _commandHandler.HandleCommand(user, command, data, state, device);
+        await _parts.CommandHandler.HandleCommand(user, command, data, state, device);
 
         if (state.DeviceId == null)
             if (device is not null)
@@ -691,242 +521,7 @@ public sealed partial class VideoPlaybackCommands
                 state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
             }
 
-        await _videoPlaybackService.UpdatePlaybackState(user, state);
-    }
-
-    public async Task<HubCommandResult> ChangeDeviceCommand(string? deviceId)
-    {
-        if (string.IsNullOrWhiteSpace(deviceId))
-            return HubCommandResult.Invalid("Device id is required.");
-
-        User? user = _users.GetUser(_caller.UserId);
-        if (user is null)
-            return HubCommandResult.Forbidden("Caller is not available.");
-
-        try
-        {
-            (List<Device> connectedDevices, _) = await _busRegistry.WithOwnedTvsAsync(
-                user.Id,
-                Devices()
-            );
-            if (
-                !connectedDevices.Any(device =>
-                    device.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-                )
-            )
-                return HubCommandResult.NotFound("Device was not found for this user.");
-
-            return await ChangeDeviceCoreAsync(deviceId, connectedDevices);
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Could not change video device");
-            return HubCommandResult.Failed();
-        }
-    }
-
-    private async Task<HubCommandResult> ChangeDeviceCoreAsync(
-        string? deviceId,
-        List<Device> connectedDevices
-    )
-    {
-        User? user = _users.GetUser(_caller.UserId);
-        if (user is null)
-            return HubCommandResult.Forbidden("Caller is not available.");
-
-        if (string.IsNullOrEmpty(deviceId))
-        {
-            _logger.LogWarning(
-                "{Name}: [VideoHub.ChangeDeviceCommand] ignored — deviceId was null/empty",
-                user.Name
-            );
-            return HubCommandResult.Invalid("Device id is required.");
-        }
-
-        // Extend connected-device list with owned TVs from the Devices table —
-        // mirrors MusicHub.MusicDevicesAsync. Without this, the picker can't
-        // hand video off to a sleeping TV. Live MusicHub clients are merged
-        // with registered TV devices (online or not).
-        await _clientMessenger.SendTo(
-            "ConnectedDevicesState",
-            "videoHub",
-            user.Id,
-            connectedDevices
-        );
-
-        // TV-target branch: when handing off video to a TV, mint a cast session
-        // bundle and LAUNCH the receiver. Mirrors MusicHub.ChangeDeviceCommand.
-        // Cast Connect routes APK-installed TVs to the native APK and Web-only
-        // TVs to cast.nomercy.tv — both consume customData.
-        Device? targetTv = connectedDevices.FirstOrDefault(d =>
-            d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase) && d.Type == "tv"
-        );
-
-        // A TV only ever seen from outside this network has no address a Cast LAUNCH could
-        // reach, so the panel wake is skipped — never the handoff itself, which is what the
-        // rest of this method performs.
-        string? targetIp = targetTv switch
-        {
-            null => null,
-            _ => _busRegistry.ResolveCastAddress(targetTv),
-        };
-
-        if (targetTv is not null && targetIp is null)
-            _logger.LogWarning(
-                "No LAN address recorded for TV {DeviceId} — skipping panel wake",
-                deviceId
-            );
-
-        // A running web receiver swallows a repeat LAUNCH by restarting, which drops the playing item.
-        // A hub client can linger after its receiver closed, so the TV itself is asked.
-        VideoPlayerState? currentState = _videoPlayerStateManager.GetState(user.Id);
-        bool receiverRunning =
-            targetTv is not null
-            && targetIp is not null
-            && ReceiverAlreadyPlaysItem(currentState, deviceId, receiverRunning: true)
-            && await _castPanelWakeLauncher.IsReceiverRunningAsync(targetIp);
-        bool receiverAlreadyPlays = ReceiverAlreadyPlaysItem(
-            currentState,
-            deviceId,
-            receiverRunning
-        );
-
-        if (receiverAlreadyPlays)
-            _logger.LogInformation(
-                "Cast launch skipped: {DeviceId} already plays the item user={User}",
-                deviceId,
-                UserLogText.Of(user)
-            );
-
-        if (targetTv is not null && targetIp is not null && !receiverAlreadyPlays)
-        {
-            Ulid targetUlid = targetTv.Id;
-            string serverIdString = Info.DeviceId.ToString();
-            string serverUrl = CastLaunchOrigin.ServerUrl(_networkDiscovery);
-            string locale = CastLaunchOrigin.SenderLocale(_caller.AcceptLanguage);
-            CastIntent intent = ResolveVideoIntent(user.Id);
-            string? callerBearer = _caller.Bearer;
-            bool targetHasApp = CastAppPresence.HasApp(
-                _busRegistry.AppSeenAt(targetTv.Id),
-                DateTime.UtcNow,
-                onDeviceBus: _busRegistry.IsOnline(targetTv.Id)
-            );
-
-            // A handoff always wakes the panel, so the target is treated as cold.
-            // Not awaited: a Cast launch takes seconds and must not hold up the handoff.
-            _ = _castPanelWakeLauncher
-                .LaunchIfColdAsync(
-                    targetIsLive: false,
-                    targetIp,
-                    // Not "a hub connection with this device id": the web receiver on a TV without
-                    // the app connects with the same id, and a Cast Connect launch then drops its video.
-                    useAndroidReceiver: targetHasApp,
-                    resolveLaunchData: () =>
-                        _castTokenService.MintAsync(
-                            callerBearer: callerBearer,
-                            userId: user.Id,
-                            serverId: serverIdString,
-                            serverUrl: serverUrl,
-                            deviceId: targetUlid,
-                            intent: intent,
-                            clientLocale: locale,
-                            deviceFingerprint: targetTv.DeviceId,
-                            deviceName: targetTv.CustomName ?? targetTv.Name
-                        ),
-                    isAppOnlineNow: () => _busRegistry.IsAppConnected(targetTv),
-                    targetHasApp: targetHasApp
-                )
-                .ContinueWith(
-                    task =>
-                        LogVideoCastLaunch(
-                            deviceId,
-                            UserLogText.Of(user),
-                            task.IsCompletedSuccessfully switch
-                            {
-                                true => task.Result,
-                                false => CastLaunchOutcome.Failed,
-                            }
-                        ),
-                    TaskScheduler.Default
-                );
-        }
-
-        if (_videoPlayerStateManager.TryGetValue(user.Id, out VideoPlayerState? playerState))
-        {
-            _logger.LogInformation(
-                "Active video device changed user={User} from={From} to={To}",
-                UserLogText.Of(user),
-                playerState.DeviceId,
-                deviceId
-            );
-            playerState.DeviceId = deviceId;
-        }
-        else
-        {
-            _logger.LogInformation(
-                "Video device {DeviceId} chosen user={User} without playback: no playback was moved",
-                deviceId,
-                UserLogText.Of(user)
-            );
-            VideoPlayerState claimed = VideoPlayerStateFactory.CreateClaimed(
-                deviceId,
-                connectedDevices
-                    .FirstOrDefault(d =>
-                        d.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-                    )
-                    ?.VolumePercent
-                    ?? Device.DefaultVolumePercent
-            );
-            _videoPlayerStateManager.UpdateState(user.Id, claimed);
-            await _videoPlaybackService.UpdatePlaybackState(user, claimed);
-            return HubCommandResult.NoPlaybackMoved();
-        }
-
-        EventPayload<BroadcastEventPayload<VideoEventType>> payload = new()
-        {
-            Events =
-            [
-                new()
-                {
-                    DeviceBroadcastStatus = new()
-                    {
-                        Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                        BroadcastStatus = VideoEventType.BroadcastUnavailable,
-                        DeviceId = deviceId,
-                    },
-                },
-            ],
-        };
-
-        await _clientMessenger.SendTo("ChangeDevice", "videoHub", user.Id, payload);
-
-        return HubCommandResult.Success();
-    }
-
-    internal static bool ReceiverAlreadyPlaysItem(
-        VideoPlayerState? state,
-        string deviceId,
-        bool receiverRunning
-    ) =>
-        receiverRunning
-        && state?.CurrentItem is not null
-        && state.PlayState
-        && string.Equals(state.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase);
-
-    private void LogVideoCastLaunch(string deviceId, string user, CastLaunchOutcome outcome)
-    {
-        _logger.Log(
-            outcome switch
-            {
-                CastLaunchOutcome.Launched => LogLevel.Information,
-                CastLaunchOutcome.Failed => LogLevel.Error,
-                _ => LogLevel.Warning,
-            },
-            "Video cast launch to {DeviceId} user={User}: {Outcome}",
-            deviceId,
-            user,
-            outcome
-        );
+        await _parts.PlaybackService.UpdatePlaybackState(user, state);
     }
 
     private static HubCommandResult? ValidateProgressRequest(VideoProgressRequest? request)

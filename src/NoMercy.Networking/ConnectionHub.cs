@@ -76,6 +76,26 @@ public class ConnectionHub : Hub
             ?? LocalizationHelper.CurrentLocalizer.TargetLanguage;
     }
 
+    // The cached user once the client had time to register its handlers before a broadcast;
+    // nothing when the user is unknown or the connection dropped meanwhile.
+    protected async Task<User?> ConnectedUserWhenReadyAsync()
+    {
+        User? user = UserCacheService.GetUser(Context.User.UserId());
+        if (user is null)
+            return null;
+
+        try
+        {
+            await Task.Delay(500, Context.ConnectionAborted);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+
+        return user;
+    }
+
     public override async Task OnConnectedAsync()
     {
         await base.OnConnectedAsync();

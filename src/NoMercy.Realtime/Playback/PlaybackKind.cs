@@ -9,16 +9,15 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Newtonsoft.Json.Linq;
-
 namespace NoMercy.Realtime.Playback;
 
-/// <summary>One kind of shared playback: its room, its request events, and the old hub method each event stands for.</summary>
+/// <summary>One kind of shared playback: its room, its request events, the old hub method each event stands for, and the methods a party guest may use.</summary>
 public sealed record PlaybackKind(
     string RoomKind,
     string EventPrefix,
     IReadOnlyDictionary<string, string> Methods,
-    string StateEvent
+    string StateEvent,
+    IReadOnlySet<string> GuestMethods
 )
 {
     public static readonly PlaybackKind Video = new(
@@ -33,7 +32,8 @@ public sealed record PlaybackKind(
             "PlaybackCommand",
             "ChangeDeviceCommand"
         ),
-        "VideoPlayerState"
+        "VideoPlayerState",
+        new HashSet<string> { "SetTime", "GetStateCommand", "PlaybackCommand" }
     );
 
     public static readonly PlaybackKind Music = new(
@@ -56,47 +56,10 @@ public sealed record PlaybackKind(
             "ChangeVolumeCommand",
             "SetDeviceVolumeCommand"
         ),
-        "MusicPlayerState"
+        "MusicPlayerState",
+        new HashSet<string> { "GetStateCommand", "PlaybackCommand" }
     );
 
     private static Dictionary<string, string> Named(string prefix, params string[] methods) =>
         methods.ToDictionary(method => prefix + method);
-}
-
-/// <summary>One playback request: whose session it acts on and who asked, from which device and connection.</summary>
-public sealed record PlaybackCall(
-    Guid OwnerId,
-    string? DeviceId,
-    string ConnectionId,
-    string Method,
-    JToken? Payload,
-    string? AcceptLanguage = null
-);
-
-/// <summary>What the shared playback service answers: a status, and the state when the method returns one.</summary>
-public sealed record PlaybackResult(int Status, string? Detail = null, object? State = null);
-
-/// <summary>The shared playback service the old video and music hubs call too; /realtime reaches it through here.</summary>
-public interface IPlaybackCommands
-{
-    Task<PlaybackResult> Run(PlaybackKind kind, PlaybackCall call);
-}
-
-public sealed class NoPlaybackCommands : IPlaybackCommands
-{
-    public const int NotImplemented = 501;
-
-    public Task<PlaybackResult> Run(PlaybackKind kind, PlaybackCall call) =>
-        Task.FromResult(new PlaybackResult(NotImplemented, "Playback is not wired on this host"));
-}
-
-/// <summary>The host that runs a watch party. A guest's request acts on the host's session.</summary>
-public interface IPartyHosts
-{
-    Guid? HostOf(string partyId);
-}
-
-internal sealed class NoPartyHosts : IPartyHosts
-{
-    public Guid? HostOf(string partyId) => null;
 }

@@ -19,4 +19,7 @@ public interface IRoomPresence
     void Joined(string connectionId, string room);
 
     void Left(string connectionId, string room);
+
+    /// <summary>The connection closed while in rooms of this kind. A close is not a leave: the service may keep what the connection watched for a grace period.</summary>
+    void Closed(string connectionId);
 }

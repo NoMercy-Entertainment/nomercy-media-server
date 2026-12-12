@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json.Nodes;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Plugins;
 using NoMercy.Realtime;
@@ -28,7 +29,8 @@ internal sealed class RealtimePluginRequests(PluginRequests requests, IRealtimeP
         string topic,
         string pluginId,
         string method,
-        JToken? payload
+        JToken? payload,
+        CancellationToken ct = default
     )
     {
         if (!Ulid.TryParse(pluginId, out Ulid id) || id == Ulid.Empty)
@@ -37,7 +39,7 @@ internal sealed class RealtimePluginRequests(PluginRequests requests, IRealtimeP
         PluginRequest request = new(
             id,
             method,
-            JsonNode.Parse(payload?.ToString() ?? "null"),
+            JsonNode.Parse(JsonConvert.SerializeObject(payload)),
             connectionId,
             caller.User,
             caller.AcceptLanguage
@@ -46,7 +48,7 @@ internal sealed class RealtimePluginRequests(PluginRequests requests, IRealtimeP
         return requests.Send(
             request,
             new RealtimePluginClient(publisher, connectionId, topic, id),
-            CancellationToken.None
+            ct
         );
     }
 }

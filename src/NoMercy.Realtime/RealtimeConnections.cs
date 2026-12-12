@@ -57,8 +57,8 @@ public sealed class RealtimeConnections
         lock (_lock)
             if (_open.Remove(connectionId, out Connection? connection))
             {
-                foreach (string room in connection.Rooms)
-                    Presence(room)?.Left(connectionId, room);
+                foreach (IRoomPresence presence in PresencesOf(connection.Rooms))
+                    presence.Closed(connectionId);
                 Emptied(connection.Rooms);
             }
     }
@@ -97,6 +97,9 @@ public sealed class RealtimeConnections
 
     private IRoomPresence? Presence(string room) =>
         _presences.GetValueOrDefault(RoomNames.KindOf(room));
+
+    private IEnumerable<IRoomPresence> PresencesOf(IEnumerable<string> rooms) =>
+        rooms.Select(Presence).OfType<IRoomPresence>().Distinct();
 
     private int InRoom(string room) =>
         _open.Values.Count(connection => connection.Rooms.Contains(room));

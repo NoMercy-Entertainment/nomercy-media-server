@@ -850,6 +850,7 @@ public static partial class ServiceConfiguration
         // This host maps /pluginHub, so a plugin's Hub.PushAsync reaches real
         // subscribers here rather than silently succeeding.
         services.AddSingleton<IPluginHubContextFactory, PluginHubContextFactory>();
+        services.AddSingleton<PluginRequests>();
 
         // Before AddPluginSystem for the same reason: the platform asks who
         // owns this server for the two questions only an owner answers, and
