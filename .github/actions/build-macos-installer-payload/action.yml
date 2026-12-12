@@ -37,7 +37,7 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Service/NoMercy.Service.csproj \
-          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }} --self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
           --output ./installer-payload-${{ inputs.arch }}
 
@@ -45,7 +45,7 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Launcher/NoMercy.Launcher.csproj \
-          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }} --self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
           --output ./installer-payload-${{ inputs.arch }}
 
@@ -53,7 +53,7 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.Cli/NoMercy.Cli.csproj \
-          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }} --self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
           --output ./installer-payload-${{ inputs.arch }}
 
@@ -102,7 +102,7 @@ runs:
       shell: bash
       run: |
         dotnet publish ./src/NoMercy.App/NoMercy.App.csproj \
-          --configuration Release --runtime osx-${{ inputs.arch }}--self-contained true \
+          --configuration Release --runtime osx-${{ inputs.arch }} --self-contained true \
           /p:PublishSingleFile=false /p:DebugType=None /p:DebugSymbols=false \
           --output ./installer-payload-${{ inputs.arch }}
 
