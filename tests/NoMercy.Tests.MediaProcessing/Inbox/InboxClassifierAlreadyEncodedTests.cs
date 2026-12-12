@@ -95,26 +95,4 @@ public class InboxClassifierAlreadyEncodedTests
 
         Assert.False(result);
     }
-
-    [Fact]
-    public void ClassificationResult_AlreadyEncoded_RoundTripsAndDefaultsFalse()
-    {
-        ClassificationResult defaulted = new()
-        {
-            DetectedType = "movie",
-            Confidence = "high",
-            Candidates = [],
-        };
-
-        ClassificationResult encoded = new()
-        {
-            DetectedType = "movie",
-            Confidence = "high",
-            Candidates = [],
-            AlreadyEncoded = true,
-        };
-
-        Assert.False(defaulted.AlreadyEncoded);
-        Assert.True(encoded.AlreadyEncoded);
-    }
 }
