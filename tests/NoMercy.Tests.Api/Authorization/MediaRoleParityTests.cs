@@ -119,13 +119,13 @@ public sealed class MediaRoleParityTests
         };
 
     private static List<string> KeysTodayAllows(
-        IMediaAuthorizationPolicy policy,
+        IReadOnlyList<User> users,
         ClaimsPrincipal principal
     ) =>
         MediaPermissionCatalog
             .Keys.Where(key =>
                 LegacyPolicies.Allows(
-                    policy,
+                    users,
                     principal,
                     TodaysPolicyByKey.GetValueOrDefault(key, "")
                 )
@@ -138,7 +138,7 @@ public sealed class MediaRoleParityTests
     ) => MediaPermissionCatalog.Keys.Where(key => policy.Holds(principal, key)).ToList();
 
     private static List<string> KeysTodayAllows(ClaimsPrincipal principal) =>
-        KeysTodayAllows(Policy, principal);
+        KeysTodayAllows(Cache.Users, principal);
 
     private static List<string> KeysHeld(ClaimsPrincipal principal) => KeysHeld(Policy, principal);
 
@@ -166,7 +166,7 @@ public sealed class MediaRoleParityTests
         RoleFlagCombination account = new(owner, manage, allowed, optical);
 
         List<string> held = KeysHeld(account.Policy, account.Principal);
-        List<string> allowedToday = KeysTodayAllows(account.Policy, account.Principal);
+        List<string> allowedToday = KeysTodayAllows(account.Users, account.Principal);
 
         held.Should().BeEquivalentTo(allowedToday);
     }
@@ -196,6 +196,26 @@ public sealed class MediaRoleParityTests
         KeysHeld(principal).Should().BeEquivalentTo(KeysTodayAllows(principal));
         KeysHeld(principal).Should().Contain(MediaPermissionKeys.LibraryManage);
         KeysHeld(principal).Should().NotContain(MediaPermissionKeys.PlaybackStart);
+    }
+
+    [Fact]
+    public void Holds_ManageOnlyAccount_IsDeniedAViewerRightAndGrantedAManagerRight()
+    {
+        User manageOnly = new()
+        {
+            Id = Guid.NewGuid(),
+            Manage = true,
+            Allowed = false,
+        };
+
+        MediaRoleResolver
+            .Holds(manageOnly, false, MediaPermissionKeys.PlaybackStart)
+            .Should()
+            .BeFalse();
+        MediaRoleResolver
+            .Holds(manageOnly, false, MediaPermissionKeys.LibraryManage)
+            .Should()
+            .BeTrue();
     }
 
     [Fact]

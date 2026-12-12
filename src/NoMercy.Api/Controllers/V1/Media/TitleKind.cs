@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-namespace NoMercy.Authorization;
+namespace NoMercy.Api.Controllers.V1.Media;
 
-/// <summary>The names of what a media server account may do. The Rune engine only carries them.</summary>
-public static class MediaPermission
+/// <summary>The words and the item type one kind of title uses in its responses and events.</summary>
+public sealed record TitleKind(string Plural, string Singular, string ItemType)
 {
-    public const string Owner = "owner";
-    public const string Moderator = "moderator";
-    public const string MediaAccess = "media_access";
+    public static readonly TitleKind Movie = new("movies", "Movie", "movie");
+    public static readonly TitleKind TvShow = new("tv shows", "Tv show", "tv");
+    public static readonly TitleKind Collection = new("collections", "Collection", "collection");
+
+    public string NotFound => $"{Singular} not found";
 }

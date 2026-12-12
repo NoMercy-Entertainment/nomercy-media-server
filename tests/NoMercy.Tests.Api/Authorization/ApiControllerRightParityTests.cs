@@ -42,7 +42,7 @@ public sealed class ApiControllerRightParityTests
         List<string> changed = ApiControllerActions
             .PolicySites.Where(site =>
                 account.Policy.Holds(account.Principal, site.Policy)
-                != LegacyPolicies.Allows(account.Policy, account.Principal, LegacyPolicyOf(site))
+                != LegacyPolicies.Allows(account.Users, account.Principal, LegacyPolicyOf(site))
             )
             .Select(site => $"{site.Name} ({LegacyPolicyOf(site)} -> {site.Policy})")
             .Order(StringComparer.Ordinal)

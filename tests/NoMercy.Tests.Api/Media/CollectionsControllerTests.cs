@@ -114,8 +114,8 @@ public class CollectionsControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteCollection_ReturnsForbidden_WhenSecondaryUserNonModerator()
     {
-        // Deleting a collection is irreversible: raised from "MediaAccess" to
-        // "Moderator". SecondaryUserId (Allowed=true, Owner=false, Manage=false)
+        // Deleting a collection is irreversible: it needs a Manager right, not a
+        // Viewer right. SecondaryUserId (Allowed=true, Owner=false, Manage=false)
         // must now be rejected, where it previously reached the repository.
         HttpResponseMessage response = await _secondaryUser.DeleteAsync(
             "/api/v1/collection/313369"

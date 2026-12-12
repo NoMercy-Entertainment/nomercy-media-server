@@ -37,7 +37,7 @@ public class CoordinatorDispatchController_Tests
     // ClaimsPrincipalExtensions._users. Owner property returns the FIRST
     // u.Owner==true user, so all fixtures must agree on the same id —
     // otherwise test execution order can desync principal NameIdentifier
-    // from the resolved Owner.Id and IsOwner() flips to false.
+    // from the resolved Owner.Id and the owner check flips to false.
     private static readonly Guid OwnerUserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     // ── Owner seeding — reset+reseed unconditionally for order-independence ──
@@ -47,7 +47,7 @@ public class CoordinatorDispatchController_Tests
         // Reset wipes whatever a prior test left in the process-wide static.
         // NoMercyApiFactory.InitializeAsync() replaces _users with DB users
         // whose Id differs from OwnerUserId; ClaimsPrincipalExtensionsTests
-        // calls Reset() in Dispose(). Either leaves IsOwner() returning false.
+        // calls Reset() in Dispose(). Either leaves the owner check returning false.
         UserCache.Current.Reset();
 
         UserCache.Current.AddUser(

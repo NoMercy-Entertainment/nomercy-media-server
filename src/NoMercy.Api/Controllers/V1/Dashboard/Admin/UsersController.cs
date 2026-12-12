@@ -170,18 +170,7 @@ public class UsersController(
     [HttpPatch("notifications")]
     public async Task<IActionResult> NotificationS([FromBody] object request)
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse(
-                "You do not have permission to update notification settings"
-            );
-
-        User? user = await userRepository.GetByIdWithNotificationsAsync(userId);
-
-        if (user is null)
-            return NotFoundResponse("User not found");
-
-        return NotImplementedResponse("Notification settings are not implemented yet.");
+        return await UpdateNotificationSettings();
     }
 
     [HttpGet]
@@ -229,7 +218,7 @@ public class UsersController(
                 "You do not have permission to manage this user's permissions"
             );
 
-        bool? manage = AuthPolicy.IsOwner(User) switch
+        bool? manage = AuthPolicy.Holds(User, MediaPermissionKeys.UsersManage) switch
         {
             true => request.Manage,
             false => null,
@@ -263,8 +252,13 @@ public class UsersController(
     [HttpPatch("{id:guid}/notifications")]
     public async Task<IActionResult> UserNotification(Guid id, [FromBody] object request)
     {
+        return await UpdateNotificationSettings();
+    }
+
+    private async Task<IActionResult> UpdateNotificationSettings()
+    {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.ServerInfo))
             return UnauthorizedResponse(
                 "You do not have permission to update notification settings"
             );
@@ -279,5 +273,6 @@ public class UsersController(
 
     // AUD-1112: only the owner manages the owner's or a moderator's permissions.
     private bool CanManagePermissionsOf(User target) =>
-        !target.Owner && (!target.Manage || AuthPolicy.IsOwner(User));
+        !target.Owner
+        && (!target.Manage || AuthPolicy.Holds(User, MediaPermissionKeys.UsersManage));
 }

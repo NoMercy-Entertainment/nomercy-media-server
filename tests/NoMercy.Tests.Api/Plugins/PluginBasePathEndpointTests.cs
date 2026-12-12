@@ -83,7 +83,11 @@ public class PluginBasePathEndpointTests
                 }
             );
 
-        _policy.Setup(check => check.IsOwner(It.IsAny<ClaimsPrincipal>())).Returns(owner);
+        _policy
+            .Setup(check =>
+                check.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.PluginsManage)
+            )
+            .Returns(owner);
 
         PluginQuotaStore quotas = new(
             PluginQuota.DefaultFor(4, 8L * 1024 * 1024 * 1024, 1_000_000)

@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.WebSockets;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking;
@@ -21,8 +23,11 @@ using NoMercy.Networking.Messaging;
 
 namespace NoMercy.Api.Hubs;
 
+[Authorize]
 public class DashboardHub : ConnectionHub
 {
+    public const string DashboardGroup = "dashboard";
+
     private readonly IClientMessenger _clientMessenger;
     private readonly ILogBroadcastService _logBroadcastService;
     private readonly IResourceMonitorService _resourceMonitorService;
@@ -50,11 +55,11 @@ public class DashboardHub : ConnectionHub
     public override async Task OnConnectedAsync()
     {
         await base.OnConnectedAsync();
-        if (AuthPolicy.IsModerator(Context.User))
+        if (AuthPolicy.Holds(Context.User, MediaPermissionKeys.LogsRead))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, "moderators");
+            await Groups.AddToGroupAsync(Context.ConnectionId, DashboardGroup);
             if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
-                client.IsModerator = true;
+                client.ReceivesDashboard = true;
 
             _logBroadcastService.Start();
         }
@@ -65,22 +70,22 @@ public class DashboardHub : ConnectionHub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         await base.OnDisconnectedAsync(exception);
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, "moderators");
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, DashboardGroup);
         _logger.LogDebug("Dashboard client disconnected");
 
         // Teardown when the last dashboard client leaves must NOT depend on the
-        // disconnecting client's role — otherwise a non-moderator being the last
-        // to leave would leak the shared monitor/log-broadcast services. The
-        // public StopResources RPC stays moderator-gated; this internal path does not.
+        // disconnecting client's rights — otherwise a client without the server status
+        // right being the last to leave would leak the shared monitor/log-broadcast
+        // services. The public StopResources RPC stays right-gated; this path does not.
         StopResourcesIfLastClient();
     }
 
     public HubCommandResult StartResources()
     {
-        if (!AuthPolicy.IsModerator(Context.User))
+        if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
-                "Non-moderator client attempted to start dashboard resource monitoring"
+                "Client without the server status right attempted to start dashboard resource monitoring"
             );
             return HubCommandResult.Forbidden("Moderator access is required.");
         }
@@ -99,10 +104,10 @@ public class DashboardHub : ConnectionHub
 
     public HubCommandResult StopResources()
     {
-        if (!AuthPolicy.IsModerator(Context.User))
+        if (!AuthPolicy.Holds(Context.User, MediaPermissionKeys.ServerStatus))
         {
             _logger.LogDebug(
-                "Non-moderator client attempted to stop dashboard resource monitoring"
+                "Client without the server status right attempted to stop dashboard resource monitoring"
             );
             return HubCommandResult.Forbidden("Moderator access is required.");
         }

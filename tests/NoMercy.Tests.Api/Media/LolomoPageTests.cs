@@ -45,7 +45,12 @@ public class LolomoPageTests
     private static ControllerContext SignedIn()
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.MediaRead))
+            .Returns(true);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.MusicRead))
+            .Returns(true);
 
         ServiceCollection services = new();
         services.AddSingleton(policy.Object);

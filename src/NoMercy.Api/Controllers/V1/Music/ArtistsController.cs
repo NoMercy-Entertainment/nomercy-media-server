@@ -22,11 +22,8 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Events;
-using NoMercy.Events.Library;
-using NoMercy.Events.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
-using NoMercy.MediaProcessing.Jobs.PaletteJobs;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Music;
@@ -36,174 +33,72 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [Tags("Music Artists")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/artists")]
-public class ArtistsController : BaseController
+public class ArtistsController(
+    ILogger<ArtistsController> logger,
+    IMusicRepository musicRepository,
+    IEventBus eventBus,
+    IJobDispatcher jobDispatcher,
+    IMusicCoverStore coverStore
+) : MusicEntityController(logger, musicRepository, eventBus, jobDispatcher, coverStore)
 {
-    private readonly IMusicRepository _musicRepository;
-    private readonly IEventBus _eventBus;
-    private readonly IJobDispatcher _jobDispatcher;
-    private readonly IMusicCoverStore _coverStore;
-
-    private readonly ILogger<ArtistsController> _logger;
-
-    public ArtistsController(
-        ILogger<ArtistsController> logger,
-        IMusicRepository musicService,
-        IEventBus eventBus,
-        IJobDispatcher jobDispatcher,
-        IMusicCoverStore coverStore
-    )
-    {
-        _logger = logger;
-        _musicRepository = musicService;
-        _eventBus = eventBus;
-        _jobDispatcher = jobDispatcher;
-        _coverStore = coverStore;
-    }
-
     [HttpGet]
     [Route("/api/v{version:apiVersion}/music/artists/letter/{letter}")]
-    public async Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request)
+    public Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request) =>
+        WithMusicReadAsync(userId => LettersAsync(userId, letter, request.Version));
+
+    private async Task<IActionResult> LettersAsync(Guid userId, string letter, string? version)
     {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view artists");
+        if (IsAllLettersRequest(letter, version))
+            return AllLettersResponse(
+                "Artists",
+                await MusicRepository.GetAllArtistCardsAsync(userId),
+                artist => artist.Name,
+                ArtistCard
+            );
 
-        // Lolomo with the "all" marker (`_`) returns one carousel per first-letter
-        // bucket in alphabetical order, with the symbol bucket (#) at the end.
-        if (request.Version == "lolomo" && (letter == "_" || letter == "all"))
-        {
-            List<ArtistCardDto> allCards = await _musicRepository.GetAllArtistCardsAsync(userId);
-
-            List<ComponentEnvelope> items = [];
-
-            IOrderedEnumerable<IGrouping<string, ArtistCardDto>> groups = allCards
-                .GroupBy(a => AlphaBucket.LetterFor(a.Name))
-                .OrderBy(g =>
-                    g.Key switch
-                    {
-                        "#" => "zz",
-                        _ => g.Key,
-                    }
-                );
-
-            foreach (IGrouping<string, ArtistCardDto> group in groups)
-            {
-                items.Add(
-                    Component
-                        .Carousel()
-                        .WithId($"artists-{group.Key.ToLowerInvariant()}")
-                        .WithTitle($"Artists: {group.Key}".Localize())
-                        .WithItems(group.Select(a => Component.MusicCard(new MusicCardData(a))))
-                );
-            }
-
-            return Ok(ComponentResponse.From(LolomoPage("artists-carousels", items)));
-        }
-
-        List<ArtistCardDto> artistCards = await _musicRepository.GetArtistCardsAsync(
-            userId,
-            letter
+        return LetterResponse(
+            "Artists",
+            letter,
+            version,
+            await MusicRepository.GetArtistCardsAsync(userId, letter),
+            ArtistCard
         );
-
-        string displayLetter = letter switch
-        {
-            "_" => "#",
-            _ => letter.ToUpperInvariant(),
-        };
-
-        if (request.Version == "lolomo")
-        {
-            List<ComponentEnvelope> items =
-            [
-                Component
-                    .Carousel()
-                    .WithId($"artists-{letter}")
-                    .WithTitle($"Artists: {displayLetter}".Localize())
-                    .WithItems(artistCards.Select(a => Component.MusicCard(new MusicCardData(a)))),
-            ];
-
-            return Ok(ComponentResponse.From(LolomoPage($"artists-{letter}", items)));
-        }
-
-        ComponentEnvelope grid = Component
-            .Grid()
-            .WithId($"artists-{letter}")
-            .WithTitle($"Artists: {displayLetter}".Localize())
-            .WithItems(artistCards.Select(a => Component.MusicCard(new MusicCardData(a))));
-
-        return Ok(ComponentResponse.From(grid));
     }
+
+    private static ComponentEnvelope ArtistCard(ArtistCardDto artist) =>
+        Component.MusicCard(new MusicCardData(artist));
 
     [HttpGet]
     [Route("{id:guid}")]
-    public async Task<IActionResult> Show(Guid id)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to view artists");
+    public Task<IActionResult> Show(Guid id) =>
+        WithMusicReadAsync(async userId =>
+        {
+            Artist? artist = await MusicRepository.GetArtistAsync(userId, id);
 
-        Artist? artist = await _musicRepository.GetArtistAsync(userId, id);
+            string country = Country();
 
-        string country = Country();
+            if (artist is null)
+                return NotFoundResponse("Artist not found");
 
-        if (artist is null)
-            return NotFoundResponse("Artist not found");
+            QueueMissingColorPalette("artist", artist.Id, artist._colorPalette);
 
-        // Fire-and-forget: enqueue serializes on the queue's global write lock, which
-        // the busy encoder workers hold while touching the large queue DB. Awaiting it
-        // inline made this read block for seconds. The palette is a background enrichment.
-        if (string.IsNullOrEmpty(artist._colorPalette) || artist._colorPalette == "{}")
-            _jobDispatcher.QueueColorPaletteInBackground("artist", artist.Id.ToString());
-
-        return Ok(new ArtistResponseDto { Data = new(artist, userId, country) });
-    }
+            return Ok(new ArtistResponseDto { Data = new(artist, userId, country) });
+        });
 
     [HttpPost]
     [Route("{id:guid}/like")]
-    public async Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
-            return UnauthorizedResponse("You do not have permission to like artists");
+    public Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request) =>
+        WithMusicReadAsync(async userId =>
+        {
+            Artist? artist = await MusicRepository.GetArtistByIdAsync(id);
 
-        Artist? artist = await _musicRepository.GetArtistByIdAsync(id);
+            if (artist is null)
+                return UnprocessableEntityResponse("Artist not found");
 
-        if (artist is null)
-            return UnprocessableEntityResponse("Artist not found");
+            await MusicRepository.LikeArtistAsync(userId, artist, request.Value);
 
-        await _musicRepository.LikeArtistAsync(userId, artist, request.Value);
-
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "artist", artist.Id] }
-        );
-
-        await _eventBus.PublishAsync(
-            new MusicItemLikedEvent
-            {
-                UserId = User.UserId(),
-                ItemId = artist.Id,
-                ItemType = "artist",
-                Liked = request.Value,
-            }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "{0} {1}",
-                Args = new object[]
-                {
-                    artist.Name,
-                    request.Value switch
-                    {
-                        true => "liked",
-                        false => "unliked",
-                    },
-                },
-            }
-        );
-    }
+            return await PublishLikedAsync(userId, "artist", artist.Id, artist.Name, request.Value);
+        });
 
     /// <summary>
     /// Nothing ever backfills an existing artist's FanArt images: they're only
@@ -218,15 +113,13 @@ public class ArtistsController : BaseController
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Rescan(Guid id)
     {
-        Artist? artist = await _musicRepository.GetArtistByIdAsync(id);
+        Artist? artist = await MusicRepository.GetArtistByIdAsync(id);
         if (artist is null)
             return NotFoundResponse("Artist not found");
 
         await FanArtImageManager.Add(id, true);
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "artist", id] }
-        );
+        await PublishRefreshAsync("music", "artist", id);
 
         return Ok(
             new StatusResponseDto<string>
@@ -243,12 +136,12 @@ public class ArtistsController : BaseController
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Destroy(Guid id)
     {
-        bool deleted = await _musicRepository.DeleteArtistAsync(id);
+        bool deleted = await MusicRepository.DeleteArtistAsync(id);
 
         if (!deleted)
             return NotFoundResponse("Artist not found");
 
-        await _eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["music", "artist"] });
+        await PublishRefreshAsync("music", "artist");
 
         return Ok(
             new StatusResponseDto<string>
@@ -264,101 +157,64 @@ public class ArtistsController : BaseController
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Edit(Guid id, [FromBody] UpdateMusicMetadataRequestDto request)
     {
-        Artist? artist = await _musicRepository.GetArtistForEditAsync(id);
+        Artist? artist = await MusicRepository.GetArtistForEditAsync(id);
 
         if (artist is null)
             return NotFoundResponse("Artist not found");
 
-        string slug = $"artist-{artist.Id}";
-        string colorPalette = artist._colorPalette.OrEmpty();
-        string cover = artist.Cover.OrEmpty();
+        (SavedMusicCover saved, IActionResult? refusal) = await ResolveCoverAsync(
+            $"artist-{artist.Id}",
+            request.Cover,
+            new(artist.Cover.OrEmpty(), artist._colorPalette.OrEmpty())
+        );
 
-        if (request.Cover is not null)
-        {
-            byte[]? binData = ImageDataUri.Decode(request.Cover, out string? coverError);
-            if (binData is null)
-                return BadRequestResponse(coverError!);
+        if (refusal is not null)
+            return refusal;
 
-            SavedMusicCover saved = await _coverStore.SaveAsync(slug, new MemoryStream(binData));
-            cover = saved.Cover;
-            colorPalette = saved.ColorPalette;
-        }
-
-        int result = await _musicRepository.UpdateArtistMetadataAsync(
+        int result = await MusicRepository.UpdateArtistMetadataAsync(
             id,
             request.Name ?? artist.Name,
             request.Description,
-            cover,
-            colorPalette
+            saved.Cover,
+            saved.ColorPalette
         );
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "artist", id] }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Data = (
-                    (result > 0) switch
-                    {
-                        true => "Artist updated successfully",
-                        false => "No changes made",
-                    }
-                ).Localize(),
-                Status = "ok",
-            }
-        );
+        return await UpdatedAsync(result, "Artist updated successfully", "music", "artist", id);
     }
 
     [HttpPost]
     [Route("{id:guid}/cover")]
-    [Consumes("multipart/form-data")]
+    [Consumes(MultipartForm)]
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
-        Artist? artist = await _musicRepository.GetArtistWithLibraryFolderAsync(id);
+        Artist? artist = await MusicRepository.GetArtistWithLibraryFolderAsync(id);
 
         if (artist is null)
             return NotFoundResponse("Artist not found");
 
-        string slug = $"artist-{artist.Id}";
-
-        await using (Stream libraryCopy = image.OpenReadStream())
-            if (
-                !await _coverStore.SaveToLibraryAsync(
-                    artist.LibraryFolder,
-                    artist.HostFolder,
-                    artist.Name.ToSlug() + ".jpg",
-                    libraryCopy
-                )
+        if (
+            !await SaveLibraryCopyAsync(
+                image,
+                artist.LibraryFolder,
+                artist.HostFolder,
+                artist.Name.ToSlug() + ".jpg"
             )
-                return UnprocessableEntityResponse("Artist library folder not found");
+        )
+            return UnprocessableEntityResponse("Artist library folder not found");
 
-        await using Stream servedCopy = image.OpenReadStream();
-        SavedMusicCover saved = await _coverStore.SaveAsync(slug, servedCopy);
-        string cover = saved.Cover;
-        string colorPalette = saved.ColorPalette;
+        SavedMusicCover saved = await SaveServedCopyAsync(image, $"artist-{artist.Id}");
 
-        await _musicRepository.UpdateArtistCoverAsync(id, cover, colorPalette);
+        await MusicRepository.UpdateArtistCoverAsync(id, saved.Cover, saved.ColorPalette);
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "artist", artist.Id] }
-        );
+        await PublishRefreshAsync("music", "artist", artist.Id);
 
-        artist._colorPalette = colorPalette;
+        artist._colorPalette = saved.ColorPalette;
 
-        return Ok(
-            new StatusResponseDto<ImageUploadResponseDto>
-            {
-                Status = "ok",
-                Message = "Artist cover updated",
-                Data = new()
-                {
-                    Url = new($"/images/music{saved.Cover}", UriKind.Relative),
-                    ColorPalette = artist.ColorPalette,
-                },
-            }
+        return CoverUpdatedResponse(
+            "Artist cover updated",
+            $"/images/music{saved.Cover}",
+            artist.ColorPalette
         );
     }
 }

@@ -40,7 +40,7 @@ public class UserDataController(
     public IActionResult Index()
     {
         // Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthenticatedResponse("You do not have permission to view user data");
 
         return Ok(new PlaceholderResponse { Data = [] });
@@ -52,7 +52,7 @@ public class UserDataController(
     public async Task<IActionResult> ContinueWatching()
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthenticatedResponse("You do not have permission to view continue watching");
 
         string language = Language();
@@ -79,7 +79,7 @@ public class UserDataController(
     public async Task<IActionResult> RemoveContinue(FavoriteRequest body)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.HistoryWrite))
             return UnauthenticatedResponse(
                 "You do not have permission to remove continue watching"
             );
@@ -118,7 +118,7 @@ public class UserDataController(
     public async Task<IActionResult> Watched([FromQuery] FavoriteRequest body)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthenticatedResponse("You do not have permission to view watched");
 
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
@@ -210,7 +210,7 @@ public class UserDataController(
     public async Task<IActionResult> Favorites(CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthenticatedResponse("You do not have permission to view favorites");
 
         string language = Language();

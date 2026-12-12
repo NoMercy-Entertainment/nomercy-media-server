@@ -19,7 +19,7 @@ namespace NoMercy.Tests.Api.Dashboard;
 
 /// <summary>
 /// Contract tests for <c>api/v1/dashboard/filesystem</c> — the folder-picker
-/// backing the dashboard. All four routes require the Moderator policy.
+/// backing the dashboard. All four routes require a Manager right.
 /// Mkdir tests are restricted to input-validation branches (empty parent/name,
 /// invalid filename characters) so no test ever creates a real directory on
 /// the host — every asserted 400 here is thrown by <c>FilesystemRepository.Mkdir</c>

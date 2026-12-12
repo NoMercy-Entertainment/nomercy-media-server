@@ -100,7 +100,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         "POST /api/v{version:apiVersion}/distribution/workers/{workerId}/tasks/{taskId}/progress",
         // A worker registering, heartbeating and unregistering itself. [HmacSignedOrOwner]
         // admits a request HmacValidationMiddleware verified, or else only the owner
-        // (default + Owner policy); the /dashboard/ alias is never signature-checked,
+        // (default + the owner right encoder.admin); the /dashboard/ alias is never signature-checked,
         // so there it is owner-only as before (WorkersController.cs).
         "POST /api/v{version:apiVersion}/distribution/workers/register",
         "POST /api/v{version:apiVersion}/distribution/workers/{workerId}/heartbeat",
@@ -120,7 +120,7 @@ public sealed class EndpointAuthorizationCoverageTests(
         // Artwork is public on purpose: clients load it through img tags and CSS
         // backgrounds, which carry no Authorization header, and the response sets
         // Access-Control-Allow-Origin: *. AccessLogMiddleware lists /images among
-        // its ignored routes, so nothing gates it. DELETE needs MediaAccess (#478).
+        // its ignored routes, so nothing gates it. DELETE needs a Viewer right (#478).
         "GET /images/{type}/{path}",
         // Sized artwork, anonymous like /images: an img tag sends no token, and only
         // plain names inside the picture root are read (PicturesEndpoint.cs).
@@ -191,22 +191,64 @@ public sealed class EndpointAuthorizationCoverageTests(
     }
 
     /// <summary>
-    /// The policies that admit only the people who run the server: "Owner", "Moderator" (the
-    /// Manage permission, or the owner) and every right a viewer lacks. optical.use is left out:
-    /// a household member can hold it as an add-on without any management.
+    /// The rights that admit only the people who run the server: every right a viewer lacks.
+    /// optical.use is left out: a household member can hold it as an add-on without any management.
+    /// The list is written out, so a new right is classified by hand.
     /// </summary>
     private static readonly HashSet<string> AdminPolicies = new(
-        ["Owner", "Moderator", .. AdminRightKeys()],
+        [
+            MediaPermissionKeys.LibraryManage,
+            MediaPermissionKeys.MoviesManage,
+            MediaPermissionKeys.TvManage,
+            MediaPermissionKeys.CollectionsManage,
+            MediaPermissionKeys.SpecialsManage,
+            MediaPermissionKeys.SegmentsManage,
+            MediaPermissionKeys.FilesSearch,
+            MediaPermissionKeys.IntakeManage,
+            MediaPermissionKeys.ServerStatus,
+            MediaPermissionKeys.NotificationsSend,
+            MediaPermissionKeys.TasksManage,
+            MediaPermissionKeys.ReclaimManage,
+            MediaPermissionKeys.MusicManage,
+            MediaPermissionKeys.VisualizersManage,
+            MediaPermissionKeys.OpticalManage,
+            MediaPermissionKeys.EncoderManage,
+            MediaPermissionKeys.StorageBrowse,
+            MediaPermissionKeys.DevicesManage,
+            MediaPermissionKeys.SecurityManage,
+            MediaPermissionKeys.LogsRead,
+            MediaPermissionKeys.ActivityRead,
+            MediaPermissionKeys.ActivityManage,
+            MediaPermissionKeys.ServerConfigure,
+            MediaPermissionKeys.DriversRead,
+            MediaPermissionKeys.UsersPermissions,
+            MediaPermissionKeys.UsersManage,
+            MediaPermissionKeys.DriversManage,
+            MediaPermissionKeys.ServerPower,
+            MediaPermissionKeys.ServerWorkload,
+            MediaPermissionKeys.ServerWallpaper,
+            MediaPermissionKeys.EncoderAdmin,
+            MediaPermissionKeys.AnalysisRun,
+            MediaPermissionKeys.PublishersManage,
+            MediaPermissionKeys.StorageManage,
+            MediaPermissionKeys.BackupsManage,
+            MediaPermissionKeys.PluginsManage,
+        ],
         StringComparer.Ordinal
     );
 
-    private static IEnumerable<string> AdminRightKeys() =>
-        MediaPermissionCatalog
+    [Fact]
+    public void AdminPolicies_NameEveryRightAboveTheViewerBundle_ExceptTheOpticalAddOn()
+    {
+        IEnumerable<string> aboveViewer = MediaPermissionCatalog
             .All.Where(definition =>
                 definition.Level != MediaPermissionLevel.Viewer
                 && definition.Key != MediaPermissionKeys.OpticalUse
             )
             .Select(definition => definition.Key);
+
+        AdminPolicies.Should().BeEquivalentTo(aboveViewer);
+    }
 
     /// <summary>
     /// Admin-area endpoints that do not carry an admin policy, each with the reason.
@@ -224,49 +266,48 @@ public sealed class EndpointAuthorizationCoverageTests(
     {
         // Every signed-in client of this server, by design.
         ["GET /api/v{version:apiVersion}/dashboard/configuration/languages"] =
-            "MediaAccess: the language list for profile and playback settings.",
+            "Viewer right: the language list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/configuration/countries"] =
-            "MediaAccess: the country list for profile and playback settings.",
+            "Viewer right: the country list for profile and playback settings.",
         ["GET /api/v{version:apiVersion}/dashboard/server/info"] =
-            "MediaAccess: server name, version and hardware; the web account page shows it.",
+            "Viewer right: server name, version and hardware; the web account page shows it.",
         ["GET /api/v{version:apiVersion}/dashboard/server/update/check"] =
             "Every signed-in user reads the last known update status; only a moderator's "
             + "call refreshes it, through UpdateChecker.RefreshAsync, at most once per 10 minutes.",
         ["POST /api/v{version:apiVersion}/dashboard/activity"] =
-            "MediaAccess: a client reports its own activity.",
+            "Viewer right: a client reports its own activity.",
         ["POST /api/v{version:apiVersion}/dashboard/activity/playback-failure"] =
-            "MediaAccess: a client reports its own playback failure.",
+            "Viewer right: a client reports its own playback failure.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/movies"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/tv"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/anime"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["GET /api/v{version:apiVersion}/dashboard/recommendations/{type}/{id:int}"] =
-            "MediaAccess: read-only TMDB suggestions; the diagnostics route stays Moderator.",
+            "Viewer right: read-only TMDB suggestions; the diagnostics route needs a Manager right.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/notifications"] =
-            "Self-service: imperative IsAllowed, touches only the caller, answers 501 today.",
+            "Self-service: checks server.info in the body, touches only the caller, answers 501 today.",
         ["PATCH /api/v{version:apiVersion}/dashboard/users/{id:guid}/notifications"] =
-            "Self-service: imperative IsAllowed, reads only the caller (not {id}), answers 501 today.",
+            "Self-service: checks server.info in the body, reads only the caller (not {id}), answers 501 today.",
         ["GET /api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/users/{userId:guid}/export"] =
             "Self-service: the caller's own plugin data, or the owner's; checked in the action.",
         ["DELETE /api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/users/{userId:guid}"] =
             "Self-service: the caller's own plugin data, or the owner's; checked in the action.",
         // Read-only optical access, a permission a household member can hold without
-        // full library access (OpticalAccessRequirement); tray, rip and confirm stay Moderator.
-        ["GET /api/v{version:apiVersion}/dashboard/optical/drives"] = "OpticalAccess by design.",
-        ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}"] =
-            "OpticalAccess by design.",
+        // full library access (the add-on right optical.use); tray, rip and confirm need optical.manage.
+        ["GET /api/v{version:apiVersion}/dashboard/optical/drives"] = "optical.use by design.",
+        ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}"] = "optical.use by design.",
         ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}/probe"] =
-            "OpticalAccess by design.",
+            "optical.use by design.",
         ["GET /api/v{version:apiVersion}/dashboard/optical/{drivePath}/title/{titleIndex:int}"] =
-            "OpticalAccess by design.",
+            "optical.use by design.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/resolve"] =
-            "OpticalAccess by design: a read-only TMDB match preview.",
+            "optical.use by design: a read-only TMDB match preview.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/play/{playlistId}"] =
-            "OpticalAccess by design: watching a disc live.",
+            "optical.use by design: watching a disc live.",
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/stop"] =
-            "OpticalAccess by design: any OpticalAccess user can stop another member's disc "
+            "optical.use by design: any optical.use holder can stop another member's disc "
             + "session on that drive; no check ties the session to its starter.",
         // Plugin UI: PluginUiController sits in the dashboard folder but serves every user;
         // IPluginAccessResolver decides per plugin what each caller may see or use.
@@ -335,7 +376,7 @@ public sealed class EndpointAuthorizationCoverageTests(
 
         Assert.True(
             notAdminOnly.Count == 0,
-            "These admin-area endpoints admit a user without the Owner or Moderator policy and "
+            "These admin-area endpoints admit a user without an admin right and "
                 + "are not on the admin allow-list:\n"
                 + string.Join("\n", notAdminOnly)
         );
@@ -406,9 +447,9 @@ public sealed class EndpointAuthorizationCoverageTests(
     )
     {
         ["DashboardHub.StartResources"] =
-            "Imperative IsModerator, forbidden result; the web calls it without a catch.",
-        ["DashboardHub.StopResources"] = "Imperative IsModerator, forbidden result.",
-        ["RipperHub.GetDriveState"] = "Imperative IsModerator, forbidden result.",
+            "Imperative server.status check, forbidden result; the web calls it without a catch.",
+        ["DashboardHub.StopResources"] = "Imperative server.status check, forbidden result.",
+        ["RipperHub.GetDriveState"] = "Imperative optical.manage check, forbidden result.",
         ["ConnectionHub.Devices"] = "Every hub: the caller's own connected devices, no admin data.",
         ["ConnectionHub.GetCountryFromContext"] =
             "Every hub: echoes the caller's own request country.",
@@ -451,7 +492,7 @@ public sealed class EndpointAuthorizationCoverageTests(
 
         Assert.True(
             notAdminOnly.Count == 0,
-            "These admin hub methods admit a caller without the Owner or Moderator policy and "
+            "These admin hub methods admit a caller without an admin right and "
                 + "are not on the admin hub allow-list:\n"
                 + string.Join("\n", notAdminOnly)
         );

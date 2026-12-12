@@ -11,6 +11,7 @@
 
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
+using NoMercy.Authorization;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media;
@@ -21,5 +22,5 @@ namespace NoMercy.Pages.Media;
 /// </summary>
 [ApiVersion(1.0)]
 [Authorize]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 public abstract class MediaPage : PageController;

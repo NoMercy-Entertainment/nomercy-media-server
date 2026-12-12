@@ -33,7 +33,7 @@ public sealed class ApiControllerRightsTests
             ]
         ),
         (
-            "The action checks IsAllowed in its body; it needs a Viewer right (rights-inline)",
+            "The action checks a named Viewer right in its body",
             [
                 "V1.Media.UserDataController.Index",
                 "V1.Media.UserDataController.ContinueWatching",

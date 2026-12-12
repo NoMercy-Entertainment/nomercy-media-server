@@ -29,7 +29,9 @@ public sealed class RealtimeCallersTests
     private static RealtimeCaller Open(Action<HttpContext> request)
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.ServerInfo))
+            .Returns(true);
 
         return new RealtimeCallers(policy.Object, Mock.Of<IGuestGrants>()).Of(
             CallerContexts.Of(Me, request)
@@ -84,7 +86,9 @@ public sealed class RealtimeCallersTests
     public void Of_ForAMember_CarriesExactlyTheKeysThePolicyHolds()
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.ServerInfo))
+            .Returns(true);
         policy
             .Setup(p => p.RightsOf(It.IsAny<ClaimsPrincipal?>()))
             .Returns(

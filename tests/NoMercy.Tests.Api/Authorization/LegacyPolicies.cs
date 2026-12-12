@@ -11,6 +11,7 @@
 
 using System.Security.Claims;
 using NoMercy.Authorization;
+using NoMercy.Database.Models.Users;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -24,16 +25,23 @@ public static class LegacyPolicies
     public static readonly string[] All = [Owner, Moderator, MediaAccess, OpticalAccess];
 
     public static bool Allows(
-        IMediaAuthorizationPolicy policy,
+        IReadOnlyList<User> users,
         ClaimsPrincipal principal,
         string legacyPolicy
-    ) =>
-        legacyPolicy switch
+    )
+    {
+        Guid userId = principal.UserId();
+        bool isOwner = users.FirstOrDefault(user => user.Owner)?.Id == userId;
+        bool isModerator = isOwner || users.Any(user => user.Manage && user.Id == userId);
+
+        return legacyPolicy switch
         {
-            Owner => policy.IsOwner(principal),
-            Moderator => policy.IsModerator(principal),
-            MediaAccess => policy.IsAllowed(principal),
-            OpticalAccess => policy.IsOpticalAccess(principal),
+            Owner => isOwner,
+            Moderator => isModerator,
+            MediaAccess => isOwner || users.Any(user => user.Allowed && user.Id == userId),
+            OpticalAccess => isModerator
+                || users.Any(user => user.OpticalAccess && user.Id == userId),
             _ => false,
         };
+    }
 }

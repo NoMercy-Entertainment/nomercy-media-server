@@ -17,7 +17,6 @@ namespace NoMercy.Api.Hubs;
 
 public class ActivityHubBroadcaster : IActivityHubBroadcaster
 {
-    private const string ModeratorsGroup = "moderators";
     private const string EventName = "ActivityLogged";
 
     private readonly IHubContext<DashboardHub> _hubContext;
@@ -29,6 +28,6 @@ public class ActivityHubBroadcaster : IActivityHubBroadcaster
 
     public Task BroadcastAsync(ActivityLog row, CancellationToken ct = default)
     {
-        return _hubContext.Clients.Group(ModeratorsGroup).SendAsync(EventName, row, ct);
+        return _hubContext.Clients.Group(DashboardHub.DashboardGroup).SendAsync(EventName, row, ct);
     }
 }
