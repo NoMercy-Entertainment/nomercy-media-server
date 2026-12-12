@@ -13,16 +13,75 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Music;
-using NoMercy.Api.Services.Music;
+using NoMercy.Api.Hubs;
+using NoMercy.Api.Services.Playback;
+using NoMercy.Api.Services.Video;
+using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
+using NoMercy.Data.Repositories;
+using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Networking.Cast;
+using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
+using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Setup.Cast;
 
-namespace NoMercy.Api.Hubs;
+namespace NoMercy.Api.Services.Music;
 
-public partial class MusicHub
+/// <summary>The music playback commands for one caller; the music hub and /realtime both run them here.</summary>
+public sealed partial class MusicPlaybackCommands
 {
+    private readonly PlaybackCaller _caller;
+    private readonly IUserCache _users;
+    private readonly ILogger _logger;
+    private readonly ConnectedClients _connectedClients;
+    private readonly IActivityLogger _activityLogger;
+    private readonly IClientMessenger _clientMessenger;
+    private readonly MusicPlaybackService _musicPlaybackService;
+    private readonly MusicPlayerStateManager _musicPlayerStateManager;
+    private readonly MusicPlaylistManager _musicPlaylistManager;
+    private readonly MusicPlaybackCommandHandler _commandHandler;
+    private readonly IDeviceStateRepository _deviceStateRepository;
+    private readonly DeviceBusRegistry _busRegistry;
+    private readonly CastSessionTokenService _castTokenService;
+    private readonly MusicActiveDeviceRegistry _activeDeviceRegistry;
+    private readonly IChromeCastService _chromeCast;
+    private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
+    private readonly INetworkDiscovery? _networkDiscovery;
+    private readonly VideoPlayerStateManager? _videoPlayerStateManager;
+
+    public MusicPlaybackCommands(
+        MusicPlaybackParts parts,
+        IUserCache users,
+        ILogger logger,
+        PlaybackCaller caller
+    )
+    {
+        _caller = caller;
+        _users = users;
+        _logger = logger;
+        _connectedClients = parts.ConnectedClients;
+        _activityLogger = parts.ActivityLogger;
+        _clientMessenger = parts.ClientMessenger;
+        _musicPlaybackService = parts.PlaybackService;
+        _musicPlayerStateManager = parts.StateManager;
+        _musicPlaylistManager = parts.PlaylistManager;
+        _commandHandler = parts.CommandHandler;
+        _deviceStateRepository = parts.DeviceStates;
+        _busRegistry = parts.BusRegistry;
+        _castTokenService = parts.CastTokens;
+        _activeDeviceRegistry = parts.ActiveDevices;
+        _chromeCast = parts.ChromeCast;
+        _castPanelWakeLauncher = parts.WakeLauncher;
+        _networkDiscovery = parts.NetworkDiscovery;
+        _videoPlayerStateManager = parts.VideoStateManager;
+    }
+
+    private List<Device> Devices() =>
+        _connectedClients.DevicesOf(_users, _caller.UserId, _caller.Endpoint);
+
     public Task<HubCommandResult> StartPlaybackCommand(string? type, Guid? listId, Guid? trackId)
     {
         if (
@@ -38,7 +97,7 @@ public partial class MusicHub
         )
             return Task.FromResult(HubCommandResult.Invalid("Playback ids and type are required."));
 
-        if (UserCacheService.GetUser(Context.User.UserId()) is null)
+        if (_users.GetUser(_caller.UserId) is null)
             return Task.FromResult(HubCommandResult.Forbidden("Caller is not available."));
 
         return HubCommandResult.ExecuteAsync(
@@ -55,7 +114,7 @@ public partial class MusicHub
         // MusicPlaybackService.DebouncedUpdatePlaybackState.
         long entryMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -76,7 +135,7 @@ public partial class MusicHub
             return;
         }
 
-        SemaphoreSlim userLock = GetUserLock(user.Id);
+        SemaphoreSlim userLock = MusicCommandLocks.For(user.Id);
         await userLock.WaitAsync();
         long lockAcquiredMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
@@ -84,7 +143,7 @@ public partial class MusicHub
         // (MaximumParallelInvocationsPerClient=1, left untouched deliberately —
         // raising it globally would let ReportPositionForItemCommand/PlaybackCommand
         // run CONCURRENTLY with this method on the same connection, and every mutation
-        // in this hub assumes single-threaded access per user via GetUserLock; that
+        // in this hub assumes single-threaded access per user via MusicCommandLocks.For; that
         // would need a full thread-safety audit of MusicHub, not a one-line config
         // flip). That means a slow GetPlaylist (contended DB, cold cache, a large
         // artist) starves this SAME connection's queued position reports for its
@@ -97,7 +156,7 @@ public partial class MusicHub
         _musicPlaybackService.BeginPlaybackStart(user.Id);
         try
         {
-            string country = GetCountryFromContext();
+            string country = _caller.Country;
 
             System.Diagnostics.Stopwatch playlistStopwatch =
                 System.Diagnostics.Stopwatch.StartNew();
@@ -149,11 +208,11 @@ public partial class MusicHub
         {
             _logger.LogInformation("Invalid playlist type: {Message}", ex.Message);
 
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client2);
+            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
             Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
             try
             {
-                await ActivityLogger.LogFailureAsync(
+                await _activityLogger.LogFailureAsync(
                     "failure.playback_start",
                     user.Id,
                     deviceId2,
@@ -174,11 +233,11 @@ public partial class MusicHub
         {
             _logger.LogInformation("Error in StartPlaybackCommand: {Message}", ex.Message);
 
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client2);
+            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client2);
             Ulid deviceId2 = client2?.Id ?? Ulid.Empty;
             try
             {
-                await ActivityLogger.LogFailureAsync(
+                await _activityLogger.LogFailureAsync(
                     "failure.playback_start",
                     user.Id,
                     deviceId2,
@@ -274,7 +333,7 @@ public partial class MusicHub
 
         try
         {
-            await ActivityLogger.LogPlaybackAsync(
+            await _activityLogger.LogPlaybackAsync(
                 "playback.started",
                 user.Id,
                 device.Id,
@@ -424,7 +483,7 @@ public partial class MusicHub
         Device device = GetCallerDevice();
         try
         {
-            await ActivityLogger.LogPlaybackAsync(
+            await _activityLogger.LogPlaybackAsync(
                 "playback.started",
                 user.Id,
                 device.Id,
@@ -465,7 +524,7 @@ public partial class MusicHub
         state.IgnoreCurrentTimeUntil = DateTime.UtcNow.AddSeconds(1);
     }
 
-    private void UpdateActionsDisallows(MusicPlayerState state)
+    public void UpdateActionsDisallows(MusicPlayerState state)
     {
         state.Actions = new()
         {
@@ -492,7 +551,7 @@ public partial class MusicHub
 
     public MusicPlayerState? GetStateCommand()
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return null;
 
@@ -503,7 +562,7 @@ public partial class MusicHub
         // A state read from the active device is free proof of life (no extra I/O)
         // and closes the gap for a client that polls state rather than pushing
         // position reports on its own cadence.
-        if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+        if (_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
             MusicPlaybackService.TryRefreshHeartbeat(playerState, caller.DeviceId);
 
         // A direct read is its own clock-sync emit — without a fresh stamp here a
@@ -568,7 +627,7 @@ public partial class MusicHub
         // own epoch-stamped tap time and see exactly where the round trip goes.
         long entryMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -581,7 +640,7 @@ public partial class MusicHub
             return;
         }
 
-        SemaphoreSlim userLock = GetUserLock(user.Id);
+        SemaphoreSlim userLock = MusicCommandLocks.For(user.Id);
         await userLock.WaitAsync();
         long lockAcquiredMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         try
@@ -595,7 +654,7 @@ public partial class MusicHub
             _commandHandler.HandleCommand(user, command, data, state);
 
             if (state.DeviceId == null)
-                if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device))
+                if (_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
                 {
                     SetActiveDevice(user, state, device);
                     state.VolumePercentage = device.VolumePercent ?? Device.DefaultVolumePercent;
@@ -606,7 +665,7 @@ public partial class MusicHub
             // (unlike play/next/previous), so without this an active device that is
             // only being interacted with, never idly reporting position, could look
             // stale to MusicPlaybackService's sweep despite being very much alive.
-            if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+            if (_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
                 MusicPlaybackService.TryRefreshHeartbeat(state, caller.DeviceId);
 
             UpdateActionsDisallows(state);
@@ -681,7 +740,7 @@ public partial class MusicHub
 
     private async Task ReportPositionCoreAsync(int? positionMs, long? capturedAtMs)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -700,7 +759,7 @@ public partial class MusicHub
                 return;
             }
 
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
+            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller);
 
             // Liveness first, ahead of the ignore-window gate below: a report from the
             // ACTIVE device that is about to be dropped for landing inside the ignore
@@ -806,7 +865,7 @@ public partial class MusicHub
 
     private async Task ReportPositionForItemCoreAsync(long? positionMs, string? itemId)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -824,7 +883,7 @@ public partial class MusicHub
                 return;
             }
 
-            ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller);
+            _connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller);
 
             // Liveness first, ahead of both drop gates below: a report from the ACTIVE
             // device that is about to be rejected as stale-item or as landing inside
@@ -882,14 +941,14 @@ public partial class MusicHub
 
     private Task CrossfadeStartCoreAsync(int? fadeDurationMs)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return Task.CompletedTask;
 
         if (fadeDurationMs is null)
             return Task.CompletedTask;
 
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
+        if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client))
             return Task.CompletedTask;
 
         _musicPlaybackService.StartCrossfade(user.Id, client.DeviceId, fadeDurationMs.Value);
@@ -942,11 +1001,11 @@ public partial class MusicHub
         HubCommandResult result = await HubCommandResult.ExecuteAsync(
             async () =>
             {
-                User? user = UserCacheService.GetUser(Context.User.UserId());
+                User? user = _users.GetUser(_caller.UserId);
                 if (user is null)
                     return;
 
-                if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
+                if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? client))
                     return;
 
                 completion = await _musicPlaybackService.CompleteCrossfade(
@@ -971,7 +1030,7 @@ public partial class MusicHub
         if (string.IsNullOrEmpty(itemId))
             return null;
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return HubCommandResult.Forbidden("Caller is not available.");
         if (

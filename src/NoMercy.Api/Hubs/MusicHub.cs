@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -33,21 +32,7 @@ namespace NoMercy.Api.Hubs;
 public partial class MusicHub : ConnectionHub
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IClientMessenger _clientMessenger;
-    private readonly MusicPlaybackService _musicPlaybackService;
-    private readonly MusicPlayerStateManager _musicPlayerStateManager;
-    private readonly MusicPlaylistManager _musicPlaylistManager;
-    private readonly MusicPlaybackCommandHandler _commandHandler;
-    private readonly IDeviceStateRepository _deviceStateRepository;
-    private readonly DeviceBusRegistry _busRegistry;
-    private readonly CastSessionTokenService _castTokenService;
-    private readonly MusicActiveDeviceRegistry _activeDeviceRegistry;
-    private readonly INetworkDiscovery? _networkDiscovery;
-    private readonly VideoPlayerStateManager? _videoPlayerStateManager;
-
-    private readonly IChromeCastService _chromeCast;
-    private readonly CastPanelWakeLauncher _castPanelWakeLauncher;
-
+    private readonly MusicPlaybackParts _parts;
     private readonly ILogger<MusicHub> _logger;
 
     public MusicHub(
@@ -74,26 +59,23 @@ public partial class MusicHub : ConnectionHub
     {
         _logger = logger;
         _httpContextAccessor = httpContextAccessor;
-        _clientMessenger = clientMessenger;
-        _musicPlaybackService = musicPlaybackService;
-        _musicPlayerStateManager = musicPlayerStateManager;
-        _musicPlaylistManager = musicPlaylistManager;
-        _commandHandler = commandHandler;
-        _deviceStateRepository = deviceStateRepository;
-        _busRegistry = busRegistry;
-        _castTokenService = castTokenService;
-        _chromeCast = chromeCast;
-        _castPanelWakeLauncher = castPanelWakeLauncher;
-        _activeDeviceRegistry = activeDeviceRegistry;
-        _networkDiscovery = networkDiscovery;
-        _videoPlayerStateManager = videoPlayerStateManager;
-    }
-
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> CommandLocks = new();
-
-    private static SemaphoreSlim GetUserLock(Guid userId)
-    {
-        return CommandLocks.GetOrAdd(userId, _ => new(1, 1));
+        _parts = new(
+            connectedClients,
+            activityLogger,
+            clientMessenger,
+            musicPlaybackService,
+            musicPlayerStateManager,
+            musicPlaylistManager,
+            commandHandler,
+            deviceStateRepository,
+            busRegistry,
+            castTokenService,
+            activeDeviceRegistry,
+            chromeCast,
+            castPanelWakeLauncher,
+            networkDiscovery,
+            videoPlayerStateManager
+        );
     }
 
     public override async Task OnConnectedAsync()
@@ -118,29 +100,29 @@ public partial class MusicHub : ConnectionHub
         }
 
         // Send updated device list to all connected devices for this user
-        List<Device> connectedDevices = await MusicDevicesAsync();
-        await _clientMessenger.SendTo(
+        List<Device> connectedDevices = await Commands().MusicDevicesAsync();
+        await _parts.ClientMessenger.SendTo(
             "ConnectedDevicesState",
             "musicHub",
             user.Id,
             connectedDevices
         );
 
-        if (_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
+        if (_parts.StateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
         {
-            UpdateActionsDisallows(playerState);
+            Commands().UpdateActionsDisallows(playerState);
 
             // A newly-connected device reports its own current volume via the
             // client_volume query param; seed/refresh device_volumes now so a
             // controller opened on another device sees this device's slider
             // immediately, without waiting for a playlist change or volume set.
-            UpdateDeviceVolumes(playerState, user.Id);
+            Commands().UpdateDeviceVolumes(playerState, user.Id);
 
-            await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+            await _parts.PlaybackService.UpdatePlaybackState(user, playerState);
         }
         else
         {
-            await _musicPlaybackService.UpdatePlaybackState(user, new());
+            await _parts.PlaybackService.UpdatePlaybackState(user, new());
         }
 
         _logger.LogDebug("Music client connected");
@@ -156,11 +138,10 @@ public partial class MusicHub : ConnectionHub
 
             if (ConnectedClients.ConnectionsFor(userId, "musicHub").Count == 0)
             {
-                if (CommandLocks.TryRemove(userId, out SemaphoreSlim? removedLock))
-                    removedLock.Dispose();
+                MusicCommandLocks.Remove(userId);
 
-                _activeDeviceRegistry.Remove(userId);
-                _musicPlaybackService.RemoveDisconnectedUserState(userId);
+                _parts.ActiveDevices.Remove(userId);
+                _parts.PlaybackService.RemoveDisconnectedUserState(userId);
             }
 
             return;
@@ -174,7 +155,7 @@ public partial class MusicHub : ConnectionHub
         string? stoppedClientDeviceId = null;
 
         if (ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? client))
-            if (_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? state))
+            if (_parts.StateManager.TryGetValue(user.Id, out MusicPlayerState? state))
                 if (state.DeviceId == client.DeviceId)
                 {
                     // One device_id can hold several hub connections (e.g. the KMP
@@ -197,7 +178,7 @@ public partial class MusicHub : ConnectionHub
 
                     if (!otherConnectionForDeviceSurvives)
                     {
-                        _musicPlaybackService.RemoveTimer(user.Id);
+                        _parts.PlaybackService.RemoveTimer(user.Id);
 
                         stopPlayback = true;
                         wasCurrentDevice = true;
@@ -212,24 +193,23 @@ public partial class MusicHub : ConnectionHub
 
         // A device picked with nothing playing lives only in the registry; it must not outlive it.
         if (client is not null && !wasCurrentDevice && !HasOtherMusicConnection(client.DeviceId))
-            _activeDeviceRegistry.RemoveIfMatches(user.Id, client.DeviceId);
+            _parts.ActiveDevices.RemoveIfMatches(user.Id, client.DeviceId);
 
         // A command can create its per-user lock without ever creating player
         // state. Release it when the last music connection leaves either way.
         if (ConnectedClients.ConnectionsFor(user.Id, "musicHub").Count == 0)
         {
-            if (CommandLocks.TryRemove(user.Id, out SemaphoreSlim? removedLock))
-                removedLock.Dispose();
+            MusicCommandLocks.Remove(user.Id);
 
-            _activeDeviceRegistry.Remove(user.Id);
+            _parts.ActiveDevices.Remove(user.Id);
         }
 
-        if (_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
+        if (_parts.StateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
         {
-            List<Device> connectedDevices = await MusicDevicesAsync();
+            List<Device> connectedDevices = await Commands().MusicDevicesAsync();
 
             // Send updated device list to all remaining connected devices
-            await _clientMessenger.SendTo(
+            await _parts.ClientMessenger.SendTo(
                 "ConnectedDevicesState",
                 "musicHub",
                 user.Id,
@@ -239,9 +219,9 @@ public partial class MusicHub : ConnectionHub
             // The device list also names sleeping owned TVs; only a live connection keeps the session.
             if (ConnectedClients.ConnectionsFor(user.Id, "musicHub").Count == 0)
             {
-                _activeDeviceRegistry.Remove(user.Id);
+                _parts.ActiveDevices.Remove(user.Id);
 
-                _musicPlayerStateManager.RemoveState(user.Id);
+                _parts.StateManager.RemoveState(user.Id);
                 playerState = null;
             }
             else if (stopPlayback)
@@ -249,7 +229,7 @@ public partial class MusicHub : ConnectionHub
                 // Remove current device if it was the disconnecting device
                 if (wasCurrentDevice && !string.IsNullOrEmpty(stoppedClientDeviceId))
                 {
-                    _activeDeviceRegistry.RemoveIfMatches(user.Id, stoppedClientDeviceId);
+                    _parts.ActiveDevices.RemoveIfMatches(user.Id, stoppedClientDeviceId);
                 }
 
                 // Graceful release regardless of whether the vanished device was mid-play
@@ -296,10 +276,10 @@ public partial class MusicHub : ConnectionHub
             }
         }
 
-        await _musicPlaybackService.UpdatePlaybackState(user, playerState);
+        await _parts.PlaybackService.UpdatePlaybackState(user, playerState);
 
         if (ConnectedClients.ConnectionsFor(user.Id, "musicHub").Count == 0)
-            _musicPlaybackService.RemoveDisconnectedUserState(user.Id);
+            _parts.PlaybackService.RemoveDisconnectedUserState(user.Id);
 
         if (stopPlayback && stoppedDeviceId != Ulid.Empty)
         {
@@ -333,36 +313,4 @@ public partial class MusicHub : ConnectionHub
             && kvp.Value.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
             && kvp.Value.Endpoint.Contains("musicHub", StringComparison.OrdinalIgnoreCase)
         );
-
-    // ── Cast-receiver helpers (Phase 0) ──────────────────────────────────────
-
-    private CastIntent ResolveMusicIntent(Guid userId)
-    {
-        // If the user has a live music player state when handing off to the TV,
-        // the receiver should resume that exact list. Otherwise idle — receiver
-        // shows the splash and waits for user input or a follow-up command.
-        if (!_musicPlayerStateManager.TryGetValue(userId, out MusicPlayerState? state))
-            return CastIntent.Idle();
-        if (state.CurrentItem is null || state.CurrentList is null)
-            return CastIntent.Idle();
-
-        // CurrentList is "/music/{type}/{listId}" — split it back out.
-        string path = state.CurrentList.ToString().TrimStart('/');
-        string[] parts = path.Split('/');
-        if (
-            parts.Length < 3
-            || !string.Equals(parts[0], "music", StringComparison.OrdinalIgnoreCase)
-        )
-            return CastIntent.Idle();
-
-        string listType = MusicPlayerStateFactory.FromRouteSegment(parts[1]);
-        string listId = parts[2];
-        string trackId = state.CurrentItem.Id.ToString();
-        int? resumeAt = (state.Time > 0) switch
-        {
-            true => state.Time / 1000,
-            false => null,
-        };
-        return CastIntent.PlayMusic(listType, listId, trackId, resumeAt);
-    }
 }

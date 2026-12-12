@@ -118,7 +118,7 @@ public class MusicPlaybackService
     /// <see cref="StartPlaybackTimer"/>'s own 100ms tick already takes before it
     /// touches <see cref="MusicPlayerState"/>. Every hub method that mutates that
     /// state took SOME lock before this existed — <c>PlaybackCommand</c> and
-    /// <c>StartPlaybackCommand</c> via <c>GetUserLock</c>, the tick via this one
+    /// <c>StartPlaybackCommand</c> via <c>MusicCommandLocks.For</c>, the tick via this one
     /// — except <c>ReportPositionCoreAsync</c>/<c>ReportPositionForItemCommand</c>,
     /// which took neither. A position report landing while the tick is mid
     /// <see cref="HandleTrackCompletion"/>/<see cref="UpdateStateBasedOnRepeatMode"/>
