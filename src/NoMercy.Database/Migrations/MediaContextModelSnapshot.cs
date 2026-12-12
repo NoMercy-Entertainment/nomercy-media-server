@@ -5035,6 +5035,71 @@ namespace NoMercy.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NoMercy.Database.Models.Users.WatchHistory", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CollectionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int?>("EpisodeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FinishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MovieId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SpecialId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TvId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VideoFileId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CollectionId");
+
+                    b.HasIndex("UserId", "MovieId");
+
+                    b.HasIndex("UserId", "SpecialId");
+
+                    b.HasIndex("UserId", "TvId");
+
+                    b.HasIndex("UserId", "VideoFileId");
+
+                    b.ToTable("WatchHistory", t =>
+                        {
+                            t.HasTrigger("update_WatchHistory_updated_at");
+                        });
+                });
+
             modelBuilder.Entity("NoMercy.Database.Models.Users.WatchListItem", b =>
                 {
                     b.Property<string>("Id")
@@ -6850,6 +6915,17 @@ namespace NoMercy.Database.Migrations
                     b.Navigation("User");
 
                     b.Navigation("VideoFile");
+                });
+
+            modelBuilder.Entity("NoMercy.Database.Models.Users.WatchHistory", b =>
+                {
+                    b.HasOne("NoMercy.Database.Models.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NoMercy.Database.Models.Users.WatchListItem", b =>

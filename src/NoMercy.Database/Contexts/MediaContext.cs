@@ -389,6 +389,13 @@ public class MediaContext : DbContext
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder
+            .Entity<WatchHistory>()
+            .HasOne(w => w.User)
+            .WithMany()
+            .HasForeignKey(w => w.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
             .Entity<UserData>()
             .HasOne(u => u.Movie)
             .WithMany(m => m.UserData)
@@ -610,6 +617,7 @@ public class MediaContext : DbContext
     public virtual DbSet<Translation> Translations { get; init; }
     public virtual DbSet<Tv> Tvs { get; init; }
     public virtual DbSet<UserData> UserData { get; init; }
+    public virtual DbSet<WatchHistory> WatchHistory { get; init; }
     public virtual DbSet<WatchListItem> WatchListItems { get; init; }
     public virtual DbSet<User> Users { get; init; }
     public virtual DbSet<VideoFile> VideoFiles { get; init; }
