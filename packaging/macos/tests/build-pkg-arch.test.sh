@@ -24,6 +24,10 @@ check "an unknown arch is refused with its name in the message" $?
 grep -q -- 'macos-${ARCH}-setup.pkg' "$SCRIPT" && grep -q 'ARCH="x64"' "$SCRIPT"
 check "the pkg name carries the arch and x64 stays the default" $?
 
+ACTION="${2:-${HERE}/../../../.github/actions/build-macos-installer-payload/action.yml}"
+! grep -qE -- '--runtime osx-[^ ]*--' "$ACTION" && grep -q -- '--runtime osx-${{ inputs.arch }} --self-contained' "$ACTION"
+check "the payload publish keeps a space between the runtime and the next flag" $?
+
 if [[ $failures -gt 0 ]]; then
     echo "$failures failure(s)"
     exit 1
