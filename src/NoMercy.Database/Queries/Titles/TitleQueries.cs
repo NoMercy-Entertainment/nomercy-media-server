@@ -28,6 +28,8 @@ public sealed record HeroArt
 /// <summary>Reads about one movie or show, each one small query.</summary>
 public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
 {
+    private const string PosterType = "poster";
+
     /// <summary>The hero art of one title, its logo and poster in <paramref name="language"/> or English.</summary>
     public async Task<HeroArt> HeroArt(string kind, int id, string language, CancellationToken ct)
     {
@@ -39,27 +41,33 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
             _ => context.Images.Where(image => image.MovieId == id),
         };
 
-        string? logo = await InLanguage(images, ArtRules.LogoType, language)
-            .FirstOrDefaultAsync(ct);
-        string? textless = await images
-            .Where(image => image.Type == "poster" && image.Iso6391 == null)
-            .OrderByDescending(image => image.VoteAverage)
-            .ThenBy(image => image.Id)
-            .Select(image => image.FilePath)
-            .FirstOrDefaultAsync(ct);
+        return await ArtOf(images, language, ct);
+    }
 
-        if (textless is not null)
-            return new()
-            {
-                Poster = textless,
-                PosterIsTextless = true,
-                Logo = logo,
-            };
+    private static async Task<HeroArt> ArtOf(
+        IQueryable<Image> images,
+        string language,
+        CancellationToken ct
+    )
+    {
+        string? textless = await images
+            .WithType(PosterType)
+            .WithoutLanguage()
+            .BestFilePath()
+            .FirstOrDefaultAsync(ct);
 
         return new()
         {
-            Poster = await InLanguage(images, "poster", language).FirstOrDefaultAsync(ct),
-            Logo = logo,
+            Poster = textless
+                ?? await images
+                    .WithType(PosterType)
+                    .InLanguageOrEnglish(language)
+                    .FirstOrDefaultAsync(ct),
+            PosterIsTextless = textless is not null,
+            Logo = await images
+                .WithType(ArtRules.LogoType)
+                .InLanguageOrEnglish(language)
+                .FirstOrDefaultAsync(ct),
         };
     }
 
@@ -80,19 +88,4 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
             ),
         };
     }
-
-    // The best voted image of a type in the language, falling back to English.
-    private static IQueryable<string?> InLanguage(
-        IQueryable<Image> images,
-        string type,
-        string language
-    ) =>
-        images
-            .AsNoTracking()
-            .Where(image => image.Type == type)
-            .Where(image => image.Iso6391 == language || image.Iso6391 == ArtRules.FallbackLanguage)
-            .OrderByDescending(image => image.Iso6391 == language)
-            .ThenByDescending(image => image.VoteAverage)
-            .ThenBy(image => image.Id)
-            .Select(image => image.FilePath);
 }

@@ -17,20 +17,12 @@ using NoMercy.NmSystem.Domain;
 namespace NoMercy.Database.Queries.Continue;
 
 /// <summary>One title to continue: a movie, a show, a collection or a special, as its card draws it.</summary>
-public sealed record ContinueRow
+public sealed record ContinueRow : CardFace
 {
     public required string Kind { get; init; }
     public int? TitleId { get; init; }
     public Ulid? SpecialId { get; init; }
     public string Id => SpecialId?.ToString() ?? TitleId?.ToString() ?? string.Empty;
-    public required string Title { get; init; }
-    public string? Overview { get; init; }
-    public string? Poster { get; init; }
-    public string? Backdrop { get; init; }
-    public string? Logo { get; init; }
-    public string? ColorPalette { get; init; }
-    public required int HaveItems { get; init; }
-    public required int NumberOfItems { get; init; }
     public string? LastPlayed { get; init; }
 }
 

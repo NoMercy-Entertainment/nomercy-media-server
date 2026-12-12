@@ -20,7 +20,7 @@ using NoMercy.NmSystem.Domain;
 namespace NoMercy.Database.Queries.Overview;
 
 /// <summary>One card of the rows after the libraries: a liked title, a list, a collection or a special.</summary>
-public sealed record OverviewCardRow
+public sealed record OverviewCardRow : CardFace
 {
     public const string PlaylistKind = "playlist";
 
@@ -31,14 +31,6 @@ public sealed record OverviewCardRow
     public Ulid? SpecialId { get; init; }
     public Guid? ListId { get; init; }
     public string Id => TitleId?.ToString() ?? SpecialId?.ToString() ?? ListId?.ToString() ?? "";
-    public required string Title { get; init; }
-    public string? Overview { get; init; }
-    public string? Poster { get; init; }
-    public string? Backdrop { get; init; }
-    public string? Logo { get; init; }
-    public string? ColorPalette { get; init; }
-    public required int HaveItems { get; init; }
-    public required int NumberOfItems { get; init; }
 }
 
 /// <summary>The library overview reads beside the library rows, each one composed query of scalar rows.</summary>
@@ -88,8 +80,9 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         List<OverviewCardRow> titles = await Read(
             context
                 .LikedMovies(userId)
-                .AsCards(language)
-                .Concat(context.LikedShows(userId).AsCards(language))
+                .AsCardRow(language)
+                .AsOverviewCards()
+                .Concat(context.LikedShows(userId).AsCardRow(language).AsOverviewCards())
                 .Concat(
                     context
                         .Collections.Where(collection =>
