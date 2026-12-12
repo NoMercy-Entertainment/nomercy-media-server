@@ -543,14 +543,18 @@ public partial class FileManager
             if (chapters.RemoveAll(c => c.EndTime <= c.StartTime) > 0)
                 repaired = true;
 
-        int durationMs = duration is { } length ? (int)length.TotalMilliseconds : 0;
+        int durationMs = (int)(duration?.TotalMilliseconds ?? 0);
 
         for (int i = 0; i < chapters.Count; i++)
         {
             IChapter chapter = chapters[i];
             if (chapter.EndTime <= chapter.StartTime)
             {
-                int end = i + 1 < chapters.Count ? chapters[i + 1].StartTime : durationMs;
+                int end = (i + 1 < chapters.Count) switch
+                {
+                    true => chapters[i + 1].StartTime,
+                    false => durationMs,
+                };
                 if (end > chapter.StartTime)
                 {
                     chapter.EndTime = end;

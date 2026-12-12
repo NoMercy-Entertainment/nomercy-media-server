@@ -46,9 +46,9 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             .Select(vf => new StoredChapters(
                 vf.Id,
                 vf.EpisodeId!.Value,
-                vf.Metadata != null ? vf.Metadata._chapters : null,
+                vf.Metadata!._chapters,
                 vf.Episode!.Tv.Library.Type,
-                vf.Metadata != null ? vf.Metadata._chapters_file : null
+                vf.Metadata!._chapters_file
             ))
             .ToListAsync(ct);
 
@@ -88,9 +88,9 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             .Select(vf => new StoredChapters(
                 vf.Id,
                 vf.MovieId!.Value,
-                vf.Metadata != null ? vf.Metadata._chapters : null,
+                vf.Metadata!._chapters,
                 null,
-                vf.Metadata != null ? vf.Metadata._chapters_file : null
+                vf.Metadata!._chapters_file
             ))
             .ToListAsync(ct);
 

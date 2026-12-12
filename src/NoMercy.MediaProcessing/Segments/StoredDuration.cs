@@ -41,6 +41,10 @@ public static class StoredDuration
             total = total * 60 + value;
         }
 
-        return parts.Length is 2 or 3 && total > 0 ? total : null;
+        return (parts.Length is 2 or 3 && total > 0) switch
+        {
+            true => total,
+            false => null,
+        };
     }
 }

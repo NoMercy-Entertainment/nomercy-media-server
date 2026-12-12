@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.NmSystem.Configuration;
+
 namespace NoMercy.Api.DTOs.Media;
 
 /// <summary>
@@ -21,13 +23,19 @@ public static class LibraryPaging
     public const string AutoPagination = "auto";
 
     public static bool PaginatesByLetter(int titleCount) =>
-        titleCount > PageRequestDto.MaximumTitlesPerLibraryPage;
+        titleCount > RuntimeServerSettings.Current.TitlesPerPage;
 
     public static string PaginationFor(int titleCount) =>
-        PaginatesByLetter(titleCount) ? LetterPagination : AutoPagination;
+        PaginatesByLetter(titleCount) switch
+        {
+            true => LetterPagination,
+            false => AutoPagination,
+        };
 
     public static Uri LinkFor(Ulid libraryId, int titleCount) =>
-        PaginatesByLetter(titleCount)
-            ? new($"/libraries/{libraryId}/letter/A", UriKind.Relative)
-            : new($"/libraries/{libraryId}", UriKind.Relative);
+        PaginatesByLetter(titleCount) switch
+        {
+            true => new($"/libraries/{libraryId}/letter/A", UriKind.Relative),
+            false => new($"/libraries/{libraryId}", UriKind.Relative),
+        };
 }

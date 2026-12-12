@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Pages.Media.Cards;
@@ -191,7 +192,7 @@ public class HomePageController(
         new(
             $"library_{library.Id}",
             new Text("Latest in {library}", new { library = library.Title }),
-            (library.Titles > UiLimits.MaximumItemsPerPage) switch
+            (library.Titles > RuntimeServerSettings.Current.TitlesPerPage) switch
             {
                 true => $"/libraries/{library.Id}/letter/A",
                 false => $"/libraries/{library.Id}",

@@ -488,7 +488,11 @@ public partial class FileManager
         {
             not null => new()
             {
-                Source = chaptersFromAnalysis ? IChapterFile.AnalysisSource : null,
+                Source = chaptersFromAnalysis switch
+                {
+                    true => IChapterFile.AnalysisSource,
+                    false => null,
+                },
                 FileName = "/" + Path.GetFileName(chaptersFile.File).Replace("\\", "/"),
                 FileSize = storage.SizeOrZero(
                     storage.CombinePath(hostFolder, Path.GetFileName(chaptersFile.File))

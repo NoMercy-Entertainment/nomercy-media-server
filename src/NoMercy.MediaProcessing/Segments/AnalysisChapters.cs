@@ -44,7 +44,11 @@ public static class AnalysisChapters
         if (durationSeconds <= 0)
             return [];
 
-        string main = isMovie ? MovieTitle : EpisodeTitle;
+        string main = isMovie switch
+        {
+            true => MovieTitle,
+            false => EpisodeTitle,
+        };
         List<(string Title, double Start, double End)> parts = [];
         double cursor = 0;
         ContentSegmentType? last = null;
@@ -74,7 +78,12 @@ public static class AnalysisChapters
                 parts[^1] = parts[^1] with { End = start };
             }
 
-            parts.Add((TitleOf(segment.SegmentType), parts.Count == 0 ? 0 : start, end));
+            double partStart = parts.Count switch
+            {
+                0 => 0,
+                _ => start,
+            };
+            parts.Add((TitleOf(segment.SegmentType), partStart, end));
             cursor = end;
             last = segment.SegmentType;
         }
@@ -85,7 +94,11 @@ public static class AnalysisChapters
         if (durationSeconds - cursor >= MinPartSeconds)
             parts.Add(
                 (
-                    last == ContentSegmentType.Credits ? AfterCreditsTitle : main,
+                    last switch
+                    {
+                        ContentSegmentType.Credits => AfterCreditsTitle,
+                        _ => main,
+                    },
                     cursor,
                     durationSeconds
                 )

@@ -14,6 +14,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.NmSystem.Configuration;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dtos;
@@ -24,7 +25,7 @@ namespace NoMercy.Tests.Api.Dtos;
 /// </summary>
 public class LibrariesResponseItemDtoPaginationTests
 {
-    private const int OnePage = PageRequestDto.MaximumTitlesPerLibraryPage;
+    private static readonly int OnePage = RuntimeServerSettings.Current.TitlesPerPage;
 
     private static Library BuildLibrary(int movieCount, int tvCount)
     {

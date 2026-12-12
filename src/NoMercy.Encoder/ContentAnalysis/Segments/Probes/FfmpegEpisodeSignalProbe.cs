@@ -76,16 +76,18 @@ public sealed class FfmpegEpisodeSignalProbe(
 
     /// <summary>The head and tail windows in file seconds; null (whole track) without a length.</summary>
     internal static IReadOnlyList<TimeRange?> AudioWindows(double? knownDuration) =>
-        knownDuration is > 0
-            ? new TimeRange?[]
+        knownDuration switch
+        {
+            > 0 => new TimeRange?[]
             {
                 new TimeRange(0, SegmentRules.AudioHeadFraction * knownDuration.Value),
                 new TimeRange(
                     SegmentRules.AudioTailFraction * knownDuration.Value,
                     knownDuration.Value
                 ),
-            }
-            : new TimeRange?[] { null };
+            },
+            _ => new TimeRange?[] { null },
+        };
 
     /// <summary>A language tag safe inside a filtergraph (letters only), or null.</summary>
     internal static string? LanguageTag(string? language) =>
@@ -158,7 +160,7 @@ public sealed class FfmpegEpisodeSignalProbe(
                 }
 
                 double offset = window?.Start ?? 0;
-                double end = window is { } read ? read.End : duration.Value;
+                double end = window?.End ?? duration.Value;
                 byte[] raw = await storage.ReadAsync(fingerprintPath, ct);
                 parts.Add(new(offset, ChromaprintRaw.Parse(raw)));
                 silences.AddRange(FfmpegSignalParser.Silences(stderr, end, offset));
@@ -446,7 +448,11 @@ public sealed class FfmpegEpisodeSignalProbe(
         ];
 
     private static string[] SeekArgs(TimeRange? window) =>
-        window is { } w ? ["-ss", Seconds(w.Start), "-t", Seconds(w.Length)] : [];
+        window switch
+        {
+            { } w => ["-ss", Seconds(w.Start), "-t", Seconds(w.Length)],
+            _ => [],
+        };
 
     private static string Seconds(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);

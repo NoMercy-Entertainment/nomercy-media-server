@@ -10,18 +10,20 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Pages.Dashboard;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
@@ -239,14 +241,67 @@ public class ActivityPageTests : IDisposable
         string? feedSize = null
     ) => [.. await Page(owner, feedSize).Feed(filter)];
 
-    private ActivityPageController Page(bool owner, string? feedSize = null)
+    [Fact]
+    public async Task MyFeed_Owner_SeesOnlyTheirOwnRows()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+        Seed(Row(null, null, "encoder.queued", ActivityCategory.Encoder));
+
+        List<NMActivityItem> items = [.. await MyPage(owner: true).Feed()];
+
+        items.Select(item => item.Kind).Should().Equal("playback.stream_started");
+    }
+
+    [Fact]
+    public async Task MyFeed_PlainUser_SeesOnlyTheirOwnRowsAndTheOtherUserSeesTheirs()
+    {
+        Seed(Row(_viewer, _viewerDevice, "playback.stream_started"));
+        Seed(Row(_otherUser, _otherDevice, "playback.stream_resumed"));
+
+        List<NMActivityItem> viewerItems = [.. await MyPage(owner: false).Feed()];
+        List<NMActivityItem> otherItems = [.. await MyPage(owner: false, _otherUser).Feed()];
+
+        viewerItems.Select(item => item.Kind).Should().Equal("playback.stream_started");
+        otherItems.Select(item => item.Kind).Should().Equal("playback.stream_resumed");
+    }
+
+    [Fact]
+    public void MyActivityPage_PlainUserWithMediaAccess_IsNotGatedByTheModeratorPolicy()
+    {
+        typeof(MyActivityPageController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
+            .Cast<AuthorizeAttribute>()
+            .Select(attribute => attribute.Policy)
+            .Should()
+            .NotContain("Moderator");
+    }
+
+    private ActivityPageController Page(bool owner, string? feedSize = null) =>
+        new(Reader(feedSize), new ActivityQueries(_factory))
+        {
+            ControllerContext = ContextFor(owner, _viewer),
+        };
+
+    private MyActivityPageController MyPage(bool owner, Guid? userId = null) =>
+        new(Reader(null)) { ControllerContext = ContextFor(owner, userId ?? _viewer) };
+
+    private ActivityFeedReader Reader(string? feedSize)
+    {
+        Mock<IConfigurationStore> config = new();
+        config.Setup(c => c.GetValue(ActivityLogSettings.FeedSizeKey)).Returns(feedSize);
+
+        return new(new ActivityQueries(_factory), new ActivityLogSettings(config.Object));
+    }
+
+    private static ControllerContext ContextFor(bool owner, Guid userId)
     {
         HashSet<string> permissions = [MediaPermission.MediaAccess];
         if (owner)
             permissions.Add(MediaPermission.Owner);
 
         ClientInfo client = new(
-            new(_viewer.ToString(), permissions),
+            new(userId.ToString(), permissions),
             new(Screen.Desktop, Input.Pointer, new HashSet<string>()),
             "en",
             "US"
@@ -254,18 +309,9 @@ public class ActivityPageTests : IDisposable
         ServiceCollection services = new();
         services.AddSingleton(client);
 
-        Mock<IConfigurationStore> config = new();
-        config.Setup(c => c.GetValue(ActivityLogSettings.FeedSizeKey)).Returns(feedSize);
-
-        return new(new ActivityQueries(_factory), new ActivityLogSettings(config.Object))
+        return new()
         {
-            ControllerContext = new()
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestServices = services.BuildServiceProvider(),
-                },
-            },
+            HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() },
         };
     }
 
