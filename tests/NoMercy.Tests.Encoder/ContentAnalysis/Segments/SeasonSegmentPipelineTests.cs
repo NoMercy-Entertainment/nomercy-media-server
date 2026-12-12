@@ -74,6 +74,29 @@ public class SeasonSegmentPipelineTests
         result.Select(e => e.Key).Should().NotContain(season.Episodes[0].Name);
     }
 
+    [Fact]
+    public async Task Episodes_AreMeasuredSeveralAtOnce_AndKeepTheirOrder()
+    {
+        // One episode at a time took about 6 minutes per episode over a NAS share.
+        RecordedSeason season = ResearchCorpus.Committed("hellsing-s01");
+        RecordedProbe probe = new(season) { AudioDelay = TimeSpan.FromMilliseconds(40) };
+        SeasonSegmentPipeline pipeline = new(
+            probe,
+            new SeasonSegmentAnalyzer(),
+            NullLogger<SeasonSegmentPipeline>.Instance,
+            3
+        );
+
+        IReadOnlyList<EpisodeSegments> result = await pipeline.AnalyseAsync(
+            Inputs(season),
+            CancellationToken.None
+        );
+
+        probe.MostAudioPassesAtOnce.Should().Be(3);
+        result.Select(e => e.Key).Should().Equal(season.Episodes.Select(e => e.Name));
+        AcceptanceChecks.Failures(season, result).Should().BeEmpty();
+    }
+
     private List<SegmentAnalysisInput> Inputs(RecordedSeason season) =>
         [
             .. season.Episodes.Select(e => new SegmentAnalysisInput(
@@ -85,7 +108,13 @@ public class SeasonSegmentPipelineTests
     /// <summary>Plays back recorded signals; counts what was asked.</summary>
     private sealed class RecordedProbe(RecordedSeason season) : IEpisodeSignalProbe
     {
-        public int AudioPasses { get; private set; }
+        private int _audioPasses;
+        private int _audioNow;
+        private int _audioMost;
+
+        public int AudioPasses => _audioPasses;
+
+        public int MostAudioPassesAtOnce => _audioMost;
 
         public int EdgeProbes { get; private set; }
 
@@ -93,15 +122,34 @@ public class SeasonSegmentPipelineTests
 
         public string? FailAudioFor { get; init; }
 
-        public Task<AudioSignals?> ReadAudioAsync(SegmentMediaSource source, CancellationToken ct)
+        public TimeSpan AudioDelay { get; init; } = TimeSpan.Zero;
+
+        public async Task<AudioSignals?> ReadAudioAsync(
+            SegmentMediaSource source,
+            CancellationToken ct
+        )
         {
-            AudioPasses++;
-            if (source.AudioPath == FailAudioFor)
-                return Task.FromResult<AudioSignals?>(null);
-            EpisodeSignals signals = Episode(source).Signals;
-            return Task.FromResult<AudioSignals?>(
-                new(signals.DurationSeconds, signals.Fingerprint.Single().Hashes, signals.Silences)
-            );
+            Interlocked.Increment(ref _audioPasses);
+            int now = Interlocked.Increment(ref _audioNow);
+            lock (this)
+                _audioMost = Math.Max(_audioMost, now);
+            try
+            {
+                if (AudioDelay > TimeSpan.Zero)
+                    await Task.Delay(AudioDelay, ct);
+                if (source.AudioPath == FailAudioFor)
+                    return null;
+                EpisodeSignals signals = Episode(source).Signals;
+                return new(
+                    signals.DurationSeconds,
+                    signals.Fingerprint.Single().Hashes,
+                    signals.Silences
+                );
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _audioNow);
+            }
         }
 
         public Task<BlackRuns?> ReadBlackAsync(

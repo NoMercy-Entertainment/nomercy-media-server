@@ -18,6 +18,11 @@ namespace NoMercy.Encoder.ContentAnalysis.Segments;
 /// </summary>
 public static class SegmentRules
 {
+    // ---- Stage 1: measuring
+
+    /// <summary>Episodes measured at once; one at a time took about 6 minutes per episode over a NAS share.</summary>
+    public const int EpisodesMeasuredAtOnce = 3;
+
     // ---- Stage 2: fingerprint matching
 
     /// <summary>Two hashes match when at most this many of their 32 bits differ.</summary>
