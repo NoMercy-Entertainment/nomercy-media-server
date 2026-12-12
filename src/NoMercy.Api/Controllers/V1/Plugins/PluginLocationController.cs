@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Plugins;
+using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.Api.Controllers.V1.Plugins;
@@ -35,7 +36,7 @@ namespace NoMercy.Api.Controllers.V1.Plugins;
 public class PluginLocationController(IPluginFolderCatalog catalog) : BaseController
 {
     [HttpGet("api/v{version:apiVersion}/plugins/locations")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
     public async Task<IActionResult> Locations(CancellationToken ct)
     {
         IReadOnlyList<PluginStorageLocation> locations = await catalog.LocationsAsync(ct);
@@ -63,7 +64,7 @@ public class PluginLocationController(IPluginFolderCatalog catalog) : BaseContro
     /// </para>
     /// </summary>
     [HttpGet("api/v{version:apiVersion}/plugins/locations/{locationId}/files")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
     public async Task<IActionResult> Files(
         string locationId,
         [FromQuery] string? path,

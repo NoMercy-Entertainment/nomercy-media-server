@@ -258,7 +258,7 @@ public class SetupController(
     [HttpGet]
     [Route("server-info")]
     [ResponseCache(NoStore = true, Duration = 0)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ServerInfo)]
     public async Task<IActionResult> ServerInfo()
     {
         bool setupComplete = await libraryRepository.HasCompletedSetupAsync();
@@ -285,7 +285,7 @@ public class SetupController(
 
     [HttpGet]
     [Route("permissions")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ServerInfo)]
     public IActionResult Permissions()
     {
         var permissions = new
@@ -328,7 +328,7 @@ public class SetupController(
 
     [HttpGet]
     [Route("screensaver")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> Screensaver()
     {
         ScreensaverDto result = await homeService.GetSetupScreensaverContent(User.UserId());

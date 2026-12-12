@@ -24,7 +24,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Anime Demographics")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/demographics")]
 public class AnimeDemographicsController(IAnimeDemographicRepository animeDemographicRepository)
     : BaseController

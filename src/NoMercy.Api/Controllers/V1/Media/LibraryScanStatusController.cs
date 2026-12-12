@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using NoMercy.Authorization;
 using NoMercy.Events.Library;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -21,7 +22,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Media Libraries")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.LibraryRead)]
 [Route("api/v{version:apiVersion}/libraries/scan-status")]
 public class LibraryScanStatusController(LibraryScanProgressTracker tracker) : BaseController
 {
