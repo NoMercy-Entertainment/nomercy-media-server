@@ -87,7 +87,11 @@ public class ManagementUpdateResponseTests
     {
         ServerUpdateService service = NewService(Mock.Of<IStorageDriver>());
         ServerUpdateOutcome? outcome = service.FromStaging(new(state, "1.2.4"), StagedPath);
-        return outcome is null ? "null" : Describe(NewController(service).ToResponse(outcome));
+        return outcome switch
+        {
+            null => "null",
+            _ => Describe(NewController(service).ToResponse(outcome)),
+        };
     }
 
     private static string ViaDownload(ServerUpdateResult result, bool stagedFileThere)

@@ -66,11 +66,15 @@ public static class AnalysisChapters
 
             if (start - cursor >= MinPartSeconds)
             {
-                string gap =
-                    parts.Count == 0 && segment.SegmentType == ContentSegmentType.Intro
-                        ? ColdOpenTitle
-                    : last == ContentSegmentType.Credits ? AfterCreditsTitle
-                    : main;
+                string gap = (
+                    parts.Count == 0 && segment.SegmentType == ContentSegmentType.Intro,
+                    last
+                ) switch
+                {
+                    (true, _) => ColdOpenTitle,
+                    (_, ContentSegmentType.Credits) => AfterCreditsTitle,
+                    _ => main,
+                };
                 parts.Add((gap, cursor, start));
             }
             else if (parts.Count > 0)
