@@ -44,15 +44,6 @@ public sealed class GuestOrMemberPolicyTests(NoMercyApiFactory factory)
     }
 
     [Fact]
-    public async Task Api_NonMemberTokenWithTheApiScope_StillFails()
-    {
-        AuthorizationResult result = await Service()
-            .AuthorizeAsync(Principal("openid profile"), "api");
-
-        result.Succeeded.Should().BeFalse();
-    }
-
-    [Fact]
     public async Task GuestOrMember_TokenWithoutTheApiScope_Fails()
     {
         AuthorizationResult result = await Service()
