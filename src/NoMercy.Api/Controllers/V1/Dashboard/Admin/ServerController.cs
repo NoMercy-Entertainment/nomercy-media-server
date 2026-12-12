@@ -213,7 +213,7 @@ public partial class ServerController(
     [ProducesResponseType(typeof(ServerUpdateCheckDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> CheckForUpdate()
     {
-        bool updateAvailable = AuthPolicy.IsModerator(User) switch
+        bool updateAvailable = AuthPolicy.Holds(User, MediaPermissionKeys.ServerConfigure) switch
         {
             true => await updateChecker.RefreshAsync(),
             false => updateStatus.UpdateAvailable,
@@ -233,7 +233,7 @@ public partial class ServerController(
                 CurrentVersion = Software.GetReleaseVersion(),
                 Channel = runtimeSettings.UpdateChannel.ToString().ToLowerInvariant(),
                 RestartNeeded = updateStatus.RestartNeeded,
-                CanInstall = AuthPolicy.IsOwner(User),
+                CanInstall = AuthPolicy.Holds(User, MediaPermissionKeys.ServerPower),
                 Deployment = ServerDeploymentDetector.Name(deployment),
             }
         );

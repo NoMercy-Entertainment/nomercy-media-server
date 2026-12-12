@@ -34,7 +34,7 @@ public class JobsPageController(JobQueries queries, JobsPageSettings settings) :
     [UpdateOn(When.PageLoad)]
     public async Task<IEnumerable<NMJobItem>> Running()
     {
-        if (!ClientInfo.Account.Can(MediaPermission.Owner))
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))
             return [];
 
         List<RunningJobRow> rows = await queries.Running(settings.ListSize, Aborted);

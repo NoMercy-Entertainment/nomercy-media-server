@@ -92,9 +92,9 @@ public class JobsPageTests : IDisposable
 
     private JobsPageController Page(bool owner, string? listSize = null)
     {
-        HashSet<string> permissions = [MediaPermission.MediaAccess];
+        HashSet<string> permissions = [MediaPermissionKeys.PlaybackRead];
         if (owner)
-            permissions.Add(MediaPermission.Owner);
+            permissions.Add(MediaPermissionKeys.ServerWorkload);
 
         ClientInfo client = new(
             new(Guid.NewGuid().ToString(), permissions),

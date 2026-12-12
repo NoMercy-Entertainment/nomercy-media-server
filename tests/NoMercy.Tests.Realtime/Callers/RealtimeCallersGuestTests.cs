@@ -60,7 +60,9 @@ public sealed class RealtimeCallersGuestTests
     [Fact]
     public void Of_AnAllowedMember_IsNeverAskedForAGuestGrantAndStaysAMember()
     {
-        _policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal?>())).Returns(true);
+        _policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.ServerInfo))
+            .Returns(true);
         _grants.Setup(g => g.GuestOf(It.IsAny<ClaimsPrincipal>())).Returns(PartyGuest());
 
         RealtimeCaller? caller = Open();

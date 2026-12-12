@@ -122,7 +122,7 @@ public static class DevicesEndpoint
     }
 
     private static Guid? Caller(HttpContext http, IMediaAuthorizationPolicy policy) =>
-        (http.User.UserId(), policy.IsAllowed(http.User)) switch
+        (http.User.UserId(), policy.Holds(http.User, MediaPermissionKeys.ServerInfo)) switch
         {
             (Guid userId, true) when userId != Guid.Empty => userId,
             _ => null,
@@ -139,7 +139,7 @@ public static class DevicesEndpoint
     )
     {
         Guid userId = http.User.UserId();
-        if (userId == Guid.Empty || !policy.IsAllowed(http.User))
+        if (userId == Guid.Empty || !policy.Holds(http.User, MediaPermissionKeys.ServerInfo))
             return Results.Forbid();
 
         AccountDeviceList.Answer answer = await devices.For(userId, BearerOf(http.Request), @for);
