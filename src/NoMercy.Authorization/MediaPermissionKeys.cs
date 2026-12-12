@@ -27,11 +27,23 @@ public static class MediaPermissionKeys
     public const string PlaylistsManage = "playlists.manage";
     public const string ServerInfo = "server.info";
     public const string ActivityReport = "activity.report";
+    public const string ReferenceRead = "reference.read";
+    public const string TrailersManage = "trailers.manage";
 
     public const string OpticalUse = "optical.use";
 
     public const string LibraryManage = "library.manage";
-    public const string MediaManage = "media.manage";
+    public const string MoviesManage = "movies.manage";
+    public const string TvManage = "tv.manage";
+    public const string CollectionsManage = "collections.manage";
+    public const string SpecialsManage = "specials.manage";
+    public const string SegmentsManage = "segments.manage";
+    public const string FilesSearch = "files.search";
+    public const string IntakeManage = "intake.manage";
+    public const string ServerStatus = "server.status";
+    public const string NotificationsSend = "notifications.send";
+    public const string TasksManage = "tasks.manage";
+    public const string ReclaimManage = "reclaim.manage";
     public const string MusicManage = "music.manage";
     public const string VisualizersManage = "visualizers.manage";
     public const string OpticalManage = "optical.manage";
@@ -48,7 +60,11 @@ public static class MediaPermissionKeys
 
     public const string UsersManage = "users.manage";
     public const string DriversManage = "drivers.manage";
-    public const string ServerAdmin = "server.admin";
+    public const string ServerPower = "server.power";
+    public const string ServerWorkload = "server.workload";
+    public const string ServerWallpaper = "server.wallpaper";
+    public const string PublishersManage = "publishers.manage";
+    public const string AnalysisRun = "analysis.run";
     public const string EncoderAdmin = "encoder.admin";
     public const string StorageManage = "storage.manage";
     public const string BackupsManage = "backups.manage";

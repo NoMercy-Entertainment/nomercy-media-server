@@ -63,6 +63,17 @@ public sealed class MediaPermissionCatalogTests
     }
 
     [Fact]
+    public void OpticalUse_IsTheOnlyAddOn_AtTheManagerLevel()
+    {
+        List<MediaPermissionDefinition> addOns = MediaPermissionCatalog
+            .All.Where(definition => definition.IsAddOn)
+            .ToList();
+
+        addOns.Should().ContainSingle().Which.Key.Should().Be(MediaPermissionKeys.OpticalUse);
+        addOns[0].Level.Should().Be(MediaPermissionLevel.Manager);
+    }
+
+    [Fact]
     public void Keys_AndEveryRoleBundle_AreFrozenSets()
     {
         MediaPermissionCatalog.Keys.Should().BeAssignableTo<FrozenSet<string>>();

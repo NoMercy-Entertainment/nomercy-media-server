@@ -11,10 +11,11 @@
 
 namespace NoMercy.Authorization;
 
-/// <summary>One named right. Sensitive means it reaches another user's data or the server's own configuration.</summary>
+/// <summary>One named right. Sensitive reaches another user's data or the server's configuration. An add-on can be held without the rest of its level.</summary>
 public sealed record MediaPermissionDefinition(
     string Key,
     string Category,
     MediaPermissionLevel Level,
-    bool IsSensitive
+    bool IsSensitive,
+    bool IsAddOn
 );
