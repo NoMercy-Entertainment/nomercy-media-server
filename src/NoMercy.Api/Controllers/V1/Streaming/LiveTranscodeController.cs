@@ -31,8 +31,8 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
     public IActionResult ListSessions()
     {
         Guid userId = User.UserId();
-        bool isOwner = AuthPolicy.IsOwner(User);
-        bool isModerator = AuthPolicy.IsModerator(User);
+        bool isOwner = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderAdmin);
+        bool isModerator = AuthPolicy.Holds(User, MediaPermissionKeys.EncoderManage);
         IReadOnlyList<LiveSessionDto> sessions = service.ListSessions(
             userId,
             includeAll: isOwner || isModerator
@@ -177,13 +177,13 @@ public class LiveTranscodeController(ILiveTranscodeService service) : BaseContro
         if (!Guid.TryParse(sessionOwner, out Guid ownerId) || ownerId == serviceUserId)
             return null;
 
-        if (AuthPolicy.IsOwner(User))
+        if (AuthPolicy.Holds(User, MediaPermissionKeys.EncoderAdmin))
         {
             serviceUserId = ownerId;
             return null;
         }
 
-        return AuthPolicy.IsModerator(User) switch
+        return AuthPolicy.Holds(User, MediaPermissionKeys.EncoderManage) switch
         {
             true => UnauthorizedResponse("Session does not belong to the caller."),
             false => null,

@@ -65,7 +65,7 @@ public class ArtistsController : BaseController
     public async Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view artists");
 
         // Lolomo with the "all" marker (`_`) returns one carousel per first-letter
@@ -139,7 +139,7 @@ public class ArtistsController : BaseController
     public async Task<IActionResult> Show(Guid id)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view artists");
 
         Artist? artist = await _musicRepository.GetArtistAsync(userId, id);
@@ -163,7 +163,7 @@ public class ArtistsController : BaseController
     public async Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to like artists");
 
         Artist? artist = await _musicRepository.GetArtistByIdAsync(id);

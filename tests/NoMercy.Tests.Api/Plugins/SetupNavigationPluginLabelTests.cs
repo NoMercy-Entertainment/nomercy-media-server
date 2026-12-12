@@ -13,15 +13,16 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.PluginSdk.Abstractions;
-using NoMercy.PluginSdk.Access;
 using NoMercy.Storage.Validation;
 using Xunit;
 
@@ -72,9 +73,16 @@ public class SetupNavigationPluginLabelTests
     private static async Task<List<LibraryNavigationEntryDto>> Navigation(
         Mock<IPluginManager> manager,
         string acceptLanguage,
-        IPluginAccessResolver? resolver = null
+        bool owner = false
     )
     {
+        Mock<IMediaAuthorizationPolicy> policy = new();
+        policy
+            .Setup(one =>
+                one.Holds(It.IsAny<ClaimsPrincipal?>(), MediaPermissionKeys.PluginsManage)
+            )
+            .Returns(owner);
+
         Mock<ILibraryRepository> libraries = new();
         libraries
             .Setup(one => one.GetLibraries(Viewer, It.IsAny<CancellationToken>()))
@@ -82,6 +90,9 @@ public class SetupNavigationPluginLabelTests
 
         DefaultHttpContext context = new()
         {
+            RequestServices = new ServiceCollection()
+                .AddSingleton(policy.Object)
+                .BuildServiceProvider(),
             User = new(
                 new ClaimsIdentity(
                     [new Claim(ClaimTypes.NameIdentifier, Viewer.ToString())],
@@ -98,7 +109,6 @@ public class SetupNavigationPluginLabelTests
             null!,
             libraries.Object,
             manager.Object,
-            resolver ?? Mock.Of<IPluginAccessResolver>(),
             NullLogger<SetupController>.Instance
         )
         {
@@ -158,10 +168,8 @@ public class SetupNavigationPluginLabelTests
             Access = PluginRouteAccess.Owner,
         };
         Mock<IPluginManager> manager = Manager(Entry("open-entry", "/"), hidden);
-        Mock<IPluginAccessResolver> resolver = new();
-        resolver.Setup(one => one.IsOwner(Viewer)).Returns(owner);
 
-        List<LibraryNavigationEntryDto> entries = await Navigation(manager, "en", resolver.Object);
+        List<LibraryNavigationEntryDto> entries = await Navigation(manager, "en", owner);
 
         entries.Select(entry => entry.Label).Should().Contain("open-entry");
         entries.Select(entry => entry.Label).Contains("hidden-entry").Should().Be(owner);

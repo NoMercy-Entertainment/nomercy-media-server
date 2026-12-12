@@ -111,7 +111,9 @@ public class LikeResponseFormatTests
     private static ControllerContext AllowedContext()
     {
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(p => p.IsAllowed(It.IsAny<ClaimsPrincipal>())).Returns(true);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.MediaRead))
+            .Returns(true);
         ServiceProvider services = new ServiceCollection()
             .AddSingleton(policy.Object)
             .BuildServiceProvider();

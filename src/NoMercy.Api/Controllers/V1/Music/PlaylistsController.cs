@@ -62,7 +62,7 @@ public class PlaylistsController : BaseController
     public async Task<IActionResult> Index()
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
         List<PlaylistCardDto> playlistCards = await _musicRepository.GetPlaylistCardsAsync(userId);
@@ -79,7 +79,7 @@ public class PlaylistsController : BaseController
     public async Task<IActionResult> Show(Guid id)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
             return UnauthorizedResponse("You do not have permission to view playlists");
 
         Playlist? playlist = await _musicRepository.GetPlaylistAsync(userId, id);

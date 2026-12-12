@@ -102,9 +102,11 @@ public sealed class LiveTranscodeControllerAuthorizationTests
             .Returns((sessionOwner ?? SessionUser).ToString());
 
         Mock<IMediaAuthorizationPolicy> policy = new();
-        policy.Setup(p => p.IsOwner(It.IsAny<ClaimsPrincipal>())).Returns(caller == ServerOwner);
         policy
-            .Setup(p => p.IsModerator(It.IsAny<ClaimsPrincipal>()))
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.EncoderAdmin))
+            .Returns(caller == ServerOwner);
+        policy
+            .Setup(p => p.Holds(It.IsAny<ClaimsPrincipal>(), MediaPermissionKeys.EncoderManage))
             .Returns(caller == ServerOwner || caller == Manager || caller == Moderator);
 
         ServiceProvider provider = new ServiceCollection()

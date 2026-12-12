@@ -55,7 +55,7 @@ public class CollectionsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view collections");
 
         string language = Language();
@@ -126,7 +126,7 @@ public class CollectionsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view collections");
 
         string language = Language();
@@ -171,7 +171,7 @@ public class CollectionsController(
     public async Task<IActionResult> Available(int id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view collections");
 
         Collection? collection = await collectionRepository.GetAvailableCollectionAsync(
@@ -199,7 +199,7 @@ public class CollectionsController(
     public async Task<IActionResult> Watch(int id, CancellationToken ct = default)
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to view collections");
 
         string language = Language();
@@ -244,7 +244,7 @@ public class CollectionsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to like collections");
 
         bool success = await collectionRepository.LikeAsync(id, userId, request.Value, ct);
@@ -289,7 +289,7 @@ public class CollectionsController(
     )
     {
         Guid userId = User.UserId();
-        if (!AuthPolicy.IsAllowed(User))
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
             return UnauthorizedResponse("You do not have permission to manage watch list");
 
         bool success = await collectionRepository.AddToWatchListAsync(id, userId, request.Add, ct);
