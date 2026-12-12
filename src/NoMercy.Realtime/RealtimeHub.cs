@@ -59,7 +59,7 @@ public sealed class RealtimeHub(
             await Add(RoomNames.User(userId));
         if (caller.DeviceId is { } deviceId)
             await Add(RoomNames.Device(deviceId));
-        if (!caller.IsGuest)
+        if (rights.CanJoin(caller, RoomNames.Server))
             await Add(RoomNames.Server);
 
         await devices.Connected(caller);

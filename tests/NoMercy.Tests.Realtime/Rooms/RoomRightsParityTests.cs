@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Security.Claims;
 using Moq;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
@@ -43,10 +44,9 @@ public sealed class RoomRightsParityTests
     private static readonly Guid ViewerOpticalId = Guid.NewGuid();
     private static readonly Guid ManagerOpticalId = Guid.NewGuid();
 
-    private static readonly RealtimeCallers MemberCallers = new(
-        new MediaAuthorizationPolicy(BuildCache()),
-        Mock.Of<IGuestGrants>()
-    );
+    private static readonly MediaAuthorizationPolicy Policy = new(BuildCache());
+
+    private static readonly RealtimeCallers MemberCallers = new(Policy, Mock.Of<IGuestGrants>());
 
     private static UserCache BuildCache()
     {
@@ -179,6 +179,20 @@ public sealed class RoomRightsParityTests
         List<string> keyed = KeyedRooms.Select(entry => entry.Room).ToList();
 
         Joined(caller, userId).Where(keyed.Contains).Should().Equal(holding);
+    }
+
+    [Theory]
+    [MemberData(nameof(AccountIds))]
+    public void RightsOf_ForEachAccount_IsExactlyTheCatalogKeysHoldsAnswers(Guid userId)
+    {
+        ClaimsPrincipal principal = CallerContexts.PrincipalOf(userId);
+
+        Policy
+            .RightsOf(principal)
+            .Should()
+            .BeEquivalentTo(
+                MediaPermissionCatalog.Keys.Where(key => Policy.Holds(principal, key)).ToList()
+            );
     }
 
     [Fact]

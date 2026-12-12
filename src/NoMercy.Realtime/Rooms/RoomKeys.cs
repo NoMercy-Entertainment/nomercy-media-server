@@ -31,6 +31,19 @@ public static class RoomKeys
         [RoomNames.JobKind] = MediaPermissionKeys.ServerAdmin,
     };
 
-    /// <summary>The key of a kind decided by a right; null for a kind decided by identity or by its own access rule.</summary>
+    /// <summary>The closed list of kinds with no key: identity or the kind's own access rule decides them.</summary>
+    public static readonly IReadOnlySet<string> DecidedByIdentityOrOwnRule = new HashSet<string>(
+        StringComparer.Ordinal
+    )
+    {
+        RoomNames.UserKind,
+        RoomNames.DeviceKind,
+        RoomNames.TranscodeKind,
+        RoomNames.MusicSessionKind,
+        RoomNames.VideoSessionKind,
+        RoomNames.PluginKind,
+    };
+
+    /// <summary>The key of a kind decided by a right; null for a kind in <see cref="DecidedByIdentityOrOwnRule"/>.</summary>
     public static string? Of(string kind) => ByKind.GetValueOrDefault(kind);
 }
