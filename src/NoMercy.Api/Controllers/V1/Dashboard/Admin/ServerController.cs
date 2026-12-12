@@ -97,7 +97,7 @@ public partial class ServerController(
     private IHostApplicationLifetime ApplicationLifetime { get; } = appLifetime;
 
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public IActionResult Index()
     {
         return Ok();
@@ -105,7 +105,7 @@ public partial class ServerController(
 
     [HttpGet]
     [Route("setup")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public async Task<IActionResult> Setup()
     {
         Guid userId = User.UserId();
@@ -138,7 +138,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("start")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerPower)]
     public IActionResult StartServer()
     {
         return NotImplementedResponse("Starting the server via the API is not implemented.");
@@ -146,7 +146,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("stop")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerPower)]
     public IActionResult StopServer()
     {
         ApplicationLifetime.StopApplication();
@@ -161,7 +161,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("invalidate")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> Invalidate([FromBody] InvalidateRequest request)
     {
         await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = request.QueryKey });
@@ -171,7 +171,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("restart")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerPower)]
     [ProducesResponseType(typeof(ServerRestartResponseDto), StatusCodes.Status202Accepted)]
     public IActionResult RestartServer()
     {
@@ -196,7 +196,7 @@ public partial class ServerController(
 
     [HttpGet]
     [Route("activity")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerWorkload)]
     [ProducesResponseType(typeof(ManagementActivityDto), StatusCodes.Status200OK)]
     public IActionResult GetActivity()
     {
@@ -241,7 +241,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("shutdown")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerPower)]
     public IActionResult Shutdown()
     {
         ApplicationLifetime.StopApplication();
@@ -250,7 +250,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("loglevel")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> LogLevel(LogEventLevel level)
     {
         Logger.SetLogLevel(level);
@@ -262,7 +262,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("addfiles")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> AddFiles([FromBody] AddFilesRequest request)
     {
         if (request.Files is not { Length: > 0 })
@@ -503,7 +503,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("directorytree")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.StorageBrowse)]
     public IActionResult DirectoryTree([FromBody] PathRequest request)
     {
         try
@@ -525,7 +525,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("filelist")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.StorageBrowse)]
     public async Task<IActionResult> FileList([FromBody] FileListRequest request)
     {
         System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
@@ -625,7 +625,7 @@ public partial class ServerController(
     [HttpGet]
     [Route("info")]
     [ResponseCache(NoStore = true)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ServerInfo)]
     public async Task<IActionResult> ServerInfo()
     {
         bool setupComplete = await libraryRepository.HasCompletedSetupAsync();
@@ -651,7 +651,7 @@ public partial class ServerController(
 
     [HttpPatch]
     [Route("info")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> UpdateServerInfo([FromBody] ServerUpdateRequest request)
     {
         Guid userId = User.UserId();
@@ -716,7 +716,7 @@ public partial class ServerController(
     [HttpGet]
     [Route("resources")]
     [ResponseCache(NoStore = true)]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public IActionResult Resources()
     {
         Resource? resource;
@@ -747,7 +747,7 @@ public partial class ServerController(
     [HttpGet]
     [Route("paths")]
     [ResponseCache(Duration = 3600)]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public IActionResult ServerPaths()
     {
         List<ServerPathsDto> list =
@@ -763,7 +763,7 @@ public partial class ServerController(
 
     [HttpGet]
     [Route("files/{depth:int}/{*path}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.StorageBrowse)]
     public async Task<IActionResult> Files(string? path, int depth)
     {
         // Like the folder picker this browses outside library roots, so it scans
@@ -797,7 +797,7 @@ public partial class ServerController(
 
     [HttpPatch]
     [Route("workers/{worker}/{count:int:min(0)}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> UpdateWorkers(string worker, int count)
     {
         Guid userId = User.UserId();
@@ -816,7 +816,7 @@ public partial class ServerController(
 
     [HttpGet]
     [Route("storage")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public async Task<IActionResult> Storage()
     {
         // One recursive walk of every library at a time, reused for ten minutes.
@@ -932,7 +932,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("wallpaper")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.ServerWallpaper)]
     public async Task<IActionResult> SetWallpaper([FromBody] WallpaperRequest request)
     {
         if (!wallpaperService.IsSupported)
@@ -1023,7 +1023,7 @@ public partial class ServerController(
 
     [HttpPost]
     [Route("changeIp")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> ChangeIp([FromBody] ChangeIpRequest request)
     {
         if (string.IsNullOrEmpty(request.Ip))

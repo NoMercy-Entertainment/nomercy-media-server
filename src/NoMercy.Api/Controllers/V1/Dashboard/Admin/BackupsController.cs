@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.Services;
+using NoMercy.Authorization;
 using NoMercy.Data.ServerBackups;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
@@ -28,7 +29,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiController]
 [Tags("Dashboard Server Management")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.BackupsManage)]
 [Route("api/v{version:apiVersion}/dashboard/backups", Order = 10)]
 public class BackupsController(
     IBackupService backups,

@@ -43,7 +43,7 @@ public class UsersController(
 ) : BaseController
 {
     [HttpGet]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.UsersManage)]
     public async Task<IActionResult> Index()
     {
         List<User> users = await userRepository.GetAllWithLibrariesAsync();
@@ -57,7 +57,7 @@ public class UsersController(
     }
 
     [HttpPost]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.UsersManage)]
     public async Task<IActionResult> Store([FromBody] UserRequest request)
     {
         Guid userId = User.UserId();
@@ -112,7 +112,7 @@ public class UsersController(
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.UsersManage)]
     public async Task<IActionResult> Destroy(Guid id, CancellationToken ct)
     {
         User? user = await userRepository.GetByIdWithLibrariesAsync(id);
@@ -141,7 +141,7 @@ public class UsersController(
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.UsersPermissions)]
     public async Task<IActionResult> Show(Guid id)
     {
         User? user = await userRepository.GetByIdWithLibrariesAsync(id);
@@ -154,7 +154,7 @@ public class UsersController(
 
     [HttpGet]
     [Route("permissions")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.UsersManage)]
     public async Task<IActionResult> PermissionS()
     {
         List<User> users = await userRepository.GetAllWithLibrariesAsync();
@@ -186,7 +186,7 @@ public class UsersController(
 
     [HttpGet]
     [Route("{id:guid}/permissions")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.UsersPermissions)]
     public async Task<IActionResult> UserPermissions(Guid id)
     {
         if (User.IsSelf(id))
@@ -206,7 +206,7 @@ public class UsersController(
     }
 
     [HttpPatch("{id:guid}/permissions")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.UsersPermissions)]
     public async Task<IActionResult> UserPermissionUpdate(
         Guid id,
         [FromBody] UserPermissionRequest request

@@ -32,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [ApiController]
 [Tags(tags: "Dashboard Specials")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Route("api/v{version:apiVersion}/dashboard/specials", Order = 11)]
 public class SpecialsController(ISpecialRepository specialRepository, IJobDispatcher jobDispatcher)
     : BaseController

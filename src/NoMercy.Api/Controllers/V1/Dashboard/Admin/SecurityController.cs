@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Security;
 using NoMercy.Api.Security;
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Security;
 using NoMercy.Networking.Http;
 
@@ -40,7 +41,7 @@ public class SecurityController(
 {
     [HttpGet]
     [Route("bans")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> Bans(CancellationToken ct)
     {
         List<IpBan> bans = await abuseGuard.ActiveBansAsync(ct);
@@ -56,7 +57,7 @@ public class SecurityController(
 
     [HttpPost]
     [Route("bans")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> Ban([FromBody] BanRequest request, CancellationToken ct)
     {
         if (!IPAddress.TryParse(request.Address, out IPAddress? address))
@@ -84,7 +85,7 @@ public class SecurityController(
 
     [HttpDelete]
     [Route("bans/{address}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> Unban(string address, CancellationToken ct)
     {
         bool removed = await abuseGuard.UnbanAsync(address, ct);
@@ -96,7 +97,7 @@ public class SecurityController(
 
     [HttpGet]
     [Route("blocklist-url")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> BlocklistUrl(CancellationToken ct)
     {
         string token = await blocklistFeedSettings.EnsureTokenAsync(ct);
@@ -108,7 +109,7 @@ public class SecurityController(
 
     [HttpPost]
     [Route("blocklist-url/rotate")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> RotateBlocklistUrl(CancellationToken ct)
     {
         string token = await blocklistFeedSettings.RotateTokenAsync(ct);
@@ -120,7 +121,7 @@ public class SecurityController(
 
     [HttpGet]
     [Route("settings")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public IActionResult Settings()
     {
         return Ok(
@@ -142,7 +143,7 @@ public class SecurityController(
 
     [HttpPatch]
     [Route("settings")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.SecurityManage)]
     public async Task<IActionResult> UpdateSettings(
         [FromBody] AbuseGuardSettingsRequest request,
         CancellationToken ct

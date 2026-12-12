@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Authorization;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Dto;
 
@@ -23,7 +24,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Filesystem;
 [ApiController]
 [Tags("Dashboard Filesystem")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.StorageBrowse)]
 [Route("api/v{version:apiVersion}/dashboard/filesystem")]
 public class FilesystemController(
     FilesystemRepository filesystem,
