@@ -541,6 +541,18 @@
         }
       }
     },
+    "/api/v1/cast/receiver-session": {
+      "post": {
+        "tags": [
+          "CastToken"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/cast/{deviceId}/token": {
       "post": {
         "tags": [
