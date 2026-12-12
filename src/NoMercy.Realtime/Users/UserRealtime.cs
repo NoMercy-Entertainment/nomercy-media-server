@@ -85,12 +85,5 @@ public sealed class UserRealtime(
         caller.UserId is { } userId && room == RoomNames.User(userId);
 
     private static RealtimeReply Refused(int status, string title, string? detail) =>
-        RealtimeReply.Refused(
-            new Problem
-            {
-                Status = status,
-                Title = title,
-                Detail = detail,
-            }
-        );
+        Refusal.Of(status, title, detail);
 }
