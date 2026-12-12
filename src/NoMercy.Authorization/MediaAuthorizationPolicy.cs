@@ -31,4 +31,7 @@ public class MediaAuthorizationPolicy(IUserCache userCache) : IMediaAuthorizatio
     public bool IsOpticalAccess(ClaimsPrincipal? principal) =>
         userCache.Users.Any(u => u.OpticalAccess && u.Id == principal.UserId())
         || IsModerator(principal);
+
+    public bool Holds(ClaimsPrincipal? principal, string key) =>
+        MediaRoleResolver.Holds(userCache.GetUser(principal.UserId()), IsOwner(principal), key);
 }
