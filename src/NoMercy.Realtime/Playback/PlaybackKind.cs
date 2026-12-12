@@ -82,7 +82,7 @@ public interface IPlaybackCommands
     Task<PlaybackResult> Run(PlaybackKind kind, PlaybackCall call);
 }
 
-internal sealed class NoPlaybackCommands : IPlaybackCommands
+public sealed class NoPlaybackCommands : IPlaybackCommands
 {
     public const int NotImplemented = 501;
 
