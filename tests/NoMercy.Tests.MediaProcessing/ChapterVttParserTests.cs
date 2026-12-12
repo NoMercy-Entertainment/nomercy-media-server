@@ -286,6 +286,26 @@ public class ChapterVttParserTests
     }
 
     [Fact]
+    public void ParseChaptersVtt_PointMarkerSliverAtTheEnd_JoinsThePreviousChapter()
+    {
+        const string vtt =
+            "WEBVTT\n\n"
+            + "Chapter 01\n00:01:07.000 --> 00:01:07.000\nChapter 01\n\n"
+            + "Chapter 02\n00:02:38.000 --> 00:02:38.000\nChapter 02\n\n"
+            + "Chapter 03\n00:24:29.000 --> 00:24:29.000\nChapter 03\n\n";
+
+        List<IChapter> chapters = FileManager.ParseChaptersVtt(
+            vtt,
+            TimeSpan.FromMilliseconds(1469218),
+            out List<IChapter>? repaired
+        );
+
+        chapters.Select(c => c.Title).Should().Equal("Start", "Chapter 1", "Chapter 2");
+        chapters.Select(c => c.EndTime).Should().Equal(67000, 158000, 1469218);
+        repaired.Should().NotBeNull();
+    }
+
+    [Fact]
     public void ParseChaptersVtt_NamedCues_KeepTheirTitles()
     {
         List<IChapter> chapters = FileManager.ParseChaptersVtt(
