@@ -157,6 +157,9 @@ public sealed class RealtimeHub(
                 RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" })
             );
 
+        if (RequestRights.RefusalFor(caller, envelope) is { } refusal)
+            return RuneJson.Write(refusal);
+
         if (!_features.TryGetValue(RoomNames.KindOf(envelope.Topic), out IRealtimeFeature? feature))
             return RuneJson.Write(
                 RealtimeReply.Refused(new() { Status = 404, Title = "No feature for this room" })

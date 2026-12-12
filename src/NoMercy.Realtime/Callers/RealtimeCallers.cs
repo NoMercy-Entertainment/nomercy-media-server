@@ -51,8 +51,7 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
         return RealtimeCaller.Member(
             userId,
             NonEmpty(http?.Request.Query[DeviceQuery].FirstOrDefault()),
-            policy.IsOwner(user),
-            policy.IsModerator(user),
+            RightsOf(user),
             user,
             http?.Request.Headers.AcceptLanguage.ToString(),
             LanguageOf(http),
@@ -60,6 +59,12 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
             ConnectionBearer.From(http)
         );
     }
+
+    // The same role resolver the web API asks, once per key.
+    private HashSet<string> RightsOf(ClaimsPrincipal user) =>
+        MediaPermissionCatalog
+            .Keys.Where(key => policy.Holds(user, key))
+            .ToHashSet(StringComparer.Ordinal);
 
     private static string? LanguageOf(HttpContext? http) =>
         NonEmpty(http?.Request.Headers.AcceptLanguage.FirstOrDefault()?.Split('_')[0]);

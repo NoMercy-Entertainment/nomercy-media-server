@@ -105,7 +105,7 @@ public sealed class RealtimeHubTests
         );
 
     private static RealtimeCaller Member(Guid id) =>
-        RealtimeCaller.Member(id, "device-1", isOwner: false);
+        RealtimeCaller.Member(id, "device-1", TestRoles.Viewer);
 
     [Fact]
     public async Task A_member_is_in_their_user_device_and_server_rooms_from_the_start()
@@ -140,7 +140,7 @@ public sealed class RealtimeHubTests
         refused.Should().Contain("\"status\":\"refused\"");
 
         string accepted = await Hub(
-                RealtimeCaller.Member(Other, "device-2", isOwner: false, isModerator: true)
+                RealtimeCaller.Member(Other, "device-2", TestRoles.ManagerAndViewer)
             )
             .Join(rooms);
 
@@ -236,8 +236,8 @@ public sealed class RealtimeHubTests
     [Fact]
     public async Task A_member_may_send_to_another_of_their_own_devices_but_not_to_someone_elses()
     {
-        await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", isOwner: false));
-        await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", isOwner: false));
+        await _devices.Connected(RealtimeCaller.Member(Me, "device-tv", TestRoles.Viewer));
+        await _devices.Connected(RealtimeCaller.Member(Other, "device-theirs", TestRoles.Viewer));
 
         string mine = await Hub(Member(Me))
             .Send(
