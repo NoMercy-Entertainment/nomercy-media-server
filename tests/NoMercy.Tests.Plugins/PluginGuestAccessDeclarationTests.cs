@@ -71,6 +71,19 @@ public class PluginGuestAccessDeclarationTests
             .Be(expected);
     }
 
+    [Theory]
+    [InlineData("Guest.Access", "*")]
+    [InlineData("GUEST.ACCESS", "owner")]
+    [InlineData("guest.access", "manager")]
+    [InlineData("Guest.Access", "Playback.Control")]
+    public void CanBeGranted_GuestAccessWithOtherCasing_FollowsTheSameNamedSet(
+        string kind,
+        string value
+    )
+    {
+        PluginGrantDeclarations.CanBeGranted(kind, value).Should().BeFalse();
+    }
+
     [Fact]
     public void CanBeGranted_AnotherKind_IsNotLimitedByTheGuestSet()
     {
