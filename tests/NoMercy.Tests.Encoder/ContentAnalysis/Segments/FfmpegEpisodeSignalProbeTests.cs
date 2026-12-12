@@ -81,6 +81,10 @@ public class FfmpegEpisodeSignalProbeTests
         string.Join(' ', args!)
             .Should()
             .Contain("[0:a:1]asplit[a1][a2];[a1]silencedetect=n=-50dB:d=0.3[ao]");
+        // The chromaprint muxer takes at most two channels; a 5.1 track failed with
+        // "Could not write header (incorrect codec parameters ?)".
+        string.Join(' ', args!).Should().Contain("[a2]aformat=channel_layouts=mono|stereo[fp]");
+        args.Should().ContainInConsecutiveOrder("-map", "[fp]", "-f", "chromaprint");
     }
 
     [Fact]
