@@ -146,7 +146,7 @@ public sealed class DeviceRealtimeTests
         listed.Kind.Should().Be("tv");
     }
 
-    private static RealtimeCaller OnTv => RealtimeCaller.Member(Me, Tv, isOwner: false);
+    private static RealtimeCaller OnTv => RealtimeCaller.Member(Me, Tv, TestRoles.Viewer);
 
     // The hello the kmp app sends (DeviceHello.kt deviceHelloOf for a TV).
     internal static JObject TvHello() =>
@@ -222,7 +222,10 @@ public sealed class DeviceRealtimeTests
         await _devices.Connected(OnTv);
         await Hello(TvHello());
 
-        RealtimeReply reply = await State(RealtimeCaller.Member(Me, "device-phone", false), Tv);
+        RealtimeReply reply = await State(
+            RealtimeCaller.Member(Me, "device-phone", TestRoles.Viewer),
+            Tv
+        );
 
         reply.Status.Should().Be("refused");
         _devices.Find(Tv)!.Foreground.Should().BeFalse();
@@ -319,7 +322,7 @@ public sealed class DeviceRealtimeTests
         await _devices.Connected(OnTv);
 
         _devices
-            .Owns(RealtimeCaller.Member(Me, "device-phone", isOwner: false), Tv)
+            .Owns(RealtimeCaller.Member(Me, "device-phone", TestRoles.Viewer), Tv)
             .Should()
             .BeTrue();
         _devices
@@ -327,7 +330,7 @@ public sealed class DeviceRealtimeTests
                 RealtimeCaller.Member(
                     Guid.Parse("00000000-0000-4000-8000-000000000002"),
                     "x",
-                    false
+                    TestRoles.Viewer
                 ),
                 Tv
             )

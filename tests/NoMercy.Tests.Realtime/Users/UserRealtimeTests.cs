@@ -105,7 +105,7 @@ public sealed class UserRealtimeTests
         );
 
     private static RealtimeCaller Member(Guid id) =>
-        RealtimeCaller.Member(id, "device-1", isOwner: false);
+        RealtimeCaller.Member(id, "device-1", TestRoles.Viewer);
 
     private static Envelope Change(Guid owner, string name, JToken value) =>
         new()

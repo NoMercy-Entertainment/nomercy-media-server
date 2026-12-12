@@ -32,7 +32,7 @@ public sealed class GuestPermissionRoomRightsTests
     [InlineData(RoomNames.Ripper)]
     [InlineData(RoomNames.Drives)]
     [InlineData(RoomNames.Activity)]
-    public void A_guest_holding_every_permission_never_joins_a_moderator_or_owner_room(string room)
+    public void A_guest_holding_every_permission_never_joins_a_manager_or_owner_room(string room)
     {
         new RoomRights([]).CanJoin(EverythingGranted, room).Should().BeFalse();
     }

@@ -24,12 +24,12 @@ public sealed class RoomRightsTests
     private static readonly RealtimeCaller Member = RealtimeCaller.Member(
         Me,
         "device-1",
-        isOwner: false
+        TestRoles.Viewer
     );
     private static readonly RealtimeCaller Owner = RealtimeCaller.Member(
         Me,
         "device-1",
-        isOwner: true
+        TestRoles.Owner
     );
     private static readonly RealtimeCaller Guest = RealtimeCaller.Guest("grant-1", "party-7");
 
@@ -64,14 +64,13 @@ public sealed class RoomRightsTests
     }
 
     [Fact]
-    public void The_dashboard_rooms_need_a_moderator_as_the_old_dashboard_hub_does()
+    public void The_dashboard_rooms_need_a_manager_as_the_old_dashboard_hub_does()
     {
         RoomRights rights = Rights();
-        RealtimeCaller moderator = RealtimeCaller.Member(
+        RealtimeCaller manager = RealtimeCaller.Member(
             Other,
             "device-2",
-            isOwner: false,
-            isModerator: true
+            TestRoles.ManagerAndViewer
         );
         string[] rooms =
         [
@@ -84,25 +83,24 @@ public sealed class RoomRightsTests
         {
             rights.CanJoin(Member, room).Should().BeFalse();
             rights.CanJoin(Guest, room).Should().BeFalse();
-            rights.CanJoin(moderator, room).Should().BeTrue();
+            rights.CanJoin(manager, room).Should().BeTrue();
             rights.CanJoin(Owner, room).Should().BeTrue();
         }
     }
 
     [Fact]
-    public void A_moderator_is_not_the_owner_in_the_owner_rooms()
+    public void A_manager_is_not_the_owner_in_the_owner_rooms()
     {
         RoomRights rights = Rights();
-        RealtimeCaller moderator = RealtimeCaller.Member(
+        RealtimeCaller manager = RealtimeCaller.Member(
             Other,
             "device-2",
-            isOwner: false,
-            isModerator: true
+            TestRoles.ManagerAndViewer
         );
 
-        rights.CanJoin(moderator, RoomNames.Activity).Should().BeFalse();
-        rights.CanJoin(moderator, RoomNames.Ripper).Should().BeFalse();
-        rights.CanJoin(moderator, RoomNames.Drives).Should().BeFalse();
+        rights.CanJoin(manager, RoomNames.Activity).Should().BeFalse();
+        rights.CanJoin(manager, RoomNames.Ripper).Should().BeFalse();
+        rights.CanJoin(manager, RoomNames.Drives).Should().BeFalse();
     }
 
     [Fact]

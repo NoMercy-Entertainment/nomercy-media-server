@@ -51,8 +51,7 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
         return RealtimeCaller.Member(
             userId,
             NonEmpty(http?.Request.Query[DeviceQuery].FirstOrDefault()),
-            policy.IsOwner(user),
-            policy.IsModerator(user),
+            policy.RightsOf(user),
             user,
             http?.Request.Headers.AcceptLanguage.ToString(),
             LanguageOf(http),

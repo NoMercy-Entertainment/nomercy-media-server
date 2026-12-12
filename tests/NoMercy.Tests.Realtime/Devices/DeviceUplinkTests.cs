@@ -37,7 +37,7 @@ public sealed class DeviceUplinkTests
         new(_publisher, _time, _store, uplink, NullLogger<DeviceRegistry>.Instance);
 
     private static RealtimeCaller On(string deviceId) =>
-        RealtimeCaller.Member(Me, deviceId, isOwner: false);
+        RealtimeCaller.Member(Me, deviceId, TestRoles.Viewer);
 
     private static DeviceHello Hello(string name, string kind = "tv") =>
         new()

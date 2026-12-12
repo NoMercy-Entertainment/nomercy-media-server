@@ -64,7 +64,8 @@ public sealed class PlaybackRealtimeTests
             ]
         );
 
-    private static RealtimeCaller Member(Guid id) => RealtimeCaller.Member(id, "device-1", false);
+    private static RealtimeCaller Member(Guid id) =>
+        RealtimeCaller.Member(id, "device-1", TestRoles.Viewer);
 
     private static Envelope Request(string topic, string @event, JToken? payload = null) =>
         new()
