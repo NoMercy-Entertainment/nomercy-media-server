@@ -32,10 +32,13 @@ public sealed class MediaPermissionPolicyProvider : IAuthorizationPolicyProvider
     public Task<AuthorizationPolicy?> GetFallbackPolicyAsync() =>
         _fallback.GetFallbackPolicyAsync();
 
-    public Task<AuthorizationPolicy?> GetPolicyAsync(string policyName) =>
-        _rightPolicies.TryGetValue(policyName, out AuthorizationPolicy? policy)
-            ? Task.FromResult<AuthorizationPolicy?>(policy)
-            : _fallback.GetPolicyAsync(policyName);
+    public Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
+    {
+        if (_rightPolicies.TryGetValue(policyName, out AuthorizationPolicy? policy))
+            return Task.FromResult<AuthorizationPolicy?>(policy);
+
+        return _fallback.GetPolicyAsync(policyName);
+    }
 
     private static AuthorizationPolicy BuildPolicy(string key) =>
         new AuthorizationPolicyBuilder()
