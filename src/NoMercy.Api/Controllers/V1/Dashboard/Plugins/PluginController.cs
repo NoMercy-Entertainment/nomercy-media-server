@@ -46,7 +46,8 @@ public class PluginController(
     IPluginRunGate? runGate = null,
     IPluginIsolationFit? isolationFit = null,
     IPluginProvenanceReader? provenance = null,
-    IPluginGrantedLocations? grantedLocations = null
+    IPluginGrantedLocations? grantedLocations = null,
+    IPluginGuestRevoker? guestRevoker = null
 ) : BaseController
 {
     private const long MaximumUploadBytes = 64L * 1024 * 1024;
@@ -100,15 +101,10 @@ public class PluginController(
         // The manifest's own list is recorded here, so a client that sends no
         // grants gives the same result as one that does.
         foreach (PluginGrantDeclaration listed in plugin.Capabilities?.Grants ?? [])
-            grantStore.Grant(id, listed.Kind, listed.Value);
+            GrantIfAllowed(id, listed.Kind, listed.Value);
 
         foreach (PluginGrantDto grant in request?.Grants ?? [])
-        {
-            if (string.IsNullOrWhiteSpace(grant.Kind) || string.IsNullOrWhiteSpace(grant.Value))
-                continue;
-
-            grantStore.Grant(id, grant.Kind, grant.Value);
-        }
+            GrantIfAllowed(id, grant.Kind, grant.Value);
 
         try
         {
@@ -124,12 +120,27 @@ public class PluginController(
         );
     }
 
+    private void GrantIfAllowed(Ulid id, string kind, string value)
+    {
+        if (
+            string.IsNullOrWhiteSpace(kind)
+            || string.IsNullOrWhiteSpace(value)
+            || !PluginGrantDeclarations.CanBeGranted(kind, value)
+        )
+            return;
+
+        grantStore.Grant(id, kind, value);
+    }
+
     /// <summary>Withdraws consent and disables the plugin.</summary>
     [HttpDelete("{id:ulid}/consent")]
     public async Task<IActionResult> RevokeConsent(Ulid id)
     {
         consentService.RevokeConsent(id);
         grantStore.RevokeAll(id);
+
+        if (guestRevoker is not null)
+            await guestRevoker.RevokeAsync(id);
 
         try
         {
@@ -164,6 +175,13 @@ public class PluginController(
     {
         if (string.IsNullOrWhiteSpace(decision.Kind) || string.IsNullOrWhiteSpace(decision.Value))
             return UnprocessableEntityResponse("A grant needs both a kind and a value");
+
+        if (
+            decision.Granted && !PluginGrantDeclarations.CanBeGranted(decision.Kind, decision.Value)
+        )
+            return UnprocessableEntityResponse(
+                $"A guest can hold {GuestPermission.GrantableText} only"
+            );
 
         if (decision.Granted)
             grantStore.Grant(id, decision.Kind, decision.Value);
@@ -222,6 +240,12 @@ public class PluginController(
             return NotFoundResponse("The plugin does not hold that grant");
 
         grantStore.Revoke(id, kind, value);
+
+        if (
+            guestRevoker is not null
+            && string.Equals(kind, PluginGrantKind.GuestAccess, StringComparison.OrdinalIgnoreCase)
+        )
+            await guestRevoker.RevokeAsync(id);
 
         if (grantedLocations is not null)
             await grantedLocations.RefreshAsync(id, ct);

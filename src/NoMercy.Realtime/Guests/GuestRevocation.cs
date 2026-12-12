@@ -21,11 +21,18 @@ public sealed class GuestRevocation(
     IRealtimePublisher publisher
 )
 {
-    public async Task Revoke(string grantId)
+    public Task Revoke(string grantId) => Close(connections.Revoke(grantId));
+
+    /// <summary>Closes every open guest whose grant matches; a later guest of the same grant is decided by the grant source.</summary>
+    public Task RevokeMatching(Func<string, bool> grantMatches) =>
+        Close(connections.TakeOffGuests(grantMatches));
+
+    private async Task Close(IEnumerable<RealtimeConnections.Connection> closing)
     {
-        foreach (RealtimeConnections.Connection connection in connections.Revoke(grantId))
+        foreach (RealtimeConnections.Connection connection in closing)
         {
             // Every device of the grant stops the session it holds before it is closed.
+            string grantId = connection.Caller.GrantId ?? connection.Id;
             TransferStop stop = new($"revoke:{grantId}", grantId);
             await publisher.ToConnection(
                 connection.Id,

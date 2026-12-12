@@ -27,7 +27,7 @@ namespace NoMercy.Realtime;
 /// The one realtime endpoint. It only joins and leaves rooms, answers a resync and routes a command to its feature.
 /// Every argument and answer is the engine's JSON text.
 /// </summary>
-[Authorize]
+[Authorize(Policy = RealtimePolicies.GuestOrMember)]
 public sealed class RealtimeHub(
     IRealtimeCallers callers,
     RoomRights rights,

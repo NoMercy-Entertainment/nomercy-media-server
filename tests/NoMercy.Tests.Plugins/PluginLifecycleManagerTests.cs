@@ -255,11 +255,12 @@ public class PluginLifecycleManagerTests : IDisposable
     // Enabling follows the rules of loading: same place, same run gate (AUD-9884).
     private PluginLifecycleManager Lifecycle(
         IPluginRunGate? gate = null,
-        IPluginRemoteLoader? remote = null
+        IPluginRemoteLoader? remote = null,
+        IPluginGuestRevoker? guests = null
     ) =>
         new(
             _eventBus,
-            new MinimalServiceProvider(gate),
+            new MinimalServiceProvider(gate, guests),
             NullLogger.Instance,
             _tempDir,
             TestStorageHelper.CreateStorage(_tempDir),
@@ -557,6 +558,30 @@ public class PluginLifecycleManagerTests : IDisposable
         plugin.DisposeCallCount.Should().Be(1);
         _registry.TryGetValue(id, out LoadedPlugin? afterward).Should().BeTrue();
         afterward!.Info.Status.Should().Be(PluginStatus.Disabled);
+    }
+
+    [Fact]
+    public async Task DisablePluginAsync_Active_ClosesThePluginsGuests()
+    {
+        Ulid id = Ulid.NewUlid();
+        RecordingGuestRevoker guests = new();
+        _registry[id] = new(Info(id, PluginStatus.Active), new FakePlugin(), null);
+
+        await Lifecycle(guests: guests).DisablePluginAsync(id);
+
+        guests.Revoked.Should().Equal(id);
+    }
+
+    [Fact]
+    public async Task UninstallPluginAsync_ClosesThePluginsGuests()
+    {
+        Ulid id = Ulid.NewUlid();
+        RecordingGuestRevoker guests = new();
+        _registry[id] = new(Info(id, PluginStatus.Active), new FakePlugin(), null);
+
+        await Lifecycle(guests: guests).UninstallPluginAsync(id);
+
+        guests.Revoked.Should().Equal(id);
     }
 
     [Fact]
@@ -1055,14 +1080,29 @@ public class PluginLifecycleManagerTests : IDisposable
         public void Dispose() { }
     }
 
-    private sealed class MinimalServiceProvider(IPluginRunGate? gate = null) : IServiceProvider
+    private sealed class MinimalServiceProvider(
+        IPluginRunGate? gate = null,
+        IPluginGuestRevoker? guests = null
+    ) : IServiceProvider
     {
         public object? GetService(Type serviceType) =>
-            (serviceType == typeof(IPluginRunGate)) switch
+            serviceType switch
             {
-                true => gate,
-                false => null,
+                _ when serviceType == typeof(IPluginRunGate) => gate,
+                _ when serviceType == typeof(IPluginGuestRevoker) => guests,
+                _ => null,
             };
+    }
+
+    private sealed class RecordingGuestRevoker : IPluginGuestRevoker
+    {
+        public List<Ulid> Revoked { get; } = [];
+
+        public Task RevokeAsync(Ulid pluginId)
+        {
+            Revoked.Add(pluginId);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RefusingGate(string code) : IPluginRunGate
