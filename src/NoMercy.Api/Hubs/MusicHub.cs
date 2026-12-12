@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,7 @@ using NoMercy.Setup.Cast;
 
 namespace NoMercy.Api.Hubs;
 
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 public partial class MusicHub : ConnectionHub
 {
     private readonly IHttpContextAccessor _httpContextAccessor;

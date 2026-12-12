@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Authorization;
 using NoMercy.Data.Activity;
 using NoMercy.Database;
 using NoMercy.Networking;
@@ -35,7 +36,7 @@ namespace NoMercy.Api.Hubs;
 /// standard Bearer / <c>?access_token=</c> flow (handled by
 /// <c>TokenParamAuthMiddleware</c>).
 /// </summary>
-[Authorize]
+[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 public class ContentAnalysisHub(
     IHttpContextAccessor httpContextAccessor,
     IDbContextFactory<MediaContext> contextFactory,

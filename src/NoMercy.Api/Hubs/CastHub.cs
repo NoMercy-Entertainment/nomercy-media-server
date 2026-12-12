@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -28,6 +29,7 @@ using Sharpcaster.Models.Media;
 
 namespace NoMercy.Api.Hubs;
 
+[Authorize(Policy = MediaPermissionKeys.PlaybackControl)]
 public class CastHub : ConnectionHub
 {
     private readonly IClientMessenger _clientMessenger;

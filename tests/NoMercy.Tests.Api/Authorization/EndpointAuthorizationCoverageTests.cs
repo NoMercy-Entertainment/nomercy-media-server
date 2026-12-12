@@ -406,9 +406,9 @@ public sealed class EndpointAuthorizationCoverageTests(
     )
     {
         ["DashboardHub.StartResources"] =
-            "Imperative IsModerator, forbidden result; the web calls it without a catch.",
-        ["DashboardHub.StopResources"] = "Imperative IsModerator, forbidden result.",
-        ["RipperHub.GetDriveState"] = "Imperative IsModerator, forbidden result.",
+            "Imperative server.status check, forbidden result; the web calls it without a catch.",
+        ["DashboardHub.StopResources"] = "Imperative server.status check, forbidden result.",
+        ["RipperHub.GetDriveState"] = "Imperative optical.manage check, forbidden result.",
         ["ConnectionHub.Devices"] = "Every hub: the caller's own connected devices, no admin data.",
         ["ConnectionHub.GetCountryFromContext"] =
             "Every hub: echoes the caller's own request country.",
