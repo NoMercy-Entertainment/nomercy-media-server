@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.Hubs;
+using NoMercy.Api.Services.Music;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -26,7 +26,7 @@ public class MusicHubTargetLivenessTests
     [Fact]
     public void WebReceiverLiveOnMusicHubAndNotOnDeviceBus_IsLive()
     {
-        MusicHub
+        MusicPlaybackCommands
             .IsTargetLive(
                 liveOnMusicHub: true,
                 targetIsTv: true,
@@ -40,7 +40,7 @@ public class MusicHubTargetLivenessTests
     [Fact]
     public void NativeTvOnBusBackgrounded_IsNotLive()
     {
-        MusicHub
+        MusicPlaybackCommands
             .IsTargetLive(
                 liveOnMusicHub: true,
                 targetIsTv: true,
@@ -54,7 +54,7 @@ public class MusicHubTargetLivenessTests
     [Fact]
     public void NativeTvOnBusForegrounded_IsLive()
     {
-        MusicHub
+        MusicPlaybackCommands
             .IsTargetLive(
                 liveOnMusicHub: true,
                 targetIsTv: true,
@@ -68,7 +68,7 @@ public class MusicHubTargetLivenessTests
     [Fact]
     public void TvNotOnMusicHub_IsNotLive()
     {
-        MusicHub
+        MusicPlaybackCommands
             .IsTargetLive(
                 liveOnMusicHub: false,
                 targetIsTv: true,
@@ -82,7 +82,7 @@ public class MusicHubTargetLivenessTests
     [Fact]
     public void NonTvLiveOnMusicHub_IsLive()
     {
-        MusicHub
+        MusicPlaybackCommands
             .IsTargetLive(
                 liveOnMusicHub: true,
                 targetIsTv: false,

@@ -9,13 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Services.Video;
 using NoMercy.Data.Activity;
-using NoMercy.Events;
 using NoMercy.Networking.Http;
 using NoMercy.Realtime.Playback;
 using NoMercy.Tests.Api.Infrastructure;
@@ -27,12 +24,13 @@ namespace NoMercy.Tests.Api.Hubs;
 public class RealtimeVideoPlaybackTests : IClassFixture<NoMercyApiFactory>
 {
     private readonly NoMercyApiFactory _factory;
-    private readonly Guid _userId = TestAuthHandler.DefaultUserId;
+    private readonly PlaybackTestRig _rig;
 
     public RealtimeVideoPlaybackTests(NoMercyApiFactory factory)
     {
         _factory = factory;
         _factory.CreateClient();
+        _rig = new(factory);
     }
 
     [Fact]
@@ -41,105 +39,66 @@ public class RealtimeVideoPlaybackTests : IClassFixture<NoMercyApiFactory>
         VideoPlayerStateManager states =
             _factory.Services.GetRequiredService<VideoPlayerStateManager>();
         VideoPlayerState state = new();
-        states.UpdateState(_userId, state);
+        states.UpdateState(_rig.UserId, state);
 
         try
         {
-            PlaybackResult result = await Commands()
-                .Run(
-                    PlaybackKind.Video,
-                    new(_userId, null, Guid.NewGuid().ToString(), "GetStateCommand", null)
-                );
+            PlaybackResult result = await _rig.Run(
+                PlaybackKind.Video,
+                null,
+                "GetStateCommand",
+                null
+            );
 
             result.Status.Should().Be(200);
             result.State.Should().BeSameAs(state);
         }
         finally
         {
-            states.RemoveState(_userId);
+            states.RemoveState(_rig.UserId);
         }
     }
 
     [Fact]
     public async Task VideoPlay_OverRealtime_WritesOnePlaybackStartedRow()
     {
-        Client device = Registered("/videoHub", $"web-{Guid.NewGuid()}");
+        Client device = _rig.Register("/videoHub", $"web-{Guid.NewGuid()}");
         List<ActivityRecordedEvent> rows = [];
-        using IDisposable subscription = RecordActivity(rows);
+        using IDisposable subscription = _rig.RecordActivity(rows);
 
         try
         {
-            PlaybackResult result = await Commands()
-                .Run(
-                    PlaybackKind.Video,
-                    new(
-                        _userId,
-                        device.DeviceId,
-                        Guid.NewGuid().ToString(),
-                        "StartPlaybackCommand",
-                        JObject.FromObject(new { type = "movie", listId = "129", itemId = 129 })
-                    )
-                );
+            PlaybackResult result = await _rig.Run(
+                PlaybackKind.Video,
+                device.DeviceId,
+                "StartPlaybackCommand",
+                JObject.FromObject(
+                    new
+                    {
+                        type = "movie",
+                        listId = "129",
+                        itemId = 129,
+                    }
+                )
+            );
 
             result.Status.Should().Be(200);
-            rows.Count(row => IsStartedBy(row, device)).Should().Be(1);
+            rows.Count(row => _rig.IsStartedBy(row, device)).Should().Be(1);
         }
         finally
         {
-            _factory.Services.GetRequiredService<VideoPlayerStateManager>().RemoveState(_userId);
-            Unregister(device);
+            _factory
+                .Services.GetRequiredService<VideoPlayerStateManager>()
+                .RemoveState(_rig.UserId);
+            _rig.Unregister(device);
         }
     }
 
     [Fact]
     public async Task UnknownVideoRequest_OverRealtime_AnswersNotFound()
     {
-        PlaybackResult result = await Commands()
-            .Run(
-                PlaybackKind.Video,
-                new(_userId, null, Guid.NewGuid().ToString(), "NoSuchCommand", null)
-            );
+        PlaybackResult result = await _rig.Run(PlaybackKind.Video, null, "NoSuchCommand", null);
 
         result.Status.Should().Be(404);
-    }
-
-    private IPlaybackCommands Commands() =>
-        _factory.Services.GetRequiredService<IPlaybackCommands>();
-
-    private IDisposable RecordActivity(List<ActivityRecordedEvent> rows) =>
-        _factory
-            .Services.GetRequiredService<IEventBus>()
-            .Subscribe<ActivityRecordedEvent>(
-                (row, _) =>
-                {
-                    rows.Add(row);
-                    return Task.CompletedTask;
-                }
-            );
-
-    private bool IsStartedBy(ActivityRecordedEvent row, Client device) =>
-        row.Type == "playback.started" && row.UserId == _userId && row.DeviceId == device.Id;
-
-    private Client Registered(string endpoint, string deviceId)
-    {
-        Client client = new()
-        {
-            Id = Ulid.NewUlid(),
-            Sub = _userId,
-            DeviceId = deviceId,
-            Endpoint = endpoint,
-            Type = "web",
-            Socket = Mock.Of<ISingleClientProxy>(),
-        };
-        _factory.GetConnectedClients().Clients[Guid.NewGuid().ToString()] = client;
-        return client;
-    }
-
-    private void Unregister(Client client)
-    {
-        KeyValuePair<string, Client> entry = _factory
-            .GetConnectedClients()
-            .Clients.First(pair => pair.Value == client);
-        _factory.GetConnectedClients().Clients.TryRemove(entry.Key, out _);
     }
 }
