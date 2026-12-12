@@ -21,12 +21,9 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Events;
-using NoMercy.Events.Library;
-using NoMercy.Events.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
-using NoMercy.MediaProcessing.Jobs.PaletteJobs;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Music;
@@ -35,188 +32,84 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [Tags("Music Albums")]
 [Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/albums")]
-public class AlbumsController : BaseController
+public class AlbumsController(
+    ILogger<AlbumsController> logger,
+    IMusicRepository musicRepository,
+    IEventBus eventBus,
+    IJobDispatcher jobDispatcher,
+    IMusicCoverStore coverStore
+) : MusicEntityController(logger, musicRepository, eventBus, jobDispatcher, coverStore)
 {
-    private readonly IMusicRepository _musicRepository;
-    private readonly IEventBus _eventBus;
-    private readonly IJobDispatcher _jobDispatcher;
-    private readonly IMusicCoverStore _coverStore;
-
-    private readonly ILogger<AlbumsController> _logger;
-
-    public AlbumsController(
-        ILogger<AlbumsController> logger,
-        IMusicRepository musicService,
-        IEventBus eventBus,
-        IJobDispatcher jobDispatcher,
-        IMusicCoverStore coverStore
-    )
-    {
-        _logger = logger;
-        _musicRepository = musicService;
-        _eventBus = eventBus;
-        _jobDispatcher = jobDispatcher;
-        _coverStore = coverStore;
-    }
-
     [HttpGet]
     [Route("/api/v{version:apiVersion}/music/albums/letter/{letter}")]
-    public async Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
-            return UnauthorizedResponse("You do not have permission to view albums");
+    public Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request) =>
+        WithMusicReadAsync("view albums", userId => LettersAsync(userId, letter, request.Version));
 
+    private async Task<IActionResult> LettersAsync(Guid userId, string letter, string? version)
+    {
         string language = Language();
 
-        // Lolomo with the "all" marker (`_`) returns one carousel per first-letter
-        // bucket in alphabetical order, with the symbol bucket (#) at the end.
-        if (request.Version == "lolomo" && (letter == "_" || letter == "all"))
-        {
-            List<AlbumCardDto> allCards = await _musicRepository.GetAllAlbumCardsAsync(
-                userId,
-                language
+        if (IsAllLettersRequest(letter, version))
+            return AllLettersResponse(
+                "Albums",
+                await MusicRepository.GetAllAlbumCardsAsync(userId, language),
+                album => album.Name,
+                AlbumCard
             );
 
-            List<ComponentEnvelope> items = [];
-
-            IOrderedEnumerable<IGrouping<string, AlbumCardDto>> groups = allCards
-                .GroupBy(a => AlphaBucket.LetterFor(a.Name))
-                .OrderBy(g =>
-                    g.Key switch
-                    {
-                        "#" => "zz",
-                        _ => g.Key,
-                    }
-                );
-
-            foreach (IGrouping<string, AlbumCardDto> group in groups)
-            {
-                items.Add(
-                    Component
-                        .Carousel()
-                        .WithId($"albums-{group.Key.ToLowerInvariant()}")
-                        .WithTitle($"Albums: {group.Key}".Localize())
-                        .WithItems(group.Select(a => Component.MusicCard(new MusicCardData(a))))
-                );
-            }
-
-            return Ok(ComponentResponse.From(LolomoPage("albums-carousels", items)));
-        }
-
-        List<AlbumCardDto> albumCards = await _musicRepository.GetAlbumCardsAsync(
-            userId,
+        return LetterResponse(
+            "Albums",
             letter,
-            language
+            version,
+            await MusicRepository.GetAlbumCardsAsync(userId, letter, language),
+            AlbumCard
         );
-
-        string displayLetter = letter switch
-        {
-            "_" => "#",
-            _ => letter.ToUpperInvariant(),
-        };
-
-        if (request.Version == "lolomo")
-        {
-            List<ComponentEnvelope> items =
-            [
-                Component
-                    .Carousel()
-                    .WithId($"albums-{letter}")
-                    .WithTitle($"Albums: {displayLetter}".Localize())
-                    .WithItems(albumCards.Select(a => Component.MusicCard(new MusicCardData(a)))),
-            ];
-
-            return Ok(ComponentResponse.From(LolomoPage($"albums-{letter}", items)));
-        }
-
-        ComponentEnvelope grid = Component
-            .Grid()
-            .WithId($"albums-{letter}")
-            .WithTitle($"Albums: {displayLetter}".Localize())
-            .WithItems(albumCards.Select(a => Component.MusicCard(new MusicCardData(a))));
-
-        return Ok(ComponentResponse.From(grid));
     }
+
+    private static ComponentEnvelope AlbumCard(AlbumCardDto album) =>
+        Component.MusicCard(new MusicCardData(album));
 
     [HttpGet]
     [Route("{id:guid}")]
-    public async Task<IActionResult> Show(Guid id)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
-            return UnauthorizedResponse("You do not have permission to view albums");
+    public Task<IActionResult> Show(Guid id) => WithMusicReadAsync("view albums", async userId =>
+        {
+            string language = Language();
 
-        string language = Language();
+            Album? album = await MusicRepository.GetAlbumAsync(userId, id);
 
-        Album? album = await _musicRepository.GetAlbumAsync(userId, id);
+            if (album is null)
+                return NotFoundResponse("Albums not found");
 
-        if (album is null)
-            return NotFoundResponse("Albums not found");
+            QueueMissingColorPalette("album", album.Id, album._colorPalette);
 
-        if (string.IsNullOrEmpty(album._colorPalette) || album._colorPalette == "{}")
-            _jobDispatcher.QueueColorPaletteInBackground("album", album.Id.ToString());
-
-        return Ok(new AlbumResponseDto { Data = new(album, language) });
-    }
+            return Ok(new AlbumResponseDto { Data = new(album, language) });
+        });
 
     [HttpPost]
     [Route("{id:guid}/like")]
-    public async Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request)
-    {
-        Guid userId = User.UserId();
-        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MusicRead))
-            return UnauthorizedResponse("You do not have permission to like albums");
+    public Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request) =>
+        WithMusicReadAsync("like albums", async userId =>
+        {
+            Album? album = await MusicRepository.GetAlbumAsync(userId, id);
 
-        Album? album = await _musicRepository.GetAlbumAsync(userId, id);
+            if (album is null)
+                return UnprocessableEntityResponse("Albums not found");
 
-        if (album is null)
-            return UnprocessableEntityResponse("Albums not found");
+            await MusicRepository.LikeAlbumAsync(userId, album, request.Value);
 
-        await _musicRepository.LikeAlbumAsync(userId, album, request.Value);
-
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "album", album.Id] }
-        );
-
-        await _eventBus.PublishAsync(
-            new MusicItemLikedEvent
-            {
-                UserId = User.UserId(),
-                ItemId = album.Id,
-                ItemType = "album",
-                Liked = request.Value,
-            }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "{0} {1}",
-                Args = new object[]
-                {
-                    album.Name,
-                    request.Value switch
-                    {
-                        true => "liked",
-                        false => "unliked",
-                    },
-                },
-            }
-        );
-    }
+            return await PublishLikedAsync(userId, "album", album.Id, album.Name, request.Value);
+        });
 
     [HttpPost]
     [Route("{id:guid}/rescan")]
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Rescan(Guid id)
     {
-        Album? album = await _musicRepository.GetAlbumWithLibraryFolderAsync(id);
+        Album? album = await MusicRepository.GetAlbumWithLibraryFolderAsync(id);
         if (album is null)
             return NotFoundResponse("Album not found");
 
-        _jobDispatcher.DispatchJob<AudioImportJob>(
+        JobDispatcher.DispatchJob<AudioImportJob>(
             album.LibraryId,
             album.FolderId,
             album.Id,
@@ -233,102 +126,60 @@ public class AlbumsController : BaseController
         );
     }
 
+    [HttpPost]
+    [Route("{id:guid}/cover")]
+    [Consumes(MultipartForm)]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
+    public async Task<IActionResult> Cover(Guid id, IFormFile image)
+    {
+        Album? album = await MusicRepository.GetAlbumWithLibraryFolderAsync(id);
+
+        if (album is null)
+            return NotFoundResponse("Album not found");
+
+        if (!await SaveLibraryCopyAsync(image, album.LibraryFolder, album.HostFolder, "cover.jpg"))
+            return UnprocessableEntityResponse("Album library folder not found");
+
+        SavedMusicCover saved = await SaveServedCopyAsync(image, $"album-{album.Id}");
+
+        await MusicRepository.UpdateAlbumCoverAsync(id, saved.Cover, saved.ColorPalette);
+
+        album._colorPalette = saved.ColorPalette;
+
+        return CoverUpdatedResponse(
+            "Album cover updated",
+            $"/images/music{saved.Cover}",
+            album.ColorPalette
+        );
+    }
+
     [HttpPatch]
     [Route("{id:guid}")]
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Edit(Guid id, [FromBody] CreatePlaylistRequestDto request)
     {
-        Album? album = await _musicRepository.GetAlbumForEditAsync(id);
+        Album? album = await MusicRepository.GetAlbumForEditAsync(id);
 
         if (album is null)
             return NotFoundResponse("Album not found");
 
-        string slug = $"album-{album.Id}";
-        string colorPalette = album._colorPalette.OrEmpty();
-        string cover = album.Cover.OrEmpty();
+        (SavedMusicCover saved, IActionResult? refusal) = await ResolveCoverAsync(
+            $"album-{album.Id}",
+            request.Cover,
+            new(album.Cover.OrEmpty(), album._colorPalette.OrEmpty())
+        );
 
-        if (request.Cover is not null)
-        {
-            byte[]? binData = ImageDataUri.Decode(request.Cover, out string? coverError);
-            if (binData is null)
-                return BadRequestResponse(coverError!);
+        if (refusal is not null)
+            return refusal;
 
-            SavedMusicCover saved = await _coverStore.SaveAsync(slug, new MemoryStream(binData));
-            cover = saved.Cover;
-            colorPalette = saved.ColorPalette;
-        }
-
-        int result = await _musicRepository.UpdateAlbumMetadataAsync(
+        int result = await MusicRepository.UpdateAlbumMetadataAsync(
             id,
             request.Name,
             request.Description,
-            cover,
-            colorPalette
+            saved.Cover,
+            saved.ColorPalette
         );
 
-        await _eventBus.PublishAsync(
-            new LibraryRefreshedEvent { QueryKey = ["music", "album", id] }
-        );
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Data = (
-                    (result > 0) switch
-                    {
-                        true => "Album updated successfully",
-                        false => "No changes made",
-                    }
-                ).Localize(),
-                Status = "ok",
-            }
-        );
-    }
-
-    [HttpPost]
-    [Route("{id:guid}/cover")]
-    [Consumes("multipart/form-data")]
-    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
-    public async Task<IActionResult> Cover(Guid id, IFormFile image)
-    {
-        Album? album = await _musicRepository.GetAlbumWithLibraryFolderAsync(id);
-
-        if (album is null)
-            return NotFoundResponse("Album not found");
-
-        string slug = $"album-{album.Id}";
-
-        await using (Stream libraryCopy = image.OpenReadStream())
-            if (
-                !await _coverStore.SaveToLibraryAsync(
-                    album.LibraryFolder,
-                    album.HostFolder,
-                    "cover.jpg",
-                    libraryCopy
-                )
-            )
-                return UnprocessableEntityResponse("Album library folder not found");
-
-        await using Stream servedCopy = image.OpenReadStream();
-        SavedMusicCover saved = await _coverStore.SaveAsync(slug, servedCopy);
-        string cover = saved.Cover;
-        string colorPalette = saved.ColorPalette;
-
-        await _musicRepository.UpdateAlbumCoverAsync(id, cover, colorPalette);
-
-        album._colorPalette = colorPalette;
-
-        return Ok(
-            new StatusResponseDto<ImageUploadResponseDto>
-            {
-                Status = "ok",
-                Message = "Album cover updated",
-                Data = new()
-                {
-                    Url = new($"/images/music{saved.Cover}", UriKind.Relative),
-                    ColorPalette = album.ColorPalette,
-                },
-            }
-        );
+        return await UpdatedAsync(result, "Album updated successfully", "music", "album", id);
     }
 }
