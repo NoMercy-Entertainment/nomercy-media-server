@@ -14,7 +14,7 @@ using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
 using NoMercy.Queue.MediaServer.Jobs;
 
-namespace NoMercy.Pages.Dashboard;
+namespace NoMercy.Pages.Media.Activity;
 
 /// <summary>The activity feed both activity pages answer with: the rows a viewer may see, as kit items.</summary>
 public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSettings settings)

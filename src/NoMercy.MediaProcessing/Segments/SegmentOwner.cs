@@ -13,6 +13,7 @@ using NoMercy.Database.Models.Media;
 
 namespace NoMercy.MediaProcessing.Segments;
 
+/// <summary>Picks the segments that belong to one episode or movie.</summary>
 internal static class SegmentOwner
 {
     /// <summary>The segments of one episode, or of one movie when there is no episode.</summary>

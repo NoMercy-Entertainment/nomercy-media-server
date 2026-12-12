@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
+using NoMercy.Pages.Media.Activity;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard;
@@ -96,7 +97,6 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
 
         return filter;
     }
-
 }
 
 /// <summary>One choice of an activity filter: the value it sends and the label it shows.</summary>

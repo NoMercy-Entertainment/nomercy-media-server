@@ -61,8 +61,6 @@ public static class GroupItemPosters
     // The TV hero slides through the backdrops of this many titles per group.
     public const int HeroItems = 3;
 
-    public const string PosterType = "poster";
-
     // One query over the distinct shows, joined to the links in memory: a playable test inside
     // the link query runs once per link row, and a show sits in many groups.
     public static async Task<List<GroupPosterRow>> PlayableTvRowsAsync(

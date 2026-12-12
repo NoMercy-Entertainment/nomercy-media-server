@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Shared;
 
 namespace NoMercy.Database.Queries.Anime;
 
@@ -68,7 +69,7 @@ internal static class TitleArt
                 title.Id,
                 ImageId = title
                     .Images.Where(image =>
-                        image.Type == GroupItemPosters.PosterType && image.Iso6391 == null
+                        image.Type == ArtRules.PosterType && image.Iso6391 == null
                     )
                     .OrderByDescending(image => image.VoteAverage)
                     .ThenBy(image => image.Id)
