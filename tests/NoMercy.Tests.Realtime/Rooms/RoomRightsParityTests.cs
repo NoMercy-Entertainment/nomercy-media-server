@@ -161,10 +161,10 @@ public sealed class RoomRightsParityTests
         (RoomNames.Dashboard, MediaPermissionKeys.LogsRead),
         (RoomNames.DashboardResources, MediaPermissionKeys.LogsRead),
         (RoomNames.DashboardLogs, MediaPermissionKeys.LogsRead),
-        (RoomNames.Ripper, MediaPermissionKeys.ServerAdmin),
-        (RoomNames.Drives, MediaPermissionKeys.ServerAdmin),
-        (RoomNames.Activity, MediaPermissionKeys.ServerAdmin),
-        (RoomNames.Job(7), MediaPermissionKeys.ServerAdmin),
+        (RoomNames.Ripper, MediaPermissionKeys.ServerWorkload),
+        (RoomNames.Drives, MediaPermissionKeys.ServerWorkload),
+        (RoomNames.Activity, MediaPermissionKeys.ServerWorkload),
+        (RoomNames.Job(7), MediaPermissionKeys.ServerWorkload),
     ];
 
     [Theory]

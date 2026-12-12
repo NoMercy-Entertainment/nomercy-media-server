@@ -103,6 +103,6 @@ public sealed class RealtimeCallersTests
             .Permissions.Should()
             .BeEquivalentTo([MediaPermissionKeys.PlaybackRead, MediaPermissionKeys.LogsRead]);
         caller.Holds(MediaPermissionKeys.LogsRead).Should().BeTrue();
-        caller.Holds(MediaPermissionKeys.ServerAdmin).Should().BeFalse();
+        caller.Holds(MediaPermissionKeys.ServerWorkload).Should().BeFalse();
     }
 }

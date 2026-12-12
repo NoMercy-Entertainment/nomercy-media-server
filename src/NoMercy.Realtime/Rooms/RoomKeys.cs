@@ -25,10 +25,10 @@ public static class RoomKeys
         [RoomNames.PageKind] = MediaPermissionKeys.LibraryRead,
         [RoomNames.AnalysisKind] = MediaPermissionKeys.MediaRead,
         [RoomNames.Dashboard] = MediaPermissionKeys.LogsRead,
-        [RoomNames.Ripper] = MediaPermissionKeys.ServerAdmin,
-        [RoomNames.Drives] = MediaPermissionKeys.ServerAdmin,
-        [RoomNames.Activity] = MediaPermissionKeys.ServerAdmin,
-        [RoomNames.JobKind] = MediaPermissionKeys.ServerAdmin,
+        [RoomNames.Ripper] = MediaPermissionKeys.ServerWorkload,
+        [RoomNames.Drives] = MediaPermissionKeys.ServerWorkload,
+        [RoomNames.Activity] = MediaPermissionKeys.ServerWorkload,
+        [RoomNames.JobKind] = MediaPermissionKeys.ServerWorkload,
     };
 
     /// <summary>The closed list of kinds with no key: identity or the kind's own access rule decides them.</summary>
