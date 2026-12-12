@@ -513,6 +513,8 @@ public partial class FileManager
     // last one to the item's duration, so a client can place the playhead in it.
     // A list with only unnamed titles and some real lengths drops its point
     // markers and is numbered "Chapter 1..N".
+    private const int MinUnnamedChapterMs = 1000;
+
     private static bool RepairChapters(List<IChapter> chapters, TimeSpan? duration)
     {
         bool repaired = false;
@@ -543,6 +545,19 @@ public partial class FileManager
                 repaired = true;
             }
         }
+
+        // An unnamed chapter shorter than this joins the chapter before it.
+        if (allUnnamed)
+            for (int s = chapters.Count - 1; s > 0; s--)
+                if (chapters[s].EndTime - chapters[s].StartTime < MinUnnamedChapterMs)
+                {
+                    chapters[s - 1].EndTime = Math.Max(
+                        chapters[s - 1].EndTime,
+                        chapters[s].EndTime
+                    );
+                    chapters.RemoveAt(s);
+                    repaired = true;
+                }
 
         if (allUnnamed)
             for (int n = 0; n < chapters.Count; n++)
