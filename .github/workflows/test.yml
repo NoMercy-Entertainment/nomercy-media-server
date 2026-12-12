@@ -120,8 +120,9 @@ jobs:
 
       # Without a results folder in the workspace the blame hang dump goes to
       # a temp folder the runner lacks, and is lost (#669).
+      # failure() is false on a canceled job, and a hung job is often canceled.
       - name: Upload test results and hang dumps
-        if: failure()
+        if: ${{ !success() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ github.job }}
