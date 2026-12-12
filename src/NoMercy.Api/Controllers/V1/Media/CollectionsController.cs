@@ -220,15 +220,6 @@ public class CollectionsController(
         );
     }
 
-    [HttpDelete]
-    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
-    public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
-    {
-        await collectionRepository.DeleteAsync(id, ct);
-
-        return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Movie deleted" });
-    }
-
     [HttpPost]
     [Route("watch-list")]
     public Task<IActionResult> AddToWatchList(
@@ -240,6 +231,15 @@ public class CollectionsController(
             userId => collectionRepository.AddToWatchListAsync(id, userId, request.Add, ct),
             request.Add
         );
+
+    [HttpDelete]
+    [Authorize(Policy = MediaPermissionKeys.CollectionsManage)]
+    public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
+    {
+        await collectionRepository.DeleteAsync(id, ct);
+
+        return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Movie deleted" });
+    }
 
     [HttpPost]
     [Route("rescan")]

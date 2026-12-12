@@ -43,7 +43,7 @@ public class AlbumsController(
     [HttpGet]
     [Route("/api/v{version:apiVersion}/music/albums/letter/{letter}")]
     public Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request) =>
-        WithMusicReadAsync("view albums", userId => LettersAsync(userId, letter, request.Version));
+        WithMusicReadAsync(userId => LettersAsync(userId, letter, request.Version));
 
     private async Task<IActionResult> LettersAsync(Guid userId, string letter, string? version)
     {
@@ -71,7 +71,8 @@ public class AlbumsController(
 
     [HttpGet]
     [Route("{id:guid}")]
-    public Task<IActionResult> Show(Guid id) => WithMusicReadAsync("view albums", async userId =>
+    public Task<IActionResult> Show(Guid id) =>
+        WithMusicReadAsync(async userId =>
         {
             string language = Language();
 
@@ -88,7 +89,7 @@ public class AlbumsController(
     [HttpPost]
     [Route("{id:guid}/like")]
     public Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request) =>
-        WithMusicReadAsync("like albums", async userId =>
+        WithMusicReadAsync(async userId =>
         {
             Album? album = await MusicRepository.GetAlbumAsync(userId, id);
 
@@ -126,33 +127,6 @@ public class AlbumsController(
         );
     }
 
-    [HttpPost]
-    [Route("{id:guid}/cover")]
-    [Consumes(MultipartForm)]
-    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
-    public async Task<IActionResult> Cover(Guid id, IFormFile image)
-    {
-        Album? album = await MusicRepository.GetAlbumWithLibraryFolderAsync(id);
-
-        if (album is null)
-            return NotFoundResponse("Album not found");
-
-        if (!await SaveLibraryCopyAsync(image, album.LibraryFolder, album.HostFolder, "cover.jpg"))
-            return UnprocessableEntityResponse("Album library folder not found");
-
-        SavedMusicCover saved = await SaveServedCopyAsync(image, $"album-{album.Id}");
-
-        await MusicRepository.UpdateAlbumCoverAsync(id, saved.Cover, saved.ColorPalette);
-
-        album._colorPalette = saved.ColorPalette;
-
-        return CoverUpdatedResponse(
-            "Album cover updated",
-            $"/images/music{saved.Cover}",
-            album.ColorPalette
-        );
-    }
-
     [HttpPatch]
     [Route("{id:guid}")]
     [Authorize(Policy = MediaPermissionKeys.MusicManage)]
@@ -181,5 +155,32 @@ public class AlbumsController(
         );
 
         return await UpdatedAsync(result, "Album updated successfully", "music", "album", id);
+    }
+
+    [HttpPost]
+    [Route("{id:guid}/cover")]
+    [Consumes(MultipartForm)]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
+    public async Task<IActionResult> Cover(Guid id, IFormFile image)
+    {
+        Album? album = await MusicRepository.GetAlbumWithLibraryFolderAsync(id);
+
+        if (album is null)
+            return NotFoundResponse("Album not found");
+
+        if (!await SaveLibraryCopyAsync(image, album.LibraryFolder, album.HostFolder, "cover.jpg"))
+            return UnprocessableEntityResponse("Album library folder not found");
+
+        SavedMusicCover saved = await SaveServedCopyAsync(image, $"album-{album.Id}");
+
+        await MusicRepository.UpdateAlbumCoverAsync(id, saved.Cover, saved.ColorPalette);
+
+        album._colorPalette = saved.ColorPalette;
+
+        return CoverUpdatedResponse(
+            "Album cover updated",
+            $"/images/music{saved.Cover}",
+            album.ColorPalette
+        );
     }
 }

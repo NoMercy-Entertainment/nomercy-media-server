@@ -44,7 +44,7 @@ public class ArtistsController(
     [HttpGet]
     [Route("/api/v{version:apiVersion}/music/artists/letter/{letter}")]
     public Task<IActionResult> Index(string letter, [FromQuery] PageRequestDto request) =>
-        WithMusicReadAsync("view artists", userId => LettersAsync(userId, letter, request.Version));
+        WithMusicReadAsync(userId => LettersAsync(userId, letter, request.Version));
 
     private async Task<IActionResult> LettersAsync(Guid userId, string letter, string? version)
     {
@@ -70,7 +70,8 @@ public class ArtistsController(
 
     [HttpGet]
     [Route("{id:guid}")]
-    public Task<IActionResult> Show(Guid id) => WithMusicReadAsync("view artists", async userId =>
+    public Task<IActionResult> Show(Guid id) =>
+        WithMusicReadAsync(async userId =>
         {
             Artist? artist = await MusicRepository.GetArtistAsync(userId, id);
 
@@ -87,7 +88,7 @@ public class ArtistsController(
     [HttpPost]
     [Route("{id:guid}/like")]
     public Task<IActionResult> Like(Guid id, [FromBody] LikeRequestDto request) =>
-        WithMusicReadAsync("like artists", async userId =>
+        WithMusicReadAsync(async userId =>
         {
             Artist? artist = await MusicRepository.GetArtistByIdAsync(id);
 
@@ -181,10 +182,10 @@ public class ArtistsController(
         return await UpdatedAsync(result, "Artist updated successfully", "music", "artist", id);
     }
 
-    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     [HttpPost]
     [Route("{id:guid}/cover")]
     [Consumes(MultipartForm)]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
         Artist? artist = await MusicRepository.GetArtistWithLibraryFolderAsync(id);

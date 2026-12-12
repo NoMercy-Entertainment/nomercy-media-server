@@ -23,6 +23,8 @@ public sealed partial class NoLevelChecksTests
         Path.Combine("src", "NoMercy.Plugins", "Network", "PluginNetworkAllowlistHandler.cs"),
         Path.Combine("src", "NoMercy.Plugins", "Access", "IPluginAccessResolver.cs"),
         Path.Combine("src", "NoMercy.Plugins", "Access", "PluginAccessResolver.cs"),
+        // Fills the owner flag of the plugin identity (plugin SDK contract);
+        // it is not a server access check.
         Path.Combine("src", "NoMercy.Api", "Plugins", "PluginCallers.cs"),
     ];
 
@@ -81,6 +83,21 @@ public sealed partial class NoLevelChecksTests
         sites
             .Should()
             .BeEmpty("code asks for one named right; only MediaRoleResolver knows levels");
+    }
+
+    [Fact]
+    public void ExceptionList_NamesOnlyFilesThatStillHoldALevelCall()
+    {
+        string root = RepoRoot();
+
+        List<string> stale =
+        [
+            .. PluginFilesThatAreNotRoleChecks.Where(file =>
+                !File.ReadLines(Path.Combine(root, file)).Any(line => LevelCall().IsMatch(line))
+            ),
+        ];
+
+        stale.Should().BeEmpty("a file without a level call needs no entry on the list");
     }
 
     [Fact]

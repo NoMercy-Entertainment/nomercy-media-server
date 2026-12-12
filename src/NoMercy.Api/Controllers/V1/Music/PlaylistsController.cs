@@ -43,7 +43,8 @@ public class PlaylistsController(
     private const string UpdatedMessage = "Playlist updated successfully";
 
     [HttpGet]
-    public Task<IActionResult> Index() => WithMusicReadAsync("view playlists", async userId =>
+    public Task<IActionResult> Index() =>
+        WithMusicReadAsync(async userId =>
         {
             List<PlaylistCardDto> playlistCards = await MusicRepository.GetPlaylistCardsAsync(
                 userId
@@ -58,7 +59,8 @@ public class PlaylistsController(
 
     [HttpGet]
     [Route("{id:guid}")]
-    public Task<IActionResult> Show(Guid id) => WithMusicReadAsync("view playlists", async userId =>
+    public Task<IActionResult> Show(Guid id) =>
+        WithMusicReadAsync(async userId =>
         {
             Playlist? playlist = await MusicRepository.GetPlaylistAsync(userId, id);
 
@@ -175,9 +177,9 @@ public class PlaylistsController(
     }
 
     [HttpPost]
-    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
-    [Consumes(MultipartForm)]
     [Route("{id:guid}/cover")]
+    [Consumes(MultipartForm)]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
         Playlist? playlist = await MusicRepository.GetPlaylistForCoverAsync(id, User.UserId());

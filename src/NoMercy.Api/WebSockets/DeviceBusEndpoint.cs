@@ -30,7 +30,6 @@ namespace NoMercy.Api.WebSockets;
 public sealed class DeviceBusEndpoint(
     IDeviceStateRepository deviceStateRepository,
     IUserCache userCache,
-    IMediaAuthorizationPolicy authorizationPolicy,
     DeviceBusRegistry registry,
     MusicPlayerStateManager musicPlayerStateManager,
     MusicPlaybackService musicPlaybackService,
@@ -48,10 +47,7 @@ public sealed class DeviceBusEndpoint(
         }
 
         User? user = userCache.GetUser(HttpContext.User.UserId());
-        if (
-            user is null
-            || !authorizationPolicy.Holds(HttpContext.User, MediaPermissionKeys.ServerInfo)
-        )
+        if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
