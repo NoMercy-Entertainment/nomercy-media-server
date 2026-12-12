@@ -62,9 +62,11 @@ public class DashboardHubResourceAuthTests : IClassFixture<NoMercyApiFactory>
 
         DefaultHttpContext httpContext = new()
         {
-            RequestServices = policy is null
-                ? null!
-                : new ServiceCollection().AddSingleton(policy).BuildServiceProvider(),
+            RequestServices = policy switch
+            {
+                null => null!,
+                _ => new ServiceCollection().AddSingleton(policy).BuildServiceProvider(),
+            },
         };
         httpContext.Request.Path = "/dashboardHub";
 
