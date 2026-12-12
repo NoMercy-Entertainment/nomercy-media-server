@@ -1594,4 +1594,50 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             connectedClients.Clients.TryRemove(secondConnection, out _);
         }
     }
+
+    [Fact]
+    public async Task StartPlaybackCommand_OverTheHub_WritesOnePlaybackStartedRow()
+    {
+        Guid userId = TestAuthHandler.DefaultUserId;
+        VideoPlayerStateManager stateManager =
+            _factory.Services.GetRequiredService<VideoPlayerStateManager>();
+        ConnectedClients connectedClients = _factory.GetConnectedClients();
+        string connection = Guid.NewGuid().ToString();
+        Client device = new()
+        {
+            Id = Ulid.NewUlid(),
+            Sub = userId,
+            DeviceId = $"web-{Guid.NewGuid()}",
+            Endpoint = "/videoHub",
+            Type = "web",
+            Socket = Mock.Of<ISingleClientProxy>(),
+        };
+        connectedClients.Clients[connection] = device;
+        Mock<IActivityLogger> activityLogger = new();
+        (VideoHub hub, _) = CreateHub(connection, userId, out _, activityLogger.Object);
+
+        try
+        {
+            stateManager.RemoveState(userId);
+            await hub.StartPlaybackCommand(MediaTypes.MovieMediaType, "129", 129);
+
+            activityLogger.Verify(
+                logger =>
+                    logger.LogPlaybackAsync(
+                        "playback.started",
+                        userId,
+                        device.Id,
+                        It.IsAny<Ulid>(),
+                        It.IsAny<object?>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Once
+            );
+        }
+        finally
+        {
+            stateManager.RemoveState(userId);
+            connectedClients.Clients.TryRemove(connection, out _);
+        }
+    }
 }
