@@ -66,7 +66,7 @@ public class RetryingPushRelayClient(
         }
     }
 
-    private static bool NeverTaken(HttpRequestException exception) =>
+    public static bool NeverTaken(HttpRequestException exception) =>
         exception.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable
         || exception.HttpRequestError
             is HttpRequestError.ConnectionError
