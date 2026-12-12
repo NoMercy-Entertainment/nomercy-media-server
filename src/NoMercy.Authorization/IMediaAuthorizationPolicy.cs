@@ -30,4 +30,7 @@ public interface IMediaAuthorizationPolicy
     /// always have it implicitly.
     /// </summary>
     bool IsOpticalAccess(ClaimsPrincipal? principal);
+
+    /// <summary>Whether the caller's role bundle holds the named right. A policy without bundles holds nothing.</summary>
+    bool Holds(ClaimsPrincipal? principal, string key) => false;
 }
