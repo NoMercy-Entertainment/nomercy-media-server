@@ -46,6 +46,10 @@ public class MediaAuthorizationHandler(
                     case OpticalAccessRequirement when policy.IsOpticalAccess(context.User):
                         context.Succeed(requirement);
                         break;
+                    case MediaPermissionRequirement right
+                        when policy.Holds(context.User, right.Key):
+                        context.Succeed(requirement);
+                        break;
                 }
             }
             catch (Exception ex)
