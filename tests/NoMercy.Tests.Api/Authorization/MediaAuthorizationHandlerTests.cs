@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Authorization;
 using NoMercy.Service.Authorization;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -35,12 +36,6 @@ public sealed class MediaAuthorizationHandlerTests
             NullLogger<MediaAuthorizationHandler>.Instance
         );
         return (handler, cache);
-    }
-
-    private static ClaimsPrincipal PrincipalFor(Guid userId)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, userId.ToString())];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
     }
 
     private static AuthorizationHandlerContext MakeContext(

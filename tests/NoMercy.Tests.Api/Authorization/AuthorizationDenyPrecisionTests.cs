@@ -26,6 +26,7 @@ using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
 using NoMercy.Service.Authorization;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -80,12 +81,6 @@ public sealed class AuthorizationDenyPrecisionTests
             Name = "Blocked",
             Email = "blocked@nm.tv",
         };
-
-    private static ClaimsPrincipal PrincipalFor(Guid userId)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, userId.ToString())];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
-    }
 
     private static (MediaAuthorizationHandler handler, UserCache cache) BuildHandler()
     {
@@ -565,12 +560,6 @@ public sealed class FolderAccessDenyPrecisionTests : IAsyncLifetime, IDisposable
         return context;
     }
 
-    private static ClaimsPrincipal PrincipalWithSub(string sub)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, sub)];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
-    }
-
     [Fact]
     public async Task Denies_WithForbidden_WhenSubIsGuidEmptyString()
     {
@@ -582,7 +571,7 @@ public sealed class FolderAccessDenyPrecisionTests : IAsyncLifetime, IDisposable
         });
         HttpContext context = BuildContext(
             $"/{KnownFolderId}/some-file.mkv",
-            user: PrincipalWithSub(Guid.Empty.ToString())
+            user: PrincipalFor(Guid.Empty.ToString())
         );
 
         await middleware.InvokeAsync(context);

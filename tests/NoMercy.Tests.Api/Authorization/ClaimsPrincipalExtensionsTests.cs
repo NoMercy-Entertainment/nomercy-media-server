@@ -12,6 +12,7 @@
 using System.Security.Claims;
 using NoMercy.Authorization;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -22,7 +23,7 @@ public sealed class ClaimsPrincipalExtensionsTests
     public void UserId_ReturnsGuid_WhenSubClaimIsValidGuid()
     {
         Guid expected = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        ClaimsPrincipal principal = PrincipalWithSub(expected.ToString());
+        ClaimsPrincipal principal = PrincipalFor(expected.ToString());
 
         Guid result = principal.UserId();
 
@@ -32,7 +33,7 @@ public sealed class ClaimsPrincipalExtensionsTests
     [Fact]
     public void UserId_ReturnsEmpty_WhenSubClaimIsMalformed()
     {
-        ClaimsPrincipal principal = PrincipalWithSub("definitely-not-a-guid");
+        ClaimsPrincipal principal = PrincipalFor("definitely-not-a-guid");
 
         Guid result = principal.UserId();
 
@@ -64,7 +65,7 @@ public sealed class ClaimsPrincipalExtensionsTests
     public void IsSelf_ReturnsTrue_WhenPrincipalSubMatchesUserId()
     {
         Guid userId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        ClaimsPrincipal principal = PrincipalWithSub(userId.ToString());
+        ClaimsPrincipal principal = PrincipalFor(userId.ToString());
 
         bool result = principal.IsSelf(userId);
 
@@ -76,7 +77,7 @@ public sealed class ClaimsPrincipalExtensionsTests
     {
         Guid principalId = Guid.Parse("22222222-2222-2222-2222-222222222222");
         Guid otherId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-        ClaimsPrincipal principal = PrincipalWithSub(principalId.ToString());
+        ClaimsPrincipal principal = PrincipalFor(principalId.ToString());
 
         bool result = principal.IsSelf(otherId);
 
@@ -223,11 +224,5 @@ public sealed class ClaimsPrincipalExtensionsTests
         string result = principal.Email();
 
         result.Should().BeEmpty();
-    }
-
-    private static ClaimsPrincipal PrincipalWithSub(string sub)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, sub)];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
     }
 }

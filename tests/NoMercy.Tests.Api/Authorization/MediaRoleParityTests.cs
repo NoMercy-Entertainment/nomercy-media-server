@@ -13,53 +13,66 @@ using System.Security.Claims;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 namespace NoMercy.Tests.Api.Authorization;
 
 [Trait("Category", "Authorization")]
 public sealed class MediaRoleParityTests
 {
-    private const string OwnerPolicy = "Owner";
-    private const string ModeratorPolicy = "Moderator";
-    private const string MediaAccessPolicy = "MediaAccess";
-    private const string OpticalAccessPolicy = "OpticalAccess";
-
+    // Wire names on purpose: the table is the contract the constants are checked against.
     private static readonly Dictionary<string, string> TodaysPolicyByKey = new()
     {
-        [MediaPermissionKeys.PlaybackRead] = MediaAccessPolicy,
-        [MediaPermissionKeys.PlaybackControl] = MediaAccessPolicy,
-        [MediaPermissionKeys.PlaybackStart] = MediaAccessPolicy,
-        [MediaPermissionKeys.HistoryWrite] = MediaAccessPolicy,
-        [MediaPermissionKeys.PlaybackLive] = MediaAccessPolicy,
-        [MediaPermissionKeys.LibraryRead] = MediaAccessPolicy,
-        [MediaPermissionKeys.MediaRead] = MediaAccessPolicy,
-        [MediaPermissionKeys.MusicRead] = MediaAccessPolicy,
-        [MediaPermissionKeys.PlaylistsManage] = MediaAccessPolicy,
-        [MediaPermissionKeys.ServerInfo] = MediaAccessPolicy,
-        [MediaPermissionKeys.ActivityReport] = MediaAccessPolicy,
-        [MediaPermissionKeys.OpticalUse] = OpticalAccessPolicy,
-        [MediaPermissionKeys.LibraryManage] = ModeratorPolicy,
-        [MediaPermissionKeys.MediaManage] = ModeratorPolicy,
-        [MediaPermissionKeys.MusicManage] = ModeratorPolicy,
-        [MediaPermissionKeys.VisualizersManage] = ModeratorPolicy,
-        [MediaPermissionKeys.OpticalManage] = ModeratorPolicy,
-        [MediaPermissionKeys.EncoderManage] = ModeratorPolicy,
-        [MediaPermissionKeys.StorageBrowse] = ModeratorPolicy,
-        [MediaPermissionKeys.DevicesManage] = ModeratorPolicy,
-        [MediaPermissionKeys.SecurityManage] = ModeratorPolicy,
-        [MediaPermissionKeys.LogsRead] = ModeratorPolicy,
-        [MediaPermissionKeys.ActivityRead] = ModeratorPolicy,
-        [MediaPermissionKeys.ActivityManage] = ModeratorPolicy,
-        [MediaPermissionKeys.ServerConfigure] = ModeratorPolicy,
-        [MediaPermissionKeys.DriversRead] = ModeratorPolicy,
-        [MediaPermissionKeys.UsersPermissions] = ModeratorPolicy,
-        [MediaPermissionKeys.UsersManage] = OwnerPolicy,
-        [MediaPermissionKeys.DriversManage] = OwnerPolicy,
-        [MediaPermissionKeys.ServerAdmin] = OwnerPolicy,
-        [MediaPermissionKeys.EncoderAdmin] = OwnerPolicy,
-        [MediaPermissionKeys.StorageManage] = OwnerPolicy,
-        [MediaPermissionKeys.BackupsManage] = OwnerPolicy,
-        [MediaPermissionKeys.PluginsManage] = OwnerPolicy,
+        ["playback.read"] = LegacyPolicies.MediaAccess,
+        ["playback.control"] = LegacyPolicies.MediaAccess,
+        ["playback.start"] = LegacyPolicies.MediaAccess,
+        ["history.write"] = LegacyPolicies.MediaAccess,
+        ["playback.live"] = LegacyPolicies.MediaAccess,
+        ["library.read"] = LegacyPolicies.MediaAccess,
+        ["media.read"] = LegacyPolicies.MediaAccess,
+        ["music.read"] = LegacyPolicies.MediaAccess,
+        ["playlists.manage"] = LegacyPolicies.MediaAccess,
+        ["server.info"] = LegacyPolicies.MediaAccess,
+        ["activity.report"] = LegacyPolicies.MediaAccess,
+        ["reference.read"] = LegacyPolicies.MediaAccess,
+        ["trailers.manage"] = LegacyPolicies.MediaAccess,
+        ["optical.use"] = LegacyPolicies.OpticalAccess,
+        ["library.manage"] = LegacyPolicies.Moderator,
+        ["music.manage"] = LegacyPolicies.Moderator,
+        ["visualizers.manage"] = LegacyPolicies.Moderator,
+        ["optical.manage"] = LegacyPolicies.Moderator,
+        ["encoder.manage"] = LegacyPolicies.Moderator,
+        ["storage.browse"] = LegacyPolicies.Moderator,
+        ["devices.manage"] = LegacyPolicies.Moderator,
+        ["security.manage"] = LegacyPolicies.Moderator,
+        ["logs.read"] = LegacyPolicies.Moderator,
+        ["activity.read"] = LegacyPolicies.Moderator,
+        ["activity.manage"] = LegacyPolicies.Moderator,
+        ["server.configure"] = LegacyPolicies.Moderator,
+        ["drivers.read"] = LegacyPolicies.Moderator,
+        ["users.permissions"] = LegacyPolicies.Moderator,
+        ["movies.manage"] = LegacyPolicies.Moderator,
+        ["tv.manage"] = LegacyPolicies.Moderator,
+        ["collections.manage"] = LegacyPolicies.Moderator,
+        ["specials.manage"] = LegacyPolicies.Moderator,
+        ["segments.manage"] = LegacyPolicies.Moderator,
+        ["files.search"] = LegacyPolicies.Moderator,
+        ["intake.manage"] = LegacyPolicies.Moderator,
+        ["server.status"] = LegacyPolicies.Moderator,
+        ["notifications.send"] = LegacyPolicies.Moderator,
+        ["tasks.manage"] = LegacyPolicies.Moderator,
+        ["reclaim.manage"] = LegacyPolicies.Moderator,
+        ["users.manage"] = LegacyPolicies.Owner,
+        ["drivers.manage"] = LegacyPolicies.Owner,
+        ["encoder.admin"] = LegacyPolicies.Owner,
+        ["storage.manage"] = LegacyPolicies.Owner,
+        ["backups.manage"] = LegacyPolicies.Owner,
+        ["plugins.manage"] = LegacyPolicies.Owner,
+        ["server.power"] = LegacyPolicies.Owner,
+        ["server.workload"] = LegacyPolicies.Owner,
+        ["server.wallpaper"] = LegacyPolicies.Owner,
+        ["publishers.manage"] = LegacyPolicies.Owner,
+        ["analysis.run"] = LegacyPolicies.Owner,
     };
 
     private static readonly Guid OwnerId = Guid.NewGuid();
@@ -105,32 +118,57 @@ public sealed class MediaRoleParityTests
             Email = "test@example.invalid",
         };
 
-    private static ClaimsPrincipal PrincipalFor(Guid userId)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, userId.ToString())];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
-    }
+    private static List<string> KeysTodayAllows(
+        IMediaAuthorizationPolicy policy,
+        ClaimsPrincipal principal
+    ) =>
+        MediaPermissionCatalog
+            .Keys.Where(key =>
+                LegacyPolicies.Allows(
+                    policy,
+                    principal,
+                    TodaysPolicyByKey.GetValueOrDefault(key, "")
+                )
+            )
+            .ToList();
 
-    private static bool TodaysPolicyAllows(ClaimsPrincipal principal, string key) =>
-        TodaysPolicyByKey[key] switch
-        {
-            OwnerPolicy => Policy.IsOwner(principal),
-            ModeratorPolicy => Policy.IsModerator(principal),
-            MediaAccessPolicy => Policy.IsAllowed(principal),
-            OpticalAccessPolicy => Policy.IsOpticalAccess(principal),
-            _ => false,
-        };
+    private static List<string> KeysHeld(
+        IMediaAuthorizationPolicy policy,
+        ClaimsPrincipal principal
+    ) => MediaPermissionCatalog.Keys.Where(key => policy.Holds(principal, key)).ToList();
 
     private static List<string> KeysTodayAllows(ClaimsPrincipal principal) =>
-        MediaPermissionCatalog.Keys.Where(key => TodaysPolicyAllows(principal, key)).ToList();
+        KeysTodayAllows(Policy, principal);
 
-    private static List<string> KeysHeld(ClaimsPrincipal principal) =>
-        MediaPermissionCatalog.Keys.Where(key => Policy.Holds(principal, key)).ToList();
+    private static List<string> KeysHeld(ClaimsPrincipal principal) => KeysHeld(Policy, principal);
 
     [Fact]
     public void TodaysPolicyTable_NamesEveryCatalogKey()
     {
         TodaysPolicyByKey.Keys.Should().BeEquivalentTo(MediaPermissionCatalog.Keys);
+    }
+
+    [Fact]
+    public void TodaysPolicyTable_NamesOnlyTheFourLegacyPolicies()
+    {
+        TodaysPolicyByKey.Values.Distinct().Should().BeSubsetOf(LegacyPolicies.All);
+    }
+
+    [Theory]
+    [MemberData(nameof(RoleFlagCombination.AllFlags), MemberType = typeof(RoleFlagCombination))]
+    public void Holds_MatchesTodaysPolicies_ForEveryKey_AtEveryFlagCombination(
+        bool owner,
+        bool manage,
+        bool allowed,
+        bool optical
+    )
+    {
+        RoleFlagCombination account = new(owner, manage, allowed, optical);
+
+        List<string> held = KeysHeld(account.Policy, account.Principal);
+        List<string> allowedToday = KeysTodayAllows(account.Policy, account.Principal);
+
+        held.Should().BeEquivalentTo(allowedToday);
     }
 
     [Fact]
