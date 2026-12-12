@@ -22,7 +22,14 @@ namespace NoMercy.Realtime;
 internal sealed class RealtimePublisher(IHubContext<RealtimeHub> hub, VersionStore versions)
     : IRealtimePublisher
 {
-    private static readonly JsonSerializer Rune = JsonSerializer.Create(RuneJson.Settings);
+    private static readonly JsonSerializer Rune = RuneSerializer();
+
+    private static JsonSerializer RuneSerializer()
+    {
+        JsonSerializer serializer = JsonSerializer.Create(RuneJson.Settings);
+        serializer.Converters.Add(new JsonNodeConverter());
+        return serializer;
+    }
 
     public Task ToRoom(string room, string @event, object? payload) =>
         hub.Clients.Group(room).SendAsync(RealtimeHub.Message, Text(room, @event, payload));

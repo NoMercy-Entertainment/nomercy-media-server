@@ -72,7 +72,7 @@ public class MusicHubActiveDeviceDisconnectTests : IClassFixture<NoMercyApiFacto
 
     private static ConcurrentDictionary<Guid, SemaphoreSlim> CommandLocks =>
         (ConcurrentDictionary<Guid, SemaphoreSlim>)
-            typeof(MusicHub)
+            typeof(MusicCommandLocks)
                 .GetField("CommandLocks", BindingFlags.NonPublic | BindingFlags.Static)!
                 .GetValue(null)!;
 

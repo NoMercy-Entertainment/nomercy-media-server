@@ -33,7 +33,8 @@ public sealed class DeviceRealtime(DeviceRegistry devices, TransferCoordinator t
     public Task<RealtimeReply> Handle(
         RealtimeCaller caller,
         string connectionId,
-        Envelope envelope
+        Envelope envelope,
+        CancellationToken ct = default
     ) =>
         envelope.Event switch
         {

@@ -28,14 +28,22 @@ public sealed class RealtimeConnections
     private readonly Dictionary<string, Connection> _open = [];
     private readonly HashSet<string> _revokedGrants = [];
     private readonly Dictionary<string, IRoomWatcher> _watchers;
+    private readonly Dictionary<string, IRoomPresence> _presences;
     private readonly Lock _lock = new();
 
     public RealtimeConnections()
         : this([]) { }
 
     public RealtimeConnections(IEnumerable<IRoomWatcher> watchers)
+        : this(watchers, []) { }
+
+    public RealtimeConnections(
+        IEnumerable<IRoomWatcher> watchers,
+        IEnumerable<IRoomPresence> presences
+    )
     {
         _watchers = watchers.ToDictionary(watcher => watcher.Room);
+        _presences = presences.ToDictionary(presence => presence.Kind);
     }
 
     public void Open(HubCallerContext context, RealtimeCaller caller)
@@ -48,7 +56,11 @@ public sealed class RealtimeConnections
     {
         lock (_lock)
             if (_open.Remove(connectionId, out Connection? connection))
+            {
+                foreach (IRoomPresence presence in PresencesOf(connection.Rooms))
+                    presence.Closed(connectionId);
                 Emptied(connection.Rooms);
+            }
     }
 
     public void Joined(string connectionId, string room)
@@ -59,7 +71,11 @@ public sealed class RealtimeConnections
                 return;
 
             // The watcher is told under the lock, so a join and a leave reach it in their order.
-            if (connection.Rooms.Add(room) && InRoom(room) == 1)
+            if (!connection.Rooms.Add(room))
+                return;
+
+            Presence(room)?.Joined(connectionId, room);
+            if (InRoom(room) == 1)
                 Watcher(room)?.Watched();
         }
     }
@@ -71,10 +87,19 @@ public sealed class RealtimeConnections
                 _open.TryGetValue(connectionId, out Connection? connection)
                 && connection.Rooms.Remove(room)
             )
+            {
+                Presence(room)?.Left(connectionId, room);
                 Emptied([room]);
+            }
     }
 
     private IRoomWatcher? Watcher(string room) => _watchers.GetValueOrDefault(room);
+
+    private IRoomPresence? Presence(string room) =>
+        _presences.GetValueOrDefault(RoomNames.KindOf(room));
+
+    private IEnumerable<IRoomPresence> PresencesOf(IEnumerable<string> rooms) =>
+        rooms.Select(Presence).OfType<IRoomPresence>().Distinct();
 
     private int InRoom(string room) =>
         _open.Values.Count(connection => connection.Rooms.Contains(room));

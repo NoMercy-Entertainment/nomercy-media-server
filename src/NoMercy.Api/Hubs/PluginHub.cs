@@ -39,7 +39,7 @@ public class PluginHub(
     IDbContextFactory<MediaContext> contextFactory,
     ConnectedClients connectedClients,
     IActivityLogger activityLogger,
-    IPluginHubRouter router,
+    PluginRequests requests,
     IPluginAccessResolver access
 ) : ConnectionHub(httpContextAccessor, contextFactory, connectedClients, activityLogger)
 {
@@ -100,28 +100,15 @@ public class PluginHub(
         )
             return false;
 
-        PluginAccess granted = access.Resolve(id, Context.User.UserId());
-        if (granted == PluginAccess.None)
-            return false;
-
-        PluginHubMessage message = new()
-        {
-            Method = method,
-            Payload = payload,
-            ConnectionId = Context.ConnectionId,
-            UserId = Context.UserIdentifier,
-            Caller = PluginCallers.For(
+        return await requests.Send(
+            new(
+                id,
+                method,
+                payload,
+                Context.ConnectionId,
                 Context.User,
-                granted,
-                Context.GetHttpContext()?.Request.Headers.AcceptLanguage.ToString(),
-                PluginSurface.Web,
-                access
+                Context.GetHttpContext()?.Request.Headers.AcceptLanguage.ToString()
             ),
-        };
-
-        return await router.RouteAsync(
-            id,
-            message,
             new PluginHubCallerClient(Clients.Caller, id),
             Context.ConnectionAborted
         );

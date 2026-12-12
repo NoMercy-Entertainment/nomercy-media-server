@@ -47,7 +47,8 @@ public sealed class RealtimeHubTests
         public Task<RealtimeReply> Handle(
             RealtimeCaller caller,
             string connectionId,
-            Envelope envelope
+            Envelope envelope,
+            CancellationToken ct = default
         )
         {
             Got.Add(envelope);
@@ -86,7 +87,7 @@ public sealed class RealtimeHubTests
     private RealtimeHub Hub(RealtimeCaller? caller) =>
         new(
             new FixedCallers(caller),
-            new RoomRights([]),
+            new RoomRights([], [new SessionRoomAccess(RoomNames.MusicSessionKind)]),
             _versions,
             _connections,
             _devices,
@@ -203,7 +204,7 @@ public sealed class RealtimeHubTests
         string reply = await Hub(Member(Me))
             .Send(
                 RuneJson.Write(
-                    new Envelope { Topic = RoomNames.MusicSession("s-1"), Event = "seek" }
+                    new Envelope { Topic = RoomNames.MusicSession(Me.ToString()), Event = "seek" }
                 )
             );
 

@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Security.Claims;
+
 namespace NoMercy.Realtime.Callers;
 
 /// <summary>
@@ -28,11 +30,31 @@ public sealed record RealtimeCaller
 
     public bool IsGuest => GrantId is not null;
 
+    /// <summary>The signed-in principal and the Accept-Language the connection opened with, for services that act as the user.</summary>
+    public ClaimsPrincipal? User { get; private init; }
+
+    public string? AcceptLanguage { get; private init; }
+
+    public const string DefaultCountry = "US";
+
+    /// <summary>The language code of the Accept-Language the connection opened with; null when it sent none.</summary>
+    public string? Language { get; private init; }
+
+    public string Country { get; private init; } = DefaultCountry;
+
+    /// <summary>The token the connection presented, for services that call another service as the user.</summary>
+    public string? Bearer { get; private init; }
+
     public static RealtimeCaller Member(
         Guid userId,
         string? deviceId,
         bool isOwner,
-        bool isModerator = false
+        bool isModerator = false,
+        ClaimsPrincipal? user = null,
+        string? acceptLanguage = null,
+        string? language = null,
+        string country = DefaultCountry,
+        string? bearer = null
     ) =>
         new()
         {
@@ -40,6 +62,11 @@ public sealed record RealtimeCaller
             DeviceId = deviceId,
             IsOwner = isOwner,
             IsModerator = isOwner || isModerator,
+            User = user,
+            AcceptLanguage = acceptLanguage,
+            Language = language,
+            Country = country,
+            Bearer = bearer,
         };
 
     public static RealtimeCaller Guest(string grantId, string partyId) =>
