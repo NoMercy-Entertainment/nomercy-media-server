@@ -47,12 +47,7 @@ public sealed class RoomRights(
             RoomNames.UserKind => room == RoomNames.User(caller.UserId!.Value),
             RoomNames.DeviceKind => caller.DeviceId is not null
                 && room == RoomNames.Device(caller.DeviceId),
-            RoomNames.Server or RoomNames.PageKind or RoomNames.AnalysisKind => true,
-            // The old dashboard hub sends to every moderator; its rooms keep that audience.
-            RoomNames.Dashboard => caller.IsModerator,
-            RoomNames.Ripper or RoomNames.Drives or RoomNames.Activity or RoomNames.JobKind =>
-                caller.IsOwner,
-            _ => false,
+            _ => RoomKeys.Of(kind) is { } key && caller.Holds(key),
         };
     }
 

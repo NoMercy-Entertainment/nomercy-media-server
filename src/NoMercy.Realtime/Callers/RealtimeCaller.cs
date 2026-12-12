@@ -21,10 +21,6 @@ public sealed record RealtimeCaller
 {
     public Guid? UserId { get; private init; }
     public string? DeviceId { get; private init; }
-    public bool IsOwner { get; private init; }
-
-    /// <summary>May manage the server. The owner always may.</summary>
-    public bool IsModerator { get; private init; }
     public string? GrantId { get; private init; }
     public string? PartyId { get; private init; }
 
@@ -32,8 +28,10 @@ public sealed record RealtimeCaller
 
     private static readonly IReadOnlySet<string> NoPermissions = new HashSet<string>();
 
-    /// <summary>The guest permissions the owner consented to. Empty for a member, who needs none, and for a guest by default.</summary>
+    /// <summary>The named rights held: a member's role bundle, a guest's consented grants.</summary>
     public IReadOnlySet<string> Permissions { get; private init; } = NoPermissions;
+
+    public bool Holds(string key) => Permissions.Contains(key);
 
     /// <summary>The signed-in principal and the Accept-Language the connection opened with, for services that act as the user.</summary>
     public ClaimsPrincipal? User { get; private init; }
@@ -53,8 +51,7 @@ public sealed record RealtimeCaller
     public static RealtimeCaller Member(
         Guid userId,
         string? deviceId,
-        bool isOwner,
-        bool isModerator = false,
+        IReadOnlySet<string> permissions,
         ClaimsPrincipal? user = null,
         string? acceptLanguage = null,
         string? language = null,
@@ -65,8 +62,7 @@ public sealed record RealtimeCaller
         {
             UserId = userId,
             DeviceId = deviceId,
-            IsOwner = isOwner,
-            IsModerator = isOwner || isModerator,
+            Permissions = permissions,
             User = user,
             AcceptLanguage = acceptLanguage,
             Language = language,
