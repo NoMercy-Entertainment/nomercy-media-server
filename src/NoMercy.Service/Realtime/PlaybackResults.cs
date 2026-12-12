@@ -21,8 +21,8 @@ internal static class PlaybackResults
     public const int Invalid = 400;
     public const int Forbidden = 403;
     public const int NotFound = 404;
+    public const int Conflict = 409;
     public const int Failed = 500;
-    public const int NotImplemented = 501;
 
     public static PlaybackResult Of(HubCommandResult result) =>
         new(StatusOf(result), result.Message);
