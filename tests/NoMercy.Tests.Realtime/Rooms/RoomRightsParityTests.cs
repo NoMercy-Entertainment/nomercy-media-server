@@ -40,6 +40,8 @@ public sealed class RoomRightsParityTests
     private static readonly Guid ManagerOnlyId = Guid.NewGuid();
     private static readonly Guid OpticalOnlyId = Guid.NewGuid();
     private static readonly Guid NoFlagsId = Guid.NewGuid();
+    private static readonly Guid ViewerOpticalId = Guid.NewGuid();
+    private static readonly Guid ManagerOpticalId = Guid.NewGuid();
 
     private static readonly RealtimeCallers MemberCallers = new(
         new MediaAuthorizationPolicy(BuildCache()),
@@ -55,6 +57,8 @@ public sealed class RoomRightsParityTests
         cache.AddUser(UserWith(ManagerOnlyId, manage: true));
         cache.AddUser(UserWith(OpticalOnlyId, optical: true));
         cache.AddUser(UserWith(NoFlagsId));
+        cache.AddUser(UserWith(ViewerOpticalId, allowed: true, optical: true));
+        cache.AddUser(UserWith(ManagerOpticalId, manage: true, allowed: true, optical: true));
         return cache;
     }
 
@@ -125,6 +129,8 @@ public sealed class RoomRightsParityTests
             { ManagerOnlyId, Tier.Nobody },
             { OpticalOnlyId, Tier.Nobody },
             { NoFlagsId, Tier.Nobody },
+            { ViewerOpticalId, Tier.Viewer },
+            { ManagerOpticalId, Tier.Manager },
         };
 
     [Theory]
@@ -135,20 +141,42 @@ public sealed class RoomRightsParityTests
     }
 
     public static TheoryData<Guid> AccountIds =>
-        new() { OwnerId, ManagerViewerId, ViewerId, ManagerOnlyId, OpticalOnlyId, NoFlagsId };
+        new()
+        {
+            OwnerId,
+            ManagerViewerId,
+            ViewerId,
+            ManagerOnlyId,
+            OpticalOnlyId,
+            NoFlagsId,
+            ViewerOpticalId,
+            ManagerOpticalId,
+        };
+
+    private static readonly (string Room, string Key)[] KeyedRooms =
+    [
+        (RoomNames.Server, MediaPermissionKeys.ServerInfo),
+        (RoomNames.Page("/pages/home"), MediaPermissionKeys.LibraryRead),
+        (RoomNames.Analysis("job-1"), MediaPermissionKeys.MediaRead),
+        (RoomNames.Dashboard, MediaPermissionKeys.LogsRead),
+        (RoomNames.DashboardResources, MediaPermissionKeys.LogsRead),
+        (RoomNames.DashboardLogs, MediaPermissionKeys.LogsRead),
+        (RoomNames.Ripper, MediaPermissionKeys.ServerAdmin),
+        (RoomNames.Drives, MediaPermissionKeys.ServerAdmin),
+        (RoomNames.Activity, MediaPermissionKeys.ServerAdmin),
+        (RoomNames.Job(7), MediaPermissionKeys.ServerAdmin),
+    ];
 
     [Theory]
     [MemberData(nameof(AccountIds))]
     public void CanJoin_ForARoomWithAKey_IsWhetherTheCallerHoldsThatKey(Guid userId)
     {
         RealtimeCaller? caller = Connect(userId);
-        List<string> keyed = BaseRules(userId)
-            .Select(rule => rule.Room)
-            .Where(room => RoomKeys.Of(RoomNames.KindOf(room)) is not null)
+        List<string> holding = KeyedRooms
+            .Where(entry => caller is not null && caller.Holds(entry.Key))
+            .Select(entry => entry.Room)
             .ToList();
-        List<string> holding = keyed
-            .Where(room => caller is not null && caller.Holds(RoomKeys.Of(RoomNames.KindOf(room))!))
-            .ToList();
+        List<string> keyed = KeyedRooms.Select(entry => entry.Room).ToList();
 
         Joined(caller, userId).Where(keyed.Contains).Should().Equal(holding);
     }
