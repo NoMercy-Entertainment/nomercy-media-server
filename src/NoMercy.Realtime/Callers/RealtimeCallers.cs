@@ -40,6 +40,11 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
         if (userId == Guid.Empty || !policy.IsAllowed(user))
             return null;
 
+        return MemberOf(context, user, userId);
+    }
+
+    private RealtimeCaller MemberOf(HubCallerContext context, ClaimsPrincipal user, Guid userId)
+    {
         string? deviceId = context.GetHttpContext()?.Request.Query[DeviceQuery].FirstOrDefault();
 
         string? device = string.IsNullOrEmpty(deviceId) switch
@@ -52,7 +57,12 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
             userId,
             device,
             policy.IsOwner(user),
-            policy.IsModerator(user)
+            policy.IsModerator(user),
+            user,
+            LanguageOf(context)
         );
     }
+
+    private static string? LanguageOf(HubCallerContext context) =>
+        context.GetHttpContext()?.Request.Headers.AcceptLanguage.ToString();
 }

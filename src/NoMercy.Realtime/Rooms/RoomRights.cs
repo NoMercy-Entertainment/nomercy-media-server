@@ -14,10 +14,17 @@ using NoMercy.Realtime.Callers;
 namespace NoMercy.Realtime.Rooms;
 
 /// <summary>Who may join which room. Asked on every join and every resync; an unknown kind is refused.</summary>
-public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
+public sealed class RoomRights(
+    IEnumerable<IPluginRoomAccess> plugins,
+    IEnumerable<IRoomAccess>? kinds = null
+)
 {
     private readonly Dictionary<string, IPluginRoomAccess> _plugins = plugins.ToDictionary(plugin =>
         plugin.PluginId
+    );
+
+    private readonly Dictionary<string, IRoomAccess> _kinds = (kinds ?? []).ToDictionary(access =>
+        access.Kind
     );
 
     public bool CanJoin(RealtimeCaller caller, string room)
@@ -27,7 +34,11 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
         if (kind == RoomNames.PluginKind)
             return PluginAllows(caller, RoomNames.IdOf(room));
 
-        // A guest reaches only the rooms of its own party, which are plugin rooms.
+        // A kind with its own rule decides for guests too (a party's playback rooms).
+        if (_kinds.TryGetValue(kind, out IRoomAccess? access))
+            return access.CanJoin(caller, RoomNames.IdOf(room));
+
+        // A guest reaches only the rooms of its own party.
         if (caller.IsGuest)
             return false;
 
@@ -36,11 +47,7 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
             RoomNames.UserKind => room == RoomNames.User(caller.UserId!.Value),
             RoomNames.DeviceKind => caller.DeviceId is not null
                 && room == RoomNames.Device(caller.DeviceId),
-            RoomNames.Server
-            or RoomNames.PageKind
-            or RoomNames.TranscodeKind
-            or RoomNames.AnalysisKind
-            or RoomNames.MusicSessionKind => true,
+            RoomNames.Server or RoomNames.PageKind or RoomNames.AnalysisKind => true,
             // The old dashboard hub sends to every moderator; its rooms keep that audience.
             RoomNames.Dashboard => caller.IsModerator,
             RoomNames.Ripper or RoomNames.Drives or RoomNames.Activity or RoomNames.JobKind =>
@@ -56,7 +63,11 @@ public sealed class RoomRights(IEnumerable<IPluginRoomAccess> plugins)
         if (colon < 0)
             return false;
 
-        return _plugins.TryGetValue(pluginRoom[..colon], out IPluginRoomAccess? plugin)
-            && plugin.CanJoin(caller, pluginRoom[(colon + 1)..]);
+        // A plugin's own hook decides first; any other plugin falls to the host's rule for installed plugins.
+        if (_plugins.TryGetValue(pluginRoom[..colon], out IPluginRoomAccess? plugin))
+            return plugin.CanJoin(caller, pluginRoom[(colon + 1)..]);
+
+        return _kinds.TryGetValue(RoomNames.PluginKind, out IRoomAccess? installed)
+            && installed.CanJoin(caller, pluginRoom);
     }
 }

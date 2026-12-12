@@ -15,6 +15,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Api.Components;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.Hubs;
+using NoMercy.Api.Plugins;
+using NoMercy.PluginSdk.Hub;
+using NoMercy.Realtime.Plugins;
+using NoMercy.Service.Realtime;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
 using NoMercy.Networking.Messaging;
@@ -70,8 +74,38 @@ public static partial class ServiceConfiguration
             )
         );
         mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
-        ConfigureDevices(mvc.Services);
-        ConfigureDashboard(mvc.Services);
+        ConfigureRealtimeParts(mvc.Services);
+    }
+
+    // What the service wires into /realtime: devices, the dashboard, plugin and transcode rooms.
+    private static void ConfigureRealtimeParts(IServiceCollection services)
+    {
+        ConfigureDevices(services);
+        ConfigureDashboard(services);
+        ConfigurePluginRooms(services);
+        ConfigureTranscodeRooms(services);
+    }
+
+    // The old plugin hub keeps its group; a plugin's pushes also reach its /realtime room, and one service routes both.
+    private static void ConfigurePluginRooms(IServiceCollection services)
+    {
+        services.AddSingleton<PluginRequests>();
+        services.AddSingleton<IRoomAccess, InstalledPluginRoomAccess>();
+        services.Replace(ServiceDescriptor.Singleton<IPluginRequests, RealtimePluginRequests>());
+        services.Replace(
+            ServiceDescriptor.Singleton<IPluginHubContextFactory>(provider =>
+                new RealtimePluginHubContexts(
+                    ActivatorUtilities.CreateInstance<PluginHubContextFactory>(provider),
+                    provider.GetRequiredService<IRealtimePublisher>()
+                )
+            )
+        );
+    }
+
+    private static void ConfigureTranscodeRooms(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<ITranscodeSessions, LiveTranscodeSessions>());
+        services.AddSingleton<IRoomPresence, LiveTranscodePresence>();
     }
 
     // The service side of the /realtime devices and their transfer sessions.
