@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Subtitles;
 
 namespace NoMercy.Api.Controllers.V1.Encoder;
@@ -35,7 +36,7 @@ public class EncoderOcrLanguagesController(ITesseractModelManager modelManager) 
     /// disk (<c>downloaded</c>).
     /// </summary>
     [HttpGet("languages")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> GetLanguages(CancellationToken ct)
     {
         IReadOnlyList<string> downloaded = modelManager.GetDownloadedLanguages();
@@ -60,7 +61,7 @@ public class EncoderOcrLanguagesController(ITesseractModelManager modelManager) 
     /// Owner-only — downloads can be large and slow.
     /// </summary>
     [HttpPost("languages/{code}/download")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
     public async Task<IActionResult> DownloadLanguage(string code, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(code))

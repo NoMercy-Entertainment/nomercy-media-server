@@ -42,7 +42,7 @@ public class ConfigurationController(
 ) : BaseController
 {
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> Index()
     {
         return Ok(
@@ -111,7 +111,7 @@ public class ConfigurationController(
     }
 
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public IActionResult Store()
     {
         return NotImplementedResponse(
@@ -120,7 +120,7 @@ public class ConfigurationController(
     }
 
     [HttpPatch]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
     public async Task<IActionResult> Update([FromBody] ConfigDtoData request)
     {
         Guid userId = User.UserId();
@@ -414,7 +414,7 @@ public class ConfigurationController(
     [HttpGet]
     [Route("languages")]
     [ResponseCache(Duration = 3600)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ReferenceRead)]
     public async Task<IActionResult> Languages()
     {
         List<Language> languages = await languageRepository.GetLanguagesAsync();
@@ -435,7 +435,7 @@ public class ConfigurationController(
     [HttpGet]
     [Route("countries")]
     [ResponseCache(Duration = 3600)]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ReferenceRead)]
     public async Task<IActionResult> Countries()
     {
         List<Country> countries = await languageRepository.GetCountriesAsync();

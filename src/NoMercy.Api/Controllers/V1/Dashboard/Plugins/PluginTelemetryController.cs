@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Authorization;
 using NoMercy.PluginSdk.Telemetry;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
@@ -30,7 +31,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [ApiController]
 [Tags("Dashboard Server Plugins")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Route("api/v{version:apiVersion}/dashboard/plugins/telemetry", Order = 10)]
 public class PluginTelemetryController : BaseController
 {

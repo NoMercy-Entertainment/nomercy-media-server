@@ -100,7 +100,7 @@ public class MoviesController(
         };
 
     [HttpDelete]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
     {
         await movieRepository.DeleteAsync(id, ct);
@@ -241,7 +241,7 @@ public class MoviesController(
 
     [HttpPost]
     [Route("rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
         Movie? movie = await movieRepository.GetMovieForRescanAsync(id, ct);
@@ -271,7 +271,7 @@ public class MoviesController(
 
     [HttpPost]
     [Route("refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> Refresh(int id, CancellationToken ct = default)
     {
         Movie? movie = await movieRepository.GetMovieForRefreshAsync(id, ct);
@@ -301,7 +301,7 @@ public class MoviesController(
 
     [HttpPost]
     [Route("add")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> Add(
         int id,
         [FromQuery] Ulid? libraryId = null,

@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Security.Claims;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 namespace NoMercy.Tests.Api.Authorization;
 
@@ -30,12 +30,6 @@ public sealed class MediaAuthorizationPolicyTests
         foreach (User user in users)
             cache.AddUser(user);
         return new MediaAuthorizationPolicy(cache);
-    }
-
-    private static ClaimsPrincipal PrincipalFor(Guid userId)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, userId.ToString())];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiController]
 [Tags("Dashboard Storage")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.StorageManage)]
 [Route("api/v{version:apiVersion}/dashboard/storage", Order = 10)]
 public class StorageController(
     IStorageReportService report,

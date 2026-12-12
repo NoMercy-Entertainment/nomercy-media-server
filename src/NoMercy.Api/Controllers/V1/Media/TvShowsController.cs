@@ -93,7 +93,7 @@ public class TvShowsController(
         };
 
     [HttpDelete]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> DeleteTv(int id, CancellationToken ct = default)
     {
         await tvShowRepository.DeleteAsync(id, ct);
@@ -250,7 +250,7 @@ public class TvShowsController(
 
     [HttpPost]
     [Route("rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
         Tv? tv = await tvShowRepository.GetTvWithLibraryAsync(id, ct);
@@ -280,7 +280,7 @@ public class TvShowsController(
 
     [HttpPost]
     [Route("refresh")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> Refresh(
         int id,
         [FromQuery] Ulid? libraryId = null,
@@ -347,7 +347,7 @@ public class TvShowsController(
 
     [HttpPost]
     [Route("add")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> Add(
         int id,
         [FromQuery] Ulid? libraryId = null,

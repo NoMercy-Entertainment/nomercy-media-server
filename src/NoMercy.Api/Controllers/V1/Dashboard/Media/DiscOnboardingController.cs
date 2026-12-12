@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.OpticalMedia.Drives;
@@ -24,7 +25,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [ApiController]
 [Tags("Dashboard Optical Onboarding")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.OpticalManage)]
 [Route("api/v{version:apiVersion}/dashboard/optical/onboarding")]
 public class DiscOnboardingController(
     IDriveMonitor driveMonitor,

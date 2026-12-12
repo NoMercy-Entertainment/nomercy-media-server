@@ -146,7 +146,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     }
 
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.VisualizersManage)]
     public async Task<IActionResult> Create()
     {
         (JObject? body, IActionResult? failure) = await ReadBodyAsync(required: true);
@@ -189,7 +189,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     }
 
     [HttpPut("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.VisualizersManage)]
     public async Task<IActionResult> Update(Ulid id)
     {
         Visualizer? existing = await repository.GetAsync(id, true);
@@ -244,7 +244,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     }
 
     [HttpDelete("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.VisualizersManage)]
     public async Task<IActionResult> Delete(Ulid id)
     {
         Visualizer? existing = await repository.GetAsync(id, true);
@@ -263,7 +263,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     }
 
     [HttpPost("{id:ulid}/clone")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.VisualizersManage)]
     public async Task<IActionResult> Clone(Ulid id)
     {
         Visualizer? source = await repository.GetAsync(id, true);
@@ -321,7 +321,7 @@ public class VisualizersController(IVisualizerRepository repository) : BaseContr
     }
 
     [HttpPut("{id:ulid}/enabled")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.VisualizersManage)]
     public async Task<IActionResult> SetEnabled(Ulid id)
     {
         (JObject? body, IActionResult? failure) = await ReadBodyAsync(required: true);

@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Media;
 using NoMercy.MediaProcessing.Files;
 
@@ -28,7 +29,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [ApiController]
 [Tags("Dashboard Server Media Files")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.FilesSearch)]
 [Route("api/v{version:apiVersion}/dashboard/media/files", Order = 10)]
 public class MediaFilesController(IFileRepository fileRepository) : BaseController
 {

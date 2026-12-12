@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Authorization;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
+using NoMercy.Authorization;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
@@ -24,7 +25,7 @@ public sealed class ServerPowerAuthorizationTests
     [InlineData(nameof(ServerController.RestartServer))]
     [InlineData(nameof(ServerController.Shutdown))]
     [InlineData("GetActivity")]
-    public void Power_action_requires_owner(string methodName)
+    public void Power_action_requires_an_owner_level_right(string methodName)
     {
         AuthorizeAttribute? authorization = typeof(ServerController)
             .GetMethod(methodName)
@@ -33,6 +34,9 @@ public sealed class ServerPowerAuthorizationTests
             .SingleOrDefault();
 
         authorization.Should().NotBeNull();
-        authorization!.Policy.Should().Be("Owner");
+        MediaPermissionCatalog
+            .KeysAt(MediaPermissionLevel.Owner)
+            .Should()
+            .Contain(authorization!.Policy!);
     }
 }

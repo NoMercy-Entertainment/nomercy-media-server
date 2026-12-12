@@ -33,7 +33,7 @@ public class RecommendationsController(
 ) : BaseController
 {
     [HttpGet("movies")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetMovieRecommendations(
         [FromQuery] int take = 200,
         CancellationToken ct = default
@@ -59,7 +59,7 @@ public class RecommendationsController(
     }
 
     [HttpGet("tv")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetTvRecommendations(
         [FromQuery] int take = 200,
         CancellationToken ct = default
@@ -85,7 +85,7 @@ public class RecommendationsController(
     }
 
     [HttpGet("anime")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetAnimeRecommendations(
         [FromQuery] int take = 200,
         CancellationToken ct = default
@@ -111,7 +111,7 @@ public class RecommendationsController(
     }
 
     [HttpGet("diagnostics")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
     public async Task<IActionResult> GetDiagnostics(CancellationToken ct = default)
     {
         RecommendationDiagnosticsDto diagnostics =
@@ -134,7 +134,7 @@ public class RecommendationsController(
     }
 
     [HttpGet("{type}/{id:int}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetRecommendationDetail(
         string type,
         int id,

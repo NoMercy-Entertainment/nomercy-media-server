@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Data.Services;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
@@ -29,7 +30,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Analysis;
 [ApiController]
 [Tags("Dashboard Content Analysis")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.AnalysisRun)]
 [Route("api/v{version:apiVersion}/dashboard/content-analysis")]
 public class ContentAnalysisController(
     ContentAnalysisService contentAnalysisService,

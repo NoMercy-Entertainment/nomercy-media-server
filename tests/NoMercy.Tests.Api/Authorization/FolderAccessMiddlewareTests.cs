@@ -26,6 +26,7 @@ using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Configuration;
 using Xunit;
+using static NoMercy.Tests.Api.Authorization.AuthorizationTestPrincipals;
 
 // ReSharper disable AccessToDisposedClosure
 
@@ -198,12 +199,6 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         return context;
     }
 
-    private static ClaimsPrincipal AuthenticatedWithSub(string sub)
-    {
-        List<Claim> claims = [new(ClaimTypes.NameIdentifier, sub)];
-        return new(new ClaimsIdentity(claims, "TestScheme"));
-    }
-
     private static async Task<string> AuthErrorOf(HttpContext context)
     {
         context.Response.Body.Seek(0, SeekOrigin.Begin);
@@ -297,7 +292,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{GrantedFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub("not-a-guid")
+            user: PrincipalFor("not-a-guid")
         );
 
         await middleware.InvokeAsync(context);
@@ -313,7 +308,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{GrantedFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub(Guid.NewGuid().ToString())
+            user: PrincipalFor(Guid.NewGuid().ToString())
         );
 
         await middleware.InvokeAsync(context);
@@ -330,7 +325,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{GrantedFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub(NotAllowedUserId.ToString())
+            user: PrincipalFor(NotAllowedUserId.ToString())
         );
 
         await middleware.InvokeAsync(context);
@@ -349,7 +344,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{OtherFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub(GrantedUserId.ToString())
+            user: PrincipalFor(GrantedUserId.ToString())
         );
 
         await middleware.InvokeAsync(context);
@@ -365,7 +360,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{GrantedFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub(GrantedUserId.ToString())
+            user: PrincipalFor(GrantedUserId.ToString())
         );
 
         await middleware.InvokeAsync(context);
@@ -388,7 +383,7 @@ public sealed class FolderAccessMiddlewareTests : IAsyncLifetime, IDisposable
         (FolderAccessMiddleware middleware, Func<bool> nextCalled) = Build();
         HttpContext context = BuildContext(
             $"/{OtherFolderId}/some-file.mkv",
-            user: AuthenticatedWithSub(GrantedUserId.ToString())
+            user: PrincipalFor(GrantedUserId.ToString())
         );
 
         await middleware.InvokeAsync(context);

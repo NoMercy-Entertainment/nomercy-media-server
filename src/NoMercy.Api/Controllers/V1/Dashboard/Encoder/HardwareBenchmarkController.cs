@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Encoder.Hardware;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
@@ -25,7 +26,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 public class HardwareBenchmarkController(IHardwareBenchmark benchmark) : BaseController
 {
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public IActionResult GetCachedIndex()
     {
         SpeedIndex index = benchmark.GetCachedIndex();
@@ -62,7 +63,7 @@ public class HardwareBenchmarkController(IHardwareBenchmark benchmark) : BaseCon
     }
 
     [HttpPost("run")]
-    [Authorize(Policy = "Owner")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
     public async Task<IActionResult> RunBenchmark(CancellationToken ct)
     {
         SpeedIndex result = await benchmark.CalibrateAsync(ct);

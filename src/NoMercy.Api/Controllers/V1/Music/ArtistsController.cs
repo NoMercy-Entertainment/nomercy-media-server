@@ -34,7 +34,7 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [ApiController]
 [ApiVersion(1.0)]
 [Tags("Music Artists")]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/artists")]
 public class ArtistsController : BaseController
 {
@@ -215,7 +215,7 @@ public class ArtistsController : BaseController
     /// </summary>
     [HttpPost]
     [Route("{id:guid}/rescan")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Rescan(Guid id)
     {
         Artist? artist = await _musicRepository.GetArtistByIdAsync(id);
@@ -240,7 +240,7 @@ public class ArtistsController : BaseController
 
     [HttpDelete]
     [Route("{id:guid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Destroy(Guid id)
     {
         bool deleted = await _musicRepository.DeleteArtistAsync(id);
@@ -261,7 +261,7 @@ public class ArtistsController : BaseController
 
     [HttpPatch]
     [Route("{id:guid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Edit(Guid id, [FromBody] UpdateMusicMetadataRequestDto request)
     {
         Artist? artist = await _musicRepository.GetArtistForEditAsync(id);
@@ -314,7 +314,7 @@ public class ArtistsController : BaseController
     [HttpPost]
     [Route("{id:guid}/cover")]
     [Consumes("multipart/form-data")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
         Artist? artist = await _musicRepository.GetArtistWithLibraryFolderAsync(id);

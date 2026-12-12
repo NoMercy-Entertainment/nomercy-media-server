@@ -52,7 +52,7 @@ public class ServerActivityController(
     ];
 
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ActivityRead)]
     public async Task<IActionResult> Index([FromQuery] ServerActivityRequest request)
     {
         int take = request.Take ?? 50;
@@ -100,7 +100,7 @@ public class ServerActivityController(
     }
 
     [HttpPost]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ActivityReport)]
     public IActionResult Create()
     {
         return NotImplementedResponse(
@@ -110,7 +110,7 @@ public class ServerActivityController(
 
     /// <summary>A client reports that its own player could not start an item.</summary>
     [HttpPost("playback-failure")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.ActivityReport)]
     public async Task<IActionResult> ReportPlaybackFailure(
         [FromBody] PlaybackFailureReportRequest request,
         [FromQuery] string? deviceId = null
@@ -200,7 +200,7 @@ public class ServerActivityController(
     }
 
     [HttpDelete]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.ActivityManage)]
     public async Task<IActionResult> Destroy(
         [FromQuery] ActivityCategory? category,
         [FromQuery] DateTime? before

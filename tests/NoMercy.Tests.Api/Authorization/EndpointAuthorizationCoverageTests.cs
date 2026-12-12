@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Authorization;
 using NoMercy.Tests.Api.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
@@ -190,14 +191,22 @@ public sealed class EndpointAuthorizationCoverageTests(
     }
 
     /// <summary>
-    /// The policies that admit only the people who run the server: "Owner", and
-    /// "Moderator" (the Manage permission, or the owner). See ServiceConfiguration.Auth.cs.
+    /// The policies that admit only the people who run the server: "Owner", "Moderator" (the
+    /// Manage permission, or the owner) and every right a viewer lacks. optical.use is left out:
+    /// a household member can hold it as an add-on without any management.
     /// </summary>
-    private static readonly HashSet<string> AdminPolicies = new(StringComparer.Ordinal)
-    {
-        "Owner",
-        "Moderator",
-    };
+    private static readonly HashSet<string> AdminPolicies = new(
+        ["Owner", "Moderator", .. AdminRightKeys()],
+        StringComparer.Ordinal
+    );
+
+    private static IEnumerable<string> AdminRightKeys() =>
+        MediaPermissionCatalog
+            .All.Where(definition =>
+                definition.Level != MediaPermissionLevel.Viewer
+                && definition.Key != MediaPermissionKeys.OpticalUse
+            )
+            .Select(definition => definition.Key);
 
     /// <summary>
     /// Admin-area endpoints that do not carry an admin policy, each with the reason.
