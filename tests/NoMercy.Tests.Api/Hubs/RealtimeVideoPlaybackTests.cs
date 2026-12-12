@@ -95,6 +95,35 @@ public class RealtimeVideoPlaybackTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task VideoPlay_OverRealtimeWithNoOpenVideoHubConnection_AnswersConflict()
+    {
+        try
+        {
+            PlaybackResult result = await _rig.Run(
+                PlaybackKind.Video,
+                $"web-{Guid.NewGuid()}",
+                "StartPlaybackCommand",
+                JObject.FromObject(
+                    new
+                    {
+                        type = "movie",
+                        listId = "129",
+                        itemId = 129,
+                    }
+                )
+            );
+
+            result.Status.Should().Be(409);
+        }
+        finally
+        {
+            _factory
+                .Services.GetRequiredService<VideoPlayerStateManager>()
+                .RemoveState(_rig.UserId);
+        }
+    }
+
+    [Fact]
     public async Task UnknownVideoRequest_OverRealtime_AnswersNotFound()
     {
         PlaybackResult result = await _rig.Run(PlaybackKind.Video, null, "NoSuchCommand", null);

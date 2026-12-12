@@ -128,13 +128,66 @@ public sealed class PlaybackRealtimeTests
         _commands.Calls.Should().ContainSingle().Which.OwnerId.Should().Be(Me);
     }
 
+    public static IEnumerable<object[]> RequestsOutsideTheWatchParty()
+    {
+        string[] watchParty = ["SetTime", "GetStateCommand", "PlaybackCommand"];
+
+        foreach (
+            (string which, PlaybackKind kind) in new[]
+            {
+                ("video", PlaybackKind.Video),
+                ("music", PlaybackKind.Music),
+            }
+        )
+        foreach (string @event in kind.Methods.Keys)
+            if (!watchParty.Contains(@event[(@event.IndexOf('.') + 1)..]))
+                yield return [which, @event];
+    }
+
+    [Theory]
+    [MemberData(nameof(RequestsOutsideTheWatchParty))]
+    public async Task A_guest_cannot_use_a_request_that_writes_the_hosts_account(
+        string which,
+        string @event
+    )
+    {
+        PlaybackKind kind = KindOf(which);
+        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+
+        RealtimeReply reply = await Feature(kind, host: Me)
+            .Handle(guest, "c-9", Request(Room(kind, Party), @event));
+
+        reply.Problem!.Status.Should().Be(403);
+        _commands.Calls.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("video.SetTime")]
+    [InlineData("video.GetStateCommand")]
+    [InlineData("video.PlaybackCommand")]
+    public async Task A_guest_can_use_the_watch_party_requests(string @event)
+    {
+        PlaybackKind kind = PlaybackKind.Video;
+        RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
+
+        RealtimeReply reply = await Feature(kind, host: Me)
+            .Handle(guest, "c-9", Request(Room(kind, Party), @event));
+
+        reply.Status.Should().Be("accepted");
+        _commands.Calls.Should().ContainSingle().Which.OwnerId.Should().Be(Me);
+    }
+
     [Fact]
     public async Task A_guest_of_a_party_without_a_host_is_refused()
     {
         RealtimeCaller guest = RealtimeCaller.Guest("grant-1", Party);
 
         RealtimeReply reply = await Feature(PlaybackKind.Music)
-            .Handle(guest, "c-9", Request(Room(PlaybackKind.Music, Party), "music.PlaybackCommand"));
+            .Handle(
+                guest,
+                "c-9",
+                Request(Room(PlaybackKind.Music, Party), "music.PlaybackCommand")
+            );
 
         reply.Status.Should().Be("refused");
         _commands.Calls.Should().BeEmpty();
@@ -161,10 +214,16 @@ public sealed class PlaybackRealtimeTests
         RealtimeReply unknown = await Feature(kind)
             .Handle(Member(Me), "c-1", Request(Room(kind, Me.ToString()), "music.Nothing"));
         RealtimeReply failed = await Feature(kind)
-            .Handle(Member(Me), "c-1", Request(Room(kind, Me.ToString()), "music.ChangeDeviceCommand"));
+            .Handle(
+                Member(Me),
+                "c-1",
+                Request(Room(kind, Me.ToString()), "music.ChangeDeviceCommand")
+            );
 
         unknown.Status.Should().Be("refused");
+        unknown.Problem!.Status.Should().Be(404);
         failed.Status.Should().Be("refused");
+        failed.Problem!.Status.Should().Be(404);
     }
 
     private static PlaybackKind KindOf(string which) =>

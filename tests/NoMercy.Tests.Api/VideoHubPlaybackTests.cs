@@ -208,23 +208,25 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
         DefaultHttpContext httpContext = new() { RequestServices = null! };
         httpContext.Request.Path = "/videoHub";
 
-        VideoHub hub = new(
-            logger ?? NullLogger<VideoHub>.Instance,
-            new HttpContextAccessorStub(httpContext),
-            contextFactory,
+        VideoPlaybackParts parts = new(
             _factory.GetConnectedClients(),
+            activityLogger ?? Mock.Of<IActivityLogger>(),
             clientMessenger ?? _factory.Services.GetRequiredService<IClientMessenger>(),
             _factory.Services.GetRequiredService<VideoPlaybackService>(),
             _factory.Services.GetRequiredService<VideoPlayerStateManager>(),
             scope.ServiceProvider.GetRequiredService<VideoPlaylistManager>(),
             _factory.Services.GetRequiredService<VideoPlaybackCommandHandler>(),
-            activityLogger ?? Mock.Of<IActivityLogger>(),
             _factory.Services.GetRequiredService<CastSessionTokenService>(),
             busRegistry ?? _factory.Services.GetRequiredService<DeviceBusRegistry>(),
             castPanelWakeLauncher ?? _factory.Services.GetRequiredService<CastPanelWakeLauncher>(),
             userDataRepository.Object,
-            new VideoFileRepository(contextFactory),
-            null as INetworkDiscovery
+            new VideoFileRepository(contextFactory)
+        );
+        VideoHub hub = new(
+            logger ?? NullLogger<VideoHub>.Instance,
+            new HttpContextAccessorStub(httpContext),
+            contextFactory,
+            parts
         );
 
         ClaimsPrincipal principal = new(

@@ -38,7 +38,9 @@ public class VideoCastIntentTests
     [Fact]
     public void An_episode_hands_off_as_its_show_with_season_and_episode()
     {
-        CastIntent intent = VideoHub.IntentFor(State("/tv/240411/watch", 5001692, 1, 2));
+        CastIntent intent = VideoPlaybackCommands.IntentFor(
+            State("/tv/240411/watch", 5001692, 1, 2)
+        );
 
         Assert.Equal("play_video", intent.Type);
         Assert.Equal("tv", intent.MediaType);
@@ -51,7 +53,9 @@ public class VideoCastIntentTests
     [Fact]
     public void A_movie_hands_off_as_the_movie()
     {
-        CastIntent intent = VideoHub.IntentFor(State("/movie/603/watch", 603, null, null));
+        CastIntent intent = VideoPlaybackCommands.IntentFor(
+            State("/movie/603/watch", 603, null, null)
+        );
 
         Assert.Equal("movie", intent.MediaType);
         Assert.Equal("603", intent.MediaId);
