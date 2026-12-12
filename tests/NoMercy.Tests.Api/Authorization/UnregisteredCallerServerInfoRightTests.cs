@@ -32,15 +32,15 @@ public sealed class UnregisteredCallerServerInfoRightTests(NoMercyApiFactory fac
     }
 
     [Fact]
-    public async Task DeviceList_ForACallerTheServerNeverRegistered_IsForbidden()
+    public async Task DeviceList_ForACallerTheServerNeverRegistered_IsRefusedBeforeTheAction()
     {
         HttpResponseMessage response = await AsUnregistered().GetAsync("/api/v1/devices");
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task NotificationSettings_ForACallerTheServerNeverRegistered_AreForbidden()
+    public async Task NotificationSettings_ForACallerTheServerNeverRegistered_AreRefusedBeforeTheAction()
     {
         HttpResponseMessage response = await AsUnregistered()
             .PatchAsync(
@@ -48,6 +48,6 @@ public sealed class UnregisteredCallerServerInfoRightTests(NoMercyApiFactory fac
                 new StringContent("{}", Encoding.UTF8, "application/json")
             );
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }
