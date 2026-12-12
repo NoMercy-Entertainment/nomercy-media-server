@@ -816,16 +816,10 @@ public class CertificateService : ICertificateService
 
         string certPem = $"{data.Data.Certificate}\n{data.Data.IssuerCertificate}";
         string keyPem = data.Data.PrivateKey;
-        string? caPem = string.IsNullOrEmpty(data.Data.CertificateAuthority)
-            ? null
-            : data.Data.CertificateAuthority;
-
         // Write to DB
         await using AppDbContext db = new();
         UpsertConfig(db, "ssl_certificate", certPem);
         UpsertConfig(db, "ssl_private_key", keyPem);
-        if (!string.IsNullOrEmpty(caPem))
-            UpsertConfig(db, "ssl_ca", caPem);
         await db.SaveChangesAsync();
 
         // Update in-memory cache

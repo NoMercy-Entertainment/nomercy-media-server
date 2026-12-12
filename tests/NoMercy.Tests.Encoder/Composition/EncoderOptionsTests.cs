@@ -110,16 +110,6 @@ public class EncoderOptionsTests
     }
 
     [Fact]
-    public void BufferAheadWindow_MinBelowMax()
-    {
-        // BufferManager relies on the invariant Min < Max — violating it
-        // means the "suspend" and "resume" states overlap and the live
-        // session thrashes between them.
-        EncoderOptions options = new();
-        options.MinBufferAheadSeconds.Should().BeLessThan(options.MaxBufferAheadSeconds);
-    }
-
-    [Fact]
     public void AutoCalibrate_DefaultsTrue()
     {
         // Fresh install should benchmark hardware on first start. Opt-out

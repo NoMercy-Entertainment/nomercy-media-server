@@ -32,6 +32,12 @@ public class ResourceBudget : IResourceBudget
     // CPU threads handed to interactive leases beyond what the semaphore had.
     private readonly ConcurrentDictionary<string, int> _overcommitByLease = new();
     private int _cpuOvercommit;
+
+    // One GPU slot per device a live viewer may take beyond the queue's cap.
+    private const int InteractiveGpuReserve = 1;
+    private readonly Dictionary<string, int> _gpuReserveUsed = new();
+    private readonly ConcurrentDictionary<string, string> _gpuReserveByLease = new();
+    private readonly Lock _gpuReserveLock = new();
     private readonly IResourceMonitor? _monitor;
     private readonly ResourceBudgetOptions _options;
     private readonly ILogger<ResourceBudget>? _logger;
@@ -291,6 +297,7 @@ public class ResourceBudget : IResourceBudget
         SemaphoreSlim? gpuSemaphore = null;
         int acquiredCpuThreads = 0;
         int overcommitted = 0;
+        int reservedGpuSlots = 0;
 
         try
         {
@@ -300,8 +307,19 @@ public class ResourceBudget : IResourceBudget
 
                 for (int slotIndex = 0; slotIndex < requirement.GpuSlots; slotIndex++)
                 {
-                    await gpuSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
-                    acquiredGpuSlots++;
+                    if (requirement.Interactive && gpuSemaphore.Wait(0))
+                    {
+                        acquiredGpuSlots++;
+                    }
+                    else if (requirement.Interactive && TryTakeGpuReserve(requirement.GpuDeviceKey))
+                    {
+                        reservedGpuSlots++;
+                    }
+                    else
+                    {
+                        await gpuSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+                        acquiredGpuSlots++;
+                    }
                 }
 
                 _logger?.LogDebug(
@@ -337,12 +355,17 @@ public class ResourceBudget : IResourceBudget
             // Roll back partial acquisitions so cancelled callers don't leak slots.
             if (gpuSemaphore is not null && acquiredGpuSlots > 0)
                 gpuSemaphore.Release(acquiredGpuSlots);
+            for (int returned = 0; returned < reservedGpuSlots; returned++)
+                ReturnGpuReserve(requirement.GpuDeviceKey!);
             if (acquiredCpuThreads > 0)
                 _cpuSemaphore.Release(acquiredCpuThreads);
             throw;
         }
 
         string leaseId = Ulid.NewUlid().ToString();
+
+        if (reservedGpuSlots > 0)
+            _gpuReserveByLease[leaseId] = requirement.GpuDeviceKey!;
 
         if (overcommitted > 0)
         {
@@ -555,12 +578,41 @@ public class ResourceBudget : IResourceBudget
         );
     }
 
+    private bool TryTakeGpuReserve(string gpuKey)
+    {
+        lock (_gpuReserveLock)
+        {
+            _gpuReserveUsed.TryGetValue(gpuKey, out int used);
+            if (used >= InteractiveGpuReserve)
+                return false;
+            _gpuReserveUsed[gpuKey] = used + 1;
+            return true;
+        }
+    }
+
+    private void ReturnGpuReserve(string gpuKey)
+    {
+        lock (_gpuReserveLock)
+        {
+            _gpuReserveUsed.TryGetValue(gpuKey, out int used);
+            _gpuReserveUsed[gpuKey] = Math.Max(0, used - 1);
+        }
+    }
+
     public void Release(ResourceLease lease)
     {
         if (lease.GpuDeviceKey is not null && lease.GpuSlots > 0)
         {
             SemaphoreSlim gpuSemaphore = GetGpuSemaphore(lease.GpuDeviceKey);
-            gpuSemaphore.Release(lease.GpuSlots);
+            int fromReserve = 0;
+            if (_gpuReserveByLease.TryRemove(lease.LeaseId, out string? reserveKey))
+            {
+                fromReserve = 1;
+                ReturnGpuReserve(reserveKey);
+            }
+
+            if (lease.GpuSlots - fromReserve > 0)
+                gpuSemaphore.Release(lease.GpuSlots - fromReserve);
 
             _logger?.LogDebug(
                 "Released {GpuSlots} GPU slot(s) on {GpuKey} for lease {LeaseId}",

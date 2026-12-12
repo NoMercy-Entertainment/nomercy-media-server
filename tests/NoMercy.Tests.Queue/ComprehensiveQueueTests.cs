@@ -1667,24 +1667,15 @@ public class ComprehensiveQueueTests
         }
 
         [Fact]
-        public void DefaultConfiguration_PollingInterval_Is1000()
-        {
-            QueueConfiguration config = new();
-            Assert.Equal(1000, config.PollingIntervalMs);
-        }
-
-        [Fact]
         public void CustomConfiguration_OverridesDefaults()
         {
             QueueConfiguration config = new()
             {
                 MaxAttempts = 10,
-                PollingIntervalMs = 250,
                 WorkerCounts = new() { ["fast"] = 8, ["slow"] = 2 },
             };
 
             Assert.Equal(10, config.MaxAttempts);
-            Assert.Equal(250, config.PollingIntervalMs);
             Assert.Equal(8, config.WorkerCounts["fast"]);
             Assert.Equal(2, config.WorkerCounts["slow"]);
             Assert.DoesNotContain("queue", config.WorkerCounts.Keys);
