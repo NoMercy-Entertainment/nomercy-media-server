@@ -62,6 +62,9 @@ public static class PluginGrantKind
     /// every library the server has.
     /// </summary>
     public const string LibraryWrite = "library.write";
+
+    /// <summary>Lets the plugin vouch for non-member guests. The value is one <see cref="GuestPermission"/> key.</summary>
+    public const string GuestAccess = "guest.access";
 }
 
 /// <summary>Values shared across grant kinds.</summary>

@@ -43,7 +43,11 @@ public class PluginGrants(Ulid pluginId, IPluginGrantStore store, IEventBus? eve
         CancellationToken ct = default
     )
     {
-        if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(value))
+        if (
+            string.IsNullOrWhiteSpace(kind)
+            || string.IsNullOrWhiteSpace(value)
+            || !PluginGrantDeclarations.CanBeGranted(kind, value)
+        )
             return;
 
         // The reason is shown to the owner, so it is plugin-authored text on a

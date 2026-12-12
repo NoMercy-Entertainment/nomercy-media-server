@@ -9,15 +9,16 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.PluginSdk.Abstractions;
+
 namespace NoMercy.Realtime.Playback;
 
-/// <summary>One kind of shared playback: its room, its request events, the old hub method each event stands for, and the methods a party guest may use.</summary>
+/// <summary>One kind of shared playback: its room, its request events and the old hub method and guest permission each event stands for.</summary>
 public sealed record PlaybackKind(
     string RoomKind,
     string EventPrefix,
-    IReadOnlyDictionary<string, string> Methods,
-    string StateEvent,
-    IReadOnlySet<string> GuestMethods
+    IReadOnlyDictionary<string, PlaybackMethod> Methods,
+    string StateEvent
 )
 {
     public static readonly PlaybackKind Video = new(
@@ -25,15 +26,14 @@ public sealed record PlaybackKind(
         "video.",
         Named(
             "video.",
-            "SetTime",
-            "RemoveWatched",
-            "StartPlaybackCommand",
-            "GetStateCommand",
-            "PlaybackCommand",
-            "ChangeDeviceCommand"
+            ("SetTime", GuestPermission.HistoryWrite),
+            ("RemoveWatched", GuestPermission.HistoryWrite),
+            ("StartPlaybackCommand", GuestPermission.PlaybackStart),
+            ("GetStateCommand", GuestPermission.PlaybackRead),
+            ("PlaybackCommand", GuestPermission.PlaybackControl),
+            ("ChangeDeviceCommand", GuestPermission.PlaybackStart)
         ),
-        "VideoPlayerState",
-        new HashSet<string> { "SetTime", "GetStateCommand", "PlaybackCommand" }
+        "VideoPlayerState"
     );
 
     public static readonly PlaybackKind Music = new(
@@ -41,25 +41,30 @@ public sealed record PlaybackKind(
         "music.",
         Named(
             "music.",
-            "StartPlaybackCommand",
-            "GetStateCommand",
-            "PlaybackCommand",
-            "CurrentTimeCommand",
-            "ReportPositionCommand",
-            "ReportPositionAtCommand",
-            "CurrentTimeForItemCommand",
-            "ReportPositionForItemCommand",
-            "CrossfadeStartCommand",
-            "CrossfadeCompleteCommand",
-            "CrossfadeCompleteAtCommand",
-            "ChangeDeviceCommand",
-            "ChangeVolumeCommand",
-            "SetDeviceVolumeCommand"
+            ("StartPlaybackCommand", GuestPermission.PlaybackStart),
+            ("GetStateCommand", GuestPermission.PlaybackRead),
+            ("PlaybackCommand", GuestPermission.PlaybackControl),
+            ("CurrentTimeCommand", GuestPermission.PlaybackRead),
+            ("ReportPositionCommand", GuestPermission.PlaybackControl),
+            ("ReportPositionAtCommand", GuestPermission.PlaybackControl),
+            ("CurrentTimeForItemCommand", GuestPermission.PlaybackRead),
+            ("ReportPositionForItemCommand", GuestPermission.PlaybackControl),
+            ("CrossfadeStartCommand", GuestPermission.PlaybackControl),
+            ("CrossfadeCompleteCommand", GuestPermission.PlaybackControl),
+            ("CrossfadeCompleteAtCommand", GuestPermission.PlaybackControl),
+            ("ChangeDeviceCommand", GuestPermission.PlaybackStart),
+            ("ChangeVolumeCommand", GuestPermission.PlaybackControl),
+            ("SetDeviceVolumeCommand", GuestPermission.PlaybackControl)
         ),
-        "MusicPlayerState",
-        new HashSet<string> { "GetStateCommand", "PlaybackCommand" }
+        "MusicPlayerState"
     );
 
-    private static Dictionary<string, string> Named(string prefix, params string[] methods) =>
-        methods.ToDictionary(method => prefix + method);
+    private static Dictionary<string, PlaybackMethod> Named(
+        string prefix,
+        params (string Name, string Permission)[] methods
+    ) =>
+        methods.ToDictionary(
+            method => prefix + method.Name,
+            method => new PlaybackMethod(method.Name, method.Permission)
+        );
 }

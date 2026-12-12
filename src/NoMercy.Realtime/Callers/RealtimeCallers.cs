@@ -31,17 +31,17 @@ internal sealed class RealtimeCallers(IMediaAuthorizationPolicy policy, IGuestGr
         if (user is null)
             return null;
 
-        RealtimeCaller? guest = guests.GuestOf(user);
-
-        if (guest is not null)
-            return guest;
-
         Guid userId = user.UserId();
 
-        if (userId == Guid.Empty || !policy.IsAllowed(user))
+        if (userId == Guid.Empty)
             return null;
 
-        return MemberOf(context, user, userId);
+        // A member is never downgraded to a guest; only a refused account is asked for a grant.
+        return policy.IsAllowed(user) switch
+        {
+            true => MemberOf(context, user, userId),
+            false => guests.GuestOf(user),
+        };
     }
 
     private RealtimeCaller MemberOf(HubCallerContext context, ClaimsPrincipal user, Guid userId)

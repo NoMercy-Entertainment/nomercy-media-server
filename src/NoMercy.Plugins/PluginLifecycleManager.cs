@@ -77,6 +77,8 @@ internal sealed class PluginLifecycleManager(
             await ledger.ReleaseAsync(pluginId, ct);
         if (_serviceProvider.GetService<PluginBrowserRegistry>() is { } browsers)
             await browsers.ReleaseAsync(pluginId);
+        if (_serviceProvider.GetService<IPluginGuestRevoker>() is { } guests)
+            await guests.RevokeAsync(pluginId);
     }
 
     /// <summary>Looks up an installed plugin, or reports it as not installed.</summary>

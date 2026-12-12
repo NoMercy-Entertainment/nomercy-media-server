@@ -22,10 +22,12 @@ using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Hub;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Guests;
 using NoMercy.Realtime.Playback;
 using NoMercy.Realtime.Plugins;
 using NoMercy.Realtime.Rooms;
@@ -83,6 +85,7 @@ public static partial class ServiceConfiguration
         ConfigureDevices(services);
         ConfigureDashboard(services);
         ConfigurePluginRooms(services);
+        ConfigurePluginGuests(services);
         ConfigureTranscodeRooms(services);
         services.Replace(
             ServiceDescriptor.Singleton<IPlaybackCommands, RealtimePlaybackCommands>()
@@ -102,6 +105,13 @@ public static partial class ServiceConfiguration
                 )
             )
         );
+    }
+
+    // A guest exists only through a plugin's consented guest.access grant; closing its connections follows the grant.
+    private static void ConfigurePluginGuests(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<IGuestGrants, PluginGuestGrants>());
+        services.AddSingleton<IPluginGuestRevoker, PluginGuestRevoker>();
     }
 
     private static void ConfigureTranscodeRooms(IServiceCollection services)

@@ -59,12 +59,21 @@ public static class PluginGrantDeclarations
 
             if (!IsKnownKind(grant.Kind))
                 problems.Add(
-                    $"capabilities.grants lists the kind '{grant.Kind}', which a plugin cannot be granted. Use network.host, player.source, library.write or capability.<name>."
+                    $"capabilities.grants lists the kind '{grant.Kind}', which a plugin cannot be granted. Use network.host, player.source, library.write, guest.access or capability.<name>."
+                );
+            else if (!CanBeGranted(grant.Kind, grant.Value))
+                problems.Add(
+                    $"capabilities.grants lists guest.access with the value '{grant.Value}'. A guest can hold {GuestPermission.GrantableText} only."
                 );
         }
 
         return problems;
     }
+
+    /// <summary>False for a value no owner may give, whoever asks: a guest right that is not named in <see cref="GuestPermission"/>.</summary>
+    public static bool CanBeGranted(string kind, string value) =>
+        !string.Equals(kind, PluginGrantKind.GuestAccess, StringComparison.OrdinalIgnoreCase)
+        || GuestPermission.IsGrantable(value);
 
     public static bool IsKnownKind(string kind)
     {
@@ -73,6 +82,7 @@ public static class PluginGrantDeclarations
             is PluginGrantKind.NetworkHost
                 or PluginGrantKind.PlayerSource
                 or PluginGrantKind.LibraryWrite
+                or PluginGrantKind.GuestAccess
         )
             return true;
 
