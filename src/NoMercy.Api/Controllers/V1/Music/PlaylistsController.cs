@@ -32,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Music;
 [ApiController]
 [ApiVersion(1.0)]
 [Tags("Music Playlists")]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MusicRead)]
 [Route("api/v{version:apiVersion}/music/playlists", Order = 3)]
 public class PlaylistsController : BaseController
 {
@@ -96,7 +96,7 @@ public class PlaylistsController : BaseController
     }
 
     [HttpPost]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Create([FromBody] CreatePlaylistRequestDto request)
     {
         Guid userId = User.UserId();
@@ -137,7 +137,7 @@ public class PlaylistsController : BaseController
 
     [HttpPatch]
     [Route("{id:guid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Edit(Guid id, [FromBody] CreatePlaylistRequestDto request)
     {
         Guid userId = User.UserId();
@@ -191,7 +191,7 @@ public class PlaylistsController : BaseController
 
     [HttpDelete]
     [Route("{id:guid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> Destroy(Guid id)
     {
         int result = await _musicRepository.DeletePlaylistAsync(id, User.UserId());
@@ -213,7 +213,7 @@ public class PlaylistsController : BaseController
     [HttpPost]
     [Route("{id:guid}/cover")]
     [Consumes("multipart/form-data")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.MusicManage)]
     public async Task<IActionResult> Cover(Guid id, IFormFile image)
     {
         Playlist? playlist = await _musicRepository.GetPlaylistForCoverAsync(id, User.UserId());
@@ -252,7 +252,7 @@ public class PlaylistsController : BaseController
 
     [HttpPost]
     [Route("{id:guid}/tracks")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> AddTrack(
         Guid id,
         [FromBody] CreatePlaylistTrackRequestDto request
@@ -284,7 +284,7 @@ public class PlaylistsController : BaseController
 
     [HttpDelete]
     [Route("{id:guid}/tracks/{trackId:guid}")]
-    [Authorize(Policy = "MediaAccess")]
+    [Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
     public async Task<IActionResult> RemoveTrack(Guid id, Guid trackId)
     {
         int result = await _musicRepository.RemovePlaylistTrackAsync(id, trackId, User.UserId());

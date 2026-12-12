@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+using System.Reflection;
 using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
 using Xunit;
@@ -19,6 +21,78 @@ namespace NoMercy.Tests.Api.Authorization;
 public sealed class MediaPermissionCatalogTests
 {
     private static readonly MediaPermissionLevel[] Levels = Enum.GetValues<MediaPermissionLevel>();
+
+    private static List<FieldInfo> KeyConstants() =>
+        typeof(MediaPermissionKeys)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .ToList();
+
+    private static string PascalCaseOf(string key) =>
+        string.Concat(key.Split('.').Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+
+    [Fact]
+    public void KeyConstants_AreExactlyTheCatalogKeys()
+    {
+        List<string> constants = KeyConstants()
+            .Select(field => field.GetRawConstantValue())
+            .OfType<string>()
+            .ToList();
+
+        constants.Should().OnlyHaveUniqueItems();
+        constants.Should().BeEquivalentTo(MediaPermissionCatalog.Keys);
+    }
+
+    [Fact]
+    public void KeyConstants_AreNamedAfterTheirKey()
+    {
+        List<string> misnamed = KeyConstants()
+            .Where(field =>
+                field.GetRawConstantValue() is string key && field.Name != PascalCaseOf(key)
+            )
+            .Select(field => field.Name)
+            .ToList();
+
+        misnamed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Level_HasViewerManagerAndOwner()
+    {
+        Enum.GetNames<MediaPermissionLevel>().Should().Equal("Viewer", "Manager", "Owner");
+    }
+
+    [Fact]
+    public void OpticalUse_IsTheOnlyAddOn_AtTheManagerLevel()
+    {
+        List<MediaPermissionDefinition> addOns = MediaPermissionCatalog
+            .All.Where(definition => definition.IsAddOn)
+            .ToList();
+
+        addOns.Should().ContainSingle().Which.Key.Should().Be(MediaPermissionKeys.OpticalUse);
+        addOns[0].Level.Should().Be(MediaPermissionLevel.Manager);
+    }
+
+    [Fact]
+    public void Keys_AndEveryRoleBundle_AreFrozenSets()
+    {
+        MediaPermissionCatalog.Keys.Should().BeAssignableTo<FrozenSet<string>>();
+        MediaRole.Owner.Keys.Should().BeAssignableTo<FrozenSet<string>>();
+        MediaRole.Manager.Keys.Should().BeAssignableTo<FrozenSet<string>>();
+        MediaRole.Viewer.Keys.Should().BeAssignableTo<FrozenSet<string>>();
+        MediaRole.Guest.Keys.Should().BeAssignableTo<FrozenSet<string>>();
+    }
+
+    [Theory]
+    [InlineData("activity.read")]
+    [InlineData("activity.manage")]
+    public void All_MarksTheActivityRightsSensitive(string key)
+    {
+        MediaPermissionCatalog
+            .All.Single(definition => definition.Key == key)
+            .IsSensitive.Should()
+            .BeTrue();
+    }
 
     private static bool IsLowercaseDotted(string key)
     {

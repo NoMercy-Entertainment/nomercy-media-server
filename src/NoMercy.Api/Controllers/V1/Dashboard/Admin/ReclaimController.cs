@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Authorization;
 using NoMercy.MediaProcessing.Reclaim;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
@@ -21,7 +22,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiController]
 [Tags("Dashboard Reclaim")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.ReclaimManage)]
 [Route("api/v{version:apiVersion}/dashboard/reclaim", Order = 10)]
 public class ReclaimController(IReclaimScanService reclaimScanService) : BaseController
 {

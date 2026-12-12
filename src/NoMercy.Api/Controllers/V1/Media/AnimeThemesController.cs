@@ -24,7 +24,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiController]
 [Tags("Anime Themes")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.MediaRead)]
 [Route("api/v{version:apiVersion}/anime/themes")]
 public class AnimeThemesController(IAnimeThemeRepository animeThemeRepository) : BaseController
 {

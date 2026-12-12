@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Intake;
@@ -30,7 +31,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiController]
 [Tags("Dashboard Intake")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.IntakeManage)]
 [Route("api/v{version:apiVersion}/dashboard/intake", Order = 10)]
 public class IntakeController(
     IIntakeSettings intakeSettings,

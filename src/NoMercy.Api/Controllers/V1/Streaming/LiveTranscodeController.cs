@@ -23,7 +23,7 @@ namespace NoMercy.Api.Controllers.V1.Streaming;
 [ApiController]
 [Tags("Streaming")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "MediaAccess")]
+[Authorize(Policy = MediaPermissionKeys.PlaybackLive)]
 [Route("api/v{version:apiVersion}/streaming/live")]
 public class LiveTranscodeController(ILiveTranscodeService service) : BaseController
 {

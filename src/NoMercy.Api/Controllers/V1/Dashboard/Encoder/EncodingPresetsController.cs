@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Errors;
@@ -37,7 +38,7 @@ public class EncodingPresetsController(
 {
     [Obsolete("Use GET /api/v1/encoder/profiles")]
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> List(
         [FromQuery] int pageSize = 100,
         [FromQuery] int pageIndex = 0,
@@ -68,7 +69,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use GET /api/v1/encoder/profiles/{id}")]
     [HttpGet("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Get(string id)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))
@@ -83,7 +84,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use POST /api/v1/encoder/profiles")]
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Create([FromBody] CreatePresetRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
@@ -112,7 +113,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use PUT /api/v1/encoder/profiles/{id}")]
     [HttpPut("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Update(string id, [FromBody] UpdatePresetRequest request)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))
@@ -170,7 +171,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use GET /api/v1/encoder/profiles/tags")]
     [HttpGet("tags")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> ListAllTags()
     {
         IReadOnlyList<string> tags = await presetRepository.GetAllTagsAsync();
@@ -179,7 +180,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use POST /api/v1/encoder/profiles/{id}/clone")]
     [HttpPost("{id}/clone")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Clone(string id, [FromBody] ClonePresetRequest request)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))
@@ -230,7 +231,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use GET /api/v1/encoder/profiles/{id}/resolve")]
     [HttpGet("{id}/resolve")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Resolve(string id)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))
@@ -259,7 +260,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use GET /api/v1/encoder/profiles/{id}/export")]
     [HttpGet("{id}/export")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Export(string id)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))
@@ -282,7 +283,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use POST /api/v1/encoder/profiles/import")]
     [HttpPost("import")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Import([FromBody] PresetExport import)
     {
         if (string.IsNullOrWhiteSpace(import.Name))
@@ -316,7 +317,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use POST /api/v1/encoder/profiles/import")]
     [HttpPost("import-url")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> ImportFromUrl(
         [FromBody] ImportFromUrlRequest request,
         CancellationToken ct
@@ -400,7 +401,7 @@ public class EncodingPresetsController(
     /// </remarks>
     [Obsolete("Use POST /api/v1/encoder/profiles/validate")]
     [HttpPost("validate")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public IActionResult Validate([FromBody] ValidatePresetRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.ProfileJson))
@@ -486,7 +487,7 @@ public class EncodingPresetsController(
     /// </summary>
     [Obsolete("Use POST /api/v1/encoder/profiles/{id}/preview")]
     [HttpPost("preview")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public Task<IActionResult> Preview([FromBody] PreviewRequest request, CancellationToken ct)
     {
         return Task.FromResult<IActionResult>(
@@ -502,7 +503,7 @@ public class EncodingPresetsController(
 
     [Obsolete("Use DELETE /api/v1/encoder/profiles/{id}")]
     [HttpDelete("{id}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Delete(string id)
     {
         if (!Ulid.TryParse(id, out Ulid presetId))

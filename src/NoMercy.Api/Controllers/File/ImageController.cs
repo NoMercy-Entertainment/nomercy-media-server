@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MimeMapping;
+using NoMercy.Authorization;
 using NoMercy.NmSystem.Images;
 using NoMercy.NmSystem.Information;
 using NoMercy.Providers.Helpers;
@@ -200,7 +201,7 @@ public class ImageController(
     // Purging a cached rendition is server maintenance, not viewing: a viewer
     // with MediaAccess could otherwise evict every cached image. (#292)
     [HttpDelete]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public IActionResult DeleteCache(
         string type,
         string path,

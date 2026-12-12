@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
+using NoMercy.Authorization;
 using NoMercy.NmSystem.Dto;
 using NoMercy.NmSystem.SystemCalls;
 using Serilog.Events;
@@ -23,7 +24,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiController]
 [Tags("Dashboard Libraries")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Moderator")]
+[Authorize(Policy = MediaPermissionKeys.LogsRead)]
 [Route("api/v{version:apiVersion}/dashboard/logs", Order = 10)]
 public class LogController : BaseController
 {

@@ -58,7 +58,7 @@ public class OpticalMediaController(
     // ── Legacy endpoints (re-pointed to Module A) ──────────────────────────
 
     [HttpGet("drives")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public IActionResult GetOpticalDrives()
     {
         IEnumerable<object> drives = driveMonitor
@@ -76,7 +76,7 @@ public class OpticalMediaController(
     }
 
     [HttpGet("{drivePath}")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> GetDriveContents(string drivePath, CancellationToken ct)
     {
         DiscDrive? drive = FindDrive(drivePath);
@@ -124,7 +124,7 @@ public class OpticalMediaController(
     }
 
     [HttpPost("{drivePath}/process")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     public IActionResult ProcessMedia(string drivePath)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -138,7 +138,7 @@ public class OpticalMediaController(
     }
 
     [HttpPost("{drivePath}/open")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     public IActionResult OpenDrive(string drivePath)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -153,7 +153,7 @@ public class OpticalMediaController(
     }
 
     [HttpPost("{drivePath}/close")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     public IActionResult CloseDrive(string drivePath)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -168,7 +168,7 @@ public class OpticalMediaController(
     }
 
     [HttpPost("{drivePath}/play/{playlistId}")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> PlayMedia(
         string drivePath,
         string playlistId,
@@ -249,7 +249,7 @@ public class OpticalMediaController(
     }
 
     [HttpPost("{drivePath}/stop")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> StopMedia(string drivePath, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -277,7 +277,7 @@ public class OpticalMediaController(
     /// between metadata candidates.
     /// </summary>
     [HttpGet("{drivePath}/probe")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> ProbeDisc(string drivePath, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -329,7 +329,7 @@ public class OpticalMediaController(
     /// tracks for a rip.
     /// </summary>
     [HttpGet("{drivePath}/title/{titleIndex:int}")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> ProbeTitle(
         string drivePath,
         int titleIndex,
@@ -382,7 +382,7 @@ public class OpticalMediaController(
     /// can render a candidate picker before the user confirms.
     /// </summary>
     [HttpPost("{drivePath}/resolve")]
-    [Authorize(Policy = "OpticalAccess")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
     public async Task<IActionResult> ResolveDisc(string drivePath, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
@@ -572,7 +572,7 @@ public class OpticalMediaController(
     /// library refresh so the file is picked up by the import pipeline.
     /// </summary>
     [HttpPost("{drivePath}/confirm")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     public async Task<IActionResult> ConfirmDisc(
         string drivePath,
         [FromBody] DiscConfirmRequest request,
@@ -653,7 +653,7 @@ public class OpticalMediaController(
     /// destination folders so the background job never starts in a doomed state.
     /// </summary>
     [HttpPost("{drivePath}/rip")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     public async Task<IActionResult> RipDisc(
         string drivePath,
         [FromBody] RipRequest request,

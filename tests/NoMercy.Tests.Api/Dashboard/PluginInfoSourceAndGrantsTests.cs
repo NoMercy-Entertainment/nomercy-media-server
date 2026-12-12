@@ -436,7 +436,7 @@ public class PluginInfoSourceAndGrantsTests
         typeof(PluginController)
             .GetCustomAttribute<AuthorizeAttribute>()!
             .Policy.Should()
-            .Be("Owner");
+            .Be(NoMercy.Authorization.MediaPermissionKeys.PluginsManage);
 
         foreach (
             string action in new[]

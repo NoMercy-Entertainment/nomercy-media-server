@@ -29,7 +29,7 @@ namespace NoMercy.Api.Controllers.V1.Encoder;
 [ApiController]
 [Tags("Encoder Trusted Publishers")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.PublishersManage)]
 [Route("api/v{version:apiVersion}/encoder/trusted-publishers")]
 public class EncoderTrustedPublishersController(ITrustedPublisherKeyRepository trustedKeys)
     : BaseController

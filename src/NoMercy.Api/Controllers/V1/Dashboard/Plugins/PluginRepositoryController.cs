@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.Plugins;
+using NoMercy.Authorization;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk;
@@ -46,7 +47,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [ApiController]
 [Tags("Dashboard Server Plugins")]
 [ApiVersion(1.0)]
-[Authorize(Policy = "Owner")]
+[Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Route("api/v{version:apiVersion}/dashboard/plugins/repositories", Order = 10)]
 public class PluginRepositoryController(
     IPluginRepository repository,

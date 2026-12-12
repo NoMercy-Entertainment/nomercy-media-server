@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Codecs;
@@ -33,7 +34,7 @@ public class EncoderController(
 ) : BaseController
 {
     [HttpGet]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Index()
     {
         List<EncodingPreset> encodingPresets = await encodingPresetRepository.ListAsync(
@@ -48,7 +49,7 @@ public class EncoderController(
     /// </remarks>
     [Obsolete("Use POST /api/v1/encoder/profiles")]
     [HttpPost]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public Task<IActionResult> Create()
     {
         // V2.5 default-profile authoring lived here before the V2 migration
@@ -69,7 +70,7 @@ public class EncoderController(
 
     [HttpDelete]
     [Route("{id:ulid}")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public async Task<IActionResult> Destroy(Ulid id)
     {
         try
@@ -88,7 +89,7 @@ public class EncoderController(
 
     [HttpGet]
     [Route("containers")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public IActionResult Containers()
     {
         ContainerDto[] containers =
@@ -103,7 +104,7 @@ public class EncoderController(
 
     [HttpGet]
     [Route("framesizes")]
-    [Authorize(Policy = "Moderator")]
+    [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
     public IActionResult FrameSizes()
     {
         VideoQualityDto[] frameSizes =
