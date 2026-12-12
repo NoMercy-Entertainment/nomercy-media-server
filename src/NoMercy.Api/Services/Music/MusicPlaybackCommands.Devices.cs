@@ -9,12 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
+using NoMercy.Api.Hubs;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Cast;
-using NoMercy.Api.Services.Music;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
@@ -23,9 +22,9 @@ using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Information;
 using NoMercy.Setup.Cast;
 
-namespace NoMercy.Api.Hubs;
+namespace NoMercy.Api.Services.Music;
 
-public partial class MusicHub
+public sealed partial class MusicPlaybackCommands
 {
     /// <summary>
     /// Returns the Client belonging to the connection that invoked this hub
@@ -35,9 +34,9 @@ public partial class MusicHub
     /// </summary>
     private Device GetCallerDevice()
     {
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device))
+        if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
             throw new InvalidOperationException(
-                $"Connection {Context.ConnectionId} not found in ConnectedClients"
+                $"Connection {_caller.ConnectionId} not found in ConnectedClients"
             );
         return device;
     }
@@ -54,7 +53,7 @@ public partial class MusicHub
 
         if (_activeDeviceRegistry.TryGet(user.Id, out Device? existing) && existing is not null)
         {
-            bool existingStillConnected = ConnectedClients.Clients.Values.Any(c =>
+            bool existingStillConnected = _connectedClients.Clients.Values.Any(c =>
                 c.DeviceId.Equals(existing.DeviceId, StringComparison.OrdinalIgnoreCase)
             );
             if (existingStillConnected)
@@ -103,10 +102,10 @@ public partial class MusicHub
     /// this merge a standby TV silently disappears from the picker until it
     /// reconnects on its own.
     /// </summary>
-    private async Task<List<Device>> MusicDevicesAsync()
+    public async Task<List<Device>> MusicDevicesAsync()
     {
         List<Device> connected = Devices();
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return connected;
 
@@ -148,7 +147,7 @@ public partial class MusicHub
 
     private void UpdateDeviceInfo(MusicPlayerState state)
     {
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? device))
+        if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? device))
             return;
 
         // Only adopt the caller's device as active when there is no active
@@ -162,7 +161,7 @@ public partial class MusicHub
 
         if (callerIsActiveOrNoActive)
         {
-            User? user = UserCacheService.GetUser(Context.User.UserId());
+            User? user = _users.GetUser(_caller.UserId);
             if (user is not null)
                 SetActiveDevice(user, state, device);
             else
@@ -173,10 +172,10 @@ public partial class MusicHub
         UpdateDeviceVolumes(state, device.Sub);
     }
 
-    private void UpdateDeviceVolumes(MusicPlayerState state, Guid userSub)
+    public void UpdateDeviceVolumes(MusicPlayerState state, Guid userSub)
     {
         Dictionary<string, int> volumes = new();
-        foreach (Client client in ConnectedClients.Clients.Values)
+        foreach (Client client in _connectedClients.Clients.Values)
         {
             if (!client.Sub.Equals(userSub))
                 continue;
@@ -197,7 +196,7 @@ public partial class MusicHub
                 _logger
             );
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return HubCommandResult.Forbidden("Caller is not available.");
 
@@ -235,7 +234,7 @@ public partial class MusicHub
 
     private async Task ChangeDeviceCoreAsync(string? deviceId, List<Device>? knownDevices)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -301,12 +300,10 @@ public partial class MusicHub
             Ulid targetUlid = targetTv.Id;
             string serverIdString = Info.DeviceId.ToString();
             string serverUrl = CastLaunchOrigin.ServerUrl(_networkDiscovery);
-            string locale = CastLaunchOrigin.SenderLocale(
-                _httpContextAccessor.HttpContext?.Request.Headers.AcceptLanguage.ToString()
-            );
+            string locale = CastLaunchOrigin.SenderLocale(_caller.AcceptLanguage);
             CastIntent intent = ResolveMusicIntent(user.Id);
             bool apkOnline = _busRegistry.IsOnline(targetUlid);
-            string? callerBearer = CallerBearer.From(Context);
+            string? callerBearer = _caller.Bearer;
 
             _ = Task.Run(() =>
                 _castPanelWakeLauncher.LaunchIfColdAsync(
@@ -433,7 +430,7 @@ public partial class MusicHub
     /// sending null/empty is a no-op, same as before this existed, so it can never end someone
     /// else's claim by accident. Clearing DeviceId (mirrors
     /// <see cref="MusicPlaybackService.EndStaleActiveSessionAsync"/> and the graceful-release
-    /// branch of <see cref="OnDisconnectedAsync"/>) is what lets the very next
+    /// branch of MusicHub.OnDisconnectedAsync) is what lets the very next
     /// StartPlaybackCommand from ANY connected device win active immediately. CurrentItem,
     /// Playlist, Backlog and position all survive untouched — this is the device going dark,
     /// not the session ending, so the user can resume this exact spot elsewhere. Deliberately
@@ -441,7 +438,7 @@ public partial class MusicHub
     /// </summary>
     private async Task HandleReleaseActiveClaimCommand(User user)
     {
-        if (!ConnectedClients.Clients.TryGetValue(Context.ConnectionId, out Client? caller))
+        if (!_connectedClients.Clients.TryGetValue(_caller.ConnectionId, out Client? caller))
             return;
 
         if (!_musicPlayerStateManager.TryGetValue(user.Id, out MusicPlayerState? playerState))
@@ -480,7 +477,7 @@ public partial class MusicHub
         if (deviceId is { Length: > 0 } && string.IsNullOrWhiteSpace(deviceId))
             return Task.FromResult(HubCommandResult.Invalid("Device id must not be blank."));
 
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return Task.FromResult(HubCommandResult.Forbidden("Caller is not available."));
         if (ResolveVolumeTarget(user.Id, deviceId) is null)
@@ -494,7 +491,7 @@ public partial class MusicHub
 
     private async Task SetDeviceVolumeCoreAsync(string? deviceId, int? volume)
     {
-        User? user = UserCacheService.GetUser(Context.User.UserId());
+        User? user = _users.GetUser(_caller.UserId);
         if (user is null)
             return;
 
@@ -601,7 +598,7 @@ public partial class MusicHub
     // Device ids are client-chosen, so a lookup by id alone can land on
     // another user's client; every target lookup is scoped to the caller.
     private IEnumerable<Client> OwnedClients(Guid userId, string deviceId) =>
-        ConnectedClients.Clients.Values.Where(client =>
+        _connectedClients.Clients.Values.Where(client =>
             client.Sub.Equals(userId)
             && client.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
         );
