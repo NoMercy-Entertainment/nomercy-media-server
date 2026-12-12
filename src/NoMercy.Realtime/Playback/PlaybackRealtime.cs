@@ -45,7 +45,14 @@ public sealed class PlaybackRealtime(
 
         PlaybackResult result = await commands.Run(
             playback,
-            new(owner, caller.DeviceId, connectionId, method, envelope.Payload)
+            new(
+                owner,
+                caller.DeviceId,
+                connectionId,
+                method,
+                envelope.Payload,
+                caller.AcceptLanguage
+            )
         );
 
         if (result.State is not null)

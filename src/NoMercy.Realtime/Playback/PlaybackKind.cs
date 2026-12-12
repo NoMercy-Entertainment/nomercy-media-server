@@ -69,7 +69,8 @@ public sealed record PlaybackCall(
     string? DeviceId,
     string ConnectionId,
     string Method,
-    JToken? Payload
+    JToken? Payload,
+    string? AcceptLanguage = null
 );
 
 /// <summary>What the shared playback service answers: a status, and the state when the method returns one.</summary>

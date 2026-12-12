@@ -29,6 +29,7 @@ using NoMercy.Pages.Setup;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
+using NoMercy.Realtime.Playback;
 using NoMercy.Realtime.Rooms;
 using NoMercy.Realtime.Transfer.Music;
 using NoMercy.Realtime.Transfer.Video;
@@ -84,6 +85,9 @@ public static partial class ServiceConfiguration
         ConfigureDashboard(services);
         ConfigurePluginRooms(services);
         ConfigureTranscodeRooms(services);
+        services.Replace(
+            ServiceDescriptor.Singleton<IPlaybackCommands, RealtimePlaybackCommands>()
+        );
     }
 
     // The old plugin hub keeps its group; a plugin's pushes also reach its /realtime room, and one service routes both.
