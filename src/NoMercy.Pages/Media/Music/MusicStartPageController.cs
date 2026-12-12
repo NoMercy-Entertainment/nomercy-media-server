@@ -28,7 +28,8 @@ namespace NoMercy.Pages.Media.Music;
 
 /// <summary>The music start page as a Rune page, beside today's GET /music/start, which old clients keep reading.</summary>
 [Tags("Music")]
-[Page("pages/music", Title = "Music")]
+// The apps open this screen at "/music/start" (web and kmp); the frame lists the page under that path.
+[Page("pages/music/start", Title = "Music")]
 public class MusicStartPageController(MusicQueries queries) : MediaPage
 {
     // The most listened artist, album and playlist. A like or a play moves them.

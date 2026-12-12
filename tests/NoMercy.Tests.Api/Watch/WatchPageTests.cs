@@ -11,7 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using NoMercy.Api.Components.Player;
+using NoMercy.Pages.Media.Watch;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;

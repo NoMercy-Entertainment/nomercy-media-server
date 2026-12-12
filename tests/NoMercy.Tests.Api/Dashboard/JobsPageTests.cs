@@ -14,7 +14,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Api.Controllers.V1.Dashboard;
+using NoMercy.Pages.Dashboard;
 using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Authorization;
 using NoMercy.Database;

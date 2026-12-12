@@ -11,7 +11,7 @@
 
 using NoMercyQueue.Core.Interfaces;
 
-namespace NoMercy.Api.Components.Player;
+namespace NoMercy.Pages.Media.Watch;
 
 // Past this share of an item the watch page starts the next item fresh. 90 is what the players use today.
 public class WatchResumeSettings(IConfigurationStore configurationStore)

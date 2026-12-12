@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Api.Components.Player;
+using NoMercy.Pages.Media.Watch;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Player;
