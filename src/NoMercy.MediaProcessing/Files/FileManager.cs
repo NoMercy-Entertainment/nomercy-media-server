@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MovieFileLibrary;
 using NoMercy.Database;
@@ -17,8 +18,11 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Encoder.BuildingBlocks;
+using NoMercy.Encoder.PostProcess;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Files.Parsing;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
@@ -35,9 +39,13 @@ public partial class FileManager(
     IStorageFactory storageFactory,
     IMediaAnalyzer mediaAnalyzer,
     IFilenameParserPipeline filenameParser,
-    IPluginMediaSourceProvider? pluginMediaSources = null
+    IPluginMediaSourceProvider? pluginMediaSources = null,
+    Func<IStorage, IChapterWriter>? chapterWriterFor = null
 ) : IFileManager
 {
+    private readonly Func<IStorage, IChapterWriter> _chapterWriterFor =
+        chapterWriterFor ?? (storage => new ChapterWriter(storage));
+
     private readonly FilenameResolver _resolver = new(filenameParser);
 
     private IStorage StorageFor(Folder folder) =>
@@ -386,6 +394,25 @@ public partial class FileManager(
                             false => LogEventLevel.Information,
                         }
                     );
+
+                    // The log line alone is invisible: tell the dashboard too (#731).
+                    if (folderRemains && EventBusProvider.IsConfigured)
+                    {
+                        string title = Movie?.Title ?? Show?.Title ?? Type.ToString();
+                        await EventBusProvider.Current.PublishAsync(
+                            new UserNotifiedEvent
+                            {
+                                Title = "Records removed",
+                                Message =
+                                    $"{removed} video file record(s) of {title} were removed, "
+                                    + "but its folder is still on disk.",
+                                TitleKey = "notifications.records_removed.title",
+                                MessageKey = "notifications.records_removed.message",
+                                Args = [title, removed.ToString(CultureInfo.InvariantCulture)],
+                                Type = "warning",
+                            }
+                        );
+                    }
                 }
             }
         }

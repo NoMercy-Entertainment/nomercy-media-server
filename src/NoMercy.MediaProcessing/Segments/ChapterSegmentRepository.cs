@@ -46,8 +46,9 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             .Select(vf => new StoredChapters(
                 vf.Id,
                 vf.EpisodeId!.Value,
-                vf.Metadata != null ? vf.Metadata._chapters : null,
-                vf.Episode!.Tv.Library.Type
+                vf.Metadata!._chapters,
+                vf.Episode!.Tv.Library.Type,
+                vf.Metadata!._chapters_file
             ))
             .ToListAsync(ct);
 
@@ -58,7 +59,8 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
                     row.MediaId,
                     null,
                     row.LibraryType == MediaTypes.AnimeMediaType,
-                    ParseChapters(row.ChaptersJson)
+                    ParseChapters(row.ChaptersJson),
+                    IsFromAnalysis(row.ChaptersFileJson)
                 )),
         ];
         HashSet<int> withFiles = [.. rows.Select(row => row.MediaId)];
@@ -86,8 +88,9 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
             .Select(vf => new StoredChapters(
                 vf.Id,
                 vf.MovieId!.Value,
-                vf.Metadata != null ? vf.Metadata._chapters : null,
-                null
+                vf.Metadata!._chapters,
+                null,
+                vf.Metadata!._chapters_file
             ))
             .ToListAsync(ct);
 
@@ -99,7 +102,8 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
                     null,
                     row.MediaId,
                     false,
-                    ParseChapters(row.ChaptersJson)
+                    ParseChapters(row.ChaptersJson),
+                    IsFromAnalysis(row.ChaptersFileJson)
                 )),
         ];
         HashSet<int> withFiles = [.. rows.Select(row => row.MediaId)];
@@ -213,10 +217,27 @@ public class ChapterSegmentRepository(IDbContextFactory<MediaContext> contextFac
         }
     }
 
+    private static bool IsFromAnalysis(string? chaptersFileJson)
+    {
+        if (string.IsNullOrWhiteSpace(chaptersFileJson))
+            return false;
+
+        try
+        {
+            return JsonConvert.DeserializeObject<IChapterFile>(chaptersFileJson)?.Source
+                == IChapterFile.AnalysisSource;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     private sealed record StoredChapters(
         Ulid VideoFileId,
         int MediaId,
         string? ChaptersJson,
-        string? LibraryType
+        string? LibraryType,
+        string? ChaptersFileJson
     );
 }

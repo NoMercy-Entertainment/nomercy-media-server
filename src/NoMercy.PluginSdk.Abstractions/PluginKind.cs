@@ -20,34 +20,10 @@ namespace NoMercy.PluginSdk.Abstractions;
 /// beyond this word. A plugin that could name its own route would collide with
 /// the app's own pages, and no client could route a plugin it had never seen.
 /// </summary>
-public static class PluginKind
+public static partial class PluginKind
 {
-    /// <summary>Lives with the music library.</summary>
-    public const string Music = "music";
-
-    /// <summary>Lives with films and shows.</summary>
-    public const string Video = "video";
-
-    /// <summary>Applies to the library as a whole rather than one medium.</summary>
-    public const string Library = "library";
-
-    /// <summary>An administrative screen, the only home plugins used to have.</summary>
-    public const string Dashboard = "dashboard";
-
-    /// <summary>
-    /// Configuration for the plugin itself. Distinct from the dashboard, which
-    /// is where a plugin does its work rather than where it is set up, and the
-    /// place a viewer looks first when a plugin needs a key or a folder.
-    /// </summary>
-    public const string Settings = "settings";
-
-    /// <summary>
-    /// Big enough to stand on its own, with a button in the main navigation
-    /// beside the app's own sections rather than tucked inside one of them.
-    /// </summary>
-    public const string Addon = "addon";
-
-    public static readonly string[] All = [Music, Video, Library, Dashboard, Settings, Addon];
+    // The kind names (Music, Video, ...), All and TopLevel are generated from
+    // tools/plugin-contract/contract/kinds.json into Generated/PluginKindNames.cs.
 
     /// <summary>
     /// A plugin with no interface declares no mounts. There is no `backend`
@@ -71,7 +47,7 @@ public static class PluginKind
     /// </summary>
     public static bool IsTopLevel(string? kind)
     {
-        return kind == Addon;
+        return kind is not null && Array.IndexOf(TopLevel, kind) >= 0;
     }
 }
 

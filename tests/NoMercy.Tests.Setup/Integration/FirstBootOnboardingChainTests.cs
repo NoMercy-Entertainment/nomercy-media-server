@@ -348,7 +348,8 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
             _dbContext,
             new LocalStorageDriver(),
             tokenStore,
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
         await authManager.StoreTokensAsync(tokens!);
 
@@ -485,7 +486,8 @@ public sealed class FirstBootOnboardingChainTests : IDisposable
             _dbContext,
             new LocalStorageDriver(),
             tokenStore,
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
 
         SetupState setupState = new();

@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +17,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
-using NoMercy.Queue.MediaServer.Jobs;
+using NoMercy.Pages.Media.Activity;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard;
@@ -28,29 +27,19 @@ namespace NoMercy.Pages.Dashboard;
 [Authorize(Policy = "Moderator")]
 [Tags("Dashboard Activity")]
 [Page("pages/dashboard/activity", Title = "Activity")]
-public class ActivityPageController(ActivityQueries queries, ActivityLogSettings settings)
-    : MediaPage
+public class ActivityPageController(ActivityFeedReader feed, ActivityQueries queries) : MediaPage
 {
     // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
-    public async Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter)
-    {
-        List<ActivityFeedRow> rows = await queries.Feed(
-            new(
-                ClientInfo.Account.UserId(),
-                ClientInfo.Account.Can(MediaPermission.Owner),
-                filter?.UserId,
-                filter?.DeviceId,
-                filter?.Category
-            ),
-            settings.FeedSize,
+    public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
+        feed.Read(
+            ClientInfo.Account.UserId(),
+            ClientInfo.Account.Can(MediaPermission.Owner),
+            filter,
             Aborted
         );
-
-        return rows.Select(Item);
-    }
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
     [Slot]
@@ -107,32 +96,6 @@ public class ActivityPageController(ActivityQueries queries, ActivityLogSettings
             filter = filter.WithSelected(selected);
 
         return filter;
-    }
-
-    // The time goes out as ISO 8601 in UTC, as the log stores it; the app writes it for the viewer.
-    private static NMActivityItem Item(ActivityFeedRow row)
-    {
-        NMActivityItem item = new NMActivityItem()
-            .WithId($"activity_{row.Id}")
-            .WithCategory(row.Category.ToString())
-            .WithKind(row.Type)
-            .WithTime(
-                DateTime
-                    .SpecifyKind(row.Time, DateTimeKind.Utc)
-                    .ToString("O", CultureInfo.InvariantCulture)
-            )
-            .WithSuccess(row.Success);
-
-        if (row.ErrorCode is not null)
-            item = item.WithErrorCode(row.ErrorCode);
-        if (row.UserName is not null)
-            item = item.WithUserName(row.UserName);
-        if (row.DeviceName is not null)
-            item = item.WithDeviceName(row.DeviceName);
-        if (row.Metadata is not null)
-            item = item.WithDetails(row.Metadata);
-
-        return item;
     }
 }
 

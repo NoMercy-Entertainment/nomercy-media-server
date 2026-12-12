@@ -20,6 +20,7 @@ using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Cast;
+using NoMercy.Networking.Devices;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
@@ -260,7 +261,22 @@ public class ConnectionHub : Hub
         // Devices() is already filtered to this caller's user, so it must only go to
         // that user's own connections — Clients.All leaked one user's device names/IPs
         // to every connected client and corrupted the Connect device-switcher state.
-        await Clients.User(user.Id.ToString()).SendAsync("ConnectedDevicesState", Devices());
+        await Clients
+            .User(user.Id.ToString())
+            .SendAsync("ConnectedDevicesState", await ConnectedDevicesRosterAsync(user.Id));
+    }
+
+    /// <summary>
+    /// The one ConnectedDevicesState roster for every hub: music hub devices plus owned TVs.
+    /// </summary>
+    protected async Task<List<Device>> ConnectedDevicesRosterAsync(Guid userId)
+    {
+        List<Device> connected = DevicesOn("/musicHub", userId);
+        IOwnedTvRoster? owned = _httpContextAccessor.HttpContext?.RequestServices?.GetService<IOwnedTvRoster>();
+        if (owned is null)
+            return connected;
+
+        return (await owned.WithOwnedTvsAsync(userId, connected)).Devices;
     }
 
     private static void AlignClientWithPersistedDevice(Client client, Device? device)
@@ -353,7 +369,10 @@ public class ConnectionHub : Hub
             // Scope to the disconnecting client's own user (see OnConnectedAsync).
             await Clients
                 .User(Context.User.UserId().ToString())
-                .SendAsync("ConnectedDevicesState", Devices());
+                .SendAsync(
+                    "ConnectedDevicesState",
+                    await ConnectedDevicesRosterAsync(Context.User.UserId())
+                );
         }
     }
 
@@ -363,9 +382,14 @@ public class ConnectionHub : Hub
         if (user is null)
             return [];
 
+        return DevicesOn(Endpoint, user.Id);
+    }
+
+    private List<Device> DevicesOn(string endpoint, Guid userId)
+    {
         return ConnectedClients
-            .Clients.Values.Where(x => x.Sub.Equals(user.Id))
-            .Where(x => x.Endpoint == Endpoint)
+            .Clients.Values.Where(x => x.Sub.Equals(userId))
+            .Where(x => x.Endpoint == endpoint)
             .Select(c => new Device
             {
                 Name = c.Name,

@@ -120,6 +120,36 @@ public class PluginRepositoryTrustEndpointTests
     }
 
     [Fact]
+    public async Task Removing_the_official_store_is_a_conflict()
+    {
+        Mock<IPluginRepository> repository = new();
+        repository
+            .Setup(r => r.RemoveRepositoryAsync("official", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OfficialRepositoryProtectedException("official"));
+
+        IActionResult result = await BuildController(repository.Object)
+            .Remove("official", CancellationToken.None);
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
+    public async Task Untrusting_the_official_store_is_a_conflict()
+    {
+        Mock<IPluginRepository> repository = new();
+        repository
+            .Setup(r =>
+                r.SetRepositoryTrustAsync("official", false, It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new OfficialRepositoryProtectedException("official"));
+
+        IActionResult result = await BuildController(repository.Object)
+            .SetTrust("official", new() { Trusted = false }, CancellationToken.None);
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(409);
+    }
+
+    [Fact]
     public async Task Trusting_a_repository_the_server_does_not_have_is_a_not_found()
     {
         IActionResult result = await BuildController(new RecordingRepository())

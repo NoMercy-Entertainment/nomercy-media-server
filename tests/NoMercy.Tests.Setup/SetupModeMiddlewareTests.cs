@@ -50,7 +50,8 @@ public class SetupModeMiddlewareTests
             dbContext,
             new LocalStorageDriver(),
             new AuthTokenStore(),
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
         return new(
             state,

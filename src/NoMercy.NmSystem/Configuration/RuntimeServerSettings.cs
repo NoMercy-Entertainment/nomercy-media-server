@@ -23,6 +23,12 @@ public class RuntimeServerSettings
 {
     public static RuntimeServerSettings Current { get; } = new();
 
+    public const int DefaultTitlesPerPage = 300;
+    public const int MaximumTitlesPerPage = 1000;
+
+    /// <summary>The titles one page holds: the default take of a list, and where a library paginates by letter.</summary>
+    public int TitlesPerPage { get; set; } = DefaultTitlesPerPage;
+
     public int InternalServerPort { get; set; } = 7626;
 
     public int ExternalServerPort { get; set; } = 7626;

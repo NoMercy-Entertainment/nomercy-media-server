@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Reflection;
 using Moq;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
@@ -16,6 +17,8 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Storage;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.Analysis;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Dto;
@@ -32,6 +35,7 @@ namespace NoMercy.Tests.MediaProcessing.Files;
 /// playlist must get the master back from disk and keep its rows (#721).
 /// </summary>
 [Trait("Category", "Unit")]
+[Collection("EventBusProvider")]
 public sealed class MissingHlsMasterIsRebuiltNotRemovedTests : IDisposable
 {
     private const int FirstMovieId = 9_100_001;
@@ -301,5 +305,46 @@ public sealed class MissingHlsMasterIsRebuiltNotRemovedTests : IDisposable
             "a folder with no master and no HLS output holds nothing to play"
         );
         File.Exists(Path.Combine(TitleFolderOnDisk(0), MasterNameOf(0))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task FindFiles_RemovesRecordsWhoseFolderRemains_PublishesDashboardNotice()
+    {
+        (Library library, Folder root) = SeedLibraryOnDisk();
+        File.Delete(Path.Combine(TitleFolderOnDisk(0), MasterNameOf(0)));
+        Mock<IFileRepository> repoMock = RepositoryOf(root);
+        repoMock
+            .Setup(repository => repository.DeleteVideoFilesAndMetadataByMovieIdAsync(FirstMovieId))
+            .ReturnsAsync(3);
+        List<UserNotifiedEvent> notices = [];
+        Mock<IEventBus> busMock = new();
+        busMock
+            .Setup(bus =>
+                bus.PublishAsync(It.IsAny<UserNotifiedEvent>(), It.IsAny<CancellationToken>())
+            )
+            .Callback<UserNotifiedEvent, CancellationToken>((evt, _) => notices.Add(evt))
+            .Returns(Task.CompletedTask);
+        FieldInfo field = typeof(EventBusProvider).GetField(
+            "_instance",
+            BindingFlags.NonPublic | BindingFlags.Static
+        )!;
+        object? previous = field.GetValue(null);
+        field.SetValue(null, busMock.Object);
+
+        try
+        {
+            await BuildManager(repoMock).FindFiles(FirstMovieId, library);
+        }
+        finally
+        {
+            field.SetValue(null, previous);
+        }
+
+        UserNotifiedEvent notice = notices.Should().ContainSingle().Subject;
+        notice.TitleKey.Should().Be("notifications.records_removed.title");
+        notice.MessageKey.Should().Be("notifications.records_removed.message");
+        notice.Args.Should().Equal("Made Up Feature 00", "3");
+        notice.Type.Should().Be("warning");
+        notice.UserId.Should().BeNull("every client shows it");
     }
 }

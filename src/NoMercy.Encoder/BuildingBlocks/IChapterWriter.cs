@@ -21,4 +21,11 @@ public interface IChapterWriter
         CancellationToken ct,
         bool includeThumbUris = false
     );
+
+    /// <summary>Writes chapters.vtt carrying <see cref="PostProcess.ChapterFileMark.FromAnalysis"/>.</summary>
+    Task WriteAnalysisChaptersAsync(
+        string outputDirectory,
+        IReadOnlyList<ChapterInfo> chapters,
+        CancellationToken ct
+    );
 }

@@ -358,6 +358,7 @@ public static partial class ServiceConfiguration
 
         // Update checker + periodic background check
         services.AddSingleton<IUpdateChecker, UpdateChecker>();
+        services.AddSingleton<ServerUpdateService>();
         services.AddSingleton<NoMercy.Api.Plugins.IUpdateAnnouncer, UpdateAnnouncer>();
         services.AddHostedService<PeriodicUpdateCheckService>();
         services.AddHostedService<JwksRefreshService>();
@@ -398,6 +399,10 @@ public static partial class ServiceConfiguration
         services.AddSingleton<MdnsDeviceScanner>();
         services.AddHostedService<MdnsDeviceScannerHostedService>();
         services.AddSingleton<DeviceBusRegistry>();
+        services.AddHostedService<DeviceBusPingService>();
+        services.AddSingleton<NoMercy.Networking.Devices.IOwnedTvRoster>(sp =>
+            sp.GetRequiredService<DeviceBusRegistry>()
+        );
         services.AddSingleton<
             Data.Repositories.IDeviceStateRepository,
             Data.Repositories.DeviceStateRepository
@@ -658,6 +663,11 @@ public static partial class ServiceConfiguration
         services.AddScoped<ISegmentAnalysisWriter, ContentSegmentAnalysisWriter>();
         services.AddScoped<ISegmentSourceResolver, SegmentSourceResolver>();
         services.AddScoped<ISegmentAnalysisService, SegmentAnalysisService>();
+        services.AddScoped<IAnalysisChapterPublisher, AnalysisChapterPublisher>();
+        services.AddScoped<IChapterRescanQueue, ChapterRescanQueue>();
+        services.AddSingleton<
+            Func<NoMercy.Storage.IStorage, NoMercy.Encoder.BuildingBlocks.IChapterWriter>
+        >(storage => new NoMercy.Encoder.PostProcess.ChapterWriter(storage));
         services.AddSingleton<ISegmentAnalysisState, SegmentAnalysisState>();
         services.AddSingleton<ISegmentAnalysisLocks, SegmentAnalysisLocks>();
         services.AddScoped<HomeService>();
@@ -789,6 +799,11 @@ public static partial class ServiceConfiguration
         services.AddSingleton<IEncoderActivityProbe, EncoderActivityProbe>();
         services.AddSingleton<IServerWorkloadReader, ServerWorkloadReader>();
         services.AddSingleton<IServerRestarter, ServerRestarter>();
+        services.AddSingleton(_ =>
+            MediaProcessing.Images.MusicCoverNameKey.LoadOrCreate(
+                Path.Combine(AppFiles.ConfigPath, "music_cover_name.key")
+            )
+        );
         services.AddSingleton<
             MediaProcessing.Images.IMusicCoverStore,
             MediaProcessing.Images.MusicCoverStore
@@ -816,8 +831,9 @@ public static partial class ServiceConfiguration
             MediaProcessing.Segments.ChapterSegmentWriter
         >();
         services.AddHostedService<ChapterSegmentSubscriber>();
-        services.AddHostedService<MediaProcessing.Segments.ChapterSegmentStartupSweepService>();
+        services.AddHostedService<MediaProcessing.Segments.AnalysisChaptersStartupService>();
         services.AddHostedService<PaletteBackfillStartupService>();
+        services.AddHostedService<MusicCoverRenameStartupService>();
         services.AddHostedService<MusicCoverRepairStartupService>();
         services.AddHostedService<MusicTrackArtistRepairStartupService>();
         services.AddHostedService<AnimeEnrichmentBackfillStartupService>();

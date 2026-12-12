@@ -69,7 +69,8 @@ public sealed class AuthManagerHttpTests : IDisposable
             _appContext,
             new LocalStorageDriver(),
             _authTokenStore,
-            FakeServerOwners.None()
+            FakeServerOwners.None(),
+            openBrowser: new RecordingBrowser().Open
         );
         _originalTokenClientId = ExternalServicesConfig.Current.TokenClientId;
     }

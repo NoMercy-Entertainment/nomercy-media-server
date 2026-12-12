@@ -670,6 +670,12 @@ public class DashboardEndpointSnapshotTests : IClassFixture<NoMercyApiFactory>
 
         JsonDocument json = JsonDocument.Parse(body);
         AssertJsonHasProperty(json.RootElement, "updateAvailable");
+        AssertJsonHasProperty(json.RootElement, "latestVersion");
+        AssertJsonHasProperty(json.RootElement, "currentVersion");
+        AssertJsonHasProperty(json.RootElement, "channel");
+        AssertJsonHasProperty(json.RootElement, "restartNeeded");
+        AssertJsonHasProperty(json.RootElement, "canInstall");
+        AssertJsonHasProperty(json.RootElement, "deployment");
     }
 
     [Fact]

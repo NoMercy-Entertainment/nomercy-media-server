@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Avalonia.Media.Imaging;
 using NoMercy.Launcher.Models;
 using NoMercy.Launcher.Services;
+using NoMercy.NmSystem.SystemCalls;
 
 namespace NoMercy.Launcher.ViewModels;
 
@@ -79,8 +79,15 @@ public sealed class SignInViewModel(
     public bool ShowSignInButton =>
         IsVisible && (_prompt.NeedsSignIn || _prompt.IsOpen) && !HasFailure;
 
-    /// <summary>Open until the user is signed in and every stage is done.</summary>
-    public bool ShowDialog => IsVisible && !_dismissed && !(IsSignedIn && Steps.All(s => s.IsDone));
+    /// <summary>Open until the boot is over; a start on a stored sign-in never reports "signed_in".</summary>
+    public bool ShowDialog => IsVisible && !_dismissed && !IsBootOver;
+
+    private bool IsBootOver =>
+        Steps.Count switch
+        {
+            0 => IsSignedIn,
+            _ => Steps.All(s => s.IsDone),
+        };
 
     public string? QrUrl =>
         _prompt.IsOpen switch
@@ -406,9 +413,7 @@ public sealed class SignInViewModel(
         )
             return;
 
-        using Process? process = Process.Start(
-            new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }
-        );
+        BrowserLauncher.Open(uri.AbsoluteUri);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>

@@ -26,7 +26,7 @@ public partial class GcCollectAuditTests
     public void Source_NoGcCollectCalls()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
@@ -56,7 +56,7 @@ public partial class GcCollectAuditTests
     public void Source_NoGcWaitForFullGCComplete()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
@@ -86,7 +86,7 @@ public partial class GcCollectAuditTests
     public void Source_NoGcWaitForPendingFinalizers()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
@@ -116,7 +116,7 @@ public partial class GcCollectAuditTests
     public void Source_NoFinalizersCallingDispose()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 

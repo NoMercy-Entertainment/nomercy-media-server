@@ -99,14 +99,10 @@ public class LibrariesController(
                     new()
                     {
                         Title = entry.Library.Title,
-                        MoreLink = (itemCounts.GetValueOrDefault(entry.Library.Id) > 500) switch
-                        {
-                            true => new(
-                                $"/libraries/{entry.Library.Id}/letter/A",
-                                UriKind.Relative
-                            ),
-                            false => new($"/libraries/{entry.Library.Id}", UriKind.Relative),
-                        },
+                        MoreLink = LibraryPaging.LinkFor(
+                            entry.Library.Id,
+                            itemCounts.GetValueOrDefault(entry.Library.Id)
+                        ),
                         Items = entry.Cards,
                     },
                     take: null

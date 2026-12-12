@@ -224,4 +224,38 @@ public class PushNotificationTransportTests
             Times.Never
         );
     }
+
+    [Fact]
+    public async Task DeliverAsync_RelayFailure_IsReportedToTheCaller_NotCountedAsDelivered()
+    {
+        Guid userId = Guid.NewGuid();
+
+        Mock<IPushKeyClient> keys = new();
+        keys.Setup(client => client.GetKeysAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new(1, "p", "a", "ref-a", userId)]);
+
+        Mock<IPushRelayClient> relay = new();
+        relay
+            .Setup(r =>
+                r.DispatchAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<IReadOnlyList<PushRelayEntry>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new HttpRequestException("relay down"));
+
+        PushNotificationTransport transport = new(
+            keys.Object,
+            Envelope().Object,
+            relay.Object,
+            TokenStore().Object
+        );
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            transport.DeliverAsync(ANotification(userId), CancellationToken.None)
+        );
+    }
 }

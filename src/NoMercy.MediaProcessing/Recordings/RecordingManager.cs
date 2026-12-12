@@ -571,7 +571,13 @@ public partial class RecordingManager(
             true => mediaFile.Path,
             false => $"{libraryFolder.Path.Trim('/')}/{currentRelativePath}".Trim('/'),
         };
-        string scopedTo = $"{libraryFolder.Path.Trim('/')}/{targetRelativePath}".Trim('/');
+        // A local root is absolute: trimming its leading slash made it relative to the
+        // working folder (#736). Only remote storage takes the drive-relative form.
+        string scopedTo = localSource switch
+        {
+            true => $"{libraryRoot.Replace('\\', '/').TrimEnd('/')}/{targetRelativePath}",
+            false => $"{libraryFolder.Path.Trim('/')}/{targetRelativePath}".Trim('/'),
+        };
 
         // Check the source BEFORE displacing an occupant of the target: a missing source
         // must never push an existing file out of its slot.

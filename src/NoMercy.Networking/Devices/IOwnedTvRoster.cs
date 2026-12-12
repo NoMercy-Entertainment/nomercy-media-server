@@ -9,24 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Newtonsoft.Json;
 using NoMercy.Database.Models.Users;
 
-namespace NoMercy.Pages.Dashboard;
+namespace NoMercy.Networking.Devices;
 
-/// <summary>The filter a client sends with QUERY to the activity feed slot. Every field is optional.</summary>
-public sealed record ActivityFeedRequest
+public interface IOwnedTvRoster
 {
-    public const string UserField = "user_id";
-    public const string DeviceField = "device_id";
-    public const string CategoryField = "category";
-
-    [JsonProperty(UserField)]
-    public Guid? UserId { get; init; }
-
-    [JsonProperty(DeviceField)]
-    public Ulid? DeviceId { get; init; }
-
-    [JsonProperty(CategoryField)]
-    public ActivityCategory? Category { get; init; }
+    Task<(List<Device> Devices, List<Device> OwnedTvs)> WithOwnedTvsAsync(
+        Guid ownerUserId,
+        List<Device> connected
+    );
 }

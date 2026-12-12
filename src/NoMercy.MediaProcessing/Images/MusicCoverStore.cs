@@ -19,8 +19,11 @@ namespace NoMercy.MediaProcessing.Images;
 /// Stores music cover art: the served copy under the app images folder, and
 /// optionally a copy next to the media in its library folder.
 /// </summary>
-public class MusicCoverStore(IStorageDriver storageDriver, IStorageFactory storageFactory)
-    : IMusicCoverStore
+public class MusicCoverStore(
+    IStorageDriver storageDriver,
+    IStorageFactory storageFactory,
+    MusicCoverNameKey nameKey
+) : IMusicCoverStore
 {
     public async Task<SavedMusicCover> SaveAsync(
         string slug,
@@ -28,7 +31,8 @@ public class MusicCoverStore(IStorageDriver storageDriver, IStorageFactory stora
         CancellationToken ct = default
     )
     {
-        string filePath = Path.Combine(AppFiles.ImagesPath, "music", slug + ".jpg");
+        string name = nameKey.NameFor(slug);
+        string filePath = Path.Combine(AppFiles.ImagesPath, "music", name + ".jpg");
         await using (Stream target = storageDriver.OpenWrite(filePath, overwrite: true))
             await image.CopyToAsync(target, ct);
 
@@ -36,7 +40,7 @@ public class MusicCoverStore(IStorageDriver storageDriver, IStorageFactory stora
             "cover",
             new(filePath)
         );
-        return new($"/{slug}.jpg", colorPalette);
+        return new($"/{name}.jpg", colorPalette);
     }
 
     public async Task<bool> SaveToLibraryAsync(

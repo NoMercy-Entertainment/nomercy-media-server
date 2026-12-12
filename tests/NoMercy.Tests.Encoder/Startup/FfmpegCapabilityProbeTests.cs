@@ -156,6 +156,42 @@ public class FfmpegCapabilityProbeTests
     }
 
     // -------------------------------------------------------------------------
+    // upscale filter
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ProbeAsync_returns_UpscaleFilterPresent_true_when_ffmpeg_lists_the_filter()
+    {
+        Mock<IFfmpegCapabilities> caps = CapsWithFilter("upscale");
+        Mock<IProcessRunner> runner = new();
+        Mock<IStorage> storage = new();
+        SetupMuxerOutput(runner, AllMuxersOutput());
+        SetupFpcalc(runner, 0);
+        storage.Setup(s => s.Exists(It.IsAny<string>())).Returns(false);
+
+        FfmpegCapabilityProbe probe = BuildProbe(caps, runner, storage);
+        await probe.ProbeAsync();
+
+        probe.GetCachedReport()!.UpscaleFilterPresent.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ProbeAsync_returns_UpscaleFilterPresent_false_when_ffmpeg_lacks_the_filter()
+    {
+        Mock<IFfmpegCapabilities> caps = CapsWithProtocol(bluray: false, dvdread: false);
+        Mock<IProcessRunner> runner = new();
+        Mock<IStorage> storage = new();
+        SetupMuxerOutput(runner, AllMuxersOutput());
+        SetupFpcalc(runner, 0);
+        storage.Setup(s => s.Exists(It.IsAny<string>())).Returns(false);
+
+        FfmpegCapabilityProbe probe = BuildProbe(caps, runner, storage);
+        await probe.ProbeAsync();
+
+        probe.GetCachedReport()!.UpscaleFilterPresent.Should().BeFalse();
+    }
+
+    // -------------------------------------------------------------------------
     // fpcalc
     // -------------------------------------------------------------------------
 

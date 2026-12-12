@@ -66,11 +66,12 @@ public sealed class DeviceBusEndpoint(
         {
             while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {
-                WebSocketReceiveResult result = await ws.ReceiveAsync(buffer, ct);
-                if (result.MessageType == WebSocketMessageType.Close)
+                string? json = await ReadMessageAsync(ws, buffer, ct);
+                if (json is null)
                     break;
 
-                string json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                if (device is not null)
+                    registry.NoteHeard(device.Id);
 
                 // Malformed payloads (split frames during stream churn,
                 // unicode boundary issues, or buggy clients) used to throw
@@ -85,8 +86,8 @@ public sealed class DeviceBusEndpoint(
                 catch (JsonException)
                 {
                     logger.LogDebug(
-                        "device-bus skipping malformed frame ({Bytes} bytes)",
-                        result.Count
+                        "device-bus skipping malformed frame ({Chars} chars)",
+                        json.Length
                     );
                     continue;
                 }
@@ -121,6 +122,26 @@ public sealed class DeviceBusEndpoint(
             if (device is not null)
                 await ReleaseDevice(device, ws);
         }
+    }
+
+    /// <summary>Reads one whole message, joining frames up to EndOfMessage; null on close.</summary>
+    internal static async Task<string?> ReadMessageAsync(
+        WebSocket ws,
+        byte[] buffer,
+        CancellationToken ct
+    )
+    {
+        using MemoryStream message = new();
+        WebSocketReceiveResult result;
+        do
+        {
+            result = await ws.ReceiveAsync(buffer, ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return null;
+            message.Write(buffer, 0, result.Count);
+        } while (!result.EndOfMessage);
+
+        return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
     }
 
     private async Task HandleStatus(JsonElement root, Device device)

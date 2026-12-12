@@ -25,7 +25,7 @@ public partial class ColdPathDisposalAuditTests
     public void Source_ProcessStart_HasUsingOrDispose()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 
@@ -75,7 +75,7 @@ public partial class ColdPathDisposalAuditTests
     public void Source_FileOpenWrite_HasUsing()
     {
         string srcDir = RepoPaths.Src;
-        string[] csFiles = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories);
+        string[] csFiles = RepoPaths.SourceFilesIn(srcDir);
 
         List<string> violations = [];
 

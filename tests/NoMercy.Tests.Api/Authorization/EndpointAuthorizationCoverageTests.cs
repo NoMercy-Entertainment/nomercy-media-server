@@ -338,8 +338,9 @@ public sealed class EndpointAuthorizationCoverageTests(
     }
 
     /// <summary>
-    /// The admin area is every controller under Controllers/V1/Dashboard and
-    /// Controllers/V1/Encoder (the encoder settings), wherever it is routed, and every
+    /// The admin area is every controller under Controllers/V1/Dashboard, the page
+    /// controllers of NoMercy.Pages.Dashboard and Controllers/V1/Encoder (the encoder
+    /// settings), wherever it is routed, and every
     /// route under /dashboard/, whichever controller serves it.
     /// </summary>
     private static bool IsInAdminArea(RouteEndpoint endpoint)
@@ -358,7 +359,10 @@ public sealed class EndpointAuthorizationCoverageTests(
                     "NoMercy.Api.Controllers.V1.Encoder",
                     StringComparison.Ordinal
                 )
-                || controllerNamespace.StartsWith("NoMercy.Pages.Dashboard", StringComparison.Ordinal)
+                || controllerNamespace.StartsWith(
+                    "NoMercy.Pages.Dashboard",
+                    StringComparison.Ordinal
+                )
             )
         )
             return true;

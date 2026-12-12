@@ -65,7 +65,7 @@ public sealed class MusicCoverStoreTests : IDisposable
         factory
             .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
             .Returns(new LocalStorage(driver, new StoragePathGuard([], driver)));
-        MusicCoverStore store = new(driver, factory.Object);
+        MusicCoverStore store = new(driver, factory.Object, new([1, 2, 3, 4]));
         Folder folder = new()
         {
             Id = Ulid.NewUlid(),
