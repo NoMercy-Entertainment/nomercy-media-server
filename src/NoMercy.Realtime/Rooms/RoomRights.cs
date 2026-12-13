@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
+using NoMercy.Authorization;
 using NoMercy.Realtime.Callers;
 
 namespace NoMercy.Realtime.Rooms;
@@ -16,7 +18,8 @@ namespace NoMercy.Realtime.Rooms;
 /// <summary>Who may join which room. Asked on every join and every resync; an unknown kind is refused.</summary>
 public sealed class RoomRights(
     IEnumerable<IPluginRoomAccess> plugins,
-    IEnumerable<IRoomAccess>? kinds = null
+    IEnumerable<IRoomAccess>? kinds = null,
+    ILogger<RoomRights>? logger = null
 )
 {
     private readonly Dictionary<string, IPluginRoomAccess> _plugins = plugins.ToDictionary(plugin =>
@@ -47,7 +50,8 @@ public sealed class RoomRights(
             RoomNames.UserKind => room == RoomNames.User(caller.UserId!.Value),
             RoomNames.DeviceKind => caller.DeviceId is not null
                 && room == RoomNames.Device(caller.DeviceId),
-            _ => RoomKeys.Of(kind) is { } key && caller.Holds(key),
+            _ => RoomKeys.Of(kind) is { } key
+                && RightsLog.Write(logger, caller.Holds(key), key, caller.UserId),
         };
     }
 

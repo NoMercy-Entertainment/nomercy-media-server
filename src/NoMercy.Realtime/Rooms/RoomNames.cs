@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Reflection;
+
 namespace NoMercy.Realtime.Rooms;
 
 /// <summary>Every room name, written once: "kind" or "kind:id". The kind decides who may join.</summary>
@@ -63,6 +65,16 @@ public static class RoomNames
 
     /// <summary>A room a plugin owns: "plugin:watch-party:party:7". The plugin's access hook decides who joins.</summary>
     public static string Plugin(string pluginId, string room) => $"{PluginKind}:{pluginId}:{room}";
+
+    /// <summary>The kind of every room name written above.</summary>
+    public static IReadOnlyList<string> Kinds { get; } =
+    [
+        .. typeof(RoomNames)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.Name != nameof(PluginEventsRoom))
+            .Select(field => KindOf((string)field.GetRawConstantValue()!))
+            .Distinct(),
+    ];
 
     public static string KindOf(string room)
     {

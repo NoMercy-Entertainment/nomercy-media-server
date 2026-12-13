@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using NoMercy.Authorization;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
@@ -35,18 +36,28 @@ public static class RequestRights
 
     public static bool Knows(string kind, string eventName) => Keys.ContainsKey((kind, eventName));
 
+    /// <summary>Every request the hub routes, by room kind and event.</summary>
+    public static IReadOnlyCollection<(string Kind, string Event)> Known => [.. Keys.Keys];
+
     /// <summary>The refusal of a request the caller may not make, or null when it may.</summary>
-    public static RealtimeReply? RefusalFor(RealtimeCaller caller, Envelope envelope)
+    public static RealtimeReply? RefusalFor(
+        RealtimeCaller caller,
+        Envelope envelope,
+        ILogger? logger = null
+    )
     {
         string kind = RoomNames.KindOf(envelope.Topic);
 
         if (!Knows(kind, envelope.Event))
             return Refusal.Of(404, "Unknown request", envelope.Event);
 
-        if (KeyOf(kind, envelope.Event) is { } key && !caller.Holds(key))
-            return Refusal.Of(403, NotHeld, envelope.Event);
+        if (KeyOf(kind, envelope.Event) is not { } key)
+            return null;
 
-        return null;
+        if (RightsLog.Write(logger, caller.Holds(key), key, caller.UserId))
+            return null;
+
+        return Refusal.Of(403, NotHeld, envelope.Event);
     }
 
     private static Dictionary<(string Kind, string Event), string?> KeysOfRequests()
