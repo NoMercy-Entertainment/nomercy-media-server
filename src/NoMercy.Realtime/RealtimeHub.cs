@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
@@ -34,7 +35,8 @@ public sealed class RealtimeHub(
     VersionStore versions,
     RealtimeConnections connections,
     DeviceRegistry devices,
-    IEnumerable<IRealtimeFeature> features
+    IEnumerable<IRealtimeFeature> features,
+    ILogger<RealtimeHub>? logger = null
 ) : Hub
 {
     public const string Message = "Message";
@@ -157,7 +159,7 @@ public sealed class RealtimeHub(
                 RealtimeReply.Refused(new() { Status = 403, Title = "Not allowed in this room" })
             );
 
-        if (RequestRights.RefusalFor(caller, envelope) is { } refusal)
+        if (RequestRights.RefusalFor(caller, envelope, logger) is { } refusal)
             return RuneJson.Write(refusal);
 
         if (!_features.TryGetValue(RoomNames.KindOf(envelope.Topic), out IRealtimeFeature? feature))

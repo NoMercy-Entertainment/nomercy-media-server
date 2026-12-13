@@ -10,17 +10,26 @@
 // -----------------------------------------------------------------------------
 
 using System.Security.Claims;
+using Microsoft.Extensions.Logging;
 using NoMercy.Database.Models.Users;
 
 namespace NoMercy.Authorization;
 
-public class MediaAuthorizationPolicy(IUserCache userCache) : IMediaAuthorizationPolicy
+public class MediaAuthorizationPolicy(
+    IUserCache userCache,
+    ILogger<MediaAuthorizationPolicy>? logger = null
+) : IMediaAuthorizationPolicy
 {
     public bool Holds(ClaimsPrincipal? principal, string key) =>
-        MediaRoleResolver.Holds(
-            userCache.GetUser(principal.UserId()),
-            IsServerOwner(principal),
-            key
+        RightsLog.Write(
+            logger,
+            MediaRoleResolver.Holds(
+                userCache.GetUser(principal.UserId()),
+                IsServerOwner(principal),
+                key
+            ),
+            key,
+            principal.UserId()
         );
 
     public IReadOnlySet<string> RightsOf(ClaimsPrincipal? principal) =>

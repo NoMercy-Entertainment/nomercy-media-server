@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Reflection;
 using NoMercy.Authorization;
 using NoMercy.Realtime.Rooms;
 using Xunit;
@@ -44,12 +43,7 @@ public sealed class RoomKeysTests
     [Fact]
     public void Of_ForEveryRoomKind_IsKeyedOrRuledByIdentityOrByItsOwnAccess()
     {
-        List<string> kinds = typeof(RoomNames)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.Name != nameof(RoomNames.PluginEventsRoom))
-            .Select(field => RoomNames.KindOf((string)field.GetRawConstantValue()!))
-            .Distinct()
-            .ToList();
+        IReadOnlyList<string> kinds = RoomNames.Kinds;
 
         List<string> unruled = kinds
             .Where(kind => RoomKeys.Of(kind) is null)
