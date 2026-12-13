@@ -9,9 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Shared;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Continue;
@@ -61,23 +64,27 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 && row.Movie != null
                 && row.Movie.VideoFiles.Any(file => file.Folder != null)
             )
-            .Select(row => new ContinueRow
-            {
-                Kind = MediaTypes.MovieMediaType,
-                TitleId = row.Movie!.Id,
-                Title = row.Movie.Title,
-                Overview = row.Movie.Overview,
-                Poster = row.Movie.Poster,
-                Backdrop = row.Movie.Backdrop,
-                Logo = row
-                    .Movie.Images.Where(image => image.Type == ArtRules.LogoType)
-                    .Select(image => image.FilePath)
-                    .FirstOrDefault(),
-                ColorPalette = row.Movie._colorPalette,
-                HaveItems = row.Movie.VideoFiles.Count(file => file.Folder != null),
-                NumberOfItems = 1,
-                LastPlayed = row.LastPlayedDate,
-            });
+            .Select(
+                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
+                    row => new ContinueRow
+                    {
+                        Kind = MediaTypes.MovieMediaType,
+                        TitleId = row.Movie!.Id,
+                        Title = row.Movie.Title,
+                        Overview = row.Movie.Overview,
+                        Poster = row.Movie.Poster,
+                        Backdrop = row.Movie.Backdrop,
+                        ColorPalette = row.Movie._colorPalette,
+                        HaveItems = row.Movie.VideoFiles.Count(file => file.Folder != null),
+                        NumberOfItems = 1,
+                        LastPlayed = row.LastPlayedDate,
+                    },
+                    row => row.Movie!.Images
+                )
+            );
+
+    private static readonly Expression<Func<Episode, bool>> HasPlayableFile = episode =>
+        episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);
 
     private static IQueryable<ContinueRow> Shows(IQueryable<Models.Users.UserData> mine) =>
         mine.Where(row =>
@@ -85,29 +92,26 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 && row.CollectionId == null
                 && row.MovieId == null
                 && row.Tv != null
-                && row.Tv.Episodes.Any(episode =>
-                    episode.SeasonNumber > 0 && episode.VideoFiles.Any(file => file.Folder != null)
-                )
+                && row.Tv.Episodes.AsQueryable().Any(HasPlayableFile)
             )
-            .Select(row => new ContinueRow
-            {
-                Kind = MediaTypes.TvMediaType,
-                TitleId = row.Tv!.Id,
-                Title = row.Tv.Title,
-                Overview = row.Tv.Overview,
-                Poster = row.Tv.Poster,
-                Backdrop = row.Tv.Backdrop,
-                Logo = row
-                    .Tv.Images.Where(image => image.Type == ArtRules.LogoType)
-                    .Select(image => image.FilePath)
-                    .FirstOrDefault(),
-                ColorPalette = row.Tv._colorPalette,
-                HaveItems = row.Tv.Episodes.Count(episode =>
-                    episode.SeasonNumber > 0 && episode.VideoFiles.Any(file => file.Folder != null)
-                ),
-                NumberOfItems = row.Tv.NumberOfEpisodes,
-                LastPlayed = row.LastPlayedDate,
-            });
+            .Select(
+                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
+                    row => new ContinueRow
+                    {
+                        Kind = MediaTypes.TvMediaType,
+                        TitleId = row.Tv!.Id,
+                        Title = row.Tv.Title,
+                        Overview = row.Tv.Overview,
+                        Poster = row.Tv.Poster,
+                        Backdrop = row.Tv.Backdrop,
+                        ColorPalette = row.Tv._colorPalette,
+                        HaveItems = row.Tv.Episodes.AsQueryable().Count(HasPlayableFile),
+                        NumberOfItems = row.Tv.NumberOfEpisodes,
+                        LastPlayed = row.LastPlayedDate,
+                    },
+                    row => row.Tv!.Images
+                )
+            );
 
     private static IQueryable<ContinueRow> Collections(IQueryable<Models.Users.UserData> mine) =>
         mine.Where(row =>
@@ -117,25 +121,26 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                     link.Movie.VideoFiles.Any(file => file.Folder != null)
                 )
             )
-            .Select(row => new ContinueRow
-            {
-                Kind = MediaTypes.CollectionMediaType,
-                TitleId = row.Collection!.Id,
-                Title = row.Collection.Title,
-                Overview = row.Collection.Overview,
-                Poster = row.Collection.Poster,
-                Backdrop = row.Collection.Backdrop,
-                Logo = row
-                    .Collection.Images.Where(image => image.Type == ArtRules.LogoType)
-                    .Select(image => image.FilePath)
-                    .FirstOrDefault(),
-                ColorPalette = row.Collection._colorPalette,
-                HaveItems = row.Collection.CollectionMovies.Count(link =>
-                    link.Movie.VideoFiles.Any(file => file.Folder != null)
-                ),
-                NumberOfItems = row.Collection.CollectionMovies.Count,
-                LastPlayed = row.LastPlayedDate,
-            });
+            .Select(
+                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
+                    row => new ContinueRow
+                    {
+                        Kind = MediaTypes.CollectionMediaType,
+                        TitleId = row.Collection!.Id,
+                        Title = row.Collection.Title,
+                        Overview = row.Collection.Overview,
+                        Poster = row.Collection.Poster,
+                        Backdrop = row.Collection.Backdrop,
+                        ColorPalette = row.Collection._colorPalette,
+                        HaveItems = row.Collection.CollectionMovies.Count(link =>
+                            link.Movie.VideoFiles.Any(file => file.Folder != null)
+                        ),
+                        NumberOfItems = row.Collection.CollectionMovies.Count,
+                        LastPlayed = row.LastPlayedDate,
+                    },
+                    row => row.Collection!.Images
+                )
+            );
 
     private static IQueryable<ContinueRow> Specials(IQueryable<Models.Users.UserData> mine) =>
         mine.Where(row =>

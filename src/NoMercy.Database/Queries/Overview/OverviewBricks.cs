@@ -94,36 +94,37 @@ internal static class OverviewBricks
         this IQueryable<Collection> collections,
         string? language
     ) =>
-        collections.Select(collection => new OverviewCardRow
-        {
-            Kind = MediaTypes.CollectionMediaType,
-            TitleId = collection.Id,
-            Title = collection
-                .Translations.Where(t => t.Iso6391 == language)
-                .Select(t => t.Title)
-                .FirstOrDefault()
-                ?? collection
-                    .Translations.Where(t => t.Iso6391 == ArtRules.FallbackLanguage)
-                    .Select(t => t.Title)
-                    .FirstOrDefault()
-                ?? collection.Title,
-            Overview = collection
-                .Translations.Where(t =>
-                    t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                )
-                .Select(t => t.Overview)
-                .FirstOrDefault()
-                ?? collection.Overview,
-            Poster = collection.Poster,
-            Backdrop = collection.Backdrop,
-            Logo = collection
-                .Images.Where(i => i.Type == ArtRules.LogoType)
-                .Select(i => i.FilePath)
-                .FirstOrDefault(),
-            ColorPalette = collection._colorPalette,
-            HaveItems = collection.CollectionMovies.Count(cm =>
-                cm.Movie.VideoFiles.Any(v => v.Folder != null)
-            ),
-            NumberOfItems = collection.CollectionMovies.Count,
-        });
+        collections.Select(
+            ArtRules.WithCardLogo<Collection, OverviewCardRow>(
+                collection => new OverviewCardRow
+                {
+                    Kind = MediaTypes.CollectionMediaType,
+                    TitleId = collection.Id,
+                    Title = collection
+                        .Translations.Where(t => t.Iso6391 == language)
+                        .Select(t => t.Title)
+                        .FirstOrDefault()
+                        ?? collection
+                            .Translations.Where(t => t.Iso6391 == ArtRules.FallbackLanguage)
+                            .Select(t => t.Title)
+                            .FirstOrDefault()
+                        ?? collection.Title,
+                    Overview = collection
+                        .Translations.Where(t =>
+                            t.Iso6391 == language && t.Overview != null && t.Overview != ""
+                        )
+                        .Select(t => t.Overview)
+                        .FirstOrDefault()
+                        ?? collection.Overview,
+                    Poster = collection.Poster,
+                    Backdrop = collection.Backdrop,
+                    ColorPalette = collection._colorPalette,
+                    HaveItems = collection.CollectionMovies.Count(cm =>
+                        cm.Movie.VideoFiles.Any(v => v.Folder != null)
+                    ),
+                    NumberOfItems = collection.CollectionMovies.Count,
+                },
+                collection => collection.Images
+            )
+        );
 }
