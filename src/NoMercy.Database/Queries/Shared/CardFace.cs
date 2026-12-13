@@ -12,7 +12,7 @@
 namespace NoMercy.Database.Queries.Shared;
 
 /// <summary>What every card row shows: its words, its art and how much of it can play.</summary>
-public abstract record CardFace
+public closed record class CardFace
 {
     public required string Title { get; init; }
     public string? Poster { get; init; }
