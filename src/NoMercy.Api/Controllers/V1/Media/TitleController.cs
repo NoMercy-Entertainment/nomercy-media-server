@@ -15,6 +15,7 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
+using NoMercy.Data.Repositories;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
@@ -139,8 +140,19 @@ public abstract class TitleController(IEventBus eventBus, ILogger logger, TitleK
             }
         );
 
-    protected async Task PublishDeletedAsync(int id)
+    protected async Task PublishDeletedAsync(int id, RemovedTitle? removed)
     {
+        if (removed is not null)
+            await eventBus.PublishAsync(
+                new MediaRemovedEvent
+                {
+                    MediaId = id,
+                    MediaType = kind.ItemType,
+                    Title = removed.Title,
+                    LibraryId = removed.LibraryId,
+                }
+            );
+
         await eventBus.PublishAsync(
             new LibraryRefreshedEvent { QueryKey = [kind.ItemType, id.ToString()] }
         );

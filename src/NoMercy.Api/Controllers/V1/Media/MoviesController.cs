@@ -99,8 +99,7 @@ public class MoviesController(
     [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
     {
-        await movieRepository.DeleteAsync(id, ct);
-        await PublishDeletedAsync(id);
+        await PublishDeletedAsync(id, await movieRepository.DeleteAsync(id, ct));
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Movie deleted" });
     }

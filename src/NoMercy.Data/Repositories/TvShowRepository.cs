@@ -371,11 +371,8 @@ public class TvShowRepository(
         );
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct = default)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        await MediaSubtreeDelete.ShowAsync(context, id, ct);
-    }
+    public Task<RemovedTitle?> DeleteAsync(int id, CancellationToken ct = default) =>
+        RemovedTitle.DeleteAsync(contextFactory, c => c.Tvs, id, MediaSubtreeDelete.ShowAsync, ct);
 
     public async Task<IEnumerable<Episode>> GetMissingLibraryShows(
         Guid userId,

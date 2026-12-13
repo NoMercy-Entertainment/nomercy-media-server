@@ -93,8 +93,7 @@ public class TvShowsController(
     [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> DeleteTv(int id, CancellationToken ct = default)
     {
-        await tvShowRepository.DeleteAsync(id, ct);
-        await PublishDeletedAsync(id);
+        await PublishDeletedAsync(id, await tvShowRepository.DeleteAsync(id, ct));
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Show deleted" });
     }
