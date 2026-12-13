@@ -2255,15 +2255,18 @@ public class Binaries
             );
         }
 
-        await DownloadGgufModelAsync(
-            GithubUpscaleModelApiUrl,
-            "nomercy-upscale-models",
-            Path.GetFileNameWithoutExtension(AppFiles.UpscaleNotice),
-            "Upscale notice",
-            releaseInfo,
-            keepIdenticalLocalFile: true,
-            extension: Path.GetExtension(AppFiles.UpscaleNotice)
-        );
+        foreach (string notice in AppFiles.UpscaleNotices)
+        {
+            await DownloadGgufModelAsync(
+                GithubUpscaleModelApiUrl,
+                "nomercy-upscale-models",
+                Path.GetFileNameWithoutExtension(notice),
+                "Upscale notice",
+                releaseInfo,
+                keepIdenticalLocalFile: true,
+                extension: Path.GetExtension(notice)
+            );
+        }
     }
 
     /// <summary>

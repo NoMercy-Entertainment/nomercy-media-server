@@ -40,10 +40,12 @@ namespace NoMercy.Database.Models.Queue;
 // its global write lock, which serialises every worker on every queue. Leading with
 // Queue and ReservedAt turns it into a SEARCH and lets the trailing columns satisfy
 // the ORDER BY. Measured 2741ms -> 87ms on a copy of a real 2.5GB queue.db.
+// The ORDER BY is now (Priority desc, Interruptions desc, Id), so the index carries
+// Interruptions in place of CreatedAt; without it SQLite sorts every waiting row (#110).
 [Index(
     nameof(Queue),
-    [nameof(ReservedAt), nameof(Priority), nameof(CreatedAt), nameof(Id)],
-    IsDescending = [false, false, true, false, false]
+    [nameof(ReservedAt), nameof(Priority), nameof(Interruptions), nameof(Id)],
+    IsDescending = [false, false, true, true, false]
 )]
 public class QueueJob
 {

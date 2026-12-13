@@ -28,7 +28,7 @@ on:
 jobs:
   build_packages:
     timeout-minutes: 7200
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && (matrix.package-type == 'macos-installer' && 'macos-14' || matrix.package-type == 'windows-installer' && 'windows-latest' || 'ubuntu-latest') || matrix.os }}
     strategy:
       matrix:
         package-type: [deb, rpm, arch]

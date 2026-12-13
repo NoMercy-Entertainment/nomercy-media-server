@@ -41,7 +41,7 @@ on:
 jobs:
   create_release:
     timeout-minutes: 7200
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
 
     # Free-text inputs reach the scripts as variables, never pasted into them.
     env:
@@ -236,7 +236,8 @@ jobs:
           | Platform | Download |
           |----------|----------|
           | **Windows** | [NoMercyMediaServer-${VERSION}-windows-x64-setup.exe](${DL}/NoMercyMediaServer-${VERSION}-windows-x64-setup.exe) |
-          | **macOS** | [NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg) |
+          | **macOS, Apple silicon** | [NoMercyMediaServer-${VERSION}-macos-arm64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-arm64-setup.pkg) |
+          | **macOS, Intel** | [NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg](${DL}/NoMercyMediaServer-${VERSION}-macos-x64-setup.pkg) |
           | **Linux** | [repo.nomercy.tv](https://repo.nomercy.tv) — see [setup instructions](${REPO}#installation) |
           | **Docker** | See Docker section below |
 

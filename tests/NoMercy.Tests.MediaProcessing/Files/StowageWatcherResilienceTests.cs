@@ -24,6 +24,21 @@ namespace NoMercy.Tests.MediaProcessing.Files;
 /// </summary>
 public class StowageWatcherResilienceTests
 {
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(59, false)]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    [InlineData(120, true)]
+    public void ShouldLogFailure_OfflineShare_LogsTheFirstFailureThenOncePerHour(
+        int consecutiveFailures,
+        bool expected
+    )
+    {
+        Assert.Equal(expected, StowageWatcher.ShouldLogFailure(consecutiveFailures));
+    }
+
     [Fact]
     public async Task WatchLoop_SurvivesInitialScanFailure_ThenEmitsLaterCreatedEvent()
     {

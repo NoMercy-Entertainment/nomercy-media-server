@@ -37,7 +37,7 @@ jobs:
     # may fail without failing this job. The four default variants still must
     # succeed, and create_release needs this job, so it still waits for them.
     continue-on-error: ${{ matrix.variant == 'browser' }}
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:

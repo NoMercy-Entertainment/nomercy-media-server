@@ -292,6 +292,177 @@ public sealed class CastSessionTokenServiceTests
         Assert.DoesNotContain("eyJ", line);
     }
 
+    private static string ReceiverPairJson(
+        string audience = "nomercy-cast-receiver",
+        int refreshExpiresIn = 3600,
+        string? refreshToken = "receiver-refresh-token"
+    ) =>
+        JsonConvert.SerializeObject(
+            new AuthResponse
+            {
+                AccessToken = new JwtSecurityTokenHandler().WriteToken(
+                    new JwtSecurityToken(
+                        audience: audience,
+                        claims: [new("sub", Guid.NewGuid().ToString())],
+                        expires: DateTime.UtcNow.AddMinutes(5)
+                    )
+                ),
+                RefreshToken = refreshToken,
+                TokenType = "Bearer",
+                ExpiresIn = 300,
+                RefreshExpiresIn = refreshExpiresIn,
+            }
+        );
+
+    private static Task<ReceiverSessionResult> MintReceiver(
+        CastSessionTokenService service,
+        string? bearer,
+        Guid userId
+    ) => service.MintReceiverSessionAsync(bearer, userId);
+
+    [Fact]
+    public async Task MintReceiverSessionAsync_OwnUser_GetsAPairForTheReceiverAudience()
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        string? body = null;
+        server.Handler = req =>
+        {
+            body = req.Body;
+            return new(200, ReceiverPairJson());
+        };
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+        string callerJwt = CreateJwt(server.BaseUrl, callerId);
+
+        ReceiverSessionResult result = await MintReceiver(new(), callerJwt, callerId);
+
+        Assert.Equal(ReceiverSessionOutcome.Minted, result.Outcome);
+        Assert.NotNull(result.Session);
+        Assert.Equal("receiver-refresh-token", result.Session.RefreshToken);
+        Assert.Equal(300, result.Session.ExpiresIn);
+        Assert.Equal(
+            "nomercy-cast-receiver",
+            new JwtSecurityTokenHandler().ReadJwtToken(result.Session.AccessToken).Audiences.Single()
+        );
+        Assert.NotNull(body);
+        Dictionary<string, string> form = ParseForm(body);
+        Assert.Equal(callerJwt, form["subject_token"]);
+        Assert.Equal("nomercy-cast-receiver", form["audience"]);
+        Assert.Equal("urn:ietf:params:oauth:token-type:refresh_token", form["requested_token_type"]);
+        Assert.Equal("openid", form["scope"]);
+    }
+
+    [Fact]
+    public async Task MintReceiverSessionAsync_TokenForAnotherAudience_IsRefused()
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        server.Handler = _ => new(200, ReceiverPairJson(audience: "nomercy-server"));
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+
+        ReceiverSessionResult result = await MintReceiver(
+            new(),
+            CreateJwt(server.BaseUrl, callerId),
+            callerId
+        );
+
+        Assert.Equal(ReceiverSessionOutcome.Failed, result.Outcome);
+        Assert.Null(result.Session);
+    }
+
+    [Theory]
+    [InlineData(0, "receiver-refresh-token")]
+    [InlineData(CastSessionTokenService.MaxReceiverRefreshSeconds + 1, "receiver-refresh-token")]
+    [InlineData(3600, null)]
+    public async Task MintReceiverSessionAsync_RefreshOutsideTheBound_IsRefused(
+        int refreshExpiresIn,
+        string? refreshToken
+    )
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        server.Handler = _ => new(200, ReceiverPairJson("nomercy-cast-receiver", refreshExpiresIn, refreshToken));
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+
+        ReceiverSessionResult result = await MintReceiver(
+            new(),
+            CreateJwt(server.BaseUrl, callerId),
+            callerId
+        );
+
+        Assert.Equal(ReceiverSessionOutcome.Failed, result.Outcome);
+        Assert.Null(result.Session);
+    }
+
+    [Fact]
+    public async Task MintReceiverSessionAsync_NoUsableCaller_NeverReachesTheExchange()
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        server.Handler = _ => new(200, ReceiverPairJson());
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+
+        ReceiverSessionResult missing = await MintReceiver(new(), null, callerId);
+        ReceiverSessionResult foreign = await MintReceiver(
+            new(),
+            CreateJwt(server.BaseUrl, Guid.NewGuid()),
+            callerId
+        );
+
+        Assert.Equal(ReceiverSessionOutcome.Denied, missing.Outcome);
+        Assert.Equal(ReceiverSessionOutcome.Denied, foreign.Outcome);
+        Assert.Equal(0, server.RequestCount);
+    }
+
+    [Fact]
+    public async Task MintReceiverSessionAsync_BurstFromOneUser_IsRateLimited()
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        server.Handler = _ => new(200, ReceiverPairJson());
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+        string jwt = CreateJwt(server.BaseUrl, callerId);
+        CastSessionTokenService service = new();
+
+        for (int i = 0; i < CastSessionTokenService.MaxMintsPerWindow; i++)
+            Assert.Equal(
+                ReceiverSessionOutcome.Minted,
+                (await MintReceiver(service, jwt, callerId)).Outcome
+            );
+
+        Assert.Equal(
+            ReceiverSessionOutcome.RateLimited,
+            (await MintReceiver(service, jwt, callerId)).Outcome
+        );
+        Assert.Equal(CastSessionTokenService.MaxMintsPerWindow, server.RequestCount);
+    }
+
+    [Fact]
+    public async Task MintReceiverSessionAsync_Success_LogsTheMintWithoutTokenText()
+    {
+        using LoopbackHttpServer server = new();
+        Guid callerId = Guid.NewGuid();
+        server.Handler = _ => new(200, ReceiverPairJson());
+        using ExternalServicesConfigScope scope = new(authBaseUrl: server.BaseUrl);
+        List<string> lines = [];
+        CastSessionTokenService service = new() { MintLog = lines.Add };
+
+        ReceiverSessionResult result = await MintReceiver(
+            service,
+            CreateJwt(server.BaseUrl, callerId, azp: "nomercy-ui"),
+            callerId
+        );
+
+        Assert.NotNull(result.Session);
+        string line = Assert.Single(lines);
+        Assert.Contains($"sub={callerId}", line);
+        Assert.Contains("azp=nomercy-ui", line);
+        Assert.Contains("receiver-session", line);
+        Assert.DoesNotContain("receiver-refresh-token", line);
+        Assert.DoesNotContain(result.Session.AccessToken, line);
+        Assert.DoesNotContain("eyJ", line);
+    }
+
     private static Dictionary<string, string> ParseForm(string body) =>
         body.Split('&')
             .Select(pair => pair.Split('=', 2))
