@@ -59,6 +59,26 @@ public class MediaRemovedOnDeleteTests(NoMercyApiFactory factory) : IClassFixtur
         Assert.Equal((id, "tv", NoMercyApiFactory.TvLibraryId), (removed.MediaId, removed.MediaType, removed.LibraryId));
     }
 
+    [Fact]
+    public async Task DeleteCollection_PublishesMediaRemovedForEachOfItsLibraries()
+    {
+        const int id = 990_103;
+        await SeedAsync(context =>
+        {
+            context.Collections.Add(new Collection { Id = id, Title = "Removed Collection", TitleSort = "removed collection", LibraryId = NoMercyApiFactory.MovieLibraryId });
+            context.CollectionLibrary.Add(new CollectionLibrary(id, NoMercyApiFactory.MovieLibraryId));
+            context.CollectionLibrary.Add(new CollectionLibrary(id, NoMercyApiFactory.TvLibraryId));
+        });
+
+        List<MediaRemovedEvent> removed = await DeleteAndCaptureAllAsync($"/api/v1/collection/{id}");
+
+        Assert.Equal(2, removed.Count);
+        Assert.Equal(
+            new HashSet<Ulid> { NoMercyApiFactory.MovieLibraryId, NoMercyApiFactory.TvLibraryId },
+            removed.Select(evt => evt.LibraryId).ToHashSet()
+        );
+    }
+
     private async Task SeedAsync(Action<MediaContext> add)
     {
         using IServiceScope scope = factory.Services.CreateScope();
@@ -67,7 +87,10 @@ public class MediaRemovedOnDeleteTests(NoMercyApiFactory factory) : IClassFixtur
         await context.SaveChangesAsync();
     }
 
-    private async Task<MediaRemovedEvent> DeleteAndCaptureAsync(string url)
+    private async Task<MediaRemovedEvent> DeleteAndCaptureAsync(string url) =>
+        Assert.Single(await DeleteAndCaptureAllAsync(url));
+
+    private async Task<List<MediaRemovedEvent>> DeleteAndCaptureAllAsync(string url)
     {
         List<MediaRemovedEvent> captured = [];
         IEventBus eventBus = factory.Services.GetRequiredService<IEventBus>();
@@ -80,6 +103,6 @@ public class MediaRemovedOnDeleteTests(NoMercyApiFactory factory) : IClassFixtur
         HttpResponseMessage response = await _authed.DeleteAsync(url);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return Assert.Single(captured);
+        return captured;
     }
 }

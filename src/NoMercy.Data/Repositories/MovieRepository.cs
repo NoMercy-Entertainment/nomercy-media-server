@@ -283,7 +283,7 @@ public class MovieRepository(
         jobDispatcher.DispatchJob<MovieImportJob>(id, movieLibrary.Id);
     }
 
-    public Task<RemovedTitle?> DeleteAsync(int id, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
         RemovedTitle.DeleteAsync(contextFactory, c => c.Movies, id, MediaSubtreeDelete.MovieAsync, ct);
 
     public async Task<bool> AddToWatchListAsync(
