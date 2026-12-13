@@ -45,7 +45,7 @@ public interface IMovieRepository
 
     Task AddMovieAsync(int id, CancellationToken ct = default);
 
-    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<RemovedTitle?> DeleteAsync(int id, CancellationToken ct = default);
 
     Task<bool> AddToWatchListAsync(
         int movieId,

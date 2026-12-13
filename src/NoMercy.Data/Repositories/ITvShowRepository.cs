@@ -39,7 +39,7 @@ public interface ITvShowRepository
 
     Task AddTvShowAsync(int id);
 
-    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<RemovedTitle?> DeleteAsync(int id, CancellationToken ct = default);
 
     Task<IEnumerable<Episode>> GetMissingLibraryShows(
         Guid userId,
