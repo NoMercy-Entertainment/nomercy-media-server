@@ -18,6 +18,9 @@ namespace NoMercy.Database.Queries.Titles;
 internal static class TitleCards
 {
     public static Expression<Func<TitleSource, TitleCardRow>> Card(string? language) =>
+        ArtRules.WithCardLogo(Words(language), title => title.Images);
+
+    private static Expression<Func<TitleSource, TitleCardRow>> Words(string? language) =>
         title => new TitleCardRow
         {
             Kind = title.Kind,
@@ -35,14 +38,6 @@ internal static class TitleCards
                 ?? title.Overview,
             Poster = title.Poster,
             Backdrop = title.Backdrop,
-            Logo = title
-                .Images.Where(i =>
-                    i.Type == ArtRules.LogoType && i.Iso6391 == ArtRules.FallbackLanguage
-                )
-                .OrderByDescending(i => i.VoteAverage)
-                .ThenBy(i => i.Id)
-                .Select(i => i.FilePath)
-                .FirstOrDefault(),
             ColorPalette = title.Palette,
             HaveItems = title.HaveItems,
             NumberOfItems = title.NumberOfItems,
