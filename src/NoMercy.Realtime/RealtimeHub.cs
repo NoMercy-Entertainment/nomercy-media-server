@@ -109,11 +109,10 @@ public sealed class RealtimeHub(
     public async Task Leave(string roomsText)
     {
         foreach (string room in Read<string[]>(roomsText) ?? [])
-        {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, room);
-            connections.Left(Context.ConnectionId, room);
-        }
+            await Membership().Remove(Context.ConnectionId, room);
     }
+
+    private RoomMembership Membership() => new(Groups, connections);
 
     /// <summary>The missed messages per room, from the last version the client saw; only rooms it may read.</summary>
     public Task<string> Resync(string seenText)
@@ -192,11 +191,7 @@ public sealed class RealtimeHub(
         };
     }
 
-    private async Task Add(string room)
-    {
-        await Groups.AddToGroupAsync(Context.ConnectionId, room);
-        connections.Joined(Context.ConnectionId, room);
-    }
+    private Task Add(string room) => Membership().Add(Context.ConnectionId, room);
 
     private static T? Read<T>(string text)
     {

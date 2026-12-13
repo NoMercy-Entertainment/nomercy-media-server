@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Dashboard;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Guests;
@@ -52,13 +53,11 @@ public static class RealtimeSetup
 
         AddDevices(services);
         AddSessionFeatures(services);
-        services.AddSingleton<ITransferHandler, MusicTransferHandler>();
-        services.AddSingleton<ITransferHandler, VideoTransferHandler>();
-        services.AddSingleton<TransferHandlers>();
-        services.AddSingleton<TransferCoordinator>();
+        AddTransfer(services);
         services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
         services.AddSingleton<SyncedSettings>();
         services.AddSingleton<IRealtimeFeature, UserRealtime>();
+        services.AddSingleton<IRealtimeFeature, DashboardRealtime>();
         services.Configure<HubOptions<RealtimeHub>>(options =>
             options.AddFilter<ServerErrorHubFilter>()
         );
@@ -70,6 +69,15 @@ public static class RealtimeSetup
         services.AddHostedService<JobProgressPump>();
 
         return services;
+    }
+
+    // Moving music and video between devices.
+    private static void AddTransfer(IServiceCollection services)
+    {
+        services.AddSingleton<ITransferHandler, MusicTransferHandler>();
+        services.AddSingleton<ITransferHandler, VideoTransferHandler>();
+        services.AddSingleton<TransferHandlers>();
+        services.AddSingleton<TransferCoordinator>();
     }
 
     // Plugin messages, shared video and music playback, and live transcode rooms.
