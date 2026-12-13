@@ -53,10 +53,7 @@ public static class RealtimeSetup
 
         AddDevices(services);
         AddSessionFeatures(services);
-        services.AddSingleton<ITransferHandler, MusicTransferHandler>();
-        services.AddSingleton<ITransferHandler, VideoTransferHandler>();
-        services.AddSingleton<TransferHandlers>();
-        services.AddSingleton<TransferCoordinator>();
+        AddTransfer(services);
         services.AddSingleton<IRealtimeFeature, DeviceRealtime>();
         services.AddSingleton<SyncedSettings>();
         services.AddSingleton<IRealtimeFeature, UserRealtime>();
@@ -72,6 +69,15 @@ public static class RealtimeSetup
         services.AddHostedService<JobProgressPump>();
 
         return services;
+    }
+
+    // Moving music and video between devices.
+    private static void AddTransfer(IServiceCollection services)
+    {
+        services.AddSingleton<ITransferHandler, MusicTransferHandler>();
+        services.AddSingleton<ITransferHandler, VideoTransferHandler>();
+        services.AddSingleton<TransferHandlers>();
+        services.AddSingleton<TransferCoordinator>();
     }
 
     // Plugin messages, shared video and music playback, and live transcode rooms.
