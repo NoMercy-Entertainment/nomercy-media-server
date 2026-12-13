@@ -65,17 +65,8 @@ public class CastSessionTokenService
         }
 
         JwtSecurityToken? caller = ReadCaller(callerBearer);
-        string? azp = caller switch
-        {
-            null => null,
-            _ => ClaimOf(caller, "azp"),
-        };
-        if (
-            caller is null
-            || string.IsNullOrEmpty(azp)
-            || !Guid.TryParse(caller.Subject, out Guid subject)
-            || subject != userId
-        )
+        string? azp = AzpOf(caller);
+        if (caller is null || azp is null || !IsUsersOwnCaller(caller, azp, userId))
         {
             Logger.Auth(
                 "CastSessionTokenService: caller bearer has no azp or does not belong to the user — not minting",
@@ -145,16 +136,11 @@ public class CastSessionTokenService
             true => null,
             false => ReadCaller(callerBearer),
         };
-        string? azp = caller switch
-        {
-            null => null,
-            _ => ClaimOf(caller, "azp"),
-        };
+        string? azp = AzpOf(caller);
         if (
             caller is null
-            || string.IsNullOrEmpty(azp)
-            || !Guid.TryParse(caller.Subject, out Guid subject)
-            || subject != userId
+            || azp is null
+            || !IsUsersOwnCaller(caller, azp, userId)
             || !IssuerMatchesConfiguredRealm(caller)
         )
         {
@@ -286,6 +272,19 @@ public class CastSessionTokenService
             return null;
         }
     }
+
+    /// <summary>The caller token names a client (azp) and belongs to this user.</summary>
+    private static bool IsUsersOwnCaller(JwtSecurityToken caller, string azp, Guid userId) =>
+        !string.IsNullOrEmpty(azp)
+        && Guid.TryParse(caller.Subject, out Guid subject)
+        && subject == userId;
+
+    private static string? AzpOf(JwtSecurityToken? caller) =>
+        caller switch
+        {
+            null => null,
+            _ => ClaimOf(caller, "azp"),
+        };
 
     private static string? ClaimOf(JwtSecurityToken jwt, string name) =>
         true switch
