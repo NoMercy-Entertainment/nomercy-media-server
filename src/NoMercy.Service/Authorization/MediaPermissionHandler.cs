@@ -38,6 +38,7 @@ public class MediaPermissionHandler(
                 "Authorization check for right {Right} threw — denying",
                 requirement.Key
             );
+            RightsLog.Write(logger, false, requirement.Key, context.User.UserId());
         }
 
         return Task.CompletedTask;
