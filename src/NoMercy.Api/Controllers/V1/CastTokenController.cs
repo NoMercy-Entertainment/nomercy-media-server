@@ -19,6 +19,8 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Information;
+using NoMercy.Setup.Cast;
+using NoMercy.Setup.Dto;
 
 namespace NoMercy.Api.Controllers.V1;
 
@@ -34,13 +36,43 @@ namespace NoMercy.Api.Controllers.V1;
 public class CastTokenController(
     IDeviceRepository deviceRepository,
     IUserCache userCache,
-    CastControlTokenService tokens
+    CastControlTokenService tokens,
+    CastSessionTokenService sessionTokens
 ) : BaseController
 {
     // Public like /info: the TV holds no Keycloak token for this server's users.
     [AllowAnonymous]
     [HttpGet("keys")]
     public ContentResult Keys() => Content(tokens.PublicJwksJson(), "application/json");
+
+    [HttpPost("receiver-session")]
+    public async Task<IActionResult> ReceiverSession()
+    {
+        Guid userId = User.UserId();
+        if (userId == Guid.Empty)
+            return UnauthenticatedResponse("No authenticated user on the receiver-session request");
+
+        User? user = userCache.GetUser(userId);
+        if (user is null || !(user.Allowed || user.Owner))
+            return UnauthorizedResponse("This user may not use this server");
+
+        ReceiverSessionResult result = await sessionTokens.MintReceiverSessionAsync(
+            CallerBearer.From(HttpContext),
+            userId
+        );
+
+        return result.Outcome switch
+        {
+            ReceiverSessionOutcome.Minted => Ok(result.Session),
+            ReceiverSessionOutcome.RateLimited => StatusCode(
+                StatusCodes.Status429TooManyRequests
+            ),
+            ReceiverSessionOutcome.Denied => UnauthenticatedResponse(
+                "The bearer token is not usable here"
+            ),
+            _ => StatusCode(StatusCodes.Status502BadGateway),
+        };
+    }
 
     [HttpPost("{deviceId}/token")]
     public async Task<IActionResult> Mint(string deviceId)

@@ -331,6 +331,27 @@ public class MusicBroadcastPayloadTests
     }
 
     [Fact]
+    public void CloneForBroadcast_SerializedPayload_TellsAClientHowMuchOfTheQueueIsInTheWindow()
+    {
+        MusicPlayerState state = new()
+        {
+            CurrentItem = MakeTrackWithLyrics(),
+            Playlist = Enumerable.Range(0, 250).Select(_ => MakeTrackWithLyrics()).ToList(),
+            Backlog = Enumerable.Range(0, 30).Select(_ => MakeTrackWithLyrics()).ToList(),
+            CurrentList = new("/music/genres/x", UriKind.Relative),
+        };
+
+        JObject wire = JObject.Parse(
+            Newtonsoft.Json.JsonConvert.SerializeObject(state.CloneForBroadcast())
+        );
+
+        Assert.Equal(100, ((JArray)wire["playlist"]!).Count);
+        Assert.Equal(20, ((JArray)wire["backlog"]!).Count);
+        Assert.Equal(250, (int)wire["playlist_total"]!);
+        Assert.Equal(30, (int)wire["backlog_total"]!);
+    }
+
+    [Fact]
     public void CloneForBroadcast_WindowsBacklogToMostRecentCap()
     {
         List<PlaylistTrackDto> longBacklog = Enumerable

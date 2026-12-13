@@ -25,6 +25,14 @@ public sealed class MdnsDeviceScannerHostedService(
     {
         scanner.Start(stoppingToken);
 
+        if (
+            ContainerNetworkAdvice.IsLikelyDockerBridge(
+                ContainerNetworkAdvice.IsRunningInContainer(),
+                ContainerNetworkAdvice.LocalIPv4Addresses()
+            )
+        )
+            logger.LogWarning("{Notice}", ContainerNetworkAdvice.BridgeNotice);
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try

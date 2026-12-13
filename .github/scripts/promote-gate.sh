@@ -52,6 +52,7 @@ required=(
   # Installed launchers that predate the signed-manifest check verify the installer with this file.
   "NoMercyMediaServer-${version}-windows-x64-setup.exe.sha256"
   "NoMercyMediaServer-${version}-macos-x64-setup.pkg"
+  "NoMercyMediaServer-${version}-macos-arm64-setup.pkg"
   "nomercy_${version}_amd64.deb"
   "nomercy-${version}-1.x86_64.rpm"
   "nomercy-${version}-1-x86_64.pkg.tar.zst"

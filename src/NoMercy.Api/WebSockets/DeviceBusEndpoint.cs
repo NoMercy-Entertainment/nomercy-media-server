@@ -219,10 +219,7 @@ public sealed class DeviceBusEndpoint(
     /// </summary>
     internal static bool IsStillOnMusicHub(ConnectedClients connectedClients, string deviceId)
     {
-        return connectedClients.Clients.Values.Any(c =>
-            c.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)
-            && c.Endpoint.Contains("musicHub", StringComparison.OrdinalIgnoreCase)
-        );
+        return connectedClients.IsDeviceOnHub(deviceId, "musicHub");
     }
 
     private async Task<Device?> HandleHello(JsonElement root, User user, WebSocket ws)

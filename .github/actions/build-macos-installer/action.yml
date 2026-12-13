@@ -16,20 +16,31 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Build shared runtime payload
+    - name: Build shared runtime payload (Intel)
       uses: ./.github/actions/build-macos-installer-payload
       with:
+        arch: x64
         dotnet-version: ${{ inputs.dotnet-version }}
         app-repo-token: ${{ inputs.app-repo-token }}
 
-    - name: Build macOS .pkg installer
+    - name: Build shared runtime payload (Apple silicon)
+      uses: ./.github/actions/build-macos-installer-payload
+      with:
+        arch: arm64
+        dotnet-version: ${{ inputs.dotnet-version }}
+        app-repo-token: ${{ inputs.app-repo-token }}
+
+    - name: Build macOS .pkg installers
       shell: bash
       run: |
         chmod +x ./packaging/macos/build-pkg.sh
-        ./packaging/macos/build-pkg.sh \
-          --version "${{ inputs.version }}" \
-          --payload-path "./installer-payload" \
-          --output-path "./packages/macos-installer"
+        for arch in x64 arm64; do
+          ./packaging/macos/build-pkg.sh \
+            --version "${{ inputs.version }}" \
+            --arch "$arch" \
+            --payload-path "./installer-payload-$arch" \
+            --output-path "./packages/macos-installer"
+        done
 
     - name: Upload macOS installer artifact
       uses: actions/upload-artifact@v7

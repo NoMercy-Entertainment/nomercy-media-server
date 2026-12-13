@@ -274,7 +274,6 @@ public class QueueCoreTests
         QueueConfiguration config = new();
 
         Assert.Equal(3, config.MaxAttempts);
-        Assert.Equal(1000, config.PollingIntervalMs);
         Assert.Empty(config.WorkerCounts);
     }
 
@@ -284,7 +283,6 @@ public class QueueCoreTests
         QueueConfiguration config = new()
         {
             MaxAttempts = 5,
-            PollingIntervalMs = 500,
             WorkerCounts = new()
             {
                 ["import"] = 2,
@@ -294,7 +292,6 @@ public class QueueCoreTests
         };
 
         Assert.Equal(5, config.MaxAttempts);
-        Assert.Equal(500, config.PollingIntervalMs);
         Assert.Equal(2, config.WorkerCounts["import"]);
         Assert.Equal(6, config.WorkerCounts["extras"]);
         Assert.Equal(4, config.WorkerCounts["encoder"]);

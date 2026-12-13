@@ -147,7 +147,7 @@ public sealed class DeviceBusRegistry(
         IsOnline(device.Id)
         || (
             connectedClients?.Clients.Values.Any(c =>
-                c.DeviceId.Equals(device.DeviceId, StringComparison.OrdinalIgnoreCase)
+                DeviceIdentity.Same(c.DeviceId, device.DeviceId)
             )
             ?? false
         );

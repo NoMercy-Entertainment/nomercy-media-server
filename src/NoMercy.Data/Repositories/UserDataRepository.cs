@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Data.Repositories;
 
@@ -228,6 +229,22 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
         if (specialId is not null && !await context.Specials.AnyAsync(s => s.Id == specialId, ct))
             return false;
 
+        FinishedPlayFile? file = await context
+            .VideoFiles.Where(videoFile => videoFile.Id == progress.VideoFileId)
+            .Select(videoFile => new FinishedPlayFile(videoFile.Duration, videoFile.EpisodeId))
+            .FirstOrDefaultAsync(ct);
+        int? storedTime = await context
+            .UserData.Where(data =>
+                data.UserId == progress.UserId
+                && data.VideoFileId == progress.VideoFileId
+                && data.MovieId == movieId
+                && data.TvId == tvId
+                && data.CollectionId == collectionId
+                && data.SpecialId == specialId
+            )
+            .Select(data => data.Time)
+            .FirstOrDefaultAsync(ct);
+
         UserData row = new()
         {
             UserId = progress.UserId,
@@ -293,8 +310,33 @@ public class UserDataRepository(IDbContextFactory<MediaContext> contextFactory)
             )
             .RunAsync(ct);
 
+        bool isMovie = progress.PlaylistType is MediaTypes.MovieMediaType or MediaTypes.CollectionMediaType;
+        int durationSeconds = file?.Duration?.ToSeconds() ?? 0;
+        if (
+            WatchedRules.IsFinished(isMovie, progress.Time, durationSeconds)
+            && !WatchedRules.IsFinished(isMovie, storedTime ?? 0, durationSeconds)
+        )
+        {
+            context.WatchHistory.Add(
+                new()
+                {
+                    UserId = progress.UserId,
+                    VideoFileId = progress.VideoFileId,
+                    Type = progress.PlaylistType,
+                    MovieId = movieId,
+                    TvId = tvId,
+                    EpisodeId = file?.EpisodeId,
+                    CollectionId = collectionId,
+                    SpecialId = specialId,
+                }
+            );
+            await context.SaveChangesAsync(ct);
+        }
+
         return true;
     }
+
+    private sealed record FinishedPlayFile(string? Duration, int? EpisodeId);
 
     public async Task<User?> GetWithPlaybackPreferencesAsync(Guid userId)
     {

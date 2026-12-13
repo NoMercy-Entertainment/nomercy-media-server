@@ -898,9 +898,8 @@ public class HomeService(
             carouselIds
         );
 
-        IEnumerable<UserData> filtered = parallelData.ContinueWatching.Where(item =>
-            item.Tv?.Episodes.LastOrDefault()?.VideoFiles.Newest()?.Id != item.VideoFileId
-            || item.Time < (item.VideoFile.Duration?.ToSeconds() ?? 0) * 0.8
+        IEnumerable<UserData> filtered = parallelData.ContinueWatching.Where(
+            KeepsInContinueWatching
         );
 
         return new()
@@ -1004,6 +1003,15 @@ public class HomeService(
             .Where(c => !string.IsNullOrWhiteSpace(c.Title))
             .Randomize()
             .FirstOrDefault();
+
+    /// <summary>A finished last episode has nothing after it, so it leaves Continue Watching.</summary>
+    internal static bool KeepsInContinueWatching(UserData item) =>
+        item.Tv?.Episodes.LastOrDefault()?.VideoFiles.Newest()?.Id != item.VideoFileId
+        || !WatchedRules.IsFinished(
+            isMovie: false,
+            item.Time ?? 0,
+            item.VideoFile.Duration?.ToSeconds() ?? 0
+        );
 
     // Helper records for intermediate data
     private record GenreSourceData(

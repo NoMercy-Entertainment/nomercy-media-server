@@ -31,6 +31,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class UserDataController(
     IHomeRepository homeRepository,
     IUserDataRepository userDataRepository,
+    IWatchHistoryRepository watchHistoryRepository,
     IEventBus eventBus,
     ILogger<UserDataController> logger
 ) : BaseController
@@ -135,6 +136,71 @@ public class UserDataController(
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Message = "Item marked as watched" }
+        );
+    }
+
+    [HttpGet]
+    [Route("watch-history")]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> GetWatchHistory([FromQuery] FavoriteRequest body)
+    {
+        Guid userId = User.UserId();
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.MediaRead))
+            return UnauthenticatedResponse("You do not have permission to view watch history");
+
+        if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
+            return BadRequestResponse("Invalid id for the requested type");
+
+        WatchStatus status = await watchHistoryRepository.GetStatusAsync(
+            userId,
+            body.Type,
+            intId,
+            ulidId
+        );
+
+        return Ok(new StatusResponseDto<WatchHistoryDto> { Data = WatchHistoryDto.From(status) });
+    }
+
+    // The Seen button: writes history only, never the resume point.
+    [HttpPost]
+    [Route("seen")]
+    public async Task<IActionResult> MarkSeen(FavoriteRequest body)
+    {
+        Guid userId = User.UserId();
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.HistoryWrite))
+            return UnauthenticatedResponse("You do not have permission to mark items as seen");
+
+        if (!TryParseFavoriteIds(body, out int? intId, out _) || intId is null)
+            return BadRequestResponse("Invalid id for the requested type");
+
+        int? added = await watchHistoryRepository.MarkSeenAsync(userId, body.Type, intId.Value);
+        if (added is null)
+            return NotFoundResponse("Item not found");
+
+        WatchStatus status = await watchHistoryRepository.GetStatusAsync(
+            userId,
+            body.Type,
+            intId,
+            null
+        );
+        return Ok(new StatusResponseDto<WatchHistoryDto> { Data = WatchHistoryDto.From(status) });
+    }
+
+    [HttpDelete]
+    [Route("seen")]
+    public async Task<IActionResult> ClearSeen(FavoriteRequest body)
+    {
+        Guid userId = User.UserId();
+        if (!AuthPolicy.Holds(User, MediaPermissionKeys.HistoryWrite))
+            return UnauthenticatedResponse("You do not have permission to mark items as unseen");
+
+        if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
+            return BadRequestResponse("Invalid id for the requested type");
+
+        await watchHistoryRepository.ClearSeenAsync(userId, body.Type, intId, ulidId);
+
+        return Ok(
+            new StatusResponseDto<WatchHistoryDto> { Data = WatchHistoryDto.From(new(false, 0, null)) }
         );
     }
 

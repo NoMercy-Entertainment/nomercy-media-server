@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
+using NoMercy.Networking.Devices;
 using NoMercy.Networking.Http;
 
 namespace NoMercy.Networking.Messaging;
@@ -73,6 +74,13 @@ public class ConnectedClients
             .ToList();
     }
 
+    /// <summary>True when the device holds a live connection on the named hub.</summary>
+    public bool IsDeviceOnHub(string deviceId, string hub) =>
+        Clients.Values.Any(client =>
+            DeviceIdentity.Same(client.DeviceId, deviceId)
+            && client.Endpoint.Contains(hub, StringComparison.OrdinalIgnoreCase)
+        );
+
     /// <summary>
     /// How many live hub connections each device currently holds.
     /// </summary>
@@ -82,7 +90,9 @@ public class ConnectedClients
     /// device already here" without a race: the hubs connect within milliseconds of each
     /// other, and each one reads the dictionary before any of them has written to it.
     /// </remarks>
-    private readonly ConcurrentDictionary<string, int> _connectionsPerDevice = new();
+    private readonly ConcurrentDictionary<string, int> _connectionsPerDevice = new(
+        DeviceIdentity.Comparer
+    );
     private readonly object _deviceConnectionLock = new();
 
     /// <summary>

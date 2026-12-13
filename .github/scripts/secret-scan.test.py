@@ -31,6 +31,8 @@ if any(
     for required in ("pull_request:", "fetch-depth: 0", "gitleaks git", "BASE_SHA..HEAD")
 ):
     fail("workflow must scan every pull request's commits")
+if "\n  push:\n    branches: [dev]\n" not in workflow:
+    fail("secret scan must also run on every push to dev, where this repository integrates")
 
 scanner = shutil.which(os.environ.get("GITLEAKS_BIN", "gitleaks"))
 if scanner is None:

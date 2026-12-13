@@ -34,6 +34,8 @@ public class CastSessionTokenService
     private const string CastReceiverClientId = "nomercy-cast-receiver";
     private const string TokenExchangeGrantType = "urn:ietf:params:oauth:grant-type:token-exchange";
     private const string AccessTokenType = "urn:ietf:params:oauth:token-type:access_token";
+    private const string RefreshTokenType = "urn:ietf:params:oauth:token-type:refresh_token";
+    internal const int MaxReceiverRefreshSeconds = 12 * 60 * 60;
     internal const int MaxMintsPerWindow = 10;
     internal static readonly TimeSpan MintWindow = TimeSpan.FromMinutes(1);
 
@@ -132,6 +134,81 @@ public class CastSessionTokenService
         };
     }
 
+    // Receiver-audience pair for a receiver a sender started; refresh ends with the SSO session.
+    public async Task<ReceiverSessionResult> MintReceiverSessionAsync(
+        string? callerBearer,
+        Guid userId
+    )
+    {
+        JwtSecurityToken? caller = string.IsNullOrWhiteSpace(callerBearer) switch
+        {
+            true => null,
+            false => ReadCaller(callerBearer),
+        };
+        string? azp = caller switch
+        {
+            null => null,
+            _ => ClaimOf(caller, "azp"),
+        };
+        if (
+            caller is null
+            || string.IsNullOrEmpty(azp)
+            || !Guid.TryParse(caller.Subject, out Guid subject)
+            || subject != userId
+            || !IssuerMatchesConfiguredRealm(caller)
+        )
+        {
+            Logger.Auth(
+                "CastSessionTokenService: receiver-session caller bearer is unusable — not minting",
+                LogEventLevel.Warning
+            );
+            return new(ReceiverSessionOutcome.Denied);
+        }
+
+        if (!TryTakeMintSlot(userId))
+        {
+            Logger.Auth(
+                $"CastSessionTokenService: receiver-session rate limit reached for sub={userId}",
+                LogEventLevel.Warning
+            );
+            return new(ReceiverSessionOutcome.RateLimited);
+        }
+
+        AuthResponse? exchanged = await RequestTokenExchangeAsync(
+            callerBearer!,
+            azp,
+            caller,
+            RefreshTokenType
+        );
+        if (
+            string.IsNullOrEmpty(exchanged?.AccessToken)
+            || string.IsNullOrEmpty(exchanged.RefreshToken)
+            || exchanged.RefreshExpiresIn is <= 0 or > MaxReceiverRefreshSeconds
+            || !HasReceiverAudience(exchanged.AccessToken)
+        )
+        {
+            Logger.Auth(
+                "CastSessionTokenService: receiver-session exchange gave no pair inside the bound",
+                LogEventLevel.Warning
+            );
+            return new(ReceiverSessionOutcome.Failed);
+        }
+
+        MintLog($"Cast receiver-session minted sub={userId} azp={azp}");
+        return new(
+            ReceiverSessionOutcome.Minted,
+            new()
+            {
+                AccessToken = exchanged.AccessToken,
+                RefreshToken = exchanged.RefreshToken,
+                ExpiresIn = exchanged.ExpiresIn,
+            }
+        );
+    }
+
+    private static bool HasReceiverAudience(string accessToken) =>
+        ReadCaller(accessToken)?.Audiences.Contains(CastReceiverClientId) == true;
+
     private bool TryTakeMintSlot(Guid userId)
     {
         Queue<DateTime> mints = _recentMints.GetOrAdd(userId, _ => new());
@@ -150,7 +227,8 @@ public class CastSessionTokenService
     private static async Task<AuthResponse?> RequestTokenExchangeAsync(
         string callerBearer,
         string requestingClientId,
-        JwtSecurityToken caller
+        JwtSecurityToken caller,
+        string requestedTokenType = AccessTokenType
     )
     {
         string tokenEndpoint =
@@ -163,7 +241,7 @@ public class CastSessionTokenService
             new("subject_token", callerBearer),
             new("subject_token_type", AccessTokenType),
             new("audience", CastReceiverClientId),
-            new("requested_token_type", AccessTokenType),
+            new("requested_token_type", requestedTokenType),
             new("scope", "openid"),
         ];
 

@@ -25,6 +25,9 @@ public static class TitleMatchScorer
 
     private const double YearBonus = 25.0;
 
+    // Release years differ by one between regions and festival versus general release.
+    private const double NearYearBonus = 15.0;
+
     public static double Score(
         string candidateTitle,
         DateTime? candidateDate,
@@ -33,8 +36,14 @@ public static class TitleMatchScorer
     )
     {
         double score = FuzzyMatcher.MatchPercentage(candidateTitle, parsedTitle);
-        if (int.TryParse(parsedYear, out int year) && candidateDate?.Year == year)
-            score += YearBonus;
+        if (int.TryParse(parsedYear, out int year) && candidateDate is { } date)
+        {
+            int distance = Math.Abs(date.Year - year);
+            if (distance == 0)
+                score += YearBonus;
+            else if (distance == 1)
+                score += NearYearBonus;
+        }
         return score;
     }
 
@@ -58,7 +67,12 @@ public static class TitleMatchScorer
                     candidate,
                     Math.Max(
                         Score(title(candidate), date(candidate), parsedTitle, parsedYear),
-                        Score(originalTitle(candidate) ?? string.Empty, date(candidate), parsedTitle, parsedYear)
+                        Score(
+                            originalTitle(candidate) ?? string.Empty,
+                            date(candidate),
+                            parsedTitle,
+                            parsedYear
+                        )
                     )
                 )
             )

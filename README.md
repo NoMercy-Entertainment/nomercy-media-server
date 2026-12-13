@@ -1,5 +1,5 @@
 > [!CAUTION]
-> **Under active development — expect breaking changes before 1.0.** Install instructions below are current and supported; review the release notes before upgrading.
+> **Beta, before 1.0.** Builds move through nightly, beta and stable channels, and a stable release is promoted only from a build that passed CI. Install instructions below are current and supported. Each stable release's notes say what changed and how to go back to the previous stable.
 
 <p align="center">
 <img src="https://raw.githubusercontent.com/NoMercy-Entertainment/nomercy-media-server/master/assets/icons/logo.png" style="width: auto;">

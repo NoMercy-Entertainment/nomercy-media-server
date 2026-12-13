@@ -23,7 +23,7 @@ public class MusicGenreReleaseGroup
     public Guid GenreId { get; set; }
     public MusicGenre Genre { get; set; } = null!;
 
-    [JsonProperty("track_id")]
+    [JsonProperty("release_group_id")]
     public Guid ReleaseGroupId { get; set; }
     public ReleaseGroup ReleaseGroup { get; set; } = null!;
 

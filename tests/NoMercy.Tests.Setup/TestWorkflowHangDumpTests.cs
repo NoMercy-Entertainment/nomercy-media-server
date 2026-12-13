@@ -46,4 +46,57 @@ public sealed class TestWorkflowHangDumpTests
             .Trim();
         Assert.Equal("--blame-hang-dump-type full", dumpType);
     }
+
+    [Theory]
+    [InlineData("test.yml")]
+    [InlineData("refactor-slices-tests.yml")]
+    public void EveryDumpUploadRunsOnACanceledJobToo(string workflow)
+    {
+        string[] lines = ReadWorkflow(workflow);
+        List<int> uploads = UploadStepNames(lines);
+
+        Assert.NotEmpty(uploads);
+        foreach (int upload in uploads)
+        {
+            string condition = lines.Skip(upload).First(line => line.Trim().StartsWith("if:")).Trim();
+            Assert.Equal("if: ${{ always() && !success() }}", condition);
+        }
+    }
+
+    [Fact]
+    public void DumpUploadsOfOneJobNeverShareAnArtifactName()
+    {
+        string[] lines = ReadWorkflow("test.yml");
+
+        List<string> names = UploadStepNames(lines)
+            .Select(upload => lines.Skip(upload).First(line => line.Trim().StartsWith("name: test-results")).Trim())
+            .ToList();
+
+        Assert.Equal(names.Count, names.Distinct().Count());
+    }
+
+    private static List<int> UploadStepNames(string[] lines)
+    {
+        List<int> found = [];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Contains("- name: Upload test results and hang dumps", StringComparison.Ordinal))
+                found.Add(i);
+        }
+
+        return found;
+    }
+
+    private static string[] ReadWorkflow(string workflow)
+    {
+        DirectoryInfo? directory = new(Path.GetDirectoryName(SourcePath()) ?? AppContext.BaseDirectory);
+        while (
+            directory is not null
+            && !File.Exists(Path.Combine(directory.FullName, "NoMercy.Server.sln"))
+        )
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        return File.ReadAllLines(Path.Combine(directory.FullName, ".github", "workflows", workflow));
+    }
 }

@@ -25,5 +25,4 @@ public record QueueConfiguration
     public int MaxDetachedJobs { get; init; } = 1;
 
     public byte MaxAttempts { get; init; } = 3;
-    public int PollingIntervalMs { get; init; } = 1000;
 }

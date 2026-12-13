@@ -36,6 +36,13 @@ public class MusicPlayerState
     [JsonProperty("backlog")]
     public List<PlaylistTrackDto> Backlog { get; set; } = [];
 
+    // Full queue sizes, set on the broadcast copy so a client can tell the window is cut.
+    [JsonProperty("playlist_total")]
+    public int PlaylistTotal { get; set; }
+
+    [JsonProperty("backlog_total")]
+    public int BacklogTotal { get; set; }
+
     [JsonProperty("current_list")]
     public Uri CurrentList { get; set; } = null!;
 
@@ -256,6 +263,8 @@ public class MusicPlayerState
     public MusicPlayerState CloneForBroadcast()
     {
         MusicPlayerState copy = (MusicPlayerState)MemberwiseClone();
+        copy.PlaylistTotal = Playlist.Count;
+        copy.BacklogTotal = Backlog.Count;
         copy.Playlist = [.. Playlist.Take(BroadcastPlaylistWindow).Select(StripQueueEntry)];
         copy.Backlog = [.. Backlog.TakeLast(BroadcastBacklogWindow).Select(StripQueueEntry)];
         return copy;

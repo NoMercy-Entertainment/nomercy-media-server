@@ -15,6 +15,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
@@ -244,6 +245,20 @@ public record CardData
                 .FirstOrDefault();
         }
 
+        Episode? nextEpisode = NextEpisodeAfterFinished(item);
+        if (nextEpisode is not null)
+        {
+            ApplyEpisode(item.Tv!, nextEpisode);
+            Duration = nextEpisode.VideoFiles.Newest()?.Duration?.ToSeconds();
+            ProgressPercent = 0;
+            RemainingMinutes = Duration switch
+            {
+                > 0 => Duration.Value / 60,
+                _ => null,
+            };
+            return;
+        }
+
         if (item.Time is > 0 && Duration is > 0)
         {
             Percentage = Math.Min(item.Time.Value * 100.0 / Duration.Value, 100);
@@ -252,11 +267,45 @@ public record CardData
         }
 
         if (item.Tv is not null && item.VideoFile?.Episode is { } episode)
-        {
-            SeasonNumber = episode.SeasonNumber;
-            EpisodeNumber = episode.EpisodeNumber;
-            EpisodeTitle = episode.Title;
-        }
+            ApplyEpisode(item.Tv, episode);
+    }
+
+    /// <summary>The next episode on disk, when the saved position has finished the current one.</summary>
+    private static Episode? NextEpisodeAfterFinished(UserData item)
+    {
+        if (
+            item.Tv is null
+            || item.VideoFile?.Episode is not { } current
+            || !WatchedRules.IsFinished(
+                isMovie: false,
+                item.Time ?? 0,
+                item.VideoFile.Duration?.ToSeconds() ?? 0
+            )
+        )
+            return null;
+
+        return item
+            .Tv.Episodes.Where(episode =>
+                episode.SeasonNumber > 0 && episode.VideoFiles.Any(file => file.Folder != null)
+            )
+            .OrderBy(episode => episode.SeasonNumber)
+            .ThenBy(episode => episode.EpisodeNumber)
+            .FirstOrDefault(episode =>
+                (episode.SeasonNumber, episode.EpisodeNumber).CompareTo(
+                    (current.SeasonNumber, current.EpisodeNumber)
+                ) > 0
+            );
+    }
+
+    private void ApplyEpisode(Tv tv, Episode episode)
+    {
+        SeasonNumber = episode.SeasonNumber;
+        EpisodeNumber = episode.EpisodeNumber;
+        EpisodeTitle = episode.Title;
+        Link = new(
+            $"/tv/{tv.Id}/watch?season={episode.SeasonNumber}&episode={episode.EpisodeNumber}",
+            UriKind.Relative
+        );
     }
 
     public CardData(Genre genre)
