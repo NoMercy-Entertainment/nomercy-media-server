@@ -108,7 +108,11 @@ public sealed class ApiControllerRightsTests
         ),
         (
             "Cast control: the action checks the target device itself",
-            ["V1.CastProxyController.Proxy", "V1.CastTokenController.Mint"]
+            [
+                "V1.CastProxyController.Proxy",
+                "V1.CastTokenController.Mint",
+                "V1.CastTokenController.ReceiverSession",
+            ]
         ),
     ];
 
