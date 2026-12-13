@@ -130,7 +130,11 @@ public class WatchHistoryRepository(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
         IQueryable<WatchHistory>? query = BuildQuery(context, userId, type, intId, ulidId);
-        return query is null ? 0 : await query.ExecuteDeleteAsync(ct);
+        return query switch
+        {
+            null => 0,
+            _ => await query.ExecuteDeleteAsync(ct),
+        };
     }
 
     private sealed record EpisodeFile(Ulid Id, int EpisodeId);
