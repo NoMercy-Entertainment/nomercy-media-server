@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NoMercy.Authorization;
 using NoMercy.Realtime.Callers;
+using NoMercy.Realtime.Dashboard;
 using NoMercy.Realtime.Devices;
 using NoMercy.Realtime.Playback;
 using NoMercy.Realtime.Plugins;
@@ -72,6 +73,10 @@ public static class RequestRights
             [(RoomNames.DeviceKind, TransferEvents.Stopped)] = MediaPermissionKeys.PlaybackStart,
             [(RoomNames.UserKind, UserEvents.SettingChanged)] = MediaPermissionKeys.PlaybackControl,
             [(RoomNames.PluginKind, PluginEvents.Send)] = null,
+            [(RoomNames.Dashboard, DashboardEvents.ResourcesStart)] =
+                MediaPermissionKeys.ServerStatus,
+            [(RoomNames.Dashboard, DashboardEvents.ResourcesStop)] =
+                MediaPermissionKeys.ServerStatus,
         };
 
         AddPlayback(keys, PlaybackKind.Video);
