@@ -14,26 +14,40 @@ using NoMercy.Database;
 
 namespace NoMercy.Data.Repositories;
 
-/// <summary>What a delete removed: the title and the library it was in.</summary>
+/// <summary>What a delete removed from one library: the title and that library.</summary>
 public sealed record RemovedTitle(string Title, Ulid LibraryId)
 {
-    /// <summary>Reads the title row, then runs the delete; null when the row was not there.</summary>
-    internal static async Task<RemovedTitle?> DeleteAsync<T>(
+    /// <summary>Reads a title row with its own LibraryId, then runs the delete.</summary>
+    internal static Task<IReadOnlyList<RemovedTitle>> DeleteAsync<T>(
         IDbContextFactory<MediaContext> contextFactory,
         Func<MediaContext, IQueryable<T>> titles,
         int id,
         Func<MediaContext, int, CancellationToken, Task> delete,
         CancellationToken ct
     )
-        where T : class
+        where T : class =>
+        DeleteAsync(
+            contextFactory,
+            context => titles(context)
+                .Where(row => EF.Property<int>(row, "Id") == id)
+                .Select(row => new RemovedTitle(EF.Property<string>(row, "Title"), EF.Property<Ulid>(row, "LibraryId"))),
+            id,
+            delete,
+            ct
+        );
+
+    /// <summary>Reads what the delete will remove, one row per library, then runs the delete.</summary>
+    internal static async Task<IReadOnlyList<RemovedTitle>> DeleteAsync(
+        IDbContextFactory<MediaContext> contextFactory,
+        Func<MediaContext, IQueryable<RemovedTitle>> removed,
+        int id,
+        Func<MediaContext, int, CancellationToken, Task> delete,
+        CancellationToken ct
+    )
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        RemovedTitle? removed = await titles(context)
-            .AsNoTracking()
-            .Where(row => EF.Property<int>(row, "Id") == id)
-            .Select(row => new RemovedTitle(EF.Property<string>(row, "Title"), EF.Property<Ulid>(row, "LibraryId")))
-            .FirstOrDefaultAsync(ct);
+        List<RemovedTitle> rows = await removed(context).AsNoTracking().ToListAsync(ct);
         await delete(context, id, ct);
-        return removed;
+        return rows;
     }
 }

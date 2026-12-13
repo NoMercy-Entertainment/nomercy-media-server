@@ -140,9 +140,9 @@ public abstract class TitleController(IEventBus eventBus, ILogger logger, TitleK
             }
         );
 
-    protected async Task PublishDeletedAsync(int id, RemovedTitle? removed)
+    protected async Task PublishDeletedAsync(int id, IReadOnlyList<RemovedTitle> removedFromLibraries)
     {
-        if (removed is not null)
+        foreach (RemovedTitle removed in removedFromLibraries)
             await eventBus.PublishAsync(
                 new MediaRemovedEvent
                 {

@@ -641,11 +641,16 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
         return true;
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct = default)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        await MediaSubtreeDelete.CollectionAsync(context, id, ct);
-    }
+    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
+        RemovedTitle.DeleteAsync(
+            contextFactory,
+            context => context
+                .CollectionLibrary.Where(row => row.CollectionId == id)
+                .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
+            id,
+            MediaSubtreeDelete.CollectionAsync,
+            ct
+        );
 
     public async Task<Collection?> GetCollectionForRescanAsync(
         int id,

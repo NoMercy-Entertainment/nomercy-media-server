@@ -81,7 +81,7 @@ public interface ICollectionRepository
         CancellationToken ct = default
     );
 
-    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default);
 
     Task<Collection?> GetCollectionForRescanAsync(int id, CancellationToken ct = default);
 

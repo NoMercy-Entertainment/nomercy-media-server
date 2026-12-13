@@ -371,7 +371,7 @@ public class TvShowRepository(
         );
     }
 
-    public Task<RemovedTitle?> DeleteAsync(int id, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
         RemovedTitle.DeleteAsync(contextFactory, c => c.Tvs, id, MediaSubtreeDelete.ShowAsync, ct);
 
     public async Task<IEnumerable<Episode>> GetMissingLibraryShows(
