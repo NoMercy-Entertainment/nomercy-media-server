@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.NmSystem.Auth;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
@@ -120,7 +121,7 @@ public class PluginInstallStagedNameTests
             HttpMessageHandler? download = null,
             PluginRepositoryInfo? listedBy = null,
             string? ownerToken = null,
-            ILogger<PluginRepositoryController>? logger = null
+            ILogger<PluginInstallWrites>? logger = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -156,20 +157,16 @@ public class PluginInstallStagedNameTests
 
             OneEntryCatalog repository = new(entryName, downloadUrl);
 
-            Controller = new(
+            Controller = PluginControllers.Repository(
                 repository,
                 Manager.Object,
                 storage.Object,
                 http.Object,
-                new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
                 origin.Object,
                 Installer.Object,
                 tokens.Object,
                 logger
-            )
-            {
-                ControllerContext = new() { HttpContext = new DefaultHttpContext() },
-            };
+            );
         }
     }
 
@@ -477,7 +474,7 @@ public class PluginInstallStagedNameTests
         await ShouldRefuseAsNotAPluginFile(harness);
     }
 
-    private sealed class RecordingLogger : ILogger<PluginRepositoryController>
+    private sealed class RecordingLogger : ILogger<PluginInstallWrites>
     {
         public List<(LogLevel Level, Exception? Error, string Text)> Lines { get; } = [];
 

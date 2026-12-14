@@ -14,8 +14,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Authorization;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.UserData;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Plugins;
@@ -34,10 +36,10 @@ public class PluginUserDataAccessTests
             )
             .Returns(holdsPluginsManage);
 
+        PluginUserDataExporter exporter = new(Path.GetTempPath());
         PluginUserDataController controller = new(
-            Mock.Of<IPluginManager>(),
-            policy.Object,
-            new(Path.GetTempPath())
+            new PluginUserDataWrites(Mock.Of<IPluginManager>(), policy.Object, exporter),
+            exporter
         )
         {
             ControllerContext = new()
