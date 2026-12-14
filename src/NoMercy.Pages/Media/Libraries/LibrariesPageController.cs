@@ -130,25 +130,26 @@ public class LibrariesPageController(
         if (!hasVideo || !await anime.AnyThemedTitles(Aborted))
             return [];
 
-        List<NMCarousel> rows = [];
+        // Each query opens its own context, so the three kinds load at once.
+        List<AnimeGroupRow>[] groupsPerRow = await Task.WhenAll(
+            AnimeRows.Select(row => AnimeGroups(row.Kind))
+        );
 
-        foreach ((AnimeGroupKind kind, string id, string title) in AnimeRows)
-        {
-            List<AnimeGroupRow> groups = await AnimeGroups(kind);
-            if (groups.Count == 0)
-                continue;
-
-            rows.Add(
-                new NMCarousel()
-                    .WithId(id)
-                    .WithTitle(new Text(title))
-                    .WithMoreLink($"/anime/{PageGroup.PathOf(kind)}")
-                    .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.Of(group))))
-            );
-        }
-
-        return rows;
+        return AnimeRows
+            .Zip(groupsPerRow)
+            .Where(pair => pair.Second.Count > 0)
+            .Select(pair => AnimeRow(pair.First, pair.Second));
     }
+
+    private static NMCarousel AnimeRow(
+        (AnimeGroupKind Kind, string Id, string Title) row,
+        List<AnimeGroupRow> groups
+    ) =>
+        new NMCarousel()
+            .WithId(row.Id)
+            .WithTitle(new Text(row.Title))
+            .WithMoreLink($"/anime/{PageGroup.PathOf(row.Kind)}")
+            .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.Of(group))));
 
     // The groups of one kind in the stored order, as many as a row of this screen holds.
     private async Task<List<AnimeGroupRow>> AnimeGroups(AnimeGroupKind kind) =>
@@ -205,28 +206,25 @@ public class LibrariesPageController(
     private async Task<List<LibraryCards>> LoadLibrariesAsync()
     {
         Guid userId = ClientInfo.Account.UserId();
-        List<LibraryCards> rows = [];
+        IEnumerable<LibraryRow> shown = (await queries.Libraries(userId, Aborted)).Where(
+            library => OnATv || library.Type != MediaTypes.MusicMediaType
+        );
 
-        foreach (
-            LibraryRow library in (await queries.Libraries(userId, Aborted)).Where(library =>
-                OnATv || library.Type != MediaTypes.MusicMediaType
-            )
-        )
-            rows.Add(
-                new(
-                    library,
-                    await queries.NewestInLibrary(
-                        userId,
-                        library.Id,
-                        ClientInfo.Language,
-                        NMCarousel.MostItems(ClientInfo.Device.Screen),
-                        Aborted
-                    )
-                )
-            );
-
-        return rows;
+        // Each library row opens its own context, so the rows load at once, in library order.
+        return [.. await Task.WhenAll(shown.Select(library => LibraryCardsOf(userId, library)))];
     }
+
+    private async Task<LibraryCards> LibraryCardsOf(Guid userId, LibraryRow library) =>
+        new(
+            library,
+            await queries.NewestInLibrary(
+                userId,
+                library.Id,
+                ClientInfo.Language,
+                NMCarousel.MostItems(ClientInfo.Device.Screen),
+                Aborted
+            )
+        );
 
     // Favorites by title and one card per link, as today's overview sorts them.
     private async Task<OverviewSections> LoadSectionsAsync()
@@ -235,28 +233,33 @@ public class LibrariesPageController(
         string language = ClientInfo.Language;
         int take = NMCarousel.MostItems(ClientInfo.Device.Screen);
 
-        List<OverviewCardRow> favorites = await overview.Favorites(userId, language, Aborted);
-        List<OverviewCardRow> lists = await overview.Playlists(userId, Aborted);
-        List<OverviewCardRow> collections = await overview.Collections(
+        // Each section query opens its own context, so the four load at once.
+        Task<List<OverviewCardRow>> favoritesLoad = overview.Favorites(userId, language, Aborted);
+        Task<List<OverviewCardRow>> listsLoad = overview.Playlists(userId, Aborted);
+        Task<List<OverviewCardRow>> collectionsLoad = overview.Collections(
             userId,
             language,
             take,
             Aborted
         );
-        List<OverviewCardRow> specials = await overview.Specials(take, Aborted);
+        Task<List<OverviewCardRow>> specialsLoad = overview.Specials(take, Aborted);
+        await Task.WhenAll(favoritesLoad, listsLoad, collectionsLoad, specialsLoad);
 
         return new(
-            [
-                .. favorites
-                    .Select(PageCard.Of)
-                    .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
-                    .DistinctBy(card => card.Link),
-            ],
-            [.. lists.Select(PageCard.Of)],
-            [.. collections.Select(PageCard.Of)],
-            [.. specials.Select(PageCard.Of)]
+            SortedFavorites(favoritesLoad.Result),
+            [.. listsLoad.Result.Select(PageCard.Of)],
+            [.. collectionsLoad.Result.Select(PageCard.Of)],
+            [.. specialsLoad.Result.Select(PageCard.Of)]
         );
     }
+
+    private static List<PageCard> SortedFavorites(List<OverviewCardRow> favorites) =>
+        [
+            .. favorites
+                .Select(PageCard.Of)
+                .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
+                .DistinctBy(card => card.Link),
+        ];
 }
 
 /// <summary>One library of the overview with the newest cards of its row.</summary>
