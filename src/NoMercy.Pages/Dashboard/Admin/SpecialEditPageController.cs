@@ -24,12 +24,6 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Admin;
 
-/// <summary>What a client sends to the special slots: the special to edit, and how to sort its titles.</summary>
-public sealed record SpecialRequest : TableSort
-{
-    [JsonProperty("id")] public string? Id { get; init; }
-}
-
 /// <summary>What the special form sends.</summary>
 public sealed record SpecialForm
 {
@@ -61,7 +55,7 @@ public sealed record SpecialItemJson
 /// <summary>One special: its fields and its playlist, beside the old PATCH specials routes. Only a caller who manages specials sees or changes them.</summary>
 [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Tags("Dashboard Special Edit")]
-[Page("pages/dashboard/specials/edit", Title = "Edit special")]
+[Page("pages/dashboard/specials/{id}", Title = "Edit special")]
 public class SpecialEditPageController(
     SpecialQueries queries,
     ISpecialWrites specials,
@@ -88,12 +82,12 @@ public class SpecialEditPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Special>]
-    public async Task<NMContainer?> Form([FromBody] SpecialRequest? request)
+    public async Task<NMContainer?> Form(string id)
     {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.SpecialsManage) || request?.Id is null)
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.SpecialsManage))
             return null;
 
-        SpecialDetail? special = await queries.Special(RowKeys.UlidOf(request.Id), Aborted);
+        SpecialDetail? special = await queries.Special(RowKeys.UlidOf(id), Aborted);
 
         return special is null
             ? null
@@ -112,19 +106,16 @@ public class SpecialEditPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Special>]
-    public async Task<NMDataTable?> Items([FromBody] SpecialRequest? request)
+    public async Task<NMDataTable?> Items(string id, [FromBody] TableSort? sort)
     {
-        if (request?.Id is null)
-            return null;
-
-        Ulid id = RowKeys.UlidOf(request.Id);
+        Ulid special = RowKeys.UlidOf(id);
 
         return await TableOf(
             View.Right,
-            async () => (await queries.Items(id, Aborted)).Take(settings.RowLimit),
+            async () => (await queries.Items(special, Aborted)).Take(settings.RowLimit),
             View.Columns,
             row => View.Key(row).ToString() ?? string.Empty,
-            request,
+            sort,
             View.Fallback
         );
     }
@@ -132,17 +123,17 @@ public class SpecialEditPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Special>]
-    public async Task<NMContainer?> PlaylistForm([FromBody] SpecialRequest? request)
+    public async Task<NMContainer?> PlaylistForm(string id)
     {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.SpecialsManage) || request?.Id is null)
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.SpecialsManage))
             return null;
 
-        IReadOnlyList<SpecialItemRow> rows = await queries.Items(RowKeys.UlidOf(request.Id), Aborted);
+        IReadOnlyList<SpecialItemRow> rows = await queries.Items(RowKeys.UlidOf(id), Aborted);
 
         return FormFields.Form(
             "Playlist",
             UiActions.Request<SpecialEditPageController>(ItemsId, nameof(SaveItems)),
-            FormFields.Text("id", "Id", request.Id),
+            FormFields.Text("id", "Id", id),
             FormFields.Text("items", "Titles", JsonConvert.SerializeObject(rows.Select(JsonOf)))
         );
     }

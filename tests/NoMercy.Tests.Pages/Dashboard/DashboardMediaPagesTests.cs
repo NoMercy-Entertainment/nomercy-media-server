@@ -258,7 +258,7 @@ public sealed class DashboardMediaPagesTests
             ControllerContext = DashboardPages.As(),
         };
 
-        NMContainer? form = await page.Form(new() { Id = Ulid.NewUlid().ToString() });
+        NMContainer? form = await page.Form(Ulid.NewUlid().ToString());
 
         form.Should().BeNull();
     }

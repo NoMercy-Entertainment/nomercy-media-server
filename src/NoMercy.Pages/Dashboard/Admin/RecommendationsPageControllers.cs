@@ -11,7 +11,6 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Tables;
@@ -23,7 +22,7 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The counts the recommendation engine reports, beside GET recommendations/diagnostics. Only a caller who sees the server status reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
 [Tags("Dashboard Recommendations")]
-[Page("pages/dashboard/recommendations", Title = "Recommendations")]
+[Page("pages/dashboard/recommendations/{type}", Title = "Recommendations")]
 public class RecommendationsPageController(IRecommendationInsight insight) : DashboardPage
 {
     [Slot]
@@ -50,16 +49,9 @@ public class RecommendationsPageController(IRecommendationInsight insight) : Das
     ];
 }
 
-/// <summary>What a client sends to the recommendation detail slots: the kind and the id of the title, and how to sort.</summary>
-public sealed record RecommendationRequest : TableSort
-{
-    [JsonProperty("type")] public string? Type { get; init; }
-    [JsonProperty("id")] public int Id { get; init; }
-}
-
 /// <summary>One recommended title and what led to it, beside GET recommendations/{type}/{id}.</summary>
 [Tags("Dashboard Recommendation Detail")]
-[Page("pages/dashboard/recommendations/detail", Title = "Recommendation")]
+[Page("pages/dashboard/recommendations/{type}/{id}", Title = "Recommendation")]
 public class RecommendationDetailPageController(IRecommendationInsight insight) : DashboardPage
 {
     public const string BadType = "Type must be 'movie', 'tv', or 'anime'";
@@ -76,35 +68,35 @@ public class RecommendationDetailPageController(IRecommendationInsight insight) 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public Task<NMDataTable?> Detail([FromBody] RecommendationRequest? request) =>
+    public Task<NMDataTable?> Detail(string type, int id, [FromBody] TableSort? sort) =>
         FactsOf(
             MediaPermissionKeys.MediaRead,
-            async () => Facts(await Found(request)),
-            request
+            async () => Facts(await Found(type, id)),
+            sort
         );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public Task<NMDataTable?> BecauseYouHave([FromBody] RecommendationRequest? request) =>
+    public Task<NMDataTable?> BecauseYouHave(string type, int id, [FromBody] TableSort? sort) =>
         TableOf(
             MediaPermissionKeys.MediaRead,
-            async () => (await Found(request)).BecauseYouHave,
+            async () => (await Found(type, id)).BecauseYouHave,
             Sources,
             row => $"source_{row.Id}",
-            request,
+            sort,
             new() { Key = "title" }
         );
 
-    private async Task<RecommendationDetail> Found(RecommendationRequest? request)
+    private async Task<RecommendationDetail> Found(string type, int id)
     {
-        if (request?.Type is null || !Types.Contains(request.Type))
+        if (!Types.Contains(type))
             throw new ServerError(ProblemCatalogue.Request.Malformed, BadType);
 
         return await insight.Detail(
                 ClientInfo.Account.UserId(),
-                request.Type,
-                request.Id,
+                type,
+                id,
                 ClientInfo.Country,
                 ClientInfo.Language,
                 Aborted

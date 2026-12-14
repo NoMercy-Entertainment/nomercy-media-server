@@ -106,10 +106,8 @@ public sealed class DashboardMediaDataPagesTests
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
         };
-        RecommendationRequest request = new() { Type = "movie", Id = 603 };
-
-        NMDataTable? facts = await page.Detail(request);
-        NMDataTable? sources = await page.BecauseYouHave(request);
+        NMDataTable? facts = await page.Detail("movie", 603, null);
+        NMDataTable? sources = await page.BecauseYouHave("movie", 603, null);
 
         DashboardPages.Column(facts, "value").Should().Contain("Made up");
         DashboardPages.Column(sources, "title").Should().Equal("Source");
@@ -123,7 +121,7 @@ public sealed class DashboardMediaDataPagesTests
             ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
         };
 
-        Func<Task> read = () => page.Detail(new() { Type = "album", Id = 1 });
+        Func<Task> read = () => page.Detail("album", 1, null);
 
         (await read.Should().ThrowAsync<ServerError>()).Which.Message.Should().Be(RecommendationDetailPageController.BadType);
     }
@@ -284,7 +282,7 @@ public sealed class DashboardMediaDataPagesTests
     {
         PluginShowPageController page = Show(Manager(), Publisher().Object);
 
-        NMDataTable? table = await page.Updates(new() { Id = PluginId.ToString() });
+        NMDataTable? table = await page.Updates(PluginId.ToString(), null);
 
         DashboardPages.Column(table, "version").Should().Equal("1.2.0");
     }
@@ -294,7 +292,7 @@ public sealed class DashboardMediaDataPagesTests
     {
         PluginShowPageController page = Show(Manager(), Publisher().Object);
 
-        NMDataTable? table = await page.Requests(new() { Id = PluginId.ToString() });
+        NMDataTable? table = await page.Requests(PluginId.ToString(), null);
 
         DashboardPages.Column(table, "reason").Should().Equal("sync");
     }
@@ -304,7 +302,7 @@ public sealed class DashboardMediaDataPagesTests
     {
         PluginShowPageController page = Show(Manager(), Publisher().Object);
 
-        Func<Task> read = () => page.Details(new() { Id = Ulid.NewUlid().ToString() });
+        Func<Task> read = () => page.Details(Ulid.NewUlid().ToString(), null);
 
         (await read.Should().ThrowAsync<ServerError>()).Which.Message.Should().Be(PluginShowPageController.Missing);
     }

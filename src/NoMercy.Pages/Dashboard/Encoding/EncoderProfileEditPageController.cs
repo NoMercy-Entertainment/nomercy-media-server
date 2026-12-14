@@ -23,12 +23,6 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Encoding;
 
-/// <summary>What a client sends to the form slot: the profile to edit.</summary>
-public sealed record EncoderProfileRequest
-{
-    [JsonProperty("id")] public string? Id { get; init; }
-}
-
 /// <summary>What the profile form sends: the plain fields and one JSON text for each section.</summary>
 public sealed record EncoderProfileEditForm
 {
@@ -65,7 +59,7 @@ public sealed record EncoderProfileEditForm
 /// <summary>One encoding profile as a form. Only a caller who manages the encoder reads or saves it.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profile Edit")]
-[Page("pages/dashboard/encoder-profiles/edit", Title = "Edit encoder profile")]
+[Page("pages/dashboard/encoderprofiles/{id}", Title = "Edit encoder profile")]
 public class EncoderProfileEditPageController(
     EncoderQueries queries,
     IEncoderProfileForms forms
@@ -79,14 +73,14 @@ public class EncoderProfileEditPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<EncodingPreset>]
-    public async Task<NMContainer?> Form([FromBody] EncoderProfileRequest? request)
+    public async Task<NMContainer?> Form(string id)
     {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.EncoderManage) || request?.Id is null)
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.EncoderManage))
             return null;
 
-        Ulid id = RowKeys.UlidOf(request.Id);
-        EncoderProfileDetail? profile = await queries.Profile(id, Aborted);
-        IReadOnlyDictionary<string, string>? sections = await forms.Sections(id, Aborted);
+        Ulid key = RowKeys.UlidOf(id);
+        EncoderProfileDetail? profile = await queries.Profile(key, Aborted);
+        IReadOnlyDictionary<string, string>? sections = await forms.Sections(key, Aborted);
 
         if (profile is null || sections is null)
             return null;
