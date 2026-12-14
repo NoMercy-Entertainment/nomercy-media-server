@@ -52,42 +52,8 @@ public static partial class ServiceConfiguration
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
-        mvc.Services.AddSingleton<
-            NoMercy.Pages.Dashboard.Admin.IDeviceOnline,
-            NoMercy.Service.Realtime.DeviceOnline
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Media.Grids.IRecommendationSource,
-            NoMercy.Service.Dashboard.RecommendationSource
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Admin.IBackupSource,
-            NoMercy.Service.Dashboard.BackupSource
-        >();
-        mvc.Services.AddSingleton<
-            NoMercy.Pages.Dashboard.Admin.IReclaimSource,
-            NoMercy.Service.Dashboard.ReclaimSource
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IDeviceWrites,
-            NoMercy.Api.WebSockets.DeviceWrites
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IInboxWrites,
-            NoMercy.Api.DashboardWrites.InboxWrites
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.ISpecialWrites,
-            NoMercy.Api.DashboardWrites.SpecialWrites
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.ILibraryWrites,
-            NoMercy.Api.DashboardWrites.LibraryWrites
-        >();
-        mvc.Services.AddScoped<
-            NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
-            NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
-        >();
+        ConfigurePageSources(mvc.Services);
+        ConfigurePageWrites(mvc.Services);
         mvc.Services.AddSingleton(
             new PictureOptions
             {
@@ -96,10 +62,62 @@ public static partial class ServiceConfiguration
             }
         );
         mvc.Services.AddScoped<IFrameFacts, ServerFrameFacts>();
+        ConfigureRuneChanges(mvc.Services);
+        mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
+        ConfigureRealtimeParts(mvc.Services);
+    }
 
-        // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
-        mvc.Services.AddSingleton<RuneChangePublisher>();
-        mvc.Services.Replace(
+    // Where the pages read what no query brick holds: device presence, recommendations, backups, reclaim scans.
+    private static void ConfigurePageSources(IServiceCollection services)
+    {
+        services.AddSingleton<
+            NoMercy.Pages.Dashboard.Admin.IDeviceOnline,
+            NoMercy.Service.Realtime.DeviceOnline
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Media.Grids.IRecommendationSource,
+            NoMercy.Service.Dashboard.RecommendationSource
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IBackupSource,
+            NoMercy.Service.Dashboard.BackupSource
+        >();
+        services.AddSingleton<
+            NoMercy.Pages.Dashboard.Admin.IReclaimSource,
+            NoMercy.Service.Dashboard.ReclaimSource
+        >();
+    }
+
+    // The write paths the dashboard row actions call; the old controllers share them.
+    private static void ConfigurePageWrites(IServiceCollection services)
+    {
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IDeviceWrites,
+            NoMercy.Api.WebSockets.DeviceWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IInboxWrites,
+            NoMercy.Api.DashboardWrites.InboxWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ISpecialWrites,
+            NoMercy.Api.DashboardWrites.SpecialWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ILibraryWrites,
+            NoMercy.Api.DashboardWrites.LibraryWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
+            NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
+        >();
+    }
+
+    // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
+    private static void ConfigureRuneChanges(IServiceCollection services)
+    {
+        services.AddSingleton<RuneChangePublisher>();
+        services.Replace(
             // One event per kind per window to each audience: a scan reports every item it touches.
             ServiceDescriptor.Singleton<IChangePublisher>(services =>
                 ActivatorUtilities.CreateInstance<CoalescedChanges>(
@@ -111,8 +129,6 @@ public static partial class ServiceConfiguration
                 )
             )
         );
-        mvc.Services.AddSingleton<IPageTexts, ServerTexts>();
-        ConfigureRealtimeParts(mvc.Services);
     }
 
     // What the service wires into /realtime: devices, the dashboard, plugin and transcode rooms.
