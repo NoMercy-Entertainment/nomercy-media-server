@@ -148,6 +148,16 @@ public class SpecialEditPageController(
         return await Tell(Change.Of<Special>(), string.Format(result.Message, result.Data));
     }
 
+    [HttpPost("delete")]
+    public async Task<WriteAnswer> Delete([FromBody] SpecialForm form)
+    {
+        Ulid id = RowKeys.UlidOf(FormFields.Required(form.Id, "id"));
+
+        return await specials.Delete(id, Aborted)
+            ? await Tell(Change.Of<Special>(), "Special deleted")
+            : throw new ServerError(ProblemCatalogue.Content.NotFound, "Special not found");
+    }
+
     [HttpPost("items")]
     public async Task<WriteAnswer> SaveItems([FromBody] SpecialItemsForm form)
     {

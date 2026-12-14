@@ -22,8 +22,8 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>The counts the recommendation engine reports, beside GET recommendations/diagnostics. Only a caller who sees the server status reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.ServerStatus)]
 [Tags("Dashboard Recommendations")]
-[Page("pages/dashboard/recommendations/{type}", Title = "Recommendations")]
-public class RecommendationsPageController(IRecommendationInsight insight) : DashboardPage
+[Page("pages/dashboard/recommendations/diagnostics", Title = "Recommendation diagnostics")]
+public class RecommendationDiagnosticsPageController(IRecommendationInsight insight) : DashboardPage
 {
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
