@@ -17,6 +17,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
@@ -25,6 +26,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Users;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Guests;
 using NoMercy.PluginSdk.UserData;
 
@@ -37,7 +39,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Route("api/v{version:apiVersion}/dashboard/users", Order = 10)]
 public class UsersController(
     IUserRepository userRepository,
-    IEventBus eventBus,
+    UserWrites userWrites,
     PluginGuestInstaller guestInstaller,
     PluginUserDataExporter pluginUserData
 ) : BaseController
@@ -201,52 +203,22 @@ public class UsersController(
         [FromBody] UserPermissionRequest request
     )
     {
-        Guid userId = User.UserId();
+        PermissionActor actor = new(
+            User.UserId(),
+            AuthPolicy.Holds(User, MediaPermissionKeys.UsersManage)
+        );
 
-        if (User.IsSelf(id))
-            return UnauthorizedResponse(
-                "You do not have permission to update your own permissions"
-            );
-
-        User? existing = await userRepository.GetByIdWithLibrariesAsync(id);
-
-        if (existing is null)
-            return NotFoundResponse("User not found");
-
-        if (!CanManagePermissionsOf(existing))
-            return UnauthorizedResponse(
-                "You do not have permission to manage this user's permissions"
-            );
-
-        bool? manage = AuthPolicy.Holds(User, MediaPermissionKeys.UsersManage) switch
+        return await userWrites.Update(id, actor, request) switch
         {
-            true => request.Manage,
-            false => null,
+            PermissionOutcome.OwnPermissions => UnauthorizedResponse(
+                "You do not have permission to update your own permissions"
+            ),
+            PermissionOutcome.NotFound => NotFoundResponse("User not found"),
+            PermissionOutcome.NotYours => UnauthorizedResponse(
+                "You do not have permission to manage this user's permissions"
+            ),
+            _ => Ok(new StatusResponseDto<string> { Status = "success", Message = "User updated" }),
         };
-
-        await userRepository.UpdatePermissionsAsync(
-            targetUserId: id,
-            actingUserId: userId,
-            allowed: request.Allowed,
-            opticalAccess: request.OpticalAccess,
-            audioTranscoding: request.AudioTranscoding,
-            videoTranscoding: request.VideoTranscoding,
-            noTranscoding: request.NoTranscoding,
-            manage: manage,
-            libraryIds: request.LibraryIds(),
-            allLibraries: request.ResolveAllLibraries()
-        );
-
-        User? updatedUser = await userRepository.GetByIdWithLibrariesAsync(id);
-
-        if (updatedUser is not null)
-            UserCacheService.UpdateUser(updatedUser);
-
-        await eventBus.PublishAsync(
-            new UserPermissionsChangedEvent { UserId = id, ChangedBy = userId }
-        );
-
-        return Ok(new StatusResponseDto<string> { Status = "success", Message = "User updated" });
     }
 
     [HttpPatch("{id:guid}/notifications")]

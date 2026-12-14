@@ -61,6 +61,7 @@ public class LibraryMoveResponseTests
 
         return new(
             Mock.Of<ILibraryRepository>(),
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             folderRepository.Object,
             Mock.Of<IJobDispatcher>(),

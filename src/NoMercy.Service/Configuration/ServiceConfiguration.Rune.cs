@@ -111,6 +111,14 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
             NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
         >();
+        services.AddScoped<NoMercy.Api.DashboardWrites.UserWrites>();
+        services.AddScoped<NoMercy.Pages.Dashboard.Actions.IUserWrites>(provider =>
+            provider.GetRequiredService<NoMercy.Api.DashboardWrites.UserWrites>()
+        );
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginWrites,
+            NoMercy.Api.DashboardWrites.PluginWrites
+        >();
     }
 
     // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.

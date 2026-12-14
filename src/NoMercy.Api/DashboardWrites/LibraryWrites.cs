@@ -11,6 +11,8 @@
 
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Events;
+using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Pages.Dashboard.Actions;
@@ -20,7 +22,8 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>The library writes the dashboard runs, with the jobs the old library routes dispatch.</summary>
 public sealed class LibraryWrites(
     ILibraryRepository libraryRepository,
-    IJobDispatcher jobDispatcher
+    IJobDispatcher jobDispatcher,
+    IEventBus eventBus
 ) : ILibraryWrites
 {
     public Task<bool> Rescan(Ulid libraryId, CancellationToken ct) =>
@@ -31,6 +34,19 @@ public sealed class LibraryWrites(
 
     public Task<bool> ScanNew(Ulid libraryId, CancellationToken ct) =>
         With(libraryId, library => jobDispatcher.DispatchJob<LibraryScanJob>(library.Id));
+
+    public async Task<bool> SetOrder(Ulid libraryId, int order, CancellationToken ct)
+    {
+        Library? library = await libraryRepository.GetLibraryByIdAsync(libraryId);
+
+        if (library is null)
+            return false;
+
+        library.Order = order;
+        await libraryRepository.UpdateLibraryAsync(library);
+        await eventBus.PublishAsync(new LibraryChangedEvent { LibraryId = library.Id });
+        return true;
+    }
 
     private async Task<bool> With(Ulid libraryId, Action<Library> dispatch)
     {

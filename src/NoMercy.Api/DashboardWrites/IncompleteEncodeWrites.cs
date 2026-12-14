@@ -11,13 +11,19 @@
 
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Encoder;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Media;
+using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.DashboardWrites;
 
-/// <summary>The incomplete-encode delete the dashboard runs; the old queue route removes the row the same way.</summary>
-public sealed class IncompleteEncodeWrites(IIncompleteEncodeRepository repository)
-    : IIncompleteEncodeWrites
+/// <summary>The incomplete-encode writes the dashboard runs; the old queue routes call the same code.</summary>
+public sealed class IncompleteEncodeWrites(
+    IIncompleteEncodeRepository repository,
+    IJobDispatcher jobDispatcher
+) : IIncompleteEncodeWrites
 {
     public async Task<bool> Delete(int id, CancellationToken ct)
     {
@@ -28,5 +34,63 @@ public sealed class IncompleteEncodeWrites(IIncompleteEncodeRepository repositor
 
         await repository.RemoveAsync(row);
         return true;
+    }
+
+    public async Task<EncodeRetry> Retry(int id, CancellationToken ct)
+    {
+        IncompleteEncode? row = await repository.FindAsync(id);
+
+        if (row is null)
+            return EncodeRetry.NotFound;
+
+        EncodeRetry outcome = await Dispatch(row);
+
+        if (outcome == EncodeRetry.Queued)
+            await repository.RemoveAsync(row);
+
+        return outcome;
+    }
+
+    private async Task<EncodeRetry> Dispatch(IncompleteEncode row)
+    {
+        if (!Ulid.TryParse(row.FolderId, out Ulid folderId))
+            return EncodeRetry.FolderInvalid;
+
+        FolderLibrary? folderLibrary = await repository.FindFolderLibraryAsync(folderId);
+
+        if (folderLibrary is null)
+            return EncodeRetry.FolderLibraryMissing;
+
+        if (row.MediaId is < int.MinValue or > int.MaxValue)
+            return EncodeRetry.MediaOutOfRange;
+
+        VideoFile? videoFile = await repository.FindVideoFileForMediaAsync((int)row.MediaId);
+
+        if (videoFile is null)
+            return EncodeRetry.VideoFileMissing;
+
+        return Queue(row, folderLibrary, videoFile);
+    }
+
+    private EncodeRetry Queue(IncompleteEncode row, FolderLibrary folderLibrary, VideoFile videoFile)
+    {
+        string inputFile =
+            videoFile.HostFolder.TrimEnd('/') + "/" + videoFile.Filename.TrimStart('/');
+
+        try
+        {
+            jobDispatcher.DispatchJob<VideoEncodeJob>(
+                folderLibrary.LibraryId,
+                folderLibrary.FolderId,
+                row.MediaId.ToString(),
+                inputFile
+            );
+
+            return EncodeRetry.Queued;
+        }
+        catch (InvalidOperationException)
+        {
+            return EncodeRetry.QueueStopped;
+        }
     }
 }

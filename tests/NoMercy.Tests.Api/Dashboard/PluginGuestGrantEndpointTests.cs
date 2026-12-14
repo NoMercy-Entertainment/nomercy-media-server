@@ -51,6 +51,7 @@ public class PluginGuestGrantEndpointTests
             _pluginManager.Object,
             Mock.Of<IPluginConsentService>(),
             _grantStore.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>(),

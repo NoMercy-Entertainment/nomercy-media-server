@@ -18,6 +18,34 @@ public static class RowKeys
 {
     public const string UnknownRow = "Unknown row";
 
+    public const string MissingValue = "This action needs a value";
+
+    public static ServerError NoValue() => new(ProblemCatalogue.Request.Malformed, MissingValue);
+
+    public static string ValueOf(string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            return value;
+
+        throw NoValue();
+    }
+
+    public static int IntValueOf(string? value)
+    {
+        if (int.TryParse(ValueOf(value), out int number))
+            return number;
+
+        throw NoValue();
+    }
+
+    public static Guid GuidOf(string key)
+    {
+        if (Guid.TryParse(key, out Guid id))
+            return id;
+
+        throw new ServerError(ProblemCatalogue.Request.Invalid, UnknownRow);
+    }
+
     public static Ulid UlidOf(string key)
     {
         if (Ulid.TryParse(key, out Ulid id))

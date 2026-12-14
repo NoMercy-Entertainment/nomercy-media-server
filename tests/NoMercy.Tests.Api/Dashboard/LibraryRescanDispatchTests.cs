@@ -45,6 +45,7 @@ public class LibraryRescanDispatchTests
 
         return new(
             libraryRepository.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             jobDispatcher.Object,
@@ -168,6 +169,7 @@ public class LibraryRescanDispatchTests
 
         LibrariesController controller = new(
             libraryRepository.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             Mock.Of<IJobDispatcher>(),
@@ -211,6 +213,7 @@ public class LibraryRescanDispatchTests
 
         LibrariesController controller = new(
             libraryRepository.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             Mock.Of<IJobDispatcher>(),
@@ -273,6 +276,7 @@ public class LibraryRescanDispatchTests
 
         LibrariesController controller = new(
             libraryRepository.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             jobDispatcher.Object,
