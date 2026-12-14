@@ -69,6 +69,7 @@ public class ListPageController(PlaylistItemQueries items) : DetailGridPage
         };
 
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn<VideoList>]
     [Words(ListNameFields.RenameLabel, ListNameFields.DeleteTitle, ListNameFields.DeleteConfirm)]
     public async Task<NMTextField?> ListName(string id)

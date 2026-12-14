@@ -66,6 +66,7 @@ public abstract class MusicInfoPage(MusicDetailQueries queries) : MusicTracksPag
     protected abstract Task<MusicInfoRow?> InfoRow(Guid id);
 
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn<MusicLike>]
     public async Task<NMInfoHead?> Head(string id) =>
         await InfoRow(IdOf(id)) switch
@@ -142,6 +143,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
 public class PlaylistPageController(MusicDetailQueries queries) : MusicDetailPage(queries)
 {
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn<Playlist>]
     public async Task<NMHomeCard?> Head(string id) =>
         HeadOf(await Queries.PlaylistHead(UserId, IdOf(id), Aborted));
@@ -169,6 +171,7 @@ public class LikedTracksPageController(MusicDetailQueries queries) : MusicDetail
 public class GenrePageController(MusicDetailQueries queries) : MusicTracksPage(queries)
 {
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn<MusicLike>]
     public async Task<NMHomeCard?> Head(string id) =>
         HeadOf(await Queries.GenreHead(UserId, IdOf(id), Aborted));
