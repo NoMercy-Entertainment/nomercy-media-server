@@ -11,9 +11,23 @@
 
 namespace NoMercy.Pages.Dashboard.Actions;
 
-/// <summary>The writes of the incomplete encodes table, with the code the old tasks routes use.</summary>
+/// <summary>Why a retry did not queue; the text is what the old route answers.</summary>
+public enum EncodeRetry
+{
+    Queued,
+    NotFound,
+    FolderInvalid,
+    FolderLibraryMissing,
+    MediaOutOfRange,
+    VideoFileMissing,
+    QueueStopped,
+}
+
 public interface IIncompleteEncodeWrites
 {
     /// <summary>False when no such record exists.</summary>
     Task<bool> Delete(int id, CancellationToken ct);
+
+    /// <summary>Queues the encode again and removes the record when it queued.</summary>
+    Task<EncodeRetry> Retry(int id, CancellationToken ct);
 }

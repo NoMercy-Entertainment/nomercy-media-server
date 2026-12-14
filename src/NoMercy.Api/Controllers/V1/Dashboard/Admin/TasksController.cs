@@ -25,6 +25,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
@@ -64,7 +65,7 @@ public class TasksController(
     IEncodingHistoryRepository historyRepository,
     IEventBus eventBus,
     QueueRunner queueRunner,
-    IJobDispatcher jobDispatcher,
+    IIncompleteEncodeWrites incompleteEncodeWrites,
     RuntimeServerSettings runtimeSettings
 ) : BaseController
 {
@@ -1482,51 +1483,13 @@ public class TasksController(
     [Route("queue/incomplete/{id:int}/retry")]
     public async Task<IActionResult> RetryIncompleteEncode(int id)
     {
-        IncompleteEncode? row = await incompleteEncodeRepository.FindAsync(id);
-        if (row is null)
-            return NotFoundResponse("Incomplete encode record not found");
+        EncodeRetry outcome = await incompleteEncodeWrites.Retry(id, HttpContext.RequestAborted);
 
-        if (!Ulid.TryParse(row.FolderId, out Ulid folderUlid))
-            return ConflictResponse("Incomplete encode folder is invalid");
+        if (outcome == EncodeRetry.NotFound)
+            return NotFoundResponse(outcome.Message());
 
-        FolderLibrary? folderLibrary = await incompleteEncodeRepository.FindFolderLibraryAsync(
-            folderUlid
-        );
-        if (folderLibrary is null)
-            return ConflictResponse("Incomplete encode folder library was not found");
-
-        int mediaId;
-        try
-        {
-            mediaId = checked((int)row.MediaId);
-        }
-        catch (OverflowException)
-        {
-            return ConflictResponse("Incomplete encode media ID is out of range");
-        }
-
-        VideoFile? videoFile = await incompleteEncodeRepository.FindVideoFileForMediaAsync(mediaId);
-        if (videoFile is null)
-            return ConflictResponse("Incomplete encode video file was not found");
-
-        string inputFile =
-            videoFile.HostFolder.TrimEnd('/') + "/" + videoFile.Filename.TrimStart('/');
-
-        try
-        {
-            jobDispatcher.DispatchJob<VideoEncodeJob>(
-                folderLibrary.LibraryId,
-                folderLibrary.FolderId,
-                row.MediaId.ToString(),
-                inputFile
-            );
-        }
-        catch (InvalidOperationException)
-        {
-            return ConflictResponse("Encode queue is not running");
-        }
-
-        await incompleteEncodeRepository.RemoveAsync(row);
+        if (outcome != EncodeRetry.Queued)
+            return ConflictResponse(outcome.Message());
 
         return Ok(new StatusResponseDto<string> { Message = "Re-queued", Status = "success" });
     }

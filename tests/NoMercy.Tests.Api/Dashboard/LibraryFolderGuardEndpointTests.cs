@@ -65,6 +65,7 @@ public class LibraryFolderGuardEndpointTests
 
         return new(
             libraryRepository.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
             Mock.Of<IEncodingPresetRepository>(),
             folderRepository.Object,
             Mock.Of<IJobDispatcher>(),

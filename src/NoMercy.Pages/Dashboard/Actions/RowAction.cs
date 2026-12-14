@@ -18,4 +18,35 @@ public sealed record RowAction<T>(
     string Right,
     Func<string, CancellationToken, Task> Run,
     Func<T, bool>? Applies = null
-);
+)
+{
+    /// <summary>Set on an action that takes the one value the request carries.</summary>
+    public Func<string, string, CancellationToken, Task>? RunWithValue { get; init; }
+
+    public static RowAction<T> WithValue(
+        string key,
+        string label,
+        string right,
+        Func<string, string, CancellationToken, Task> run,
+        Func<T, bool>? applies = null
+    ) => new(key, label, right, (_, _) => throw RowKeys.NoValue(), applies) { RunWithValue = run };
+
+    /// <summary>The "set position" action of an ordered table: the value is the new position.</summary>
+    public static RowAction<T> Position(
+        string key,
+        string right,
+        Func<Ulid, int, CancellationToken, Task<bool>> set,
+        string missing
+    ) =>
+        WithValue(key, "Set position", right, async (row, value, ct) =>
+            RowKeys.Found(await set(RowKeys.UlidOf(row), RowKeys.IntValueOf(value), ct), missing)
+        );
+
+    public Task Do(string rowKey, string? value, CancellationToken ct)
+    {
+        if (RunWithValue is null)
+            return Run(rowKey, ct);
+
+        return RunWithValue(rowKey, RowKeys.ValueOf(value), ct);
+    }
+}

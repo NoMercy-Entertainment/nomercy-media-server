@@ -97,6 +97,7 @@ public class LibraryCreateWithBodyTests
 
             Controller = new(
                 Libraries.Object,
+                Mock.Of<NoMercy.Pages.Dashboard.Actions.ILibraryWrites>(),
                 Mock.Of<IEncodingPresetRepository>(),
                 Folders.Object,
                 Jobs.Object,

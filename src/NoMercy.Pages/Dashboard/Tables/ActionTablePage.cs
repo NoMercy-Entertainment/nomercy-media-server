@@ -69,7 +69,7 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
         if (!request.RowId.StartsWith(RowPrefix, StringComparison.Ordinal))
             throw new ServerError(ProblemCatalogue.Request.Invalid, RowKeys.UnknownRow);
 
-        await action.Run(request.RowId[RowPrefix.Length..], Aborted);
+        await action.Do(request.RowId[RowPrefix.Length..], request.Value, Aborted);
         await HttpContext
             .RequestServices.GetRequiredService<IChangePublisher>()
             .ToEveryone(ActionChange);

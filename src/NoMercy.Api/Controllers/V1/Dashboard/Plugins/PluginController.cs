@@ -20,6 +20,7 @@ using NoMercy.Authorization;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
@@ -41,6 +42,7 @@ public class PluginController(
     IPluginManager pluginManager,
     IPluginConsentService consentService,
     IPluginGrantStore grantStore,
+    IPluginWrites pluginWrites,
     IPluginRestartAdvisor restartAdvisor,
     IStorageDriver storageDriver,
     IPluginDeveloperModeSource developerMode,
@@ -90,47 +92,31 @@ public class PluginController(
     [HttpPost("{id:ulid}/consent")]
     public async Task<IActionResult> Consent(Ulid id, [FromBody] PluginConsentRequestDto? request)
     {
-        PluginInfo? plugin = pluginManager.GetInstalledPlugins().FirstOrDefault(p => p.Id == id);
-        if (plugin is null)
-            return NotFoundResponse("Plugin not found");
-
-        if (RefusedWhileAwaitingApproval(id) is { } refused)
-            return refused;
-
-        consentService.GrantConsent(id, plugin.Capabilities, plugin.Version);
-
-        // The manifest's own list is recorded here, so a client that sends no
-        // grants gives the same result as one that does.
-        foreach (PluginGrantDeclaration listed in plugin.Capabilities?.Grants ?? [])
-            GrantIfAllowed(id, listed.Kind, listed.Value);
-
-        foreach (PluginGrantDto grant in request?.Grants ?? [])
-            GrantIfAllowed(id, grant.Kind, grant.Value);
+        IEnumerable<ConsentGrant> grants = (request?.Grants ?? []).Select(grant =>
+            new ConsentGrant(grant.Kind, grant.Value)
+        );
 
         try
         {
-            await pluginManager.EnablePluginAsync(id);
+            return await pluginWrites.Consent(id, grants) switch
+            {
+                PluginConsentOutcome.NotFound => NotFoundResponse("Plugin not found"),
+                PluginConsentOutcome.AwaitingApproval => UnprocessableEntityResponse(
+                    "This plugin is waiting for your approval. Approve it first; nothing else turns it on"
+                ),
+                _ => Ok(
+                    new StatusResponseDto<string>
+                    {
+                        Status = "ok",
+                        Message = "Plugin consent granted",
+                    }
+                ),
+            };
         }
         catch (InvalidOperationException ex)
         {
             return NotFoundResponse(ex.Message);
         }
-
-        return Ok(
-            new StatusResponseDto<string> { Status = "ok", Message = "Plugin consent granted" }
-        );
-    }
-
-    private void GrantIfAllowed(Ulid id, string kind, string value)
-    {
-        if (
-            string.IsNullOrWhiteSpace(kind)
-            || string.IsNullOrWhiteSpace(value)
-            || !PluginGrantDeclarations.CanBeGranted(kind, value)
-        )
-            return;
-
-        grantStore.Grant(id, kind, value);
     }
 
     /// <summary>Withdraws consent and disables the plugin.</summary>

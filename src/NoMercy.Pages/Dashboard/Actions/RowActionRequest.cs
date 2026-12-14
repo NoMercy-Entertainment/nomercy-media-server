@@ -21,4 +21,8 @@ public sealed record RowActionRequest
 
     [JsonProperty("action")]
     public string Action { get; init; } = string.Empty;
+
+    /// <summary>The one value an action takes, such as a new position; absent for the others.</summary>
+    [JsonProperty("value")]
+    public string? Value { get; init; }
 }

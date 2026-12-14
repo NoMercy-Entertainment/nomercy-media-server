@@ -19,4 +19,7 @@ public interface ILibraryWrites
     Task<bool> Refresh(Ulid libraryId, CancellationToken ct);
 
     Task<bool> ScanNew(Ulid libraryId, CancellationToken ct);
+
+    /// <summary>False when no such library exists.</summary>
+    Task<bool> SetOrder(Ulid libraryId, int order, CancellationToken ct);
 }

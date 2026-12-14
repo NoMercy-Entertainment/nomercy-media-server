@@ -80,6 +80,7 @@ public class PluginAwaitingConsentTests
             new SinglePluginManager(installed),
             consentService,
             Mock.Of<IPluginGrantStore>(),
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>()

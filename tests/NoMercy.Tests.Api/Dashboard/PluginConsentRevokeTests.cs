@@ -89,6 +89,7 @@ public class PluginConsentRevokeTests
             Mock.Of<IPluginManager>(),
             Mock.Of<IPluginConsentService>(),
             grantStore,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>()
