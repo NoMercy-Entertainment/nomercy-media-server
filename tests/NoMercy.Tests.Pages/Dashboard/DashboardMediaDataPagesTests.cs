@@ -242,7 +242,12 @@ public sealed class DashboardMediaDataPagesTests
             Status = PluginStatus.Active,
         };
 
-    private static PluginShowPageController Show(Mock<IPluginManager> manager, IChangePublisher publisher)
+    private static PluginShowPageController Show(
+        Mock<IPluginManager> manager,
+        IChangePublisher publisher,
+        Mock<IPluginGrantWrites>? grants = null,
+        string right = MediaPermissionKeys.PluginsManage
+    )
     {
         Mock<IPluginRepository> repository = new();
         repository
@@ -263,9 +268,19 @@ public sealed class DashboardMediaDataPagesTests
         Mock<IPluginRequestSource> requests = new();
         requests.Setup(value => value.For(PluginId)).Returns([new("network", "example.invalid", "sync")]);
 
-        return new(manager.Object, repository.Object, requests.Object)
+        Mock<IPluginGrantWrites> held = grants ?? new();
+        held.Setup(value => value.Held(PluginId)).Returns([]);
+
+        return new(
+            manager.Object,
+            repository.Object,
+            requests.Object,
+            held.Object,
+            Mock.Of<IPluginWrites>(),
+            Mock.Of<IPluginInstallWrites>()
+        )
         {
-            ControllerContext = DashboardPages.As(publisher, MediaPermissionKeys.PluginsManage),
+            ControllerContext = DashboardPages.As(publisher, right),
         };
     }
 
@@ -288,13 +303,54 @@ public sealed class DashboardMediaDataPagesTests
     }
 
     [Fact]
-    public async Task Requests_PluginWithAnOpenAsk_ListsTheAsk()
+    public async Task Grants_PluginWithAnOpenAsk_ListsTheAsk()
     {
         PluginShowPageController page = Show(Manager(), Publisher().Object);
 
-        NMDataTable? table = await page.Requests(PluginId.ToString(), null);
+        NMDataTable? table = await page.Grants(PluginId.ToString(), null);
 
         DashboardPages.Column(table, "reason").Should().Equal("sync");
+    }
+
+    [Fact]
+    public async Task Act_Revoke_ReachesTheGrantWriteAndTellsEveryone()
+    {
+        Mock<IPluginGrantWrites> grants = new();
+        grants
+            .Setup(value => value.Revoke(PluginId, "network", "example.invalid", Any))
+            .ReturnsAsync(new PluginWrite<bool>(PluginWriteStatus.Done, "ok", false));
+        Mock<IChangePublisher> publisher = Publisher();
+        PluginShowPageController page = Show(Manager(), publisher.Object, grants);
+
+        await page.Act(new() { RowId = $"grant_{PluginId}|network|example.invalid", Action = PluginShowPageController.Revoke });
+
+        grants.Verify(value => value.Revoke(PluginId, "network", "example.invalid", Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Act_WithoutThePluginsManageRight_IsRefusedBeforeTheWrite()
+    {
+        Mock<IPluginGrantWrites> grants = new();
+        PluginShowPageController page = Show(Manager(), Publisher().Object, grants, MediaPermissionKeys.TasksManage);
+
+        Func<Task> act = () => page.Act(new() { RowId = $"grant_{PluginId}|network|x", Action = PluginShowPageController.Revoke });
+
+        await act.Should().ThrowAsync<ServerError>();
+        grants.Verify(value => value.Revoke(It.IsAny<Ulid>(), It.IsAny<string?>(), It.IsAny<string?>(), Any), Times.Never);
+    }
+
+    [Fact]
+    public async Task Disable_InstalledPlugin_DisablesItAndTellsEveryone()
+    {
+        Mock<IPluginManager> manager = Manager();
+        Mock<IChangePublisher> publisher = Publisher();
+        PluginShowPageController page = Show(manager, publisher.Object);
+
+        await page.Disable(new() { Id = PluginId.ToString() });
+
+        manager.Verify(value => value.DisablePluginAsync(PluginId, Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
     }
 
     [Fact]
