@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
@@ -47,11 +48,13 @@ public class PluginGuestGrantEndpointTests
                 },
             ]);
 
+        IPluginConsentService consent = Mock.Of<IPluginConsentService>();
+
         return new(
             _pluginManager.Object,
-            Mock.Of<IPluginConsentService>(),
+            consent,
             _grantStore.Object,
-            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
+            new PluginWrites(_pluginManager.Object, consent, _grantStore.Object),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>(),
