@@ -19,6 +19,8 @@ using NoMercy.Api.DTOs.Playlists;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Playlists;
@@ -39,9 +41,14 @@ namespace NoMercy.Api.Controllers.V1.Playlists;
 [Tags("Playlists")]
 [Authorize]
 [Route("api/v{version:apiVersion}/playlists")]
-public class UserPlaylistsController(IUserPlaylistRepository userPlaylistRepository)
-    : BaseController
+public class UserPlaylistsController(
+    IUserPlaylistRepository userPlaylistRepository,
+    IEventBus eventBus
+) : BaseController
 {
+    private Task Changed(Guid userId, Guid listId) =>
+        eventBus.PublishAsync(new VideoListChangedEvent { UserId = userId, ListId = listId });
+
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct = default)
     {
@@ -123,6 +130,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
             request.Cover,
             ct
         );
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<UserPlaylistSummaryDto>
@@ -164,6 +172,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
         if (!updated)
             return NotFoundResponse("Playlist not found");
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Data = "Playlist updated".Localize() }
@@ -181,6 +190,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
         if (!deleted)
             return NotFoundResponse("Playlist not found");
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Data = "Playlist deleted".Localize() }
@@ -220,6 +230,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
         // unambiguously means the referenced media doesn't exist.
         if (created is null)
             return NotFoundResponse("Referenced media was not found");
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<string>
@@ -245,6 +256,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
 
         if (!removed)
             return NotFoundResponse("Item not found in playlist");
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Data = "Item removed".Localize() }
@@ -279,6 +291,7 @@ public class UserPlaylistsController(IUserPlaylistRepository userPlaylistReposit
             return BadRequestResponse(
                 "ordered_item_ids must match the playlist's current items exactly"
             );
+        await Changed(userId, id);
 
         return Ok(
             new StatusResponseDto<string> { Status = "ok", Data = "Playlist reordered".Localize() }

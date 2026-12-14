@@ -15,6 +15,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Playlists;
@@ -37,35 +38,50 @@ public class MediaPageTests
     private static readonly BudgetDatabase Source = MediaPageCatalog.Catalog;
 
     private static MovieInfoPageController MoviePage() =>
-        new(new TitleInfoQueries(Source), new TitleQueries(Source)) { ControllerContext = Context() };
+        new(new TitleInfoQueries(Source), new TitleQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
     private static TvInfoPageController TvPage() =>
-        new(new TitleInfoQueries(Source), new TitleQueries(Source)) { ControllerContext = Context() };
+        new(new TitleInfoQueries(Source), new TitleQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
     private static Microsoft.AspNetCore.Mvc.ControllerContext Context() =>
         PageDatabases.ContextFor(Screen.Desktop);
 
     private static List<string> Ids(NMCarousel? row) =>
         [
-            .. row
-                ?.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link ?? "")
-                .Select(link => link[(link.LastIndexOf('/') + 1)..]) ?? [],
+            .. row?.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link ?? "")
+                .Select(link => link[(link.LastIndexOf('/') + 1)..])
+                ?? [],
         ];
 
-    private static List<string> Sorted(IEnumerable<int> ids) => Sorted(ids.Select(id => id.ToString()));
+    private static List<string> Sorted(IEnumerable<int> ids) =>
+        Sorted(ids.Select(id => id.ToString()));
 
     private static List<string> Sorted(IEnumerable<string> ids) => [.. ids.Order()];
 
     [Fact]
     public async Task MovieInfo_HoldsTheCastCrewAndRelatedOfTodaysEndpoint()
     {
-        Movie? today = await new MovieRepository(Source, NullLogger<MovieRepository>.Instance)
-            .GetMovieDetailAsync(BudgetDatabase.Caller, 401, "en", "US");
+        Movie? today = await new MovieRepository(
+            Source,
+            NullLogger<MovieRepository>.Instance
+        ).GetMovieDetailAsync(BudgetDatabase.Caller, 401, "en", "US");
         MovieInfoPageController page = MoviePage();
 
         Assert.NotNull(today);
-        Assert.Equal(Sorted(today.Cast.Select(cast => cast.PersonId)), Sorted(Ids(await page.Cast("401"))));
-        Assert.Equal(Sorted(today.Crew.Select(crew => crew.PersonId)), Sorted(Ids(await page.Crew("401"))));
+        Assert.Equal(
+            Sorted(today.Cast.Select(cast => cast.PersonId)),
+            Sorted(Ids(await page.Cast("401")))
+        );
+        Assert.Equal(
+            Sorted(today.Crew.Select(crew => crew.PersonId)),
+            Sorted(Ids(await page.Crew("401")))
+        );
         Assert.Equal(
             Sorted(today.RecommendationFrom.Select(related => related.MediaId)),
             Sorted(Ids(await page.Recommendations("401")))
@@ -99,20 +115,34 @@ public class MediaPageTests
     {
         using MediaContext context = Source.CreateDbContext();
         Person? today = await new PeopleRepository(context).GetPersonWithCreditsAsync(7101);
-        PersonPageController page = new(new PersonDetailQueries(Source)) { ControllerContext = Context() };
+        PersonPageController page = new(new PersonDetailQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
         Assert.NotNull(today);
         Assert.Contains(Hidden, Sorted(today.Crews.Select(crew => crew.MovieId ?? 0)));
         Assert.Equal(["401"], Ids(await page.Making("7101")));
-        Assert.Equal(["2001", "401"], Sorted(today.Casts.Select(cast => cast.MovieId ?? cast.TvId ?? 0)));
+        Assert.Equal(
+            ["2001", "401"],
+            Sorted(today.Casts.Select(cast => cast.MovieId ?? cast.TvId ?? 0))
+        );
         Assert.Equal(["2001", "401"], Ids(await page.Acting("7101")).Order().ToList());
     }
 
     [Fact]
     public async Task Search_HoldsTheTitlesOfTodaysEndpointWithoutHiddenOnes()
     {
-        VideoSearchResults today = await new LibraryRepository(Source).SearchVideoByTitleAsync("delta");
-        SearchPageController page = new(new TitleSearchQueries(Source)) { ControllerContext = Context() };
+        VideoSearchResults today = await new LibraryRepository(Source).SearchVideoByTitleAsync(
+            "delta"
+        );
+        SearchPageController page = new(
+            new TitleSearchQueries(Source),
+            new MusicSearchQueries(Source)
+        )
+        {
+            ControllerContext = Context(),
+        };
 
         List<string> found = GridPageDatabases.Ids(await page.Grid("delta")).Order().ToList();
 
@@ -125,11 +155,16 @@ public class MediaPageTests
     {
         List<string> today =
         [
-            .. (await new UserPlaylistRepository(Source).GetUserPlaylistsAsync(BudgetDatabase.Caller)).Select(
-                list => list.Id.ToString()
-            ),
+            .. (
+                await new UserPlaylistRepository(Source).GetUserPlaylistsAsync(
+                    BudgetDatabase.Caller
+                )
+            ).Select(list => list.Id.ToString()),
         ];
-        ListsPageController page = new(new OverviewQueries(Source)) { ControllerContext = Context() };
+        ListsPageController page = new(new OverviewQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
         Assert.Equal([MediaPageCatalog.ListId.ToString()], today);
         Assert.Equal(today, GridPageDatabases.Ids(await page.Grid()));
@@ -144,9 +179,14 @@ public class MediaPageTests
             "en",
             "US"
         );
-        ListPageController page = new(new PlaylistItemQueries(Source)) { ControllerContext = Context() };
+        ListPageController page = new(new PlaylistItemQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
-        List<string> shown = GridPageDatabases.Ids(await page.Grid(MediaPageCatalog.ListId.ToString()));
+        List<string> shown = GridPageDatabases.Ids(
+            await page.Grid(MediaPageCatalog.ListId.ToString())
+        );
 
         Assert.NotNull(today);
         Assert.Contains(404, today.Select(item => item.MovieId));
@@ -156,8 +196,13 @@ public class MediaPageTests
     [Fact]
     public async Task ListItems_OfAListTheUserDoesNotOwn_AreNothing()
     {
-        ListPageController page = new(new PlaylistItemQueries(Source)) { ControllerContext = Context() };
+        ListPageController page = new(new PlaylistItemQueries(Source))
+        {
+            ControllerContext = Context(),
+        };
 
-        Assert.Empty(GridPageDatabases.Ids(await page.Grid(MediaPageCatalog.ForeignListId.ToString())));
+        Assert.Empty(
+            GridPageDatabases.Ids(await page.Grid(MediaPageCatalog.ForeignListId.ToString()))
+        );
     }
 }

@@ -49,6 +49,12 @@ internal static class GridPageDatabases
         AddSpecial(context, "Alpha Special", order: 2, movie: 303);
         AddSpecial(context, "Empty Special", order: 3, movie: null);
 
+        context.WatchListItems.AddRange(
+            new() { UserId = BudgetDatabase.Caller, MovieId = 301 },
+            new() { UserId = BudgetDatabase.Caller, MovieId = 302 },
+            new() { UserId = BudgetDatabase.Caller, MovieId = 304 },
+            new() { UserId = BudgetDatabase.Caller, CollectionId = 502 }
+        );
         context.CollectionUser.Add(new(502, BudgetDatabase.Caller));
         context.MovieUser.Add(new(303, BudgetDatabase.Caller));
         context.SpecialUser.Add(new(context.Specials.Local.First().Id, BudgetDatabase.Caller));
@@ -102,6 +108,10 @@ internal static class GridPageDatabases
         Track playable = AddTrack(context, "Playable", duration: "00:03:00", missing: false);
         Track noLength = AddTrack(context, "No length", duration: null, missing: false);
         Track ghost = AddTrack(context, "Ghost", duration: "00:03:00", missing: true);
+
+        Track decoy = AddTrack(context, "Alpha Decoy Track", duration: "00:03:00", missing: false);
+        context.LibraryTrack.Add(new(BudgetDatabase.SongsId, playable.Id));
+        context.LibraryTrack.Add(new(HiddenLibrary, decoy.Id));
 
         AddArtist(context, "Aaron", playable);
         AddArtist(context, "Abel", playable);

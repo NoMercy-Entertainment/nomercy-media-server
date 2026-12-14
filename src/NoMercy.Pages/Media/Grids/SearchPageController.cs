@@ -12,21 +12,60 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
+using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Music;
 using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
 /// <summary>
-/// The movies and shows that match a query (the id is the query text), only from libraries the user
-/// may see. Today's GET /search/video lets every user find every title; this page does not.
+/// The movies, shows, artists, albums and tracks that match a query (the id is the query text), only
+/// from libraries the user may see. Today's GET /search/video lets every user find every title; this
+/// page does not.
 /// </summary>
 [Tags("Media")]
 [Page("pages/search/{id}")]
-public class SearchPageController(TitleSearchQueries search) : DetailGridPage
+public class SearchPageController(TitleSearchQueries search, MusicSearchQueries music)
+    : DetailGridPage
 {
     protected override string GridId => "search-titles";
 
     protected override Task<List<TitleCardRow>> All(string id) =>
         search.Titles(ClientInfo.Account.UserId(), id, ClientInfo.Language, Aborted);
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Artists", MusicStartPageController.ArtistTracks)]
+    public async Task<NMCarousel?> Artists(string id) =>
+        MusicSearchCards.Row(
+            "search-artists",
+            "Artists",
+            await music.Artists(ClientInfo.Account.UserId(), id, Aborted),
+            MusicStartPageController.Card
+        );
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Albums", MusicStartPageController.AlbumTracks)]
+    public async Task<NMCarousel?> Albums(string id) =>
+        MusicSearchCards.Row(
+            "search-albums",
+            "Albums",
+            await music.Albums(ClientInfo.Account.UserId(), id, Aborted),
+            MusicStartPageController.Card
+        );
+
+    [Slot]
+    [UpdateOn<Library>]
+    [Words("Tracks")]
+    public async Task<NMCarousel?> Tracks(string id) =>
+        MusicSearchCards.Row(
+            "search-tracks",
+            "Tracks",
+            await music.Tracks(ClientInfo.Account.UserId(), id, Aborted),
+            MusicSearchCards.Track
+        );
 }
