@@ -147,8 +147,6 @@ public class PluginInstallWrites(
 
         try
         {
-            storageDriver.CreateDirectory(stagingDirectory);
-
             return await StageAndInstallAsync(plan, stagingDirectory, ct);
         }
         finally
@@ -168,6 +166,8 @@ public class PluginInstallWrites(
 
         try
         {
+            storageDriver.CreateDirectory(stagingDirectory);
+
             PluginWrite? refusal = await StageAsync(plan, stagedPath, ct);
             if (refusal is not null)
                 return refusal;
@@ -183,7 +183,12 @@ public class PluginInstallWrites(
             return PluginWrite.Conflict(ex.Message);
         }
         catch (Exception ex)
-            when (ex is PluginVerificationException or HttpRequestException or IOException or InvalidOperationException)
+            when (ex
+                    is PluginVerificationException
+                        or HttpRequestException
+                        or IOException
+                        or InvalidOperationException
+            )
         {
             return Refuse(ex, plan);
         }
@@ -263,7 +268,12 @@ public class PluginInstallWrites(
 
         await using Stream source = await response.Content.ReadAsStreamAsync(ct);
         byte[] header = new byte[ZipMagic.Length];
-        int read = await source.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
+        int read = await source.ReadAtLeastAsync(
+            header,
+            header.Length,
+            throwOnEndOfStream: false,
+            ct
+        );
 
         // Before the checksum and before a byte is staged: a sign-in page
         // behind a redirect is a download that worked and is not a plugin.
