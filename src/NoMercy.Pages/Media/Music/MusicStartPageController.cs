@@ -32,14 +32,22 @@ namespace NoMercy.Pages.Media.Music;
 [Page("pages/music/start", Title = "Music")]
 public class MusicStartPageController(MusicQueries queries) : MediaPage
 {
+    /// <summary>The ability an app names to get the top items: today only the web app asks without "version=lolomo".</summary>
+    public const string TopItemsAbility = "music_top_items";
+
+    public static bool ShowsTopItems(Device device) => device.Supports(TopItemsAbility);
+
     // The most listened artist, album and playlist. A like or a play moves them.
     // Today's TV rows ("version=lolomo") leave them out, so a TV and a cast screen get none.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words("Most listened artist", "Most listened album", "Most listened playlist")]
-    public async Task<NMContainer> TopItems()
+    public async Task<NMContainer?> TopItems()
     {
+        if (!ShowsTopItems(ClientInfo.Device))
+            return null;
+
         Guid userId = ClientInfo.Account.UserId();
         MusicCardRow? artist = await queries.TopArtist(userId, Aborted);
         MusicCardRow? album = await queries.TopAlbum(userId, Aborted);

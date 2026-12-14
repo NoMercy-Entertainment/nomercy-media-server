@@ -124,6 +124,16 @@ public class MusicStartPageTests
             LibrariesPageSlotTests.Fits(typeof(MusicStartPageController), "TopItems", screen)
         );
 
+    // Today the web app asks without "version=lolomo" and gets them; the kmp app asks with it and gets none.
+    [Theory]
+    [InlineData("music_top_items", true)]
+    [InlineData("hdr", false)]
+    public void TheTopItems_AreForAnAppThatNamesThem(string ability, bool shown) =>
+        Assert.Equal(
+            shown,
+            MusicStartPageController.ShowsTopItems(new Device(Screen.Phone, Input.Touch, new HashSet<string> { ability }))
+        );
+
     [Fact]
     public void ARow_KeepsEveryCardItGets_AsTodaysRouteDoes()
     {
