@@ -20,6 +20,7 @@ using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Changes;
 using NoMercy.Pages.Dashboard.Encoding;
 using NoMercy.Pages.Dashboard.Tables;
@@ -91,16 +92,24 @@ public sealed class EncodingPagesTests
     }
 
     private static EncodingHistoryPageController History(params string[] rights) =>
-        new(new(Database), DashboardPages.Settings()) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     private static IncompleteEncodesPageController Incomplete(params string[] rights) =>
-        new(new(Database), DashboardPages.Settings()) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), DashboardPages.Settings(), Mock.Of<IIncompleteEncodeWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task History_Manager_ListsTheRowsOfTheOldEndpointInItsOrder()
     {
         await using MediaContext context = Database.CreateDbContext();
-        List<EncodingHistory> old = await new EncodingHistoryRepository(context).GetRecentAsync(500);
+        List<EncodingHistory> old = await new EncodingHistoryRepository(context).GetRecentAsync(
+            500
+        );
 
         NMDataTable? table = await History(MediaPermissionKeys.EncoderManage).History(null);
 

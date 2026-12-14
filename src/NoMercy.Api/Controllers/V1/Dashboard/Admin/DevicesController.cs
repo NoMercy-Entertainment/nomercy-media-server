@@ -21,6 +21,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 
@@ -33,7 +34,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 public class DevicesController(
     IDeviceRepository deviceRepository,
     DeviceBusRegistry busRegistry,
-    ConnectedClients connectedClients
+    ConnectedClients connectedClients,
+    IDeviceWrites writes
 ) : BaseController
 {
     [HttpGet]
@@ -94,7 +96,7 @@ public class DevicesController(
     [HttpDelete]
     public async Task<IActionResult> Destroy()
     {
-        await deviceRepository.DeleteAllActivityLogsAsync();
+        await writes.ClearLogs(HttpContext.RequestAborted);
 
         return Ok(new StatusResponseDto<object> { Status = "ok", Data = new { } });
     }
@@ -102,30 +104,7 @@ public class DevicesController(
     [HttpDelete("offline")]
     public async Task<IActionResult> DestroyOffline()
     {
-        List<Device> all = await deviceRepository.GetAllAsync();
-
-        List<Device> offline =
-        [
-            .. all.Where(d =>
-                !busRegistry.IsOnline(d.Id)
-                && !connectedClients.Clients.Values.Any(c => c.Id == d.Id)
-            ),
-        ];
-
-        foreach (Device device in offline)
-        {
-            busRegistry.ForceClose(device.Id);
-            RemoveConnectedClientEntries(device.Id);
-            await deviceRepository.DeleteDeviceWithLogsAsync(device.Id);
-        }
-
-        foreach (
-            Guid ownerId in offline
-                .Where(d => d.OwnerUserId is not null)
-                .Select(d => d.OwnerUserId!.Value)
-                .Distinct()
-        )
-            await busRegistry.BroadcastChange(ownerId);
+        int removed = await writes.RemoveOffline(HttpContext.RequestAborted);
 
         List<Device> remaining = await deviceRepository.GetAllAsync();
 
@@ -133,7 +112,7 @@ public class DevicesController(
             new StatusResponseDto<object>
             {
                 Status = "ok",
-                Data = new { removed = offline.Count, devices = remaining },
+                Data = new { removed, devices = remaining },
             }
         );
     }
@@ -144,34 +123,11 @@ public class DevicesController(
         if (!Ulid.TryParse(id, out Ulid deviceId))
             return BadRequestResponse("Invalid device id");
 
-        Device? device = await deviceRepository.GetByIdAsync(deviceId);
-        if (device is null)
+        if (!await writes.RemoveOne(deviceId, HttpContext.RequestAborted))
             return NotFoundResponse("Device not found");
-
-        await deviceRepository.RevokeDeviceAsync(device, busRegistry.GetSessionId(device.Id));
-        await busRegistry.ForceCloseRevokedAsync(device.Id);
-        RemoveConnectedClientEntries(device.Id);
-
-        await deviceRepository.DeleteDeviceWithLogsAsync(device.Id);
-
-        if (device.OwnerUserId is not null)
-            await busRegistry.BroadcastChange(device.OwnerUserId.Value);
 
         List<Device> remaining = await deviceRepository.GetAllAsync();
 
         return Ok(new StatusResponseDto<object> { Status = "ok", Data = remaining });
-    }
-
-    private void RemoveConnectedClientEntries(Ulid deviceId)
-    {
-        List<string> staleKeys =
-        [
-            .. connectedClients
-                .Clients.Where(pair => pair.Value.Id == deviceId)
-                .Select(pair => pair.Key),
-        ];
-
-        foreach (string key in staleKeys)
-            connectedClients.Clients.TryRemove(key, out Client? _);
     }
 }

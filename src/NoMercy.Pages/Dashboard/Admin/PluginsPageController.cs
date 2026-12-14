@@ -14,8 +14,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Problems;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Admin;
@@ -24,9 +26,59 @@ namespace NoMercy.Pages.Dashboard.Admin;
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
 [Page("pages/dashboard/plugins", Title = "Plugins")]
-public class PluginsPageController(IPluginManager plugins) : DashboardPage
+public class PluginsPageController(IPluginManager plugins)
+    : ActionTablePage<PluginInfo, PluginsPageController>
 {
+    public const string Enable = "enable";
+    public const string Disable = "disable";
+
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
+
+    protected override string RowPrefix => "plugin_";
+
+    protected override Change ActionChange => Change.Of<PluginInfo>();
+
+    // A plugin waiting for approval is turned on by nothing but its approval, as on the old route.
+    protected override IReadOnlyList<RowAction<PluginInfo>> Actions =>
+        [
+            new(
+                Enable,
+                "Enable plugin",
+                MediaPermissionKeys.PluginsManage,
+                (key, ct) => Switch(key, plugins.EnablePluginAsync, ct, refuseUnapproved: true),
+                plugin => plugin.ApprovalReason is null
+            ),
+            new(Disable, "Disable plugin", MediaPermissionKeys.PluginsManage, (key, ct) =>
+                Switch(key, plugins.DisablePluginAsync, ct)
+            ),
+        ];
+
+    private async Task Switch(
+        string key,
+        Func<Ulid, CancellationToken, Task> turn,
+        CancellationToken ct,
+        bool refuseUnapproved = false
+    )
+    {
+        Ulid id = RowKeys.UlidOf(key);
+        PluginInfo? plugin = plugins.GetInstalledPlugins().FirstOrDefault(info => info.Id == id);
+        RowKeys.Found(plugin is not null, "Plugin not found");
+
+        if (refuseUnapproved && plugin!.ApprovalReason is not null)
+            throw new ServerError(
+                ProblemCatalogue.Request.Invalid,
+                "This plugin is waiting for your approval"
+            );
+
+        try
+        {
+            await turn(id, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new ServerError(ProblemCatalogue.Content.NotFound, ex.Message);
+        }
+    }
 
     private static readonly IReadOnlyList<Column<PluginInfo>> Columns =
     [
@@ -34,7 +86,9 @@ public class PluginsPageController(IPluginManager plugins) : DashboardPage
         new("version", "Version", ColumnKind.Text, row => row.Version.ToString()),
         new("status", "Status", ColumnKind.State, row => row.Status.ToString()),
         new("author", "Author", ColumnKind.Text, row => row.Author ?? string.Empty),
-        new("approval", "Waiting for approval", ColumnKind.Text, row => row.ApprovalReason ?? string.Empty),
+        new("approval", "Waiting for approval", ColumnKind.Text, row =>
+            row.ApprovalReason ?? string.Empty
+        ),
         new("trusted", "Trusted", ColumnKind.State, row => Raw.Flag(row.Trusted)),
         new("verified", "Verified", ColumnKind.State, row => Raw.Flag(row.Verified)),
     ];
@@ -43,12 +97,14 @@ public class PluginsPageController(IPluginManager plugins) : DashboardPage
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<PluginInfo>]
     public Task<NMDataTable?> Plugins([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.PluginsManage,
             () => Task.FromResult<IEnumerable<PluginInfo>>(plugins.GetInstalledPlugins()),
             Columns,
-            row => $"plugin_{row.Id}",
+            row => row.Id,
             sort,
-            ByName
+            ByName,
+            Enable,
+            Disable
         );
 }
