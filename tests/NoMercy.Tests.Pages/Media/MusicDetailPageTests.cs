@@ -38,13 +38,18 @@ public class MusicDetailPageTests
     ) =>
         [
             .. rows.Select(row =>
-                (row.TrackId!.ToLowerInvariant(), row.Name, row.Duration!.Value, row.Favorite!.Value)
+                (
+                    row.TrackId!.ToLowerInvariant(),
+                    row.Name,
+                    row.Duration!.Value,
+                    row.Favorite!.Value
+                )
             ),
         ];
 
-    private static async Task<List<(string Id, string? Name, double Seconds, bool Favorite)>> TodaysShape(
-        IEnumerable<Track> tracks
-    )
+    private static async Task<
+        List<(string Id, string? Name, double Seconds, bool Favorite)>
+    > TodaysShape(IEnumerable<Track> tracks)
     {
         HashSet<Guid> liked = [.. (await Today.GetTracks(Caller)).Select(link => link.TrackId)];
 
@@ -70,9 +75,8 @@ public class MusicDetailPageTests
             .OrderBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber);
 
-        NMContainer? tracks = await Page(new AlbumPageController(Queries)).Tracks(
-            MusicDetailDatabases.Sunrise.ToString()
-        );
+        NMContainer? tracks = await Page(new AlbumPageController(Queries))
+            .Tracks(MusicDetailDatabases.Sunrise.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
         Assert.Equal(3, RowsOf(tracks).Count);
@@ -85,9 +89,8 @@ public class MusicDetailPageTests
         HashSet<Guid> today = [.. artist.ArtistTrack.Select(link => link.TrackId)];
         today.Remove(MusicDetailDatabases.FirstSongAgain);
 
-        NMContainer? tracks = await Page(new ArtistPageController(Queries)).Tracks(
-            MusicDetailDatabases.MainArtist.ToString()
-        );
+        NMContainer? tracks = await Page(new ArtistPageController(Queries))
+            .Tracks(MusicDetailDatabases.MainArtist.ToString());
 
         Assert.Equal(
             today.Select(id => id.ToString().ToLowerInvariant()).Order(),
@@ -107,9 +110,8 @@ public class MusicDetailPageTests
                 .Select(album => album.Id.ToString().ToLowerInvariant()),
         ];
 
-        NMCarousel? albums = await Page(new ArtistPageController(Queries)).Albums(
-            MusicDetailDatabases.MainArtist.ToString()
-        );
+        NMCarousel? albums = await Page(new ArtistPageController(Queries))
+            .Albums(MusicDetailDatabases.MainArtist.ToString());
 
         Assert.Equal(today, CarouselIds(albums));
         Assert.Equal(2, today.Count);
@@ -121,8 +123,14 @@ public class MusicDetailPageTests
         ArtistPageController page = Page(new ArtistPageController(Queries));
         string id = MusicDetailDatabases.MainArtist.ToString();
 
-        Assert.Equal([Lower(MusicDetailDatabases.Moonlight)], CarouselIds(await page.LikedAlbums(id)));
-        Assert.Equal([Lower(MusicDetailDatabases.Crossroads)], CarouselIds(await page.Featured(id)));
+        Assert.Equal(
+            [Lower(MusicDetailDatabases.Moonlight)],
+            CarouselIds(await page.LikedAlbums(id))
+        );
+        Assert.Equal(
+            [Lower(MusicDetailDatabases.Crossroads)],
+            CarouselIds(await page.Featured(id))
+        );
     }
 
     [Fact]
@@ -134,9 +142,8 @@ public class MusicDetailPageTests
             .OrderBy(track => track.Name)
             .ThenBy(track => track.Id);
 
-        NMContainer? tracks = await Page(new PlaylistPageController(Queries)).Tracks(
-            MusicDetailDatabases.RoadMix.ToString()
-        );
+        NMContainer? tracks = await Page(new PlaylistPageController(Queries))
+            .Tracks(MusicDetailDatabases.RoadMix.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
         Assert.Equal(3, RowsOf(tracks).Count);
@@ -176,9 +183,8 @@ public class MusicDetailPageTests
             .OrderBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber);
 
-        NMContainer? tracks = await Page(new GenrePageController(Queries)).Tracks(
-            MusicDetailDatabases.Rock.ToString()
-        );
+        NMContainer? tracks = await Page(new GenrePageController(Queries))
+            .Tracks(MusicDetailDatabases.Rock.ToString());
 
         Assert.Equal(await TodaysShape(today), Shape(RowsOf(tracks)));
     }
@@ -221,23 +227,27 @@ public class MusicDetailPageTests
         [
             .. carousel?.Items.Select(item =>
                 Path.GetFileName(((NMMusicCard)item.Props).Link!).ToLowerInvariant()
-            ) ?? [],
+            )
+                ?? [],
         ];
 
-    private static UiAction LikeOf(NMHomeCard? card) =>
+    private static UiAction LikeOf(NMInfoHead? card) =>
         card!.Actions!.Single(action => action.Id == "like");
 
     [Theory]
     [InlineData("album", "/music/albums/")]
     [InlineData("artist", "/music/artists/")]
-    public async Task Head_OfAnAlbumOrAnArtist_LikesThroughTheExistingRoute(string kind, string route)
+    public async Task Head_OfAnAlbumOrAnArtist_LikesThroughTheExistingRoute(
+        string kind,
+        string route
+    )
     {
         Guid id = kind switch
         {
             "album" => MusicDetailDatabases.Moonlight,
             _ => MusicDetailDatabases.MainArtist,
         };
-        NMHomeCard? head = kind switch
+        NMInfoHead? head = kind switch
         {
             "album" => await Page(new AlbumPageController(Queries)).Head(id.ToString()),
             _ => await Page(new ArtistPageController(Queries)).Head(id.ToString()),
@@ -247,7 +257,12 @@ public class MusicDetailPageTests
 
         Assert.Equal(
             ("request", "POST", $"{route}{id}/like", true),
-            (like.Action.Kind, like.Action.Method, like.Action.Target?.ToLowerInvariant(), like.IsOn)
+            (
+                like.Action.Kind,
+                like.Action.Method,
+                like.Action.Target?.ToLowerInvariant(),
+                like.IsOn
+            )
         );
         Assert.False(JObject.FromObject(like.Undo!.Body!)["value"]?.Value<bool>());
     }
@@ -275,7 +290,10 @@ public class MusicDetailPageTests
     [Fact]
     public void PlaylistChange_RefreshesThePlaylistHeadAndTracks()
     {
-        Assert.Equal(["Head", "Tracks"], SlotsChangedBy(typeof(PlaylistPageController), "Playlist"));
+        Assert.Equal(
+            ["Head", "Tracks"],
+            SlotsChangedBy(typeof(PlaylistPageController), "Playlist")
+        );
     }
 
     private static string[] SlotsChangedBy(Type page, string data) =>

@@ -1,0 +1,54 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Dashboard.Admin;
+
+/// <summary>The titles a reclaim scan found, beside GET /dashboard/reclaim. Reading only: nothing is scanned, moved or deleted here.</summary>
+[Authorize(Policy = MediaPermissionKeys.ReclaimManage)]
+[Tags("Dashboard Reclaim")]
+[Page("pages/dashboard/reclaim", Title = "Reclaim")]
+public class ReclaimPageController(IReclaimSource reclaim, DashboardTableSettings settings)
+    : DashboardPage
+{
+    private static readonly TableSort Biggest = new() { Key = "reclaimable", Descending = true };
+
+    private static readonly IReadOnlyList<Column<ReclaimRow>> Columns =
+    [
+        new("title", "Title", ColumnKind.Text, row => row.Title),
+        new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
+        new("kind", "Kind", ColumnKind.Text, row => row.Kind),
+        new("folder", "Folder", ColumnKind.Text, row => row.Folder),
+        new("served_copy", "Served copy", ColumnKind.Text, row => row.ServedCopy),
+        new("targets", "Files", ColumnKind.Number, row => Raw.Number(row.TargetCount)),
+        new("reclaimable", "Reclaimable", ColumnKind.Size, row => Raw.Number(row.ReclaimableBytes)),
+    ];
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMDataTable?> Items([FromBody] TableSort? sort) =>
+        TableOf(
+            MediaPermissionKeys.ReclaimManage,
+            () => Task.FromResult(reclaim.Items().Take(settings.RowLimit)),
+            Columns,
+            row => $"reclaim_{row.Id}",
+            sort,
+            Biggest
+        );
+}
