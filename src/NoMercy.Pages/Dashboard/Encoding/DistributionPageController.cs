@@ -16,7 +16,10 @@ using NoMercy.Encoder.Distribution;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Jobs;
 using NoMercy.Events.Encoding;
+using Newtonsoft.Json;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
 
@@ -34,6 +37,12 @@ public sealed record WorkerRow(
     DateTime LastSeenUtc
 );
 
+/// <summary>What the dispatch form sends: the task lines.</summary>
+public sealed record DispatchForm
+{
+    [JsonProperty("tasks")] public string? Tasks { get; init; }
+}
+
 /// <summary>Remote encoding workers and the tasks they run, beside GET distribution/workers. Only an encoder admin sees them.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
 [Tags("Dashboard Distribution")]
@@ -41,9 +50,26 @@ public sealed record WorkerRow(
 public class DistributionPageController(
     InMemoryRemoteWorkerRegistry registry,
     ITaskProgressStore progress,
+    IDistributionWrites writes,
     DashboardTableSettings settings
-) : DashboardPage
+) : ActionTablePage<WorkerRow, DistributionPageController>
 {
+    public const string Unregister = "unregister";
+    public const string DispatchId = "distribution-dispatch";
+
+    protected override string RowPrefix => "worker_";
+
+    protected override Change ActionChange => Change.Of<WorkerRow>();
+
+    protected override IReadOnlyList<RowAction<WorkerRow>> Actions =>
+        [
+            new(Unregister, "Unregister", MediaPermissionKeys.EncoderAdmin, (key, _) =>
+            {
+                writes.Unregister(key).OrThrow();
+                return Task.CompletedTask;
+            }),
+        ];
+
     private static readonly TableView<WorkerRow> Workers = new(
         MediaPermissionKeys.EncoderAdmin,
         [
@@ -57,7 +83,8 @@ public class DistributionPageController(
             new("last_seen", "Last seen", ColumnKind.Time, row => Raw.Time(row.LastSeenUtc)),
         ],
         row => row.WorkerId,
-        new() { Key = "worker_id" }
+        new() { Key = "worker_id" },
+        Unregister
     );
 
     private static readonly TableView<TaskProgressSnapshot> Tasks = new(
@@ -79,14 +106,39 @@ public class DistributionPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public Task<NMDataTable?> WorkerList([FromBody] TableSort? sort) =>
-        TableOf(
-            Workers.Right,
-            () => Task.FromResult(WorkerRows()),
-            Workers.Columns,
-            row => (string)Workers.Key(row),
-            sort,
-            Workers.Fallback
-        );
+        ActionTableOf(Workers, () => Task.FromResult(WorkerRows()), sort);
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public NMContainer? Dispatch() =>
+        ClientInfo.Account.Can(MediaPermissionKeys.EncoderAdmin)
+            ? new NMContainer().WithItems(
+                FormFields.Form(
+                    "Dispatch encode tasks",
+                    UiActions.Request<DistributionPageController>(DispatchId, nameof(DispatchTasks)),
+                    FormFields.Text("tasks", "One task per line: task_id|output_path")
+                )
+            )
+            : null;
+
+    [HttpPost("dispatch")]
+    public async Task<WriteAnswer> DispatchTasks([FromBody] DispatchForm form)
+    {
+        string lines = FormFields.Required(form.Tasks, "tasks");
+        WriteResult<DispatchSummary> result = await writes.Dispatch([.. ChoicesOf(lines)], Aborted);
+        DispatchSummary summary = result.OrThrow();
+        return await Changed($"Dispatched {summary.Tasks.Count} tasks to {summary.AvailableWorkers} workers");
+    }
+
+    private static IEnumerable<DispatchChoice> ChoicesOf(string lines) =>
+        lines
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
+            .Select(parts => parts.Length == 2
+                ? new DispatchChoice(parts[1], parts[0])
+                : new DispatchChoice(parts[0])
+            );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]

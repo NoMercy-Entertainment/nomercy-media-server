@@ -52,7 +52,7 @@ public sealed class DashboardMediaDataPagesTests
         store
             .Setup(value => value.GetAll())
             .Returns([new("task-1", "worker-1", 42, 24, 1.5, "encode", 10, 20, 5, 100, DateTime.UtcNow)]);
-        DistributionPageController page = new(new(), store.Object, DashboardPages.Settings())
+        DistributionPageController page = new(new(), store.Object, Mock.Of<IDistributionWrites>(), DashboardPages.Settings())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.EncoderAdmin),
         };
@@ -65,7 +65,7 @@ public sealed class DashboardMediaDataPagesTests
     [Fact]
     public async Task WorkerList_CallerWithoutTheEncoderAdminRight_GetsNoData()
     {
-        DistributionPageController page = new(new(), Mock.Of<ITaskProgressStore>(), DashboardPages.Settings())
+        DistributionPageController page = new(new(), Mock.Of<ITaskProgressStore>(), Mock.Of<IDistributionWrites>(), DashboardPages.Settings())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.EncoderManage),
         };

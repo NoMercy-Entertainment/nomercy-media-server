@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
-using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 
@@ -35,9 +35,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [Authorize(Policy = MediaPermissionKeys.EncoderAdmin)]
 [Route("api/v{version:apiVersion}/distribution/workers/dispatch")]
 public class CoordinatorDispatchController(
-    IWorkerDispatcher dispatcher,
-    ITaskProgressStore progressStore,
-    EncoderOptions encoderOptions
+    IDistributionWrites writes,
+    ITaskProgressStore progressStore
 ) : BaseController
 {
     /// <summary>
@@ -53,35 +52,20 @@ public class CoordinatorDispatchController(
     )
     {
         if (request.Tasks is not { Count: > 0 })
-            return BadRequestResponse("tasks must be a non-empty array");
+            return BadRequestResponse(DistributionWrites.NoTasks);
 
-        EncodeTask[] tasks =
-        [
-            .. request.Tasks.Select(t => new EncodeTask(
-                TaskId: t.TaskId ?? Guid.NewGuid().ToString("N"),
-                Command: new(
-                    Executable: "ffmpeg",
-                    Arguments: t.Arguments?.ToArray() ?? [],
-                    WorkingDirectory: null
-                ),
-                OutputPath: t.OutputPath,
-                Type: t.TaskType,
-                TimeRangeStart: Seconds(t.TimeRangeStartSeconds),
-                TimeRangeDuration: Seconds(t.TimeRangeDurationSeconds),
-                InputPath: t.InputPath,
-                SourceDuration: Seconds(t.SourceDurationSeconds)
-            )),
-        ];
-
-        DispatchResult[] results = await dispatcher.DispatchAsync(tasks, ct).ConfigureAwait(false);
+        WriteResult<DispatchSummary> result = await writes
+            .Dispatch([.. request.Tasks.Select(ChoiceOf)], ct)
+            .ConfigureAwait(false);
+        DispatchSummary summary = result.Data!;
 
         return Ok(
             new
             {
-                available_workers = dispatcher.AvailableWorkerCount,
-                distribution_enabled = encoderOptions.IsDistributedEncodingEnabled,
-                dispatched_count = results.Length,
-                tasks = results.Select(r => new
+                available_workers = summary.AvailableWorkers,
+                distribution_enabled = summary.DistributionEnabled,
+                dispatched_count = summary.Tasks.Count,
+                tasks = summary.Tasks.Select(r => new
                 {
                     task_id = r.TaskId,
                     worker_id = r.WorkerId,
@@ -94,12 +78,17 @@ public class CoordinatorDispatchController(
         );
     }
 
-    private static TimeSpan? Seconds(double? seconds) =>
-        seconds switch
-        {
-            > 0 => TimeSpan.FromSeconds(seconds.Value),
-            _ => null,
-        };
+    private static DispatchChoice ChoiceOf(DispatchTaskRequest task) =>
+        new(
+            task.OutputPath,
+            task.TaskId,
+            task.Arguments,
+            task.TaskType,
+            task.InputPath,
+            task.SourceDurationSeconds,
+            task.TimeRangeStartSeconds,
+            task.TimeRangeDurationSeconds
+        );
 
     /// <summary>
     /// Poll the latest progress snapshot for a dispatched task.
