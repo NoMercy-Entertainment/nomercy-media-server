@@ -15,4 +15,4 @@ A new hot query adds a case to that test class.
 ## Storage driver correctness (#111)
 Each driver must pass the one shared contract suite (`IStorageContractTests`): Local, NFS, SMB, S3 and WebDAV each have a `XxxStorageContractTests` class.
 Check: `tests/NoMercy.Tests.Storage/Contract/EveryDriverHasAContractSuiteTests` lists every concrete `IStorageDriver` and fails when one has no suite. A planted driver without a suite shows the check can fail.
-Decision: the suites for S3 and WebDAV need the Docker backend and skip without it; NFS uses the in-memory fault fake. Live NAS runs stay in `NfsLiveNasTests`.
+Rule: the suites for S3 and WebDAV need the Docker backend and skip without it; NFS uses the in-memory fault fake. Live NAS runs stay in `NfsLiveNasTests`.

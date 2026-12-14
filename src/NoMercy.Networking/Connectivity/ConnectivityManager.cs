@@ -90,9 +90,9 @@ public class ConnectivityManager : IConnectivityManager, IHostedService, IDispos
     /// <summary>
     /// Attempt order for the current evaluation. An assigned named tunnel is the paid
     /// external address, so it is tried first; the other strategies follow in priority
-    /// order and remain the fallback when the tunnel cannot come up (Stoney, 2026-09-29:
-    /// "the paid tunnel needs to be the address for external access, the local free one
-    /// remains"). Without a token the order is plain priority, direct paths first, and the
+    /// order and remain the fallback when the tunnel cannot come up. Decision (2026-09-29):
+    /// the paid tunnel is the address for external access, and the local free one stays
+    /// as a fallback. Without a token the order is plain priority, direct paths first, and the
     /// account-less quick tunnel stays the floor.
     /// </summary>
     private IEnumerable<IConnectivityStrategy> OrderedStrategies()

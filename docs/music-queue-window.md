@@ -1,6 +1,6 @@
 # Music queue window contract
 
-Decision for issue 135. The rule below is what the server sends today. The compatibility tests are in `tests/NoMercy.Tests.Api/MusicBroadcastPayloadTests.cs`.
+Scope for issue 135. The rule below is what the server sends today. The compatibility tests are in `tests/NoMercy.Tests.Api/MusicBroadcastPayloadTests.cs`.
 
 ## Rule
 

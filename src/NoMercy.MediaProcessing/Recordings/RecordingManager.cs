@@ -440,7 +440,7 @@ public partial class RecordingManager(
             );
 
     /// <summary>
-    /// Places the source file itself on Stoney's Picard layout, not just an encoder's
+    /// Places the source file itself on the Picard layout, not just an encoder's
     /// output copy. <see cref="MusicEncodeDispatcher"/> only ever organizes an ENCODED
     /// file — a library with encoding turned off left every imported file sitting
     /// wherever it was scanned from, undoing the whole point of importing it. Reuses the

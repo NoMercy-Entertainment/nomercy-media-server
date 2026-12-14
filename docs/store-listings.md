@@ -1,6 +1,6 @@
 # Desktop app and NAS store listings
 
-Decision for #155: no listing is submitted before 1.0, and each listing
+Rule for #155: no listing is submitted before 1.0, and each listing
 reuses an asset the release already publishes.
 
 This is part of the "After 1.0" epic. A listing is a promise to keep a package

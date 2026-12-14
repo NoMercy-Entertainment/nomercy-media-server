@@ -17,7 +17,7 @@ using NoMercy.NmSystem.Extensions;
 namespace NoMercy.Database.Music;
 
 /// <summary>
-/// The on-disk layout Stoney's library already uses, ported from his Picard naming
+/// The on-disk layout the reference library already uses, ported from its Picard naming
 /// script (Bob Swift / rdswift, with the "Additional Artists Variables" plugin).
 /// <para>
 /// A library that is already filed this way is the specification: the server has to
@@ -255,7 +255,7 @@ public static partial class PicardNaming
 
     /// <summary>
     /// A deliberate deviation from the byte-exact Picard reproduction: any character
-    /// outside ASCII reproducibly fails to create a directory on Stoney's NAS — the
+    /// outside ASCII reproducibly fails to create a directory on the reference NAS — the
     /// export is reached through the Windows-mounted NFS client, and confirmed
     /// identically for é ñ ü à ö ç í ó ø å and the curly apostrophe ’ across raw Win32
     /// CreateDirectoryW, .NET's Directory.CreateDirectory, and PowerShell's New-Item,

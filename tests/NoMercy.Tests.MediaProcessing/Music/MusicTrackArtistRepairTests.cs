@@ -18,7 +18,7 @@ using NoMercy.Database.Models.Music;
 
 namespace NoMercy.Tests.MediaProcessing.Music;
 
-// Stoney, 2026-10-07: "howcome i am missing the artist on some including the one playing now?"
+// Reported 2026-10-07: some tracks, including the one playing, showed no artist.
 // The track repair stored the tracks it re-matched without their artists; 14 tracks in
 // 7 folders were left with none.
 public sealed class MusicTrackArtistRepairTests : IDisposable

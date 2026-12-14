@@ -420,8 +420,8 @@ public sealed class ConnectivityManagerStateTests : IDisposable
 
         await manager.EvaluateAsync(CancellationToken.None);
 
-        // Stoney, 2026-09-29: "the paid tunnel needs to be the address for external access,
-        // the local free one remains". An assigned named tunnel is the paid external address,
+        // Decision (2026-09-29): the paid tunnel is the address for external access, and the
+        // local free one stays as a fallback. An assigned named tunnel is the paid external address,
         // so it is tried before any direct path.
         Assert.Equal("CloudflareTunnel", order[0]);
     }

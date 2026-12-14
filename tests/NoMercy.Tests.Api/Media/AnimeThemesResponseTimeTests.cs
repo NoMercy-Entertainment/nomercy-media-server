@@ -35,7 +35,7 @@ public partial class AnimeThemesResponseTimeTests(ITestOutputHelper output)
     private const int WarmRuns = 3;
     private const int TimedRuns = 20;
 
-    // The budget Stoney set for the warm grid: the page must feel instant.
+    // The budget for the warm grid: the page must feel instant.
     private const double BudgetMs = 97;
 
     private static readonly JsonSerializerSettings ApiJson = new()

@@ -886,8 +886,8 @@ public class MusicPlaybackService
     // BroadcastCoalesceWindowMs of the prior broadcast (a stray position
     // report, another command) was silently dropped whole, so the device
     // being demoted never heard it and kept playing indefinitely alongside
-    // the new active one. Stoney, 2026-09-07, reproduced live by picking a
-    // second TV from the device picker: "Only one TV should be playing."
+    // the new active one. Reproduced live on 2026-09-07 by picking a second TV
+    // from the device picker. Rule: only one device plays at a time.
     //
     // QueueVersion is there for the same reason: upcoming tracks put in
     // another order change nothing else in the fingerprint, and the listener

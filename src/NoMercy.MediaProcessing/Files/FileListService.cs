@@ -329,7 +329,7 @@ public class FileListService(
     /// <summary>
     /// Replaces parsed.Title with the canonical TMDB English show name so the
     /// dashboard's '<parsed.title> SxxExx - <match.title>' template renders a
-    /// label consistent with Stoney's file-naming convention even when the
+    /// label consistent with the library file-naming convention even when the
     /// source filename uses a transliterated / fan-sub title.
     /// Movies and unmatched items keep their filename-derived parsed.Title.
     /// </summary>

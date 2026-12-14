@@ -53,7 +53,7 @@ public sealed class LibraryScanProgressTracker : EventSubscriber
     }
 
     // Only announced (queued) scans count: a background scan (startup, auto-refresh) never shows
-    // in the status (Stoney, 2026-12-06: the scan message is for onboarding, not every app open).
+    // in the status. Decision (2026-12-06): the scan message is for onboarding, not shown on every app open.
     internal Task OnStarted(LibraryScanStartedEvent @event, CancellationToken ct) =>
         Advance(@event.LibraryId, @event.LibraryName, LibraryScanState.Scanning) switch
         {

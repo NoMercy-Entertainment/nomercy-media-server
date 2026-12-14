@@ -484,7 +484,7 @@ public sealed class LauncherLookRenderTests
             return [.. Region(icon, 0, 28, 3, 36), .. Region(icon, 20, 61, 30, 64)];
         });
 
-        // The taskbar shows through: no backdrop behind the mark (Stoney, 2026-12-06).
+        // The taskbar shows through: no backdrop behind the mark (decision 2026-12-06).
         corners.Should().OnlyContain(c => c.A == 0, "the tray icon has no tile");
     }
 

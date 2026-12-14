@@ -115,7 +115,7 @@ public class AutoEncodeDedupTests
     [Fact]
     public void NFS_only_episode_dispatches_against_NFS()
     {
-        // S05E07 / S05E08 / S00E03 in Stoney's library: only on NFS, not S3.
+        // S05E07 / S05E08 / S00E03 in the reference library: only on NFS, not S3.
         // Single source → single dispatch, no special case.
         Folder nfsFolder = Folder(Ulid.NewUlid(), "/mnt/vault/Media/Anime/Anime", NfsDriverId);
         Folder s3Folder = Folder(Ulid.NewUlid(), "Anime-S3", S3DriverId);

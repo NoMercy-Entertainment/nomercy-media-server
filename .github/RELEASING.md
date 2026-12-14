@@ -1,8 +1,7 @@
 # Releasing the media server
 
-The cadence below was decided on 2026-09-27 (decision 4 in
-NoMercy-Entertainment/.github#11). Installer signing is deferred: decision 7 was
-"later" on the same day (#80).
+Decision (2026-09-27, NoMercy-Entertainment/.github#11, item 4): the cadence below.
+Installer signing is deferred to a later release (item 7 of the same issue, #80).
 
 Every build starts as a nightly. A maintainer promotes one nightly to beta,
 and later the same build to stable. Nothing is rebuilt on the way.

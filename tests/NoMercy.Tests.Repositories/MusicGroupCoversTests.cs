@@ -13,7 +13,7 @@ using NoMercy.Data.Repositories;
 
 namespace NoMercy.Tests.Repositories;
 
-// Stoney, 2026-10-06: "music is not showing the images". A cover can have a palette and still no
+// Reported 2026-10-06: music showed no images. A cover can have a palette and still no
 // file on the server (older importers wrote the name without the download), so a palette alone
 // sent posters that answer 404.
 public class MusicGroupCoversTests

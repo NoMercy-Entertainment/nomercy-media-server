@@ -395,7 +395,7 @@ public class MusicRepositoryTests : IDisposable
         Assert.NotNull(tracks);
     }
 
-    // Stoney, 2026-10-06: "albums need their artist in the header".
+    // Decision (2026-10-06): albums carry their artist in the header.
     [Fact]
     public async Task AlbumCards_CarryTheirArtist()
     {

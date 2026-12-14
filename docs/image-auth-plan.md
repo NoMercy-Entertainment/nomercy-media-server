@@ -1,6 +1,6 @@
 # Image URLs: move to authenticated requests
 
-Decision for issue 485. This is a plan. The server behavior does not change until step 3.
+Scope for issue 485. This is a plan. The server behavior does not change until step 3.
 
 ## Today
 

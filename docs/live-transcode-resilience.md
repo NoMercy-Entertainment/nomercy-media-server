@@ -19,4 +19,4 @@ Done when: every way a live session can fail has a named test that proves the se
 | Server restarts with live ffmpeg left behind | Orphan sweeper kills them | `LiveTranscodeOrphanSweeperTests` |
 | Queue encode competes with live playback | Queue encode is suspended, then resumed | `LiveSessionSuspendResumeTests`, `FfmpegExecutorTests.LivePlayback_SuspendsRunningEncode_ThenResumesIt` |
 
-Decision: no new behavior is needed. The matrix above is the done-when; a new live failure mode adds a row and a test.
+Outcome: no new behavior is needed. The matrix above is the done-when; a new live failure mode adds a row and a test.
