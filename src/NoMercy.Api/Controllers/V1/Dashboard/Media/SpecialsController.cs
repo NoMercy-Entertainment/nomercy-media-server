@@ -245,41 +245,10 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
         );
     }
 
-    /// <summary>
-    /// A special is a list of movies and episodes, not a library, so it is rescanned the
-    /// way the movie and show pages rescan: one <see cref="FileRescanJob"/> per movie and
-    /// one per show. Episodes map to their show, and a title that appears more than once
-    /// (two episodes of one show, a movie in two specials) is dispatched once; the set of
-    /// targets already dispatched is shared across a rescan-all run.
-    /// </summary>
     private int DispatchFileRescans(
         Special special,
         HashSet<(int MediaId, Ulid LibraryId)> alreadyDispatched
-    )
-    {
-        int count = 0;
-
-        foreach ((int mediaId, Ulid libraryId) in FileRescanTargets(special))
-        {
-            if (!alreadyDispatched.Add((mediaId, libraryId)))
-                continue;
-
-            jobDispatcher.DispatchJob<FileRescanJob>(mediaId, libraryId);
-            count++;
-        }
-
-        return count;
-    }
-
-    private static IEnumerable<(int MediaId, Ulid LibraryId)> FileRescanTargets(Special special) =>
-        special
-            .Items.Where(item => item.Movie is not null)
-            .Select(item => (item.Movie!.Id, item.Movie.LibraryId))
-            .Concat(
-                special
-                    .Items.Where(item => item.Episode is not null)
-                    .Select(item => (item.Episode!.TvId, item.Episode.Tv.LibraryId))
-            );
+    ) => FileRescans.ForSpecial(jobDispatcher, special, alreadyDispatched);
 
     [HttpGet]
     [Route("{id:ulid}/items")]

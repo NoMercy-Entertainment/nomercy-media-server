@@ -15,9 +15,11 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
 
@@ -69,9 +71,26 @@ public sealed record InboxRequest : TableSort
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Inbox")]
 [Page("pages/dashboard/inbox", Title = "Inbox")]
-public class InboxPageController(AdminQueries queries, DashboardTableSettings settings) : DashboardPage
+public class InboxPageController(
+    AdminQueries queries,
+    DashboardTableSettings settings,
+    IInboxWrites writes
+) : ActionTablePage<InboxRow, InboxPageController>
 {
+    public const string Dismiss = "dismiss";
+
     private static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
+
+    protected override string RowPrefix => "inbox_";
+
+    protected override Change ActionChange => Change.Of<InboxItem>();
+
+    protected override IReadOnlyList<RowAction<InboxRow>> Actions =>
+        [
+            new(Dismiss, "Dismiss", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+                RowKeys.Found(await writes.Dismiss(RowKeys.UlidOf(key), ct), "Inbox item not found")
+            ),
+        ];
 
     private static readonly IReadOnlyList<Column<InboxRow>> Columns =
     [
@@ -88,13 +107,14 @@ public class InboxPageController(AdminQueries queries, DashboardTableSettings se
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<InboxItem>]
     public Task<NMDataTable?> Items([FromBody] InboxRequest? request) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.LibraryManage,
             async () => await queries.Inbox(request?.Status, settings.RowLimit, Aborted),
             Columns,
-            row => $"inbox_{row.Id}",
+            row => row.Id,
             request,
-            Newest
+            Newest,
+            Dismiss
         );
 }
 
@@ -102,18 +122,45 @@ public class InboxPageController(AdminQueries queries, DashboardTableSettings se
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Libraries")]
 [Page("pages/dashboard/libraries", Title = "Libraries")]
-public class LibrariesPageController(AdminQueries queries) : DashboardPage
+public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes)
+    : ActionTablePage<LibraryRow, LibrariesPageController>
 {
+    public const string Rescan = "rescan";
+    public const string Refresh = "refresh";
+    public const string ScanNew = "scan-new";
+    private const string Missing = "Library not found";
+
     private static readonly TableSort ByOrder = new() { Key = "order", Descending = false };
+
+    protected override string RowPrefix => "library_";
+
+    protected override Change ActionChange => Change.Of<Library>();
+
+    protected override IReadOnlyList<RowAction<LibraryRow>> Actions =>
+        [
+            new(Rescan, "Rescan files", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+                RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
+            ),
+            new(Refresh, "Refresh metadata", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+                RowKeys.Found(await writes.Refresh(RowKeys.UlidOf(key), ct), Missing)
+            ),
+            new(ScanNew, "Scan for new items", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+                RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
+            ),
+        ];
 
     private static readonly IReadOnlyList<Column<LibraryRow>> Columns =
     [
         new("title", "Title", ColumnKind.Text, row => row.Title),
         new("type", "Type", ColumnKind.Text, row => row.Type),
         new("folders", "Folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
-        new("refresh", "Refresh interval", ColumnKind.Number, row => Raw.Number(row.AutoRefreshInterval)),
+        new("refresh", "Refresh interval", ColumnKind.Number, row =>
+            Raw.Number(row.AutoRefreshInterval)
+        ),
         new("realtime", "Realtime", ColumnKind.State, row => Raw.Flag(row.Realtime)),
-        new("auto_encode", "Encode on scan", ColumnKind.State, row => Raw.Flag(row.AutoEncodeOnScan)),
+        new("auto_encode", "Encode on scan", ColumnKind.State, row =>
+            Raw.Flag(row.AutoEncodeOnScan)
+        ),
         new("created_at", "Created", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
         new("order", "Order", ColumnKind.Number, row => Raw.Number(row.Order ?? 0)),
     ];
@@ -122,13 +169,16 @@ public class LibrariesPageController(AdminQueries queries) : DashboardPage
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public Task<NMDataTable?> Libraries([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.LibraryManage,
             async () => await queries.Libraries(ClientInfo.Account.UserId(), Aborted),
             Columns,
-            row => $"library_{row.Id}",
+            row => row.Id,
             sort,
-            ByOrder
+            ByOrder,
+            Rescan,
+            Refresh,
+            ScanNew
         );
 }
 
@@ -136,9 +186,28 @@ public class LibrariesPageController(AdminQueries queries) : DashboardPage
 [Authorize(Policy = MediaPermissionKeys.SpecialsManage)]
 [Tags("Dashboard Specials")]
 [Page("pages/dashboard/specials", Title = "Specials")]
-public class SpecialsPageController(AdminQueries queries) : DashboardPage
+public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
+    : ActionTablePage<SpecialRow, SpecialsPageController>
 {
+    public const string Delete = "delete";
+    public const string Rescan = "rescan";
+    private const string Missing = "Special not found";
+
     private static readonly TableSort ByOrder = new() { Key = "order", Descending = false };
+
+    protected override string RowPrefix => "special_";
+
+    protected override Change ActionChange => Change.Of<Special>();
+
+    protected override IReadOnlyList<RowAction<SpecialRow>> Actions =>
+        [
+            new(Delete, "Delete special", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
+                RowKeys.Found(await writes.Delete(RowKeys.UlidOf(key), ct), Missing)
+            ),
+            new(Rescan, "Rescan files", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
+                RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
+            ),
+        ];
 
     private static readonly IReadOnlyList<Column<SpecialRow>> Columns =
     [
@@ -150,14 +219,16 @@ public class SpecialsPageController(AdminQueries queries) : DashboardPage
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<Special>]
     public Task<NMDataTable?> Specials([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.SpecialsManage,
             async () => await queries.Specials(Aborted),
             Columns,
-            row => $"special_{row.Id}",
+            row => row.Id,
             sort,
-            ByOrder
+            ByOrder,
+            Delete,
+            Rescan
         );
 }

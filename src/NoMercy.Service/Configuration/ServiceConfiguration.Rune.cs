@@ -68,6 +68,26 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Admin.IReclaimSource,
             NoMercy.Service.Dashboard.ReclaimSource
         >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IDeviceWrites,
+            NoMercy.Api.WebSockets.DeviceWrites
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IInboxWrites,
+            NoMercy.Api.DashboardWrites.InboxWrites
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ISpecialWrites,
+            NoMercy.Api.DashboardWrites.SpecialWrites
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ILibraryWrites,
+            NoMercy.Api.DashboardWrites.LibraryWrites
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
+            NoMercy.Api.DashboardWrites.IncompleteEncodeWrites
+        >();
         mvc.Services.AddSingleton(
             new PictureOptions
             {

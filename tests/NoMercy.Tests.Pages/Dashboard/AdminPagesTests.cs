@@ -23,6 +23,7 @@ using NoMercy.Events.Inbox;
 using NoMercy.Events.Plugins;
 using NoMercy.Events.Users;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
 using NoMercy.Pages.Dashboard.Changes;
 using NoMercy.Pages.Dashboard.Tables;
@@ -50,7 +51,11 @@ public sealed class AdminPagesTests
         public bool IsOnline(Ulid deviceId) => online.Contains(deviceId);
     }
 
-    private static NoMercy.Database.Models.Users.Device DeviceOf(Ulid id, string name, string? fingerprint) =>
+    private static NoMercy.Database.Models.Users.Device DeviceOf(
+        Ulid id,
+        string name,
+        string? fingerprint
+    ) =>
         new()
         {
             Id = id,
@@ -147,17 +152,25 @@ public sealed class AdminPagesTests
     }
 
     private static DevicesPageController Devices(params string[] rights) =>
-        new(new(Database), new FixedOnline(OnlineDevice)) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), new FixedOnline(OnlineDevice), Mock.Of<IDeviceWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task Devices_Manager_ListsTheRowsOfTheOldEndpointWithOnlineAsAFlag()
     {
         await using MediaContext context = Database.CreateDbContext();
-        List<NoMercy.Database.Models.Users.Device> old =await new DeviceRepository(context).GetListedDevices();
+        List<NoMercy.Database.Models.Users.Device> old = await new DeviceRepository(
+            context
+        ).GetListedDevices();
 
         NMDataTable? table = await Devices(MediaPermissionKeys.DevicesManage).Devices(null);
 
-        DashboardPages.Ids(table).Should().BeEquivalentTo(old.Select(device => $"device_{device.Id}"));
+        DashboardPages
+            .Ids(table)
+            .Should()
+            .BeEquivalentTo(old.Select(device => $"device_{device.Id}"));
         DashboardPages.Column(table, "name").Should().Equal("Laptop", "Phone");
         DashboardPages.Column(table, "online").Should().Equal(Raw.Flag(false), Raw.Flag(true));
     }
@@ -219,7 +232,10 @@ public sealed class AdminPagesTests
     }
 
     private static InboxPageController Inbox(params string[] rights) =>
-        new(new(Database), DashboardPages.Settings()) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), DashboardPages.Settings(), Mock.Of<IInboxWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task Inbox_Manager_ListsTheItemsOfTheOldEndpointNewestFirst()
@@ -258,17 +274,28 @@ public sealed class AdminPagesTests
     }
 
     private static LibrariesPageController Libraries(Guid user, params string[] rights) =>
-        new(new(Database)) { ControllerContext = DashboardPages.As(user, rights) };
+        new(new(Database), Mock.Of<ILibraryWrites>())
+        {
+            ControllerContext = DashboardPages.As(user, rights),
+        };
 
     [Fact]
     public async Task Libraries_Manager_ListsTheLibrariesOfTheCallerLikeTheOldEndpoint()
     {
-        List<Library> old = await new LibraryRepository(Database).GetDashboardLibraries(DashboardPages.Caller);
+        List<Library> old = await new LibraryRepository(Database).GetDashboardLibraries(
+            DashboardPages.Caller
+        );
 
-        NMDataTable? table = await Libraries(DashboardPages.Caller, MediaPermissionKeys.LibraryManage)
+        NMDataTable? table = await Libraries(
+                DashboardPages.Caller,
+                MediaPermissionKeys.LibraryManage
+            )
             .Libraries(null);
 
-        DashboardPages.Ids(table).Should().BeEquivalentTo(old.Select(library => $"library_{library.Id}"));
+        DashboardPages
+            .Ids(table)
+            .Should()
+            .BeEquivalentTo(old.Select(library => $"library_{library.Id}"));
         DashboardPages.Column(table, "title").Should().Equal("Anime", "Films");
         DashboardPages.Column(table, "refresh").Should().Equal("0", "12");
     }
@@ -276,7 +303,8 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Libraries_OtherUser_SeesOnlyTheirOwnLibraries()
     {
-        NMDataTable? table = await Libraries(Other, MediaPermissionKeys.LibraryManage).Libraries(null);
+        NMDataTable? table = await Libraries(Other, MediaPermissionKeys.LibraryManage)
+            .Libraries(null);
 
         DashboardPages.Column(table, "title").Should().Equal("Anime");
     }
@@ -284,7 +312,10 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Libraries_SortByRefreshDescending_OrdersByNumber()
     {
-        NMDataTable? table = await Libraries(DashboardPages.Caller, MediaPermissionKeys.LibraryManage)
+        NMDataTable? table = await Libraries(
+                DashboardPages.Caller,
+                MediaPermissionKeys.LibraryManage
+            )
             .Libraries(new() { Key = "refresh", Descending = true });
 
         DashboardPages.Column(table, "title").Should().Equal("Films", "Anime");
@@ -299,12 +330,18 @@ public sealed class AdminPagesTests
     }
 
     private static SpecialsPageController Specials(params string[] rights) =>
-        new(new(Database)) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), Mock.Of<ISpecialWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task Specials_Manager_ListsTheSpecialsOfTheOldEndpointInItsOrder()
     {
-        List<Special> old = await new SpecialRepository(Database.CreateDbContext(), Database).GetAllSpecialsAdminAsync();
+        List<Special> old = await new SpecialRepository(
+            Database.CreateDbContext(),
+            Database
+        ).GetAllSpecialsAdminAsync();
 
         NMDataTable? table = await Specials(MediaPermissionKeys.SpecialsManage).Specials(null);
 
@@ -344,7 +381,10 @@ public sealed class AdminPagesTests
         Mock<IPluginManager> manager = new();
         manager
             .Setup(value => value.GetInstalledPlugins())
-            .Returns([PluginOf("Zeta", "1.2.0", PluginStatus.Active), PluginOf("Alpha", "0.9.0", PluginStatus.Disabled)]);
+            .Returns([
+                PluginOf("Zeta", "1.2.0", PluginStatus.Active),
+                PluginOf("Alpha", "0.9.0", PluginStatus.Disabled),
+            ]);
 
         return new(manager.Object) { ControllerContext = DashboardPages.As(rights) };
     }
@@ -421,7 +461,9 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task DashboardChanges_InboxItemUpdated_TellsEveryoneThatInboxChanged()
     {
-        List<string> told = await TellsAfter(new InboxItemUpdatedEvent { Id = "a", Status = "Dismissed" });
+        List<string> told = await TellsAfter(
+            new InboxItemUpdatedEvent { Id = "a", Status = "Dismissed" }
+        );
 
         told.Should().Contain(nameof(InboxItem));
     }
@@ -444,7 +486,9 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task DashboardChanges_PluginDisabled_TellsEveryoneThatPluginsChanged()
     {
-        List<string> told = await TellsAfter(new PluginDisabledEvent { PluginId = "a", PluginName = "Alpha" });
+        List<string> told = await TellsAfter(
+            new PluginDisabledEvent { PluginId = "a", PluginName = "Alpha" }
+        );
 
         told.Should().Contain(nameof(PluginInfo));
     }

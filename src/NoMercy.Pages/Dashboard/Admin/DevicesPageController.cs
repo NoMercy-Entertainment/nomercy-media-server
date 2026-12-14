@@ -15,9 +15,11 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Pages.Media;
 using NoMercy.Rune;
+using DeviceData = NoMercy.Database.Models.Users.Device;
 
 namespace NoMercy.Pages.Dashboard.Admin;
 
@@ -31,46 +33,75 @@ public interface IDeviceOnline
 [Authorize(Policy = MediaPermissionKeys.DevicesManage)]
 [Tags("Dashboard Devices")]
 [Page("pages/dashboard/devices", Title = "Devices")]
-public class DevicesPageController(AdminQueries queries, IDeviceOnline online) : DashboardPage
+public class DevicesPageController(AdminQueries queries, IDeviceOnline online, IDeviceWrites writes)
+    : ActionTablePage<DeviceRow, DevicesPageController>
 {
+    public const string RemoveOne = "remove-one";
+    public const string RemoveOffline = "remove-offline";
+    public const string ClearLogs = "clear-logs";
+
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
 
-    private readonly IReadOnlyList<Column<DeviceRow>> _columns =
+    protected override string RowPrefix => "device_";
+
+    protected override Change ActionChange => Change.Of<DeviceData>();
+
+    protected override IReadOnlyList<RowAction<DeviceRow>> Actions =>
         [
-            new("name", "Name", ColumnKind.Text, row => row.CustomName ?? row.Name),
-            new("type", "Type", ColumnKind.Text, row => row.Type),
-            new("os", "OS", ColumnKind.Text, row => row.Os),
-            new("browser", "Browser", ColumnKind.Text, row => row.Browser),
-            new("version", "Version", ColumnKind.Text, row => row.Version),
-            new("ip", "IP", ColumnKind.Text, row => row.Ip),
-            new("online", "Online", ColumnKind.State, row => Raw.Flag(online.IsOnline(row.Id))),
-            new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-            new("activity", "Activity", ColumnKind.Number, row => Raw.Number(row.ActivityCount)),
+            new(RemoveOne, "Remove device", MediaPermissionKeys.DevicesManage, async (key, ct) =>
+                RowKeys.Found(await writes.RemoveOne(RowKeys.UlidOf(key), ct), "Device not found")
+            ),
+            new(
+                RemoveOffline,
+                "Remove all offline devices",
+                MediaPermissionKeys.DevicesManage,
+                (_, ct) => writes.RemoveOffline(ct)
+            ),
+            new(ClearLogs, "Clear activity logs", MediaPermissionKeys.DevicesManage, (_, ct) =>
+                writes.ClearLogs(ct)
+            ),
         ];
+
+    private readonly IReadOnlyList<Column<DeviceRow>> _columns =
+    [
+        new("name", "Name", ColumnKind.Text, row => row.CustomName ?? row.Name),
+        new("type", "Type", ColumnKind.Text, row => row.Type),
+        new("os", "OS", ColumnKind.Text, row => row.Os),
+        new("browser", "Browser", ColumnKind.Text, row => row.Browser),
+        new("version", "Version", ColumnKind.Text, row => row.Version),
+        new("ip", "IP", ColumnKind.Text, row => row.Ip),
+        new("online", "Online", ColumnKind.State, row => Raw.Flag(online.IsOnline(row.Id))),
+        new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
+        new("activity", "Activity", ColumnKind.Number, row => Raw.Number(row.ActivityCount)),
+    ];
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
     public Task<NMDataTable?> Devices([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.DevicesManage,
             async () => await queries.ListedDevices(Aborted),
             _columns,
-            row => $"device_{row.Id}",
+            row => row.Id,
             sort,
-            ByName
+            ByName,
+            RemoveOne,
+            ClearLogs
         );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
     public Task<NMDataTable?> Offline([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.DevicesManage,
             async () => (await queries.AllDevices(Aborted)).Where(row => !online.IsOnline(row.Id)),
             _columns,
-            row => $"device_{row.Id}",
+            row => row.Id,
             sort,
-            ByName
+            ByName,
+            RemoveOne,
+            RemoveOffline
         );
 }
