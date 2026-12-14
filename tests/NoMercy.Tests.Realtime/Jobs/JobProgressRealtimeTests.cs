@@ -34,7 +34,8 @@ public sealed class JobProgressRealtimeTests
             new JobProgressChannel(new()),
             publisher,
             new VersionStore(new()),
-            NullLogger<JobProgressPump>.Instance
+            NullLogger<JobProgressPump>.Instance,
+            []
         );
 
         await pump.SendAsync(new(7, "library-scan", JobState.Running, 40, "Scanning"));
@@ -59,7 +60,8 @@ public sealed class JobProgressRealtimeTests
             new JobProgressChannel(new()),
             new RecordingPublisher(),
             versions,
-            NullLogger<JobProgressPump>.Instance
+            NullLogger<JobProgressPump>.Instance,
+            []
         );
         versions.Stamp(new() { Topic = RoomNames.Job(7), Event = JobProgressPump.Event });
 
@@ -76,13 +78,44 @@ public sealed class JobProgressRealtimeTests
             new JobProgressChannel(new()),
             new RecordingPublisher(),
             versions,
-            NullLogger<JobProgressPump>.Instance
+            NullLogger<JobProgressPump>.Instance,
+            []
         );
         versions.Stamp(new() { Topic = RoomNames.Job(7), Event = JobProgressPump.Event });
 
         await pump.SendAsync(new(7, "video-encode", JobState.Running, 40, null));
 
         versions.Since(RoomNames.Job(7), 1).Reload.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_job_list_hears_a_job_start_and_its_end_but_no_progress_between()
+    {
+        CountingWatcher watcher = new();
+        JobProgressPump pump = new(
+            new JobProgressChannel(new()),
+            new RecordingPublisher(),
+            new VersionStore(new()),
+            NullLogger<JobProgressPump>.Instance,
+            [watcher]
+        );
+
+        await pump.SendAsync(new(7, "video-encode", JobState.Running, null, null));
+        await pump.SendAsync(new(7, "video-encode", JobState.Running, 40, null));
+        await pump.SendAsync(new(7, "video-encode", JobState.Completed, 100, null));
+
+        watcher.Count.Should().Be(2);
+    }
+
+    private sealed class CountingWatcher : IJobListWatcher
+    {
+        public int Count { get; private set; }
+
+        public Task JobListChanged()
+        {
+            Count++;
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

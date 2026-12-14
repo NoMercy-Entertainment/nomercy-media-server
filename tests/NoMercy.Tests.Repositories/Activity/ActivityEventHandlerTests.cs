@@ -86,6 +86,69 @@ public class ActivityEventHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task EncodingStarted_Job_StoresEncoderStartedWithJobProfileAndFileNameOnly()
+    {
+        await _bus.PublishAsync(
+            new EncodingStartedEvent
+            {
+                JobId = 7,
+                InputPath = "/media/example/Made Up Movie.mkv",
+                OutputPath = "/out/example",
+                ProfileName = "HLS 1080p",
+            }
+        );
+
+        ActivityLog row = Rows().Should().ContainSingle().Subject;
+        row.Category.Should().Be(ActivityCategory.Encoder);
+        row.Type.Should().Be("encoder.started");
+        JObject meta = JObject.Parse(row.Metadata!);
+        meta.Value<int>("job_id").Should().Be(7);
+        meta.Value<string>("profile").Should().Be("HLS 1080p");
+        meta.Value<string>("input").Should().Be("Made Up Movie.mkv");
+    }
+
+    [Fact]
+    public async Task EncodingCompleted_Job_StoresEncoderCompletedWithOutputAndSeconds()
+    {
+        await _bus.PublishAsync(
+            new EncodingCompletedEvent
+            {
+                JobId = 7,
+                OutputPath = "/out/example/video.m3u8",
+                Duration = TimeSpan.FromSeconds(125),
+            }
+        );
+
+        ActivityLog row = Rows().Should().ContainSingle().Subject;
+        row.Category.Should().Be(ActivityCategory.Encoder);
+        row.Type.Should().Be("encoder.completed");
+        JObject meta = JObject.Parse(row.Metadata!);
+        meta.Value<string>("output").Should().Be("video.m3u8");
+        meta.Value<int>("duration_seconds").Should().Be(125);
+    }
+
+    [Fact]
+    public async Task EncodingFailed_Job_StoresAFailedFailureRowWithTheErrorType()
+    {
+        await _bus.PublishAsync(
+            new EncodingFailedEvent
+            {
+                JobId = 7,
+                InputPath = "/media/example/Made Up Movie.mkv",
+                ErrorMessage = "ffmpeg exited with code 1",
+                ExceptionType = "EncoderException",
+            }
+        );
+
+        ActivityLog row = Rows().Should().ContainSingle().Subject;
+        row.Category.Should().Be(ActivityCategory.Failure);
+        row.Type.Should().Be("encoder.failed");
+        row.Success.Should().BeFalse();
+        row.ErrorCode.Should().Be("EncoderException");
+        JObject.Parse(row.Metadata!).Value<string>("message").Should().Be("ffmpeg exited with code 1");
+    }
+
+    [Fact]
     public async Task LibraryScanQueued_Library_StoresScanQueuedWithLibraryId()
     {
         Ulid libraryId = Ulid.NewUlid();

@@ -27,12 +27,16 @@ public sealed class JobProgressPump(
     JobProgressChannel channel,
     IRealtimePublisher publisher,
     VersionStore versions,
-    ILogger<JobProgressPump> logger
+    ILogger<JobProgressPump> logger,
+    IEnumerable<IJobListWatcher> listWatchers
 ) : BackgroundService
 {
     public const string Event = "JobProgress";
 
     private static readonly JsonSerializer Wire = CreateWire();
+
+    // Only the one reader of the channel touches this set.
+    private readonly HashSet<int> _running = [];
 
     public async Task SendAsync(JobProgress progress)
     {
@@ -42,6 +46,20 @@ public sealed class JobProgressPump(
         // Job ids never come back, so an ended job's history would only grow; a late client loads again.
         if (progress.State is not JobState.Running)
             versions.Forget(room);
+
+        if (StartsOrEnds(progress))
+            foreach (IJobListWatcher watcher in listWatchers)
+                await watcher.JobListChanged();
+    }
+
+    // The first report of a job is its start; an end counts even when its start was missed.
+    private bool StartsOrEnds(JobProgress progress)
+    {
+        if (progress.State is JobState.Running)
+            return _running.Add(progress.JobId);
+
+        _running.Remove(progress.JobId);
+        return true;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

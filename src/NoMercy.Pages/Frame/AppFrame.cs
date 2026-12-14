@@ -327,13 +327,16 @@ public static class AppFrame
             );
 
         if (facts.Viewer != FrameViewer.Guest)
-            entries.Add(
-                Entry(
-                    "profile-preferences",
-                    "nav.preferences",
-                    "paintSwatches",
-                    "/preferences/display"
-                )
+            entries.AddRange(
+                [
+                    Entry(
+                        "profile-preferences",
+                        "nav.preferences",
+                        "paintSwatches",
+                        "/preferences/display"
+                    ),
+                    Entry("profile-activity", "nav.activity", "tag", "/activity"),
+                ]
             );
 
         entries.AddRange(PluginsIn(facts, "settings"));
