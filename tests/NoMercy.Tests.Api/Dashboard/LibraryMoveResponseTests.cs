@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -75,7 +76,10 @@ public class LibraryMoveResponseTests
             Mock.Of<IEventBus>(),
             new ServedFolderRegistry(),
             new LibraryFolderGuard(Mock.Of<IDriverRepository>())
-        );
+        )
+        {
+            ControllerContext = new() { HttpContext = new DefaultHttpContext() },
+        };
     }
 
     private static MoveRequest Request() => new() { Id = ItemId, FolderId = TargetFolder.Id };

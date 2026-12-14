@@ -42,7 +42,8 @@ public sealed class LibraryFormWrites(
     ILogger logger,
     IEventBus eventBus,
     IServedFolderRegistry servedFolders,
-    ILibraryFolderGuard libraryFolderGuard
+    ILibraryFolderGuard libraryFolderGuard,
+    IUserCache userCache
 ) : ILibraryFormWrites
 {
     private static readonly string[] CreatableTypes =
@@ -191,7 +192,7 @@ public sealed class LibraryFormWrites(
 
             // Remove the folder from the middleware immediately
             servedFolders.Remove(folder.Id);
-            await UserCache.Current.RefreshFolderIdsAsync(mediaContextFactory);
+            await userCache.RefreshFolderIdsAsync(mediaContextFactory);
             await eventBus.PublishAsync(new FolderPathRemovedEvent { RequestPath = folder.Id });
 
             return WriteResult<string>.Done(folder.Path, "Successfully deleted folder {0}.", folder.Path);
@@ -355,7 +356,7 @@ public sealed class LibraryFormWrites(
     private async Task RegisterRuntime(Folder folder)
     {
         servedFolders.Add(folder.Id, folder.DriverId, folder.Path);
-        await UserCache.Current.RefreshFolderIdsAsync(mediaContextFactory);
+        await userCache.RefreshFolderIdsAsync(mediaContextFactory);
 
         await eventBus.PublishAsync(
             new FolderPathAddedEvent { RequestPath = folder.Id, DriverId = folder.DriverId, SubPath = folder.Path }

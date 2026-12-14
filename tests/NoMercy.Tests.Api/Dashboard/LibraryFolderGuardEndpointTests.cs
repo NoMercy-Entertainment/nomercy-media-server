@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -79,7 +80,10 @@ public class LibraryFolderGuardEndpointTests
             Mock.Of<IEventBus>(),
             new ServedFolderRegistry(),
             new LibraryFolderGuard(driverRepository.Object)
-        );
+        )
+        {
+            ControllerContext = new() { HttpContext = new DefaultHttpContext() },
+        };
     }
 
     [Theory]

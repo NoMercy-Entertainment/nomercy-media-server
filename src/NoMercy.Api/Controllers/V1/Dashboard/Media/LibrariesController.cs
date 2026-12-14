@@ -939,6 +939,7 @@ public class LibrariesController(
             logger,
             eventBus,
             servedFolders,
-            libraryFolderGuard
+            libraryFolderGuard,
+            UserCacheService
         );
 }
