@@ -13,12 +13,15 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
+using NoMercy.Pages.Media.Watch;
 using Library = NoMercy.Database.Models.Libraries.Library;
+using UserData = NoMercy.Database.Models.Users.UserData;
 
 namespace NoMercy.Pages.Media.Info;
 
@@ -26,7 +29,11 @@ namespace NoMercy.Pages.Media.Info;
 /// The info page of a movie or show: its head with the like and watch list buttons, then one row per
 /// block today's GET /movie/{id} and GET /tv/{id} carry. Nothing shows for a title the user cannot see.
 /// </summary>
-public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : MediaPage
+public abstract class InfoPage(
+    TitleInfoQueries info,
+    TitleQueries titles,
+    TitleHeadQueries heads
+) : MediaPage
 {
     public const string CastTitle = "Cast";
     public const string CrewTitle = "Crew";
@@ -38,10 +45,12 @@ public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : Med
 
     private Guid UserId => ClientInfo.Account.UserId();
 
+    protected Guid Caller => UserId;
+
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
     [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
-    public async Task<NMHomeCard?> Head(string id)
+    public async Task<NMInfoHead?> Head(string id)
     {
         TitleCardRow? row = await info.Card(
             UserId,
@@ -50,11 +59,17 @@ public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : Med
             ClientInfo.Language,
             Aborted
         );
-        if (row is null)
+        TitleHeadFacts? facts = row switch
+        {
+            null => null,
+            _ => await heads.Facts(UserId, Kind, row.Id, ClientInfo.Country, Aborted),
+        };
+        if (row is null || facts is null)
             return null;
 
-        return TitleHead.Of(
+        return InfoHeads.Of(
             PageCard.Of(row),
+            facts,
             await titles.IsLiked(UserId, Kind, row.Id, Aborted),
             await info.OnWatchList(UserId, Kind, row.Id, Aborted)
         );
@@ -116,8 +131,11 @@ public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : Med
 /// <summary>A movie as a Rune page, beside today's GET /movie/{id}.</summary>
 [Tags("Media")]
 [Page("pages/movie/{id}")]
-public class MovieInfoPageController(TitleInfoQueries info, TitleQueries titles)
-    : InfoPage(info, titles)
+public class MovieInfoPageController(
+    TitleInfoQueries info,
+    TitleQueries titles,
+    TitleHeadQueries heads
+) : InfoPage(info, titles, heads)
 {
     protected override string Kind => MediaTypes.MovieMediaType;
 }
@@ -125,8 +143,38 @@ public class MovieInfoPageController(TitleInfoQueries info, TitleQueries titles)
 /// <summary>A show as a Rune page, beside today's GET /tv/{id}.</summary>
 [Tags("Media")]
 [Page("pages/tv/{id}")]
-public class TvInfoPageController(TitleInfoQueries info, TitleQueries titles)
-    : InfoPage(info, titles)
+public class TvInfoPageController(
+    TitleInfoQueries info,
+    TitleQueries titles,
+    TitleHeadQueries heads,
+    SeasonEpisodeQueries episodes,
+    WatchResumeSettings resume
+) : InfoPage(info, titles, heads)
 {
+    public const string EpisodesTitle = "Episodes";
+
     protected override string Kind => MediaTypes.TvMediaType;
+
+    [Slot]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<UserData>]
+    [Words(EpisodesTitle)]
+    public async Task<NMCarousel?> Episodes(string id)
+    {
+        List<EpisodeRow> rows = await episodes.Episodes(
+            Caller,
+            RouteId.Number(id),
+            null,
+            ClientInfo.Language,
+            Aborted
+        );
+        int rollover = resume.RolloverPercent;
+
+        return rows.Count switch
+        {
+            0 => null,
+            _ => new NMCarousel()
+                .WithTitle(EpisodesTitle)
+                .WithItems(rows.Select(row => EpisodeCards.Of(row, rollover))),
+        };
+    }
 }
