@@ -10,14 +10,18 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Hosting;
+using NoMercy.Pages.Dashboard.Changes;
 
 namespace NoMercy.Pages.Media.Changes;
 
 /// <summary>Builds the change senders at start: a sender listens from the moment it exists.</summary>
-internal sealed class ChangeSenders(LibraryChange libraries, UserDataChange userData)
-    : IHostedService
+internal sealed class ChangeSenders(
+    LibraryChange libraries,
+    UserDataChange userData,
+    DashboardChanges dashboard
+) : IHostedService
 {
-    public IReadOnlyList<IDisposable> Listening { get; } = [libraries, userData];
+    public IReadOnlyList<IDisposable> Listening { get; } = [libraries, userData, dashboard];
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
