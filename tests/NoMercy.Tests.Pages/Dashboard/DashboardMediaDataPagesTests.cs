@@ -472,7 +472,7 @@ public sealed class DashboardMediaDataPagesTests
 
         WriteAnswer answer = await page.Run();
 
-        answer.Message.Should().Be(HardwarePageController.Done);
+        answer.Message.Should().Be(HardwarePageController.Finished);
         benchmark.Verify(value => value.CalibrateAsync(Any), Times.Once);
     }
 
