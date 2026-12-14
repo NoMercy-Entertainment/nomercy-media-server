@@ -154,6 +154,10 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginOfflineWrites,
             NoMercy.Api.DashboardWrites.PluginOfflineWrites
         >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.INotificationWrites,
+            NoMercy.Api.DashboardWrites.NotificationWrites
+        >();
     }
 
     // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.

@@ -45,7 +45,7 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
     protected override IReadOnlyList<RowAction<UserRow>> Actions =>
         [
             RowAction<UserRow>.WithValue(SetPermission, "Change permission", MediaPermissionKeys.UsersPermissions, async (key, value, ct) =>
-                PermissionAnswer(
+                (
                     await writes.SetPermission(
                         RowKeys.GuidOf(key),
                         new(ClientInfo.Account.UserId(), ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)),
@@ -53,18 +53,9 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
                         PermissionValue.IsOn(value),
                         ct
                     )
-                )
+                ).OrThrow()
             ),
         ];
-
-    private static void PermissionAnswer(PermissionOutcome outcome)
-    {
-        if (outcome == PermissionOutcome.NotFound)
-            throw new ServerError(ProblemCatalogue.Content.NotFound, "User not found");
-
-        if (outcome != PermissionOutcome.Changed)
-            throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to change this user's permissions");
-    }
 
     private static readonly IReadOnlyList<Column<UserRow>> Columns =
     [

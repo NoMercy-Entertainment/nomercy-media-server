@@ -35,12 +35,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
     public Task<IEnumerable<NMActivityItem>> Feed([FromBody] ActivityFeedRequest? filter) =>
-        feed.Read(
-            ClientInfo.Account.UserId(),
-            ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload),
-            filter,
-            Aborted
-        );
+        feed.Read(ClientInfo.Account, filter, Aborted);
 
     /// <summary>The owner's user, device and category filters; nobody else gets any, as they name other people.</summary>
     [Slot]

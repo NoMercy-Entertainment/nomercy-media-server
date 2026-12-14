@@ -10,8 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
+using NoMercy.Rune;
 using NoMercy.Queue.MediaServer.Jobs;
 
 namespace NoMercy.Pages.Media.Activity;
@@ -19,6 +21,19 @@ namespace NoMercy.Pages.Media.Activity;
 /// <summary>The activity feed both activity pages answer with: the rows a viewer may see, as kit items.</summary>
 public sealed class ActivityFeedReader(ActivityQueries queries, ActivityLogSettings settings)
 {
+    /// <summary>The feed the account may see: the owner every row, anyone else their own.</summary>
+    public Task<IEnumerable<NMActivityItem>> Read(
+        Account account,
+        ActivityFeedRequest? filter,
+        CancellationToken ct
+    ) =>
+        Read(
+            account.UserId(),
+            account.Can(MediaPermissionKeys.ServerWorkload),
+            filter,
+            ct
+        );
+
     /// <summary>With <paramref name="viewerIsOwner"/> every user's rows, else only the viewer's own.</summary>
     public async Task<IEnumerable<NMActivityItem>> Read(
         Guid viewerId,
