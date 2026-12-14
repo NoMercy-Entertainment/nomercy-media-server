@@ -1,0 +1,34 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media;
+
+namespace NoMercy.Pages.Dashboard.Tables;
+
+/// <summary>A page whose slots are tables: it checks the right a slot needs, then builds the table.</summary>
+public abstract class DashboardPage : MediaPage
+{
+    /// <summary>The table of <paramref name="rows"/>, or null when the caller lacks <paramref name="right"/>; the rows are not read then.</summary>
+    protected async Task<NMDataTable?> TableOf<T>(
+        string right,
+        Func<Task<IEnumerable<T>>> rows,
+        IReadOnlyList<Column<T>> columns,
+        Func<T, string> id,
+        TableSort? sort,
+        TableSort fallback
+    ) =>
+        ClientInfo.Account.Can(right) switch
+        {
+            true => DashboardTable.Build(columns, await rows(), id, _ => null, sort, fallback),
+            false => null,
+        };
+}
