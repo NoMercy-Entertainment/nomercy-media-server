@@ -26,11 +26,13 @@ namespace NoMercy.Pages.Dashboard.Admin;
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
 [Page("pages/dashboard/plugins", Title = "Plugins")]
-public class PluginsPageController(IPluginManager plugins)
+public class PluginsPageController(IPluginManager plugins, IPluginWrites writes)
     : ActionTablePage<PluginInfo, PluginsPageController>
 {
     public const string Enable = "enable";
     public const string Disable = "disable";
+    public const string Consent = "consent";
+    private const string Awaiting = "This plugin is waiting for your approval";
 
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
 
@@ -51,7 +53,20 @@ public class PluginsPageController(IPluginManager plugins)
             new(Disable, "Disable plugin", MediaPermissionKeys.PluginsManage, (key, ct) =>
                 Switch(key, plugins.DisablePluginAsync, ct)
             ),
+            new(Consent, "Grant consent", MediaPermissionKeys.PluginsManage, async (key, _) =>
+                GrantConsent(await writes.Consent(RowKeys.UlidOf(key), [])),
+                plugin => plugin.ApprovalReason is null
+            ),
         ];
+
+    private static void GrantConsent(PluginConsentOutcome outcome)
+    {
+        if (outcome == PluginConsentOutcome.NotFound)
+            throw new ServerError(ProblemCatalogue.Content.NotFound, "Plugin not found");
+
+        if (outcome == PluginConsentOutcome.AwaitingApproval)
+            throw new ServerError(ProblemCatalogue.Request.Invalid, Awaiting);
+    }
 
     private async Task Switch(
         string key,
@@ -65,10 +80,7 @@ public class PluginsPageController(IPluginManager plugins)
         RowKeys.Found(plugin is not null, "Plugin not found");
 
         if (refuseUnapproved && plugin!.ApprovalReason is not null)
-            throw new ServerError(
-                ProblemCatalogue.Request.Invalid,
-                "This plugin is waiting for your approval"
-            );
+            throw new ServerError(ProblemCatalogue.Request.Invalid, Awaiting);
 
         try
         {
@@ -105,6 +117,7 @@ public class PluginsPageController(IPluginManager plugins)
             sort,
             ByName,
             Enable,
-            Disable
+            Disable,
+            Consent
         );
 }

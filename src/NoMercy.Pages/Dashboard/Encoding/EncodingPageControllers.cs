@@ -80,6 +80,7 @@ public class IncompleteEncodesPageController(
 ) : ActionTablePage<IncompleteEncodeRow, IncompleteEncodesPageController>
 {
     public const string Delete = "delete";
+    public const string Retry = "retry";
 
     private static readonly TableSort LastSeen = new() { Key = "last_seen_at", Descending = true };
 
@@ -94,6 +95,9 @@ public class IncompleteEncodesPageController(
                     await writes.Delete(RowKeys.IntOf(key), ct),
                     "Incomplete encode record not found"
                 )
+            ),
+            new(Retry, "Retry encode", MediaPermissionKeys.TasksManage, async (key, ct) =>
+                (await writes.Retry(RowKeys.IntOf(key), ct)).ThrowUnlessQueued()
             ),
         ];
 
@@ -118,6 +122,7 @@ public class IncompleteEncodesPageController(
             row => row.Id,
             sort,
             LastSeen,
-            Delete
+            Delete,
+            Retry
         );
 }

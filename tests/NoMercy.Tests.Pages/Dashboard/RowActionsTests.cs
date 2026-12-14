@@ -205,7 +205,7 @@ public sealed class RowActionsTests
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
         };
 
-        KeysOf(await page.Libraries(null)).Should().Equal("rescan", "refresh", "scan-new");
+        KeysOf(await page.Libraries(null)).Should().Equal("rescan", "refresh", "scan-new", "sort");
     }
 
     [Fact]
@@ -216,20 +216,20 @@ public sealed class RowActionsTests
             ControllerContext = DashboardPages.As(MediaPermissionKeys.SpecialsManage),
         };
 
-        KeysOf(await page.Specials(null)).Should().BeEquivalentTo(["rescan", "delete"]);
+        KeysOf(await page.Specials(null)).Should().BeEquivalentTo(["rescan", "delete", "sort"]);
     }
 
     [Fact]
     public async Task Plugins_Manager_ApprovedPluginCarriesBothAndPendingPluginOnlyDisable()
     {
-        PluginsPageController page = new(PluginManager().Object)
+        PluginsPageController page = new(PluginManager().Object, Mock.Of<IPluginWrites>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.PluginsManage),
         };
 
         NMDataTable? table = await page.Plugins(null);
 
-        KeysOf(table, 0).Should().Equal("enable", "disable");
+        KeysOf(table, 0).Should().Equal("enable", "disable", "consent");
         KeysOf(table, 1).Should().Equal("disable");
     }
 
@@ -245,7 +245,7 @@ public sealed class RowActionsTests
             ControllerContext = DashboardPages.As(MediaPermissionKeys.TasksManage),
         };
 
-        KeysOf(await page.Incomplete(null)).Should().Equal("delete");
+        KeysOf(await page.Incomplete(null)).Should().Equal("delete", "retry");
     }
 
     [Fact]
@@ -414,7 +414,7 @@ public sealed class RowActionsTests
     {
         Mock<IPluginManager> manager = PluginManager();
         Mock<IChangePublisher> publisher = Publisher();
-        PluginsPageController page = new(manager.Object)
+        PluginsPageController page = new(manager.Object, Mock.Of<IPluginWrites>())
         {
             ControllerContext = DashboardPages.As(
                 publisher.Object,
@@ -434,7 +434,7 @@ public sealed class RowActionsTests
     public async Task Act_PluginEnableOfAnApprovedPlugin_RunsTheManager()
     {
         Mock<IPluginManager> manager = PluginManager();
-        PluginsPageController page = new(manager.Object)
+        PluginsPageController page = new(manager.Object, Mock.Of<IPluginWrites>())
         {
             ControllerContext = DashboardPages.As(
                 Publisher().Object,
@@ -451,7 +451,7 @@ public sealed class RowActionsTests
     public async Task Act_PluginEnableWhileAwaitingApproval_RefusesAndEnablesNothing()
     {
         Mock<IPluginManager> manager = PluginManager();
-        PluginsPageController page = new(manager.Object)
+        PluginsPageController page = new(manager.Object, Mock.Of<IPluginWrites>())
         {
             ControllerContext = DashboardPages.As(
                 Publisher().Object,

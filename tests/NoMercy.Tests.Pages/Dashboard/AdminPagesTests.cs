@@ -200,7 +200,10 @@ public sealed class AdminPagesTests
     }
 
     private static UsersPageController Users(params string[] rights) =>
-        new(new(Database)) { ControllerContext = DashboardPages.As(rights) };
+        new(new(Database), Mock.Of<IUserWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
 
     [Fact]
     public async Task Users_Manager_ListsTheUsersOfTheOldEndpointWithTheirLibraryCount()
@@ -386,7 +389,10 @@ public sealed class AdminPagesTests
                 PluginOf("Alpha", "0.9.0", PluginStatus.Disabled),
             ]);
 
-        return new(manager.Object) { ControllerContext = DashboardPages.As(rights) };
+        return new(manager.Object, Mock.Of<IPluginWrites>())
+        {
+            ControllerContext = DashboardPages.As(rights),
+        };
     }
 
     [Fact]

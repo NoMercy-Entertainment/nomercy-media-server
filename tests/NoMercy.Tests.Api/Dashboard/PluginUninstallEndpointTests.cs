@@ -73,6 +73,7 @@ public class PluginUninstallEndpointTests
             pluginManager,
             Mock.Of<IPluginConsentService>(),
             Mock.Of<IPluginGrantStore>(),
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>()

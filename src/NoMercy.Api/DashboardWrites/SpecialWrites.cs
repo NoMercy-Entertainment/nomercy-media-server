@@ -26,6 +26,17 @@ public sealed class SpecialWrites(
     public async Task<bool> Delete(Ulid specialId, CancellationToken ct) =>
         await specialRepository.DeleteSpecialAsync(specialId) is not null;
 
+    public async Task<bool> SetOrder(Ulid specialId, int order, CancellationToken ct)
+    {
+        List<Special> specials = await specialRepository.GetAllSpecialsSortableAsync(ct);
+
+        if (specials.All(special => special.Id != specialId))
+            return false;
+
+        await specialRepository.ReorderSpecialsAsync([new(specialId, order)], ct);
+        return true;
+    }
+
     public async Task<bool> Rescan(Ulid specialId, CancellationToken ct)
     {
         Special? special = await specialRepository.GetSpecialForRescanAsync(specialId);

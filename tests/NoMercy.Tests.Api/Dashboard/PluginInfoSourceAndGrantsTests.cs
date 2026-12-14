@@ -75,6 +75,7 @@ public class PluginInfoSourceAndGrantsTests
             _pluginManager.Object,
             _consent.Object,
             grantStore ?? _grantStore.Object,
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>(),

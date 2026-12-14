@@ -30,7 +30,19 @@ public class RetryIncompleteEncodeDispatchTests
         IIncompleteEncodeRepository repository,
         IJobDispatcher dispatcher
     ) =>
-        new(null!, null!, null!, repository, null!, null!, null!, null!, null!, dispatcher, null!)
+        new(
+            null!,
+            null!,
+            null!,
+            repository,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            new NoMercy.Api.DashboardWrites.IncompleteEncodeWrites(repository, dispatcher),
+            null!
+        )
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

@@ -45,6 +45,7 @@ public class PluginInstallEndpointTests
             _pluginManager.Object,
             Mock.Of<IPluginConsentService>(),
             Mock.Of<IPluginGrantStore>(),
+            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
             Mock.Of<IPluginRestartAdvisor>(),
             _storageDriver.Object,
             new StubDeveloperMode(developerMode)
