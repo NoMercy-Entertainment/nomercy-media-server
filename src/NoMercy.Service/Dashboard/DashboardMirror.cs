@@ -12,6 +12,7 @@
 using NoMercy.Networking.Messaging;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Rooms;
+using NoMercy.Service.Realtime;
 
 namespace NoMercy.Service.Dashboard;
 
@@ -20,24 +21,24 @@ namespace NoMercy.Service.Dashboard;
 /// The old send runs first and is not changed; every other hub passes through.
 /// </summary>
 internal sealed class DashboardMirror(IClientMessenger old, IRealtimePublisher realtime)
-    : IClientMessenger
+    : MessengerDecorator(old)
 {
     private const string DashboardHub = "dashboardHub";
 
     public const string ResourceUpdate = "ResourceUpdate";
     public const string NewLog = "NewLog";
 
-    public async Task SendToAll(string name, string endpoint, object? data = null)
+    public override async Task SendToAll(string name, string endpoint, object? data = null)
     {
-        await old.SendToAll(name, endpoint, data);
+        await Old.SendToAll(name, endpoint, data);
 
         if (endpoint == DashboardHub)
             await realtime.ToEveryone(name, data);
     }
 
-    public async Task SendToModerators(string name, string endpoint, object? data = null)
+    public override async Task SendToModerators(string name, string endpoint, object? data = null)
     {
-        await old.SendToModerators(name, endpoint, data);
+        await Old.SendToModerators(name, endpoint, data);
 
         if (endpoint == DashboardHub)
             await realtime.ToRoom(RoomOf(name), name, data);
@@ -51,23 +52,4 @@ internal sealed class DashboardMirror(IClientMessenger old, IRealtimePublisher r
             NewLog => RoomNames.DashboardLogs,
             _ => RoomNames.Dashboard,
         };
-
-    public Task SendTo(string name, string endpoint, Guid userId, object? data = null) =>
-        old.SendTo(name, endpoint, userId, data);
-
-    public Task<int> SendToDevice(
-        string name,
-        string endpoint,
-        Guid userId,
-        string deviceId,
-        object? data = null
-    ) => old.SendToDevice(name, endpoint, userId, deviceId, data);
-
-    public Task SendToOthers(
-        string name,
-        string endpoint,
-        Guid userId,
-        string excludedConnectionId,
-        object? data = null
-    ) => old.SendToOthers(name, endpoint, userId, excludedConnectionId, data);
 }

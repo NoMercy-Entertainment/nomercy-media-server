@@ -329,6 +329,7 @@ public static class EventHandlerExtensions
         serviceProvider.GetRequiredService<WatchListChange>();
         serviceProvider.GetRequiredService<FrameChange>();
         serviceProvider.GetRequiredService<SignalRNotificationEventHandler>();
+        serviceProvider.GetRequiredService<NoMercy.Service.Realtime.NotifyRealtime>();
         serviceProvider.GetRequiredService<PushNotificationEventHandler>();
         serviceProvider.GetRequiredService<DriveMonitorEventHandler>();
         serviceProvider.GetRequiredService<DiscOnboardingEventHandler>();
