@@ -21,6 +21,7 @@ using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Problems;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Admin;
@@ -29,9 +30,39 @@ namespace NoMercy.Pages.Dashboard.Admin;
 [Authorize(Policy = MediaPermissionKeys.UsersManage)]
 [Tags("Dashboard Users")]
 [Page("pages/dashboard/users", Title = "Users")]
-public class UsersPageController(AdminQueries queries) : DashboardPage
+public class UsersPageController(AdminQueries queries, IUserWrites writes)
+    : ActionTablePage<UserRow, UsersPageController>
 {
+    public const string SetPermission = "set-permission";
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
+
+    protected override string RowPrefix => "user_";
+
+    protected override Change ActionChange => Change.Of<User>();
+
+    protected override IReadOnlyList<RowAction<UserRow>> Actions =>
+        [
+            RowAction<UserRow>.WithValue(SetPermission, "Change permission", MediaPermissionKeys.UsersPermissions, async (key, value, ct) =>
+                PermissionAnswer(
+                    await writes.SetPermission(
+                        RowKeys.GuidOf(key),
+                        new(ClientInfo.Account.UserId(), ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)),
+                        PermissionValue.Name(value),
+                        PermissionValue.IsOn(value),
+                        ct
+                    )
+                )
+            ),
+        ];
+
+    private static void PermissionAnswer(PermissionOutcome outcome)
+    {
+        if (outcome == PermissionOutcome.NotFound)
+            throw new ServerError(ProblemCatalogue.Content.NotFound, "User not found");
+
+        if (outcome != PermissionOutcome.Changed)
+            throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to change this user's permissions");
+    }
 
     private static readonly IReadOnlyList<Column<UserRow>> Columns =
     [
@@ -48,13 +79,14 @@ public class UsersPageController(AdminQueries queries) : DashboardPage
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<User>]
     public Task<NMDataTable?> Users([FromBody] TableSort? sort) =>
-        TableOf(
+        ActionTableOf(
             MediaPermissionKeys.UsersManage,
             async () => await queries.Users(Aborted),
             Columns,
-            row => $"user_{row.Id}",
+            row => row.Id,
             sort,
-            ByName
+            ByName,
+            SetPermission
         );
 }
 
@@ -128,6 +160,7 @@ public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes
     public const string Rescan = "rescan";
     public const string Refresh = "refresh";
     public const string ScanNew = "scan-new";
+    public const string Sort = "sort";
     private const string Missing = "Library not found";
 
     private static readonly TableSort ByOrder = new() { Key = "order", Descending = false };
@@ -147,6 +180,7 @@ public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes
             new(ScanNew, "Scan for new items", MediaPermissionKeys.LibraryManage, async (key, ct) =>
                 RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
             ),
+            RowAction<LibraryRow>.Position(Sort, MediaPermissionKeys.LibraryManage, writes.SetOrder, Missing),
         ];
 
     private static readonly IReadOnlyList<Column<LibraryRow>> Columns =
@@ -178,7 +212,8 @@ public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes
             ByOrder,
             Rescan,
             Refresh,
-            ScanNew
+            ScanNew,
+            Sort
         );
 }
 
@@ -191,6 +226,7 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
 {
     public const string Delete = "delete";
     public const string Rescan = "rescan";
+    public const string Sort = "sort";
     private const string Missing = "Special not found";
 
     private static readonly TableSort ByOrder = new() { Key = "order", Descending = false };
@@ -207,6 +243,7 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
             new(Rescan, "Rescan files", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
                 RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
             ),
+            RowAction<SpecialRow>.Position(Sort, MediaPermissionKeys.SpecialsManage, writes.SetOrder, Missing),
         ];
 
     private static readonly IReadOnlyList<Column<SpecialRow>> Columns =
@@ -229,6 +266,7 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
             sort,
             ByOrder,
             Delete,
-            Rescan
+            Rescan,
+            Sort
         );
 }

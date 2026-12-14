@@ -393,6 +393,7 @@ public class RouteContractSnapshotTests : IClassFixture<NoMercyApiFactory>
         "POST api/v{version:apiVersion}/pages/dashboard/libraries/actions [LibrariesPage.Act]",
         "POST api/v{version:apiVersion}/pages/dashboard/plugins/actions [PluginsPage.Act]",
         "POST api/v{version:apiVersion}/pages/dashboard/specials/actions [SpecialsPage.Act]",
+        "POST api/v{version:apiVersion}/pages/dashboard/users/actions [UsersPage.Act]",
         "GET api/v{version:apiVersion}/pages/dashboard/logs [LogsPage.WholePage]",
         "GET api/v{version:apiVersion}/pages/dashboard/logs/translations [LogsPage.Translations]",
         "GET|QUERY api/v{version:apiVersion}/pages/dashboard/encoding-history/History [EncodingHistoryPage.History]",

@@ -19,4 +19,7 @@ public interface ISpecialWrites
 
     /// <summary>False when no such special exists.</summary>
     Task<bool> Rescan(Ulid specialId, CancellationToken ct);
+
+    /// <summary>False when no such special exists.</summary>
+    Task<bool> SetOrder(Ulid specialId, int order, CancellationToken ct);
 }

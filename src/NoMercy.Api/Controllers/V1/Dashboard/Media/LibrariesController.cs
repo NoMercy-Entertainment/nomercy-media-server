@@ -31,6 +31,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
@@ -49,6 +50,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [Route("api/v{version:apiVersion}/dashboard/libraries", Order = 10)]
 public class LibrariesController(
     ILibraryRepository libraryRepository,
+    ILibraryWrites libraryWrites,
     IEncodingPresetRepository encodingPresetRepository,
     IFolderRepository folderRepository,
     IJobDispatcher jobDispatcher,
@@ -510,12 +512,7 @@ public class LibrariesController(
         {
             foreach (LibrarySortRequestItem item in request.Libraries)
             {
-                Library? lib = libraries.FirstOrDefault(l => l.Id == item.Id);
-                if (lib is null)
-                    continue;
-                lib.Order = item.Order;
-                await libraryRepository.UpdateLibraryAsync(lib);
-                await eventBus.PublishAsync(new LibraryChangedEvent { LibraryId = lib.Id });
+                await libraryWrites.SetOrder(item.Id, item.Order, HttpContext.RequestAborted);
             }
 
             return Ok(
