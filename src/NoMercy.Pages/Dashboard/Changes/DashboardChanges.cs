@@ -10,9 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Models.Encoder;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
+using NoMercy.Events.Inbox;
+using NoMercy.Events.Plugins;
+using NoMercy.Events.Users;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Changes;
@@ -33,6 +39,11 @@ public sealed class DashboardChanges : EventSubscriber
         Tell<EncodingFailedEvent>(eventBus, Change.Of<EncodingHistory>());
         Tell<EncodingFailedEvent>(eventBus, Change.Of<IncompleteEncode>());
         Tell<EncodingCompletedEvent>(eventBus, Change.Of<IncompleteEncode>());
+        Tell<UserPermissionsChangedEvent>(eventBus, Change.Of<User>());
+        Tell<InboxItemDetectedEvent>(eventBus, Change.Of<InboxItem>());
+        Tell<InboxItemUpdatedEvent>(eventBus, Change.Of<InboxItem>());
+        Tell<PluginLoadedEvent>(eventBus, Change.Of<PluginInfo>());
+        Tell<PluginDisabledEvent>(eventBus, Change.Of<PluginInfo>());
     }
 
     private void Tell<TEvent>(IEventBus eventBus, Change change)

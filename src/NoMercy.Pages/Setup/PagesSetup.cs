@@ -43,6 +43,7 @@ public static class PagesSetup
         services.AddSingleton<ILogSource, LoggerLogSource>();
         services.AddScoped<DashboardTableSettings>();
         services.AddScoped<EncodingQueries>();
+        services.AddScoped<AdminQueries>();
         services.AddScoped<ActivityFeedReader>();
         services.AddHostedService<ChangeSenders>();
 
