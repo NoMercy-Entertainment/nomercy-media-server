@@ -139,7 +139,7 @@ public class SpecialSeedFetchJob : AbstractJob
         }
     }
 
-    // The seed's backdrop is gone from TMDB and no palette backfill covers specials,
+    // The image host can be down, and no palette backfill covers specials,
     // so a failed image download leaves an empty palette instead of failing the seed.
     public static async Task<string> PaletteOrEmpty(Func<Task<string>> palette)
     {
