@@ -79,17 +79,7 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
                     .OrderBy(playlist => playlist.Name)
                     .ThenBy(playlist => playlist.Id)
                     .Take(rowSize)
-                    .Select(playlist => new MusicCardRow(
-                        MusicKind.Playlist,
-                        playlist.Id.ToString(),
-                        playlist.Name,
-                        playlist.Cover,
-                        playlist._colorPalette,
-                        playlist.Description,
-                        playlist
-                            .Tracks.AsQueryable()
-                            .Count(TrackAvailability.PlaylistTrackIsPlayable)
-                    )),
+                    .AsCards(),
             ct
         );
 
