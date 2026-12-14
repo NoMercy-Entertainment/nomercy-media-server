@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Lan;
 
@@ -37,8 +38,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 public class PluginLanDeviceController(
     IPluginManager plugins,
     IPluginLanDeviceStore store,
-    PluginLanDeviceMinter minter
-) : BaseController
+    IPluginLanDeviceWrites deviceWrites
+) : PluginWriteController
 {
     [HttpGet]
     public IActionResult Index(Ulid id)
@@ -65,17 +66,9 @@ public class PluginLanDeviceController(
     [HttpPost]
     public IActionResult Store(Ulid id, [FromBody] PluginLanDeviceRequestDto request)
     {
-        if (plugins.GetPluginInfo(id) is null)
-            return NotFoundResponse("Plugin not found");
-
-        if (string.IsNullOrWhiteSpace(request.Name))
-            return UnprocessableEntityResponse(
-                "A device needs a name, so you know which one you are revoking later"
-            );
-
-        // The only time the credential exists outside the device: the store
-        // keeps a hash, so this answer is the owner's one chance to copy it.
-        PluginLanDeviceMinted device = minter.Mint(id, request.Name.Trim());
+        PluginWrite<PluginLanDeviceAdded> write = deviceWrites.Add(id, request.Name);
+        if (write.Value is not { } device)
+            return Refusal(write);
 
         return Ok(
             new DataResponseDto<PluginLanDeviceMintedDto>
@@ -85,28 +78,13 @@ public class PluginLanDeviceController(
                     DeviceId = device.DeviceId,
                     Name = device.Name,
                     Credential = device.Credential,
-                    Url = $"/api/v1/plugins/{id}/lan/{device.DeviceId}/{device.Credential}",
+                    Url = device.Url,
                 },
             }
         );
     }
 
     [HttpDelete("{deviceId}")]
-    public IActionResult Destroy(Ulid id, string deviceId)
-    {
-        if (store.Find(id, deviceId) is null)
-            return NotFoundResponse("This plugin has no such device");
-
-        // Through the minter rather than the store, so a stream the device
-        // still has open is cut now rather than when it ends.
-        minter.Revoke(id, deviceId);
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "The device can no longer reach this plugin",
-            }
-        );
-    }
+    public IActionResult Destroy(Ulid id, string deviceId) =>
+        Answer(deviceWrites.Remove(id, deviceId));
 }
