@@ -194,13 +194,17 @@ public sealed class RowActionsTests
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
         };
 
-        KeysOf(await page.Items(null)).Should().Equal("dismiss");
+        KeysOf(await page.Items(null)).Should().Equal("dismiss", "assign");
     }
 
     [Fact]
     public async Task Libraries_Manager_RowsCarryRescanRefreshAndScanNew()
     {
-        LibrariesPageController page = new(new(Database), Mock.Of<ILibraryWrites>())
+        LibrariesPageController page = new(
+            new(Database),
+            Mock.Of<ILibraryWrites>(),
+            Mock.Of<ILibraryFormWrites>()
+        )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
         };
@@ -340,7 +344,11 @@ public sealed class RowActionsTests
         writes.Setup(value => value.Refresh(LibraryId, Any)).ReturnsAsync(true);
         writes.Setup(value => value.ScanNew(LibraryId, Any)).ReturnsAsync(true);
         Mock<IChangePublisher> publisher = Publisher();
-        LibrariesPageController page = new(new(Database), writes.Object)
+        LibrariesPageController page = new(
+            new(Database),
+            writes.Object,
+            Mock.Of<ILibraryFormWrites>()
+        )
         {
             ControllerContext = DashboardPages.As(
                 publisher.Object,

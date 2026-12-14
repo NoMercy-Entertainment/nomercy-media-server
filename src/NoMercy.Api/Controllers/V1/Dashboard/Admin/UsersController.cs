@@ -62,53 +62,34 @@ public class UsersController(
     [Authorize(Policy = MediaPermissionKeys.UsersManage)]
     public async Task<IActionResult> Store([FromBody] UserRequest request)
     {
-        Guid userId = User.UserId();
-        User? hasPermission = await userRepository.GetByIdAsync(userId);
+        NewUser newUser = new(
+            request.Id,
+            request.Email,
+            request.Name,
+            request.Allowed,
+            request.AudioTranscoding,
+            request.VideoTranscoding,
+            request.NoTranscoding,
+            request.Manage,
+            request.Owner,
+            request.Libraries ?? []
+        );
 
-        if (hasPermission is null || hasPermission.Owner is false)
-            return NotFoundResponse("You do not have permission to create a user");
+        WriteResult<string> result = await userWrites.Create(
+            User.UserId(),
+            newUser,
+            HttpContext.RequestAborted
+        );
 
-        bool alreadyExists = await userRepository.ExistsAsync(request.Id);
-
-        if (alreadyExists)
-            return UnprocessableEntityResponse("User already exists");
-
-        User newUser = new()
-        {
-            Id = request.Id,
-            Email = request.Email,
-            Name = request.Name,
-            Allowed = request.Allowed,
-            AudioTranscoding = request.AudioTranscoding,
-            VideoTranscoding = request.VideoTranscoding,
-            NoTranscoding = request.NoTranscoding,
-            Manage = request.Manage,
-            Owner = request.Owner,
-            LibraryUser = request
-                .Libraries?.Select(libraryId => new LibraryUser
-                {
-                    LibraryId = libraryId,
-                    UserId = request.Id,
-                })
-                .ToList()
-                ?? [],
-        };
-
-        await userRepository.AddAsync(newUser);
-
-        User? createdUser = await userRepository.GetByIdWithLibrariesAfterAddAsync(newUser.Id);
-
-        if (createdUser is null)
-            return UnprocessableEntityResponse("User was created but could not be retrieved");
-
-        UserCacheService.AddUser(createdUser);
+        if (!result.IsDone)
+            return RefusedResponse(result);
 
         return Ok(
             new StatusResponseDto<string>
             {
                 Status = "success",
-                Message = "User {0} created successfully",
-                Data = createdUser.Name,
+                Message = result.Message,
+                Data = result.Data!,
             }
         );
     }

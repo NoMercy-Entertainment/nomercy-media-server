@@ -22,8 +22,25 @@ public enum PermissionOutcome
     NotYours,
 }
 
+/// <summary>What the create form of a user holds: the id comes from the account, the rest the owner sets.</summary>
+public sealed record NewUser(
+    Guid Id,
+    string Email,
+    string Name,
+    bool Allowed,
+    bool AudioTranscoding,
+    bool VideoTranscoding,
+    bool NoTranscoding,
+    bool Manage,
+    bool Owner,
+    IReadOnlyList<Ulid> Libraries
+);
+
 public interface IUserWrites
 {
+    /// <summary>Adds a user. Only an owner may. The data of a finished write is the name of the user.</summary>
+    Task<WriteResult<string>> Create(Guid actingUserId, NewUser user, CancellationToken ct);
+
     /// <summary>Turns one permission of one user on or off and leaves the others as stored.</summary>
     Task<PermissionOutcome> SetPermission(
         Guid userId,

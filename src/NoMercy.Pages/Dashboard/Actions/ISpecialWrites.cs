@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Models.TvShows;
+
 namespace NoMercy.Pages.Dashboard.Actions;
 
 /// <summary>The writes of the specials table, with the code the old specials routes use.</summary>
@@ -22,4 +24,7 @@ public interface ISpecialWrites
 
     /// <summary>False when no such special exists.</summary>
     Task<bool> SetOrder(Ulid specialId, int order, CancellationToken ct);
+
+    /// <summary>Makes a new special that the user owns.</summary>
+    Task<WriteResult<Special>> Create(Guid userId, CancellationToken ct);
 }

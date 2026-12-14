@@ -20,6 +20,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Problems;
 using NoMercy.Rune;
@@ -34,6 +35,7 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
     : ActionTablePage<UserRow, UsersPageController>
 {
     public const string SetPermission = "set-permission";
+    public const string CreateId = "create-user";
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
 
     protected override string RowPrefix => "user_";
@@ -88,6 +90,26 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
             ByName,
             SetPermission
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMContainer?> NewUserForm() =>
+        Task.FromResult<NMContainer?>(
+            ManageForms.NewUser(UiActions.Request<UsersPageController>(CreateId, nameof(Create)))
+        );
+
+    [HttpPost("create")]
+    public async Task<WriteAnswer> Create([FromBody] UserForm form)
+    {
+        WriteResult<string> result = await writes.Create(
+            ClientInfo.Account.UserId(),
+            form.ToNewUser(),
+            Aborted
+        );
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
 }
 
 /// <summary>What a client sends to the inbox slot: the sort and the status to keep.</summary>
@@ -110,6 +132,7 @@ public class InboxPageController(
 ) : ActionTablePage<InboxRow, InboxPageController>
 {
     public const string Dismiss = "dismiss";
+    public const string Assign = "assign";
 
     private static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
 
@@ -122,7 +145,27 @@ public class InboxPageController(
             new(Dismiss, "Dismiss", MediaPermissionKeys.LibraryManage, async (key, ct) =>
                 RowKeys.Found(await writes.Dismiss(RowKeys.UlidOf(key), ct), "Inbox item not found")
             ),
+            RowAction<InboxRow>.WithValue(Assign, "Assign to library", MediaPermissionKeys.LibraryManage, async (key, value, ct) =>
+                (await writes.AssignToLibrary(RowKeys.UlidOf(key), RowKeys.UlidOf(value), ct)).OrThrow()
+            ),
         ];
+
+    /// <summary>The libraries an item can go to: the value of the assign action is the id of one of them.</summary>
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMChoiceField?> Targets()
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.LibraryManage))
+            return null;
+
+        List<LibraryRow> libraries = await queries.Libraries(ClientInfo.Account.UserId(), Aborted);
+        return FormFields.Choice(
+            Assign,
+            "Assign to library",
+            libraries.Select(library => (library.Id.ToString()!, library.Title))
+        );
+    }
 
     private static readonly IReadOnlyList<Column<InboxRow>> Columns =
     [
@@ -146,7 +189,8 @@ public class InboxPageController(
             row => row.Id,
             request,
             Newest,
-            Dismiss
+            Dismiss,
+            Assign
         );
 }
 
@@ -154,9 +198,25 @@ public class InboxPageController(
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Libraries")]
 [Page("pages/dashboard/libraries", Title = "Libraries")]
-public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes)
-    : ActionTablePage<LibraryRow, LibrariesPageController>
+public class LibrariesPageController(
+    AdminQueries queries,
+    ILibraryWrites writes,
+    ILibraryFormWrites forms
+) : ActionTablePage<LibraryRow, LibrariesPageController>
 {
+    public const string CreateId = "create-library";
+    public const string AddFolderId = "add-folder";
+    public const string RemoveFolderId = "remove-folder";
+    public const string MoveId = "move-item";
+
+    private static readonly (string Value, string Label)[] Types =
+    [
+        ("movie", "Movies"),
+        ("tv", "TV shows"),
+        ("anime", "Anime"),
+        ("music", "Music"),
+    ];
+
     public const string Rescan = "rescan";
     public const string Refresh = "refresh";
     public const string ScanNew = "scan-new";
@@ -215,6 +275,65 @@ public class LibrariesPageController(AdminQueries queries, ILibraryWrites writes
             ScanNew,
             Sort
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMContainer?> Forms() =>
+        Task.FromResult<NMContainer?>(
+            new NMContainer().WithItems(
+                [
+                    ManageForms.NewLibrary(UiActions.Request<LibrariesPageController>(CreateId, nameof(Create)), Types),
+                    ManageForms.AddFolder(UiActions.Request<LibrariesPageController>(AddFolderId, nameof(AddFolder))),
+                    ManageForms.RemoveFolder(UiActions.Request<LibrariesPageController>(RemoveFolderId, nameof(RemoveFolder))),
+                    ManageForms.MoveItem(UiActions.Request<LibrariesPageController>(MoveId, nameof(Move))),
+                ]
+            )
+        );
+
+    [HttpPost("create")]
+    public async Task<WriteAnswer> Create([FromBody] LibraryForm form)
+    {
+        WriteResult<Library> result = await forms.Create(
+            form.ToNewLibrary(),
+            ClientInfo.Account.UserId(),
+            Aborted
+        );
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
+
+    [HttpPost("folders")]
+    public async Task<WriteAnswer> AddFolder([FromBody] FolderForm form)
+    {
+        WriteResult<FolderLibrary> result = await forms.AddFolder(form.Library, form.ToNewFolder(), Aborted);
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
+
+    [HttpPost("folders/remove")]
+    public async Task<WriteAnswer> RemoveFolder([FromBody] FolderRemovalForm form)
+    {
+        WriteResult<string> result = await forms.RemoveFolder(
+            RowKeys.UlidOf(FormFields.Required(form.LibraryId, "remove_library_id")),
+            RowKeys.UlidOf(FormFields.Required(form.FolderId, "remove_folder_id")),
+            Aborted
+        );
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
+
+    [HttpPost("move")]
+    public async Task<WriteAnswer> Move([FromBody] MoveForm form)
+    {
+        WriteResult<string> result = await forms.Move(
+            FormFields.Required(form.ItemId, "item_id"),
+            RowKeys.UlidOf(FormFields.Required(form.FolderId, "move_folder_id")),
+            Aborted
+        );
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
 }
 
 /// <summary>The specials in the order the owner set. Only a caller who manages specials reads them.</summary>
@@ -227,6 +346,7 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
     public const string Delete = "delete";
     public const string Rescan = "rescan";
     public const string Sort = "sort";
+    public const string CreateId = "create-special";
     private const string Missing = "Special not found";
 
     private static readonly TableSort ByOrder = new() { Key = "order", Descending = false };
@@ -269,4 +389,20 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
             Rescan,
             Sort
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMContainer?> NewSpecialForm() =>
+        Task.FromResult<NMContainer?>(
+            ManageForms.NewSpecial(UiActions.Request<SpecialsPageController>(CreateId, nameof(Create)))
+        );
+
+    [HttpPost("create")]
+    public async Task<WriteAnswer> Create()
+    {
+        WriteResult<Special> result = await writes.Create(ClientInfo.Account.UserId(), Aborted);
+        result.OrThrow();
+        return await Changed(result.Message);
+    }
 }

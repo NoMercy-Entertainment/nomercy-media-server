@@ -50,7 +50,7 @@ public sealed class RowValueActionsTests
         };
 
     private static LibrariesPageController Libraries(ILibraryWrites writes) =>
-        new(new(Database), writes)
+        new(new(Database), writes, Mock.Of<ILibraryFormWrites>())
         {
             ControllerContext = DashboardPages.As(
                 Publisher().Object,
