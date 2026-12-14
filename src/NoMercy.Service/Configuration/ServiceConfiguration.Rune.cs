@@ -183,6 +183,10 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IRecommendationAdds,
             NoMercy.Api.DashboardWrites.RecommendationAdds
         >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileAdds,
+            NoMercy.Api.DashboardWrites.EncoderProfileAdds
+        >();
     }
 
     private static void ConfigurePluginHostWrites(IServiceCollection services)

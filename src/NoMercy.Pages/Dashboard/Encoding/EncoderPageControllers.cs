@@ -18,9 +18,11 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Jobs;
+using NoMercy.Encoder.Errors;
 using NoMercy.Events.Encoding;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
 
@@ -88,6 +90,31 @@ public sealed record EncoderProfilesRequest : TableSort
     public string? Tag { get; init; }
 }
 
+/// <summary>What the create form sends.</summary>
+public sealed record EncoderProfileCreateForm
+{
+    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
+    [JsonProperty("parent_id")] public string? ParentId { get; init; }
+    [JsonProperty("name")] public string? Name { get; init; }
+    [JsonProperty("tags")] public string? Tags { get; init; }
+    [JsonProperty("author")] public string? Author { get; init; }
+    [JsonProperty("description")] public string? Description { get; init; }
+}
+
+/// <summary>What the check form sends.</summary>
+public sealed record EncoderProfileCheckForm
+{
+    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
+}
+
+/// <summary>What the import form sends.</summary>
+public sealed record EncoderProfileImportForm
+{
+    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
+    [JsonProperty("url")] public string? Url { get; init; }
+    [JsonProperty("trust_unsigned")] public bool TrustUnsigned { get; init; }
+}
+
 /// <summary>The encoding profiles, built-in first. Only a caller who manages the encoder reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profiles")]
@@ -95,10 +122,15 @@ public sealed record EncoderProfilesRequest : TableSort
 public class EncoderProfilesPageController(
     EncoderQueries queries,
     DashboardTableSettings settings,
-    IEncoderProfileWrites writes
+    IEncoderProfileWrites writes,
+    IEncoderProfileAdds adds
 ) : ActionTablePage<EncoderProfileRow, EncoderProfilesPageController>
 {
     public const string Delete = "delete";
+    public const string Clone = "clone";
+    public const string CreateId = "encoder-profile-create";
+    public const string ImportId = "encoder-profile-import";
+    public const string ValidateId = "encoder-profile-validate";
 
     private static readonly TableSort ByName = new() { Key = "name", Descending = false };
 
@@ -112,10 +144,14 @@ public class EncoderProfilesPageController(
                 (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
                 row => !row.IsBuiltIn
             ),
+            RowAction<EncoderProfileRow>.WithValue(Clone, "Clone", MediaPermissionKeys.EncoderManage, async (key, name, ct) =>
+                (await adds.Clone(RowKeys.UlidOf(key), name, null, ct)).OrThrow()
+            ),
         ];
 
     private static readonly IReadOnlyList<Column<EncoderProfileRow>> Columns =
     [
+        new("export", "Export", ColumnKind.Text, row => $"/api/v1/encoder/profiles/{row.Id}/export"),
         new("name", "Name", ColumnKind.Text, row => row.Name),
         new("built_in", "Built in", ColumnKind.State, row => Raw.Flag(row.IsBuiltIn)),
         new("updated_at", "Updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
@@ -125,7 +161,58 @@ public class EncoderProfilesPageController(
     ];
 
     private static readonly TableView<EncoderProfileRow> View =
-        new(MediaPermissionKeys.EncoderManage, Columns, row => row.Id, ByName, Delete);
+        new(MediaPermissionKeys.EncoderManage, Columns, row => row.Id, ByName, Delete, Clone);
+
+    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad)]
+    public NMContainer? Forms()
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.EncoderManage))
+            return null;
+
+        IComponent json = FormFields.Text("profile_json", "Profile JSON");
+        return new NMContainer().WithItems(
+            FormOf("Create a profile", CreateId, nameof(Create), json, FormFields.Text("name", "Name"),
+                FormFields.Text("description", "Description"), FormFields.Text("author", "Author"),
+                FormFields.Text("tags", "Tags"), FormFields.Text("parent_id", "Parent profile id")),
+            FormOf("Import a profile", ImportId, nameof(Import), json, FormFields.Text("url", "Or an address to load it from"),
+                FormFields.Toggle("trust_unsigned", "Accept an unsigned profile", false)),
+            FormOf("Check a profile", ValidateId, nameof(Validate), json)
+        );
+    }
+
+    private static NMContainer FormOf(string title, string id, string method, params IComponent[] fields) =>
+        FormFields.Form(title, UiActions.Request<EncoderProfilesPageController>(id, method), fields);
+
+    [HttpPost("create")]
+    public async Task<WriteAnswer> Create([FromBody] EncoderProfileCreateForm form)
+    {
+        Ulid? parent = Ulid.TryParse(form.ParentId, out Ulid parsed) ? parsed : null;
+        NewEncoderProfile profile = new(form.Name, form.ProfileJson, form.Description, form.Author, form.Tags, parent);
+        return await Stored(await adds.Create(profile, ClientInfo.Account.UserId(), Aborted));
+    }
+
+    private async Task<WriteAnswer> Stored(WriteResult<Ulid> result)
+    {
+        result.OrThrow();
+        return await Tell(Change.Of<EncodingPreset>(), result.Message);
+    }
+
+    [HttpPost("import")]
+    public async Task<WriteAnswer> Import([FromBody] EncoderProfileImportForm form)
+    {
+        Guid user = ClientInfo.Account.UserId();
+        return await Stored(await adds.Import(form.ProfileJson, form.Url, form.TrustUnsigned, user, Aborted));
+    }
+
+    [HttpPost("validate")]
+    public async Task<WriteAnswer> Validate([FromBody] EncoderProfileCheckForm form)
+    {
+        ValidationEnvelope envelope = adds.Validate(form.ProfileJson);
+        return await Tell(
+            Change.Of<EncodingPreset>(),
+            envelope.Valid ? "The profile is valid" : envelope.Errors[0].Message
+        );
+    }
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
