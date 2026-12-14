@@ -35,17 +35,16 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
 
     private Guid UserId => ClientInfo.Account.UserId();
 
-    // Birthday, death day, place of birth and department have no kit type yet (kit type owed).
     [Slot]
     [UpdateOn(When.PageLoad)]
-    public async Task<NMCard?> Head(string id)
+    public async Task<NMPersonHead?> Head(string id)
     {
         PersonFacts? facts = await people.Facts(RouteId.Number(id), Aborted);
 
         return facts switch
         {
             null => null,
-            _ => KitCards.Card(PageCard.Of(facts)),
+            _ => PersonHeads.Of(facts),
         };
     }
 
