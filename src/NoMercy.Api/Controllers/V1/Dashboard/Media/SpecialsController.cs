@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.DTOs.Media;
@@ -25,6 +26,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Pages.Dashboard.Actions;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
@@ -53,26 +55,21 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [HttpPost]
     public async Task<IActionResult> Store()
     {
-        Guid userId = User.UserId();
+        WriteResult<Special> result = await new SpecialWrites(specialRepository, jobDispatcher)
+            .Create(User.UserId(), HttpContext.RequestAborted);
 
-        try
-        {
-            Special special = await specialRepository.CreateSpecialAsync(userId);
+        if (!result.IsDone)
+            return RefusedResponse(result);
 
-            return Ok(
-                new StatusResponseDto<Special>
-                {
-                    Status = "ok",
-                    Data = special,
-                    Message = "Successfully created a new special.",
-                    Args = [],
-                }
-            );
-        }
-        catch (Exception)
-        {
-            return InternalServerErrorResponse("Something went wrong creating the special");
-        }
+        return Ok(
+            new StatusResponseDto<Special>
+            {
+                Status = "ok",
+                Data = result.Data!,
+                Message = result.Message,
+                Args = [],
+            }
+        );
     }
 
     [HttpGet]
