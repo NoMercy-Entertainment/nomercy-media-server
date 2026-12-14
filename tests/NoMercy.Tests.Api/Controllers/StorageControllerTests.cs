@@ -22,6 +22,13 @@ namespace NoMercy.Tests.Api.Controllers;
 
 public class StorageControllerTests
 {
+    private static async IAsyncEnumerable<StorageEntry> Entries(StorageEntry[] entries)
+    {
+        foreach (StorageEntry entry in entries)
+            yield return entry;
+        await Task.CompletedTask;
+    }
+
     [Theory]
     [InlineData("movie", "example.mp4", 66, 0, 0)]
     [InlineData("tv", "example.mkv", 0, 66, 0)]
@@ -55,11 +62,13 @@ public class StorageControllerTests
             .ReturnsAsync([folder]);
         Mock<IStorage> storage = new();
         storage
-            .Setup(source => source.List(string.Empty, null, true))
-            .Returns([
-                new(mediaFile, false, 16384, DateTimeOffset.UtcNow),
-                new("notes.txt", false, 8192, DateTimeOffset.UtcNow),
-            ]);
+            .Setup(source => source.ListAsync(string.Empty, null, true, It.IsAny<CancellationToken>()))
+            .Returns(
+                Entries([
+                    new(mediaFile, false, 16384, DateTimeOffset.UtcNow),
+                    new("notes.txt", false, 8192, DateTimeOffset.UtcNow),
+                ])
+            );
         Mock<IStorageFactory> factory = new();
         factory
             .Setup(source => source.For(folder.Id, folder.DriverId, folder.Path))
@@ -90,7 +99,7 @@ public class StorageControllerTests
             filenameParser: null!,
             serverRestarter: null!,
             serverWorkload: null!,
-            runtimeSettings: null!,
+            runtimeSettings: new(),
             storageUsage: new(TimeSpan.FromMinutes(10))
         );
 
