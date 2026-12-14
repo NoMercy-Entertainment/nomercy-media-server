@@ -682,13 +682,7 @@ public class OpticalMediaController(
         if (!prepared.Success)
             return BadRequestResponse(prepared.ErrorMessage!);
 
-        DiscRipJob job = new(
-            prepared.EnrichedRequest!,
-            prepared.OutputDir!,
-            prepared.TargetFolderId,
-            prepared.TargetLibraryId,
-            prepared.TargetLibraryType
-        );
+        DiscRipJob job = DashboardWrites.RipperWrites.JobOf(prepared);
 
         jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
 
