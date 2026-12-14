@@ -13,13 +13,18 @@ using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Models.TvShows;
+using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
 using NoMercy.Events.Inbox;
+using NoMercy.Events.Media;
+using NoMercy.Events.Playback;
 using NoMercy.Events.Plugins;
 using NoMercy.Events.Users;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Rune;
+using DeviceData = NoMercy.Database.Models.Users.Device;
 
 namespace NoMercy.Pages.Dashboard.Changes;
 
@@ -44,6 +49,9 @@ public sealed class DashboardChanges : EventSubscriber
         Tell<InboxItemUpdatedEvent>(eventBus, Change.Of<InboxItem>());
         Tell<PluginLoadedEvent>(eventBus, Change.Of<PluginInfo>());
         Tell<PluginDisabledEvent>(eventBus, Change.Of<PluginInfo>());
+        Tell<DeviceChangedEvent>(eventBus, Change.Of<DeviceData>());
+        Tell<SpecialChangedEvent>(eventBus, Change.Of<Special>());
+        Tell<LiveSessionChangedEvent>(eventBus, Change.Of<LiveSessionSnapshot>());
     }
 
     private void Tell<TEvent>(IEventBus eventBus, Change change)

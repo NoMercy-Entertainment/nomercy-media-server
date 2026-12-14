@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using NoMercy.Events;
+using NoMercy.Events.Playback;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -70,7 +72,12 @@ public class SessionManager(LiveSessionLimits limits) : ISessionManager
             if (userId is not null)
                 _sessionUserMap[session.SessionId] = userId;
         }
+
+        AnnounceChanged(session.SessionId);
     }
+
+    private static void AnnounceChanged(string sessionId) =>
+        EventBusProvider.Announce(new LiveSessionChangedEvent { SessionId = sessionId });
 
     public void RegisterChildSession(string sessionId, string userId)
     {
@@ -85,6 +92,8 @@ public class SessionManager(LiveSessionLimits limits) : ISessionManager
             _sessionUserMap.TryRemove(sessionId, out _);
             _childSessionUserMap.TryRemove(sessionId, out _);
         }
+
+        AnnounceChanged(sessionId);
     }
 
     public string? GetOwnerUserId(string sessionId)

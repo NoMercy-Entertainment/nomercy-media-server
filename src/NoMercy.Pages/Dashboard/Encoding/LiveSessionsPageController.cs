@@ -46,10 +46,9 @@ public class LiveSessionsPageController(ILiveStreamingService streaming, ISessio
         new("last_access", "Last access", ColumnKind.Time, row => Raw.Time(row.LastAccess)),
     ];
 
-    // No event reaches the bus when a session moves: the table loads on page load and when the reader asks again.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<LiveSessionSnapshot>]
     public NMDataTable? Sessions([FromBody] TableSort? sort)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.PlaybackLive))

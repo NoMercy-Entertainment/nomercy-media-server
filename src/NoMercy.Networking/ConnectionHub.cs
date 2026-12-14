@@ -19,6 +19,8 @@ using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Events;
+using NoMercy.Events.Users;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Devices;
 using NoMercy.Networking.Http;
@@ -268,11 +270,14 @@ public class ConnectionHub : Hub
                 // hubs connect concurrently, so each one would read the map before any of
                 // them had written to it and every one would think it was first.
                 if (ConnectedClients.RegisterDeviceConnection(client.DeviceId))
+                {
                     await ActivityLogger.LogConnectionAsync(
                         "connection.connected",
                         user.Id,
                         device.Id
                     );
+                    AnnounceDeviceChanged(device.Id);
+                }
             }
         }
 
@@ -285,6 +290,9 @@ public class ConnectionHub : Hub
             .User(user.Id.ToString())
             .SendAsync("ConnectedDevicesState", await ConnectedDevicesRosterAsync(user.Id));
     }
+
+    private static void AnnounceDeviceChanged(Ulid deviceId) =>
+        EventBusProvider.Announce(new DeviceChangedEvent { DeviceId = deviceId.ToString() });
 
     /// <summary>
     /// The one ConnectedDevicesState roster for every hub: music hub devices plus owned TVs.
@@ -381,11 +389,14 @@ public class ConnectionHub : Hub
             bool deviceLeft = ConnectedClients.ReleaseDeviceConnection(client.DeviceId);
 
             if (device is not null && deviceLeft)
+            {
                 await ActivityLogger.LogConnectionAsync(
                     "connection.disconnected",
                     client.Sub,
                     device.Id
                 );
+                AnnounceDeviceChanged(device.Id);
+            }
 
             // Scope to the disconnecting client's own user (see OnConnectedAsync).
             await Clients
