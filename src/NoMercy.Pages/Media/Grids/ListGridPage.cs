@@ -28,12 +28,12 @@ public abstract class ListGridPage<T> : OffsetGridPage
 
     [Slot]
     [UpdateOn<Library>]
-    public Task<NMGrid?> Grid(string? after = null) => GridOf(GridId, after, Rows(), Card);
+    public virtual Task<NMGrid?> Grid(string? after = null) => GridOf(GridId, after, Rows(), Card);
 
     [Slot]
     [UpdateOn<Library>]
     [Words(NothingTitle, NothingMessage)]
-    public Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
+    public virtual Task<NMEmptyState?> NothingToShow() => NothingOf(Rows());
 
     private RowPart<T> Rows() => InMemory(All);
 }

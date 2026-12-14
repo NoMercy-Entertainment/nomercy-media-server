@@ -244,7 +244,10 @@ public class CatalogGridPageTests
                 .OrderBy(movie => movie.ReleaseDate)
                 .Select(movie => movie.Id.ToString()),
         ];
-        CollectionPageController page = new(Lists) { ControllerContext = Context() };
+        CollectionPageController page = new(Lists, new CollectionInfoQueries(Database))
+        {
+            ControllerContext = Context(),
+        };
 
         NMGrid? grid = await page.Grid("601");
 
