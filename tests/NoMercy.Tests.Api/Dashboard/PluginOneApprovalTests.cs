@@ -14,6 +14,7 @@ using Moq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
@@ -52,11 +53,13 @@ public class PluginOneApprovalTests
                 },
             ]);
 
+        IPluginConsentService consent = Mock.Of<IPluginConsentService>();
+
         return new(
             _pluginManager.Object,
-            Mock.Of<IPluginConsentService>(),
+            consent,
             _grantStore.Object,
-            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
+            new PluginWrites(_pluginManager.Object, consent, _grantStore.Object),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>()

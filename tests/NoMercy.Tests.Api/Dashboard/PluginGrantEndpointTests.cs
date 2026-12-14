@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Newtonsoft.Json;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
@@ -55,12 +56,15 @@ public class PluginGrantEndpointTests
         return BuildController(_pluginManager.Object);
     }
 
-    private PluginController BuildController(IPluginManager pluginManager) =>
-        new(
+    private PluginController BuildController(IPluginManager pluginManager)
+    {
+        IPluginConsentService consent = Mock.Of<IPluginConsentService>();
+
+        return new(
             pluginManager,
-            Mock.Of<IPluginConsentService>(),
+            consent,
             _grantStore.Object,
-            Mock.Of<NoMercy.Pages.Dashboard.Actions.IPluginWrites>(),
+            new PluginWrites(pluginManager, consent, _grantStore.Object),
             Mock.Of<IPluginRestartAdvisor>(),
             Mock.Of<IStorageDriver>(),
             Mock.Of<IPluginDeveloperModeSource>()
@@ -68,6 +72,7 @@ public class PluginGrantEndpointTests
         {
             ControllerContext = new() { HttpContext = new DefaultHttpContext() },
         };
+    }
 
     /// <summary>
     /// The body the deployed dashboard posts, keys and all. It carries the whole
