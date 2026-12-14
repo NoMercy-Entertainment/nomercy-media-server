@@ -16,6 +16,8 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -1195,9 +1197,13 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
             special.Logo = logo;
 
         await ctx.SaveChangesAsync(ct);
+        AnnounceChanged(id);
 
         return special;
     }
+
+    private static void AnnounceChanged(Ulid specialId) =>
+        EventBusProvider.Announce(new SpecialChangedEvent { SpecialId = specialId.ToString() });
 
     public async Task<Special?> DeleteSpecialAsync(Ulid id, CancellationToken ct = default)
     {
@@ -1209,6 +1215,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
 
         ctx.Specials.Remove(special);
         await ctx.SaveChangesAsync(ct);
+        AnnounceChanged(id);
 
         return special;
     }
@@ -1237,6 +1244,8 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
         }
 
         await ctx.SaveChangesAsync(ct);
+        foreach (SpecialOrder order in orders)
+            AnnounceChanged(order.Id);
     }
 
     public async Task<List<Special>> GetAllSpecialsForRescanAsync(CancellationToken ct = default)
@@ -1326,6 +1335,7 @@ public class SpecialRepository(MediaContext context, IDbContextFactory<MediaCont
 
         await ctx.SpecialItems.AddRangeAsync(newItems, ct);
         await ctx.SaveChangesAsync(ct);
+        AnnounceChanged(id);
 
         return true;
     }

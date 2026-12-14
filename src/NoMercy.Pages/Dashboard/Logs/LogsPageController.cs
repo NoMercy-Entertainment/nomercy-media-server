@@ -39,10 +39,9 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
         new("message", "Message", ColumnKind.Text, line => line.Entry.Message),
     ];
 
-    // The log has no push event: the table loads on page load and when the reader asks again.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
     public async Task<NMDataTable?> Logs([FromBody] LogsRequest? request)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))
