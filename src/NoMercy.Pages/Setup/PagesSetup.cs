@@ -49,6 +49,7 @@ public static class PagesSetup
         services.AddScoped<AdminQueries>();
         services.AddScoped<NoMercy.Database.Queries.Dashboard.EncoderQueries>();
         services.AddScoped<NoMercy.Database.Queries.Dashboard.SpecialQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Dashboard.VideoFileQueries>();
         services.AddScoped<ActivityFeedReader>();
         services.AddHostedService<ChangeSenders>();
 

@@ -79,6 +79,14 @@ public static partial class ServiceConfiguration
             NoMercy.Service.Dashboard.RecommendationSource
         >();
         services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IRecommendationInsight,
+            NoMercy.Service.Dashboard.RecommendationInsight
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IPluginRequestSource,
+            NoMercy.Service.Dashboard.PluginRequestSource
+        >();
+        services.AddScoped<
             NoMercy.Pages.Dashboard.Admin.IBackupSource,
             NoMercy.Service.Dashboard.BackupSource
         >();
@@ -150,6 +158,14 @@ public static partial class ServiceConfiguration
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.ISecurityWrites,
             NoMercy.Api.DashboardWrites.SecurityWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IContentAnalysisRuns,
+            NoMercy.Api.DashboardWrites.ContentAnalysisWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRipperWrites,
+            NoMercy.Api.DashboardWrites.RipperWrites
         >();
     }
 

@@ -123,7 +123,7 @@ public class SpecialEditPageController(
             View.Right,
             async () => (await queries.Items(id, Aborted)).Take(settings.RowLimit),
             View.Columns,
-            View.Key,
+            row => View.Key(row).ToString() ?? string.Empty,
             request,
             View.Fallback
         );

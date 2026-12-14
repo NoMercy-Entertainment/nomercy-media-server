@@ -12,7 +12,7 @@
 namespace NoMercy.Pages.Dashboard.Tables;
 
 /// <summary>One named value of a settings or status page: the key, the label and the value as text.</summary>
-public sealed record FactRow(string Key, string Label, string Value)
+public sealed record FactRow(string Key, string Label, string? Value)
 {
     public static readonly IReadOnlyList<Column<FactRow>> Columns =
     [
