@@ -19,6 +19,16 @@ public sealed class ReclaimSource(IReclaimScanService scans) : IReclaimSource
 {
     public IReadOnlyList<ReclaimRow> Items() => [.. (scans.Latest?.Items ?? []).Select(RowOf)];
 
+    public ReclaimSummary Summary() =>
+        new(
+            scans.State.ToString(),
+            scans.LastScannedAt?.UtcDateTime,
+            scans.Latest?.TotalReclaimableBytes ?? 0,
+            scans.Latest?.Items.Count ?? 0,
+            scans.Latest?.PartialJunk.Count ?? 0,
+            scans.Latest?.TotalPartialJunkBytes ?? 0
+        );
+
     public static ReclaimRow RowOf(ReclaimableItem item) =>
         new(
             item.Id,

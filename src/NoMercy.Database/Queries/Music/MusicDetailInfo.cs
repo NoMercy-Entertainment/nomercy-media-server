@@ -28,26 +28,48 @@ public sealed partial class MusicDetailQueries
             return null;
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        int year = await context
+        HeadFacts facts = await context
             .Albums.AsNoTracking()
             .Where(album => album.Id == id)
-            .Select(album => album.Year)
-            .FirstOrDefaultAsync(ct);
+            .Select(album => new HeadFacts(album.Year, album.Country, album.Disambiguation))
+            .FirstAsync(ct);
         IQueryable<MusicGenre> genres = context
             .AlbumMusicGenre.Where(link => link.AlbumId == id)
             .Select(link => link.MusicGenre);
 
         return new MusicInfoRow(
             head,
-            year switch
+            facts.Year switch
             {
                 0 => null,
-                _ => year,
+                _ => facts.Year,
             },
             await Backdrop(context, image => image.AlbumId == id, ct),
-            await GenreRefs(genres, ct)
+            await GenreRefs(genres, ct),
+            await AlbumArtists(context, id, ct),
+            (await AlbumTracks(userId, id, ct)).Count,
+            facts.Country,
+            facts.Disambiguation
         );
     }
+
+    private static async Task<List<MusicRef>> AlbumArtists(
+        MediaContext context,
+        Guid albumId,
+        CancellationToken ct
+    )
+    {
+        List<Artist> artists = await context
+            .AlbumArtist.AsNoTracking()
+            .Where(link => link.AlbumId == albumId)
+            .Select(link => link.Artist)
+            .OrderBy(artist => artist.Name)
+            .ToListAsync(ct);
+
+        return [.. artists.Select(artist => new MusicRef(artist.Id.ToString(), artist.Name))];
+    }
+
+    private sealed record HeadFacts(int? Year, string? Country, string? Disambiguation);
 
     public async Task<MusicInfoRow?> ArtistInfo(Guid userId, Guid id, CancellationToken ct)
     {
@@ -56,20 +78,24 @@ public sealed partial class MusicDetailQueries
             return null;
 
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        int? year = await context
+        HeadFacts facts = await context
             .Artists.AsNoTracking()
             .Where(artist => artist.Id == id)
-            .Select(artist => artist.Year)
-            .FirstOrDefaultAsync(ct);
+            .Select(artist => new HeadFacts(artist.Year, artist.Country, artist.Disambiguation))
+            .FirstAsync(ct);
         IQueryable<MusicGenre> genres = context
             .ArtistMusicGenre.Where(link => link.ArtistId == id)
             .Select(link => link.MusicGenre);
 
         return new MusicInfoRow(
             head,
-            year,
+            facts.Year,
             await Backdrop(context, image => image.ArtistId == id, ct),
-            await GenreRefs(genres, ct)
+            await GenreRefs(genres, ct),
+            [],
+            (await ArtistTracks(userId, id, ct)).Count,
+            facts.Country,
+            facts.Disambiguation
         );
     }
 

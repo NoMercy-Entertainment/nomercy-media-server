@@ -21,18 +21,26 @@ namespace NoMercy.Pages.Media.Music;
 /// </summary>
 public static class MusicHeads
 {
-    // The artists, the track count, the country and the disambiguation have no info head field yet (kit type owed).
     public static NMInfoHead Info(MusicInfoRow info)
     {
         MusicHeadRow row = info.Head;
-        string link = new MusicCardRow(row.Kind, row.Id, row.Name, null, null, null, 0).Link;
+        string link = LinkOf(row.Kind, row.Id, row.Name);
         NMInfoHead head = new NMInfoHead()
             .WithMediaId(row.Id)
             .WithTitle(row.Name)
             .WithLink(link)
             .WithFavorite(row.Favorite)
             .WithGenres([.. info.Genres.Select(genre => new InfoHeadGenre(genre.Id, genre.Name))])
+            .WithTrackCount(info.TrackCount)
             .WithActions(TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite));
+
+        head = HeadOptional.Set(head, info.Country, (own, value) => own.WithCountry(value));
+        head = HeadOptional.Set(
+            head,
+            info.Disambiguation,
+            (own, value) => own.WithDisambiguation(value)
+        );
+        head = Artists(head, info.Artists);
 
         head = HeadOptional.Set(head, row.Description, (own, value) => own.WithOverview(value));
         head = HeadOptional.Set(head, MusicStartPageController.Served(row.Cover), (own, value) =>
@@ -51,9 +59,26 @@ public static class MusicHeads
         };
     }
 
+    // An artist head lists no artists: the head is the artist.
+    private static NMInfoHead Artists(NMInfoHead head, IReadOnlyList<MusicRef> artists) =>
+        artists.Count switch
+        {
+            0 => head,
+            _ => head.WithArtists([
+                .. artists.Select(artist => new InfoHeadArtist(
+                    artist.Id,
+                    artist.Name,
+                    LinkOf(MusicKind.Artist, artist.Id, artist.Name)
+                )),
+            ]),
+        };
+
+    private static string LinkOf(MusicKind kind, string id, string name) =>
+        new MusicCardRow(kind, id, name, null, null, null, 0).Link;
+
     public static NMHomeCard Of(MusicHeadRow row)
     {
-        string link = new MusicCardRow(row.Kind, row.Id, row.Name, null, null, null, 0).Link;
+        string link = LinkOf(row.Kind, row.Id, row.Name);
         NMHomeCard head = new NMHomeCard()
             .WithTitle(row.Name)
             .WithOverview(row.Description ?? string.Empty)
