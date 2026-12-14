@@ -557,33 +557,8 @@ public class LibrariesController(
         );
     }
 
-    /// <summary>
-    /// A music library has no LibraryMovies and no LibraryTvs, so walking those two
-    /// collections dispatched nothing at all for it and the rescan reported success
-    /// having done no work. Music is not addressed per title either — its file matching
-    /// runs over the library's own folders — so it dispatches once for the library.
-    /// It dispatches <see cref="LibraryScanJob"/> rather than <see cref="FileRescanJob"/>:
-    /// the latter is the video path, which found no parseable candidates in a music
-    /// folder and went on to delete video-file and metadata records.
-    /// </summary>
-    private void RescanLibraryFiles(Library library)
-    {
-        if (library.Type == MediaTypes.MusicMediaType)
-        {
-            jobDispatcher.DispatchJob<LibraryScanJob>(library.Id);
-            return;
-        }
-
-        foreach (LibraryMovie movie in library.LibraryMovies)
-        {
-            jobDispatcher.DispatchJob<FileRescanJob>(movie.MovieId, movie.LibraryId);
-        }
-
-        foreach (LibraryTv show in library.LibraryTvs)
-        {
-            jobDispatcher.DispatchJob<FileRescanJob>(show.TvId, show.LibraryId);
-        }
-    }
+    private void RescanLibraryFiles(Library library) =>
+        FileRescans.ForLibrary(jobDispatcher, library);
 
     [HttpPost]
     [Route("{id:ulid}/rescan")]

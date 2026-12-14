@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Media;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Tables;
 
@@ -24,11 +26,36 @@ public abstract class DashboardPage : MediaPage
         IReadOnlyList<Column<T>> columns,
         Func<T, string> id,
         TableSort? sort,
-        TableSort fallback
+        TableSort fallback,
+        IReadOnlyList<RowAction<T>>? actions = null,
+        UiAction? onAction = null
     ) =>
         ClientInfo.Account.Can(right) switch
         {
-            true => DashboardTable.Build(columns, await rows(), id, _ => null, sort, fallback),
+            true => DashboardTable.Build(
+                columns,
+                await rows(),
+                id,
+                _ => null,
+                sort,
+                fallback,
+                Allowed(actions, onAction)
+            ),
             false => null,
         };
+
+    // Only the actions the caller has the right for; none when the table has no actions.
+    private RowActionBinding<T>? Allowed<T>(
+        IReadOnlyList<RowAction<T>>? actions,
+        UiAction? onAction
+    )
+    {
+        if (onAction is null)
+            return null;
+
+        return new(
+            [.. (actions ?? []).Where(action => ClientInfo.Account.Can(action.Right))],
+            onAction
+        );
+    }
 }
