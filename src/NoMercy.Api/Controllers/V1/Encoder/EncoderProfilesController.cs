@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
@@ -53,6 +54,9 @@ public class EncoderProfilesController(
     IEncoderProfileWrites profileWrites
 ) : BaseController
 {
+    private readonly EncoderProfileAdds profileAdds =
+        new(encoderProfileService, presetRepository, signatureVerifier, profileValidator);
+
     private static readonly HashSet<char> UnsafeFileNameChars =
     [
         '"',
@@ -258,55 +262,7 @@ public class EncoderProfilesController(
     [HttpPost("validate")]
     public IActionResult Validate([FromBody] ValidateEncoderProfileRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.ProfileJson))
-        {
-            ValidationEnvelope empty = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    "profile_json is required",
-                    "Supply the full profile JSON in the profile_json field."
-                ),
-            ]);
-            return Ok(empty);
-        }
-
-        EncodingProfile? profile;
-        try
-        {
-            profile = JsonConvert.DeserializeObject<EncodingProfile>(request.ProfileJson);
-        }
-        catch (JsonException ex)
-        {
-            ValidationEnvelope parseError = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    $"Profile JSON is malformed: {ex.Message}",
-                    "Fix the JSON syntax error and resubmit."
-                ),
-            ]);
-            return Ok(parseError);
-        }
-
-        if (profile is null)
-        {
-            ValidationEnvelope nullError = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    "Profile JSON deserialized to null — check the outer object is present",
-                    "Ensure the JSON root is an object, not null or an array."
-                ),
-            ]);
-            return Ok(nullError);
-        }
-
-        ValidationEnvelope envelope = profileValidator.ValidateAsEnvelope(profile);
-        return Ok(envelope);
+        return Ok(profileAdds.Validate(request.ProfileJson));
     }
 
     /// <summary>
@@ -366,25 +322,13 @@ public class EncoderProfilesController(
     [HttpPost("{parentId:ulid}/clone")]
     public async Task<IActionResult> Clone(Ulid parentId, [FromBody] CloneRequest request)
     {
-        EncodingPreset? parent = await presetRepository.GetByIdAsync(parentId);
-        if (parent is null)
-            return NotFoundResponse("Parent preset not found.");
-        if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequestResponse("Name required.");
+        WriteResult<Ulid> result = await profileAdds.Clone(parentId, request.Name, request.Description, HttpContext.RequestAborted);
+        if (result.Status == WriteStatus.NotFound)
+            return NotFoundResponse(result.Message);
+        if (!result.IsDone)
+            return BadRequestResponse(result.Message);
 
-        EncodingPreset clone = new()
-        {
-            Id = Ulid.NewUlid(),
-            Name = request.Name,
-            Description = request.Description,
-            ProfileJson = "{}",
-            ParentPresetId = parent.Id,
-            IsBuiltIn = false,
-            Source = "db",
-        };
-        await presetRepository.CreateAsync(clone);
-
-        return CreatedAtAction(nameof(Get), new { id = clone.Id }, new { id = clone.Id });
+        return CreatedAtAction(nameof(Get), new { id = result.Data }, new { id = result.Data });
     }
 
     /// <summary>

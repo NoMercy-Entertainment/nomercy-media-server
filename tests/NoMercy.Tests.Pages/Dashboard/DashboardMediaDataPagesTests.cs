@@ -14,6 +14,7 @@ using Moq;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Distribution;
+using NoMercy.Encoder.Errors;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Dto;
 using NoMercy.OpticalMedia.Drives;
@@ -523,5 +524,74 @@ public sealed class DashboardMediaDataPagesTests
         Func<Task> cancel = () => page.Act(new() { RowId = "job_8", Action = EncodingPageController.Cancel });
 
         await cancel.Should().ThrowAsync<ServerError>();
+    }
+
+    private static EncoderProfilesPageController Profiles(Mock<IEncoderProfileAdds> adds, IChangePublisher publisher, params string[] rights) =>
+        new(null!, DashboardPages.Settings(), new Mock<IEncoderProfileWrites>().Object, adds.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher, rights),
+        };
+
+    [Fact]
+    public async Task Act_CloneProfile_ReachesTheClonePortWithTheNameAndTellsEveryone()
+    {
+        Ulid parent = Ulid.NewUlid();
+        Mock<IEncoderProfileAdds> adds = new();
+        adds.Setup(value => value.Clone(parent, "Copy", null, Any)).ReturnsAsync(WriteResult<Ulid>.Done(Ulid.NewUlid(), "Profile cloned"));
+        Mock<IChangePublisher> publisher = Publisher();
+
+        await Profiles(adds, publisher.Object, MediaPermissionKeys.EncoderManage)
+            .Act(new() { RowId = $"profile_{parent}", Action = EncoderProfilesPageController.Clone, Value = "Copy" });
+
+        adds.Verify(value => value.Clone(parent, "Copy", null, Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Create_NamedProfile_ReachesTheCreatePortWithTheFormFields()
+    {
+        Mock<IEncoderProfileAdds> adds = new();
+        adds.Setup(value => value.Create(It.IsAny<NewEncoderProfile>(), It.IsAny<Guid>(), Any))
+            .ReturnsAsync(WriteResult<Ulid>.Done(Ulid.NewUlid(), "Profile created"));
+
+        await Profiles(adds, Publisher().Object, MediaPermissionKeys.EncoderManage)
+            .Create(new() { Name = "Made up", ProfileJson = "{}", Tags = "tv" });
+
+        adds.Verify(value => value.Create(It.Is<NewEncoderProfile>(profile => profile.Name == "Made up" && profile.Tags == "tv" && profile.ParentId == null), It.IsAny<Guid>(), Any), Times.Once);
+    }
+
+    [Fact]
+    public async Task Import_UnsignedProfile_ReachesTheImportPortWithTheTrustChoice()
+    {
+        Mock<IEncoderProfileAdds> adds = new();
+        adds.Setup(value => value.Import("{}", null, true, It.IsAny<Guid>(), Any))
+            .ReturnsAsync(WriteResult<Ulid>.Done(Ulid.NewUlid(), "Imported Made up"));
+
+        await Profiles(adds, Publisher().Object, MediaPermissionKeys.EncoderManage)
+            .Import(new() { ProfileJson = "{}", TrustUnsigned = true });
+
+        adds.Verify(value => value.Import("{}", null, true, It.IsAny<Guid>(), Any), Times.Once);
+    }
+
+    [Fact]
+    public async Task Validate_InvalidProfile_AnswersWithTheFirstProblem()
+    {
+        Mock<IEncoderProfileAdds> adds = new();
+        adds.Setup(value => value.Validate("{")).Returns(ValidationEnvelope.FromRules([
+            new("rule", EncoderRuleSeverity.Error, "profile_json", "Broken made up", "Fix it"),
+        ]));
+
+        WriteAnswer answer = await Profiles(adds, Publisher().Object, MediaPermissionKeys.EncoderManage)
+            .Validate(new() { ProfileJson = "{" });
+
+        answer.Message.Should().Be("Broken made up");
+    }
+
+    [Fact]
+    public void Forms_CallerWithoutTheEncoderManageRight_GetsNoForms()
+    {
+        EncoderProfilesPageController page = Profiles(new(), Publisher().Object, MediaPermissionKeys.MediaRead);
+
+        page.Forms().Should().BeNull();
     }
 }
