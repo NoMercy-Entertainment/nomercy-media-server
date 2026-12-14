@@ -16,4 +16,7 @@ public interface IBackupSource
 {
     /// <summary>The published sets, newest first.</summary>
     Task<IReadOnlyList<BackupRow>> List(CancellationToken cancellationToken);
+
+    /// <summary>The waiting restore and the last restore, as the old backups endpoint answers them.</summary>
+    Task<BackupRestoreState> RestoreState(CancellationToken cancellationToken);
 }
