@@ -89,7 +89,7 @@ public sealed class DashboardMediaDataPagesTests
     [Fact]
     public async Task Diagnostics_ServerStatusCaller_ListsTheCountsAsRawNumbers()
     {
-        RecommendationsPageController page = new(Insight().Object)
+        RecommendationDiagnosticsPageController page = new(Insight().Object)
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerStatus),
         };
