@@ -113,8 +113,8 @@ public class LibraryScanProgressTrackerTests
         snapshot.Libraries.Single().LibraryId.Should().Be(fresh);
     }
 
-    // Stoney, 2026-12-06: the scan message was for onboarding ("why is that message showing up
-    // every time i open the app now?"). A background scan nobody announced stays out of the status.
+    // Decision (2026-12-06): the scan message is for onboarding, not shown on every app open.
+    // A background scan nobody announced stays out of the status.
     [Fact]
     public async Task Snapshot_UnannouncedBackgroundScan_IsNotScanning()
     {

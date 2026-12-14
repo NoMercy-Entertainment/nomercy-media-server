@@ -18,10 +18,9 @@ using Xunit;
 namespace NoMercy.Tests.Networking;
 
 /// <summary>
-/// REQUIREMENT (Stoney, verbatim): "the tv has chromecast and should ALWAYS
-/// be listed as a chromecast device. the server should correctly list every
-/// chromecast device on the network and then apply a filter with the devices
-/// listed as real nomercy clients." DeviceListComposer.Compose is the merge
+/// REQUIREMENT: a TV with Chromecast is always listed as a Chromecast device. The server
+/// lists every Chromecast device on the network, then marks the ones that are real
+/// NoMercy clients. DeviceListComposer.Compose is the merge
 /// point both DeviceHub.GetDevices() and DeviceBusRegistry.BroadcastChange()
 /// delegate to, so proving it here proves both call sites: a registered
 /// Devices row is listed once with IsRegisteredClient=true; a

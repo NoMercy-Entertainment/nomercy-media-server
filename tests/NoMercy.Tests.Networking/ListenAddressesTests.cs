@@ -63,7 +63,7 @@ public sealed class ListenAddressesTests
     [Fact]
     public async Task DualModeListener_OnLoopback_ServesIPv6AndMapsIPv4Peers()
     {
-        // Decision: the IPv4 half of a dual-mode listener can only be proven on a
+        // Rule: the IPv4 half of a dual-mode listener can only be proven on a
         // wildcard bind, and a wildcard bind asks the Windows firewall on every
         // test run. So the socket half runs on "::1" and the IPv4-mapped half is
         // proven on the address math the resolver relies on.

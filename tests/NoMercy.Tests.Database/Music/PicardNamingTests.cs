@@ -14,7 +14,7 @@ using NoMercy.Database.Music;
 namespace NoMercy.Tests.Database.Music;
 
 /// <summary>
-/// The expectations below are what Stoney's Picard script produces, so they describe a
+/// The expectations below are what the reference Picard script produces, so they describe a
 /// library that already exists on disk. A change that "improves" a name here silently
 /// splits that library into two conventions.
 /// </summary>
@@ -351,7 +351,7 @@ public class PicardNamingTests
     }
 
     /// <summary>
-    /// U+2019 reproducibly fails to create a directory on Stoney's NAS — confirmed
+    /// U+2019 reproducibly fails to create a directory on the reference NAS — confirmed
     /// identically across raw Win32 CreateDirectoryW, .NET's Directory.CreateDirectory,
     /// and PowerShell's own New-Item, and across both soft and hard NFS mount modes. The
     /// ASCII apostrophe is filesystem-safe everywhere and stands in for it on disk.

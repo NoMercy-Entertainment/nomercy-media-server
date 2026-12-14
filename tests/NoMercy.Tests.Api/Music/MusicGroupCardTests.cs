@@ -262,8 +262,8 @@ public class MusicGroupCardTests
         Assert.StartsWith("http", (string?)json["item_posters"]![0]!["url"]);
     }
 
-    // Stoney, 2026-10-06: "the playlist of the genre also needs the same image as the card with the
-    // color palette"; 2026-10-07: "the list screen is still missing the cover for music genre".
+    // Decision (2026-10-06): the genre playlist carries the same image and color palette as the
+    // card. The list screen was still missing the genre cover on 2026-10-07.
     [Fact]
     public async Task GenrePage_CarriesTheCardsCovers_WithTheirPalette()
     {

@@ -173,11 +173,9 @@ public class DetailLetterCarouselTests
     public static TheoryData<string, string> CarouselPages =>
         new() { { "Genre", "genre-carousels" } };
 
-    // Stoney, 2026-10-07: "a single anime theme or year should not have an
-    // alphabetical split, it should be one row. same for single demographics".
-    // Stoney, 2026-10-07: "the theme groups need the split while the individual
-    // group needs just one carousel ... the carousel does need its header because
-    // its now not clear what anime grouping we are seeing".
+    // Decision (2026-10-07): a single anime theme, year or demographic is one row with no
+    // alphabetical split. The theme groups keep the split, and an individual group gets one
+    // carousel with its header, because the grouping would otherwise be unclear.
     public static TheoryData<string, string, string> SingleRowPages =>
         new()
         {

@@ -63,8 +63,8 @@ public class LibraryListingProvenanceTests : IDisposable
     public static TheoryData<string> Surfaces =>
         new() { Carousel, Cards, PaginatedShows, PaginatedCards };
 
-    // A show lists only once something of it can play (Stoney, 2026-12-05: a
-    // hand-added show with 0 of 24 episodes "still not correctly filtered").
+    // A show lists only once something of it can play. A hand-added show with 0 of 24
+    // episodes was reported as still not filtered correctly on 2026-12-05.
     [Theory]
     [MemberData(nameof(Surfaces))]
     public async Task AShowTheOwnerAddedIsNotListedBeforeAnythingOfItCanPlay(string surface)

@@ -1,6 +1,6 @@
 # Styled (ASS) subtitles
 
-Decision for #151: ship the sidecar ASS path, and keep the worker out of the
+Rule for #151: ship the sidecar ASS path, and keep the worker out of the
 server.
 
 ## What the server does

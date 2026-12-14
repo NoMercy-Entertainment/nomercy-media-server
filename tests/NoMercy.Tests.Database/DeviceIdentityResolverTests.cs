@@ -104,7 +104,7 @@ public class DeviceIdentityResolverTests : IDisposable
     [Fact]
     public void ResolveAndPersist_BareMetal_DegenerateHardwareId_IsKeptAndCertPreserved()
     {
-        // Stoney's regression: a bare-metal box whose DMI reads empty hashes to a
+        // Reported regression: a bare-metal box whose DMI reads empty hashes to a
         // known-degenerate value, but its DNS subdomain + certificate were issued
         // for exactly that id. It must NOT be migrated off the machine — the id is
         // returned untouched and the certificate rows are preserved.

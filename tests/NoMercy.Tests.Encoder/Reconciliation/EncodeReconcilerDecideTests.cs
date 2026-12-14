@@ -462,7 +462,7 @@ public class EncodeReconcilerDecideTests
         EncodingProfile preset1080p = MakeLibraryProfile("1080p HEVC 10-bit", 1920, 1080);
 
         // Only the 4K sibling preset's own rung, audio, and playlist are left
-        // on disk — exactly Stoney's report: the 1080p rendition was deleted
+        // on disk — exactly the reported case: the 1080p rendition was deleted
         // by hand, but the shared root still carries the 4K preset's output.
         List<ExistingOutputEntry> sharedRootFiles =
         [
