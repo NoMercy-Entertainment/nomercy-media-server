@@ -47,15 +47,74 @@ public sealed class BackupsAndReclaimPagesTests
     private static BackupsPageController BackupsPage(
         List<BackupSetSummary> sets,
         params string[] rights
+    ) => BackupsPage(sets, new Mock<IRestoreScheduler>().Object, rights);
+
+    private static BackupsPageController BackupsPage(
+        List<BackupSetSummary> sets,
+        IRestoreScheduler restores,
+        params string[] rights
     )
     {
         Mock<IBackupService> service = new();
         service.Setup(s => s.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(sets);
 
-        return new(new BackupSource(service.Object), DashboardPages.Settings())
+        return new(new BackupSource(service.Object, restores), DashboardPages.Settings())
         {
             ControllerContext = DashboardPages.As(rights),
         };
+    }
+
+    private static Dictionary<string, string> Summary(NMDataTable? table) =>
+        table!.Summary!.ToDictionary(
+            entry => entry.Key,
+            entry => $"{entry.Kind}|{entry.Label}|{entry.Value}"
+        );
+
+    [Fact]
+    public async Task Backups_SummaryHoldsThePendingAndTheLastRestoreOfTodaysEndpoint()
+    {
+        PendingRestore pending = new() { BackupId = "set-a", RequestedAt = Made.AddHours(1) };
+        RestoreResult last = new()
+        {
+            BackupId = "set-b",
+            Status = RestoreStatus.Applied,
+            FinishedAt = Made.AddHours(-5),
+        };
+        Mock<IRestoreScheduler> restores = new();
+        restores.Setup(r => r.GetPendingAsync(It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+        restores.Setup(r => r.GetLastResultAsync(It.IsAny<CancellationToken>())).ReturnsAsync(last);
+        PendingRestoreDto todayPending = PendingRestoreDto.From(pending);
+        RestoreResultDto todayLast = RestoreResultDto.From(last);
+
+        NMDataTable? table = await BackupsPage(
+                [SetOf("set-a", 0, 1_000, "nightly")],
+                restores.Object,
+                MediaPermissionKeys.BackupsManage
+            )
+            .Backups(null);
+
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["pending_restore"] =
+                    $"date|{BackupsPageController.PendingRestoreLabel}|{todayPending.RequestedAt:O}",
+                ["last_restore"] =
+                    $"date|{BackupsPageController.LastRestoreLabel}|{todayLast.FinishedAt:O}",
+            },
+            Summary(table)
+        );
+    }
+
+    [Fact]
+    public async Task Backups_SummaryWithoutAnyRestore_HasNoEntries()
+    {
+        NMDataTable? table = await BackupsPage(
+                [SetOf("set-a", 0, 1_000, "nightly")],
+                MediaPermissionKeys.BackupsManage
+            )
+            .Backups(null);
+
+        Assert.Empty(table!.Summary ?? []);
     }
 
     [Fact]
@@ -181,6 +240,64 @@ public sealed class BackupsAndReclaimPagesTests
         Assert.Equal(
             [.. biggestFirst.Select(item => (string)item["kind"]!)],
             DashboardPages.Column(table, "kind")
+        );
+    }
+
+    [Fact]
+    public async Task Reclaim_SummaryHoldsTheStatusAndTheTotalsOfTodaysEndpoint()
+    {
+        DateTimeOffset scanned = new(Made.AddHours(2));
+        List<PartialJunkItem> junk = [new("/media/junk", ["/media/junk/x.part"], 300)];
+        Mock<IReclaimScanService> scans = new();
+        scans.SetupGet(s => s.Latest).Returns(new ReclaimScanResult(Found(), junk, 8_500_000, 300));
+        scans.SetupGet(s => s.State).Returns(ReclaimScanState.Completed);
+        scans.SetupGet(s => s.LastScannedAt).Returns(scanned);
+        JObject today = JObject.FromObject(
+            ((OkObjectResult)new ReclaimController(scans.Object).Index()).Value!
+        );
+        JToken totals = today["summary"]!;
+
+        NMDataTable? table = await new ReclaimPageController(
+            new ReclaimSource(scans.Object),
+            DashboardPages.Settings()
+        )
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ReclaimManage),
+        }.Items(null);
+
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["status"] = $"text|{ReclaimPageController.StatusLabel}|{today["status"]}",
+                ["last_scanned_at"] =
+                    $"date|{ReclaimPageController.LastScannedLabel}|{scanned.UtcDateTime:O}",
+                ["total_reclaimable_bytes"] =
+                    $"bytes|{ReclaimPageController.ReclaimableLabel}|{totals["totalReclaimableBytes"]}",
+                ["item_count"] =
+                    $"count|{ReclaimPageController.ItemCountLabel}|{totals["itemCount"]}",
+                ["partial_junk_count"] =
+                    $"count|{ReclaimPageController.JunkCountLabel}|{totals["partialJunkCount"]}",
+                ["total_partial_junk_bytes"] =
+                    $"bytes|{ReclaimPageController.JunkBytesLabel}|{totals["totalPartialJunkBytes"]}",
+            },
+            Summary(table)
+        );
+    }
+
+    [Fact]
+    public async Task Reclaim_SummaryBeforeTheFirstScan_HoldsOnlyTheStatusAndZeroTotals()
+    {
+        Mock<IReclaimScanService> scans = new();
+        ReclaimPageController page = new(new ReclaimSource(scans.Object), DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ReclaimManage),
+        };
+
+        Dictionary<string, string> summary = Summary(await page.Items(null));
+
+        Assert.Equal(
+            (false, "count|" + ReclaimPageController.ItemCountLabel + "|0"),
+            (summary.ContainsKey("last_scanned_at"), summary["item_count"])
         );
     }
 

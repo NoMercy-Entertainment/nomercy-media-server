@@ -143,6 +143,8 @@ internal static class MusicDetailDatabases
                 LibraryId = library ?? BudgetDatabase.SongsId,
                 FolderId = MusicFolder,
                 HostFolder = "/music",
+                Country = Only(id == MainArtist, "NL"),
+                Disambiguation = Only(id == MainArtist, "the singer"),
             }
         );
         context.ArtistTrack.AddRange(tracks.Select(track => new ArtistTrack(id, track.Id)));
@@ -171,6 +173,8 @@ internal static class MusicDetailDatabases
                 LibraryFolder = null!,
                 HostFolder = "/music",
                 Cover = "/cover.jpg",
+                Country = Only(id == Sunrise, "GB"),
+                Disambiguation = Only(id == Sunrise, "deluxe edition"),
             }
         );
         context.AlbumArtist.Add(new(id, artist));
@@ -195,6 +199,13 @@ internal static class MusicDetailDatabases
         );
         context.PlaylistTrack.AddRange(tracks.Select(track => new PlaylistTrack(id, track.Id)));
     }
+
+    private static string? Only(bool seeded, string value) =>
+        seeded switch
+        {
+            true => value,
+            false => null,
+        };
 
     private static void AddGenre(
         MediaContext context,

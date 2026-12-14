@@ -43,5 +43,9 @@ public sealed record MusicInfoRow(
     MusicHeadRow Head,
     int? Year,
     string? Backdrop,
-    IReadOnlyList<MusicRef> Genres
+    IReadOnlyList<MusicRef> Genres,
+    IReadOnlyList<MusicRef> Artists,
+    int TrackCount,
+    string? Country,
+    string? Disambiguation
 );

@@ -16,4 +16,7 @@ public interface IReclaimSource
 {
     /// <summary>The items of the latest scan in scan order; empty before the first scan.</summary>
     IReadOnlyList<ReclaimRow> Items();
+
+    /// <summary>The state of the scan service and the totals of the latest scan; zero totals before the first scan.</summary>
+    ReclaimSummary Summary();
 }
