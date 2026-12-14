@@ -13,9 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Api.DTOs.Common;
-using NoMercy.Authorization;
-using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.UserData;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
@@ -34,45 +32,20 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/plugins/{id:ulid}/users/{userId:guid}", Order = 10)]
 public class PluginUserDataController(
-    IPluginManager plugins,
-    IMediaAuthorizationPolicy policy,
+    IPluginUserDataWrites userDataWrites,
     PluginUserDataExporter data
-) : BaseController
+) : PluginWriteController
 {
     [HttpGet("export")]
     public async Task<IActionResult> Export(Ulid id, Guid userId, CancellationToken ct)
     {
-        if (Refuse(id, userId) is { } refused)
-            return refused;
+        if (userDataWrites.Refuse(User, id, userId) is { } refused)
+            return Refusal(refused);
 
         return Content(await data.ExportAsync(id, userId, ct), "application/json");
     }
 
     [HttpDelete]
-    public IActionResult Destroy(Ulid id, Guid userId)
-    {
-        if (Refuse(id, userId) is { } refused)
-            return refused;
-
-        data.Purge(id, userId);
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Everything this plugin held about that account is gone",
-            }
-        );
-    }
-
-    private IActionResult? Refuse(Ulid pluginId, Guid userId)
-    {
-        if (userId != User.UserId() && !policy.Holds(User, MediaPermissionKeys.PluginsManage))
-            return UnauthorizedResponse("That is not your account");
-
-        if (plugins.GetPluginInfo(pluginId) is null)
-            return NotFoundResponse("Plugin not found");
-
-        return null;
-    }
+    public IActionResult Destroy(Ulid id, Guid userId) =>
+        Answer(userDataWrites.Delete(User, id, userId));
 }

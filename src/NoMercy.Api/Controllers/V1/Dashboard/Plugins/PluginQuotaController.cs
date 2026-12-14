@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using System.Numerics;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Quotas;
 
@@ -38,8 +38,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 public class PluginQuotaController(
     IPluginManager pluginManager,
     PluginQuotaStore quotas,
-    PluginQuotaMeter meter
-) : BaseController
+    PluginQuotaMeter meter,
+    IPluginQuotaWrites quotaWrites
+) : PluginWriteController
 {
     [HttpGet]
     public IActionResult Index(Ulid id)
@@ -53,34 +54,17 @@ public class PluginQuotaController(
     [HttpPut]
     public IActionResult Update(Ulid id, [FromBody] PluginQuotaDto quota)
     {
-        if (pluginManager.GetPluginInfo(id) is null)
-            return NotFoundResponse("Plugin not found");
-
-        quotas.Save(
+        PluginWrite write = quotaWrites.Set(
             id,
-            new(
-                Allowance(quota.CpuPercent, double.MaxValue),
-                Allowance(quota.MemoryBytes, long.MaxValue),
-                Allowance(quota.DiskBytes, long.MaxValue),
-                Allowance(quota.UploadBytesPerSecond, long.MaxValue)
-            )
+            new(quota.CpuPercent, quota.MemoryBytes, quota.DiskBytes, quota.UploadBytesPerSecond)
         );
 
-        return Ok(new DataResponseDto<PluginQuotaDto> { Data = Describe(id) });
-    }
-
-    /// <summary>
-    /// Nothing and below is the owner turning a ceiling off. Expressed as one
-    /// rule rather than four, because a page that lets an owner clear a field
-    /// must mean the same thing in every field.
-    /// </summary>
-    private static T Allowance<T>(T asked, T unlimited)
-        where T : INumber<T> =>
-        (asked <= T.Zero) switch
+        return write.IsDone switch
         {
-            true => unlimited,
-            false => asked,
+            true => Ok(new DataResponseDto<PluginQuotaDto> { Data = Describe(id) }),
+            false => Refusal(write),
         };
+    }
 
     private PluginQuotaDto Describe(Ulid id)
     {

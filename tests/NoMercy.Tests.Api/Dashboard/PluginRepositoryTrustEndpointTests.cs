@@ -79,18 +79,7 @@ public class PluginRepositoryTrustEndpointTests
     }
 
     private static PluginRepositoryController BuildController(IPluginRepository repository) =>
-        new(
-            repository,
-            Mock.Of<IPluginManager>(),
-            Mock.Of<IStorageDriver>(),
-            Mock.Of<IHttpClientFactory>(),
-            new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
-            Mock.Of<IPluginRepositoryOrigin>(),
-            Mock.Of<IPluginRepositoryInstaller>()
-        )
-        {
-            ControllerContext = new() { HttpContext = new DefaultHttpContext() },
-        };
+        PluginControllers.Repository(repository);
 
     private static IEnumerable<PluginRepositoryInfoDto> Listed(IActionResult result) =>
         (

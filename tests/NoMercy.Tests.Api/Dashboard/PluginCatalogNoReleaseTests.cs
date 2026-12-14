@@ -85,18 +85,7 @@ public class PluginCatalogNoReleaseTests
     {
         FixedCatalogue repository = new();
 
-        return new(
-            repository,
-            Mock.Of<IPluginManager>(),
-            Mock.Of<IStorageDriver>(),
-            Mock.Of<IHttpClientFactory>(),
-            new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
-            Mock.Of<IPluginRepositoryOrigin>(),
-            Mock.Of<IPluginRepositoryInstaller>()
-        )
-        {
-            ControllerContext = new() { HttpContext = new DefaultHttpContext() },
-        };
+        return PluginControllers.Repository(repository);
     }
 
     private static List<PluginCatalogueEntryDto> Listed(IActionResult result) =>

@@ -125,6 +125,35 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginWrites,
             NoMercy.Api.DashboardWrites.PluginWrites
         >();
+        ConfigurePluginHostWrites(services);
+    }
+
+    private static void ConfigurePluginHostWrites(IServiceCollection services)
+    {
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginRepositoryWrites,
+            NoMercy.Api.DashboardWrites.PluginRepositoryWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginInstallWrites,
+            NoMercy.Api.DashboardWrites.PluginInstallWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginQuotaWrites,
+            NoMercy.Api.DashboardWrites.PluginQuotaWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginLanDeviceWrites,
+            NoMercy.Api.DashboardWrites.PluginLanDeviceWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginUserDataWrites,
+            NoMercy.Api.DashboardWrites.PluginUserDataWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginOfflineWrites,
+            NoMercy.Api.DashboardWrites.PluginOfflineWrites
+        >();
     }
 
     // Until web, cast and kmp listen on /realtime (step 3), a change also goes over the old device hub.
