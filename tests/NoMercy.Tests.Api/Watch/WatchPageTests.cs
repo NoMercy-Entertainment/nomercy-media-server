@@ -43,8 +43,18 @@ public class WatchPageTests : IDisposable
                 EndSeconds = 60,
             }
         );
+        context.Specials.Add(
+            new()
+            {
+                Id = SpecialId,
+                Title = "Made up special",
+                Items = [new() { MovieId = 1001, Order = 1 }],
+            }
+        );
         context.SaveChanges();
     }
+
+    private static readonly Ulid SpecialId = Ulid.Parse("01JZ0000000000000000000A01");
 
     private WatchPageController Page()
     {
@@ -194,7 +204,7 @@ public class WatchPageTests : IDisposable
     public async Task A_collection_and_a_special_keep_segment_skip_as_today()
     {
         PlayerSetup collection = await Setup("collection", "10");
-        PlayerSetup special = await Setup("specials", "01JZ0000000000000000000009");
+        PlayerSetup special = await Setup("specials", SpecialId.ToString());
 
         Assert.Contains(collection.Plugins, plugin => plugin.Id == "segment-skip");
         Assert.Contains(special.Plugins, plugin => plugin.Id == "segment-skip");
