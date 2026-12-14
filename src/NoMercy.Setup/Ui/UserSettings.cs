@@ -351,6 +351,11 @@ public static class UserSettings
                 case "titlesPerPage":
                     ApplyTitlesPerPage(setting.Value);
                     break;
+                case "storageUsageFolderSeconds":
+                    int folderSeconds = setting.Value.ToInt();
+                    if (folderSeconds is >= 1 and <= RuntimeServerSettings.MaximumStorageUsageFolderSeconds)
+                        RuntimeServerSettings.Current.StorageUsageFolderSeconds = folderSeconds;
+                    break;
                 case "allowAdultContent":
                     RuntimeServerSettings.Current.AllowAdultContent = setting.Value.ToBoolean();
                     break;
