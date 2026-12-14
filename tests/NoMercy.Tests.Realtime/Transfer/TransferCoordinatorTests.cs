@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json.Linq;
+using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Devices;
@@ -258,6 +259,55 @@ public sealed class TransferCoordinatorTests
         // A late ack after the timeout changes nothing.
         (await transfers.Handle(On(Tv), Ack())).Problem!.Status.Should().Be(404);
         _publisher.Of(TransferEvents.Stop).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_late_ack_after_the_timeout_is_refused_and_never_stops_the_source()
+    {
+        TransferCoordinator transfers = await Requested();
+        _time.Advance(new RealtimeOptions().Transfer.AckTimeout);
+
+        RealtimeReply late = await transfers.Handle(On(Tv), Ack());
+
+        late.Problem!.Status.Should().Be(404);
+        _music.Calls.Should().BeEmpty();
+        _publisher.Of(TransferEvents.Stop).Should().BeEmpty();
+        _publisher.Of(TransferEvents.Done).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_speaker_target_takes_the_music_session_through_the_same_ack_path()
+    {
+        await Online(Phone, "music");
+        await Online(Speaker, "music");
+        TransferCoordinator transfers = Coordinator();
+
+        (await transfers.Handle(On(Phone), Request(Speaker))).Status.Should().Be("accepted");
+        await transfers.Handle(
+            On(Speaker),
+            FromTarget(TransferEvents.Ack, new JObject { ["transferId"] = "tr-1" }, Speaker)
+        );
+
+        _music.Calls.Should().Equal($"stop {Phone}", $"start {Speaker}");
+        _publisher.Of(TransferEvents.Done).Single().Payload!["to"]!.Value<string>().Should().Be(Speaker);
+    }
+
+    [Fact]
+    public async Task A_party_guest_cannot_move_the_hosts_session()
+    {
+        await Online(Phone, "music");
+        await Online(Tv, "music");
+        RealtimeCaller guest = RealtimeCaller.Guest(
+            "grant-1",
+            "party-1",
+            GuestPermission.Grantable.ToHashSet()
+        );
+
+        RealtimeReply reply = await Coordinator().Handle(guest, Request(Tv));
+
+        reply.Problem!.Status.Should().Be(403);
+        _publisher.Of(TransferEvents.Start).Should().BeEmpty();
+        _music.Calls.Should().BeEmpty();
     }
 
     [Fact]
