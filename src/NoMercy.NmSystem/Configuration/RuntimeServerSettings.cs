@@ -29,6 +29,12 @@ public class RuntimeServerSettings
     /// <summary>The titles one page holds: the default take of a list, and where a library paginates by letter.</summary>
     public int TitlesPerPage { get; set; } = DefaultTitlesPerPage;
 
+    public const int DefaultStorageUsageFolderSeconds = 120;
+    public const int MaximumStorageUsageFolderSeconds = 3600;
+
+    /// <summary>The seconds the storage report may spend walking one folder before it skips that folder.</summary>
+    public int StorageUsageFolderSeconds { get; set; } = DefaultStorageUsageFolderSeconds;
+
     public int InternalServerPort { get; set; } = 7626;
 
     public int ExternalServerPort { get; set; } = 7626;

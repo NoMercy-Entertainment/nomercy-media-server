@@ -834,6 +834,44 @@ public partial class ServerController(
         TimeSpan.FromMinutes(10)
     );
 
+    // A share that never answers must not hold the dashboard open: null means the folder is skipped.
+    private async Task<List<StorageEntry>?> WalkFolderFilesAsync(Folder folder)
+    {
+        int limitSeconds = runtimeSettings.StorageUsageFolderSeconds;
+        try
+        {
+            IStorage folderStorage = storageFactory.For(folder.Id, folder.DriverId, folder.Path);
+            using CancellationTokenSource walkLimit = new(TimeSpan.FromSeconds(limitSeconds));
+            return await ReadFilesAsync(folderStorage, walkLimit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogWarning(
+                "Storage usage for {Folder} took longer than {Seconds}s and was skipped",
+                folder.Path,
+                limitSeconds
+            );
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not read storage usage for {Folder}", folder.Path);
+        }
+        return null;
+    }
+
+    private static async Task<List<StorageEntry>> ReadFilesAsync(IStorage storage, CancellationToken ct)
+    {
+        List<StorageEntry> files = [];
+        await foreach (
+            StorageEntry entry in storage.ListAsync(string.Empty, pattern: null, recursive: true, ct)
+        )
+        {
+            if (!entry.IsDirectory)
+                files.Add(entry);
+        }
+        return files;
+    }
+
     private async Task<List<StorageDto>> ComputeStorageUsageAsync()
     {
         List<Folder> folders = await folderRepository.GetStorageFoldersAsync();
@@ -841,28 +879,9 @@ public partial class ServerController(
 
         foreach (Folder folder in folders.Where(folder => folder.FolderLibraries.Count > 0))
         {
-            List<StorageEntry> files;
-            try
-            {
-                IStorage folderStorage = storageFactory.For(
-                    folder.Id,
-                    folder.DriverId,
-                    folder.Path
-                );
-                files = folderStorage
-                    .List(string.Empty, pattern: null, recursive: true)
-                    .Where(entry => !entry.IsDirectory)
-                    .ToList();
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(
-                    exception,
-                    "Could not read storage usage for {Folder}",
-                    folder.Path
-                );
+            List<StorageEntry>? files = await WalkFolderFilesAsync(folder);
+            if (files is null)
                 continue;
-            }
 
             string[] types = folder
                 .FolderLibraries.Select(link => link.Library.Type)
