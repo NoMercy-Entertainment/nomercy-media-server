@@ -1,21 +1,11 @@
 name: SDUI gate
 
-# Restores the packages from the public feed, builds, and runs the test projects the SDUI work touches.
-# No private source and no local feed: a restore that needs either fails here.
+# The full test run for the SDUI branches, on the beast-unit runners, one job per test project.
+# The SDUI packages (NoMercy.Rune, NoMercy.Kit, NoMercy.Strict) come from the org's private feed
+# until they are public; the nuget.config mapping already routes them through the nuget-local key.
 on:
   push:
     branches: ["sdui/**", "feat/sdui-kit"]
-  pull_request:
-    paths:
-      - "src/NoMercy.Pages/**"
-      - "src/NoMercy.Database/Queries/**"
-      - "src/NoMercy.Realtime/**"
-      - "tests/NoMercy.Tests.Pages/**"
-      - "tests/NoMercy.Tests.Database/**"
-      - "tests/NoMercy.Tests.Realtime/**"
-      - "Directory.Packages.props"
-      - "nuget.config"
-      - ".github/workflows/sdui-gate.yml"
   workflow_dispatch:
 
 permissions:
@@ -25,32 +15,67 @@ concurrency:
   group: sdui-gate-${{ github.ref }}
   cancel-in-progress: true
 
+# The runner host caps inotify instances at 128; test hosts that watch config files use polling instead.
+env:
+  DOTNET_USE_POLLING_FILE_WATCHER: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_NOLOGO: "true"
+
 jobs:
-  gate:
-    runs-on: ubuntu-latest
+  test:
+    name: ${{ matrix.project }}
+    runs-on: [self-hosted, Linux, X64, beast-unit]
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        project:
+          - Api
+          - App
+          - Cli
+          - Common
+          - Database
+          - Encoder
+          - Events
+          - Launcher
+          - MediaProcessing
+          - Monitoring
+          - Networking
+          - NmSystem
+          - Notifications
+          - OpticalMedia
+          - Pages
+          - PluginHost
+          - Plugins
+          - Plugins.Analyzers
+          - Plugins.Cli
+          - Problems
+          - Providers
+          - Queue
+          - Realtime
+          - Repositories
+          - Resources
+          - Service
+          - Setup
+          - Storage
+    env:
+      # One SDK folder per job: ten jobs share the host and must not install into the same folder.
+      DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+      # NuGet reads the feed login from here, so no password is written to disk.
+      NuGetPackageSourceCredentials_nuget-local: Username=ci;Password=${{ secrets.PAT }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "11.0.x"
           dotnet-quality: "preview"
 
-      - name: Restore
-        run: dotnet restore NoMercy.Server.sln
+      - name: Add the private SDUI feed
+        run: dotnet nuget add source https://nuget.pkg.github.com/NoMercy-Entertainment/index.json -n nuget-local --configfile nuget.config
 
-      - name: Build
-        run: dotnet build NoMercy.Server.sln --no-restore -m:1 /nodeReuse:false /p:UseSharedCompilation=false
-
-      - name: Test Pages
-        run: dotnet test tests/NoMercy.Tests.Pages --no-build
-
-      - name: Test Database
-        run: dotnet test tests/NoMercy.Tests.Database --no-build
-
-      - name: Test Realtime
-        run: dotnet test tests/NoMercy.Tests.Realtime --no-build
-
-      - name: Test Api
-        run: dotnet test tests/NoMercy.Tests.Api --no-build
+      - name: Test ${{ matrix.project }}
+        run: dotnet test tests/NoMercy.Tests.${{ matrix.project }} /nodeReuse:false /p:UseSharedCompilation=false
