@@ -12,6 +12,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using NoMercy.Authorization;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Kit.Own;
@@ -26,10 +27,12 @@ namespace NoMercy.Pages.Media.Watch;
 public class WatchPageController(
     SegmentQueries segments,
     ProgressQueries progress,
-    WatchResumeSettings resumeSettings
+    WatchResumeSettings resumeSettings,
+    OverviewQueries overview
 ) : MediaPage
 {
     [Slot]
+    [NotFoundWhenEmpty]
     public async Task<NMPlayerHost?> Player(string type, string id)
     {
         bool? hasSegments = await HasSegments(type, id);
@@ -85,8 +88,13 @@ public class WatchPageController(
         switch (type)
         {
             case "collection":
-            case "specials":
                 return true;
+            case "specials" when Ulid.TryParse(id, out Ulid specialId):
+                return await overview.SpecialCard(specialId, Aborted) switch
+                {
+                    null => null,
+                    _ => true,
+                };
             case "movie" when int.TryParse(id, out int movieId):
                 return await segments.MovieHasMarkers(movieId, Aborted);
             case "tv" when int.TryParse(id, out int tvId):

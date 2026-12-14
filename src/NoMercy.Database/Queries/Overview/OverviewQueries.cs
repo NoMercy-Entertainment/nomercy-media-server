@@ -181,6 +181,19 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         );
     }
 
+    /// <summary>The card of one special, whether or not it holds an item; null when there is no such special.</summary>
+    public async Task<OverviewCardRow?> SpecialCard(Ulid id, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Specials.Where(special => special.Id == id)
+            .AsCards(OverviewBricks.HasPlacedFile)
+            .AsNoTracking()
+            .AsSingleQuery()
+            .FirstOrDefaultAsync(ct);
+    }
+
     // One command: scalar rows only, so a list of cards never multiplies in SQL.
     private static Task<List<OverviewCardRow>> Read(
         IQueryable<OverviewCardRow> cards,

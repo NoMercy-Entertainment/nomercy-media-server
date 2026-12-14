@@ -36,6 +36,7 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     private Guid UserId => ClientInfo.Account.UserId();
 
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
     public async Task<NMPersonHead?> Head(string id)
     {
