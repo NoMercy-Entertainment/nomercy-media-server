@@ -37,3 +37,11 @@ public sealed record MusicHeadRow(
     bool Favorite,
     string? ColorPalette
 );
+
+/// <summary>The facts an album or an artist head shows beside the flat head row.</summary>
+public sealed record MusicInfoRow(
+    MusicHeadRow Head,
+    int? Year,
+    string? Backdrop,
+    IReadOnlyList<MusicRef> Genres
+);

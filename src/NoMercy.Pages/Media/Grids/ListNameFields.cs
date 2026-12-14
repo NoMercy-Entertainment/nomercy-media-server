@@ -28,6 +28,20 @@ public static class ListNameFields
     public static NMTextField Rename(Guid listId, string name) =>
         Field(RenameLabel, name, RenameId, HttpMethod.Patch, $"/playlists/{listId}");
 
+    public const string DeleteId = "delete-list";
+    public const string DeleteTitle = "Delete list";
+    public const string DeleteConfirm = "Delete this list? Its titles stay in your library.";
+
+    /// <summary>Removes the list through today's delete route; that route tells the owner the lists changed.</summary>
+    public static UiAction Delete(Guid listId) =>
+        UiActions
+            .Request(DeleteId, HttpMethod.Delete, new Uri($"/playlists/{listId}", UriKind.Relative))
+            .WithTitle(DeleteTitle)
+            .WithIcon("trash")
+            .WithKey("delete")
+            .Destructive()
+            .WithConfirm(DeleteConfirm);
+
     private static NMTextField Field(
         string label,
         string value,
@@ -39,5 +53,8 @@ public static class ListNameFields
             .WithLabel(label, new { })
             .WithValue(value)
             .WithAction(id)
-            .WithOn(Triggers.Submit, UiActions.Request(id, method, new Uri(address, UriKind.Relative)));
+            .WithOn(
+                Triggers.Submit,
+                UiActions.Request(id, method, new Uri(address, UriKind.Relative))
+            );
 }

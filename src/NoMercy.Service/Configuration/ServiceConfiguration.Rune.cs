@@ -52,7 +52,22 @@ public static partial class ServiceConfiguration
         mvc.AddRune(options => options.DescribeSlots = false);
         mvc.Services.AddSingleton<IAccountPermissions, MediaAccountPermissions>();
         mvc.Services.AddPages();
-        mvc.Services.AddSingleton<NoMercy.Pages.Dashboard.Admin.IDeviceOnline, NoMercy.Service.Realtime.DeviceOnline>();
+        mvc.Services.AddSingleton<
+            NoMercy.Pages.Dashboard.Admin.IDeviceOnline,
+            NoMercy.Service.Realtime.DeviceOnline
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Media.Grids.IRecommendationSource,
+            NoMercy.Service.Dashboard.RecommendationSource
+        >();
+        mvc.Services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IBackupSource,
+            NoMercy.Service.Dashboard.BackupSource
+        >();
+        mvc.Services.AddSingleton<
+            NoMercy.Pages.Dashboard.Admin.IReclaimSource,
+            NoMercy.Service.Dashboard.ReclaimSource
+        >();
         mvc.Services.AddSingleton(
             new PictureOptions
             {

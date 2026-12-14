@@ -21,6 +21,36 @@ namespace NoMercy.Pages.Media.Music;
 /// </summary>
 public static class MusicHeads
 {
+    // The artists, the track count, the country and the disambiguation have no info head field yet (kit type owed).
+    public static NMInfoHead Info(MusicInfoRow info)
+    {
+        MusicHeadRow row = info.Head;
+        string link = new MusicCardRow(row.Kind, row.Id, row.Name, null, null, null, 0).Link;
+        NMInfoHead head = new NMInfoHead()
+            .WithMediaId(row.Id)
+            .WithTitle(row.Name)
+            .WithLink(link)
+            .WithFavorite(row.Favorite)
+            .WithGenres([.. info.Genres.Select(genre => new InfoHeadGenre(genre.Id, genre.Name))])
+            .WithActions(TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite));
+
+        head = HeadOptional.Set(head, row.Description, (own, value) => own.WithOverview(value));
+        head = HeadOptional.Set(head, MusicStartPageController.Served(row.Cover), (own, value) =>
+            own.WithPoster(value)
+        );
+        head = HeadOptional.Set(
+            head,
+            MusicStartPageController.Served(info.Backdrop),
+            (own, value) => own.WithBackdrop(value)
+        );
+
+        return info.Year switch
+        {
+            { } year => head.WithYear(year),
+            _ => head,
+        };
+    }
+
     public static NMHomeCard Of(MusicHeadRow row)
     {
         string link = new MusicCardRow(row.Kind, row.Id, row.Name, null, null, null, 0).Link;
