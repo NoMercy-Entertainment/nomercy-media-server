@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using NoMercy.Database.Models.Music;
 
 namespace NoMercy.Database.Queries.Music;
@@ -63,6 +64,52 @@ public static class MusicBricks
                 .FirstOrDefault(),
             album.AlbumTrack.AsQueryable().Count(TrackAvailability.AlbumTrackIsPlayable)
         ));
+
+    /// <summary>The playlists as cards: the note under the name is the description.</summary>
+    public static IQueryable<MusicCardRow> AsCards(this IQueryable<Playlist> playlists) =>
+        playlists.Select(playlist => new MusicCardRow(
+            MusicKind.Playlist,
+            playlist.Id.ToString(),
+            playlist.Name,
+            playlist.Cover,
+            playlist._colorPalette,
+            playlist.Description,
+            playlist.Tracks.AsQueryable().Count(TrackAvailability.PlaylistTrackIsPlayable)
+        ));
+
+    /// <summary>The rows whose sort key starts with the letter; "#" and "_" are the rest.</summary>
+    public static IQueryable<T> InLetter<T>(
+        this IQueryable<T> rows,
+        Expression<Func<T, string>> key,
+        string letter
+    )
+    {
+        Expression lowered = Expression.Call(key.Body, nameof(string.ToLower), null);
+        Expression test = letter switch
+        {
+            "#" or "_" => Expression.OrElse(
+                Expression.LessThan(Compare(lowered, "a"), Expression.Constant(0)),
+                Expression.GreaterThanOrEqual(Compare(lowered, "{"), Expression.Constant(0))
+            ),
+            _ => Expression.Call(
+                lowered,
+                nameof(string.StartsWith),
+                null,
+                Expression.Constant(letter.ToLowerInvariant())
+            ),
+        };
+
+        return rows.Where(Expression.Lambda<Func<T, bool>>(test, key.Parameters));
+    }
+
+    private static MethodCallExpression Compare(Expression text, string bound) =>
+        Expression.Call(
+            typeof(string),
+            nameof(string.Compare),
+            null,
+            text,
+            Expression.Constant(bound)
+        );
 
     /// <summary>One row per play by <paramref name="userId"/> of a track of a playable artist.</summary>
     public static IQueryable<PlayedCard> PlayedArtists(this MediaContext context, Guid userId) =>

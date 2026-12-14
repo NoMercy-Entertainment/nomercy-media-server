@@ -128,9 +128,18 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     }
 
     /// <summary>The first <paramref name="count"/> collections with a playable movie, by title.</summary>
+    public Task<List<OverviewCardRow>> Collections(
+        Guid userId,
+        string? language,
+        int count,
+        CancellationToken ct
+    ) => Collections(userId, language, 0, count, ct);
+
+    /// <summary>The collections of the part that starts after <paramref name="skip"/> of them.</summary>
     public async Task<List<OverviewCardRow>> Collections(
         Guid userId,
         string? language,
+        int skip,
         int count,
         CancellationToken ct
     )
@@ -143,6 +152,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
                 .Playable()
                 .OrderBy(collection => collection.TitleSort)
                 .ThenBy(collection => collection.Id)
+                .Skip(skip)
                 .Take(count)
                 .AsCards(language),
             ct
@@ -150,7 +160,11 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     }
 
     /// <summary>The first <paramref name="count"/> specials with a playable item, in the owner's order.</summary>
-    public async Task<List<OverviewCardRow>> Specials(int count, CancellationToken ct)
+    public Task<List<OverviewCardRow>> Specials(int count, CancellationToken ct) =>
+        Specials(0, count, ct);
+
+    /// <summary>The specials of the part that starts after <paramref name="skip"/> of them.</summary>
+    public async Task<List<OverviewCardRow>> Specials(int skip, int count, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
@@ -160,6 +174,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
                 .OrderBy(special => special.Order)
                 .ThenBy(special => special.TitleSort)
                 .ThenBy(special => special.Id)
+                .Skip(skip)
                 .Take(count)
                 .AsCards(OverviewBricks.HasPlacedFile),
             ct

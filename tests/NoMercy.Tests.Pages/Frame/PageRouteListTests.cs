@@ -23,13 +23,19 @@ public sealed class PageRouteListTests
     private static readonly string[] AppRoutes =
     [
         "/activity",
+        "/collection",
         "/dashboard/activity",
         "/dashboard/jobs",
+        "/favorites",
         "/home",
         "/libraries",
         "/libraries/{libraryId}",
         "/libraries/{libraryId}/letter/{letter}",
+        "/music/albums/letter/{letter}",
+        "/music/artists/letter/{letter}",
+        "/music/playlists",
         "/music/start",
+        "/specials",
         "/{type}/{id}/watch",
     ];
 
