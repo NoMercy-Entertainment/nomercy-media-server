@@ -86,7 +86,7 @@ public class RecommendationListPageTests
         insight
             .Setup(value => value.Detail(It.IsAny<Guid>(), parts[2], int.Parse(parts[3]), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RecommendationDetail(603, "Made up", null, null, null, null, "movie", 1999, 8.1, ["Drama"], []));
-        RecommendationDetailPageController detail = new(insight.Object)
+        RecommendationDetailPageController detail = new(insight.Object, new Mock<IRecommendationAdds>().Object)
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
         };

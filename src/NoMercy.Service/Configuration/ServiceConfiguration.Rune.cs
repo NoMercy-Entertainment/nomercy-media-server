@@ -179,6 +179,10 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IRipperDiscs,
             NoMercy.Api.DashboardWrites.RipperDiscs
         >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRecommendationAdds,
+            NoMercy.Api.DashboardWrites.RecommendationAdds
+        >();
     }
 
     private static void ConfigurePluginHostWrites(IServiceCollection services)

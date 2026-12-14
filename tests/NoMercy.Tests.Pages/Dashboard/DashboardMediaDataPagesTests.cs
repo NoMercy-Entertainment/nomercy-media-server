@@ -103,7 +103,7 @@ public sealed class DashboardMediaDataPagesTests
     [Fact]
     public async Task Detail_KnownTitle_ListsTheFactsAndTheSources()
     {
-        RecommendationDetailPageController page = new(Insight().Object)
+        RecommendationDetailPageController page = new(Insight().Object, new Mock<IRecommendationAdds>().Object)
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
         };
@@ -117,7 +117,7 @@ public sealed class DashboardMediaDataPagesTests
     [Fact]
     public async Task Detail_UnknownType_IsRefusedAsMalformed()
     {
-        RecommendationDetailPageController page = new(Insight().Object)
+        RecommendationDetailPageController page = new(Insight().Object, new Mock<IRecommendationAdds>().Object)
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
         };
@@ -393,6 +393,40 @@ public sealed class DashboardMediaDataPagesTests
 
         grants.Verify(value => value.Revoke(PluginId, "network", "example.invalid", Any), Times.Once);
         publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AddToLibrary_MovieWithALibrary_ReachesTheAddPortAndTellsEveryone()
+    {
+        Ulid library = Ulid.NewUlid();
+        Mock<IRecommendationAdds> adds = new();
+        adds.Setup(value => value.Add("movie", 603, library, Any))
+            .ReturnsAsync(WriteResult<string>.Done("Films", "Adding Films in the background"));
+        Mock<IChangePublisher> publisher = Publisher();
+        RecommendationDetailPageController page = new(Insight().Object, adds.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.MoviesManage),
+        };
+
+        await page.AddToLibrary(new() { Type = "movie", Id = "603", LibraryId = library.ToString() });
+
+        adds.Verify(value => value.Add("movie", 603, library, Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AddToLibrary_ShowWithOnlyTheMovieRight_IsRefusedBeforeTheWrite()
+    {
+        Mock<IRecommendationAdds> adds = new();
+        RecommendationDetailPageController page = new(Insight().Object, adds.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.MoviesManage),
+        };
+
+        Func<Task> add = () => page.AddToLibrary(new() { Type = "tv", Id = "1399" });
+
+        await add.Should().ThrowAsync<ServerError>();
+        adds.Verify(value => value.Add(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Ulid?>(), Any), Times.Never);
     }
 
     [Fact]

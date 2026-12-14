@@ -13,7 +13,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
+using Newtonsoft.Json;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Problems;
 using NoMercy.Rune;
@@ -50,11 +54,20 @@ public class RecommendationDiagnosticsPageController(IRecommendationInsight insi
     ];
 }
 
+/// <summary>What the add form sends: the title and, optionally, the library to put it in.</summary>
+public sealed record RecommendationAddForm
+{
+    [JsonProperty("type")] public string? Type { get; init; }
+    [JsonProperty("id")] public string? Id { get; init; }
+    [JsonProperty("library_id")] public string? LibraryId { get; init; }
+}
+
 /// <summary>One recommended title and what led to it, beside GET recommendations/{type}/{id}.</summary>
 [Tags("Dashboard Recommendation Detail")]
 [Page("pages/dashboard/recommendations/{type}/{id}", Title = "Recommendation")]
-public class RecommendationDetailPageController(IRecommendationInsight insight) : DashboardPage
+public class RecommendationDetailPageController(IRecommendationInsight insight, IRecommendationAdds adds) : DashboardPage
 {
+    public const string AddId = "recommendation-add";
     public const string BadType = "Type must be 'movie', 'tv', or 'anime'";
     public const string Missing = "Recommendation not found";
 
@@ -88,6 +101,39 @@ public class RecommendationDetailPageController(IRecommendationInsight insight) 
             sort,
             new() { Key = "title" }
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public NMContainer? Add(string type, int id) =>
+        ClientInfo.Account.Can(AddRight(type))
+            ? new NMContainer().WithItems(
+                FormFields.Form(
+                    "Add to a library",
+                    UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary)),
+                    FormFields.Text("type", "Type", type),
+                    FormFields.Text("id", "Id", id.ToString()),
+                    FormFields.Text("library_id", "Library id (empty picks the first library of this kind)")
+                )
+            )
+            : null;
+
+    [HttpPost("add")]
+    public async Task<WriteAnswer> AddToLibrary([FromBody] RecommendationAddForm form)
+    {
+        string type = FormFields.Required(form.Type, "type");
+        if (!ClientInfo.Account.Can(AddRight(type)))
+            throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to do this");
+
+        int id = int.Parse(FormFields.Required(form.Id, "id"));
+        Ulid? library = Ulid.TryParse(form.LibraryId, out Ulid parsed) ? parsed : null;
+        WriteResult<string> result = await adds.Add(type, id, library, Aborted);
+        result.OrThrow();
+        return await Tell(Change.Of<Library>(), result.Message);
+    }
+
+    private static string AddRight(string type) =>
+        type == "movie" ? MediaPermissionKeys.MoviesManage : MediaPermissionKeys.TvManage;
 
     private async Task<RecommendationDetail> Found(string type, int id)
     {
