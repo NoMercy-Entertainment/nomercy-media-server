@@ -21,9 +21,8 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Encoding;
 
-/// <summary>The live transcode sessions. The encoder admin sees every session; any other caller sees their own,
-/// as on the old list.</summary>
-[Authorize(Policy = MediaPermissionKeys.PlaybackLive)]
+/// <summary>The live transcode sessions. The encoder admin sees every session; any other encoder manager sees their own.</summary>
+[Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Live Sessions")]
 [Page("pages/dashboard/live-sessions", Title = "Live sessions")]
 public class LiveSessionsPageController(ILiveStreamingService streaming, ISessionManager sessions)
