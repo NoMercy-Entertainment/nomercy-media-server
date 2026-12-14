@@ -1,0 +1,56 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
+using NoMercy.Database.Queries.Overview;
+using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Media.Grids;
+
+// No sender tells a device that a list changed (change owed), so both pages follow the library only.
+
+/// <summary>The lists of the user as a Rune page, beside today's GET /playlists.</summary>
+[Tags("Media")]
+[Page("pages/lists")]
+[Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
+public class ListsPageController(OverviewQueries overview) : ListGridPage<OverviewCardRow>
+{
+    protected override string GridId => "lists";
+
+    protected override Task<List<OverviewCardRow>> All() =>
+        overview.Playlists(ClientInfo.Account.UserId(), Aborted);
+
+    protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.Of(row));
+}
+
+/// <summary>The movies and shows of one list as a Rune page, beside today's GET /playlists/{id}.</summary>
+[Tags("Media")]
+[Page("pages/lists/{id}")]
+[Authorize(Policy = MediaPermissionKeys.PlaylistsManage)]
+public class ListPageController(PlaylistItemQueries items) : DetailGridPage
+{
+    protected override string GridId => "list-items";
+
+    // An id that is no Guid names no list.
+    protected override Task<List<TitleCardRow>> All(string id) =>
+        Guid.TryParse(id, out Guid listId) switch
+        {
+            true => items.Titles(ClientInfo.Account.UserId(), listId, ClientInfo.Language, Aborted),
+            false => Task.FromResult<List<TitleCardRow>>([]),
+        };
+}
