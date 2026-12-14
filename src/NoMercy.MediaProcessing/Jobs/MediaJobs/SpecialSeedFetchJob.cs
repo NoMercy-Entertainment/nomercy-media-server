@@ -68,10 +68,12 @@ public class SpecialSeedFetchJob : AbstractJob
                 Logo = McuSeedData.Special.Logo,
                 Overview = McuSeedData.Special.Overview,
                 Creator = McuSeedData.Special.Creator,
-                _colorPalette = await NoMercyImageManager.MultiColorPalette([
-                    new("poster", McuSeedData.Special.Poster),
-                    new("backdrop", McuSeedData.Special.Backdrop),
-                ]),
+                _colorPalette = await PaletteOrEmpty(() =>
+                    NoMercyImageManager.MultiColorPalette([
+                        new("poster", McuSeedData.Special.Poster),
+                        new("backdrop", McuSeedData.Special.Backdrop),
+                    ])
+                ),
             };
 
             await mediaContext
@@ -92,7 +94,9 @@ public class SpecialSeedFetchJob : AbstractJob
                         }
                 )
                 .RunAsync();
-            EventBusProvider.Announce(new SpecialChangedEvent { SpecialId = special.Id.ToString() });
+            EventBusProvider.Announce(
+                new SpecialChangedEvent { SpecialId = special.Id.ToString() }
+            );
 
             TmdbSearchClient client = new();
             List<int> tvIds = [];
@@ -132,6 +136,21 @@ public class SpecialSeedFetchJob : AbstractJob
         {
             Logger.Setup(e.Message, LogEventLevel.Fatal);
             throw;
+        }
+    }
+
+    // The seed's backdrop is gone from TMDB and no palette backfill covers specials,
+    // so a failed image download leaves an empty palette instead of failing the seed.
+    public static async Task<string> PaletteOrEmpty(Func<Task<string>> palette)
+    {
+        try
+        {
+            return await palette();
+        }
+        catch (HttpRequestException e)
+        {
+            Logger.Setup($"Special palette skipped: {e.Message}", LogEventLevel.Warning);
+            return "{}";
         }
     }
 
