@@ -70,10 +70,16 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
             throw new ServerError(ProblemCatalogue.Request.Invalid, RowKeys.UnknownRow);
 
         await action.Do(request.RowId[RowPrefix.Length..], request.Value, Aborted);
+        return await Changed(ActionDone);
+    }
+
+    /// <summary>Tells every client the data changed and answers the write.</summary>
+    protected async Task<WriteAnswer> Changed(string message)
+    {
         await HttpContext
             .RequestServices.GetRequiredService<IChangePublisher>()
             .ToEveryone(ActionChange);
 
-        return new() { Message = ActionDone, Change = ActionChange };
+        return new() { Message = message, Change = ActionChange };
     }
 }

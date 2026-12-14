@@ -12,6 +12,7 @@
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Users;
@@ -25,6 +26,44 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
     : IUserWrites
 {
     private const string LibraryPrefix = "library:";
+
+    public async Task<WriteResult<string>> Create(Guid actingUserId, NewUser user, CancellationToken ct)
+    {
+        User? acting = await userRepository.GetByIdAsync(actingUserId);
+
+        if (acting is null || acting.Owner is false)
+            return Refused(WriteStatus.NotFound, "You do not have permission to create a user");
+
+        if (await userRepository.ExistsAsync(user.Id))
+            return Refused(WriteStatus.Unprocessable, "User already exists");
+
+        await userRepository.AddAsync(Built(user));
+        User? created = await userRepository.GetByIdWithLibrariesAfterAddAsync(user.Id);
+
+        if (created is null)
+            return Refused(WriteStatus.Unprocessable, "User was created but could not be retrieved");
+
+        UserCache.Current.AddUser(created);
+        return WriteResult<string>.Done(created.Name, "User {0} created successfully");
+    }
+
+    private static WriteResult<string> Refused(WriteStatus status, string message) =>
+        WriteResult<string>.Refused(status, message);
+
+    private static User Built(NewUser user) =>
+        new()
+        {
+            Id = user.Id,
+            Email = user.Email,
+            Name = user.Name,
+            Allowed = user.Allowed,
+            AudioTranscoding = user.AudioTranscoding,
+            VideoTranscoding = user.VideoTranscoding,
+            NoTranscoding = user.NoTranscoding,
+            Manage = user.Manage,
+            Owner = user.Owner,
+            LibraryUser = [.. user.Libraries.Select(libraryId => new LibraryUser { LibraryId = libraryId, UserId = user.Id })],
+        };
 
     public async Task<PermissionOutcome> SetPermission(
         Guid userId,

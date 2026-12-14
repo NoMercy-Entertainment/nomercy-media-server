@@ -47,6 +47,16 @@ public class InboxRepository(MediaContext context, InboxRoutingService routingSe
         return context.Folders.AsNoTracking().FirstOrDefaultAsync(f => f.Id == folderId, ct);
     }
 
+    public Task<Folder?> GetFirstFolderOfLibraryAsync(Ulid libraryId, CancellationToken ct = default)
+    {
+        return context
+            .FolderLibrary.AsNoTracking()
+            .Where(link => link.LibraryId == libraryId)
+            .Select(link => link.Folder)
+            .OrderBy(folder => folder.Path)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Task ExecuteAssignmentAsync(
         InboxItem item,
         CandidateMatch match,

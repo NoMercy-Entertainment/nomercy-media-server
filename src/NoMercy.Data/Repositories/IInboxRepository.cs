@@ -30,6 +30,9 @@ public interface IInboxRepository
 
     Task<Folder?> GetFolderByIdAsync(Ulid folderId, CancellationToken ct = default);
 
+    /// <summary>The folder of the library that sorts first by path; null when the library has none.</summary>
+    Task<Folder?> GetFirstFolderOfLibraryAsync(Ulid libraryId, CancellationToken ct = default);
+
     Task ExecuteAssignmentAsync(
         InboxItem item,
         CandidateMatch match,

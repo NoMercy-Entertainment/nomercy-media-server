@@ -20,6 +20,7 @@ using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.NmSystem.Extensions;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;
 
 namespace NoMercy.Api.Controllers;
@@ -198,6 +199,16 @@ public class BaseController : Controller
             type: "/docs/errors/gateway-timeout"
         );
     }
+
+    /// <summary>The problem a refused shared write answers; the same words the old route used.</summary>
+    protected IActionResult RefusedResponse<T>(WriteResult<T> result) =>
+        result.Status switch
+        {
+            WriteStatus.BadRequest => BadRequestResponse(result.Message),
+            WriteStatus.NotFound => NotFoundResponse(result.Message),
+            WriteStatus.Unprocessable => UnprocessableEntityResponse(result.Message),
+            _ => InternalServerErrorResponse(result.Message),
+        };
 
     protected IActionResult UnprocessableEntityResponse(string detail)
     {
