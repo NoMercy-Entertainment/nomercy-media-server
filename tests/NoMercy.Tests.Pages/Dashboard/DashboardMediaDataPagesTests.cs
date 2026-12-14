@@ -15,7 +15,7 @@ using NoMercy.Authorization;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Distribution;
 using NoMercy.Kit.Own;
-using NoMercy.OpticalMedia;
+using NoMercy.NmSystem.Dto;
 using NoMercy.OpticalMedia.Drives;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
@@ -320,5 +320,53 @@ public sealed class DashboardMediaDataPagesTests
 
         manager.Verify(value => value.UninstallPluginAsync(PluginId, false, Any), Times.Once);
         publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Act_CancelJob_CancelsTheJobAndTellsEveryone()
+    {
+        Mock<IEncodingQueueWrites> writes = new();
+        writes.Setup(value => value.Cancel(7, Any)).ReturnsAsync(true);
+        Mock<IChangePublisher> publisher = Publisher();
+        EncodingPageController page = new(null!, DashboardPages.Settings(), writes.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.TasksManage),
+        };
+
+        await page.Act(new() { RowId = "job_7", Action = EncodingPageController.Cancel });
+
+        writes.Verify(value => value.Cancel(7, Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Run_Benchmark_CalibratesAndTellsEveryone()
+    {
+        Mock<NoMercy.Encoder.Hardware.IHardwareBenchmark> benchmark = new();
+        Mock<IChangePublisher> publisher = Publisher();
+        HardwarePageController page = new(benchmark.Object, DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.EncoderAdmin),
+        };
+
+        WriteAnswer answer = await page.Run();
+
+        answer.Message.Should().Be(HardwarePageController.Done);
+        benchmark.Verify(value => value.CalibrateAsync(Any), Times.Once);
+    }
+
+    [Fact]
+    public async Task Act_CancelUnknownJob_IsNotFound()
+    {
+        Mock<IEncodingQueueWrites> writes = new();
+        writes.Setup(value => value.Cancel(8, Any)).ReturnsAsync(false);
+        EncodingPageController page = new(null!, DashboardPages.Settings(), writes.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.TasksManage),
+        };
+
+        Func<Task> cancel = () => page.Act(new() { RowId = "job_8", Action = EncodingPageController.Cancel });
+
+        await cancel.Should().ThrowAsync<ServerError>();
     }
 }

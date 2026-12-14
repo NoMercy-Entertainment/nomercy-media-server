@@ -12,7 +12,7 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Api.DashboardWrites;
-using NoMercy.OpticalMedia;
+using NoMercy.NmSystem.Dto;
 using NoMercy.OpticalMedia.Drives;
 using NoMercy.OpticalMedia.Rip;
 using NoMercy.Pages.Dashboard.Actions;
