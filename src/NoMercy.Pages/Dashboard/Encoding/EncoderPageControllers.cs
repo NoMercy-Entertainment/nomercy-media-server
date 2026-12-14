@@ -90,7 +90,7 @@ public sealed record EncoderProfilesRequest : TableSort
 /// <summary>The encoding profiles, built-in first. Only a caller who manages the encoder reads them.</summary>
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profiles")]
-[Page("pages/dashboard/encoder-profiles", Title = "Encoder profiles")]
+[Page("pages/dashboard/encoderprofiles", Title = "Encoder profiles")]
 public class EncoderProfilesPageController(
     EncoderQueries queries,
     DashboardTableSettings settings,

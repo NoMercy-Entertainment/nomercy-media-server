@@ -22,12 +22,6 @@ using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard.Admin;
 
-/// <summary>Which plugin to show, and how to sort the table.</summary>
-public sealed record PluginShowRequest : TableSort
-{
-    [JsonProperty("id")] public string? Id { get; init; }
-}
-
 /// <summary>What the uninstall form sends. The data stays unless the owner says it goes.</summary>
 public sealed record PluginUninstallForm
 {
@@ -38,7 +32,7 @@ public sealed record PluginUninstallForm
 /// <summary>One installed plugin: its facts, the newer versions on offer, what it asks for, and uninstall.</summary>
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugin")]
-[Page("pages/dashboard/plugins/show", Title = "Plugin")]
+[Page("pages/dashboard/plugins/manage/{id}", Title = "Plugin")]
 public class PluginShowPageController(
     IPluginManager plugins,
     IPluginRepository repository,
@@ -63,37 +57,37 @@ public class PluginShowPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     [UpdateOn<PluginInfo>]
-    public Task<NMDataTable?> Details([FromBody] PluginShowRequest? request) =>
-        FactsOf(MediaPermissionKeys.PluginsManage, () => Task.FromResult(Facts(Installed(request))), request);
+    public Task<NMDataTable?> Details(string id, [FromBody] TableSort? sort) =>
+        FactsOf(MediaPermissionKeys.PluginsManage, () => Task.FromResult(Facts(Installed(id))), sort);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     [UpdateOn<PluginInfo>]
     [UpdateOn<PluginRepositoryInfo>]
-    public Task<NMDataTable?> Updates([FromBody] PluginShowRequest? request) =>
-        Rows(request, () => NewerVersions(Installed(request)), Versions, row => $"version_{row.Version}", "version");
+    public Task<NMDataTable?> Updates(string id, [FromBody] TableSort? sort) =>
+        Rows(sort, () => NewerVersions(Installed(id)), Versions, row => $"version_{row.Version}", "version");
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn<PluginInfo>]
     [UpdateOn(When.PageLoad)]
-    public Task<NMDataTable?> Requests([FromBody] PluginShowRequest? request) =>
-        Rows(request, () => requests.For(Installed(request).Id), Asks, row => $"request_{row.Kind}_{row.Value}", "kind");
+    public Task<NMDataTable?> Requests(string id, [FromBody] TableSort? sort) =>
+        Rows(sort, () => requests.For(Installed(id).Id), Asks, row => $"request_{row.Kind}_{row.Value}", "kind");
 
     private Task<NMDataTable?> Rows<T>(
-        PluginShowRequest? request,
+        TableSort? sort,
         Func<IEnumerable<T>> rows,
         IReadOnlyList<Column<T>> columns,
-        Func<T, string> id,
+        Func<T, string> rowId,
         string sortKey
     ) =>
         TableOf(
             MediaPermissionKeys.PluginsManage,
             () => Task.FromResult(rows()),
             columns,
-            id,
-            request,
+            rowId,
+            sort,
             new() { Key = sortKey }
         );
 
@@ -113,11 +107,11 @@ public class PluginShowPageController(
         return await Tell(Change.Of<PluginInfo>(), "Plugin uninstalled successfully");
     }
 
-    private PluginInfo Installed(PluginShowRequest? request)
+    private PluginInfo Installed(string id)
     {
-        Ulid id = RowKeys.UlidOf(request?.Id ?? string.Empty);
+        Ulid key = RowKeys.UlidOf(id);
 
-        return plugins.GetInstalledPlugins().FirstOrDefault(plugin => plugin.Id == id)
+        return plugins.GetInstalledPlugins().FirstOrDefault(plugin => plugin.Id == key)
             ?? throw new ServerError(ProblemCatalogue.Content.NotFound, Missing);
     }
 
