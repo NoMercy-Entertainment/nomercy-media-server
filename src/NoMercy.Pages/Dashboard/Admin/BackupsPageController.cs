@@ -26,6 +26,9 @@ namespace NoMercy.Pages.Dashboard.Admin;
 public class BackupsPageController(IBackupSource backups, DashboardTableSettings settings)
     : DashboardPage
 {
+    public const string PendingRestoreLabel = "Restore waiting since";
+    public const string LastRestoreLabel = "Last restore";
+
     private static readonly TableSort Newest = new() { Key = "created_at", Descending = true };
 
     private static readonly IReadOnlyList<Column<BackupRow>> Columns =
@@ -43,6 +46,7 @@ public class BackupsPageController(IBackupSource backups, DashboardTableSettings
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
+    [Words(PendingRestoreLabel, LastRestoreLabel)]
     public Task<NMDataTable?> Backups([FromBody] TableSort? sort) =>
         TableOf(
             MediaPermissionKeys.BackupsManage,
@@ -50,6 +54,17 @@ public class BackupsPageController(IBackupSource backups, DashboardTableSettings
             Columns,
             row => $"backup_{row.Id}",
             sort,
-            Newest
+            Newest,
+            summary: Summary
         );
+
+    private async Task<IReadOnlyList<DataTableSummary>> Summary()
+    {
+        BackupRestoreState state = await backups.RestoreState(Aborted);
+
+        return TableSummary.Of(
+            TableSummary.Date("pending_restore", PendingRestoreLabel, state.PendingRequestedAt),
+            TableSummary.Date("last_restore", LastRestoreLabel, state.LastFinishedAt)
+        );
+    }
 }

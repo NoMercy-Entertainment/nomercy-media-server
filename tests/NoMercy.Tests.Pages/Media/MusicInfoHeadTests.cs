@@ -90,6 +90,92 @@ public class MusicInfoHeadTests
         );
     }
 
+    private static async Task<AlbumResponseItemDto> TodaysAlbum(Guid id)
+    {
+        using MediaContext context = Database.CreateDbContext();
+        Album album = await context
+            .Albums.Include(row => row.AlbumArtist)
+                .ThenInclude(link => link.Artist)
+            .Include(row => row.AlbumTrack)
+                .ThenInclude(link => link.Track)
+            .Include(row => row.AlbumUser)
+            .Include(row => row.AlbumMusicGenre)
+                .ThenInclude(link => link.MusicGenre)
+            .Include(row => row.Images)
+            .SingleAsync(row => row.Id == id);
+
+        return new(album);
+    }
+
+    [Fact]
+    public async Task AlbumHead_HoldsTheArtistsTheTracksTheCountryAndTheDisambiguationOfTodaysAlbum()
+    {
+        AlbumResponseItemDto today = await TodaysAlbum(MusicDetailDatabases.Sunrise);
+        int playable = (
+            await Queries.AlbumTracks(
+                BudgetDatabase.Caller,
+                MusicDetailDatabases.Sunrise,
+                CancellationToken.None
+            )
+        ).Count;
+
+        NMInfoHead? head = await Page(new AlbumPageController(Queries))
+            .Head(MusicDetailDatabases.Sunrise.ToString());
+
+        Assert.Equal(
+            (
+                string.Join(",", today.Artists.Select(artist => $"{artist.Id}={artist.Name}")),
+                playable,
+                "GB",
+                today.Disambiguation
+            ),
+            (
+                string.Join(",", head?.Artists?.Select(artist => $"{artist.Id}={artist.Name}") ?? []),
+                head?.TrackCount,
+                head?.Country,
+                head?.Disambiguation
+            )
+        );
+        Assert.Equal(
+            $"/music/artists/{MusicDetailDatabases.MainArtist}".ToLowerInvariant(),
+            head?.Artists?.Single().Link?.ToLowerInvariant()
+        );
+    }
+
+    [Fact]
+    public async Task ArtistHead_HoldsTheTrackCountTheCountryAndTheDisambiguationOfTodaysArtist()
+    {
+        using MediaContext context = Database.CreateDbContext();
+        Artist artist = await context.Artists.SingleAsync(row =>
+            row.Id == MusicDetailDatabases.MainArtist
+        );
+        int listed = (
+            await Queries.ArtistTracks(
+                BudgetDatabase.Caller,
+                MusicDetailDatabases.MainArtist,
+                CancellationToken.None
+            )
+        ).Count;
+
+        NMInfoHead? head = await Page(new ArtistPageController(Queries))
+            .Head(MusicDetailDatabases.MainArtist.ToString());
+
+        Assert.Equal(
+            (listed, artist.Country, artist.Disambiguation),
+            (head?.TrackCount, head?.Country, head?.Disambiguation)
+        );
+        Assert.Null(head?.Artists);
+    }
+
+    [Fact]
+    public async Task AlbumHead_OfAnAlbumWithoutCountry_HasNoCountryOrDisambiguation()
+    {
+        NMInfoHead? head = await Page(new AlbumPageController(Queries))
+            .Head(MusicDetailDatabases.Crossroads.ToString());
+
+        Assert.Equal((null, null), (head?.Country, head?.Disambiguation));
+    }
+
     [Fact]
     public async Task AlbumHead_OfAnAlbumTheCallerMayNotSee_IsNothing()
     {

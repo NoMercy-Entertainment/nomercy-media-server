@@ -28,20 +28,35 @@ public abstract class DashboardPage : MediaPage
         TableSort? sort,
         TableSort fallback,
         IReadOnlyList<RowAction<T>>? actions = null,
-        UiAction? onAction = null
+        UiAction? onAction = null,
+        Func<Task<IReadOnlyList<DataTableSummary>>>? summary = null
     ) =>
         ClientInfo.Account.Can(right) switch
         {
-            true => DashboardTable.Build(
-                columns,
-                await rows(),
-                id,
-                _ => null,
-                sort,
-                fallback,
-                Allowed(actions, onAction)
+            true => await Summarized(
+                DashboardTable.Build(
+                    columns,
+                    await rows(),
+                    id,
+                    _ => null,
+                    sort,
+                    fallback,
+                    Allowed(actions, onAction)
+                ),
+                summary
             ),
             false => null,
+        };
+
+    // The totals above the rows, read only when the caller may see the table.
+    private static async Task<NMDataTable> Summarized(
+        NMDataTable table,
+        Func<Task<IReadOnlyList<DataTableSummary>>>? summary
+    ) =>
+        summary switch
+        {
+            null => table,
+            _ => table.WithSummary(await summary()),
         };
 
     // Only the actions the caller has the right for; none when the table has no actions.

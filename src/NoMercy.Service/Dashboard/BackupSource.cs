@@ -14,11 +14,17 @@ using NoMercy.Pages.Dashboard.Admin;
 
 namespace NoMercy.Service.Dashboard;
 
-/// <summary>The same sets as the old backups endpoint: it reads the same backup service.</summary>
-public sealed class BackupSource(IBackupService backups) : IBackupSource
+/// <summary>The same sets and restores as the old backups endpoint: it reads the same services.</summary>
+public sealed class BackupSource(IBackupService backups, IRestoreScheduler restores) : IBackupSource
 {
     public async Task<IReadOnlyList<BackupRow>> List(CancellationToken cancellationToken) =>
         [.. (await backups.ListAsync(cancellationToken)).Select(RowOf)];
+
+    public async Task<BackupRestoreState> RestoreState(CancellationToken cancellationToken) =>
+        new(
+            (await restores.GetPendingAsync(cancellationToken))?.RequestedAt,
+            (await restores.GetLastResultAsync(cancellationToken))?.FinishedAt
+        );
 
     public static BackupRow RowOf(BackupSetSummary set) =>
         new(
