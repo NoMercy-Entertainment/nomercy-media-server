@@ -1,4 +1,5 @@
 using NoMercy.Database;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Music;
 using NoMercy.Tests.Database.Queries.Budget;
 
@@ -42,7 +43,15 @@ internal static class MusicDetailDatabases
         Track second = AddTrack(context, SecondSong, "Second Song", 1, 2, "00:03:30");
         Track first = AddTrack(context, FirstSong, "First Song", 1, 1, "00:02:10");
         Track opener = AddTrack(context, DiscTwoOpener, "Disc Two Opener", 2, 1, "00:04:00");
-        Track ghost = AddTrack(context, Guid.NewGuid(), "Ghost Song", 1, 3, "00:01:00", missing: true);
+        Track ghost = AddTrack(
+            context,
+            Guid.NewGuid(),
+            "Ghost Song",
+            1,
+            3,
+            "00:01:00",
+            missing: true
+        );
         Track again = AddTrack(context, FirstSongAgain, "First Song", 1, 1, "00:02:10");
         Track guest = AddTrack(context, GuestSpot, "Guest Spot", 1, 2, "00:02:00");
         Track tune = AddTrack(context, OtherTune, "Other Tune", 1, 1, "00:01:30");
@@ -58,6 +67,21 @@ internal static class MusicDetailDatabases
         AddAlbum(context, Crossroads, "Crossroads", 2010, OtherArtist, [tune, guest]);
         Guid hiddenAlbum = Guid.NewGuid();
         AddAlbum(context, hiddenAlbum, "Hidden Album", 2012, HiddenArtist, [secret], HiddenLibrary);
+
+        context.Images.AddRange(
+            new Image
+            {
+                ArtistId = MainArtist,
+                Type = "background",
+                FilePath = "/aria-wall.jpg",
+            },
+            new Image
+            {
+                AlbumId = Sunrise,
+                Type = "background",
+                FilePath = "/sunrise-wall.jpg",
+            }
+        );
 
         context.TrackUser.Add(new(first.Id, BudgetDatabase.Caller));
         context.TrackUser.Add(new(tune.Id, Stranger));
@@ -153,7 +177,13 @@ internal static class MusicDetailDatabases
         context.AlbumTrack.AddRange(tracks.Select(track => new AlbumTrack(id, track.Id)));
     }
 
-    private static void AddPlaylist(MediaContext context, Guid id, string name, Guid user, Track[] tracks)
+    private static void AddPlaylist(
+        MediaContext context,
+        Guid id,
+        string name,
+        Guid user,
+        Track[] tracks
+    )
     {
         context.Playlists.Add(
             new()
@@ -166,7 +196,13 @@ internal static class MusicDetailDatabases
         context.PlaylistTrack.AddRange(tracks.Select(track => new PlaylistTrack(id, track.Id)));
     }
 
-    private static void AddGenre(MediaContext context, Guid id, string name, Guid album, Track[] tracks)
+    private static void AddGenre(
+        MediaContext context,
+        Guid id,
+        string name,
+        Guid album,
+        Track[] tracks
+    )
     {
         context.MusicGenres.Add(new() { Id = id, Name = name });
         context.AlbumMusicGenre.Add(new(album, id));

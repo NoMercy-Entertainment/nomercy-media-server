@@ -70,7 +70,7 @@ public class ListPageController(PlaylistItemQueries items) : DetailGridPage
 
     [Slot]
     [UpdateOn<VideoList>]
-    [Words(ListNameFields.RenameLabel)]
+    [Words(ListNameFields.RenameLabel, ListNameFields.DeleteTitle, ListNameFields.DeleteConfirm)]
     public async Task<NMTextField?> ListName(string id)
     {
         string? name = Guid.TryParse(id, out Guid listId) switch
@@ -82,7 +82,7 @@ public class ListPageController(PlaylistItemQueries items) : DetailGridPage
         return name switch
         {
             null => null,
-            _ => ListNameFields.Rename(Guid.Parse(id), name),
+            _ => ListNameFields.Rename(listId, name).WithActions(ListNameFields.Delete(listId)),
         };
     }
 
