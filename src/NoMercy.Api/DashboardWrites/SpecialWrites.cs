@@ -11,6 +11,8 @@
 
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Pages.Dashboard.Actions;
@@ -34,6 +36,7 @@ public sealed class SpecialWrites(
             return false;
 
         FileRescans.ForSpecial(jobDispatcher, special, []);
+        EventBusProvider.Announce(new SpecialChangedEvent { SpecialId = specialId.ToString() });
         return true;
     }
 }

@@ -19,18 +19,25 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Events;
+using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Events.Inbox;
+using NoMercy.Events.Media;
+using NoMercy.Events.Playback;
 using NoMercy.Events.Plugins;
 using NoMercy.Events.Users;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Dto;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
 using NoMercy.Pages.Dashboard.Changes;
+using NoMercy.Pages.Dashboard.Encoding;
+using NoMercy.Pages.Dashboard.Logs;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
+using DeviceData = NoMercy.Database.Models.Users.Device;
 
 namespace NoMercy.Tests.Pages.Dashboard;
 
@@ -491,6 +498,61 @@ public sealed class AdminPagesTests
         );
 
         told.Should().Contain(nameof(PluginInfo));
+    }
+
+    [Fact]
+    public async Task DashboardChanges_DeviceChanged_TellsEveryoneThatDevicesChanged()
+    {
+        List<string> told = await TellsAfter(new DeviceChangedEvent { DeviceId = Ulid.NewUlid().ToString() });
+
+        told.Should().Contain(typeof(DeviceData).Name);
+    }
+
+    [Fact]
+    public async Task DashboardChanges_SpecialChanged_TellsEveryoneThatSpecialsChanged()
+    {
+        List<string> told = await TellsAfter(new SpecialChangedEvent { SpecialId = Ulid.NewUlid().ToString() });
+
+        told.Should().Contain(nameof(Special));
+    }
+
+    [Fact]
+    public async Task DashboardChanges_LiveSessionChanged_TellsEveryoneThatSessionsChanged()
+    {
+        List<string> told = await TellsAfter(new LiveSessionChangedEvent { SessionId = Guid.NewGuid().ToString() });
+
+        told.Should().Contain(nameof(LiveSessionSnapshot));
+    }
+
+    [Fact]
+    public void LogChange_LineWritten_TellsEveryoneThatLogsChanged()
+    {
+        Mock<IChangePublisher> publisher = new();
+        List<string> told = [];
+        publisher
+            .Setup(value => value.ToEveryone(It.IsAny<Change>()))
+            .Callback<Change>(change => told.AddRange(change.Changed ?? []))
+            .Returns(Task.CompletedTask);
+        using LogChange logs = new(publisher.Object);
+
+        logs.OnLogEmitted(new() { Type = "App" });
+
+        told.Should().Contain(nameof(LogEntry));
+    }
+
+    [Fact]
+    public void Slots_OfLogsAndLiveSessions_WaitOnTheEntityTheirSenderChanges()
+    {
+        typeof(LogsPageController)
+            .GetMethod(nameof(LogsPageController.Logs))!
+            .GetCustomAttributes(typeof(UpdateOnAttribute<LogEntry>), false)
+            .Should()
+            .ContainSingle();
+        typeof(LiveSessionsPageController)
+            .GetMethod(nameof(LiveSessionsPageController.Sessions))!
+            .GetCustomAttributes(typeof(UpdateOnAttribute<LiveSessionSnapshot>), false)
+            .Should()
+            .ContainSingle();
     }
 
     [Fact]

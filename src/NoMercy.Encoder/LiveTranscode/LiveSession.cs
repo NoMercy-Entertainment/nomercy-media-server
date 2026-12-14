@@ -11,6 +11,8 @@
 
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using NoMercy.Events;
+using NoMercy.Events.Playback;
 
 namespace NoMercy.Encoder.LiveTranscode;
 
@@ -125,7 +127,11 @@ public class LiveSession : ILiveSession
         _segmentChannel.Writer.TryWrite(segment);
     }
 
-    internal void SetState(LiveSessionState state) => Interlocked.Exchange(ref _state, (int)state);
+    internal void SetState(LiveSessionState state)
+    {
+        Interlocked.Exchange(ref _state, (int)state);
+        EventBusProvider.Announce(new LiveSessionChangedEvent { SessionId = SessionId });
+    }
 
     // Updates the reported quality in place, WITHOUT tearing down/restarting the
     // runner. Used by LiveFfmpegRunner's NVENC-session-cap fallback: the runner
@@ -286,7 +292,7 @@ public class LiveSession : ILiveSession
         await _seekLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Volatile.Write(ref _state, (int)LiveSessionState.ChangingQuality);
+            SetState(LiveSessionState.ChangingQuality);
 
             // Tear down existing runner
             CancellationTokenSource oldCts = _runnerCts;
