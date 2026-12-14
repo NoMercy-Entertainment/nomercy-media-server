@@ -12,14 +12,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Changes;
 using NoMercy.Pages.Dashboard.Logs;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Problems;
 using NoMercy.Realtime.Jobs;
@@ -42,6 +43,7 @@ public static class PagesSetup
         services.AddSingleton<DashboardChanges>();
         services.AddSingleton<ILogSource, LoggerLogSource>();
         services.AddScoped<DashboardTableSettings>();
+        services.AddScoped<RecommendationsPageSettings>();
         services.AddScoped<EncodingQueries>();
         services.AddScoped<AdminQueries>();
         services.AddScoped<ActivityFeedReader>();
