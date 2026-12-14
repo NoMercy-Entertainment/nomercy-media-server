@@ -33,17 +33,6 @@ public class SignalRNotificationEventHandler : EventSubscriber
         if (@event.UserId is not null)
             return;
 
-        NotifyDto payload = new()
-        {
-            Title = @event.Title,
-            Message = @event.Message,
-            Type = @event.Type,
-            Route = @event.Route,
-            TitleKey = @event.TitleKey,
-            MessageKey = @event.MessageKey,
-            Args = @event.Args,
-        };
-
-        await _clientMessenger.SendToAll("Notify", @event.Hub, payload);
+        await _clientMessenger.SendToAll("Notify", @event.Hub, NotifyDto.Of(@event));
     }
 }

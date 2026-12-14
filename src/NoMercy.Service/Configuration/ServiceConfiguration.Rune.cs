@@ -238,11 +238,15 @@ public static partial class ServiceConfiguration
     private static void ConfigureDashboard(IServiceCollection services)
     {
         services.Replace(
-            ServiceDescriptor.Singleton<IClientMessenger>(provider => new DashboardMirror(
-                ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+            ServiceDescriptor.Singleton<IClientMessenger>(provider => new SessionMirror(
+                new DashboardMirror(
+                    ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+                    provider.GetRequiredService<IRealtimePublisher>()
+                ),
                 provider.GetRequiredService<IRealtimePublisher>()
             ))
         );
+        services.AddSingleton<NotifyRealtime>();
         services.AddSingleton<ResourceMonitorService>();
         services.AddSingleton<LogBroadcastService>();
         services.AddSingleton<DashboardBroadcasts>();
