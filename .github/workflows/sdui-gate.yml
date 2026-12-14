@@ -60,8 +60,6 @@ jobs:
           - Setup
           - Storage
     env:
-      # One SDK folder per job: ten jobs share the host and must not install into the same folder.
-      DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
       # NuGet reads the feed login from here, so no password is written to disk.
       NuGetPackageSourceCredentials_nuget-local: Username=ci;Password=${{ secrets.PAT }}
     steps:
@@ -70,6 +68,10 @@ jobs:
           fetch-depth: 1
 
       - uses: actions/setup-dotnet@v4
+        env:
+          # One SDK folder per job: ten jobs share the host and must not install into the same folder.
+          # The runner context exists only at step level; setup-dotnet exports PATH for later steps.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: "11.0.x"
           dotnet-quality: "preview"
