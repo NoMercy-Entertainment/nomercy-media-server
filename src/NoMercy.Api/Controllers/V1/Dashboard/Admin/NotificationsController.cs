@@ -16,11 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
-using NoMercy.Database.Models.Users;
-using NoMercy.Events;
-using NoMercy.Events.Media;
-using NoMercy.Networking.Messaging;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 
@@ -39,6 +35,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 // one on the target hub, an encrypted push relayed by nomercy.tv when they do
 // not. The "connected" flag reports which of the two it will be, and reads the
 // same ConnectedClients registry the SignalR transport delivers through.
+//
+// Both routes run the shared INotificationWrites, the code the dashboard notification page runs.
 // -----------------------------------------------------------------------------
 
 [ApiController]
@@ -46,52 +44,25 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.NotificationsSend)]
 [Route("api/v{version:apiVersion}/dashboard/notifications", Order = 10)]
-public class NotificationsController(
-    IUserRepository userRepository,
-    IEventBus eventBus,
-    ConnectedClients connectedClients
-) : BaseController
+public class NotificationsController(INotificationWrites writes) : BaseController
 {
-    private const string DefaultNotificationType = "info";
-    private const string DefaultNotificationHub = "videoHub";
-
     [HttpPost]
     [Route("broadcast")]
     public async Task<IActionResult> Broadcast([FromBody] BroadcastNotificationRequestDto request)
     {
-        if (string.IsNullOrWhiteSpace(request.Title))
-            return BadRequestResponse("title is required.");
-
-        if (string.IsNullOrWhiteSpace(request.Body))
-            return BadRequestResponse("body is required.");
-
-        string type = string.IsNullOrWhiteSpace(request.Type) switch
-        {
-            true => DefaultNotificationType,
-            false => request.Type,
-        };
-
-        int notifiedUsers = await userRepository.CountAllowedAsync();
-
-        await eventBus.PublishAsync(
-            new UserNotifiedEvent
-            {
-                Title = request.Title,
-                Message = request.Body,
-                Type = type,
-            }
+        WriteResult<NotificationSent> result = await writes.Broadcast(
+            new(null, request.Title, request.Body, request.Type, null),
+            HttpContext.RequestAborted
         );
 
-        return Ok(
-            new DataResponseDto<BroadcastNotificationResponseDto>
+        return Answer(
+            result,
+            sent => new BroadcastNotificationResponseDto
             {
-                Data = new()
-                {
-                    NotifiedUsers = notifiedUsers,
-                    Title = request.Title,
-                    Body = request.Body,
-                    Type = type,
-                },
+                NotifiedUsers = sent.NotifiedUsers ?? 0,
+                Title = sent.Title,
+                Body = sent.Body,
+                Type = sent.Type,
             }
         );
     }
@@ -100,50 +71,29 @@ public class NotificationsController(
     [Route("send")]
     public async Task<IActionResult> Send([FromBody] SendNotificationRequestDto request)
     {
-        if (request.UserId == Guid.Empty)
-            return BadRequestResponse("user_id is required.");
-
-        if (string.IsNullOrWhiteSpace(request.Title))
-            return BadRequestResponse("title is required.");
-
-        if (string.IsNullOrWhiteSpace(request.Body))
-            return BadRequestResponse("body is required.");
-
-        User? user = await userRepository.GetByIdAsync(request.UserId);
-        if (user is null)
-            return NotFoundResponse("User not found.");
-
-        string type = string.IsNullOrWhiteSpace(request.Type) switch
-        {
-            true => DefaultNotificationType,
-            false => request.Type,
-        };
-
-        bool connected = connectedClients.IsReachable(request.UserId, DefaultNotificationHub);
-
-        await eventBus.PublishAsync(
-            new UserNotifiedEvent
-            {
-                Title = request.Title,
-                Message = request.Body,
-                Type = type,
-                UserId = request.UserId,
-                Route = request.Route,
-            }
+        WriteResult<NotificationSent> result = await writes.Send(
+            new(request.UserId, request.Title, request.Body, request.Type, request.Route),
+            HttpContext.RequestAborted
         );
 
-        return Ok(
-            new DataResponseDto<SendNotificationResponseDto>
+        return Answer(
+            result,
+            sent => new SendNotificationResponseDto
             {
-                Data = new()
-                {
-                    UserId = request.UserId,
-                    Title = request.Title,
-                    Body = request.Body,
-                    Type = type,
-                    Connected = connected,
-                },
+                UserId = request.UserId,
+                Title = sent.Title,
+                Body = sent.Body,
+                Type = sent.Type,
+                Connected = sent.Connected ?? false,
             }
         );
     }
+
+    private IActionResult Answer<T>(WriteResult<NotificationSent> result, Func<NotificationSent, T> response) =>
+        result.Status switch
+        {
+            WriteStatus.Done => Ok(new DataResponseDto<T> { Data = response(result.Data!) }),
+            WriteStatus.NotFound => NotFoundResponse(result.Message),
+            _ => BadRequestResponse(result.Message),
+        };
 }

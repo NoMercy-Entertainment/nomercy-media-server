@@ -79,7 +79,7 @@ public sealed class AdminQueries(IDbContextFactory<MediaContext> contextFactory)
             .ToListAsync(ct);
     }
 
-    private static IQueryable<DeviceRow> Rows(IQueryable<Device> devices) =>
+    internal static IQueryable<DeviceRow> Rows(IQueryable<Device> devices) =>
         devices.Select(device => new DeviceRow(
             device.Id,
             device.Name,

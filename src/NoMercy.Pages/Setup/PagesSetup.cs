@@ -48,6 +48,7 @@ public static class PagesSetup
         services.AddScoped<EncodingQueries>();
         services.AddScoped<AdminQueries>();
         services.AddScoped<ActivityFeedReader>();
+        services.AddScoped<AdminDetailQueries>();
         services.AddHostedService<ChangeSenders>();
 
         return services.AddRealtime();
