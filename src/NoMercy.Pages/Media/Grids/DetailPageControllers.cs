@@ -27,7 +27,7 @@ namespace NoMercy.Pages.Media.Grids;
 /// <summary>The titles of one genre as a Rune page, beside today's GET /genres/{id}.</summary>
 [Tags("Media")]
 [Page("pages/genres/{id}")]
-public class GenrePageController(TitleListQueries lists) : DetailGridPage
+public class GenrePageController(TitleListQueries lists) : SubjectGridPage
 {
     protected override string GridId => "genre-items";
 
@@ -36,7 +36,7 @@ public class GenrePageController(TitleListQueries lists) : DetailGridPage
 }
 
 /// <summary>The titles of one anime group: the kind and the grid id are all that differ.</summary>
-public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : DetailGridPage
+public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGridPage
 {
     protected abstract AnimeGroupKind Kind { get; }
 
@@ -91,6 +91,7 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
         lists.OfCollection(UserId, NumberOf(id), ClientInfo.Language, Aborted);
 
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
     [UpdateOn<WatchList>]
     [UpdateOn<VideoLike>]
@@ -125,9 +126,28 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
 /// <summary>The titles of one special as a Rune page, beside today's GET /specials/{id}.</summary>
 [Tags("Media")]
 [Page("pages/specials/{id}")]
-public class SpecialPageController(TitleListQueries lists) : DetailGridPage
+public class SpecialPageController(TitleListQueries lists, OverviewQueries info) : DetailGridPage
 {
     protected override string GridId => "special-items";
+
+    [Slot]
+    [NotFoundWhenEmpty]
+    [UpdateOn<Library>]
+    public Task<NMHomeCard?> Head(string id) => HeadOf(id);
+
+    private async Task<NMHomeCard?> HeadOf(string id)
+    {
+        if (!Ulid.TryParse(id, out Ulid special))
+            return null;
+
+        OverviewCardRow? row = await info.SpecialCard(special, Aborted);
+
+        return row switch
+        {
+            null => null,
+            _ => KitCards.HomeCard(HeroCard.Of(PageCard.Of(row))),
+        };
+    }
 
     protected override Task<List<TitleCardRow>> All(string id) =>
         Ulid.TryParse(id, out Ulid special) switch

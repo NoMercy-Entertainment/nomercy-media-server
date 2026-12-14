@@ -17,8 +17,25 @@ using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
-/// <summary>The title cards of one genre, group, collection or special, read whole and cut into parts.</summary>
-public abstract class DetailGridPage : OffsetGridPage
+/// <summary>The title cards of one collection, special, list or search: an empty grid is still a page.</summary>
+public abstract class DetailGridPage : DetailGridParts
+{
+    [Slot]
+    [UpdateOn<Library>]
+    public virtual Task<NMGrid?> Grid(string id, string? after = null) => GridFor(id, after);
+}
+
+/// <summary>A page whose grid is the subject (a genre, an anime group): an empty first part is 404.</summary>
+public abstract class SubjectGridPage : DetailGridParts
+{
+    [Slot]
+    [NotFoundWhenEmpty]
+    [UpdateOn<Library>]
+    public virtual Task<NMGrid?> Grid(string id, string? after = null) => GridFor(id, after);
+}
+
+/// <summary>Rows and empty state. Keep it below the two bases: Rune orders slots by declaration.</summary>
+public abstract class DetailGridParts : OffsetGridPage
 {
     protected abstract string GridId { get; }
 
@@ -26,13 +43,11 @@ public abstract class DetailGridPage : OffsetGridPage
 
     [Slot]
     [UpdateOn<Library>]
-    public virtual Task<NMGrid?> Grid(string id, string? after = null) =>
-        GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.Of(row)));
-
-    [Slot]
-    [UpdateOn<Library>]
     [Words(NothingTitle, NothingMessage)]
     public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
+
+    protected Task<NMGrid?> GridFor(string id, string? after) =>
+        GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.Of(row)));
 
     // An id that is no number names nothing, as 0 does.
     protected static int NumberOf(string id) =>

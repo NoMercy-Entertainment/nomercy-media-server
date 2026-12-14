@@ -16,6 +16,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Genres;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
@@ -275,7 +276,7 @@ public class CatalogGridPageTests
             .. items.Movies.Select(movie => movie.Id.ToString()),
             .. items.Tvs.Select(show => show.Id.ToString()),
         ];
-        SpecialPageController page = new(Lists) { ControllerContext = Context() };
+        SpecialPageController page = new(Lists, new OverviewQueries(Database)) { ControllerContext = Context() };
 
         NMGrid? grid = await page.Grid(GridPageCatalog.SpecialId.ToString());
 

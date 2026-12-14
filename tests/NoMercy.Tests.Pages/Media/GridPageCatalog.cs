@@ -23,6 +23,8 @@ internal static class GridPageCatalog
 {
     public static readonly Ulid SpecialId = Ulid.Parse("01JZ00000000000000000000B1");
 
+    public static readonly Ulid EmptySpecialId = Ulid.Parse("01JZ00000000000000000000B2");
+
     private static readonly Ulid HiddenLibrary = Ulid.Parse("01JZ0000000000000000000009");
 
     /// <summary>Movies 301 to 303 and the shows 2001 and 2002 are seen; movie 304 sits in a library the caller cannot see.</summary>
@@ -160,6 +162,13 @@ internal static class GridPageCatalog
                 Title = "Made Up Special",
                 TitleSort = "made up special",
                 Order = 1,
+            },
+            new Special
+            {
+                Id = EmptySpecialId,
+                Title = "Made Up Empty Special",
+                TitleSort = "made up empty special",
+                Order = 2,
             },
             new SpecialItem
             {

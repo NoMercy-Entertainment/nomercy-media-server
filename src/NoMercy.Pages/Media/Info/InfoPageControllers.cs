@@ -48,6 +48,7 @@ public abstract class InfoPage(
     protected Guid Caller => UserId;
 
     [Slot]
+    [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
     [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
     public async Task<NMInfoHead?> Head(string id)
