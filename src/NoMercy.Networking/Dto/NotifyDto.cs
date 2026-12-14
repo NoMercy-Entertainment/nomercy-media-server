@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using NoMercy.Events.Media;
 
 namespace NoMercy.Networking.Dto;
 
@@ -35,4 +36,16 @@ public class NotifyDto
 
     [JsonProperty("args")]
     public IReadOnlyList<string>? Args { get; set; }
+
+    public static NotifyDto Of(UserNotifiedEvent notified) =>
+        new()
+        {
+            Title = notified.Title,
+            Message = notified.Message,
+            Type = notified.Type,
+            Route = notified.Route,
+            TitleKey = notified.TitleKey,
+            MessageKey = notified.MessageKey,
+            Args = notified.Args,
+        };
 }
