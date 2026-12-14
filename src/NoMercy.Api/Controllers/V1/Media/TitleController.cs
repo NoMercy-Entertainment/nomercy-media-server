@@ -99,6 +99,8 @@ public abstract class TitleController(IEventBus eventBus, ILogger logger, TitleK
             if (!await addToWatchList(read.UserId))
                 return UnprocessableEntityResponse(kind.NotFound);
 
+            await eventBus.PublishAsync(new WatchListChangedEvent { UserId = read.UserId });
+
             return OkStatus(
                 add switch
                 {
@@ -140,7 +142,10 @@ public abstract class TitleController(IEventBus eventBus, ILogger logger, TitleK
             }
         );
 
-    protected async Task PublishDeletedAsync(int id, IReadOnlyList<RemovedTitle> removedFromLibraries)
+    protected async Task PublishDeletedAsync(
+        int id,
+        IReadOnlyList<RemovedTitle> removedFromLibraries
+    )
     {
         foreach (RemovedTitle removed in removedFromLibraries)
             await eventBus.PublishAsync(

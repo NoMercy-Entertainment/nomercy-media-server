@@ -20,6 +20,7 @@ using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
 using NoMercy.Events;
 using NoMercy.Events.Library;
+using NoMercy.Events.Media;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -109,6 +110,8 @@ public class UserDataController(
         await userDataRepository.HideFromContinueWatchingAsync(userData);
 
         await eventBus.PublishAsync(new LibraryRefreshedEvent { QueryKey = ["continue-watching"] });
+        if (watchListRemoved > 0)
+            await eventBus.PublishAsync(new WatchListChangedEvent { UserId = userId });
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Item removed" });
     }
@@ -200,7 +203,10 @@ public class UserDataController(
         await watchHistoryRepository.ClearSeenAsync(userId, body.Type, intId, ulidId);
 
         return Ok(
-            new StatusResponseDto<WatchHistoryDto> { Data = WatchHistoryDto.From(new(false, 0, null)) }
+            new StatusResponseDto<WatchHistoryDto>
+            {
+                Data = WatchHistoryDto.From(new(false, 0, null)),
+            }
         );
     }
 

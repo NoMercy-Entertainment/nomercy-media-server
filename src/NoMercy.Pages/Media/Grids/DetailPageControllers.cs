@@ -13,8 +13,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Changes;
+using NoMercy.Pages.Media.Info;
 using NoMercy.Rune;
+using Library = NoMercy.Database.Models.Libraries.Library;
 
 namespace NoMercy.Pages.Media.Grids;
 
@@ -74,12 +80,46 @@ public class AnimeSeasonPageController(TitleListQueries lists) : AnimeGroupTitle
 /// <summary>The movies of one collection as a Rune page, beside the parts row of GET /collection/{id}.</summary>
 [Tags("Media")]
 [Page("pages/collection/{id}")]
-public class CollectionPageController(TitleListQueries lists) : DetailGridPage
+public class CollectionPageController(TitleListQueries lists, CollectionInfoQueries info)
+    : DetailGridPage
 {
     protected override string GridId => "collection-parts";
 
+    private Guid UserId => ClientInfo.Account.UserId();
+
     protected override Task<List<TitleCardRow>> All(string id) =>
-        lists.OfCollection(ClientInfo.Account.UserId(), NumberOf(id), ClientInfo.Language, Aborted);
+        lists.OfCollection(UserId, NumberOf(id), ClientInfo.Language, Aborted);
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    [UpdateOn<WatchList>]
+    [UpdateOn<VideoLike>]
+    [UpdateOn<Library>]
+    [Words(TitleActions.WatchListTitle, TitleActions.FavoriteTitle)]
+    public Task<NMHomeCard?> Head(string id) => HeadOf(NumberOf(id));
+
+    private async Task<NMHomeCard?> HeadOf(int collection)
+    {
+        OverviewCardRow? row = await info.Card(UserId, collection, ClientInfo.Language, Aborted);
+        if (row is null)
+            return null;
+
+        (bool liked, bool onList) = await info.Marks(UserId, collection, Aborted);
+
+        return TitleHead.Of(PageCard.Of(row), liked, onList);
+    }
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    [Words(InfoPage.CastTitle)]
+    public async Task<NMCarousel?> Cast(string id) =>
+        TitleHead.Cast(await info.Cast(UserId, NumberOf(id), Aborted));
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    [Words(InfoPage.CrewTitle)]
+    public async Task<NMCarousel?> Crew(string id) =>
+        TitleHead.Crew(await info.Crew(UserId, NumberOf(id), Aborted));
 }
 
 /// <summary>The titles of one special as a Rune page, beside today's GET /specials/{id}.</summary>

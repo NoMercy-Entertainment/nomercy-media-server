@@ -187,7 +187,7 @@ public sealed class InlineRightDeniedResponseTests
     [Fact]
     public async Task UserPlaylists_WithoutPlaylistsManage_IsForbidden()
     {
-        UserPlaylistsController controller = new(null!) { ControllerContext = Holding() };
+        UserPlaylistsController controller = new(null!, null!) { ControllerContext = Holding() };
 
         await AssertStatus(controller.Index(), Forbidden);
     }

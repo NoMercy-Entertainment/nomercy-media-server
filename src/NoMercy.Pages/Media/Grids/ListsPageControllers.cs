@@ -17,12 +17,12 @@ using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit;
+using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
+using NoMercy.Pages.Media.Changes;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Grids;
-
-// No sender tells a device that a list changed (change owed), so both pages follow the library only.
 
 /// <summary>The lists of the user as a Rune page, beside today's GET /playlists.</summary>
 [Tags("Media")]
@@ -36,6 +36,15 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
         overview.Playlists(ClientInfo.Account.UserId(), Aborted);
 
     protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.Of(row));
+
+    [Slot]
+    [UpdateOn<VideoList>]
+    public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
+
+    [Slot]
+    [UpdateOn<VideoList>]
+    [Words(NothingTitle, NothingMessage)]
+    public override Task<NMEmptyState?> NothingToShow() => base.NothingToShow();
 }
 
 /// <summary>The movies and shows of one list as a Rune page, beside today's GET /playlists/{id}.</summary>
@@ -53,4 +62,13 @@ public class ListPageController(PlaylistItemQueries items) : DetailGridPage
             true => items.Titles(ClientInfo.Account.UserId(), listId, ClientInfo.Language, Aborted),
             false => Task.FromResult<List<TitleCardRow>>([]),
         };
+
+    [Slot]
+    [UpdateOn<VideoList>]
+    public override Task<NMGrid?> Grid(string id, string? after = null) => base.Grid(id, after);
+
+    [Slot]
+    [UpdateOn<VideoList>]
+    [Words(NothingTitle, NothingMessage)]
+    public override Task<NMEmptyState?> NothingToShow(string id) => base.NothingToShow(id);
 }
