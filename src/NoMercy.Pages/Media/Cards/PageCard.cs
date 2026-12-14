@@ -67,6 +67,30 @@ public sealed record PageCard
             ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
         };
 
+    // The biography is the overview of the head card.
+    public static PageCard Of(PersonFacts facts) =>
+        new()
+        {
+            Kind = "person",
+            Id = facts.Id.ToString(),
+            Title = facts.Name,
+            Link = $"/person/{facts.Id}",
+            Overview = facts.Biography,
+            Poster = facts.Profile,
+            ColorPalette = ColorPalette.FromJsonOrNull(facts.ColorPalette),
+        };
+
+    public static PageCard Of(SeasonRow row, int tvId) =>
+        new()
+        {
+            Kind = "season",
+            Id = row.SeasonNumber.ToString(),
+            Title = row.Title ?? $"Season {row.SeasonNumber}",
+            Link = $"/tv/{tvId}/season/{row.SeasonNumber}",
+            Poster = row.Poster,
+            NumberOfItems = row.EpisodeCount,
+        };
+
     // A list opens on /lists; a collection drops its " Collection" suffix, as today's cards do.
     public static PageCard Of(OverviewCardRow row) =>
         new()

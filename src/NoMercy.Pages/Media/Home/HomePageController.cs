@@ -94,7 +94,7 @@ public class HomePageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Tablet, Screen.Desktop)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>]
-    [Words("Toggle seen", "Favorite")]
+    [Words("Toggle seen", TitleActions.FavoriteTitle)]
     public async Task<NMHomeCard?> HomeCard()
     {
         HomeLoad data = await Load();
@@ -109,7 +109,7 @@ public class HomePageController(
         // Today only the desktop home card has these two buttons, between play and info.
         return (ClientInfo.Device.Screen == Screen.Desktop) switch
         {
-            true => card.WithActions(Seen(link), Like(link, data.HeroIsLiked)),
+            true => card.WithActions(Seen(link), TitleActions.Like(link, data.HeroIsLiked)),
             false => card,
         };
     }
@@ -125,21 +125,6 @@ public class HomePageController(
             .WithIcon("check")
             .AsToggle(false)
             .Disabled();
-
-    // The like address is the title's own address plus /like, as today's web client builds it.
-    private static UiAction Like(Uri link, bool isLiked)
-    {
-        Uri address = new($"{link.OriginalString}/like", UriKind.Relative);
-
-        return UiActions
-            .Request("like", HttpMethod.Post, address, new { value = true })
-            .WithTitle("Favorite")
-            .WithIcon("heart")
-            .AsToggle(
-                isLiked,
-                UiActions.Request("like", HttpMethod.Post, address, new { value = false })
-            );
-    }
 
     // The hero of a TV.
     [Slot]

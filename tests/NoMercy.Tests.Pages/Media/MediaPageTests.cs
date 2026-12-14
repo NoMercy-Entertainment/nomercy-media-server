@@ -1,0 +1,163 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Extensions.Logging.Abstractions;
+using NoMercy.Data.Repositories;
+using NoMercy.Database;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.People;
+using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Overview;
+using NoMercy.Database.Queries.People;
+using NoMercy.Database.Queries.Playlists;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Grids;
+using NoMercy.Pages.Media.Info;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>Each new info, person, search and list page holds the data of the endpoint it sits beside, minus what the user may not see.</summary>
+[Trait("Category", "MediaPages")]
+public class MediaPageTests
+{
+    private const string Hidden = "404";
+
+    private static readonly BudgetDatabase Source = MediaPageCatalog.Catalog;
+
+    private static MovieInfoPageController MoviePage() =>
+        new(new TitleInfoQueries(Source), new TitleQueries(Source)) { ControllerContext = Context() };
+
+    private static TvInfoPageController TvPage() =>
+        new(new TitleInfoQueries(Source), new TitleQueries(Source)) { ControllerContext = Context() };
+
+    private static Microsoft.AspNetCore.Mvc.ControllerContext Context() =>
+        PageDatabases.ContextFor(Screen.Desktop);
+
+    private static List<string> Ids(NMCarousel? row) =>
+        [
+            .. row
+                ?.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link ?? "")
+                .Select(link => link[(link.LastIndexOf('/') + 1)..]) ?? [],
+        ];
+
+    private static List<string> Sorted(IEnumerable<int> ids) => Sorted(ids.Select(id => id.ToString()));
+
+    private static List<string> Sorted(IEnumerable<string> ids) => [.. ids.Order()];
+
+    [Fact]
+    public async Task MovieInfo_HoldsTheCastCrewAndRelatedOfTodaysEndpoint()
+    {
+        Movie? today = await new MovieRepository(Source, NullLogger<MovieRepository>.Instance)
+            .GetMovieDetailAsync(BudgetDatabase.Caller, 401, "en", "US");
+        MovieInfoPageController page = MoviePage();
+
+        Assert.NotNull(today);
+        Assert.Equal(Sorted(today.Cast.Select(cast => cast.PersonId)), Sorted(Ids(await page.Cast("401"))));
+        Assert.Equal(Sorted(today.Crew.Select(crew => crew.PersonId)), Sorted(Ids(await page.Crew("401"))));
+        Assert.Equal(
+            Sorted(today.RecommendationFrom.Select(related => related.MediaId)),
+            Sorted(Ids(await page.Recommendations("401")))
+        );
+        Assert.Equal(["403"], Ids(await page.Similar("401")));
+    }
+
+    [Fact]
+    public async Task MovieInfo_ForATitleInAHiddenLibrary_ShowsNothing()
+    {
+        MovieInfoPageController page = MoviePage();
+
+        Assert.Null(await page.Head(Hidden));
+        Assert.Empty(Ids(await page.Cast(Hidden)));
+        Assert.Empty(Ids(await page.Crew(Hidden)));
+    }
+
+    [Fact]
+    public async Task TvInfo_HoldsItsSeasonsAndRelatedShows()
+    {
+        TvInfoPageController page = TvPage();
+
+        Assert.NotNull(await page.Head("2001"));
+        Assert.Equal(["1", "2"], Ids(await page.Seasons("2001")));
+        Assert.Equal(["2002"], Ids(await page.Recommendations("2001")));
+        Assert.Equal(["7101"], Ids(await page.Cast("2001")));
+    }
+
+    [Fact]
+    public async Task Person_HoldsTheCreditsOfTodaysEndpointWithoutHiddenTitles()
+    {
+        using MediaContext context = Source.CreateDbContext();
+        Person? today = await new PeopleRepository(context).GetPersonWithCreditsAsync(7101);
+        PersonPageController page = new(new PersonDetailQueries(Source)) { ControllerContext = Context() };
+
+        Assert.NotNull(today);
+        Assert.Contains(Hidden, Sorted(today.Crews.Select(crew => crew.MovieId ?? 0)));
+        Assert.Equal(["401"], Ids(await page.Making("7101")));
+        Assert.Equal(["2001", "401"], Sorted(today.Casts.Select(cast => cast.MovieId ?? cast.TvId ?? 0)));
+        Assert.Equal(["2001", "401"], Ids(await page.Acting("7101")).Order().ToList());
+    }
+
+    [Fact]
+    public async Task Search_HoldsTheTitlesOfTodaysEndpointWithoutHiddenOnes()
+    {
+        VideoSearchResults today = await new LibraryRepository(Source).SearchVideoByTitleAsync("delta");
+        SearchPageController page = new(new TitleSearchQueries(Source)) { ControllerContext = Context() };
+
+        List<string> found = GridPageDatabases.Ids(await page.Grid("delta")).Order().ToList();
+
+        Assert.Contains(Hidden, Sorted(today.Movies.Select(movie => movie.Id)));
+        Assert.Equal(Sorted(today.Movies.Select(movie => movie.Id).Where(id => id != 404)), found);
+    }
+
+    [Fact]
+    public async Task Lists_HoldTheListsOfTodaysEndpoint()
+    {
+        List<string> today =
+        [
+            .. (await new UserPlaylistRepository(Source).GetUserPlaylistsAsync(BudgetDatabase.Caller)).Select(
+                list => list.Id.ToString()
+            ),
+        ];
+        ListsPageController page = new(new OverviewQueries(Source)) { ControllerContext = Context() };
+
+        Assert.Equal([MediaPageCatalog.ListId.ToString()], today);
+        Assert.Equal(today, GridPageDatabases.Ids(await page.Grid()));
+    }
+
+    [Fact]
+    public async Task ListItems_HoldTheItemsOfTodaysEndpointWithoutHiddenTitles()
+    {
+        List<PlaylistItem>? today = await new UserPlaylistRepository(Source).GetPlaylistItemsAsync(
+            MediaPageCatalog.ListId,
+            BudgetDatabase.Caller,
+            "en",
+            "US"
+        );
+        ListPageController page = new(new PlaylistItemQueries(Source)) { ControllerContext = Context() };
+
+        List<string> shown = GridPageDatabases.Ids(await page.Grid(MediaPageCatalog.ListId.ToString()));
+
+        Assert.NotNull(today);
+        Assert.Contains(404, today.Select(item => item.MovieId));
+        Assert.Equal(["403", "2001", "401"], shown);
+    }
+
+    [Fact]
+    public async Task ListItems_OfAListTheUserDoesNotOwn_AreNothing()
+    {
+        ListPageController page = new(new PlaylistItemQueries(Source)) { ControllerContext = Context() };
+
+        Assert.Empty(GridPageDatabases.Ids(await page.Grid(MediaPageCatalog.ForeignListId.ToString())));
+    }
+}
