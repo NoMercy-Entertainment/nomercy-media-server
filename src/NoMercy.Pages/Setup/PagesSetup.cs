@@ -47,6 +47,8 @@ public static class PagesSetup
         services.AddScoped<RecommendationsPageSettings>();
         services.AddScoped<EncodingQueries>();
         services.AddScoped<AdminQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Dashboard.EncoderQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Dashboard.SpecialQueries>();
         services.AddScoped<ActivityFeedReader>();
         services.AddHostedService<ChangeSenders>();
 

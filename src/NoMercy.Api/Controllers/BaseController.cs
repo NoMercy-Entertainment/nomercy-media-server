@@ -207,6 +207,7 @@ public class BaseController : Controller
             WriteStatus.BadRequest => BadRequestResponse(result.Message),
             WriteStatus.NotFound => NotFoundResponse(result.Message),
             WriteStatus.Unprocessable => UnprocessableEntityResponse(result.Message),
+            WriteStatus.Conflict => ConflictResponse(result.Message),
             _ => InternalServerErrorResponse(result.Message),
         };
 

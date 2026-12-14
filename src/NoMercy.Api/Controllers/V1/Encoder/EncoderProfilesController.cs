@@ -24,6 +24,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
+using NoMercy.Pages.Dashboard.Actions;
 using V2EncodingProfile = NoMercy.Encoder.Profiles.EncodingProfile;
 using V2PresetResolver = NoMercy.Encoder.Profiles.PresetResolver;
 using V2ProfileDiffer = NoMercy.Encoder.Profiles.ProfileDiffer;
@@ -48,7 +49,8 @@ public class EncoderProfilesController(
     IProfileSignatureVerifier signatureVerifier,
     MediaContext mediaContext,
     IEncodingPresetRepository presetRepository,
-    EncoderProfileService encoderProfileService
+    EncoderProfileService encoderProfileService,
+    IEncoderProfileWrites profileWrites
 ) : BaseController
 {
     private static readonly HashSet<char> UnsafeFileNameChars =
@@ -237,19 +239,9 @@ public class EncoderProfilesController(
     [HttpDelete("{id:ulid}")]
     public async Task<IActionResult> Delete(Ulid id, CancellationToken ct)
     {
-        EncodingPreset? row = await presetRepository.GetByIdAsync(id);
-        if (row is null)
-            return NotFoundResponse("Preset not found.");
-        if (row.IsBuiltIn)
-            return BadRequestResponse("Built-in presets cannot be deleted.");
+        WriteResult<bool> result = await profileWrites.Delete(id, ct);
 
-        if (await presetRepository.HasChildrenAsync(id, ct))
-            return BadRequestResponse(
-                "Preset has children that inherit from it; reparent or delete them first."
-            );
-
-        await presetRepository.DeleteAsync(id);
-        return NoContent();
+        return result.IsDone ? NoContent() : RefusedResponse(result);
     }
 
     /// <summary>
@@ -360,54 +352,9 @@ public class EncoderProfilesController(
         [FromQuery] string? tags = null
     )
     {
-        EncodingPreset? row = await presetRepository.GetByIdAsync(id);
-        if (row is null)
-            return NotFoundResponse("Preset not found.");
-        if (row.IsBuiltIn)
-            return BadRequestResponse("Built-in presets are read-only.");
+        WriteResult<bool> result = await profileWrites.Update(id, incoming, author, tags, CancellationToken.None);
 
-        Newtonsoft.Json.Linq.JObject sparseJson;
-        if (row.ParentPresetId.HasValue)
-        {
-            DbPresetLookup lookup = new(mediaContext);
-            V2EncodingProfile resolvedParent = V2PresetResolver.Resolve(
-                row.ParentPresetId.Value,
-                lookup
-            );
-            sparseJson = V2ProfileDiffer.Diff(incoming, resolvedParent);
-        }
-        else
-        {
-            sparseJson = Newtonsoft.Json.Linq.JObject.FromObject(incoming);
-        }
-
-        string profileJson = sparseJson.ToString(Formatting.None);
-        string? name = string.IsNullOrWhiteSpace(incoming.Name) switch
-        {
-            true => null,
-            false => incoming.Name.Trim(),
-        };
-        if (name is not null && name != row.Name)
-        {
-            EncodingPreset? sameName = await presetRepository.GetByNameAsync(name);
-            if (sameName is not null && sameName.Id != id)
-                return ConflictResponse($"A profile named '{name}' already exists.");
-        }
-
-        await presetRepository.UpdateAsync(id, preset =>
-        {
-            preset.ProfileJson = profileJson;
-            if (name is not null)
-                preset.Name = name;
-            if (incoming.Description is not null)
-                preset.Description = incoming.Description;
-            if (author is not null)
-                preset.Author = author;
-            if (tags is not null)
-                preset.Tags = tags;
-        });
-
-        return NoContent();
+        return result.IsDone ? NoContent() : RefusedResponse(result);
     }
 
     /// <summary>

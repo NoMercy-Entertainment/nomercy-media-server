@@ -125,7 +125,32 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginWrites,
             NoMercy.Api.DashboardWrites.PluginWrites
         >();
+        ConfigureEncoderWrites(services);
         ConfigurePluginHostWrites(services);
+    }
+
+    private static void ConfigureEncoderWrites(IServiceCollection services)
+    {
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileWrites,
+            NoMercy.Api.DashboardWrites.EncoderProfileWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileForms,
+            NoMercy.Api.DashboardWrites.EncoderProfileFormWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncodingQueueWrites,
+            NoMercy.Api.DashboardWrites.EncodingQueueWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IIntakeWrites,
+            NoMercy.Api.DashboardWrites.IntakeWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ISecurityWrites,
+            NoMercy.Api.DashboardWrites.SecurityWrites
+        >();
     }
 
     private static void ConfigurePluginHostWrites(IServiceCollection services)

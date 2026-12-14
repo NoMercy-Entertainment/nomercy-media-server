@@ -13,9 +13,31 @@ using NoMercy.Database.Models.TvShows;
 
 namespace NoMercy.Pages.Dashboard.Actions;
 
+/// <summary>What the special form changes. A null member keeps the stored value.</summary>
+public sealed record SpecialEdit(
+    string? Title,
+    string? Overview,
+    string? Poster,
+    string? Backdrop,
+    string? Logo
+);
+
+/// <summary>One title of a special's playlist: a movie or an episode, at a play position.</summary>
+public sealed record SpecialItemChange(string MediaType, int MediaId, int Order);
+
 /// <summary>The writes of the specials table, with the code the old specials routes use.</summary>
 public interface ISpecialWrites
 {
+    /// <summary>Saves the form; the answer carries the title of the special.</summary>
+    Task<WriteResult<string>> Update(Ulid specialId, SpecialEdit edit, CancellationToken ct);
+
+    /// <summary>Replaces the whole playlist of a special.</summary>
+    Task<WriteResult<bool>> ReplaceItems(
+        Ulid specialId,
+        IReadOnlyList<SpecialItemChange> items,
+        CancellationToken ct
+    );
+
     /// <summary>False when no such special exists.</summary>
     Task<bool> Delete(Ulid specialId, CancellationToken ct);
 
