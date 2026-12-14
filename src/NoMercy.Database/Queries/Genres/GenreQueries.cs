@@ -31,45 +31,103 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
         // A plain join per kind: SQLite cannot run the APPLY a SelectMany inside a set becomes.
-        return await MovieTitles(context, userId)
-            .Concat(ShowTitles(context, userId))
-            .AsNoTracking()
-            .ToListAsync(ct);
+        return await TitlesOf(context, userId, playableOnly: true).ToListAsync(ct);
     }
 
-    private static IQueryable<GenreTitle> MovieTitles(MediaContext context, Guid userId) =>
-        context
-            .Movies.VisibleTo(userId)
-            .Playable()
-            .Join(
-                context.Set<GenreMovie>(),
-                movie => movie.Id,
-                link => link.MovieId,
-                (movie, link) =>
-                    new GenreTitle
-                    {
-                        GenreId = link.GenreId,
-                        Kind = MediaTypes.MovieMediaType,
-                        TitleId = movie.Id,
-                    }
-            );
+    /// <summary>The genres with a playable title, by name, each with its title counts.</summary>
+    public async Task<List<GenreListRow>> Listed(
+        Guid userId,
+        string? language,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        List<GenreTitle> all = await TitlesOf(context, userId, playableOnly: false).ToListAsync(ct);
+        List<GenreTitle> playable = await TitlesOf(context, userId, playableOnly: true)
+            .ToListAsync(ct);
+        List<GenreRow> named = await Named(
+            [.. playable.Select(title => title.GenreId).Distinct()],
+            language,
+            ct
+        );
 
-    private static IQueryable<GenreTitle> ShowTitles(MediaContext context, Guid userId) =>
-        context
-            .Tvs.VisibleTo(userId)
-            .Playable()
-            .Join(
-                context.Set<GenreTv>(),
-                tv => tv.Id,
-                link => link.TvId,
-                (tv, link) =>
-                    new GenreTitle
+        return [.. named.Select(genre => ListRow(genre, all, playable))];
+    }
+
+    private static GenreListRow ListRow(
+        GenreRow genre,
+        List<GenreTitle> all,
+        List<GenreTitle> playable
+    ) =>
+        new(
+            genre.Id,
+            genre.Name,
+            genre.Canonical,
+            Count(all, genre.Id, MediaTypes.MovieMediaType),
+            Count(all, genre.Id, MediaTypes.TvMediaType),
+            Count(playable, genre.Id, MediaTypes.MovieMediaType),
+            Count(playable, genre.Id, MediaTypes.TvMediaType)
+        );
+
+    private static int Count(List<GenreTitle> titles, int genreId, string kind) =>
+        titles.Count(title => title.GenreId == genreId && title.Kind == kind);
+
+    /// <summary>The genre links of the titles the user sees; only the playable ones when asked.</summary>
+    internal static IQueryable<GenreTitle> TitlesOf(
+        MediaContext context,
+        Guid userId,
+        bool playableOnly
+    ) =>
+        MovieTitles(
+                context,
+                playableOnly switch
+                {
+                    true => context.Movies.VisibleTo(userId).Playable(),
+                    false => context.Movies.VisibleTo(userId),
+                }
+            )
+            .Concat(
+                ShowTitles(
+                    context,
+                    playableOnly switch
                     {
-                        GenreId = link.GenreId,
-                        Kind = MediaTypes.TvMediaType,
-                        TitleId = tv.Id,
+                        true => context.Tvs.VisibleTo(userId).Playable(),
+                        false => context.Tvs.VisibleTo(userId),
                     }
-            );
+                )
+            )
+            .AsNoTracking();
+
+    private static IQueryable<GenreTitle> MovieTitles(
+        MediaContext context,
+        IQueryable<Movie> movies
+    ) =>
+        movies.Join(
+            context.Set<GenreMovie>(),
+            movie => movie.Id,
+            link => link.MovieId,
+            (movie, link) =>
+                new GenreTitle
+                {
+                    GenreId = link.GenreId,
+                    Kind = MediaTypes.MovieMediaType,
+                    TitleId = movie.Id,
+                }
+        );
+
+    private static IQueryable<GenreTitle> ShowTitles(MediaContext context, IQueryable<Tv> shows) =>
+        shows.Join(
+            context.Set<GenreTv>(),
+            tv => tv.Id,
+            link => link.TvId,
+            (tv, link) =>
+                new GenreTitle
+                {
+                    GenreId = link.GenreId,
+                    Kind = MediaTypes.TvMediaType,
+                    TitleId = tv.Id,
+                }
+        );
 
     /// <summary>The genres with these ids by name, each named in <paramref name="language"/> when it has a translation.</summary>
     public async Task<List<GenreRow>> Named(
@@ -87,6 +145,7 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
             .Select(genre => new GenreRow
             {
                 Id = genre.Id,
+                Canonical = genre.Name,
                 Name = genre
                     .Translations.Where(t =>
                         t.Iso6391 == language && t.Name != null && t.Name != ""
@@ -109,12 +168,6 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context
-            .Movies.Among(movieIds)
-            .AsCardRow(language)
-            .Concat(context.Tvs.Among(tvIds).AsCardRow(language))
-            .AsNoTracking()
-            .AsSingleQuery()
-            .ToListAsync(ct);
+        return await TitleLists.CardsOf(context, movieIds, tvIds, language, ct);
     }
 }

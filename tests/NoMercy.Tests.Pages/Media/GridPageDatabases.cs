@@ -87,7 +87,14 @@ internal static class GridPageDatabases
         };
         context.Specials.Add(special);
         if (movie is { } movieId)
-            context.SpecialItems.Add(new() { SpecialId = special.Id, MovieId = movieId, Order = 1 });
+            context.SpecialItems.Add(
+                new()
+                {
+                    SpecialId = special.Id,
+                    MovieId = movieId,
+                    Order = 1,
+                }
+            );
     }
 
     private static void SeedMusic(MediaContext context)
@@ -157,7 +164,12 @@ internal static class GridPageDatabases
         context.ArtistTrack.Add(new(artist.Id, track.Id));
     }
 
-    private static void AddAlbum(MediaContext context, string name, Track track, Ulid? library = null)
+    private static void AddAlbum(
+        MediaContext context,
+        string name,
+        Track track,
+        Ulid? library = null
+    )
     {
         Album album = new()
         {
@@ -196,6 +208,7 @@ internal static class GridPageDatabases
                     NMCard card => card.Link,
                     NMMusicCard card => card.Link,
                     NMGroupCard card => card.Link,
+                    NMGenreCard card => card.Link,
                     _ => null,
                 }
             ) ?? [],
