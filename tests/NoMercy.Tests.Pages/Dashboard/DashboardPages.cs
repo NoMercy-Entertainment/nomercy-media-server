@@ -25,9 +25,18 @@ internal static class DashboardPages
 {
     public static readonly Guid Caller = Guid.Parse("00000000-0000-4000-8000-0000000000a1");
 
-    public static ControllerContext As(Guid user, params string[] rights)
+    public static ControllerContext As(Guid user, params string[] rights) => As(user, null, rights);
+
+    public static ControllerContext As(IChangePublisher publisher, params string[] rights) =>
+        As(Caller, publisher, rights);
+
+    private static ControllerContext As(Guid user, IChangePublisher? publisher, string[] rights)
     {
         ServiceCollection services = new();
+
+        if (publisher is not null)
+            services.AddSingleton(publisher);
+
         services.AddSingleton(
             new ClientInfo(
                 new(user.ToString(), new HashSet<string>(rights)),
@@ -39,7 +48,10 @@ internal static class DashboardPages
 
         return new()
         {
-            HttpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() },
+            HttpContext = new DefaultHttpContext
+            {
+                RequestServices = services.BuildServiceProvider(),
+            },
         };
     }
 

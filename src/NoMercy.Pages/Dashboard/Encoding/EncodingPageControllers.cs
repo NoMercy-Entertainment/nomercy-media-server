@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Pages.Media;
 using NoMercy.Rune;
@@ -57,7 +58,14 @@ public class EncodingHistoryPageController(EncodingQueries queries, DashboardTab
 
         List<EncodingHistoryRow> rows = await queries.History(settings.RowLimit, Aborted);
 
-        return DashboardTable.Build(Columns, rows, row => row.Id.ToString(), _ => null, sort, Newest);
+        return DashboardTable.Build(
+            Columns,
+            rows,
+            row => row.Id.ToString(),
+            _ => null,
+            sort,
+            Newest
+        );
     }
 }
 
@@ -65,10 +73,29 @@ public class EncodingHistoryPageController(EncodingQueries queries, DashboardTab
 [Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Incomplete Encodes")]
 [Page("pages/dashboard/incomplete-encodes", Title = "Incomplete encodes")]
-public class IncompleteEncodesPageController(EncodingQueries queries, DashboardTableSettings settings)
-    : MediaPage
+public class IncompleteEncodesPageController(
+    EncodingQueries queries,
+    DashboardTableSettings settings,
+    IIncompleteEncodeWrites writes
+) : ActionTablePage<IncompleteEncodeRow, IncompleteEncodesPageController>
 {
+    public const string Delete = "delete";
+
     private static readonly TableSort LastSeen = new() { Key = "last_seen_at", Descending = true };
+
+    protected override string RowPrefix => "incomplete_";
+
+    protected override Change ActionChange => Change.Of<IncompleteEncode>();
+
+    protected override IReadOnlyList<RowAction<IncompleteEncodeRow>> Actions =>
+        [
+            new(Delete, "Remove record", MediaPermissionKeys.TasksManage, async (key, ct) =>
+                RowKeys.Found(
+                    await writes.Delete(RowKeys.IntOf(key), ct),
+                    "Incomplete encode record not found"
+                )
+            ),
+        ];
 
     private static readonly IReadOnlyList<Column<IncompleteEncodeRow>> Columns =
     [
@@ -83,13 +110,14 @@ public class IncompleteEncodesPageController(EncodingQueries queries, DashboardT
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<IncompleteEncode>]
-    public async Task<NMDataTable?> Incomplete([FromBody] TableSort? sort)
-    {
-        if (!ClientInfo.Account.Can(MediaPermissionKeys.TasksManage))
-            return null;
-
-        List<IncompleteEncodeRow> rows = await queries.Incomplete(settings.RowLimit, Aborted);
-
-        return DashboardTable.Build(Columns, rows, row => $"incomplete_{row.Id}", _ => null, sort, LastSeen);
-    }
+    public Task<NMDataTable?> Incomplete([FromBody] TableSort? sort) =>
+        ActionTableOf(
+            MediaPermissionKeys.TasksManage,
+            async () => await queries.Incomplete(settings.RowLimit, Aborted),
+            Columns,
+            row => row.Id,
+            sort,
+            LastSeen,
+            Delete
+        );
 }
