@@ -16,6 +16,7 @@ using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Pages.Media;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Rune;
@@ -79,24 +80,11 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
         ];
     }
 
-    // A choice asks the feed slot again with { name: value } over what the feed was asked with.
     private static NMActivityFilter Filter(
         string name,
         IEnumerable<ActivityFilterOption> options,
         string? selected
-    )
-    {
-        NMActivityFilter filter = new NMActivityFilter()
-            .WithId(name)
-            .WithName(name)
-            .WithOptions(options.ToList())
-            .WithAction(UiActions.Ask<ActivityPageController>(name, nameof(Feed)).Action);
-
-        if (selected is not null)
-            filter = filter.WithSelected(selected);
-
-        return filter;
-    }
+    ) => TableFilter.Of<ActivityPageController>(name, nameof(Feed), options, selected);
 }
 
 /// <summary>One choice of an activity filter: the value it sends and the label it shows.</summary>

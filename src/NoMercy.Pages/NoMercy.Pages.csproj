@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\NoMercy.Authorization\NoMercy.Authorization.csproj" />
     <ProjectReference Include="..\NoMercy.Database\NoMercy.Database.csproj" />
+    <ProjectReference Include="..\NoMercy.Encoder\NoMercy.Encoder.csproj" />
     <ProjectReference Include="..\NoMercy.Events\NoMercy.Events.csproj" />
     <ProjectReference Include="..\NoMercy.Realtime\NoMercy.Realtime.csproj" />
     <ProjectReference Include="..\NoMercy.Problems\NoMercy.Problems.csproj" />
