@@ -12,6 +12,8 @@
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Events;
+using NoMercy.Events.Users;
 
 namespace NoMercy.Data.Repositories;
 
@@ -34,7 +36,11 @@ public class DeviceRepository(MediaContext context) : IDeviceRepository
     {
         await context.Devices.AddAsync(device);
         await context.SaveChangesAsync();
+        AnnounceChanged(device.Id);
     }
+
+    private static void AnnounceChanged(Ulid deviceId) =>
+        EventBusProvider.Announce(new DeviceChangedEvent { DeviceId = deviceId.ToString() });
 
     public async Task RevokeDeviceAsync(Device device, string? sessionId = null)
     {
@@ -62,10 +68,11 @@ public class DeviceRepository(MediaContext context) : IDeviceRepository
         await context.SaveChangesAsync();
     }
 
-    public Task DeleteDeviceAsync(Device device)
+    public async Task DeleteDeviceAsync(Device device)
     {
         context.Devices.Remove(device);
-        return context.SaveChangesAsync();
+        await context.SaveChangesAsync();
+        AnnounceChanged(device.Id);
     }
 
     public async Task<Device?> GetOwnerDeviceAsync(Ulid deviceId, Guid ownerUserId)
@@ -83,12 +90,13 @@ public class DeviceRepository(MediaContext context) : IDeviceRepository
             .ToListAsync();
     }
 
-    public Task DeleteDeviceWithLogsAsync(Ulid deviceId)
+    public async Task DeleteDeviceWithLogsAsync(Ulid deviceId)
     {
         // ActivityLog.DeviceId → Device is configured with DeleteBehavior.Cascade
         // in MediaContext.OnModelCreating, so the DB removes dependent rows
         // atomically when the device row is deleted.  No app-level child sweep needed.
-        return context.Devices.Where(d => d.Id == deviceId).ExecuteDeleteAsync();
+        await context.Devices.Where(d => d.Id == deviceId).ExecuteDeleteAsync();
+        AnnounceChanged(deviceId);
     }
 
     public Task DeleteActivityLogsByOwnerAsync(Guid ownerUserId)

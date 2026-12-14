@@ -14,6 +14,8 @@ using NoMercy.Data.Data;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Events;
+using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs.Dto;
 using NoMercy.NmSystem.Domain;
@@ -90,6 +92,7 @@ public class SpecialSeedFetchJob : AbstractJob
                         }
                 )
                 .RunAsync();
+            EventBusProvider.Announce(new SpecialChangedEvent { SpecialId = special.Id.ToString() });
 
             TmdbSearchClient client = new();
             List<int> tvIds = [];

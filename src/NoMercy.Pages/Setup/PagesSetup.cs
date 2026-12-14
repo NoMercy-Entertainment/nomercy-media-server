@@ -41,6 +41,7 @@ public static class PagesSetup
         services.AddSingleton<UserDataChange>();
         services.AddSingleton<IJobListWatcher, JobsListChange>();
         services.AddSingleton<DashboardChanges>();
+        services.AddSingleton<LogChange>();
         services.AddSingleton<ILogSource, LoggerLogSource>();
         services.AddScoped<DashboardTableSettings>();
         services.AddScoped<RecommendationsPageSettings>();

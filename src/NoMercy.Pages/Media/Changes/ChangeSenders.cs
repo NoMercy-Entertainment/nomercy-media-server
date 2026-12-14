@@ -18,10 +18,11 @@ namespace NoMercy.Pages.Media.Changes;
 internal sealed class ChangeSenders(
     LibraryChange libraries,
     UserDataChange userData,
-    DashboardChanges dashboard
+    DashboardChanges dashboard,
+    LogChange logs
 ) : IHostedService
 {
-    public IReadOnlyList<IDisposable> Listening { get; } = [libraries, userData, dashboard];
+    public IReadOnlyList<IDisposable> Listening { get; } = [libraries, userData, dashboard, logs];
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
