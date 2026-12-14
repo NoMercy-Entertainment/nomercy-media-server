@@ -13,10 +13,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Pages.Media.Changes;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Problems;
+using NoMercy.Realtime.Jobs;
 using NoMercy.Realtime.Setup;
 
 namespace NoMercy.Pages.Setup;
@@ -32,6 +34,7 @@ public static class PagesSetup
         services.AddSingleton<LibraryViewers>();
         services.AddSingleton<LibraryChange>();
         services.AddSingleton<UserDataChange>();
+        services.AddSingleton<IJobListWatcher, JobsListChange>();
         services.AddScoped<ActivityFeedReader>();
         services.AddHostedService<ChangeSenders>();
 

@@ -43,6 +43,7 @@ public class EventHandlerExtensionsTests
         typeof(FolderPathEventHandler),
         typeof(MusicLikeEventHandler),
         typeof(MusicLikeChange),
+        typeof(MusicPlaylistChange),
         typeof(VideoLikeChange),
         typeof(SignalRNotificationEventHandler),
         typeof(DriveMonitorEventHandler),

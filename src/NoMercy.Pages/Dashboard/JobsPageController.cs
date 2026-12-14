@@ -13,6 +13,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using NoMercy.Authorization;
+using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media;
@@ -22,7 +23,7 @@ using NoMercy.Rune;
 namespace NoMercy.Pages.Dashboard;
 
 /// <summary>The jobs the server works on now. Only the owner sees them: a job names files and titles.
-/// The list loads with the page; each line then follows its own job room for live progress.</summary>
+/// The list loads again when a job starts or ends; each line follows its own job room for progress.</summary>
 [Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Jobs")]
 [Page("pages/dashboard/jobs", Title = "Jobs")]
@@ -31,7 +32,7 @@ public class JobsPageController(JobQueries queries, JobsPageSettings settings) :
     // The kit line has no tablet case yet: a tablet keeps the app's own jobs list.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<QueueJob>]
     public async Task<IEnumerable<NMJobItem>> Running()
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload))

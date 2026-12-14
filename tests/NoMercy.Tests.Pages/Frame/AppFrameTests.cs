@@ -120,6 +120,17 @@ public sealed class AppFrameTests
     }
 
     [Fact]
+    public void Signed_in_viewer_gets_their_own_activity_in_the_profile_menu_and_a_guest_does_not()
+    {
+        FrameSection Profile(FrameViewer viewer) =>
+            AppFrame.Build(Facts(viewer), [], Screen.Desktop).Sections.Single(s => s.Id == "profile");
+
+        Profile(FrameViewer.User).Entries.Select(e => e.Route).Should().Contain("/activity");
+        Profile(FrameViewer.Owner).Entries.Select(e => e.Route).Should().Contain("/activity");
+        Profile(FrameViewer.Guest).Entries.Select(e => e.Route).Should().NotContain("/activity");
+    }
+
+    [Fact]
     public void User_with_optical_access_gets_the_disc_entry()
     {
         RoutesOf(AppFrame.Build(Facts(FrameViewer.User, opticalAccess: true), [], Screen.Desktop))

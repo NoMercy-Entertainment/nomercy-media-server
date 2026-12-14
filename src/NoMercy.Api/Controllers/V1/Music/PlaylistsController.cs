@@ -21,6 +21,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Events;
+using NoMercy.Events.Music;
 using NoMercy.MediaProcessing.Images;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.NmSystem.Extensions;
@@ -103,9 +104,15 @@ public class PlaylistsController(
         Playlist? playlist = await MusicRepository.GetPlaylistByNameAsync(request.Name, userId);
 
         await PublishRefreshAsync("music-playlists");
+        await PlaylistChangedAsync(newPlaylist.Id);
 
         return Ok(new StatusResponseDto<Playlist?> { Data = playlist, Status = "ok" });
     }
+
+    private Task PlaylistChangedAsync(Guid id) =>
+        EventBus.PublishAsync(
+            new MusicPlaylistChangedEvent { UserId = User.UserId(), PlaylistId = id }
+        );
 
     private async Task<IActionResult?> AttachCoverAsync(Playlist playlist, string dataUri)
     {
@@ -152,6 +159,7 @@ public class PlaylistsController(
             saved.ColorPalette
         );
 
+        await PlaylistChangedAsync(id);
         return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 
@@ -166,6 +174,7 @@ public class PlaylistsController(
             return NotFoundResponse("Playlist not found");
 
         await PublishRefreshAsync("music-playlists");
+        await PlaylistChangedAsync(id);
 
         return Ok(
             new StatusResponseDto<string>
@@ -199,6 +208,7 @@ public class PlaylistsController(
         );
 
         await PublishRefreshAsync("music", "playlists", playlist.Id);
+        await PlaylistChangedAsync(playlist.Id);
 
         playlist._colorPalette = saved.ColorPalette;
 
@@ -222,6 +232,7 @@ public class PlaylistsController(
         if (result < 0)
             return NotFoundResponse("Playlist not found");
 
+        await PlaylistChangedAsync(id);
         return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 
@@ -235,6 +246,7 @@ public class PlaylistsController(
         if (result < 0)
             return NotFoundResponse("Track not found in playlist");
 
+        await PlaylistChangedAsync(id);
         return await UpdatedAsync(result, UpdatedMessage, "music", "playlists", id);
     }
 }
