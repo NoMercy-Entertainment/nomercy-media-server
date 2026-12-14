@@ -1,0 +1,324 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using FluentAssertions;
+using Moq;
+using NoMercy.Authorization;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Encoder.Distribution;
+using NoMercy.Kit.Own;
+using NoMercy.OpticalMedia;
+using NoMercy.OpticalMedia.Drives;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Admin;
+using NoMercy.Pages.Dashboard.Encoding;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Problems;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Dashboard;
+
+[Trait("Category", "Unit")]
+public sealed class DashboardMediaDataPagesTests
+{
+    private static readonly CancellationToken Any = It.IsAny<CancellationToken>();
+    private const string DrivePath = "/dev/sr0";
+    private static readonly BudgetDatabase Database = new(movies: 0, shows: 0);
+    private static readonly Ulid PluginId = Ulid.NewUlid();
+
+    private static Mock<IChangePublisher> Publisher()
+    {
+        Mock<IChangePublisher> publisher = new();
+        publisher.Setup(value => value.ToEveryone(It.IsAny<Change>())).Returns(Task.CompletedTask);
+
+        return publisher;
+    }
+
+    [Fact]
+    public async Task TaskProgress_EncoderAdmin_ListsTheStoredSnapshot()
+    {
+        Mock<ITaskProgressStore> store = new();
+        store
+            .Setup(value => value.GetAll())
+            .Returns([new("task-1", "worker-1", 42, 24, 1.5, "encode", 10, 20, 5, 100, DateTime.UtcNow)]);
+        DistributionPageController page = new(new(), store.Object, DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.EncoderAdmin),
+        };
+
+        NMDataTable? table = await page.TaskProgress(null);
+
+        DashboardPages.Column(table, "task_id").Should().Equal("task-1");
+    }
+
+    [Fact]
+    public async Task WorkerList_CallerWithoutTheEncoderAdminRight_GetsNoData()
+    {
+        DistributionPageController page = new(new(), Mock.Of<ITaskProgressStore>(), DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.EncoderManage),
+        };
+
+        (await page.WorkerList(null)).Should().BeNull();
+    }
+
+    private static Mock<IRecommendationInsight> Insight()
+    {
+        Mock<IRecommendationInsight> insight = new();
+        insight
+            .Setup(value => value.Diagnostics(Any))
+            .ReturnsAsync(new RecommendationDiagnostics(["Anime"], 1, 2, 3, 4, 5, 6, [7, 8], 9));
+        insight
+            .Setup(value => value.Detail(It.IsAny<Guid>(), "movie", 603, It.IsAny<string>(), It.IsAny<string>(), Any))
+            .ReturnsAsync(new RecommendationDetail(603, "Made up", null, null, null, null, "movie", 1999, 8.1, ["Drama"], [new(1, "Source")]));
+
+        return insight;
+    }
+
+    [Fact]
+    public async Task Diagnostics_ServerStatusCaller_ListsTheCountsAsRawNumbers()
+    {
+        RecommendationsPageController page = new(Insight().Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerStatus),
+        };
+
+        NMDataTable? table = await page.Diagnostics(null);
+
+        DashboardPages.Column(table, "value").Should().Contain(["1", "9", "Anime"]);
+    }
+
+    [Fact]
+    public async Task Detail_KnownTitle_ListsTheFactsAndTheSources()
+    {
+        RecommendationDetailPageController page = new(Insight().Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
+        };
+        RecommendationRequest request = new() { Type = "movie", Id = 603 };
+
+        NMDataTable? facts = await page.Detail(request);
+        NMDataTable? sources = await page.BecauseYouHave(request);
+
+        DashboardPages.Column(facts, "value").Should().Contain("Made up");
+        DashboardPages.Column(sources, "title").Should().Equal("Source");
+    }
+
+    [Fact]
+    public async Task Detail_UnknownType_IsRefusedAsMalformed()
+    {
+        RecommendationDetailPageController page = new(Insight().Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.MediaRead),
+        };
+
+        Func<Task> read = () => page.Detail(new() { Type = "album", Id = 1 });
+
+        (await read.Should().ThrowAsync<ServerError>()).Which.Message.Should().Be(RecommendationDetailPageController.BadType);
+    }
+
+    private static ContentAnalysisPageController Analysis(
+        Mock<IContentAnalysisRuns> runs,
+        IChangePublisher publisher,
+        params string[] rights
+    ) =>
+        new(new(Database), runs.Object, DashboardPages.Settings())
+        {
+            ControllerContext = DashboardPages.As(publisher, rights),
+        };
+
+    [Fact]
+    public async Task Transcribe_ValidForm_RunsTheAnalysisAndTellsEveryone()
+    {
+        Ulid file = Ulid.NewUlid();
+        Mock<IContentAnalysisRuns> runs = new();
+        runs.Setup(value => value.Transcribe(file, "en", true, Any))
+            .ReturnsAsync(WriteResult<string>.Done("1 cue", "Transcribed"));
+        Mock<IChangePublisher> publisher = Publisher();
+        ContentAnalysisPageController page = Analysis(runs, publisher.Object, MediaPermissionKeys.AnalysisRun);
+
+        WriteAnswer answer = await page.Transcribe(
+            new() { VideoFileId = file.ToString(), Language = "en", TranslateToEnglish = true }
+        );
+
+        answer.Message.Should().Be("Transcribed");
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Ocr_RefusedByTheWrite_ThrowsTheProblemAndTellsNobody()
+    {
+        Ulid file = Ulid.NewUlid();
+        Mock<IContentAnalysisRuns> runs = new();
+        runs.Setup(value => value.Ocr(file, 2, "en", Any))
+            .ReturnsAsync(WriteResult<string>.Refused(WriteStatus.NotFound, "Video file not found"));
+        Mock<IChangePublisher> publisher = Publisher();
+        ContentAnalysisPageController page = Analysis(runs, publisher.Object, MediaPermissionKeys.AnalysisRun);
+
+        Func<Task> run = () => page.Ocr(new() { VideoFileId = file.ToString(), StreamIndex = 2, Language = "en" });
+
+        await run.Should().ThrowAsync<ServerError>();
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Never);
+    }
+
+    [Fact]
+    public void Forms_CallerWithoutTheAnalysisRight_GetsNoForms()
+    {
+        ContentAnalysisPageController page = Analysis(new(), Publisher().Object);
+
+        page.Forms().Should().BeNull();
+    }
+
+    private static Mock<IDriveMonitor> OneDrive()
+    {
+        Mock<IDriveMonitor> monitor = new();
+        monitor.Setup(value => value.GetDrives()).Returns([new(DrivePath, "DISC_ONE", true, OpticalDiscType.BluRay)]);
+
+        return monitor;
+    }
+
+    [Fact]
+    public async Task Drives_OpticalUser_ListsTheDriveWithoutTheTrayActions()
+    {
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>())
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
+        };
+
+        NMDataTable? table = await page.Drives(null);
+
+        DashboardPages.Column(table, "label").Should().Equal("DISC_ONE");
+        table!.Rows![0].Actions.Should().BeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Act_OpenTray_RunsTheWriteAndTellsEveryone()
+    {
+        Mock<IRipperWrites> writes = new();
+        writes.Setup(value => value.OpenTray(DrivePath)).Returns(WriteResult<string>.Done("ok", "Drive opened."));
+        Mock<IChangePublisher> publisher = Publisher();
+        RipperPageController page = new(OneDrive().Object, writes.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.OpticalUse, MediaPermissionKeys.OpticalManage),
+        };
+
+        await page.Act(new() { RowId = $"drive_{DrivePath}", Action = RipperPageController.Open });
+
+        writes.Verify(value => value.OpenTray(DrivePath), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task StartRip_NoLibrary_IsRefusedBeforeTheWrite()
+    {
+        Mock<IRipperWrites> writes = new();
+        RipperPageController page = new(OneDrive().Object, writes.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalManage),
+        };
+
+        Func<Task> start = () => page.StartRip(new() { DrivePath = DrivePath, Titles = "1,2" });
+
+        await start.Should().ThrowAsync<Exception>();
+        writes.Verify(value => value.Rip(It.IsAny<RipChoice>(), Any), Times.Never);
+    }
+
+    private static PluginInfo Installed(string version) =>
+        new()
+        {
+            Id = PluginId,
+            Name = "Made Up",
+            Description = "made up",
+            Version = Version.Parse(version),
+            Status = PluginStatus.Active,
+        };
+
+    private static PluginShowPageController Show(Mock<IPluginManager> manager, IChangePublisher publisher)
+    {
+        Mock<IPluginRepository> repository = new();
+        repository
+            .Setup(value => value.GetAvailablePlugins())
+            .Returns([
+                new()
+                {
+                    Id = PluginId,
+                    Name = "Made Up",
+                    Description = "made up",
+                    Versions =
+                    [
+                        new() { Version = "1.0.0", DownloadUrl = "https://example.invalid/a" },
+                        new() { Version = "1.2.0", DownloadUrl = "https://example.invalid/b" },
+                    ],
+                },
+            ]);
+        Mock<IPluginRequestSource> requests = new();
+        requests.Setup(value => value.For(PluginId)).Returns([new("network", "example.invalid", "sync")]);
+
+        return new(manager.Object, repository.Object, requests.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher, MediaPermissionKeys.PluginsManage),
+        };
+    }
+
+    private static Mock<IPluginManager> Manager()
+    {
+        Mock<IPluginManager> manager = new();
+        manager.Setup(value => value.GetInstalledPlugins()).Returns([Installed("1.0.0")]);
+
+        return manager;
+    }
+
+    [Fact]
+    public async Task Updates_InstalledOneDotZero_ListsOnlyTheNewerVersion()
+    {
+        PluginShowPageController page = Show(Manager(), Publisher().Object);
+
+        NMDataTable? table = await page.Updates(new() { Id = PluginId.ToString() });
+
+        DashboardPages.Column(table, "version").Should().Equal("1.2.0");
+    }
+
+    [Fact]
+    public async Task Requests_PluginWithAnOpenAsk_ListsTheAsk()
+    {
+        PluginShowPageController page = Show(Manager(), Publisher().Object);
+
+        NMDataTable? table = await page.Requests(new() { Id = PluginId.ToString() });
+
+        DashboardPages.Column(table, "reason").Should().Equal("sync");
+    }
+
+    [Fact]
+    public async Task Details_UnknownPlugin_IsNotFound()
+    {
+        PluginShowPageController page = Show(Manager(), Publisher().Object);
+
+        Func<Task> read = () => page.Details(new() { Id = Ulid.NewUlid().ToString() });
+
+        (await read.Should().ThrowAsync<ServerError>()).Which.Message.Should().Be(PluginShowPageController.Missing);
+    }
+
+    [Fact]
+    public async Task Uninstall_KeepDataOff_UninstallsWithoutKeepingDataAndTellsEveryone()
+    {
+        Mock<IPluginManager> manager = Manager();
+        Mock<IChangePublisher> publisher = Publisher();
+        PluginShowPageController page = Show(manager, publisher.Object);
+
+        await page.Uninstall(new() { Id = PluginId.ToString(), KeepData = false });
+
+        manager.Verify(value => value.UninstallPluginAsync(PluginId, false, Any), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+}
