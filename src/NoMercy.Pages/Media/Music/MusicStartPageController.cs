@@ -138,7 +138,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     // The store keeps "/name.jpg"; the server serves music images under this folder.
     private const string MusicImages = "/images/music";
 
-    private static string? Served(string? cover) =>
+    internal static string? Served(string? cover) =>
         string.IsNullOrEmpty(cover) switch
         {
             true => null,

@@ -276,6 +276,8 @@ public class SpecialController(
         if (!success)
             return UnprocessableEntityResponse("Special not found or has no playable item");
 
+        await eventBus.PublishAsync(new WatchListChangedEvent { UserId = userId });
+
         return Ok(
             new StatusResponseDto<string>
             {

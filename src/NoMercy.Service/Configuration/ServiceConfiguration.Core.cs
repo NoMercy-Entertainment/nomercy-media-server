@@ -694,6 +694,9 @@ public static partial class ServiceConfiguration
         services.AddScoped<RecommendationService>();
         services.AddScoped<NoMercy.Database.Queries.Music.MusicQueries>();
         services.AddScoped<NoMercy.Database.Queries.Music.MusicLetterQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Music.MusicSearchQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Titles.WatchListQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Titles.CollectionInfoQueries>();
         // The music start page shuffles its rows; tests pass a seeded one.
         services.AddSingleton(Random.Shared);
         // Singleton: the ingest-key registry is shared across the scoped

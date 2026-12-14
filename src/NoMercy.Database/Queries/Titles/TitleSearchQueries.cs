@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Titles;
 
@@ -18,24 +17,24 @@ namespace NoMercy.Database.Queries.Titles;
 public sealed class TitleSearchQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     /// <summary>The titles whose name holds the query, in title order. An empty query finds nothing.</summary>
-    public async Task<List<TitleCardRow>> Titles(
+    public Task<List<TitleCardRow>> Titles(
         Guid userId,
         string query,
         string? language,
         CancellationToken ct
-    )
-    {
-        string needle = query.NormalizeSearch();
-        if (needle.Length == 0)
-            return [];
-
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        return await TitleLists.PlayableByTitle(
-            context.Movies.VisibleTo(userId).Where(movie => movie.Title.ToLower().Contains(needle)),
-            context.Tvs.VisibleTo(userId).Where(tv => tv.Title.ToLower().Contains(needle)),
-            language,
+    ) =>
+        SearchRun.Of(
+            contextFactory,
+            query,
+            (context, needle) =>
+                TitleLists.PlayableByTitle(
+                    context
+                        .Movies.VisibleTo(userId)
+                        .Where(movie => movie.Title.ToLower().Contains(needle)),
+                    context.Tvs.VisibleTo(userId).Where(tv => tv.Title.ToLower().Contains(needle)),
+                    language,
+                    ct
+                ),
             ct
         );
-    }
 }

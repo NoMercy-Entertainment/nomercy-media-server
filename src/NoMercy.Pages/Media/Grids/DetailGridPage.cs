@@ -26,13 +26,13 @@ public abstract class DetailGridPage : OffsetGridPage
 
     [Slot]
     [UpdateOn<Library>]
-    public Task<NMGrid?> Grid(string id, string? after = null) =>
+    public virtual Task<NMGrid?> Grid(string id, string? after = null) =>
         GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.Of(row)));
 
     [Slot]
     [UpdateOn<Library>]
     [Words(NothingTitle, NothingMessage)]
-    public Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
+    public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
 
     // An id that is no number names nothing, as 0 does.
     protected static int NumberOf(string id) =>

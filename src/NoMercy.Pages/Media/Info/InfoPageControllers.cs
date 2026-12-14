@@ -38,38 +38,39 @@ public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : Med
 
     private Guid UserId => ClientInfo.Account.UserId();
 
-    // The watch list has no change sender yet (change owed), so only the like moves the head live.
     [Slot]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
     [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
     public async Task<NMHomeCard?> Head(string id)
     {
-        TitleCardRow? row = await info.Card(UserId, Kind, NumberOf(id), ClientInfo.Language, Aborted);
+        TitleCardRow? row = await info.Card(
+            UserId,
+            Kind,
+            NumberOf(id),
+            ClientInfo.Language,
+            Aborted
+        );
         if (row is null)
             return null;
 
-        PageCard card = PageCard.Of(row);
-        Uri link = new(card.Link, UriKind.Relative);
-
-        return KitCards
-            .HomeCard(HeroCard.Of(card))
-            .WithActions(
-                TitleActions.Like(link, await titles.IsLiked(UserId, Kind, row.Id, Aborted)),
-                TitleActions.WatchList(link, await info.OnWatchList(UserId, Kind, row.Id, Aborted))
-            );
+        return TitleHead.Of(
+            PageCard.Of(row),
+            await titles.IsLiked(UserId, Kind, row.Id, Aborted),
+            await info.OnWatchList(UserId, Kind, row.Id, Aborted)
+        );
     }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(CastTitle)]
     public async Task<NMCarousel?> Cast(string id) =>
-        CardRows.Of(CastTitle, (await info.Cast(UserId, Kind, NumberOf(id), Aborted)).Select(PageCard.Of));
+        TitleHead.Cast(await info.Cast(UserId, Kind, NumberOf(id), Aborted));
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(CrewTitle)]
     public async Task<NMCarousel?> Crew(string id) =>
-        CardRows.Of(CrewTitle, (await info.Crew(UserId, Kind, NumberOf(id), Aborted)).Select(PageCard.Of));
+        TitleHead.Crew(await info.Crew(UserId, Kind, NumberOf(id), Aborted));
 
     [Slot]
     [UpdateOn<Library>]
@@ -98,7 +99,14 @@ public abstract class InfoPage(TitleInfoQueries info, TitleQueries titles) : Med
         CardRows.Of(
             title,
             (
-                await info.Related(UserId, related, Kind, NumberOf(id), ClientInfo.Language, Aborted)
+                await info.Related(
+                    UserId,
+                    related,
+                    Kind,
+                    NumberOf(id),
+                    ClientInfo.Language,
+                    Aborted
+                )
             ).Select(PageCard.Of)
         );
 

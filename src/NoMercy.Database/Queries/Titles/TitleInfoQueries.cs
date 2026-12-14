@@ -58,63 +58,48 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
 
     /// <summary>The people who act in the title, by the order of their role, each once.</summary>
     public Task<List<PersonRow>> Cast(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(
-            userId,
-            kind,
-            id,
-            ct,
-            context =>
-                PeopleOf(
-                    context
-                        .Casts.Where(cast =>
-                            kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
-                        )
-                        .OrderBy(cast => cast.Role.Order)
-                        .ThenBy(cast => cast.Id)
-                        .Select(cast => cast.Person),
-                    ct
-                )
+        Seen(userId, kind, id, ct, context =>
+            PeopleOf(
+                context
+                    .Casts.Where(cast =>
+                        kind == MediaTypes.TvMediaType ? cast.TvId == id : cast.MovieId == id
+                    )
+                    .OrderBy(cast => cast.Role.Order)
+                    .ThenBy(cast => cast.Id)
+                    .Select(cast => cast.Person),
+                ct
+            )
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
     public Task<List<PersonRow>> Crew(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(
-            userId,
-            kind,
-            id,
-            ct,
-            context =>
-                PeopleOf(
-                    context
-                        .Crews.Where(crew =>
-                            kind == MediaTypes.TvMediaType ? crew.TvId == id : crew.MovieId == id
-                        )
-                        .OrderBy(crew => crew.Job.Order)
-                        .ThenBy(crew => crew.Id)
-                        .Select(crew => crew.Person),
-                    ct
-                )
+        Seen(userId, kind, id, ct, context =>
+            PeopleOf(
+                context
+                    .Crews.Where(crew =>
+                        kind == MediaTypes.TvMediaType ? crew.TvId == id : crew.MovieId == id
+                    )
+                    .OrderBy(crew => crew.Job.Order)
+                    .ThenBy(crew => crew.Id)
+                    .Select(crew => crew.Person),
+                ct
+            )
         );
 
     /// <summary>The seasons of a show, in order. A movie has none.</summary>
     public Task<List<SeasonRow>> Seasons(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(
-            userId,
-            kind,
-            id,
-            ct,
-            context =>
-                context
-                    .Seasons.Where(season => kind == MediaTypes.TvMediaType && season.TvId == id)
-                    .OrderBy(season => season.SeasonNumber)
-                    .Select(season => new SeasonRow(
-                        season.SeasonNumber,
-                        season.Title,
-                        season.Poster,
-                        season.EpisodeCount
-                    ))
-                    .AsNoTracking()
-                    .ToListAsync(ct)
+        Seen(userId, kind, id, ct, context =>
+            context
+                .Seasons.Where(season => kind == MediaTypes.TvMediaType && season.TvId == id)
+                .OrderBy(season => season.SeasonNumber)
+                .Select(season => new SeasonRow(
+                    season.SeasonNumber,
+                    season.Title,
+                    season.Poster,
+                    season.EpisodeCount
+                ))
+                .AsNoTracking()
+                .ToListAsync(ct)
         );
 
     /// <summary>The related titles the user owns and can play, in the stored order. Adult movies stay out.</summary>
@@ -125,26 +110,19 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         int id,
         string? language,
         CancellationToken ct
-    ) =>
-        Seen<TitleCardRow>(
-            userId,
-            kind,
-            id,
-            ct,
-            async context =>
-            {
-                List<int> stored = await StoredIds(context, related, kind, id, ct);
-                List<int> owned = await Owned(context, userId, kind, stored, ct);
-                List<TitleCardRow> cards = await CardsOf(context, kind, owned, language, ct);
+    ) => Seen<TitleCardRow>(userId, kind, id, ct, async context =>
+        {
+            List<int> stored = await StoredIds(context, related, kind, id, ct);
+            List<int> owned = await Owned(context, userId, kind, stored, ct);
+            List<TitleCardRow> cards = await CardsOf(context, kind, owned, language, ct);
 
-                return
-                [
-                    .. stored
-                        .Select(one => cards.FirstOrDefault(card => card.Id == one))
-                        .OfType<TitleCardRow>(),
-                ];
-            }
-        );
+            return
+            [
+                .. stored
+                    .Select(one => cards.FirstOrDefault(card => card.Id == one))
+                    .OfType<TitleCardRow>(),
+            ];
+        });
 
     private async Task<List<T>> Seen<T>(
         Guid userId,
@@ -254,7 +232,7 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
             _ => context.Movies.VisibleTo(userId).AnyAsync(movie => movie.Id == id, ct),
         };
 
-    private static async Task<List<PersonRow>> PeopleOf(
+    internal static async Task<List<PersonRow>> PeopleOf(
         IQueryable<Person> ordered,
         CancellationToken ct
     )

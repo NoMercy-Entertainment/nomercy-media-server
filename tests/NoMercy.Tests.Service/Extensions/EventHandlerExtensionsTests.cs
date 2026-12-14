@@ -45,6 +45,8 @@ public class EventHandlerExtensionsTests
         typeof(MusicLikeChange),
         typeof(MusicPlaylistChange),
         typeof(VideoLikeChange),
+        typeof(VideoListChange),
+        typeof(WatchListChange),
         typeof(SignalRNotificationEventHandler),
         typeof(DriveMonitorEventHandler),
         typeof(CastEventHandler),
