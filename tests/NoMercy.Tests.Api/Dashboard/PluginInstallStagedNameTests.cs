@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Plugins;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.NmSystem.Auth;
 using NoMercy.PluginSdk;
 using NoMercy.PluginSdk.Abstractions;
@@ -111,6 +112,9 @@ public class PluginInstallStagedNameTests
         public List<MemoryStream> Staged { get; } = [];
         public Mock<IPluginManager> Manager { get; } = new();
         public Mock<IPluginRepositoryInstaller> Installer { get; } = new();
+
+        // CallBase keeps the interface's own CombinePath, the join under test.
+        public Mock<IStorageDriver> Storage { get; } = new() { CallBase = true };
         public PluginRepositoryController Controller { get; }
 
         public Harness(
@@ -120,7 +124,7 @@ public class PluginInstallStagedNameTests
             HttpMessageHandler? download = null,
             PluginRepositoryInfo? listedBy = null,
             string? ownerToken = null,
-            ILogger<PluginRepositoryController>? logger = null
+            ILogger<PluginInstallWrites>? logger = null
         )
         {
             Mock<IAuthTokenStore> tokens = new();
@@ -136,8 +140,7 @@ public class PluginInstallStagedNameTests
                 .Setup(source => source.ListedBy(It.IsAny<PluginRepositoryEntry>()))
                 .Returns(listedBy);
 
-            // CallBase keeps the interface's own CombinePath, the join under test.
-            Mock<IStorageDriver> storage = new() { CallBase = true };
+            Mock<IStorageDriver> storage = Storage;
             storage
                 .Setup(driver => driver.OpenWrite(It.IsAny<string>(), It.IsAny<bool>()))
                 .Returns(
@@ -156,20 +159,16 @@ public class PluginInstallStagedNameTests
 
             OneEntryCatalog repository = new(entryName, downloadUrl);
 
-            Controller = new(
+            Controller = PluginControllers.Repository(
                 repository,
                 Manager.Object,
                 storage.Object,
                 http.Object,
-                new(new PluginRepositoryCatalogue(repository), Mock.Of<IPluginManifestSource>()),
                 origin.Object,
                 Installer.Object,
                 tokens.Object,
                 logger
-            )
-            {
-                ControllerContext = new() { HttpContext = new DefaultHttpContext() },
-            };
+            );
         }
     }
 
@@ -477,7 +476,7 @@ public class PluginInstallStagedNameTests
         await ShouldRefuseAsNotAPluginFile(harness);
     }
 
-    private sealed class RecordingLogger : ILogger<PluginRepositoryController>
+    private sealed class RecordingLogger : ILogger<PluginInstallWrites>
     {
         public List<(LogLevel Level, Exception? Error, string Text)> Lines { get; } = [];
 
@@ -563,6 +562,30 @@ public class PluginInstallStagedNameTests
         line.Level.Should().Be(LogLevel.Warning);
         line.Error.Should().BeOfType<IOException>();
         line.Text.Should().Contain(EntryId.ToString()).And.Contain("1.0.0");
+    }
+
+    // Before the move to PluginInstallWrites, a staging folder that could not be
+    // made was a 422 like every other write failure; it must not become a 500.
+    [Fact]
+    public async Task A_staging_folder_that_cannot_be_made_is_refused_as_unwritable()
+    {
+        Harness harness = new("plugin");
+        harness
+            .Storage.Setup(driver => driver.CreateDirectory(It.IsAny<string>()))
+            .Throws(new IOException("disk full"));
+
+        IActionResult result = await harness.Controller.Install(
+            EntryId,
+            version: null,
+            CancellationToken.None
+        );
+
+        ObjectResult problem = result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(422);
+        ((ProblemDetails)problem.Value!)
+            .Detail.Should()
+            .StartWith("The install could not be written:");
+        harness.Installer.Invocations.Should().BeEmpty();
     }
 
     private static async Task ShouldRefuseAsNotAPluginFile(Harness harness)

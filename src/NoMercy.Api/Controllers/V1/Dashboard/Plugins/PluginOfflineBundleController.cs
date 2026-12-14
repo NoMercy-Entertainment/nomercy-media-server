@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Offline;
 
@@ -30,21 +31,20 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Plugins;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Route("api/v{version:apiVersion}/dashboard/plugins", Order = 10)]
-public class PluginOfflineBundleController(PluginOfflineBundleImporter importer) : BaseController
+public class PluginOfflineBundleController(
+    PluginOfflineBundleImporter importer,
+    IPluginOfflineWrites offlineWrites
+) : PluginWriteController
 {
     [HttpGet("offline-mode")]
     public IActionResult Index()
     {
-        PluginOfflineMode mode = PluginOfflineMode.Load();
+        (bool enabled, int days) = offlineWrites.Mode();
 
         return Ok(
             new DataResponseDto<PluginOfflineModeDto>
             {
-                Data = new()
-                {
-                    Enabled = mode.Enabled,
-                    BundleValidityDays = mode.BundleValidityDays,
-                },
+                Data = new() { Enabled = enabled, BundleValidityDays = days },
             }
         );
     }
@@ -52,14 +52,13 @@ public class PluginOfflineBundleController(PluginOfflineBundleImporter importer)
     [HttpPost("offline-mode")]
     public IActionResult Store([FromBody] PluginOfflineModeDto request)
     {
-        if (request.BundleValidityDays < 1)
-            return UnprocessableEntityResponse(
-                "A bundle has to be good for at least one day, or importing one does nothing."
-            );
+        PluginWrite write = offlineWrites.SetMode(request.Enabled, request.BundleValidityDays);
 
-        new PluginOfflineMode(request.Enabled, request.BundleValidityDays).Save();
-
-        return Ok(new DataResponseDto<PluginOfflineModeDto> { Data = request });
+        return write.IsDone switch
+        {
+            true => Ok(new DataResponseDto<PluginOfflineModeDto> { Data = request }),
+            false => Refusal(write),
+        };
     }
 
     [HttpPost("offline-bundle")]
