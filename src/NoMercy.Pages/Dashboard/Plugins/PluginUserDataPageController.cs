@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Media;
@@ -22,9 +24,10 @@ namespace NoMercy.Pages.Dashboard.PluginPages;
 public sealed record UserDataBody(string? PluginId, string? UserId);
 
 /// <summary>
-/// Deletes what a plugin holds about one account. A person deletes their own;
-/// only a caller who manages plugins deletes another's, as on the old route.
+/// Deletes what a plugin holds about one account, for a caller who manages plugins.
+/// A person deleting their own data uses the old per-user route.
 /// </summary>
+[Authorize(Policy = MediaPermissionKeys.PluginsManage)]
 [Tags("Dashboard Plugins")]
 [Page("pages/dashboard/plugins/user-data", Title = "Plugin data about me")]
 public class PluginUserDataPageController(IPluginManager plugins, IPluginUserDataWrites userData)
