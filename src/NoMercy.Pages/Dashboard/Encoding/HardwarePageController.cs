@@ -34,7 +34,7 @@ public class HardwarePageController(IHardwareBenchmark benchmark, DashboardTable
     public const string RecalibrationLabel = "Needs recalibration";
     public const string ProgressLabel = "Progress";
     public const string StageLabel = "Stage";
-    public const string Done = "Benchmark complete";
+    public const string Finished = "Benchmark complete";
 
     private static readonly TableSort Fastest = new() { Key = "speed", Descending = true };
 
@@ -69,7 +69,7 @@ public class HardwarePageController(IHardwareBenchmark benchmark, DashboardTable
     public async Task<WriteAnswer> Run()
     {
         await benchmark.CalibrateAsync(Aborted);
-        return await Tell(Change.Of<SpeedIndex>(), Done);
+        return await Tell(Change.Of<SpeedIndex>(), Finished);
     }
 
     private IEnumerable<HardwareRow> Rows() =>
