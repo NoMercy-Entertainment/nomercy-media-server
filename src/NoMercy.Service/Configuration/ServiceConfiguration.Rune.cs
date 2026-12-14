@@ -107,6 +107,12 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.ILibraryWrites,
             NoMercy.Api.DashboardWrites.LibraryWrites
         >();
+        services.AddScoped<NoMercy.Pages.Dashboard.Actions.ILibraryFormWrites>(provider =>
+            ActivatorUtilities.CreateInstance<NoMercy.Api.DashboardWrites.LibraryFormWrites>(
+                provider,
+                provider.GetRequiredService<ILogger<NoMercy.Api.DashboardWrites.LibraryFormWrites>>()
+            )
+        );
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IIncompleteEncodeWrites,
             NoMercy.Api.DashboardWrites.IncompleteEncodeWrites

@@ -22,7 +22,9 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Data.Repositories;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Inbox;
@@ -113,64 +115,30 @@ public class InboxController(
     [HttpPost("{id:ulid}/assign")]
     public async Task<IActionResult> Assign(Ulid id, [FromBody] InboxAssignRequest request)
     {
-        if (request.Type is not ("movie" or "tv" or "anime" or "music"))
-            return BadRequestResponse(
-                $"Unsupported type '{request.Type}'. Expected: movie, tv, anime, music"
-            );
-
-        InboxItem? item = await inboxRepository.GetTrackedByIdAsync(id, HttpContext.RequestAborted);
-
-        if (item is null)
-            return NotFoundResponse("Inbox item not found");
-
-        Folder? folder = await inboxRepository.GetFolderByIdAsync(
-            request.TargetFolderId,
+        WriteResult<InboxItem> result = await new InboxWrites(inboxRepository, eventBus).Assign(
+            id,
+            new(
+                request.Type,
+                request.Match,
+                request.TargetLibraryId,
+                request.TargetFolderId,
+                request.TargetProfileId
+            ),
             HttpContext.RequestAborted
         );
 
-        if (folder is null)
-            return NotFoundResponse("Target folder not found");
+        if (result.Error is not null)
+            return InternalServerErrorResponse(LogUnexpectedFailure(result.Error, result.Message));
 
-        InboxDestination destination = new()
-        {
-            LibraryId = request.TargetLibraryId,
-            FolderId = request.TargetFolderId,
-            ProfileId = request.TargetProfileId,
-            DriverId = folder.DriverId,
-            FolderPath = folder.Path,
-        };
-
-        item.DetectedType = request.Type;
-        item.TargetLibraryId = request.TargetLibraryId;
-        item.TargetFolderId = request.TargetFolderId;
-        item.TargetProfileId = request.TargetProfileId;
-
-        try
-        {
-            await inboxRepository.ExecuteAssignmentAsync(
-                item,
-                request.Match,
-                destination,
-                HttpContext.RequestAborted
-            );
-        }
-        catch (Exception ex)
-        {
-            return InternalServerErrorResponse(
-                LogUnexpectedFailure(ex, "Failed to assign the inbox item.")
-            );
-        }
-
-        await eventBus.PublishAsync(
-            new InboxItemUpdatedEvent { Id = item.Id.ToString(), Status = item.Status }
-        );
+        if (!result.IsDone)
+            return RefusedResponse(result);
 
         return Ok(
             new StatusResponseDto<InboxItemDto>
             {
                 Status = "ok",
-                Message = "Successfully assigned inbox item.",
-                Data = new(item),
+                Message = result.Message,
+                Data = new(result.Data!),
             }
         );
     }

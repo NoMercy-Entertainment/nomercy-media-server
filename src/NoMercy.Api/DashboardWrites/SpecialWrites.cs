@@ -25,6 +25,23 @@ public sealed class SpecialWrites(
     IJobDispatcher jobDispatcher
 ) : ISpecialWrites
 {
+    public async Task<WriteResult<Special>> Create(Guid userId, CancellationToken ct)
+    {
+        try
+        {
+            Special special = await specialRepository.CreateSpecialAsync(userId);
+            return WriteResult<Special>.Done(special, "Successfully created a new special.");
+        }
+        catch (Exception ex)
+        {
+            return WriteResult<Special>.Refused(
+                WriteStatus.Failed,
+                "Something went wrong creating the special",
+                ex
+            );
+        }
+    }
+
     public async Task<bool> Delete(Ulid specialId, CancellationToken ct) =>
         await specialRepository.DeleteSpecialAsync(specialId) is not null;
 
