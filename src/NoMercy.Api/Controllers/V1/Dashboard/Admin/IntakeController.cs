@@ -13,12 +13,9 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
-using NoMercy.MediaProcessing.Files;
-using NoMercy.MediaProcessing.Intake;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 
@@ -33,26 +30,21 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.IntakeManage)]
 [Route("api/v{version:apiVersion}/dashboard/intake", Order = 10)]
-public class IntakeController(
-    IIntakeSettings intakeSettings,
-    ILibraryRepository libraryRepository,
-    ILogger<IntakeController> logger
-) : BaseController
+public class IntakeController(IIntakeWrites intake) : BaseController
 {
-    private const string WebhookPath = "api/v1/intake/webhook";
-    private const string WebhookHeader = "X-Intake-Token";
+    public const string WebhookPath = "api/v1/intake/webhook";
+    public const string WebhookHeader = "X-Intake-Token";
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        string? dropFolder = await intakeSettings.GetDropFolderAsync(ct);
-        bool hasToken = await intakeSettings.HasTokenAsync(ct);
+        IntakeState state = await intake.State(ct);
 
         return Ok(
             new
             {
-                dropFolder,
-                hasToken,
+                dropFolder = state.DropFolder,
+                hasToken = state.HasToken,
                 webhookPath = WebhookPath,
                 webhookHeader = WebhookHeader,
             }
@@ -66,45 +58,13 @@ public class IntakeController(
         CancellationToken ct
     )
     {
-        string? path = request?.Path;
+        WriteResult<string?> result = await intake.SetDropFolder(request?.Path, ct);
 
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            await intakeSettings.SetDropFolderAsync(null, ct);
-            return Ok(new { dropFolder = (string?)null });
-        }
-
-        if (await libraryRepository.FindInboxFolderAsync(path, ct) is null)
-            return BadRequestResponse(
-                "The drop folder must be a folder of an Inbox-type library. Create/point an Inbox library at this folder first."
-            );
-
-        await intakeSettings.SetDropFolderAsync(path, ct);
-
-        try
-        {
-            // Best-effort: a watcher-refresh failure must not fail the settings
-            // save — the webhook intake path works regardless of live watch status.
-            LibraryFileWatcher.RefreshLibraryCache();
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(
-                exception,
-                "Failed to refresh the library watcher cache after updating the intake drop folder to {DropFolder}",
-                path
-            );
-        }
-
-        return Ok(new { dropFolder = path });
+        return result.IsDone ? Ok(new { dropFolder = result.Data }) : RefusedResponse(result);
     }
 
     [HttpPost]
     [Route("token")]
-    public async Task<IActionResult> IssueToken(CancellationToken ct)
-    {
-        string token = await intakeSettings.IssueTokenAsync(ct);
-
-        return Ok(new { token });
-    }
+    public async Task<IActionResult> IssueToken(CancellationToken ct) =>
+        Ok(new { token = await intake.IssueToken(ct) });
 }

@@ -57,6 +57,14 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
             UiActions.Request<TSelf>(ActionId, nameof(Act))
         );
 
+    /// <summary>The table of <paramref name="view"/> over <paramref name="rows"/>, in the order the caller asked for.</summary>
+    protected Task<NMDataTable?> ActionTableOf(
+        TableView<TRow> view,
+        Func<Task<IEnumerable<TRow>>> rows,
+        TableSort? sort
+    ) =>
+        ActionTableOf(view.Right, rows, view.Columns, view.Key, sort, view.Fallback, view.Offer);
+
     [HttpPost("actions")]
     public async Task<WriteAnswer> Act([FromBody] RowActionRequest request)
     {
@@ -74,12 +82,5 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
     }
 
     /// <summary>Tells every client the data changed and answers the write.</summary>
-    protected async Task<WriteAnswer> Changed(string message)
-    {
-        await HttpContext
-            .RequestServices.GetRequiredService<IChangePublisher>()
-            .ToEveryone(ActionChange);
-
-        return new() { Message = message, Change = ActionChange };
-    }
+    protected Task<WriteAnswer> Changed(string message) => Tell(ActionChange, message);
 }

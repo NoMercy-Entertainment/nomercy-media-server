@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Media;
@@ -47,6 +48,23 @@ public abstract class DashboardPage : MediaPage
             ),
             false => null,
         };
+
+    /// <summary>A two-column table of named values, or null when the caller lacks <paramref name="right"/>.</summary>
+    protected Task<NMDataTable?> FactsOf(
+        string right,
+        Func<Task<IEnumerable<FactRow>>> facts,
+        TableSort? sort
+    ) => TableOf(right, facts, FactRow.Columns, FactRow.IdOf, sort, FactRow.ByLabel);
+
+    /// <summary>Tells every client <paramref name="change"/> happened and answers the write.</summary>
+    protected async Task<WriteAnswer> Tell(Change change, string message)
+    {
+        await HttpContext
+            .RequestServices.GetRequiredService<IChangePublisher>()
+            .ToEveryone(change);
+
+        return new() { Message = message, Change = change };
+    }
 
     // The totals above the rows, read only when the caller may see the table.
     private static async Task<NMDataTable> Summarized(
