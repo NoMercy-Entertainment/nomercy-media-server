@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Models.People;
 
 namespace NoMercy.Database.Queries.People;
 
@@ -24,8 +26,19 @@ public sealed record PersonFacts(
     string? PlaceOfBirth,
     string? Profile,
     string? KnownForDepartment,
-    string? ColorPalette
-);
+    string? ColorPalette,
+    string? ExternalIdsJson
+)
+{
+    /// <summary>The ids of the person on other sites, as stored.</summary>
+    public TmdbPersonExternalIds? ExternalIds =>
+        string.IsNullOrEmpty(ExternalIdsJson)
+            switch
+        {
+            true => null,
+            false => JsonConvert.DeserializeObject<TmdbPersonExternalIds>(ExternalIdsJson),
+        };
+}
 
 /// <summary>One person and the titles they act in or helped make, in the libraries the user may see.</summary>
 public sealed class PersonDetailQueries(IDbContextFactory<MediaContext> contextFactory)
@@ -45,7 +58,8 @@ public sealed class PersonDetailQueries(IDbContextFactory<MediaContext> contextF
                 person.PlaceOfBirth,
                 person.Profile,
                 person.KnownForDepartment,
-                person._colorPalette
+                person._colorPalette,
+                person._externalIds
             ))
             .AsNoTracking()
             .FirstOrDefaultAsync(ct);

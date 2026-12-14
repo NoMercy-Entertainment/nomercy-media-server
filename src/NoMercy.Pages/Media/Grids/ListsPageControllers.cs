@@ -38,6 +38,11 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
     protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.Of(row));
 
     [Slot]
+    [UpdateOn(When.PageLoad)]
+    [Words(ListNameFields.CreateLabel)]
+    public Task<NMTextField?> NewList() => Task.FromResult<NMTextField?>(ListNameFields.Create());
+
+    [Slot]
     [UpdateOn<VideoList>]
     public override Task<NMGrid?> Grid(string? after = null) => base.Grid(after);
 
@@ -62,6 +67,24 @@ public class ListPageController(PlaylistItemQueries items) : DetailGridPage
             true => items.Titles(ClientInfo.Account.UserId(), listId, ClientInfo.Language, Aborted),
             false => Task.FromResult<List<TitleCardRow>>([]),
         };
+
+    [Slot]
+    [UpdateOn<VideoList>]
+    [Words(ListNameFields.RenameLabel)]
+    public async Task<NMTextField?> ListName(string id)
+    {
+        string? name = Guid.TryParse(id, out Guid listId) switch
+        {
+            true => await items.Name(ClientInfo.Account.UserId(), listId, Aborted),
+            false => null,
+        };
+
+        return name switch
+        {
+            null => null,
+            _ => ListNameFields.Rename(Guid.Parse(id), name),
+        };
+    }
 
     [Slot]
     [UpdateOn<VideoList>]

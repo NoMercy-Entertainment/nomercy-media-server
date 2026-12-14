@@ -20,6 +20,18 @@ namespace NoMercy.Database.Queries.Playlists;
 /// <summary>The movies and shows of one list of the user, in the order of the list.</summary>
 public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextFactory)
 {
+    /// <summary>Null when the list is not the user's.</summary>
+    public async Task<string?> Name(Guid userId, Guid listId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .UserPlaylists.Where(list => list.Id == listId && list.UserId == userId)
+            .Select(list => list.Name)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ct);
+    }
+
     /// <summary>Empty when the list is not the user's, and for an item in a library the user cannot see.</summary>
     public async Task<List<TitleCardRow>> Titles(
         Guid userId,

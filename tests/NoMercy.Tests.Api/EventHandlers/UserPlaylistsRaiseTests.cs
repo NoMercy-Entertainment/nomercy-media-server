@@ -81,6 +81,42 @@ public sealed class UserPlaylistsRaiseTests
     }
 
     [Fact]
+    public async Task Edit_a_list_raises_the_list_change_for_the_caller()
+    {
+        Guid listId = Guid.NewGuid();
+        Mock<IUserPlaylistRepository> repository = new();
+        repository
+            .Setup(value =>
+                value.UpdatePlaylistAsync(
+                    listId,
+                    Owner,
+                    "Renamed",
+                    null,
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        InMemoryEventBus bus = new();
+        List<VideoListChangedEvent> raised = [];
+        bus.Subscribe<VideoListChangedEvent>(
+            (changed, _) =>
+            {
+                raised.Add(changed);
+                return Task.CompletedTask;
+            }
+        );
+
+        IActionResult result = await Controller(repository, bus)
+            .Edit(listId, new() { Name = "Renamed" });
+
+        Assert.IsType<OkObjectResult>(result);
+        VideoListChangedEvent change = Assert.Single(raised);
+        Assert.Equal(Owner, change.UserId);
+        Assert.Equal(listId, change.ListId);
+    }
+
+    [Fact]
     public async Task Destroy_a_list_raises_the_list_change_for_the_caller()
     {
         Guid listId = Guid.NewGuid();
