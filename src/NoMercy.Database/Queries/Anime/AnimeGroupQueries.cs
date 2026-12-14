@@ -84,6 +84,57 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
         ];
     }
 
+    /// <summary>Every group of <paramref name="kind"/> with a playable title: by name, seasons newest first.</summary>
+    public async Task<List<AnimeGroupRow>> Listed(
+        Guid userId,
+        AnimeGroupKind kind,
+        string language,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<GroupHeadRow> heads = SortedHeads(
+            kind,
+            await context.HeadsOf(kind, userId, language).ToListAsync(ct)
+        );
+        GroupTitles titles = await Titles(context, kind, userId, ct);
+        GroupArt art = await Art(context, titles, ct);
+
+        return
+        [
+            .. heads
+                .Select(head => Row(kind, head, titles, art))
+                .Where(row => row.TvShowsWithVideo > 0 || row.MoviesWithVideo > 0),
+        ];
+    }
+
+    private static List<GroupHeadRow> SortedHeads(AnimeGroupKind kind, List<GroupHeadRow> heads) =>
+        kind switch
+        {
+            AnimeGroupKind.Season =>
+            [
+                .. heads
+                    .OrderByDescending(head => head.Year)
+                    .ThenBy(head => QuarterRank(head.Quarter))
+                    .ThenBy(head => head.Id),
+            ],
+            _ =>
+            [
+                .. heads.OrderBy(head => head.Name, StringComparer.Ordinal).ThenBy(head => head.Id),
+            ],
+        };
+
+    private static int QuarterRank(string quarter) =>
+        quarter.ToUpperInvariant() switch
+        {
+            "WINTER" => 1,
+            "SPRING" => 2,
+            "SUMMER" => 3,
+            "FALL" => 4,
+            _ => 5,
+        };
+
     /// <summary>The shows and movies of the groups, as the user sees them.</summary>
     private sealed record GroupTitles(List<GroupLink> Tv, List<MovieLinkRow> Movies)
     {

@@ -13,6 +13,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models;
 using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.Overview;
+using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
@@ -53,6 +54,17 @@ public sealed record PageCard
             HaveItems = row.HaveItems,
             NumberOfItems = row.NumberOfItems,
             Added = row.Added,
+        };
+
+    public static PageCard Of(PersonRow row) =>
+        new()
+        {
+            Kind = "person",
+            Id = row.Id.ToString(),
+            Title = row.Name,
+            Link = $"/person/{row.Id}",
+            Poster = row.Profile,
+            ColorPalette = ColorPalette.FromJsonOrNull(row.ColorPalette),
         };
 
     // A list opens on /lists; a collection drops its " Collection" suffix, as today's cards do.

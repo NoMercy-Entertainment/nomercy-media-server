@@ -677,6 +677,8 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Genres.GenreQueries>();
         services.AddScoped<NoMercy.Database.Queries.Continue.ContinueQueries>();
         services.AddScoped<NoMercy.Database.Queries.Titles.TitleQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Titles.TitleListQueries>();
+        services.AddScoped<NoMercy.Database.Queries.People.PeopleQueries>();
         services.AddScoped<NoMercy.Database.Queries.Overview.OverviewQueries>();
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeGroupQueries>();
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeCarouselSettings>();
