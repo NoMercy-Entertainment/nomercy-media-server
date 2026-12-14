@@ -33,16 +33,26 @@ public sealed record RipForm
     [JsonProperty("raw_only")] public bool RawOnly { get; init; }
 }
 
+/// <summary>What the play and title forms send: the drive and the title number.</summary>
+public sealed record DiscTitleForm
+{
+    [JsonProperty("drive_path")] public string? DrivePath { get; init; }
+    [JsonProperty("title")] public string? Title { get; init; }
+}
+
 /// <summary>The optical drives, their tray, and the rip of a disc. A person who may only use optical media sees the drives.</summary>
 [Authorize(Policy = MediaPermissionKeys.OpticalUse)]
 [Tags("Dashboard Ripper")]
 [Page("pages/dashboard/ripper", Title = "Ripper")]
-public class RipperPageController(IDriveMonitor drives, IRipperWrites writes)
+public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IRipperDiscs discs)
     : ActionTablePage<DiscDrive, RipperPageController>
 {
     public const string Open = "open";
     public const string Close = "close";
+    public const string Stop = "stop";
     public const string RipId = "ripper-rip";
+    public const string PlayId = "ripper-play";
+    public const string TitleId = "ripper-title";
 
     protected override string RowPrefix => "drive_";
 
@@ -56,7 +66,28 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes)
             new(Close, "Close tray", MediaPermissionKeys.OpticalManage, (key, _) =>
                 Task.Run(() => writes.CloseTray(key).OrThrow())
             ),
+            new(Stop, "Stop playing", MediaPermissionKeys.OpticalUse, async (key, _) =>
+                (await discs.Stop(key)).OrThrow()
+            ),
         ];
+
+    private static readonly IReadOnlyList<Column<DiscTitleRow>> TitleColumns =
+    [
+        new("drive", "Drive", ColumnKind.Text, row => row.DrivePath),
+        new("index", "Title", ColumnKind.Number, row => Raw.Number(row.Index)),
+        new("name", "Name", ColumnKind.Text, row => row.Name),
+        new("duration", "Duration", ColumnKind.Duration, row => Raw.Number(row.DurationSeconds)),
+        new("main", "Main feature", ColumnKind.State, row => Raw.Flag(row.IsMainFeature)),
+    ];
+
+    private static readonly IReadOnlyList<Column<DiscCandidateRow>> CandidateColumns =
+    [
+        new("drive", "Drive", ColumnKind.Text, row => row.DrivePath),
+        new("title", "Match", ColumnKind.Text, row => row.Title),
+        new("type", "Type", ColumnKind.Text, row => row.MediaType),
+        new("year", "Year", ColumnKind.Number, row => row.Year is { } year ? Raw.Number(year) : null),
+        new("confidence", "Confidence", ColumnKind.Number, row => Raw.Number(row.Confidence)),
+    ];
 
     private static readonly IReadOnlyList<Column<DiscDrive>> Columns =
     [
@@ -79,8 +110,78 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes)
             sort,
             new() { Key = "path" },
             Open,
-            Close
+            Close,
+            Stop
         );
+
+    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad), UpdateOn<DiscDrive>]
+    public Task<NMDataTable?> Titles([FromBody] TableSort? sort) =>
+        TableOf(
+            MediaPermissionKeys.OpticalUse,
+            async () => await discs.Titles(Aborted),
+            TitleColumns,
+            row => $"{row.DrivePath}|{row.Index}",
+            sort,
+            new() { Key = "index" }
+        );
+
+    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad), UpdateOn<DiscDrive>]
+    public Task<NMDataTable?> Candidates([FromBody] TableSort? sort) =>
+        TableOf(
+            MediaPermissionKeys.OpticalUse,
+            async () => await discs.Candidates(Aborted),
+            CandidateColumns,
+            row => $"{row.DrivePath}|{row.StableId}",
+            sort,
+            new() { Key = "confidence", Descending = true }
+        );
+
+    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad)]
+    public NMContainer? Play() =>
+        new NMContainer().WithItems(
+            DiscForm("Play a title", PlayId, nameof(StartPlay)),
+            DiscForm("Look at a title", TitleId, nameof(ProbeTitle))
+        );
+
+    private static NMContainer DiscForm(string title, string id, string method) =>
+        FormFields.Form(
+            title,
+            UiActions.Request<RipperPageController>(id, method),
+            FormFields.Text("drive_path", "Drive"),
+            FormFields.Text("title", "Title number")
+        );
+
+    [HttpPost("play")]
+    public async Task<WriteAnswer> StartPlay([FromBody] DiscTitleForm form)
+    {
+        DiscPlayback playback = (
+            await discs.Play(
+                FormFields.Required(form.DrivePath, "drive_path"),
+                FormFields.Required(form.Title, "title"),
+                ClientInfo.Account.UserId().ToString(),
+                [],
+                Aborted
+            )
+        ).OrThrow();
+
+        return await Changed($"Playing. Open {playback.PlaylistUrl}");
+    }
+
+    [HttpPost("title")]
+    public async Task<WriteAnswer> ProbeTitle([FromBody] DiscTitleForm form)
+    {
+        DiscTitleDetail detail = (
+            await discs.Title(
+                FormFields.Required(form.DrivePath, "drive_path"),
+                RowKeys.IntOf(FormFields.Required(form.Title, "title")),
+                Aborted
+            )
+        ).OrThrow();
+
+        return await Changed(
+            $"{detail.Name}: {detail.VideoStreams} video, {detail.AudioStreams} audio, {detail.Subtitles} subtitles, {detail.Chapters} chapters"
+        );
+    }
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]

@@ -17,6 +17,7 @@ using NoMercy.Encoder.Distribution;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Dto;
 using NoMercy.OpticalMedia.Drives;
+using NoMercy.OpticalMedia.Sources;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
 using NoMercy.Pages.Dashboard.Encoding;
@@ -189,7 +190,7 @@ public sealed class DashboardMediaDataPagesTests
     [Fact]
     public async Task Drives_OpticalUser_ListsTheDriveWithoutTheTrayActions()
     {
-        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>())
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), Mock.Of<IRipperDiscs>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
         };
@@ -197,7 +198,73 @@ public sealed class DashboardMediaDataPagesTests
         NMDataTable? table = await page.Drives(null);
 
         DashboardPages.Column(table, "label").Should().Equal("DISC_ONE");
-        table!.Rows![0].Actions.Should().BeNullOrEmpty();
+        table!.Rows![0].Actions!.Select(action => action.Key).Should().Equal(RipperPageController.Stop);
+    }
+
+    [Fact]
+    public async Task Act_Stop_ReachesTheDiscPortAndTellsEveryone()
+    {
+        Mock<IRipperDiscs> discs = new();
+        discs.Setup(value => value.Stop(DrivePath)).ReturnsAsync(WriteResult<string>.Done("s", "Playback stopped"));
+        Mock<IChangePublisher> publisher = Publisher();
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
+        {
+            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.OpticalUse),
+        };
+
+        await page.Act(new() { RowId = $"drive_{DrivePath}", Action = RipperPageController.Stop });
+
+        discs.Verify(value => value.Stop(DrivePath), Times.Once);
+        publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task StartPlay_DriveAndTitle_ReachesThePlayPortWithTheTitleNumber()
+    {
+        Mock<IRipperDiscs> discs = new();
+        discs
+            .Setup(value => value.Play(DrivePath, "3", It.IsAny<string>(), It.IsAny<AudioTrackSelection[]>(), Any))
+            .ReturnsAsync(WriteResult<DiscPlayback>.Done(new("s1", "/live/s1/playlist.m3u8", "q", "Q"), "Playback started"));
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
+        };
+
+        await page.StartPlay(new() { DrivePath = DrivePath, Title = "3" });
+
+        discs.Verify(value => value.Play(DrivePath, "3", It.IsAny<string>(), It.IsAny<AudioTrackSelection[]>(), Any), Times.Once);
+    }
+
+    [Fact]
+    public async Task ProbeTitle_DriveAndTitle_ReachesTheTitlePortAndNamesTheStreams()
+    {
+        Mock<IRipperDiscs> discs = new();
+        discs
+            .Setup(value => value.Title(DrivePath, 2, Any))
+            .ReturnsAsync(WriteResult<DiscTitleDetail>.Done(new(2, "Feature", 60, 1, 2, 3, 4, 5, true), "Title probed"));
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
+        };
+
+        WriteAnswer answer = await page.ProbeTitle(new() { DrivePath = DrivePath, Title = "2" });
+
+        answer.Message.Should().Contain("2 audio").And.Contain("4 chapters");
+    }
+
+    [Fact]
+    public async Task Titles_CallerWithoutTheOpticalRight_GetsNoTable()
+    {
+        Mock<IRipperDiscs> discs = new();
+        RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.TasksManage),
+        };
+
+        NMDataTable? table = await page.Titles(null);
+
+        table.Should().BeNull();
+        discs.Verify(value => value.Titles(Any), Times.Never);
     }
 
     [Fact]
@@ -206,7 +273,7 @@ public sealed class DashboardMediaDataPagesTests
         Mock<IRipperWrites> writes = new();
         writes.Setup(value => value.OpenTray(DrivePath)).Returns(WriteResult<string>.Done("ok", "Drive opened."));
         Mock<IChangePublisher> publisher = Publisher();
-        RipperPageController page = new(OneDrive().Object, writes.Object)
+        RipperPageController page = new(OneDrive().Object, writes.Object, Mock.Of<IRipperDiscs>())
         {
             ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.OpticalUse, MediaPermissionKeys.OpticalManage),
         };
@@ -221,7 +288,7 @@ public sealed class DashboardMediaDataPagesTests
     public async Task StartRip_NoLibrary_IsRefusedBeforeTheWrite()
     {
         Mock<IRipperWrites> writes = new();
-        RipperPageController page = new(OneDrive().Object, writes.Object)
+        RipperPageController page = new(OneDrive().Object, writes.Object, Mock.Of<IRipperDiscs>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalManage),
         };
