@@ -805,7 +805,7 @@ public class VideoPlaylistResponseDtoTests
         // payload described them all as the same thing, because ext was used to
         // build the path and then dropped. A client defaults a missing ext to
         // vtt, so the menu showed "English (Full) VTT" three times over with no
-        // way to tell them apart (Stoney: "they are all listed as vtt").
+        // way to tell them apart.
         const string subtitlesJson = """
             [
                 {"language":"eng","type":"full","ext":"ass"},

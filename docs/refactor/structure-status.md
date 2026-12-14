@@ -1,6 +1,6 @@
 # Repository consolidation and hub hardening: status
 
-Decision for issues 108 and 109. Checked against dev on 2026-12-12.
+Status for issues 108 and 109. Checked against dev on 2026-12-12.
 
 ## Done on dev
 

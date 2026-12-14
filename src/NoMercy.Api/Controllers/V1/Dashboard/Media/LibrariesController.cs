@@ -1057,7 +1057,7 @@ public class LibrariesController(
         {
             // Surface the underlying failure (FK constraint, missing dep,
             // event-bus crash) so future delete-folder regressions don't
-            // require Stoney to grep for a generic 500 in production logs.
+            // require grepping for a generic 500 in production logs.
             logger.LogError(
                 "[DeleteFolder] folder={FolderId} library={Id} failed: {Ex}",
                 folderId,

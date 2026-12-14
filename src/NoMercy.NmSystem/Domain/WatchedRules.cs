@@ -13,8 +13,8 @@ namespace NoMercy.NmSystem.Domain;
 
 /// <summary>
 /// When a title counts as watched, defined once so the watched mark, Continue Watching and
-/// the next-up button agree. The credits do not have to play (Stoney, 2026-10-13: 95% for an
-/// episode, 90% for a movie).
+/// the next-up button agree. Decision (2026-10-13): the credits do not have to play, so an
+/// episode counts at 95% and a movie at 90%.
 /// </summary>
 public static class WatchedRules
 {

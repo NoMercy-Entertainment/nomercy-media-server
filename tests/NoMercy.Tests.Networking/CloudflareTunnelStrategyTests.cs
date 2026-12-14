@@ -349,7 +349,7 @@ public sealed class CloudflareTunnelStrategyTests
     //
     // The defect: cloudflared keeps forwarding into a closing origin for a short window
     // around every stop, so "connection refused" and "process exited" logged at Warning on
-    // every single shutdown — including ones Stoney triggered on purpose. BeginShutdown()
+    // every single shutdown — including ones triggered on purpose. BeginShutdown()
     // (fired from ApplicationStopping, before Kestrel closes) and StopTunnel() both flip the
     // same flag; LogProcessLine is the one place that reads it.
 

@@ -1,6 +1,6 @@
 # Cast discovery in Docker
 
-Decision for issue 678.
+Scope for issue 678.
 
 ## Cause
 

@@ -39,5 +39,5 @@ Slices, in build order:
 ## Why these two issues close with this file
 
 Both issues state no done-when, so there is nothing to test against. The slices above
-carry the done-when. Open the slice issues when Stoney schedules the feature; until
+carry the done-when. Open the slice issues when the feature is scheduled; until
 then this file is the single source for the scope.

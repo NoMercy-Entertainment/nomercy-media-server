@@ -5,7 +5,7 @@ testable issue, and so nothing here breaks a self-hosted server that runs today.
 
 ## Import watch history from another media server (#77)
 
-Decision: the server reads one neutral JSON format, not another product's API. The
+Rule: the server reads one neutral JSON format, not another product's API. The
 user exports from the other server with a small script, and the NoMercy import
 endpoint reads that file. No user-facing string names another product, and no
 credentials of another server ever reach this server.
@@ -33,7 +33,7 @@ Slices, in build order (each its own `not-scheduled` issue):
 
 ## Runtime accessibility score for plugins and themes (#480)
 
-Decision: score what a plugin actually sends, on the server, per plugin and version.
+Rule: score what a plugin actually sends, on the server, per plugin and version.
 Accessibility is not enforced when the plugin is built, so the server counts rule
 failures in the views a plugin returns and keeps a score from 0 to 100.
 

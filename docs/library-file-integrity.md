@@ -1,6 +1,6 @@
 # Library file integrity check (#114)
 
-Decision: "integrity" means three questions, asked in this order, each cheaper than the next.
+Rule: "integrity" means three questions, asked in this order, each cheaper than the next.
 
 1. Present: the file or folder the database names still exists (the library scan does this today; it stats files and does not read them, see the note in `FileManager.Discovery`).
 2. Complete: an HLS output has its master playlist, every variant playlist, and every segment a playlist names, each with a size above zero.

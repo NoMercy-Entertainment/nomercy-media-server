@@ -301,7 +301,7 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
     internal static string AlbumOutputDirectory(string basePath)
     {
         // Any non-ASCII character reproducibly fails to create a directory on
-        // Stoney's NAS — see PicardNaming.FoldUnsafeUnicode. New dispatches never
+        // the reference NAS — see PicardNaming.FoldUnsafeUnicode. New dispatches never
         // carry one, but a row queued before that fix still does, so it is repaired
         // here the same way the rooted-path shape below is: on read, not by asking
         // for a queue migration.
