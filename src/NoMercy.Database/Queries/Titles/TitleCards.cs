@@ -24,6 +24,26 @@ internal static class TitleCards
     public static Expression<Func<TitleSource, TitleCardRow>> PlainCard =>
         ArtRules.WithCardLogo(Words(null).Untranslated(), title => title.Images);
 
+    /// <summary>The card of a collection on the overview: its title in the language, else English, else as stored.</summary>
+    public static Expression<Func<TitleSource, TitleCardRow>> FallbackCard(string? language) =>
+        ArtRules.WithCardLogo(
+            Words(language).WithTitle(FallbackTitle(language)),
+            title => title.Images
+        );
+
+    // Any translation in the language wins, even an empty one, as the overview cards always read it.
+    private static Expression<Func<TitleSource, string>> FallbackTitle(string? language) =>
+        title =>
+            title
+                .Translations.Where(t => t.Iso6391 == language)
+                .Select(t => t.Title)
+                .FirstOrDefault()
+            ?? title
+                .Translations.Where(t => t.Iso6391 == ArtRules.FallbackLanguage)
+                .Select(t => t.Title)
+                .FirstOrDefault()
+            ?? title.Title;
+
     private static Expression<Func<TitleSource, TitleCardRow>> Words(string? language) =>
         title => new TitleCardRow
         {
@@ -51,6 +71,11 @@ internal static class TitleCards
         this IQueryable<TitleSource> titles,
         string? language
     ) => titles.Select(Card(language));
+
+    public static IQueryable<TitleCardRow> AsFallbackCardRow(
+        this IQueryable<TitleSource> titles,
+        string? language
+    ) => titles.Select(FallbackCard(language));
 
     public static IQueryable<TitleCardRow> AsPlacedCardRow(
         this IQueryable<TitleSource> titles,

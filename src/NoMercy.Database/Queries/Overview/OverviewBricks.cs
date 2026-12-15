@@ -14,7 +14,6 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Movies;
-using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
@@ -88,43 +87,10 @@ internal static class OverviewBricks
             NumberOfItems = special.Items.Count,
         });
 
-    /// <summary>The cards of collections: the title in the language, else English, else the original.
-    /// The page strips the " Collection" suffix.</summary>
+    /// <summary>The cards of collections through the one card brick: the title in the language, else English,
+    /// else the original. The page strips the " Collection" suffix.</summary>
     public static IQueryable<OverviewCardRow> AsCards(
         this IQueryable<Collection> collections,
         string? language
-    ) =>
-        collections.Select(
-            ArtRules.WithCardLogo<Collection, OverviewCardRow>(
-                collection => new OverviewCardRow
-                {
-                    Kind = MediaTypes.CollectionMediaType,
-                    TitleId = collection.Id,
-                    Title = collection
-                        .Translations.Where(t => t.Iso6391 == language)
-                        .Select(t => t.Title)
-                        .FirstOrDefault()
-                        ?? collection
-                            .Translations.Where(t => t.Iso6391 == ArtRules.FallbackLanguage)
-                            .Select(t => t.Title)
-                            .FirstOrDefault()
-                        ?? collection.Title,
-                    Overview = collection
-                        .Translations.Where(t =>
-                            t.Iso6391 == language && t.Overview != null && t.Overview != ""
-                        )
-                        .Select(t => t.Overview)
-                        .FirstOrDefault()
-                        ?? collection.Overview,
-                    Poster = collection.Poster,
-                    Backdrop = collection.Backdrop,
-                    ColorPalette = collection._colorPalette,
-                    HaveItems = collection.CollectionMovies.Count(cm =>
-                        cm.Movie.VideoFiles.Any(v => v.Folder != null)
-                    ),
-                    NumberOfItems = collection.CollectionMovies.Count,
-                },
-                collection => collection.Images
-            )
-        );
+    ) => collections.Select(CardSources.Collection).AsFallbackCardRow(language).AsOverviewCards();
 }

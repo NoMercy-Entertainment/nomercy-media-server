@@ -12,6 +12,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Shared;
 
 namespace NoMercy.Database.Queries.Titles;
 
@@ -68,6 +69,36 @@ internal static class TitleShapes
         return Expression.Lambda<Func<TitleSource, TitleCardRow>>(
             shape.Update(shape.NewExpression, bindings),
             title
+        );
+    }
+
+    /// <summary>The card shape with its title read by <paramref name="title"/>, in the same binding place.</summary>
+    public static Expression<Func<TitleSource, TitleCardRow>> WithTitle(
+        this Expression<Func<TitleSource, TitleCardRow>> card,
+        Expression<Func<TitleSource, string>> title
+    )
+    {
+        if (card.Body is not MemberInitExpression shape)
+        {
+            throw new ArgumentException("A card shape is one member init.", nameof(card));
+        }
+
+        ParameterExpression source = card.Parameters[0];
+        Expression ownTitle = new ParameterSwap(title.Parameters[0], source).Visit(title.Body);
+        List<MemberBinding> bindings =
+        [
+            .. shape.Bindings.Select(binding =>
+                binding.Member.Name switch
+                {
+                    nameof(TitleCardRow.Title) => Expression.Bind(binding.Member, ownTitle),
+                    _ => binding,
+                }
+            ),
+        ];
+
+        return Expression.Lambda<Func<TitleSource, TitleCardRow>>(
+            shape.Update(shape.NewExpression, bindings),
+            source
         );
     }
 
