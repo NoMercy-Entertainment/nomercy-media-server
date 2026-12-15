@@ -23,6 +23,7 @@ using NoMercy.Providers.MusicBrainz.Models;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -30,8 +31,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractMusicEncoderJob : IShouldQueue, IJobStorageInjector
+public abstract class AbstractMusicEncoderJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    protected JobProgressHandle Progress { get; } = new();
+
+    public void UseProgress(IJobProgress progress) => Progress.Use(progress);
+
     public Ulid LibraryId { get; set; }
     public Guid Id { get; set; }
 
