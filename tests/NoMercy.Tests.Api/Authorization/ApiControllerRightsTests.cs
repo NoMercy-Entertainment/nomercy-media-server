@@ -27,6 +27,7 @@ public sealed class ApiControllerRightsTests
             "Any signed-in account reads or changes its own data",
             [
                 "Devices.ForgetDeviceController.Forget",
+                "Devices.RenameDeviceController.Rename",
                 "V1.Dashboard.Admin.UsersController.NotificationS",
                 "V1.Dashboard.Admin.UsersController.UserNotification",
                 "V1.Playlists.UserPlaylistsController.Show",
