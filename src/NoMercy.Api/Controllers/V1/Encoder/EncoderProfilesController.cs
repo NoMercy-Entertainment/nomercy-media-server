@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using Newtonsoft.Json;
 using NoMercy.Api.DTOs.Dashboard;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
@@ -24,6 +25,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
+using NoMercy.Pages.Dashboard.Actions;
 using V2EncodingProfile = NoMercy.Encoder.Profiles.EncodingProfile;
 using V2PresetResolver = NoMercy.Encoder.Profiles.PresetResolver;
 using V2ProfileDiffer = NoMercy.Encoder.Profiles.ProfileDiffer;
@@ -48,9 +50,13 @@ public class EncoderProfilesController(
     IProfileSignatureVerifier signatureVerifier,
     MediaContext mediaContext,
     IEncodingPresetRepository presetRepository,
-    EncoderProfileService encoderProfileService
+    EncoderProfileService encoderProfileService,
+    IEncoderProfileWrites profileWrites
 ) : BaseController
 {
+    private readonly EncoderProfileAdds profileAdds =
+        new(encoderProfileService, presetRepository, signatureVerifier, profileValidator);
+
     private static readonly HashSet<char> UnsafeFileNameChars =
     [
         '"',
@@ -237,19 +243,13 @@ public class EncoderProfilesController(
     [HttpDelete("{id:ulid}")]
     public async Task<IActionResult> Delete(Ulid id, CancellationToken ct)
     {
-        EncodingPreset? row = await presetRepository.GetByIdAsync(id);
-        if (row is null)
-            return NotFoundResponse("Preset not found.");
-        if (row.IsBuiltIn)
-            return BadRequestResponse("Built-in presets cannot be deleted.");
+        WriteResult<bool> result = await profileWrites.Delete(id, ct);
 
-        if (await presetRepository.HasChildrenAsync(id, ct))
-            return BadRequestResponse(
-                "Preset has children that inherit from it; reparent or delete them first."
-            );
-
-        await presetRepository.DeleteAsync(id);
-        return NoContent();
+        return result.IsDone switch
+        {
+            true => NoContent(),
+            false => RefusedResponse(result),
+        };
     }
 
     /// <summary>
@@ -266,55 +266,7 @@ public class EncoderProfilesController(
     [HttpPost("validate")]
     public IActionResult Validate([FromBody] ValidateEncoderProfileRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.ProfileJson))
-        {
-            ValidationEnvelope empty = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    "profile_json is required",
-                    "Supply the full profile JSON in the profile_json field."
-                ),
-            ]);
-            return Ok(empty);
-        }
-
-        EncodingProfile? profile;
-        try
-        {
-            profile = JsonConvert.DeserializeObject<EncodingProfile>(request.ProfileJson);
-        }
-        catch (JsonException ex)
-        {
-            ValidationEnvelope parseError = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    $"Profile JSON is malformed: {ex.Message}",
-                    "Fix the JSON syntax error and resubmit."
-                ),
-            ]);
-            return Ok(parseError);
-        }
-
-        if (profile is null)
-        {
-            ValidationEnvelope nullError = ValidationEnvelope.FromRules([
-                new(
-                    EncoderRuleId.ProfileNameMissing,
-                    EncoderRuleSeverity.Error,
-                    "profile_json",
-                    "Profile JSON deserialized to null — check the outer object is present",
-                    "Ensure the JSON root is an object, not null or an array."
-                ),
-            ]);
-            return Ok(nullError);
-        }
-
-        ValidationEnvelope envelope = profileValidator.ValidateAsEnvelope(profile);
-        return Ok(envelope);
+        return Ok(profileAdds.Validate(request.ProfileJson));
     }
 
     /// <summary>
@@ -360,54 +312,13 @@ public class EncoderProfilesController(
         [FromQuery] string? tags = null
     )
     {
-        EncodingPreset? row = await presetRepository.GetByIdAsync(id);
-        if (row is null)
-            return NotFoundResponse("Preset not found.");
-        if (row.IsBuiltIn)
-            return BadRequestResponse("Built-in presets are read-only.");
+        WriteResult<bool> result = await profileWrites.Update(id, incoming, author, tags, CancellationToken.None);
 
-        Newtonsoft.Json.Linq.JObject sparseJson;
-        if (row.ParentPresetId.HasValue)
+        return result.IsDone switch
         {
-            DbPresetLookup lookup = new(mediaContext);
-            V2EncodingProfile resolvedParent = V2PresetResolver.Resolve(
-                row.ParentPresetId.Value,
-                lookup
-            );
-            sparseJson = V2ProfileDiffer.Diff(incoming, resolvedParent);
-        }
-        else
-        {
-            sparseJson = Newtonsoft.Json.Linq.JObject.FromObject(incoming);
-        }
-
-        string profileJson = sparseJson.ToString(Formatting.None);
-        string? name = string.IsNullOrWhiteSpace(incoming.Name) switch
-        {
-            true => null,
-            false => incoming.Name.Trim(),
+            true => NoContent(),
+            false => RefusedResponse(result),
         };
-        if (name is not null && name != row.Name)
-        {
-            EncodingPreset? sameName = await presetRepository.GetByNameAsync(name);
-            if (sameName is not null && sameName.Id != id)
-                return ConflictResponse($"A profile named '{name}' already exists.");
-        }
-
-        await presetRepository.UpdateAsync(id, preset =>
-        {
-            preset.ProfileJson = profileJson;
-            if (name is not null)
-                preset.Name = name;
-            if (incoming.Description is not null)
-                preset.Description = incoming.Description;
-            if (author is not null)
-                preset.Author = author;
-            if (tags is not null)
-                preset.Tags = tags;
-        });
-
-        return NoContent();
     }
 
     /// <summary>
@@ -419,25 +330,13 @@ public class EncoderProfilesController(
     [HttpPost("{parentId:ulid}/clone")]
     public async Task<IActionResult> Clone(Ulid parentId, [FromBody] CloneRequest request)
     {
-        EncodingPreset? parent = await presetRepository.GetByIdAsync(parentId);
-        if (parent is null)
-            return NotFoundResponse("Parent preset not found.");
-        if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequestResponse("Name required.");
+        WriteResult<Ulid> result = await profileAdds.Clone(parentId, request.Name, request.Description, HttpContext.RequestAborted);
+        if (result.Status == WriteStatus.NotFound)
+            return NotFoundResponse(result.Message);
+        if (!result.IsDone)
+            return BadRequestResponse(result.Message);
 
-        EncodingPreset clone = new()
-        {
-            Id = Ulid.NewUlid(),
-            Name = request.Name,
-            Description = request.Description,
-            ProfileJson = "{}",
-            ParentPresetId = parent.Id,
-            IsBuiltIn = false,
-            Source = "db",
-        };
-        await presetRepository.CreateAsync(clone);
-
-        return CreatedAtAction(nameof(Get), new { id = clone.Id }, new { id = clone.Id });
+        return CreatedAtAction(nameof(Get), new { id = result.Data }, new { id = result.Data });
     }
 
     /// <summary>

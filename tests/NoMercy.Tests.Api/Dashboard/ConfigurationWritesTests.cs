@@ -32,6 +32,9 @@ public sealed class ConfigurationWritesTests
     private ConfigurationWrites Writes() =>
         new(
             _configuration.Object,
+            new NoMercy.Database.Queries.Dashboard.ServerNameSetting(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
+            ),
             new(Mock.Of<IQueueContext>(), new QueueConfiguration(), NullLoggerFactory.Instance),
             Mock.Of<IActivityLogger>(),
             new(),

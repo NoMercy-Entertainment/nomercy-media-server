@@ -309,6 +309,24 @@ public sealed class EndpointAuthorizationCoverageTests(
         ["POST /api/v{version:apiVersion}/dashboard/optical/{drivePath}/stop"] =
             "optical.use by design: any optical.use holder can stop another member's disc "
             + "session on that drive; no check ties the session to its starter.",
+        // The Ripper page serves the optical routes above, with the same optical.use rule.
+        ["GET /api/v{version:apiVersion}/pages/dashboard/ripper"] = "optical.use by design.",
+        ["GET /api/v{version:apiVersion}/pages/dashboard/ripper/Play"] = "optical.use by design.",
+        ["GET /api/v{version:apiVersion}/pages/dashboard/ripper/Rip"] = "optical.use by design.",
+        ["GET /api/v{version:apiVersion}/pages/dashboard/ripper/translations"] =
+            "optical.use by design.",
+        ["GET,QUERY /api/v{version:apiVersion}/pages/dashboard/ripper/Candidates"] =
+            "optical.use by design.",
+        ["GET,QUERY /api/v{version:apiVersion}/pages/dashboard/ripper/Drives"] =
+            "optical.use by design.",
+        ["GET,QUERY /api/v{version:apiVersion}/pages/dashboard/ripper/Titles"] =
+            "optical.use by design.",
+        ["POST /api/v{version:apiVersion}/pages/dashboard/ripper/actions"] =
+            "optical.use by design: the page's action dispatcher; the rip action needs optical.manage.",
+        ["POST /api/v{version:apiVersion}/pages/dashboard/ripper/play"] =
+            "optical.use by design: watching a disc live.",
+        ["POST /api/v{version:apiVersion}/pages/dashboard/ripper/title"] =
+            "optical.use by design: reads one title's streams, as GET optical/{drivePath}/title does.",
         // Plugin UI: PluginUiController sits in the dashboard folder but serves every user;
         // IPluginAccessResolver decides per plugin what each caller may see or use.
         ["GET /api/v{version:apiVersion}/plugins/ui"] = "Plugin UI, per-plugin access.",

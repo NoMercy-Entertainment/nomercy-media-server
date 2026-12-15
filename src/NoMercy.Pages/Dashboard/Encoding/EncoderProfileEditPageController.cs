@@ -1,0 +1,120 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using NoMercy.Authorization;
+using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Dashboard.Encoding;
+
+/// <summary>What the profile form sends: the plain fields and one JSON text for each section.</summary>
+public sealed record EncoderProfileEditForm
+{
+    [JsonProperty("id")] public string? Id { get; init; }
+    [JsonProperty("name")] public string? Name { get; init; }
+    [JsonProperty("description")] public string? Description { get; init; }
+    [JsonProperty("author")] public string? Author { get; init; }
+    [JsonProperty("tags")] public string? Tags { get; init; }
+    [JsonProperty("video")] public string? Video { get; init; }
+    [JsonProperty("audio")] public string? Audio { get; init; }
+    [JsonProperty("subtitles")] public string? Subtitles { get; init; }
+    [JsonProperty("ladder")] public string? Ladder { get; init; }
+    [JsonProperty("hls_derivatives")] public string? HlsDerivatives { get; init; }
+    [JsonProperty("subtitle_acquisition")] public string? SubtitleAcquisition { get; init; }
+
+    public EncoderProfileForm ToForm() =>
+        new(
+            Name,
+            Description,
+            Author,
+            Tags,
+            new Dictionary<string, string>
+            {
+                ["Video"] = Video ?? string.Empty,
+                ["Audio"] = Audio ?? string.Empty,
+                ["Subtitles"] = Subtitles ?? string.Empty,
+                ["Ladder"] = Ladder ?? string.Empty,
+                ["HlsDerivatives"] = HlsDerivatives ?? string.Empty,
+                ["SubtitleAcquisition"] = SubtitleAcquisition ?? string.Empty,
+            }
+        );
+}
+
+/// <summary>One encoding profile as a form. Only a caller who manages the encoder reads or saves it.</summary>
+[Authorize(Policy = MediaPermissionKeys.EncoderManage)]
+[Tags("Dashboard Encoder Profile Edit")]
+[Page("pages/dashboard/encoderprofiles/{id}", Title = "Edit encoder profile")]
+public class EncoderProfileEditPageController(
+    EncoderQueries queries,
+    IEncoderProfileForms forms
+) : DashboardPage
+{
+    public const string SaveId = "save-encoder-profile";
+
+    private static readonly string[] SectionFields =
+        ["video", "audio", "subtitles", "ladder", "hls_derivatives", "subtitle_acquisition"];
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<EncodingPreset>]
+    public async Task<NMContainer?> Form(string id)
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.EncoderManage))
+            return null;
+
+        Ulid key = RowKeys.UlidOf(id);
+        EncoderProfileDetail? profile = await queries.Profile(key, Aborted);
+        IReadOnlyDictionary<string, string>? sections = await forms.Sections(key, Aborted);
+
+        if (profile is null || sections is null)
+            return null;
+
+        return FormFields.Form(
+            profile.Name,
+            UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save), null, id),
+            [.. PlainFields(profile), .. SectionFieldsOf(sections)]
+        );
+    }
+
+    [HttpPost("save")]
+    public async Task<WriteAnswer> Save([FromBody] EncoderProfileEditForm form)
+    {
+        Ulid id = RowKeys.UlidOf(FormFields.Required(form.Id, "id"));
+        WriteResult<bool> result = await forms.Save(id, form.ToForm(), Aborted);
+        result.OrThrow();
+
+        return await Tell(Change.Of<EncodingPreset>(), result.Message);
+    }
+
+    private static IEnumerable<IComponent> PlainFields(EncoderProfileDetail profile) =>
+        [
+            FormFields.Text("id", "Id", profile.Id.ToString()),
+            FormFields.Text("name", "Name", profile.Name),
+            FormFields.Text("description", "Description", profile.Description ?? string.Empty),
+            FormFields.Text("author", "Author", profile.Author ?? string.Empty),
+            FormFields.Text("tags", "Tags", profile.Tags ?? string.Empty),
+        ];
+
+    // One JSON text per section, in the order the old screen lists its fieldsets.
+    private static IEnumerable<IComponent> SectionFieldsOf(IReadOnlyDictionary<string, string> sections) =>
+        IEncoderProfileForms.SectionNames.Select((name, index) =>
+            FormFields.Text(SectionFields[index], name, sections[name])
+        );
+}

@@ -62,7 +62,10 @@ public class DriversUpdateCredentialTests
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
                 new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
-            );
+            )
+            {
+                ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() },
+            };
 
             IActionResult result = await controller.Update(
                 id,
@@ -116,7 +119,10 @@ public class DriversUpdateCredentialTests
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
                 new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
-            );
+            )
+            {
+                ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() },
+            };
 
             IActionResult result = await controller.UpdateCredentials(
                 id,

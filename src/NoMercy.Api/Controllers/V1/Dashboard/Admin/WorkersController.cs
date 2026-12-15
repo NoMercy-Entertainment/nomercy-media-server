@@ -20,6 +20,7 @@ using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Jobs;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 
@@ -49,6 +50,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Route("api/v{version:apiVersion}/dashboard/workers")]
 public class WorkersController(
     InMemoryRemoteWorkerRegistry registry,
+    IDistributionWrites writes,
     ITaskSerializer serializer,
     ITaskProgressStore progressStore,
     EncoderOptions encoderOptions,
@@ -283,9 +285,9 @@ public class WorkersController(
     [HmacSignedOrOwner]
     public IActionResult Unregister(string workerId)
     {
-        bool removed = registry.Unregister(workerId);
-        if (!removed)
-            return NotFoundResponse($"Worker '{workerId}' is not registered");
+        WriteResult<string> removed = writes.Unregister(workerId);
+        if (!removed.IsDone)
+            return NotFoundResponse(removed.Message);
 
         logger.LogInformation("Unregistered remote worker {WorkerId}", workerId);
         return NoContent();

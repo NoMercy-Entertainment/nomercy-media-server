@@ -262,7 +262,7 @@ public sealed class DashboardSystemPagesTests
     public void RestartServer_WithoutPowerRight_ThrowsAndNeverBeginsTheRestart()
     {
         Mock<IServerStatus> status = new();
-        HomePageController page = new(status.Object, null!, null!)
+        HomePageController page = new(status.Object, null!, null!, Mock.Of<IDriveMonitor>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
         };
@@ -281,7 +281,7 @@ public sealed class DashboardSystemPagesTests
         status
             .Setup(value => value.BeginRestart())
             .Returns(WriteResult<Action>.Done(() => stopped = true, "Restarting"));
-        HomePageController page = new(status.Object, null!, null!)
+        HomePageController page = new(status.Object, null!, null!, Mock.Of<IDriveMonitor>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerPower),
         };
@@ -295,7 +295,7 @@ public sealed class DashboardSystemPagesTests
     [Fact]
     public void Restart_ForACallerWithoutPowerRight_IsNotShown()
     {
-        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!)
+        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!, Mock.Of<IDriveMonitor>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
         };

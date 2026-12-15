@@ -40,7 +40,7 @@ public sealed record Shortcut(
 );
 
 /// <summary>The landing page of the dashboard: the server, how much it holds, recent activity and a way into every dashboard page.</summary>
-[Authorize(Policy = MediaPermissionKeys.ServerInfo)]
+[Authorize(Policy = MediaPermissionKeys.ServerStatus)]
 [Tags("Dashboard Home")]
 [Page("pages/dashboard", Title = "Dashboard")]
 public class HomePageController(

@@ -42,6 +42,58 @@ public sealed class SpecialWrites(
         }
     }
 
+    public async Task<WriteResult<string>> Update(Ulid specialId, SpecialEdit edit, CancellationToken ct)
+    {
+        try
+        {
+            Special? special = await specialRepository.UpdateSpecialAsync(
+                specialId,
+                edit.Title,
+                edit.Overview,
+                edit.Poster,
+                edit.Backdrop,
+                edit.Logo,
+                ct
+            );
+
+            return special switch
+            {
+                null => WriteResult<string>.Refused(WriteStatus.NotFound, "Special not found"),
+                _ => WriteResult<string>.Done(
+                    special.Title ?? string.Empty,
+                    "Successfully updated {0} special.",
+                    special.Title ?? string.Empty
+                ),
+            };
+        }
+        catch (Exception exception)
+        {
+            return WriteResult<string>.Refused(
+                WriteStatus.Failed,
+                "Something went wrong updating the special",
+                exception
+            );
+        }
+    }
+
+    public async Task<WriteResult<bool>> ReplaceItems(
+        Ulid specialId,
+        IReadOnlyList<SpecialItemChange> items,
+        CancellationToken ct
+    )
+    {
+        List<SpecialItemReplacement> replacements =
+        [
+            .. items.Select(item => new SpecialItemReplacement(item.MediaType, item.MediaId, item.Order)),
+        ];
+
+        return await specialRepository.ReplaceSpecialItemsAsync(specialId, replacements, ct) switch
+        {
+            true => WriteResult<bool>.Done(true, "Successfully updated special items."),
+            false => WriteResult<bool>.Refused(WriteStatus.NotFound, $"Special {specialId} does not exist."),
+        };
+    }
+
     public async Task<bool> Delete(Ulid specialId, CancellationToken ct) =>
         await specialRepository.DeleteSpecialAsync(specialId) is not null;
 

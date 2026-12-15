@@ -73,7 +73,12 @@ public class ContentSegmentEditValidationTests
                     EndSeconds = 50,
                 }
             );
-        ContentSegmentsController controller = new(repository.Object);
+        ContentSegmentsController controller = new(
+            repository.Object,
+            new NoMercy.Database.Queries.Segments.SegmentQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            )
+        );
 
         IActionResult result = await controller.Update(
             id.ToString(),

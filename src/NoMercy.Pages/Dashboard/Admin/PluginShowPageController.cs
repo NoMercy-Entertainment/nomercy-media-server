@@ -1,0 +1,348 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using NoMercy.Authorization;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Problems;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Dashboard.Admin;
+
+/// <summary>What the uninstall form sends. The data stays unless the owner says it goes.</summary>
+public sealed record PluginUninstallForm
+{
+    [JsonProperty("id")] public string? Id { get; init; }
+    [JsonProperty("keep_data")] public bool KeepData { get; init; } = true;
+}
+
+/// <summary>What the plugin holds, or asks for and has not been given.</summary>
+public sealed record GrantRow(string Kind, string Value, string Reason, bool Held);
+
+/// <summary>What a control form sends: the plugin, and for an update the version.</summary>
+public sealed record PluginControlForm
+{
+    [JsonProperty("id")] public string? Id { get; init; }
+    [JsonProperty("version")] public string? Version { get; init; }
+}
+
+/// <summary>One installed plugin: its facts, the newer versions on offer, what it asks for, and uninstall.</summary>
+[Authorize(Policy = MediaPermissionKeys.PluginsManage)]
+[Tags("Dashboard Plugin")]
+[Page("pages/dashboard/plugins/manage/{id}", Title = "Plugin")]
+public class PluginShowPageController(
+    IPluginManager plugins,
+    IPluginRepository repository,
+    IPluginRequestSource requests,
+    IPluginGrantWrites grants,
+    IPluginWrites consent,
+    IPluginInstallWrites installs
+) : ActionTablePage<GrantRow, PluginShowPageController>
+{
+    public const string Missing = "Plugin not found";
+    public const string Revoke = "revoke";
+    public const string Allow = "allow";
+    public const string Deny = "deny";
+    public const string ControlId = "plugin-control";
+    private const string AwaitingText = "This plugin is waiting for your approval. Approve it first; nothing else turns it on";
+
+    protected override string RowPrefix => "grant_";
+
+    protected override Change ActionChange => Change.Of<PluginInfo>();
+
+    // A row id is plugin|kind|value, because the action request carries no page route.
+    protected override IReadOnlyList<RowAction<GrantRow>> Actions =>
+        [
+            new(Revoke, "Revoke", MediaPermissionKeys.PluginsManage, async (key, ct) =>
+            {
+                (Ulid id, string kind, string value) = GrantKey(key);
+                (await grants.Revoke(id, kind, value, ct)).Ensure();
+            }, row => row.Held),
+            new(Allow, "Grant", MediaPermissionKeys.PluginsManage, (key, _) =>
+                Resolve(key, granted: true), row => !row.Held),
+            new(Deny, "Deny", MediaPermissionKeys.PluginsManage, (key, _) =>
+                Resolve(key, granted: false), row => !row.Held),
+        ];
+
+    private Task Resolve(string key, bool granted)
+    {
+        (Ulid id, string kind, string value) = GrantKey(key);
+        grants.Resolve(id, kind, value, granted).Ensure();
+        return Task.CompletedTask;
+    }
+
+    private static (Ulid Id, string Kind, string Value) GrantKey(string key)
+    {
+        string[] parts = key.Split('|', 3);
+        if (parts.Length != 3)
+            throw new ServerError(ProblemCatalogue.Request.Invalid, RowKeys.UnknownRow);
+
+        return (RowKeys.UlidOf(parts[0]), parts[1], parts[2]);
+    }
+
+    private static readonly IReadOnlyList<Column<PluginVersionEntry>> Versions =
+    [
+        new("version", "Version", ColumnKind.Text, row => row.Version),
+    ];
+
+    private static readonly IReadOnlyList<Column<GrantRow>> Asks =
+    [
+        new("kind", "Kind", ColumnKind.Text, row => row.Kind),
+        new("value", "Value", ColumnKind.Text, row => row.Value),
+        new("reason", "Reason", ColumnKind.Text, row => row.Reason),
+        new("state", "State", ColumnKind.Text, row => row.Held switch { true => "Granted", false => "Asked for" }),
+    ];
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    [UpdateOn<PluginInfo>]
+    public Task<NMDataTable?> Details(string id, [FromBody] TableSort? sort) =>
+        FactsOf(MediaPermissionKeys.PluginsManage, () => Task.FromResult(Facts(Installed(id))), sort);
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    [UpdateOn<PluginInfo>]
+    [UpdateOn<PluginRepositoryInfo>]
+    public Task<NMDataTable?> Updates(string id, [FromBody] TableSort? sort) =>
+        Rows(sort, () => NewerVersions(Installed(id)), Versions, row => $"version_{row.Version}", "version");
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn<PluginInfo>]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMDataTable?> Grants(string id, [FromBody] TableSort? sort)
+    {
+        RouteIds = [id];
+
+        return ActionTableOf(
+            MediaPermissionKeys.PluginsManage,
+            () => Task.FromResult(GrantRows(Installed(id).Id)),
+            Asks,
+            row => $"{id}|{row.Kind}|{row.Value}",
+            sort,
+            new() { Key = "kind" },
+            Revoke,
+            Allow,
+            Deny
+        );
+    }
+
+    private IEnumerable<GrantRow> GrantRows(Ulid pluginId) =>
+        grants
+            .Held(pluginId)
+            .Select(grant => new GrantRow(grant.Kind, grant.Value, grant.Reason, Held: true))
+            .Concat(
+                requests.For(pluginId).Select(ask => new GrantRow(ask.Kind, ask.Value, ask.Reason, Held: false))
+            );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<PluginInfo>]
+    public Task<NMDataTable?> Mounts(string id, [FromBody] TableSort? sort) =>
+        Rows(sort, () => OwnerMounts(Installed(id)), Screens(Installed(id).Id), row => $"mount_{row.Route}", "label");
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public NMContainer? Controls(string id)
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.PluginsManage))
+            return null;
+
+        return FormFields.Group(
+            ControlForm("Enable", nameof(Enable), id),
+            ControlForm("Disable", nameof(Disable), id),
+            ControlForm("Restart", nameof(Restart), id),
+            ControlForm("Approve", nameof(Approve), id),
+            ControlForm("Consent to what it asks", nameof(Consent), id),
+            ControlForm("Withdraw consent", nameof(WithdrawConsent), id),
+            ControlForm("Update", nameof(Update), id, FormFields.Text("version", "Version, empty for the newest"))
+        );
+    }
+
+    private static NMContainer ControlForm(string title, string method, string id, params IComponent[] more) =>
+        FormFields.Form(
+            title,
+            UiActions.Request<PluginShowPageController>($"{ControlId}-{method.ToLowerInvariant()}", method, null, id),
+            [FormFields.Text("id", "Plugin id", id), .. more]
+        );
+
+    private static IEnumerable<PluginUiMount> OwnerMounts(PluginInfo plugin) =>
+        (plugin.Capabilities?.Ui?.Mounts ?? []).Where(mount =>
+            !FrontendSections.Contains(SectionOf(mount))
+        );
+
+    private static string SectionOf(PluginUiMount mount) =>
+        string.IsNullOrEmpty(mount.Section) switch { true => PluginUiSection.Addon, false => mount.Section };
+
+    private static string LinkOf(Ulid pluginId, PluginUiMount mount) =>
+        mount.Route.StartsWith('/') switch
+        {
+            true => $"/plugins/{pluginId}{mount.Route}",
+            false => $"/plugins/{pluginId}/{mount.Route}",
+        };
+
+    private static IReadOnlyList<Column<PluginUiMount>> Screens(Ulid pluginId) =>
+    [
+        new("label", "Screen", ColumnKind.Text, row => row.Label),
+        new("section", "Section", ColumnKind.Text, row => row.Section),
+        new("link", "Link", ColumnKind.Text, row => LinkOf(pluginId, row)),
+    ];
+
+    private static readonly IReadOnlySet<string> FrontendSections = new HashSet<string>(
+        [PluginUiSection.Music, PluginUiSection.Video, PluginUiSection.Library],
+        StringComparer.OrdinalIgnoreCase
+    );
+
+    private Task<NMDataTable?> Rows<T>(
+        TableSort? sort,
+        Func<IEnumerable<T>> rows,
+        IReadOnlyList<Column<T>> columns,
+        Func<T, string> rowId,
+        string sortKey
+    ) =>
+        TableOf(
+            MediaPermissionKeys.PluginsManage,
+            () => Task.FromResult(rows()),
+            columns,
+            rowId,
+            sort,
+            new() { Key = sortKey }
+        );
+
+    [HttpPost("enable")]
+    public Task<WriteAnswer> Enable([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin enabled successfully", (id, ct) => Approved(id, plugins.EnablePluginAsync, ct));
+
+    [HttpPost("disable")]
+    public Task<WriteAnswer> Disable([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin disabled successfully", (id, ct) => plugins.DisablePluginAsync(id, ct));
+
+    [HttpPost("restart")]
+    public Task<WriteAnswer> Restart([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin restarted successfully", (id, ct) => Approved(id, plugins.RestartPluginAsync, ct));
+
+    [HttpPost("approve")]
+    public Task<WriteAnswer> Approve([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin approved", (id, ct) =>
+            IsAwaiting(id) switch
+            {
+                true => plugins.ApprovePluginAsync(id, ct),
+                false => throw new ServerError(ProblemCatalogue.Request.Invalid, "This plugin is not waiting for approval"),
+            });
+
+    [HttpPost("consent")]
+    public Task<WriteAnswer> Consent([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin consent granted", async (id, _) =>
+        {
+            PluginConsentOutcome outcome = await consent.Consent(id, []);
+            if (outcome == PluginConsentOutcome.NotFound)
+                throw new ServerError(ProblemCatalogue.Content.NotFound, Missing);
+            if (outcome == PluginConsentOutcome.AwaitingApproval)
+                throw new ServerError(ProblemCatalogue.Request.Invalid, AwaitingText);
+        });
+
+    [HttpPost("withdraw-consent")]
+    public Task<WriteAnswer> WithdrawConsent([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin consent withdrawn", async (id, _) => (await grants.RevokeConsent(id)).Ensure());
+
+    [HttpPost("update")]
+    public Task<WriteAnswer> Update([FromBody] PluginControlForm form) =>
+        Control(form, "Plugin updated", async (id, ct) =>
+            (await installs.Install(id, VersionOf(form), ct)).Ensure());
+
+    private static string? VersionOf(PluginControlForm form) =>
+        string.IsNullOrWhiteSpace(form.Version) switch { true => null, false => form.Version };
+
+    private async Task<WriteAnswer> Control(
+        PluginControlForm form,
+        string message,
+        Func<Ulid, CancellationToken, Task> run
+    )
+    {
+        Installed(form.Id ?? string.Empty);
+        await Guarded(RowKeys.UlidOf(form.Id ?? string.Empty), run);
+
+        return await Tell(Change.Of<PluginInfo>(), message);
+    }
+
+    private async Task Guarded(Ulid id, Func<Ulid, CancellationToken, Task> run)
+    {
+        try
+        {
+            await run(id, Aborted);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new ServerError(ProblemCatalogue.Content.NotFound, ex.Message);
+        }
+    }
+
+    private Task Approved(Ulid id, Func<Ulid, CancellationToken, Task> run, CancellationToken ct) =>
+        IsAwaiting(id) switch
+        {
+            true => throw new ServerError(ProblemCatalogue.Request.Invalid, AwaitingText),
+            false => run(id, ct),
+        };
+
+    private bool IsAwaiting(Ulid id) =>
+        plugins.GetInstalledPlugins().Any(plugin => plugin.Id == id && plugin.ApprovalReason is not null);
+
+    [HttpPost("uninstall")]
+    public async Task<WriteAnswer> Uninstall([FromBody] PluginUninstallForm form)
+    {
+        await Guarded(
+            RowKeys.UlidOf(form.Id ?? string.Empty),
+            (id, ct) => plugins.UninstallPluginAsync(id, form.KeepData, ct)
+        );
+
+        return await Tell(Change.Of<PluginInfo>(), "Plugin uninstalled successfully");
+    }
+
+    private PluginInfo Installed(string id)
+    {
+        Ulid key = RowKeys.UlidOf(id);
+
+        return plugins.GetInstalledPlugins().FirstOrDefault(plugin => plugin.Id == key)
+            ?? throw new ServerError(ProblemCatalogue.Content.NotFound, Missing);
+    }
+
+    private IEnumerable<PluginVersionEntry> NewerVersions(PluginInfo plugin) =>
+        repository
+            .GetAvailablePlugins()
+            .Where(entry => entry.Id == plugin.Id)
+            .SelectMany(entry => entry.Versions)
+            .Where(entry => PluginVersionRules.IsNewer(entry.Version, plugin.Version.ToString()));
+
+    private static IEnumerable<FactRow> Facts(PluginInfo plugin) =>
+    [
+        new("name", "Name", plugin.Name),
+        new("description", "Description", plugin.Description),
+        new("version", "Version", plugin.Version.ToString()),
+        new("status", "Status", plugin.Status.ToString()),
+        new("author", "Author", plugin.Author),
+        new("license", "License", plugin.License),
+        new("project_url", "Project", plugin.ProjectUrl),
+        new("approval", "Waiting for approval", plugin.ApprovalReason),
+        new("malfunction", "Malfunction", plugin.Malfunction),
+        new("trusted", "Trusted", Raw.Flag(plugin.Trusted)),
+        new("verified", "Verified", Raw.Flag(plugin.Verified)),
+    ];
+}

@@ -96,33 +96,24 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
     [Route("{id:ulid}")]
     public async Task<IActionResult> Update(Ulid id, [FromBody] SpecialUpdateRequest request)
     {
-        try
-        {
-            Special? special = await specialRepository.UpdateSpecialAsync(
+        WriteResult<string> result = await new SpecialWrites(specialRepository, jobDispatcher)
+            .Update(
                 id,
-                request.Title,
-                request.Overview,
-                request.Poster,
-                request.Backdrop,
-                request.Logo
+                new SpecialEdit(request.Title, request.Overview, request.Poster, request.Backdrop, request.Logo),
+                HttpContext.RequestAborted
             );
 
-            if (special is null)
-                return NotFoundResponse("Special not found");
+        if (!result.IsDone)
+            return RefusedResponse(result);
 
-            return Ok(
-                new StatusResponseDto<string>
-                {
-                    Status = "ok",
-                    Message = "Successfully updated {0} special.",
-                    Args = [special.Title.OrEmpty()],
-                }
-            );
-        }
-        catch (Exception)
-        {
-            return InternalServerErrorResponse("Something went wrong updating the special");
-        }
+        return Ok(
+            new StatusResponseDto<string>
+            {
+                Status = "ok",
+                Message = result.Message,
+                Args = [result.Data!],
+            }
+        );
     }
 
     [HttpDelete]
@@ -307,25 +298,18 @@ public class SpecialsController(ISpecialRepository specialRepository, IJobDispat
         [FromBody] SpecialItemsUpdateRequest request
     )
     {
-        List<SpecialItemReplacement> replacements = request
-            .Items.Select(item => new SpecialItemReplacement(
-                item.MediaType,
-                item.MediaId,
-                item.Order
-            ))
-            .ToList();
+        WriteResult<bool> result = await new SpecialWrites(specialRepository, jobDispatcher)
+            .ReplaceItems(
+                id,
+                [.. request.Items.Select(item => new SpecialItemChange(item.MediaType, item.MediaId, item.Order))],
+                HttpContext.RequestAborted
+            );
 
-        bool found = await specialRepository.ReplaceSpecialItemsAsync(id, replacements);
-
-        if (!found)
-            return NotFoundResponse($"Special {id} does not exist.");
+        if (!result.IsDone)
+            return RefusedResponse(result);
 
         return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = "Successfully updated special items.",
-            }
+            new StatusResponseDto<string> { Status = "ok", Message = result.Message }
         );
     }
 

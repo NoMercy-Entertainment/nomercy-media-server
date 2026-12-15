@@ -26,7 +26,14 @@ public sealed class DriverWritesTests
 {
     private readonly Mock<IDriverRepository> _drivers = new();
 
-    private DriverWrites Writes() => new(_drivers.Object, Mock.Of<IStorageFactory>());
+    private DriverWrites Writes() =>
+        new(
+            _drivers.Object,
+            new NoMercy.Database.Queries.Storage.DriverQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
+            Mock.Of<IStorageFactory>()
+        );
 
     [Fact]
     public async Task Create_UnknownType_IsRefusedAndStoresNothing()

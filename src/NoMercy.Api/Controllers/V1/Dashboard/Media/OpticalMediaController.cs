@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Authorization;
 using NoMercy.DiscFormat.Abstractions.Disc;
 using NoMercy.DiscFormat.Composition;
@@ -26,6 +27,7 @@ using NoMercy.OpticalMedia.Live;
 using NoMercy.OpticalMedia.Metadata;
 using NoMercy.OpticalMedia.Rip;
 using NoMercy.OpticalMedia.Sources;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Storage;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
@@ -55,6 +57,16 @@ public class OpticalMediaController(
     NoMercyQueue.Core.Interfaces.IJobDispatcher jobDispatcher
 ) : BaseController
 {
+    private readonly RipperDiscs discs = new(
+        driveMonitor,
+        discSourceFactory,
+        identificationService,
+        liveDiscSession,
+        liveStreamingService,
+        sessionManager,
+        discSessionRegistry
+    );
+
     // ── Legacy endpoints (re-pointed to Module A) ──────────────────────────
 
     [HttpGet("drives")]
@@ -182,70 +194,29 @@ public class OpticalMediaController(
         if (string.IsNullOrWhiteSpace(playlistId))
             return BadRequestResponse("Playlist ID is required");
 
-        if (!int.TryParse(playlistId, out int titleIndex) || titleIndex < 0)
-            return BadRequestResponse("playlistId must be a non-negative integer title index");
-
-        DiscDrive? drive = FindDrive(drivePath);
-        if (drive is null)
-            return NotFoundResponse($"No optical drive found at {drivePath}");
-
-        if (!drive.HasDisc)
-            return BadRequestResponse($"No disc loaded in drive {drivePath}");
-
-        if (!sessionManager.CanStartSession(User.UserId().ToString()))
-            return ServiceUnavailableResponse("Maximum concurrent live sessions reached");
-
-        // Absent AudioTracks (older client, or a caller that just wants the
-        // default), fall back to the disc's first audio stream muxed into
-        // the single media playlist — the pre-existing behaviour.
-        AudioTrackSelection[] audioTracks = request?.AudioTracks ?? [];
-
-        ILiveSession session;
-        try
-        {
-            session = await liveDiscSession.StartAsync(
-                drive,
-                titleIndex,
-                TimeSpan.Zero,
-                preferredQuality: null,
-                audioTracks,
-                ct
-            );
-        }
-        catch (InvalidOperationException ex)
-        {
-            return ServiceUnavailableResponse(ex.Message);
-        }
-
-        sessionManager.RegisterSession(session, User.UserId().ToString());
-        discSessionRegistry.Register(
-            drive.Path.TrimEnd(Path.DirectorySeparatorChar),
-            session.SessionId
+        WriteResult<DiscPlayback> started = await discs.Play(
+            drivePath,
+            playlistId,
+            User.UserId().ToString(),
+            request?.AudioTracks ?? [],
+            ct
         );
 
-        // Multiple selected audio tracks were spawned as separate renditions and
-        // stamped onto the runtime by LiveDiscSession — route the client to the
-        // master playlist so it sees every one; a single-track session keeps the
-        // plain media playlist it always used.
-        bool useMaster =
-            liveStreamingService.TryGetRuntime(session.SessionId, out LiveRuntimeSession runtime)
-            && runtime.AudioRenditions.Count > 0;
-        string playlistUrl = useMaster switch
+        return started.Status switch
         {
-            true => $"/api/v1/streaming/live/sessions/{session.SessionId}/master.m3u8",
-            false => $"/api/v1/streaming/live/sessions/{session.SessionId}/playlist.m3u8",
+            WriteStatus.Done => Ok(
+                new
+                {
+                    session_id = started.Data!.SessionId,
+                    playlist_url = started.Data.PlaylistUrl,
+                    quality_id = started.Data.QualityId,
+                    quality_label = started.Data.QualityLabel,
+                }
+            ),
+            WriteStatus.NotFound => NotFoundResponse(started.Message),
+            WriteStatus.BadRequest => BadRequestResponse(started.Message),
+            _ => ServiceUnavailableResponse(started.Message),
         };
-        LiveQuality quality = session.CurrentQuality;
-
-        return Ok(
-            new
-            {
-                session_id = session.SessionId,
-                playlist_url = playlistUrl,
-                quality_id = quality.Id,
-                quality_label = quality.Label,
-            }
-        );
     }
 
     [HttpPost("{drivePath}/stop")]
@@ -255,16 +226,13 @@ public class OpticalMediaController(
         if (string.IsNullOrWhiteSpace(drivePath))
             return BadRequestResponse("Drive path is required");
 
-        string normalised = drivePath.TrimEnd(Path.DirectorySeparatorChar);
+        WriteResult<string> stopped = await discs.Stop(drivePath);
 
-        if (!discSessionRegistry.TryGet(normalised, out string sessionId))
-            return NotFoundResponse($"No active live session for drive {drivePath}");
-
-        await liveStreamingService.RemoveAsync(sessionId);
-        sessionManager.RemoveSession(sessionId);
-        discSessionRegistry.Remove(normalised);
-
-        return NoContent();
+        return stopped.IsDone switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse(stopped.Message),
+        };
     }
 
     // ── New endpoints (Module A, unchanged) ───────────────────────────────
@@ -682,13 +650,7 @@ public class OpticalMediaController(
         if (!prepared.Success)
             return BadRequestResponse(prepared.ErrorMessage!);
 
-        DiscRipJob job = new(
-            prepared.EnrichedRequest!,
-            prepared.OutputDir!,
-            prepared.TargetFolderId,
-            prepared.TargetLibraryId,
-            prepared.TargetLibraryType
-        );
+        DiscRipJob job = DashboardWrites.RipperWrites.JobOf(prepared);
 
         jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
 

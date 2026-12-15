@@ -80,6 +80,14 @@ public static partial class ServiceConfiguration
             NoMercy.Service.Dashboard.RecommendationSource
         >();
         services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IRecommendationInsight,
+            NoMercy.Service.Dashboard.RecommendationInsight
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Admin.IPluginRequestSource,
+            NoMercy.Service.Dashboard.PluginRequestSource
+        >();
+        services.AddScoped<
             NoMercy.Pages.Dashboard.Admin.IBackupSource,
             NoMercy.Service.Dashboard.BackupSource
         >();
@@ -128,7 +136,60 @@ public static partial class ServiceConfiguration
             NoMercy.Pages.Dashboard.Actions.IPluginWrites,
             NoMercy.Api.DashboardWrites.PluginWrites
         >();
+        ConfigureEncoderWrites(services);
         ConfigurePluginHostWrites(services);
+    }
+
+    private static void ConfigureEncoderWrites(IServiceCollection services)
+    {
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileWrites,
+            NoMercy.Api.DashboardWrites.EncoderProfileWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileForms,
+            NoMercy.Api.DashboardWrites.EncoderProfileFormWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncodingQueueWrites,
+            NoMercy.Api.DashboardWrites.EncodingQueueWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IIntakeWrites,
+            NoMercy.Api.DashboardWrites.IntakeWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ISecurityWrites,
+            NoMercy.Api.DashboardWrites.SecurityWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IContentAnalysisRuns,
+            NoMercy.Api.DashboardWrites.ContentAnalysisWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRipperWrites,
+            NoMercy.Api.DashboardWrites.RipperWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IDistributionWrites,
+            NoMercy.Pages.Dashboard.Actions.DistributionWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IPluginGrantWrites,
+            NoMercy.Api.DashboardWrites.PluginGrantWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRipperDiscs,
+            NoMercy.Api.DashboardWrites.RipperDiscs
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IRecommendationAdds,
+            NoMercy.Api.DashboardWrites.RecommendationAdds
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderProfileAdds,
+            NoMercy.Api.DashboardWrites.EncoderProfileAdds
+        >();
     }
 
     private static void ConfigurePluginHostWrites(IServiceCollection services)

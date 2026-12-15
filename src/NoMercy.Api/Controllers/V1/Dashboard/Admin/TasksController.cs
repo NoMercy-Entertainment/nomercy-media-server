@@ -67,7 +67,8 @@ public class TasksController(
     QueueRunner queueRunner,
     IEncoderQueueWrites encoderQueue,
     IIncompleteEncodeWrites incompleteEncodeWrites,
-    RuntimeServerSettings runtimeSettings
+    RuntimeServerSettings runtimeSettings,
+    IEncodingQueueWrites encodingQueueWrites
 ) : BaseController
 {
     [HttpGet]
@@ -1044,53 +1045,17 @@ public class TasksController(
     [Route("queue/{id:int}")]
     public async Task<IActionResult> DeleteTask(int id)
     {
-        QueueJobModel? job = await queueTaskRepository.DeleteJobAsync(id);
-
-        if (job is null)
+        if (!await encodingQueueWrites.Cancel(id, CancellationToken.None))
             return NotFoundResponse("Job not found");
 
-        // If the job was running, terminate the FFmpeg process(es) tracked for
-        // it. Without this the ffmpeg process keeps going after the queue entry
-        // is removed — V1 dashboard behavior expects the kill.
-        VideoEncodeJob? payload = job.Payload.FromJson<VideoEncodeJob>();
-        if (payload is not null && int.TryParse(payload.Id, out int mediaId))
-            processRegistry.KillProcesses(mediaId);
-
-        await DeleteSiblingOcrRowsAsync(job);
-
         return Ok(new StatusResponseDto<string> { Message = "Job removed", Status = "success" });
-    }
-
-    /// <summary>
-    /// An OCR card stands for every OCR row of its folder: cancel removes the pending ones.
-    /// </summary>
-    private async Task DeleteSiblingOcrRowsAsync(QueueJobModel removed)
-    {
-        MaintenanceJob? card = ReadMaintenanceJob(removed);
-        if (card is not { Dto.Kind: "subtitles" } || card.HostFolder.Length == 0)
-            return;
-
-        foreach (QueueJobModel row in await queueTaskRepository.GetEncoderQueueJobsAsync())
-        {
-            MaintenanceJob? other = ReadMaintenanceJob(row);
-            if (other is not { Dto.Kind: "subtitles" } || other.HostFolder != card.HostFolder)
-                continue;
-
-            if (row.ReservedAt is not null)
-            {
-                Logger.Encoder($"OCR cancel kept running row {row.Id} of {card.HostFolder}");
-                continue;
-            }
-
-            await queueTaskRepository.DeleteJobAsync(row.Id);
-        }
     }
 
     [HttpPatch]
     [Route("queue/{id:int}")]
     public async Task<IActionResult> UpdateTask(int id, [FromBody] PatchQueueItemDto request)
     {
-        bool updated = await queueTaskRepository.UpdateJobPriorityAsync(id, request.Priority);
+        bool updated = await encodingQueueWrites.SetPriority(id, request.Priority, CancellationToken.None);
 
         if (!updated)
             return NotFoundResponse("Job not found");

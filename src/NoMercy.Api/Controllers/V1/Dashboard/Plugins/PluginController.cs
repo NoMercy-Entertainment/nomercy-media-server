@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.DTOs.Plugins;
@@ -53,6 +54,14 @@ public class PluginController(
     IPluginGuestRevoker? guestRevoker = null
 ) : BaseController
 {
+    private readonly PluginGrantWrites grantWrites = new(
+        pluginManager,
+        consentService,
+        grantStore,
+        guestRevoker,
+        grantedLocations
+    );
+
     private const long MaximumUploadBytes = 64L * 1024 * 1024;
     private const string PluginAssemblyExtension = ".dll";
     private const string PluginArchiveExtension = ".zip";
@@ -123,25 +132,9 @@ public class PluginController(
     [HttpDelete("{id:ulid}/consent")]
     public async Task<IActionResult> RevokeConsent(Ulid id)
     {
-        consentService.RevokeConsent(id);
-        grantStore.RevokeAll(id);
+        PluginWrite revoked = await grantWrites.RevokeConsent(id);
 
-        if (guestRevoker is not null)
-            await guestRevoker.RevokeAsync(id);
-
-        try
-        {
-            await pluginManager.DisablePluginAsync(id);
-        }
-        catch (InvalidOperationException)
-        {
-            // Already gone or never loaded. The consent record is what this
-            // route is responsible for, and that is now withdrawn.
-        }
-
-        return Ok(
-            new StatusResponseDto<string> { Status = "ok", Message = "Plugin consent revoked" }
-        );
+        return Ok(new StatusResponseDto<string> { Status = "ok", Message = revoked.Message });
     }
 
     /// <summary>Everything plugins have asked the owner for and not yet been given.</summary>
@@ -160,32 +153,11 @@ public class PluginController(
     [HttpPost("{id:ulid}/grants")]
     public IActionResult ResolveGrant(Ulid id, [FromBody] PluginGrantDecisionDto decision)
     {
-        if (string.IsNullOrWhiteSpace(decision.Kind) || string.IsNullOrWhiteSpace(decision.Value))
-            return UnprocessableEntityResponse("A grant needs both a kind and a value");
+        PluginWrite resolved = grantWrites.Resolve(id, decision.Kind, decision.Value, decision.Granted);
+        if (!resolved.IsDone)
+            return UnprocessableEntityResponse(resolved.Message);
 
-        if (
-            decision.Granted && !PluginGrantDeclarations.CanBeGranted(decision.Kind, decision.Value)
-        )
-            return UnprocessableEntityResponse(
-                $"A guest can hold {GuestPermission.GrantableText} only"
-            );
-
-        if (decision.Granted)
-            grantStore.Grant(id, decision.Kind, decision.Value);
-        else
-            grantStore.ClearRequest(id, decision.Kind, decision.Value);
-
-        return Ok(
-            new StatusResponseDto<string>
-            {
-                Status = "ok",
-                Message = decision.Granted switch
-                {
-                    true => "Grant given",
-                    false => "Grant denied",
-                },
-            }
-        );
+        return Ok(new StatusResponseDto<string> { Status = "ok", Message = resolved.Message });
     }
 
     /// <summary>
@@ -213,31 +185,14 @@ public class PluginController(
         CancellationToken ct = default
     )
     {
-        if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(value))
-            return UnprocessableEntityResponse("A grant needs both a kind and a value");
+        PluginWrite<bool> revoked = await grantWrites.Revoke(id, kind, value, ct);
+        if (revoked.Status == PluginWriteStatus.Invalid)
+            return UnprocessableEntityResponse(revoked.Message);
 
-        bool held = grantStore
-            .HeldBy(id)
-            .Any(grant =>
-                string.Equals(grant.Kind, kind, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(grant.Value, value, StringComparison.OrdinalIgnoreCase)
-            );
+        if (!revoked.IsDone)
+            return NotFoundResponse(revoked.Message);
 
-        if (!held)
-            return NotFoundResponse("The plugin does not hold that grant");
-
-        grantStore.Revoke(id, kind, value);
-
-        if (
-            guestRevoker is not null
-            && string.Equals(kind, PluginGrantKind.GuestAccess, StringComparison.OrdinalIgnoreCase)
-        )
-            await guestRevoker.RevokeAsync(id);
-
-        if (grantedLocations is not null)
-            await grantedLocations.RefreshAsync(id, ct);
-
-        bool restartRequired = PluginLaunchTimeGrants.AppliesFromNextStart(kind);
+        bool restartRequired = revoked.Value;
 
         return Ok(
             new PluginGrantRevokedDto
