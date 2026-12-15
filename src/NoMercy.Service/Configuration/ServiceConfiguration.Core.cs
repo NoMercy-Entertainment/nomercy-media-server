@@ -853,6 +853,7 @@ public static partial class ServiceConfiguration
         services.AddHostedService<MusicCoverRenameStartupService>();
         services.AddHostedService<MusicCoverRepairStartupService>();
         services.AddHostedService<MusicTrackArtistRepairStartupService>();
+        services.AddHostedService<FontManifestRepairStartupService>();
         services.AddHostedService<AnimeEnrichmentBackfillStartupService>();
         services.AddHostedService<MusicQueryWarmupService>();
         // Singleton, not scoped: the startup service that consumes it is one,

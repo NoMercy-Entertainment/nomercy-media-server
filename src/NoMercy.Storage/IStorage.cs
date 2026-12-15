@@ -187,6 +187,14 @@ public interface IStorage
 
     void Copy(string from, string to);
 
+    /// <summary>Moves over an existing file. Local is one rename; this default deletes first.</summary>
+    void Replace(string from, string to)
+    {
+        if (Exists(to))
+            Delete(to);
+        Move(from, to);
+    }
+
     /// <remarks>
     /// Each returned <see cref="StorageEntry"/> path is scope-relative (Rule 1).
     /// Do not pass these paths to <c>System.IO</c> APIs or

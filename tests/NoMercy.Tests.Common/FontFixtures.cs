@@ -12,9 +12,9 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace NoMercy.Tests.Encoder.PostProcess;
+namespace NoMercy.Tests.Common;
 
-internal static class FontFixtures
+public static class FontFixtures
 {
     public static byte[] NameTable(params (ushort Platform, ushort NameId, string Value)[] names)
     {
