@@ -114,7 +114,7 @@ public class DistributionPageController(
     [UpdateOn(When.PageLoad)]
     public NMContainer? Dispatch() =>
         ClientInfo.Account.Can(MediaPermissionKeys.EncoderAdmin)
-            ? new NMContainer().WithItems(
+            ? FormFields.Group(
                 FormFields.Form(
                     "Dispatch encode tasks",
                     UiActions.Request<DistributionPageController>(DispatchId, nameof(DispatchTasks)),

@@ -170,7 +170,7 @@ public class EncoderProfilesPageController(
             return null;
 
         IComponent json = FormFields.Text("profile_json", "Profile JSON");
-        return new NMContainer().WithItems(
+        return FormFields.Group(
             FormOf("Create a profile", CreateId, nameof(Create), json, FormFields.Text("name", "Name"),
                 FormFields.Text("description", "Description"), FormFields.Text("author", "Author"),
                 FormFields.Text("tags", "Tags"), FormFields.Text("parent_id", "Parent profile id")),

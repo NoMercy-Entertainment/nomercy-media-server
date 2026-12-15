@@ -111,7 +111,7 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
     [UpdateOn(When.PageLoad), UpdateOn<SecuritySettings>]
     public NMContainer? Forms() =>
         ClientInfo.Account.Can(MediaPermissionKeys.SecurityManage)
-            ? new NMContainer().WithItems(BanFormOf(), SettingsFormOf(security.Settings()), RotateFormOf())
+            ? FormFields.Group(BanFormOf(), SettingsFormOf(security.Settings()), RotateFormOf())
             : null;
 
     [HttpPost("bans")]

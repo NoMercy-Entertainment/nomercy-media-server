@@ -86,7 +86,7 @@ public class ContentAnalysisPageController(
     [UpdateOn(When.PageLoad)]
     public NMContainer? Forms() =>
         ClientInfo.Account.Can(MediaPermissionKeys.AnalysisRun)
-            ? new NMContainer().WithItems(
+            ? FormFields.Group(
                 FormOf("Detect crop", CropId, nameof(Crop), FormFields.Text("video_file_id", "Video file id")),
                 FormOf("Read bitmap subtitles", OcrId, nameof(Ocr), FormFields.Text("video_file_id", "Video file id"),
                     FormFields.Number("stream_index", "Stream index"), FormFields.Text("language", "Language")),

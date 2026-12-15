@@ -162,7 +162,7 @@ public class PluginShowPageController(
         if (!ClientInfo.Account.Can(MediaPermissionKeys.PluginsManage))
             return null;
 
-        return new NMContainer().WithItems(
+        return FormFields.Group(
             ControlForm("Enable", nameof(Enable), id),
             ControlForm("Disable", nameof(Disable), id),
             ControlForm("Restart", nameof(Restart), id),
