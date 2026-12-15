@@ -30,6 +30,9 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
 
     protected abstract IReadOnlyList<RowAction<TRow>> Actions { get; }
 
+    /// <summary>The values of the {parts} in the route of the page, for the address of the action.</summary>
+    protected object[] RouteIds { get; set; } = [];
+
     /// <summary>The text before the key in a row id: "device_" for "device_01H...".</summary>
     protected abstract string RowPrefix { get; }
 
@@ -57,15 +60,20 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
             UiActions.Request<TSelf>(ActionId, nameof(Act), null, RouteIds)
         );
 
-    /// <summary>The route values of a page with a route like "devices/{deviceId}", in route order; the action address needs them.</summary>
-    protected object[] RouteIds { get; private set; } = [];
-
     /// <summary>Names the route values of this request before the table is built.</summary>
     protected TSelf OnRoute(params object[] ids)
     {
         RouteIds = ids;
         return (TSelf)this;
     }
+
+    /// <summary>The table of <paramref name="view"/> over <paramref name="rows"/>, in the order the caller asked for.</summary>
+    protected Task<NMDataTable?> ActionTableOf(
+        TableView<TRow> view,
+        Func<Task<IEnumerable<TRow>>> rows,
+        TableSort? sort
+    ) =>
+        ActionTableOf(view.Right, rows, view.Columns, view.Key, sort, view.Fallback, view.Offer);
 
     [HttpPost("actions")]
     public async Task<WriteAnswer> Act([FromBody] RowActionRequest request)
@@ -84,12 +92,5 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
     }
 
     /// <summary>Tells every client the data changed and answers the write.</summary>
-    protected async Task<WriteAnswer> Changed(string message)
-    {
-        await HttpContext
-            .RequestServices.GetRequiredService<IChangePublisher>()
-            .ToEveryone(ActionChange);
-
-        return new() { Message = message, Change = ActionChange };
-    }
+    protected Task<WriteAnswer> Changed(string message) => Tell(ActionChange, message);
 }

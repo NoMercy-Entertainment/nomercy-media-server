@@ -31,9 +31,11 @@ public class SecurityControllerValidationTests
         FakeConfigurationStore store = new();
         AbuseGuardSettings settings = new(store);
         SecurityController controller = new(
-            Mock.Of<IAbuseGuard>(),
-            settings,
-            Mock.Of<IBlocklistFeedSettings>()
+            new NoMercy.Api.DashboardWrites.SecurityWrites(
+                Mock.Of<IAbuseGuard>(),
+                settings,
+                Mock.Of<IBlocklistFeedSettings>()
+            )
         );
         AbuseGuardSettingsRequest request = new() { Enabled = false };
 

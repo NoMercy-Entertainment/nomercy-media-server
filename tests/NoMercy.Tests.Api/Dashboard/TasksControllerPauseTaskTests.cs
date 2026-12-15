@@ -52,6 +52,7 @@ public class TasksControllerPauseTaskTests
             null!,
             null!,
             null!,
+            null!,
             null!
         );
     }

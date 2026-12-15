@@ -203,7 +203,9 @@ public sealed class RowActionsTests
         LibrariesPageController page = new(
             new(Database),
             Mock.Of<ILibraryWrites>(),
-            Mock.Of<ILibraryFormWrites>()
+            Mock.Of<ILibraryFormWrites>(),
+            Mock.Of<IDriverWrites>(),
+            new(Database)
         )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
@@ -347,7 +349,9 @@ public sealed class RowActionsTests
         LibrariesPageController page = new(
             new(Database),
             writes.Object,
-            Mock.Of<ILibraryFormWrites>()
+            Mock.Of<ILibraryFormWrites>(),
+            Mock.Of<IDriverWrites>(),
+            new(Database)
         )
         {
             ControllerContext = DashboardPages.As(

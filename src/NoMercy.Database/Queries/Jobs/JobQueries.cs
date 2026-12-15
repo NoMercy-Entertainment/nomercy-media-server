@@ -29,4 +29,29 @@ public sealed class JobQueries(IDbContextFactory<QueueContext> contextFactory)
             .Select(job => new RunningJobRow(job.Id, job.Queue, job.ReservedAt!.Value))
             .ToListAsync(ct);
     }
+
+    /// <summary>The jobs of every encoder queue, running first, then by priority; at most <paramref name="limit"/>.</summary>
+    public async Task<List<EncoderJobRow>> Encoder(int limit, CancellationToken ct)
+    {
+        await using QueueContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .QueueJobs.AsNoTracking()
+            .Where(job => job.Queue.StartsWith(EncoderQueuePrefix))
+            .OrderByDescending(job => job.ReservedAt != null)
+            .ThenByDescending(job => job.Priority)
+            .ThenBy(job => job.Id)
+            .Take(limit)
+            .Select(job => new EncoderJobRow(
+                job.Id,
+                job.Queue,
+                job.Priority,
+                job.Attempts,
+                job.ReservedAt != null,
+                job.CreatedAt
+            ))
+            .ToListAsync(ct);
+    }
+
+    private const string EncoderQueuePrefix = "encoder";
 }

@@ -142,9 +142,12 @@ public class CoordinatorDispatchController_Tests
             s.Setup(x => x.GetAll()).Returns([]);
 
         CoordinatorDispatchController controller = new(
-            dispatcher: d.Object,
-            progressStore: s.Object,
-            encoderOptions: options ?? new EncoderOptions()
+            writes: new NoMercy.Pages.Dashboard.Actions.DistributionWrites(
+                new InMemoryRemoteWorkerRegistry(),
+                d.Object,
+                options ?? new EncoderOptions()
+            ),
+            progressStore: s.Object
         );
 
         DefaultHttpContext ctx = new()

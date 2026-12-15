@@ -12,6 +12,7 @@
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Encoder.LiveTranscode;
@@ -52,6 +53,9 @@ public sealed class DashboardChanges : EventSubscriber
         Tell<DeviceChangedEvent>(eventBus, Change.Of<DeviceData>());
         Tell<SpecialChangedEvent>(eventBus, Change.Of<Special>());
         Tell<LiveSessionChangedEvent>(eventBus, Change.Of<LiveSessionSnapshot>());
+        Tell<EncodingQueuedEvent>(eventBus, Change.Of<QueueJob>());
+        Tell<EncodingStartedEvent>(eventBus, Change.Of<QueueJob>());
+        Tell<EncodingProgressUpdatedEvent>(eventBus, Change.Of<EncodingProgressUpdatedEvent>());
     }
 
     private void Tell<TEvent>(IEventBus eventBus, Change change)

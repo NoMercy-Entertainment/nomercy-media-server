@@ -142,6 +142,8 @@ public class RealtimePlaybackDevicesTests : IDisposable
             OwnerUserId = ownerId,
         };
         using MediaContext context = new(_dbOptions);
+        if (!context.Users.Any(user => user.Id == ownerId))
+            context.Users.Add(new() { Id = ownerId, Email = $"{ownerId}@example.test", Name = "owner" });
         context.Devices.Add(row);
         context.SaveChanges();
         return row;
