@@ -47,7 +47,7 @@ public class DeviceDetailPageController(
     [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Device(Ulid deviceId) =>
-        ActionTableOf(
+        OnRoute(deviceId).ActionTableOf(
             MediaPermissionKeys.DevicesManage,
             () => OneOf(deviceId),
             DeviceTable.Columns(online),
@@ -58,13 +58,21 @@ public class DeviceDetailPageController(
         );
 
     private async Task<IEnumerable<DeviceRow>> OneOf(Ulid deviceId) =>
-        await queries.Device(deviceId, Aborted) is { } row ? [row] : [];
+        await queries.Device(deviceId, Aborted) switch
+        {
+            { } row => [row],
+            _ => [],
+        };
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<ActivityLog>]
     public async Task<IEnumerable<NMActivityItem>> Activity(Ulid deviceId) =>
-        ClientInfo.Account.Can(MediaPermissionKeys.DevicesManage)
-            ? await feed.Read(ClientInfo.Account, new() { DeviceId = deviceId }, Aborted)
-            : [];
+        await (
+            ClientInfo.Account.Can(MediaPermissionKeys.DevicesManage) switch
+            {
+                true => feed.Read(ClientInfo.Account, new() { DeviceId = deviceId }, Aborted),
+                false => Task.FromResult<IEnumerable<NMActivityItem>>([]),
+            }
+        );
 }

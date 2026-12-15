@@ -60,16 +60,22 @@ public sealed class NotificationWrites(
         if (string.IsNullOrWhiteSpace(notification.Title))
             return Refused(WriteStatus.BadRequest, "title is required.");
 
-        return string.IsNullOrWhiteSpace(notification.Body)
-            ? Refused(WriteStatus.BadRequest, "body is required.")
-            : null;
+        return string.IsNullOrWhiteSpace(notification.Body) switch
+        {
+            true => Refused(WriteStatus.BadRequest, "body is required."),
+            false => null,
+        };
     }
 
     private static WriteResult<NotificationSent> Refused(WriteStatus status, string message) =>
         WriteResult<NotificationSent>.Refused(status, message);
 
     private static string TypeOf(NewNotification notification) =>
-        string.IsNullOrWhiteSpace(notification.Type) ? DefaultType : notification.Type;
+        string.IsNullOrWhiteSpace(notification.Type) switch
+        {
+            true => DefaultType,
+            false => notification.Type,
+        };
 
     private Task Publish(NewNotification notification, string type, Guid? userId) =>
         eventBus.PublishAsync(
@@ -79,7 +85,7 @@ public sealed class NotificationWrites(
                 Message = notification.Body!,
                 Type = type,
                 UserId = userId,
-                Route = userId is null ? null : notification.Route,
+                Route = userId switch { null => null, _ => notification.Route },
             }
         );
 

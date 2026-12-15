@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
 
@@ -30,6 +31,7 @@ public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFo
     : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
 {
     public const string RemoveFolder = "remove-folder";
+    public const string AddFolderId = "add-folder";
     private const char Divider = '|';
 
     private static readonly TableSort ByPath = new() { Key = "path", Descending = false };
@@ -57,7 +59,7 @@ public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFo
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Folders(Ulid libraryId, [FromBody] TableSort? sort) =>
-        ActionTableOf(
+        OnRoute(libraryId).ActionTableOf(
             MediaPermissionKeys.LibraryManage,
             async () => await queries.LibraryFolders(libraryId, Aborted),
             Columns,
@@ -66,4 +68,24 @@ public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFo
             ByPath,
             RemoveFolder
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMContainer?> AddContent(Ulid libraryId) =>
+        Task.FromResult<NMContainer?>(
+            FormFields.Form(
+                "Add a folder",
+                UiActions.Request<LibraryFoldersPageController>(AddFolderId, nameof(AddFolder)),
+                FormFields.Text("folder_path", "Folder path"),
+                FormFields.Text("folder_driver_id", "Folder driver id")
+            )
+        );
+
+    [HttpPost("folders")]
+    public async Task<WriteAnswer> AddFolder(Ulid libraryId, [FromBody] FolderForm form)
+    {
+        (await writes.AddFolder(libraryId, form.ToNewFolder(), Aborted)).OrThrow();
+        return await Changed("Folder added");
+    }
 }

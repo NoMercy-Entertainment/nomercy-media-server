@@ -38,11 +38,11 @@ public sealed record NotificationForm
 
     public NewNotification ToNewNotification() =>
         new(
-            ForEveryone ? null : RowKeys.GuidOf(UserId!),
+            ForEveryone switch { true => null, false => RowKeys.GuidOf(UserId!) },
             Title,
             Body,
             Type,
-            string.IsNullOrWhiteSpace(Route) ? null : Route
+            string.IsNullOrWhiteSpace(Route) switch { true => null, false => Route }
         );
 }
 
@@ -87,9 +87,13 @@ public class NotificationsPageController(AdminQueries queries, INotificationWrit
     public async Task<WriteAnswer> Send([FromBody] NotificationForm form)
     {
         NewNotification notification = form.ToNewNotification();
-        WriteResult<NotificationSent> result = form.ForEveryone
-            ? await writes.Broadcast(notification, Aborted)
-            : await writes.Send(notification, Aborted);
+        WriteResult<NotificationSent> result = await (
+            form.ForEveryone switch
+            {
+                true => writes.Broadcast(notification, Aborted),
+                false => writes.Send(notification, Aborted),
+            }
+        );
 
         result.OrThrow();
         return new() { Message = result.Message };

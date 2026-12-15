@@ -62,7 +62,7 @@ public class UserPermissionsPageController(AdminDetailQueries queries, IUserWrit
         return writes.SetPermission(
             RowKeys.GuidOf(parts[0]),
             new(ClientInfo.Account.UserId(), ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)),
-            parts.Length == 2 ? parts[1] : throw RowKeys.NoValue(),
+            parts switch { [_, string name] => name, _ => throw RowKeys.NoValue() },
             on,
             ct
         );
@@ -78,7 +78,7 @@ public class UserPermissionsPageController(AdminDetailQueries queries, IUserWrit
     [UpdateOn(When.PageLoad), UpdateOn<User>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Permissions(Guid userId, [FromBody] TableSort? sort) =>
-        ActionTableOf(
+        OnRoute(userId).ActionTableOf(
             MediaPermissionKeys.UsersPermissions,
             async () => await queries.UserPermissions(userId, Aborted) ?? [],
             Columns,

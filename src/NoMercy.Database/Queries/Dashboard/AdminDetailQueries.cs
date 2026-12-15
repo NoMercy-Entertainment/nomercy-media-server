@@ -87,6 +87,16 @@ public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFa
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>The device a client announced itself as (its own id text), or null when none has that id.</summary>
+    public async Task<DeviceRow?> DeviceByClientId(string clientId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await AdminQueries
+            .Rows(context.Devices.AsNoTracking().Where(device => device.DeviceId == clientId))
+            .FirstOrDefaultAsync(ct);
+    }
+
     /// <summary>The folders of one library; empty when the library has none or does not exist.</summary>
     public async Task<List<LibraryFolderRow>> LibraryFolders(Ulid libraryId, CancellationToken ct)
     {
