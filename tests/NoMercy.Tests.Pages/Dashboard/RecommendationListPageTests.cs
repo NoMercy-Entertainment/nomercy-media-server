@@ -48,7 +48,7 @@ public class RecommendationListPageTests
     {
         Mock<IConfigurationStore> config = new();
         ControllerContext context = PageDatabases.ContextFor(Screen.Desktop, user: Caller);
-        context.RouteData.Values["type"] = type;
+        context.RouteData = new() { Values = { ["type"] = type } };
 
         return new(source.Object, new(config.Object)) { ControllerContext = context };
     }

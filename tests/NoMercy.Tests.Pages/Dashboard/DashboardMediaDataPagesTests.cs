@@ -152,7 +152,7 @@ public sealed class DashboardMediaDataPagesTests
             new() { VideoFileId = file.ToString(), Language = "en", TranslateToEnglish = true }
         );
 
-        answer.Message.Should().Be("Transcribed");
+        answer.Message!.Key.Should().Be("Transcribed");
         publisher.Verify(value => value.ToEveryone(It.IsAny<Change>()), Times.Once);
     }
 
@@ -228,7 +228,7 @@ public sealed class DashboardMediaDataPagesTests
             .ReturnsAsync(WriteResult<DiscPlayback>.Done(new("s1", "/live/s1/playlist.m3u8", "q", "Q"), "Playback started"));
         RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
         {
-            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
+            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.OpticalUse),
         };
 
         await page.StartPlay(new() { DrivePath = DrivePath, Title = "3" });
@@ -245,7 +245,7 @@ public sealed class DashboardMediaDataPagesTests
             .ReturnsAsync(WriteResult<DiscTitleDetail>.Done(new(2, "Feature", 60, 1, 2, 3, 4, 5, true), "Title probed"));
         RipperPageController page = new(OneDrive().Object, Mock.Of<IRipperWrites>(), discs.Object)
         {
-            ControllerContext = DashboardPages.As(MediaPermissionKeys.OpticalUse),
+            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.OpticalUse),
         };
 
         WriteAnswer answer = await page.ProbeTitle(new() { DrivePath = DrivePath, Title = "2" });
@@ -507,7 +507,7 @@ public sealed class DashboardMediaDataPagesTests
 
         WriteAnswer answer = await page.Run();
 
-        answer.Message.Should().Be(HardwarePageController.Finished);
+        answer.Message!.Key.Should().Be(HardwarePageController.Finished);
         benchmark.Verify(value => value.CalibrateAsync(Any), Times.Once);
     }
 
@@ -584,7 +584,7 @@ public sealed class DashboardMediaDataPagesTests
         WriteAnswer answer = await Profiles(adds, Publisher().Object, MediaPermissionKeys.EncoderManage)
             .Validate(new() { ProfileJson = "{" });
 
-        answer.Message.Should().Be("Broken made up");
+        answer.Message!.Key.Should().Be("Broken made up");
     }
 
     [Fact]

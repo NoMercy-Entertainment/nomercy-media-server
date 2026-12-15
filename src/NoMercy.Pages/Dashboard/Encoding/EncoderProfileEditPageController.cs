@@ -88,7 +88,7 @@ public class EncoderProfileEditPageController(
 
         return FormFields.Form(
             profile.Name,
-            UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save)),
+            UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save), null, id),
             [.. PlainFields(profile), .. SectionFieldsOf(sections)]
         );
     }
