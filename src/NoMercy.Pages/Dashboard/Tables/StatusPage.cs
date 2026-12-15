@@ -24,7 +24,7 @@ public sealed record StatusRow(string Key, string Label, string Value, string? L
 public abstract class StatusPage : DashboardPage
 {
     /// <summary>A button that sends its request on press; null when the caller lacks <paramref name="right"/>.</summary>
-    protected NMButton? Button(string right, string title, UiAction request) =>
+    protected NMButton? Button(string right, Text title, UiAction request) =>
         ClientInfo.Account.Can(right) switch
         {
             true => new NMButton().WithLabel(title).WithOn(Triggers.Press, request),

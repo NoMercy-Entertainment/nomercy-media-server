@@ -32,7 +32,7 @@ public abstract class MusicLetterPage : OffsetGridPage
     [Slot]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string letter, string? after = null) =>
-        GridOf(Kind, after, Rows(letter), MusicStartPageController.Card, letter);
+        GridOf(Kind, after, Rows(letter), MusicStartPageController.Card, Words.Verbatim(letter));
 
     [Slot]
     [UpdateOn<Library>]

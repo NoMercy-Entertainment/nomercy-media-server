@@ -196,7 +196,17 @@ public abstract class MusicGenresPage(MusicDetailQueries queries) : OffsetGridPa
     [Slot]
     [UpdateOn<Library>]
     public Task<NMGrid?> Grid(string? letter = null, string? after = null) =>
-        GridOf("genres", after, Rows(letter), MusicStartPageController.GenreCard, letter);
+        GridOf(
+            "genres",
+            after,
+            Rows(letter),
+            MusicStartPageController.GenreCard,
+            letter switch
+            {
+                null => null,
+                _ => Words.Verbatim(letter),
+            }
+        );
 
     [Slot]
     [UpdateOn<Library>]

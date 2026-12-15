@@ -26,19 +26,33 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What the rip form sends: the drive, the titles as numbers split by commas, and where the files go.</summary>
 public sealed record RipForm
 {
-    [JsonProperty("drive_path")] public string? DrivePath { get; init; }
-    [JsonProperty("titles")] public string? Titles { get; init; }
-    [JsonProperty("library_id")] public string? LibraryId { get; init; }
-    [JsonProperty("folder_id")] public string? FolderId { get; init; }
-    [JsonProperty("encoding_profile_id")] public string? EncodingProfileId { get; init; }
-    [JsonProperty("raw_only")] public bool RawOnly { get; init; }
+    [JsonProperty("drive_path")]
+    public string? DrivePath { get; init; }
+
+    [JsonProperty("titles")]
+    public string? Titles { get; init; }
+
+    [JsonProperty("library_id")]
+    public string? LibraryId { get; init; }
+
+    [JsonProperty("folder_id")]
+    public string? FolderId { get; init; }
+
+    [JsonProperty("encoding_profile_id")]
+    public string? EncodingProfileId { get; init; }
+
+    [JsonProperty("raw_only")]
+    public bool RawOnly { get; init; }
 }
 
 /// <summary>What the play and title forms send: the drive and the title number.</summary>
 public sealed record DiscTitleForm
 {
-    [JsonProperty("drive_path")] public string? DrivePath { get; init; }
-    [JsonProperty("title")] public string? Title { get; init; }
+    [JsonProperty("drive_path")]
+    public string? DrivePath { get; init; }
+
+    [JsonProperty("title")]
+    public string? Title { get; init; }
 }
 
 /// <summary>The optical drives, their tray, and the rip of a disc. A person who may only use optical media sees the drives.</summary>
@@ -86,7 +100,13 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         new("drive", "Drive", ColumnKind.Text, row => row.DrivePath),
         new("title", "Match", ColumnKind.Text, row => row.Title),
         new("type", "Type", ColumnKind.Text, row => row.MediaType),
-        new("year", "Year", ColumnKind.Number, row => row.Year switch { { } year => Raw.Number(year), _ => null }),
+        new("year", "Year", ColumnKind.Number, row =>
+            row.Year switch
+            {
+                { } year => Raw.Number(year),
+                _ => null,
+            }
+        ),
         new("confidence", "Confidence", ColumnKind.Number, row => Raw.Number(row.Confidence)),
     ];
 
@@ -95,7 +115,9 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         new("path", "Drive", ColumnKind.Text, row => row.Path.TrimEnd(Path.DirectorySeparatorChar)),
         new("label", "Label", ColumnKind.Text, row => row.Label),
         new("has_disc", "Has disc", ColumnKind.State, row => Raw.Flag(row.HasDisc)),
-        new("disc_type", "Disc type", ColumnKind.Text, row => row.DiscType.ToString().ToLowerInvariant()),
+        new("disc_type", "Disc type", ColumnKind.Text, row =>
+            row.DiscType.ToString().ToLowerInvariant()
+        ),
     ];
 
     [Slot]
@@ -115,7 +137,12 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
             Stop
         );
 
-    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad), UpdateOn<DiscDrive>]
+    [
+        Slot,
+        ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv),
+        UpdateOn(When.PageLoad),
+        UpdateOn<DiscDrive>
+    ]
     public Task<NMDataTable?> Titles([FromBody] TableSort? sort) =>
         TableOf(
             MediaPermissionKeys.OpticalUse,
@@ -126,7 +153,12 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
             new() { Key = "index" }
         );
 
-    [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad), UpdateOn<DiscDrive>]
+    [
+        Slot,
+        ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv),
+        UpdateOn(When.PageLoad),
+        UpdateOn<DiscDrive>
+    ]
     public Task<NMDataTable?> Candidates([FromBody] TableSort? sort) =>
         TableOf(
             MediaPermissionKeys.OpticalUse,
@@ -144,7 +176,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
             DiscForm("Look at a title", TitleId, nameof(ProbeTitle))
         );
 
-    private static NMContainer DiscForm(string title, string id, string method) =>
+    private static NMContainer DiscForm(Text title, string id, string method) =>
         FormFields.Form(
             title,
             UiActions.Request<RipperPageController>(id, method),
@@ -165,7 +197,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
             )
         ).OrThrow();
 
-        return await Changed($"Playing. Open {playback.PlaylistUrl}");
+        return await Changed(new Text("Playing. Open {url}", new { url = playback.PlaylistUrl }));
     }
 
     [HttpPost("title")]
@@ -180,7 +212,17 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         ).OrThrow();
 
         return await Changed(
-            $"{detail.Name}: {detail.VideoStreams} video, {detail.AudioStreams} audio, {detail.Subtitles} subtitles, {detail.Chapters} chapters"
+            new Text(
+                "{name}: {video} video, {audio} audio, {subtitles} subtitles, {chapters} chapters",
+                new
+                {
+                    name = detail.Name,
+                    video = detail.VideoStreams,
+                    audio = detail.AudioStreams,
+                    subtitles = detail.Subtitles,
+                    chapters = detail.Chapters,
+                }
+            )
         );
     }
 
@@ -220,7 +262,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         WriteResult<string> result = await writes.Rip(choice, Aborted);
         result.OrThrow();
 
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 
     private static int[] TitlesOf(string? titles) =>

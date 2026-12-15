@@ -44,16 +44,23 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
 
     protected override IReadOnlyList<RowAction<UserRow>> Actions =>
         [
-            RowAction<UserRow>.WithValue(SetPermission, "Change permission", MediaPermissionKeys.UsersPermissions, async (key, value, ct) =>
-                (
-                    await writes.SetPermission(
-                        RowKeys.GuidOf(key),
-                        new(ClientInfo.Account.UserId(), ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)),
-                        PermissionValue.Name(value),
-                        PermissionValue.IsOn(value),
-                        ct
-                    )
-                ).OrThrow()
+            RowAction<UserRow>.WithValue(
+                SetPermission,
+                "Change permission",
+                MediaPermissionKeys.UsersPermissions,
+                async (key, value, ct) =>
+                    (
+                        await writes.SetPermission(
+                            RowKeys.GuidOf(key),
+                            new(
+                                ClientInfo.Account.UserId(),
+                                ClientInfo.Account.Can(MediaPermissionKeys.UsersManage)
+                            ),
+                            PermissionValue.Name(value),
+                            PermissionValue.IsOn(value),
+                            ct
+                        )
+                    ).OrThrow()
             ),
         ];
 
@@ -104,7 +111,7 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
             Aborted
         );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 }
 
@@ -141,8 +148,14 @@ public class InboxPageController(
             new(Dismiss, "Dismiss", MediaPermissionKeys.LibraryManage, async (key, ct) =>
                 RowKeys.Found(await writes.Dismiss(RowKeys.UlidOf(key), ct), "Inbox item not found")
             ),
-            RowAction<InboxRow>.WithValue(Assign, "Assign to library", MediaPermissionKeys.LibraryManage, async (key, value, ct) =>
-                (await writes.AssignToLibrary(RowKeys.UlidOf(key), RowKeys.UlidOf(value), ct)).OrThrow()
+            RowAction<InboxRow>.WithValue(
+                Assign,
+                "Assign to library",
+                MediaPermissionKeys.LibraryManage,
+                async (key, value, ct) =>
+                    (
+                        await writes.AssignToLibrary(RowKeys.UlidOf(key), RowKeys.UlidOf(value), ct)
+                    ).OrThrow()
             ),
         ];
 
@@ -238,7 +251,12 @@ public class LibrariesPageController(
             new(ScanNew, "Scan for new items", MediaPermissionKeys.LibraryManage, async (key, ct) =>
                 RowKeys.Found(await writes.ScanNew(RowKeys.UlidOf(key), ct), Missing)
             ),
-            RowAction<LibraryRow>.Position(Sort, MediaPermissionKeys.LibraryManage, writes.SetOrder, Missing),
+            RowAction<LibraryRow>.Position(
+                Sort,
+                MediaPermissionKeys.LibraryManage,
+                writes.SetOrder,
+                Missing
+            ),
         ];
 
     private static readonly IReadOnlyList<Column<LibraryRow>> Columns =
@@ -285,17 +303,36 @@ public class LibrariesPageController(
                 (library.Id.ToString(), library.Title)
             ),
         ];
-        (string, string)[] drivers = [.. ManageForms.DriverOptions(await driverWrites.List(Aborted))];
-        (string, string)[] folders = [.. ManageForms.FolderOptions(await details.AllFolders(Aborted))];
+        (string, string)[] drivers =
+        [
+            .. ManageForms.DriverOptions(await driverWrites.List(Aborted)),
+        ];
+        (string, string)[] folders =
+        [
+            .. ManageForms.FolderOptions(await details.AllFolders(Aborted)),
+        ];
 
-        return new NMContainer().WithItems(
-            [
-                ManageForms.NewLibrary(UiActions.Request<LibrariesPageController>(CreateId, nameof(Create)), Types, drivers),
-                ManageForms.AddFolder(UiActions.Request<LibrariesPageController>(AddFolderId, nameof(AddFolder)), libraries, drivers),
-                ManageForms.RemoveFolder(UiActions.Request<LibrariesPageController>(RemoveFolderId, nameof(RemoveFolder)), libraries, folders),
-                ManageForms.MoveItem(UiActions.Request<LibrariesPageController>(MoveId, nameof(Move)), folders),
-            ]
-        );
+        return new NMContainer().WithItems([
+            ManageForms.NewLibrary(
+                UiActions.Request<LibrariesPageController>(CreateId, nameof(Create)),
+                Types,
+                drivers
+            ),
+            ManageForms.AddFolder(
+                UiActions.Request<LibrariesPageController>(AddFolderId, nameof(AddFolder)),
+                libraries,
+                drivers
+            ),
+            ManageForms.RemoveFolder(
+                UiActions.Request<LibrariesPageController>(RemoveFolderId, nameof(RemoveFolder)),
+                libraries,
+                folders
+            ),
+            ManageForms.MoveItem(
+                UiActions.Request<LibrariesPageController>(MoveId, nameof(Move)),
+                folders
+            ),
+        ]);
     }
 
     [HttpPost("create")]
@@ -307,15 +344,19 @@ public class LibrariesPageController(
             Aborted
         );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 
     [HttpPost("folders")]
     public async Task<WriteAnswer> AddFolder([FromBody] FolderForm form)
     {
-        WriteResult<FolderLibrary> result = await forms.AddFolder(form.Library, form.ToNewFolder(), Aborted);
+        WriteResult<FolderLibrary> result = await forms.AddFolder(
+            form.Library,
+            form.ToNewFolder(),
+            Aborted
+        );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 
     [HttpPost("folders/remove")]
@@ -327,7 +368,7 @@ public class LibrariesPageController(
             Aborted
         );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 
     [HttpPost("move")]
@@ -339,7 +380,7 @@ public class LibrariesPageController(
             Aborted
         );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 }
 
@@ -370,7 +411,12 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
             new(Rescan, "Rescan files", MediaPermissionKeys.SpecialsManage, async (key, ct) =>
                 RowKeys.Found(await writes.Rescan(RowKeys.UlidOf(key), ct), Missing)
             ),
-            RowAction<SpecialRow>.Position(Sort, MediaPermissionKeys.SpecialsManage, writes.SetOrder, Missing),
+            RowAction<SpecialRow>.Position(
+                Sort,
+                MediaPermissionKeys.SpecialsManage,
+                writes.SetOrder,
+                Missing
+            ),
         ];
 
     private static readonly IReadOnlyList<Column<SpecialRow>> Columns =
@@ -402,7 +448,9 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
     [UpdateOn(When.PageLoad)]
     public Task<NMContainer?> NewSpecialForm() =>
         Task.FromResult<NMContainer?>(
-            ManageForms.NewSpecial(UiActions.Request<SpecialsPageController>(CreateId, nameof(Create)))
+            ManageForms.NewSpecial(
+                UiActions.Request<SpecialsPageController>(CreateId, nameof(Create))
+            )
         );
 
     [HttpPost("create")]
@@ -410,6 +458,6 @@ public class SpecialsPageController(AdminQueries queries, ISpecialWrites writes)
     {
         WriteResult<Special> result = await writes.Create(ClientInfo.Account.UserId(), Aborted);
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 }

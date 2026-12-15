@@ -12,12 +12,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Encoder.Distribution;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Encoder.Jobs;
 using NoMercy.Events.Encoding;
-using Newtonsoft.Json;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
@@ -41,7 +41,8 @@ public sealed record WorkerRow(
 /// <summary>What the dispatch form sends: the task lines.</summary>
 public sealed record DispatchForm
 {
-    [JsonProperty("tasks")] public string? Tasks { get; init; }
+    [JsonProperty("tasks")]
+    public string? Tasks { get; init; }
 }
 
 /// <summary>Remote encoding workers and the tasks they run, beside GET distribution/workers. Only an encoder admin sees them.</summary>
@@ -63,13 +64,11 @@ public class DistributionPageController(
     protected override Change ActionChange => Change.Of<WorkerRow>();
 
     protected override IReadOnlyList<RowAction<WorkerRow>> Actions =>
-        [
-            new(Unregister, "Unregister", MediaPermissionKeys.EncoderAdmin, (key, _) =>
+        [new(Unregister, "Unregister", MediaPermissionKeys.EncoderAdmin, (key, _) =>
             {
                 writes.Unregister(key).OrThrow();
                 return Task.CompletedTask;
-            }),
-        ];
+            })];
 
     private static readonly TableView<WorkerRow> Workers = new(
         MediaPermissionKeys.EncoderAdmin,
@@ -77,10 +76,14 @@ public class DistributionPageController(
             new("worker_id", "Worker", ColumnKind.Text, row => row.WorkerId),
             new("status", "Status", ColumnKind.Text, row => row.Status),
             new("gpu_slots", "Free GPU slots", ColumnKind.Number, row => Raw.Number(row.GpuSlots)),
-            new("cpu_threads", "Free CPU threads", ColumnKind.Number, row => Raw.Number(row.CpuThreads)),
+            new("cpu_threads", "Free CPU threads", ColumnKind.Number, row =>
+                Raw.Number(row.CpuThreads)
+            ),
             new("cpu_cores", "CPU cores", ColumnKind.Number, row => Raw.Number(row.CpuCores)),
             new("gpu_count", "GPUs", ColumnKind.Number, row => Raw.Number(row.GpuCount)),
-            new("failures", "Failures in a row", ColumnKind.Number, row => Raw.Number(row.Failures)),
+            new("failures", "Failures in a row", ColumnKind.Number, row =>
+                Raw.Number(row.Failures)
+            ),
             new("last_seen", "Last seen", ColumnKind.Time, row => Raw.Time(row.LastSeenUtc)),
         ],
         row => row.WorkerId,
@@ -118,7 +121,10 @@ public class DistributionPageController(
             true => FormFields.Group(
                 FormFields.Form(
                     "Dispatch encode tasks",
-                    UiActions.Request<DistributionPageController>(DispatchId, nameof(DispatchTasks)),
+                    UiActions.Request<DistributionPageController>(
+                        DispatchId,
+                        nameof(DispatchTasks)
+                    ),
                     FormFields.Text("tasks", "One task per line: task_id|output_path")
                 )
             ),
@@ -131,18 +137,25 @@ public class DistributionPageController(
         string lines = FormFields.Required(form.Tasks, "tasks");
         WriteResult<DispatchSummary> result = await writes.Dispatch([.. ChoicesOf(lines)], Aborted);
         DispatchSummary summary = result.OrThrow();
-        return await Changed($"Dispatched {summary.Tasks.Count} tasks to {summary.AvailableWorkers} workers");
+        return await Changed(
+            new Text(
+                "Dispatched {tasks} tasks to {workers} workers",
+                new { tasks = summary.Tasks.Count, workers = summary.AvailableWorkers }
+            )
+        );
     }
 
     private static IEnumerable<DispatchChoice> ChoicesOf(string lines) =>
         lines
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
-            .Select(parts => parts.Length switch
-            {
-                2 => new DispatchChoice(parts[1], parts[0]),
-                _ => new DispatchChoice(parts[0]),
-            });
+            .Select(parts =>
+                parts.Length switch
+                {
+                    2 => new DispatchChoice(parts[1], parts[0]),
+                    _ => new DispatchChoice(parts[0]),
+                }
+            );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -150,16 +163,22 @@ public class DistributionPageController(
     public Task<NMDataTable?> TaskProgress([FromBody] TableSort? sort) =>
         TableOf(
             Tasks.Right,
-            () => Task.FromResult<IEnumerable<TaskProgressSnapshot>>(
-                [.. progress.GetAll().Take(settings.RowLimit)]
-            ),
+            () =>
+                Task.FromResult<IEnumerable<TaskProgressSnapshot>>([
+                    .. progress.GetAll().Take(settings.RowLimit),
+                ]),
             Tasks.Columns,
             row => (string)Tasks.Key(row),
             sort,
             Tasks.Fallback
         );
 
-    private static string? Optional(double? value) => value switch { { } number => Raw.Number(number), _ => null };
+    private static string? Optional(double? value) =>
+        value switch
+        {
+            { } number => Raw.Number(number),
+            _ => null,
+        };
 
     private IEnumerable<WorkerRow> WorkerRows() =>
         registry
@@ -172,7 +191,11 @@ public class DistributionPageController(
 
                 return new WorkerRow(
                     snapshot.Worker.WorkerId,
-                    snapshot.CooldownUntilUtc switch { null => "active", _ => "cooldown" },
+                    snapshot.CooldownUntilUtc switch
+                    {
+                        null => "active",
+                        _ => "cooldown",
+                    },
                     budget.AvailableGpuSlots,
                     budget.AvailableCpuThreads,
                     capabilities.CpuCores,

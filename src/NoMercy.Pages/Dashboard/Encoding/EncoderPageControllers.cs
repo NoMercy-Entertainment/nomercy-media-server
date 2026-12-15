@@ -53,25 +53,41 @@ public class EncodingPageController(
             new(Cancel, "Cancel", MediaPermissionKeys.TasksManage, async (key, ct) =>
                 RowKeys.Found(await writes.Cancel(RowKeys.IntOf(key), ct), Missing)
             ),
-            RowAction<EncoderJobRow>.WithValue(Priority, "Set priority", MediaPermissionKeys.TasksManage, async (key, value, ct) =>
-                RowKeys.Found(
-                    await writes.SetPriority(RowKeys.IntOf(key), RowKeys.IntValueOf(value), ct),
-                    Missing
-                )
+            RowAction<EncoderJobRow>.WithValue(
+                Priority,
+                "Set priority",
+                MediaPermissionKeys.TasksManage,
+                async (key, value, ct) =>
+                    RowKeys.Found(
+                        await writes.SetPriority(RowKeys.IntOf(key), RowKeys.IntValueOf(value), ct),
+                        Missing
+                    )
             ),
         ];
 
     private static readonly IReadOnlyList<Column<EncoderJobRow>> Columns =
     [
         new("queue", "Queue", ColumnKind.Text, row => row.Queue),
-        new("status", "Status", ColumnKind.State, row => row.Running switch { true => "running", false => "pending" }),
+        new("status", "Status", ColumnKind.State, row =>
+            row.Running switch
+            {
+                true => "running",
+                false => "pending",
+            }
+        ),
         new("priority", "Priority", ColumnKind.Number, row => Raw.Number(row.Priority)),
         new("attempts", "Attempts", ColumnKind.Number, row => Raw.Number(row.Attempts)),
         new("created_at", "Queued", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
     ];
 
-    private static readonly TableView<EncoderJobRow> View =
-        new(MediaPermissionKeys.TasksManage, Columns, row => row.Id, Running, Cancel, Priority);
+    private static readonly TableView<EncoderJobRow> View = new(
+        MediaPermissionKeys.TasksManage,
+        Columns,
+        row => row.Id,
+        Running,
+        Cancel,
+        Priority
+    );
 
     /// <summary>Progress events change the running rows, so the table loads again on each of them.</summary>
     [Slot]
@@ -93,26 +109,43 @@ public sealed record EncoderProfilesRequest : TableSort
 /// <summary>What the create form sends.</summary>
 public sealed record EncoderProfileCreateForm
 {
-    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
-    [JsonProperty("parent_id")] public string? ParentId { get; init; }
-    [JsonProperty("name")] public string? Name { get; init; }
-    [JsonProperty("tags")] public string? Tags { get; init; }
-    [JsonProperty("author")] public string? Author { get; init; }
-    [JsonProperty("description")] public string? Description { get; init; }
+    [JsonProperty("profile_json")]
+    public string? ProfileJson { get; init; }
+
+    [JsonProperty("parent_id")]
+    public string? ParentId { get; init; }
+
+    [JsonProperty("name")]
+    public string? Name { get; init; }
+
+    [JsonProperty("tags")]
+    public string? Tags { get; init; }
+
+    [JsonProperty("author")]
+    public string? Author { get; init; }
+
+    [JsonProperty("description")]
+    public string? Description { get; init; }
 }
 
 /// <summary>What the check form sends.</summary>
 public sealed record EncoderProfileCheckForm
 {
-    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
+    [JsonProperty("profile_json")]
+    public string? ProfileJson { get; init; }
 }
 
 /// <summary>What the import form sends.</summary>
 public sealed record EncoderProfileImportForm
 {
-    [JsonProperty("profile_json")] public string? ProfileJson { get; init; }
-    [JsonProperty("url")] public string? Url { get; init; }
-    [JsonProperty("trust_unsigned")] public bool TrustUnsigned { get; init; }
+    [JsonProperty("profile_json")]
+    public string? ProfileJson { get; init; }
+
+    [JsonProperty("url")]
+    public string? Url { get; init; }
+
+    [JsonProperty("trust_unsigned")]
+    public bool TrustUnsigned { get; init; }
 }
 
 /// <summary>The encoding profiles, built-in first. Only a caller who manages the encoder reads them.</summary>
@@ -140,18 +173,27 @@ public class EncoderProfilesPageController(
 
     protected override IReadOnlyList<RowAction<EncoderProfileRow>> Actions =>
         [
-            new(Delete, "Delete", MediaPermissionKeys.EncoderManage, async (key, ct) =>
-                (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
+            new(
+                Delete,
+                "Delete",
+                MediaPermissionKeys.EncoderManage,
+                async (key, ct) => (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
                 row => !row.IsBuiltIn
             ),
-            RowAction<EncoderProfileRow>.WithValue(Clone, "Clone", MediaPermissionKeys.EncoderManage, async (key, name, ct) =>
-                (await adds.Clone(RowKeys.UlidOf(key), name, null, ct)).OrThrow()
+            RowAction<EncoderProfileRow>.WithValue(
+                Clone,
+                "Clone",
+                MediaPermissionKeys.EncoderManage,
+                async (key, name, ct) =>
+                    (await adds.Clone(RowKeys.UlidOf(key), name, null, ct)).OrThrow()
             ),
         ];
 
     private static readonly IReadOnlyList<Column<EncoderProfileRow>> Columns =
     [
-        new("export", "Export", ColumnKind.Text, row => $"/api/v1/encoder/profiles/{row.Id}/export"),
+        new("export", "Export", ColumnKind.Text, row =>
+            $"/api/v1/encoder/profiles/{row.Id}/export"
+        ),
         new("name", "Name", ColumnKind.Text, row => row.Name),
         new("built_in", "Built in", ColumnKind.State, row => Raw.Flag(row.IsBuiltIn)),
         new("updated_at", "Updated", ColumnKind.Time, row => Raw.Time(row.UpdatedAt)),
@@ -160,8 +202,14 @@ public class EncoderProfilesPageController(
         new("tags", "Tags", ColumnKind.Text, row => row.Tags ?? string.Empty),
     ];
 
-    private static readonly TableView<EncoderProfileRow> View =
-        new(MediaPermissionKeys.EncoderManage, Columns, row => row.Id, ByName, Delete, Clone);
+    private static readonly TableView<EncoderProfileRow> View = new(
+        MediaPermissionKeys.EncoderManage,
+        Columns,
+        row => row.Id,
+        ByName,
+        Delete,
+        Clone
+    );
 
     [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad)]
     public NMContainer? Forms()
@@ -171,37 +219,73 @@ public class EncoderProfilesPageController(
 
         IComponent json = FormFields.Text("profile_json", "Profile JSON");
         return FormFields.Group(
-            FormOf("Create a profile", CreateId, nameof(Create), json, FormFields.Text("name", "Name"),
-                FormFields.Text("description", "Description"), FormFields.Text("author", "Author"),
-                FormFields.Text("tags", "Tags"), FormFields.Text("parent_id", "Parent profile id")),
-            FormOf("Import a profile", ImportId, nameof(Import), json, FormFields.Text("url", "Or an address to load it from"),
-                FormFields.Toggle("trust_unsigned", "Accept an unsigned profile", false)),
+            FormOf(
+                "Create a profile",
+                CreateId,
+                nameof(Create),
+                json,
+                FormFields.Text("name", "Name"),
+                FormFields.Text("description", "Description"),
+                FormFields.Text("author", "Author"),
+                FormFields.Text("tags", "Tags"),
+                FormFields.Text("parent_id", "Parent profile id")
+            ),
+            FormOf(
+                "Import a profile",
+                ImportId,
+                nameof(Import),
+                json,
+                FormFields.Text("url", "Or an address to load it from"),
+                FormFields.Toggle("trust_unsigned", "Accept an unsigned profile", false)
+            ),
             FormOf("Check a profile", ValidateId, nameof(Validate), json)
         );
     }
 
-    private static NMContainer FormOf(string title, string id, string method, params IComponent[] fields) =>
-        FormFields.Form(title, UiActions.Request<EncoderProfilesPageController>(id, method), fields);
+    private static NMContainer FormOf(
+        Text title,
+        string id,
+        string method,
+        params IComponent[] fields
+    ) =>
+        FormFields.Form(
+            title,
+            UiActions.Request<EncoderProfilesPageController>(id, method),
+            fields
+        );
 
     [HttpPost("create")]
     public async Task<WriteAnswer> Create([FromBody] EncoderProfileCreateForm form)
     {
-        Ulid? parent = Ulid.TryParse(form.ParentId, out Ulid parsed) switch { true => parsed, false => null };
-        NewEncoderProfile profile = new(form.Name, form.ProfileJson, form.Description, form.Author, form.Tags, parent);
+        Ulid? parent = Ulid.TryParse(form.ParentId, out Ulid parsed) switch
+        {
+            true => parsed,
+            false => null,
+        };
+        NewEncoderProfile profile = new(
+            form.Name,
+            form.ProfileJson,
+            form.Description,
+            form.Author,
+            form.Tags,
+            parent
+        );
         return await Stored(await adds.Create(profile, ClientInfo.Account.UserId(), Aborted));
     }
 
     private async Task<WriteAnswer> Stored(WriteResult<Ulid> result)
     {
         result.OrThrow();
-        return await Tell(Change.Of<EncodingPreset>(), result.Message);
+        return await Tell(Change.Of<EncodingPreset>(), Words.Verbatim(result.Message));
     }
 
     [HttpPost("import")]
     public async Task<WriteAnswer> Import([FromBody] EncoderProfileImportForm form)
     {
         Guid user = ClientInfo.Account.UserId();
-        return await Stored(await adds.Import(form.ProfileJson, form.Url, form.TrustUnsigned, user, Aborted));
+        return await Stored(
+            await adds.Import(form.ProfileJson, form.Url, form.TrustUnsigned, user, Aborted)
+        );
     }
 
     [HttpPost("validate")]
@@ -210,7 +294,11 @@ public class EncoderProfilesPageController(
         ValidationEnvelope envelope = adds.Validate(form.ProfileJson);
         return await Tell(
             Change.Of<EncodingPreset>(),
-            envelope.Valid switch { true => "The profile is valid", false => envelope.Errors[0].Message }
+            envelope.Valid switch
+            {
+                true => "The profile is valid",
+                false => Words.Verbatim(envelope.Errors[0].Message),
+            }
         );
     }
 
@@ -218,5 +306,9 @@ public class EncoderProfilesPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<EncodingPreset>]
     public Task<NMDataTable?> Profiles([FromBody] EncoderProfilesRequest? request) =>
-        ActionTableOf(View, async () => await queries.Profiles(request?.Tag, settings.RowLimit, Aborted), request);
+        ActionTableOf(
+            View,
+            async () => await queries.Profiles(request?.Tag, settings.RowLimit, Aborted),
+            request
+        );
 }

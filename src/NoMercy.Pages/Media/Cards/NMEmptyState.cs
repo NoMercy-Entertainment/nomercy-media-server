@@ -24,12 +24,9 @@ public sealed class NMEmptyState : Component<NMEmptyState>
 
     public string? Icon { get; private set; }
 
-    public NMEmptyState WithTitle([System.Diagnostics.CodeAnalysis.ConstantExpected] string key) =>
-        With(() => Title = new(key, null));
+    public NMEmptyState WithTitle(Text title) => With(() => Title = title);
 
-    public NMEmptyState WithMessage(
-        [System.Diagnostics.CodeAnalysis.ConstantExpected] string key
-    ) => With(() => Message = new(key, null));
+    public NMEmptyState WithMessage(Text message) => With(() => Message = message);
 
     public NMEmptyState WithIcon(string icon) => With(() => Icon = icon);
 }

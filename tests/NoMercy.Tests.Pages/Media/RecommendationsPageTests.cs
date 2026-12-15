@@ -109,7 +109,7 @@ public class RecommendationsPageTests
         NMGrid? grid = await Page(kind, source).Grid();
 
         Assert.NotNull(grid);
-        Assert.Equal(title, grid.Title);
+        Assert.Equal(title, grid.Title?.Key);
         Assert.Equal(
             [.. today.Select(rec => new CardData(rec).Link.ToString())],
             [.. grid.Items.Select(item => Assert.IsType<NMCard>(item.Props).Link ?? "")]

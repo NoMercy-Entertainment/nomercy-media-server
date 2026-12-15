@@ -27,17 +27,38 @@ namespace NoMercy.Pages.Dashboard.Encoding;
 /// <summary>What the profile form sends: the plain fields and one JSON text for each section.</summary>
 public sealed record EncoderProfileEditForm
 {
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("name")] public string? Name { get; init; }
-    [JsonProperty("description")] public string? Description { get; init; }
-    [JsonProperty("author")] public string? Author { get; init; }
-    [JsonProperty("tags")] public string? Tags { get; init; }
-    [JsonProperty("video")] public string? Video { get; init; }
-    [JsonProperty("audio")] public string? Audio { get; init; }
-    [JsonProperty("subtitles")] public string? Subtitles { get; init; }
-    [JsonProperty("ladder")] public string? Ladder { get; init; }
-    [JsonProperty("hls_derivatives")] public string? HlsDerivatives { get; init; }
-    [JsonProperty("subtitle_acquisition")] public string? SubtitleAcquisition { get; init; }
+    [JsonProperty("id")]
+    public string? Id { get; init; }
+
+    [JsonProperty("name")]
+    public string? Name { get; init; }
+
+    [JsonProperty("description")]
+    public string? Description { get; init; }
+
+    [JsonProperty("author")]
+    public string? Author { get; init; }
+
+    [JsonProperty("tags")]
+    public string? Tags { get; init; }
+
+    [JsonProperty("video")]
+    public string? Video { get; init; }
+
+    [JsonProperty("audio")]
+    public string? Audio { get; init; }
+
+    [JsonProperty("subtitles")]
+    public string? Subtitles { get; init; }
+
+    [JsonProperty("ladder")]
+    public string? Ladder { get; init; }
+
+    [JsonProperty("hls_derivatives")]
+    public string? HlsDerivatives { get; init; }
+
+    [JsonProperty("subtitle_acquisition")]
+    public string? SubtitleAcquisition { get; init; }
 
     public EncoderProfileForm ToForm() =>
         new(
@@ -61,15 +82,20 @@ public sealed record EncoderProfileEditForm
 [Authorize(Policy = MediaPermissionKeys.EncoderManage)]
 [Tags("Dashboard Encoder Profile Edit")]
 [Page("pages/dashboard/encoderprofiles/{id}", Title = "Edit encoder profile")]
-public class EncoderProfileEditPageController(
-    EncoderQueries queries,
-    IEncoderProfileForms forms
-) : DashboardPage
+public class EncoderProfileEditPageController(EncoderQueries queries, IEncoderProfileForms forms)
+    : DashboardPage
 {
     public const string SaveId = "save-encoder-profile";
 
     private static readonly string[] SectionFields =
-        ["video", "audio", "subtitles", "ladder", "hls_derivatives", "subtitle_acquisition"];
+    [
+        "video",
+        "audio",
+        "subtitles",
+        "ladder",
+        "hls_derivatives",
+        "subtitle_acquisition",
+    ];
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -87,9 +113,12 @@ public class EncoderProfileEditPageController(
             return null;
 
         return FormFields.Form(
-            profile.Name,
+            Words.Verbatim(profile.Name),
             UiActions.Request<EncoderProfileEditPageController>(SaveId, nameof(Save), null, id),
-            [.. PlainFields(profile), .. SectionFieldsOf(sections)]
+            [
+                .. PlainFields(profile),
+                .. SectionFieldsOf(sections),
+            ]
         );
     }
 
@@ -100,7 +129,7 @@ public class EncoderProfileEditPageController(
         WriteResult<bool> result = await forms.Save(id, form.ToForm(), Aborted);
         result.OrThrow();
 
-        return await Tell(Change.Of<EncodingPreset>(), result.Message);
+        return await Tell(Change.Of<EncodingPreset>(), Words.Verbatim(result.Message));
     }
 
     private static IEnumerable<IComponent> PlainFields(EncoderProfileDetail profile) =>
@@ -113,8 +142,10 @@ public class EncoderProfileEditPageController(
         ];
 
     // One JSON text per section, in the order the old screen lists its fieldsets.
-    private static IEnumerable<IComponent> SectionFieldsOf(IReadOnlyDictionary<string, string> sections) =>
-        IEncoderProfileForms.SectionNames.Select((name, index) =>
-            FormFields.Text(SectionFields[index], name, sections[name])
+    private static IEnumerable<IComponent> SectionFieldsOf(
+        IReadOnlyDictionary<string, string> sections
+    ) =>
+        IEncoderProfileForms.SectionNames.Select(
+            (name, index) => FormFields.Text(SectionFields[index], name, sections[name])
         );
 }

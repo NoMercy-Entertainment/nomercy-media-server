@@ -12,8 +12,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NoMercy.Authorization;
 using Newtonsoft.Json;
+using NoMercy.Authorization;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
@@ -41,32 +41,60 @@ public class RecommendationDiagnosticsPageController(IRecommendationInsight insi
         );
 
     private static IEnumerable<FactRow> Facts(RecommendationDiagnostics found) =>
-    [
-        new("libraries", "Libraries", string.Join(", ", found.Libraries)),
-        new("anime_by_library_type", "Anime by library type", Raw.Number(found.AnimeByLibraryType)),
-        new("anime_by_media_type", "Anime by media type", Raw.Number(found.AnimeByMediaType)),
-        new("total_recs_with_tv", "Recommendations with a show", Raw.Number(found.TotalRecsWithTv)),
-        new("anime_recs_by_media_type", "Anime recommendations", Raw.Number(found.AnimeRecsByMediaType)),
-        new("total_sim_with_tv", "Similar titles with a show", Raw.Number(found.TotalSimWithTv)),
-        new("anime_sim_by_media_type", "Anime similar titles", Raw.Number(found.AnimeSimByMediaType)),
-        new("sample_anime_ids", "Sample anime ids", string.Join(", ", found.SampleAnimeIds)),
-        new("sample_recs_count", "Sample recommendations", Raw.Number(found.SampleRecsCount)),
-    ];
+        [
+            new("libraries", "Libraries", string.Join(", ", found.Libraries)),
+            new(
+                "anime_by_library_type",
+                "Anime by library type",
+                Raw.Number(found.AnimeByLibraryType)
+            ),
+            new("anime_by_media_type", "Anime by media type", Raw.Number(found.AnimeByMediaType)),
+            new(
+                "total_recs_with_tv",
+                "Recommendations with a show",
+                Raw.Number(found.TotalRecsWithTv)
+            ),
+            new(
+                "anime_recs_by_media_type",
+                "Anime recommendations",
+                Raw.Number(found.AnimeRecsByMediaType)
+            ),
+            new(
+                "total_sim_with_tv",
+                "Similar titles with a show",
+                Raw.Number(found.TotalSimWithTv)
+            ),
+            new(
+                "anime_sim_by_media_type",
+                "Anime similar titles",
+                Raw.Number(found.AnimeSimByMediaType)
+            ),
+            new("sample_anime_ids", "Sample anime ids", string.Join(", ", found.SampleAnimeIds)),
+            new("sample_recs_count", "Sample recommendations", Raw.Number(found.SampleRecsCount)),
+        ];
 }
 
 /// <summary>What the add form sends: the title and, optionally, the library to put it in.</summary>
 public sealed record RecommendationAddForm
 {
-    [JsonProperty("type")] public string? Type { get; init; }
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("library_id")] public string? LibraryId { get; init; }
+    [JsonProperty("type")]
+    public string? Type { get; init; }
+
+    [JsonProperty("id")]
+    public string? Id { get; init; }
+
+    [JsonProperty("library_id")]
+    public string? LibraryId { get; init; }
 }
 
 /// <summary>One recommended title and what led to it, beside GET recommendations/{type}/{id}.</summary>
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Recommendation Detail")]
 [Page("pages/dashboard/recommendations/{type}/{id}", Title = "Recommendation")]
-public class RecommendationDetailPageController(IRecommendationInsight insight, IRecommendationAdds adds) : DashboardPage
+public class RecommendationDetailPageController(
+    IRecommendationInsight insight,
+    IRecommendationAdds adds
+) : DashboardPage
 {
     public const string AddId = "recommendation-add";
     public const string BadType = "Type must be 'movie', 'tv', or 'anime'";
@@ -84,11 +112,7 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public Task<NMDataTable?> Detail(string type, int id, [FromBody] TableSort? sort) =>
-        FactsOf(
-            MediaPermissionKeys.MediaRead,
-            async () => Facts(await Found(type, id)),
-            sort
-        );
+        FactsOf(MediaPermissionKeys.MediaRead, async () => Facts(await Found(type, id)), sort);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -112,10 +136,19 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
             true => FormFields.Group(
                 FormFields.Form(
                     "Add to a library",
-                    UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary), null, type, id),
+                    UiActions.Request<RecommendationDetailPageController>(
+                        AddId,
+                        nameof(AddToLibrary),
+                        null,
+                        type,
+                        id
+                    ),
                     FormFields.Text("type", "Type", type),
                     FormFields.Text("id", "Id", id.ToString()),
-                    FormFields.Text("library_id", "Library id (empty picks the first library of this kind)")
+                    FormFields.Text(
+                        "library_id",
+                        "Library id (empty picks the first library of this kind)"
+                    )
                 )
             ),
             false => null,
@@ -129,10 +162,14 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
             throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to do this");
 
         int id = int.Parse(FormFields.Required(form.Id, "id"));
-        Ulid? library = Ulid.TryParse(form.LibraryId, out Ulid parsed) switch { true => parsed, false => null };
+        Ulid? library = Ulid.TryParse(form.LibraryId, out Ulid parsed) switch
+        {
+            true => parsed,
+            false => null,
+        };
         WriteResult<string> result = await adds.Add(type, id, library, Aborted);
         result.OrThrow();
-        return await Tell(Change.Of<Library>(), result.Message);
+        return await Tell(Change.Of<Library>(), Words.Verbatim(result.Message));
     }
 
     private static string AddRight(string type) =>
@@ -148,27 +185,42 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
             throw new ServerError(ProblemCatalogue.Request.Malformed, BadType);
 
         return await insight.Detail(
-                ClientInfo.Account.UserId(),
-                type,
-                id,
-                ClientInfo.Country,
-                ClientInfo.Language,
-                Aborted
-            )
-            ?? throw new ServerError(ProblemCatalogue.Content.NotFound, Missing);
+            ClientInfo.Account.UserId(),
+            type,
+            id,
+            ClientInfo.Country,
+            ClientInfo.Language,
+            Aborted
+        ) ?? throw new ServerError(ProblemCatalogue.Content.NotFound, Missing);
     }
 
     private static IEnumerable<FactRow> Facts(RecommendationDetail found) =>
-    [
-        new("id", "Id", Raw.Number(found.Id)),
-        new("title", "Title", found.Title),
-        new("media_type", "Type", found.MediaType),
-        new("year", "Year", found.Year switch { { } year => Raw.Number(year), _ => null }),
-        new("vote_average", "Vote average", found.VoteAverage switch { { } vote => Raw.Number(vote), _ => null }),
-        new("genres", "Genres", string.Join(", ", found.Genres)),
-        new("overview", "Overview", found.Overview),
-        new("poster", "Poster", found.Poster),
-        new("backdrop", "Backdrop", found.Backdrop),
-        new("logo", "Logo", found.Logo),
-    ];
+        [
+            new("id", "Id", Raw.Number(found.Id)),
+            new("title", "Title", found.Title),
+            new("media_type", "Type", found.MediaType),
+            new(
+                "year",
+                "Year",
+                found.Year switch
+                {
+                    { } year => Raw.Number(year),
+                    _ => null,
+                }
+            ),
+            new(
+                "vote_average",
+                "Vote average",
+                found.VoteAverage switch
+                {
+                    { } vote => Raw.Number(vote),
+                    _ => null,
+                }
+            ),
+            new("genres", "Genres", string.Join(", ", found.Genres)),
+            new("overview", "Overview", found.Overview),
+            new("poster", "Poster", found.Poster),
+            new("backdrop", "Backdrop", found.Backdrop),
+            new("logo", "Logo", found.Logo),
+        ];
 }

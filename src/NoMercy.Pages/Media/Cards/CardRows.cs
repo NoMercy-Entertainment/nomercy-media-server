@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Kit.Own;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -20,7 +21,7 @@ public static class CardRows
     public static NMCarousel From(RowKind kind, IEnumerable<PageCard> cards) =>
         NMCarousel.From(kind, cards.Select(KitCards.Card));
 
-    public static NMCarousel? From(string title, IEnumerable<PageCard> cards)
+    public static NMCarousel? From(Text title, IEnumerable<PageCard> cards)
     {
         List<NMCard> items = [.. cards.Select(KitCards.Card)];
 

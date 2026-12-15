@@ -46,17 +46,21 @@ public static class FormFields
             .WithAction(name);
 
     /// <summary>The forms of one slot, side by side.</summary>
-    public static NMContainer Group(params IComponent[] forms) => new NMContainer().WithItems(forms);
+    public static NMContainer Group(params IComponent[] forms) =>
+        new NMContainer().WithItems(forms);
 
     /// <summary>A form scope: the fields, a button named for the form, and the request the values go to on submit or press.</summary>
-    public static NMContainer Form(string title, UiAction submit, params IComponent[] fields) =>
+    public static NMContainer Form(Text title, UiAction submit, params IComponent[] fields) =>
         new NMContainer()
             .WithTitle(title)
-            .WithItems([.. fields, SubmitButton(title, submit)])
+            .WithItems([
+                .. fields,
+                SubmitButton(title, submit),
+            ])
             .WithOn(Triggers.Submit, submit);
 
     /// <summary>The button that sends the form: Enter is not a control a TV remote or a phone has.</summary>
-    public static NMButton SubmitButton(string label, UiAction submit) =>
+    public static NMButton SubmitButton(Text label, UiAction submit) =>
         new NMButton().WithLabel(label).WithOn(Triggers.Press, submit);
 
     /// <summary>The text of a required field, or the problem that names it when it is blank.</summary>

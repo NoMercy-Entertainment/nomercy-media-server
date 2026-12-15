@@ -167,11 +167,11 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         return shuffled;
     }
 
-    private NMCarousel Row(string id, string title, string? moreLink, List<MusicCardRow> cards)
+    private NMCarousel Row(string id, Text title, string? moreLink, List<MusicCardRow> cards)
     {
         NMCarousel row = new NMCarousel()
             .WithId(id)
-            .WithTitle(new Text(title))
+            .WithTitle(title)
             .WithItems(Shuffled(cards).Select(Card));
 
         if (moreLink is not null)
@@ -180,12 +180,12 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         return row;
     }
 
-    private static NMMusicCard? Top(MusicCardRow? row, string id, string title)
+    private static NMMusicCard? Top(MusicCardRow? row, string id, Text title)
     {
         if (row is null)
             return null;
 
-        return Card(row).WithId(id).WithSubtitle(new Text(title));
+        return Card(row).WithId(id).WithSubtitle(title);
     }
 
     /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
@@ -193,13 +193,16 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
     public const string AlbumTracks = "Album • {count} tracks";
     public const string PlaylistTracks = "Playlist • {count} tracks";
 
-    private static string TracksLine(MusicKind kind) =>
-        kind switch
+    private static Text TracksLine(MusicCardRow row)
+    {
+        object values = new { count = row.TrackCount };
+        return row.Kind switch
         {
-            MusicKind.Artist => ArtistTracks,
-            MusicKind.Playlist => PlaylistTracks,
-            _ => AlbumTracks,
+            MusicKind.Artist => new Text(ArtistTracks, values),
+            MusicKind.Playlist => new Text(PlaylistTracks, values),
+            _ => new Text(AlbumTracks, values),
         };
+    }
 
     [Words(ArtistTracks, AlbumTracks, PlaylistTracks)]
     internal static NMMusicCard Card(MusicCardRow row)
@@ -207,7 +210,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         NMMusicCard card = new NMMusicCard()
             .WithKind(row.Kind.ToString().ToLowerInvariant())
             .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
-            .WithSubtitle(new Text(TracksLine(row.Kind), new { count = row.TrackCount }))
+            .WithSubtitle(TracksLine(row))
             .WithLink(row.Link);
 
         if (Served(row.Cover) is { } cover)

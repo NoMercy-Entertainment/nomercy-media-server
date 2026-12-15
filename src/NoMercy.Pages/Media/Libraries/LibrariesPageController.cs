@@ -142,12 +142,12 @@ public class LibrariesPageController(
     }
 
     private static NMCarousel AnimeRow(
-        (AnimeGroupKind Kind, string Id, string Title) row,
+        (AnimeGroupKind Kind, string Id, Text Title) row,
         List<AnimeGroupRow> groups
     ) =>
         new NMCarousel()
             .WithId(row.Id)
-            .WithTitle(new Text(row.Title))
+            .WithTitle(row.Title)
             .WithMoreLink($"/anime/{PageGroup.PathOf(row.Kind)}")
             .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.From(group))));
 
@@ -164,7 +164,7 @@ public class LibrariesPageController(
         );
 
     // The anime rows in the order of today's /libraries routes; a kind with no group has no row.
-    private static readonly (AnimeGroupKind Kind, string Id, string Title)[] AnimeRows =
+    private static readonly (AnimeGroupKind Kind, string Id, Text Title)[] AnimeRows =
     [
         (AnimeGroupKind.Theme, "anime_themes", "Anime Themes"),
         (AnimeGroupKind.Demographic, "anime_demographics", "Anime Demographics"),

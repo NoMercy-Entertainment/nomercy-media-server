@@ -25,17 +25,20 @@ public static class PluginForms
 
     /// <summary>A form: Enter in any field sends every field, by name, to <paramref name="address"/>.</summary>
     public static NMContainer Form(string id, string address, params IComponent[] fields) =>
-        new NMContainer()
-            .WithItems(fields)
-            .WithOn(Triggers.Submit, Post(id, address));
+        new NMContainer().WithItems(fields).WithOn(Triggers.Submit, Post(id, address));
 
     public static UiAction Post(string id, string address) =>
         UiActions.Request(id, HttpMethod.Post, new Uri(address, UriKind.Relative));
 
-    public static NMButton Button(string label, string id, string address) =>
+    public static NMButton Button(Text label, string id, string address) =>
         new NMButton().WithLabel(label).WithOn(Triggers.Press, Post(id, address));
 
-    public static NMTextField TextField(string name, string label, bool required, string? type = null) =>
+    public static NMTextField TextField(
+        string name,
+        string label,
+        bool required,
+        string? type = null
+    ) =>
         new NMTextField()
             .WithLabel(label, new { })
             .AsField(name, string.Empty, rule => rule with { Required = required, Type = type });
@@ -43,7 +46,11 @@ public static class PluginForms
     public static NMChoiceField PluginChoice(IEnumerable<(Ulid Id, string Name)> plugins) =>
         new NMChoiceField()
             .WithLabel("Plugin", new { })
-            .WithOptions(plugins.Select(plugin => new { value = plugin.Id.ToString(), label = plugin.Name }).ToList())
+            .WithOptions(
+                plugins
+                    .Select(plugin => new { value = plugin.Id.ToString(), label = plugin.Name })
+                    .ToList()
+            )
             .AsField(PluginField, null, rule => rule with { Required = true });
 
     /// <summary>A field the form needs is missing: 400, as a row action with no value.</summary>
@@ -60,5 +67,6 @@ public static class PluginForms
             false => throw Invalid("That is not a number"),
         };
 
-    public static ServerError Invalid(string detail) => new(ProblemCatalogue.Request.Invalid, detail);
+    public static ServerError Invalid(string detail) =>
+        new(ProblemCatalogue.Request.Invalid, detail);
 }

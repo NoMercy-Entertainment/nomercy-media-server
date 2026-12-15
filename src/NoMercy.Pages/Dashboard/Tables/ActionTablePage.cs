@@ -72,8 +72,7 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
         TableView<TRow> view,
         Func<Task<IEnumerable<TRow>>> rows,
         TableSort? sort
-    ) =>
-        ActionTableOf(view.Right, rows, view.Columns, view.Key, sort, view.Fallback, view.Offer);
+    ) => ActionTableOf(view.Right, rows, view.Columns, view.Key, sort, view.Fallback, view.Offer);
 
     [HttpPost("actions")]
     public async Task<WriteAnswer> Act([FromBody] RowActionRequest request)
@@ -92,5 +91,5 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
     }
 
     /// <summary>Tells every client the data changed and answers the write.</summary>
-    protected Task<WriteAnswer> Changed(string message) => Tell(ActionChange, message);
+    protected Task<WriteAnswer> Changed(Text message) => Tell(ActionChange, message);
 }

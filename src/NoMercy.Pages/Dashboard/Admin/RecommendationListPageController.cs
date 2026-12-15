@@ -42,7 +42,7 @@ public class RecommendationListPageController(
 
     protected override string GridId => $"recommendations-{Type}";
 
-    protected override string GridTitle =>
+    protected override Text GridTitle =>
         Type switch
         {
             "movies" => "Recommended Movies",

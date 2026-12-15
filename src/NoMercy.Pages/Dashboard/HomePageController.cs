@@ -137,8 +137,16 @@ public class HomePageController(
     [UpdateOn(When.PageLoad)]
     public NMDataTable? Links() =>
         Facts(MediaPermissionKeys.ServerInfo, ColumnKind.Link, () =>
-            VisibleShortcuts(Shortcuts, drives.GetDrives().Count > 0, right => ClientInfo.Account.Can(right))
-                .Select(shortcut => new StatusRow(shortcut.Key, shortcut.Label, shortcut.Route, shortcut.Route)));
+            VisibleShortcuts(Shortcuts, drives.GetDrives().Count > 0, right =>
+                    ClientInfo.Account.Can(right)
+                )
+                .Select(shortcut => new StatusRow(
+                    shortcut.Key,
+                    shortcut.Label,
+                    shortcut.Route,
+                    shortcut.Route
+                ))
+        );
 
     /// <summary>The shortcuts this viewer may use; the disc ones need a disc drive the server can reach.</summary>
     public static IEnumerable<Shortcut> VisibleShortcuts(
@@ -147,7 +155,8 @@ public class HomePageController(
         Func<string, bool> can
     ) =>
         all.Where(shortcut =>
-            (shortcut.Right is null || can(shortcut.Right)) && (!shortcut.NeedsDiscDrive || hasDiscDrive)
+            (shortcut.Right is null || can(shortcut.Right))
+            && (!shortcut.NeedsDiscDrive || hasDiscDrive)
         );
 
     [Slot]
@@ -190,7 +199,7 @@ public class HomePageController(
             complete();
             return Task.CompletedTask;
         });
-        return new() { Message = result.Message };
+        return new() { Message = Words.Verbatim(result.Message) };
     }
 
     [HttpPost("shutdown")]
@@ -201,7 +210,7 @@ public class HomePageController(
 
         WriteResult<bool> result = status.Shutdown();
         result.OrThrow();
-        return new() { Message = result.Message };
+        return new() { Message = Words.Verbatim(result.Message) };
     }
 
     private async Task<IEnumerable<StatusRow>> CountRows() =>

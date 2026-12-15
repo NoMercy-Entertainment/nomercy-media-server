@@ -26,17 +26,27 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What the file picker sends: the words to look for, and how to sort.</summary>
 public sealed record VideoFileRequest : TableSort
 {
-    [JsonProperty("search")] public string? Search { get; init; }
+    [JsonProperty("search")]
+    public string? Search { get; init; }
 }
 
 /// <summary>What the analysis forms send. Each form reads the fields it needs.</summary>
 public sealed record AnalysisForm
 {
-    [JsonProperty("video_file_id")] public string? VideoFileId { get; init; }
-    [JsonProperty("season_id")] public int SeasonId { get; init; }
-    [JsonProperty("stream_index")] public int StreamIndex { get; init; }
-    [JsonProperty("language")] public string? Language { get; init; }
-    [JsonProperty("translate_to_english")] public bool TranslateToEnglish { get; init; }
+    [JsonProperty("video_file_id")]
+    public string? VideoFileId { get; init; }
+
+    [JsonProperty("season_id")]
+    public int SeasonId { get; init; }
+
+    [JsonProperty("stream_index")]
+    public int StreamIndex { get; init; }
+
+    [JsonProperty("language")]
+    public string? Language { get; init; }
+
+    [JsonProperty("translate_to_english")]
+    public bool TranslateToEnglish { get; init; }
 }
 
 /// <summary>The on-demand content analysis probes, beside the content-analysis routes. Only a caller who may run analysis sees or runs them.</summary>
@@ -61,8 +71,20 @@ public class ContentAnalysisPageController(
             new("filename", "File", ColumnKind.Text, row => row.Filename),
             new("quality", "Quality", ColumnKind.Text, row => row.Quality),
             new("duration", "Duration", ColumnKind.Text, row => row.Duration),
-            new("movie_id", "Movie", ColumnKind.Number, row => row.MovieId switch { { } id => Raw.Number(id), _ => null }),
-            new("episode_id", "Episode", ColumnKind.Number, row => row.EpisodeId switch { { } id => Raw.Number(id), _ => null }),
+            new("movie_id", "Movie", ColumnKind.Number, row =>
+                row.MovieId switch
+                {
+                    { } id => Raw.Number(id),
+                    _ => null,
+                }
+            ),
+            new("episode_id", "Episode", ColumnKind.Number, row =>
+                row.EpisodeId switch
+                {
+                    { } id => Raw.Number(id),
+                    _ => null,
+                }
+            ),
         ],
         row => $"file_{row.Id}",
         new() { Key = "filename" }
@@ -88,12 +110,34 @@ public class ContentAnalysisPageController(
         ClientInfo.Account.Can(MediaPermissionKeys.AnalysisRun) switch
         {
             true => FormFields.Group(
-                FormOf("Detect crop", CropId, nameof(Crop), FormFields.Text("video_file_id", "Video file id")),
-                FormOf("Read bitmap subtitles", OcrId, nameof(Ocr), FormFields.Text("video_file_id", "Video file id"),
-                    FormFields.Number("stream_index", "Stream index"), FormFields.Text("language", "Language")),
-                FormOf("Transcribe audio", TranscribeId, nameof(Transcribe), FormFields.Text("video_file_id", "Video file id"),
-                    FormFields.Text("language", "Language"), FormFields.Toggle("translate_to_english", "Translate to English", false)),
-                FormOf("Find intro and credits", IntroId, nameof(QueueIntro), FormFields.Number("season_id", "Season id"))
+                FormOf(
+                    "Detect crop",
+                    CropId,
+                    nameof(Crop),
+                    FormFields.Text("video_file_id", "Video file id")
+                ),
+                FormOf(
+                    "Read bitmap subtitles",
+                    OcrId,
+                    nameof(Ocr),
+                    FormFields.Text("video_file_id", "Video file id"),
+                    FormFields.Number("stream_index", "Stream index"),
+                    FormFields.Text("language", "Language")
+                ),
+                FormOf(
+                    "Transcribe audio",
+                    TranscribeId,
+                    nameof(Transcribe),
+                    FormFields.Text("video_file_id", "Video file id"),
+                    FormFields.Text("language", "Language"),
+                    FormFields.Toggle("translate_to_english", "Translate to English", false)
+                ),
+                FormOf(
+                    "Find intro and credits",
+                    IntroId,
+                    nameof(QueueIntro),
+                    FormFields.Number("season_id", "Season id")
+                )
             ),
             false => null,
         };
@@ -119,14 +163,24 @@ public class ContentAnalysisPageController(
         WriteResult<string> result = await run;
         result.OrThrow();
 
-        return await Tell(Change.Of<VideoFileRow>(), result.Message);
+        return await Tell(Change.Of<VideoFileRow>(), Words.Verbatim(result.Message));
     }
 
     private static Ulid FileOf(AnalysisForm form) =>
         RowKeys.UlidOf(FormFields.Required(form.VideoFileId, "video_file_id"));
 
-    private static string LanguageOf(AnalysisForm form) => FormFields.Required(form.Language, "language");
+    private static string LanguageOf(AnalysisForm form) =>
+        FormFields.Required(form.Language, "language");
 
-    private static NMContainer FormOf(string title, string id, string method, params IComponent[] fields) =>
-        FormFields.Form(title, UiActions.Request<ContentAnalysisPageController>(id, method), fields);
+    private static NMContainer FormOf(
+        Text title,
+        string id,
+        string method,
+        params IComponent[] fields
+    ) =>
+        FormFields.Form(
+            title,
+            UiActions.Request<ContentAnalysisPageController>(id, method),
+            fields
+        );
 }

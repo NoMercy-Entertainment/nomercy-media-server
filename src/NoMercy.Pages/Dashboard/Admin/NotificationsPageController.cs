@@ -28,21 +28,38 @@ public sealed record NotificationForm
 {
     public const string Everyone = "";
 
-    [JsonProperty("user_id")] public string? UserId { get; init; }
-    [JsonProperty("title")] public string? Title { get; init; }
-    [JsonProperty("body")] public string? Body { get; init; }
-    [JsonProperty("type")] public string? Type { get; init; }
-    [JsonProperty("route")] public string? Route { get; init; }
+    [JsonProperty("user_id")]
+    public string? UserId { get; init; }
+
+    [JsonProperty("title")]
+    public string? Title { get; init; }
+
+    [JsonProperty("body")]
+    public string? Body { get; init; }
+
+    [JsonProperty("type")]
+    public string? Type { get; init; }
+
+    [JsonProperty("route")]
+    public string? Route { get; init; }
 
     public bool ForEveryone => string.IsNullOrWhiteSpace(UserId);
 
     public NewNotification ToNewNotification() =>
         new(
-            ForEveryone switch { true => null, false => RowKeys.GuidOf(UserId!) },
+            ForEveryone switch
+            {
+                true => null,
+                false => RowKeys.GuidOf(UserId!),
+            },
             Title,
             Body,
             Type,
-            string.IsNullOrWhiteSpace(Route) switch { true => null, false => Route }
+            string.IsNullOrWhiteSpace(Route) switch
+            {
+                true => null,
+                false => Route,
+            }
         );
 }
 
@@ -50,7 +67,8 @@ public sealed record NotificationForm
 [Authorize(Policy = MediaPermissionKeys.NotificationsSend)]
 [Tags("Dashboard Notifications")]
 [Page("pages/dashboard/notifications", Title = "Notifications")]
-public class NotificationsPageController(AdminQueries queries, INotificationWrites writes) : MediaPage
+public class NotificationsPageController(AdminQueries queries, INotificationWrites writes)
+    : MediaPage
 {
     public const string SendId = "send-notification";
 
@@ -72,7 +90,10 @@ public class NotificationsPageController(AdminQueries queries, INotificationWrit
             FormFields.Choice(
                 "user_id",
                 "Send to",
-                [(NotificationForm.Everyone, "Everyone"), .. await Recipients()]
+                [
+                    (NotificationForm.Everyone, "Everyone"),
+                    .. await Recipients(),
+                ]
             ),
             FormFields.Text("title", "Title"),
             FormFields.Text("body", "Message"),
@@ -96,6 +117,6 @@ public class NotificationsPageController(AdminQueries queries, INotificationWrit
         );
 
         result.OrThrow();
-        return new() { Message = result.Message };
+        return new() { Message = Words.Verbatim(result.Message) };
     }
 }

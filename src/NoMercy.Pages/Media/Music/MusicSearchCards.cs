@@ -21,17 +21,14 @@ public static class MusicSearchCards
 {
     public static NMCarousel? Row<T>(
         string id,
-        string title,
+        Text title,
         List<T> found,
         Func<T, IComponent> card
     ) =>
         found.Count switch
         {
             0 => null,
-            _ => new NMCarousel()
-                .WithId(id)
-                .WithTitle(new Text(title))
-                .WithItems(found.Select(card)),
+            _ => new NMCarousel().WithId(id).WithTitle(title).WithItems(found.Select(card)),
         };
 
     // The track card is the kit's music card with the artist under the name and a link to its album.

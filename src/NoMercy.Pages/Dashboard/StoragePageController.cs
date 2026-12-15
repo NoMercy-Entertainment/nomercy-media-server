@@ -28,20 +28,34 @@ namespace NoMercy.Pages.Dashboard;
 /// <summary>What the storage form sends: no id creates a driver, an id edits it. A blank part of an edit stays as it is.</summary>
 public sealed record DriverForm
 {
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("name")] public string? Name { get; init; }
-    [JsonProperty("type")] public string? Type { get; init; }
-    [JsonProperty("config")] public string? Config { get; init; }
-    [JsonProperty("access_key")] public string? AccessKey { get; init; }
-    [JsonProperty("secret_key")] public string? SecretKey { get; init; }
+    [JsonProperty("id")]
+    public string? Id { get; init; }
+
+    [JsonProperty("name")]
+    public string? Name { get; init; }
+
+    [JsonProperty("type")]
+    public string? Type { get; init; }
+
+    [JsonProperty("config")]
+    public string? Config { get; init; }
+
+    [JsonProperty("access_key")]
+    public string? AccessKey { get; init; }
+
+    [JsonProperty("secret_key")]
+    public string? SecretKey { get; init; }
 
     public bool IsNew => string.IsNullOrWhiteSpace(Id);
 
-    public DriverInput ToInput() =>
-        new(Blank(Name), Blank(Type), ConfigObject(), Secret());
+    public DriverInput ToInput() => new(Blank(Name), Blank(Type), ConfigObject(), Secret());
 
     private static string? Blank(string? text) =>
-        string.IsNullOrWhiteSpace(text) switch { true => null, false => text.Trim() };
+        string.IsNullOrWhiteSpace(text) switch
+        {
+            true => null,
+            false => text.Trim(),
+        };
 
     private JObject? ConfigObject()
     {
@@ -82,8 +96,12 @@ public class StoragePageController(IDriverWrites writes)
     [
         new("name", "Name", ColumnKind.Text, row => row.Name),
         new("type", "Type", ColumnKind.Text, row => row.Type),
-        new("config", "Settings", ColumnKind.Text, row => row.Config?.ToString(Formatting.None) ?? string.Empty),
-        new("credentials", "Credentials set", ColumnKind.State, row => Raw.Flag(row.CredentialsConfigured)),
+        new("config", "Settings", ColumnKind.Text, row =>
+            row.Config?.ToString(Formatting.None) ?? string.Empty
+        ),
+        new("credentials", "Credentials set", ColumnKind.State, row =>
+            Raw.Flag(row.CredentialsConfigured)
+        ),
         new("system", "Built in", ColumnKind.State, row => Raw.Flag(row.IsSystem)),
         new("folders", "Folders", ColumnKind.Number, row => Raw.Number(row.FolderCount)),
         new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt.UtcDateTime)),
@@ -95,8 +113,11 @@ public class StoragePageController(IDriverWrites writes)
 
     protected override IReadOnlyList<RowAction<DriverView>> Actions =>
         [
-            new(Delete, "Delete driver", MediaPermissionKeys.DriversManage, async (key, ct) =>
-                (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
+            new(
+                Delete,
+                "Delete driver",
+                MediaPermissionKeys.DriversManage,
+                async (key, ct) => (await writes.Delete(RowKeys.UlidOf(key), ct)).OrThrow(),
                 row => !row.IsSystem
             ),
         ];
@@ -131,7 +152,12 @@ public class StoragePageController(IDriverWrites writes)
             FormFields.Choice(
                 "id",
                 "Driver",
-                [(string.Empty, "New driver"), .. drivers.Where(driver => !driver.IsSystem).Select(driver => (driver.Id.ToString(), driver.Name))]
+                [
+                    (string.Empty, "New driver"),
+                    .. drivers
+                        .Where(driver => !driver.IsSystem)
+                        .Select(driver => (driver.Id.ToString(), driver.Name)),
+                ]
             ),
             FormFields.Text("name", "Name"),
             FormFields.Choice("type", "Type", writes.Types().Select(type => (type, type))),
@@ -156,6 +182,6 @@ public class StoragePageController(IDriverWrites writes)
         );
 
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 }

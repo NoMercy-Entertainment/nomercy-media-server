@@ -26,20 +26,36 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What the ban form sends.</summary>
 public sealed record BanForm
 {
-    [JsonProperty("address")] public string? Address { get; init; }
-    [JsonProperty("minutes")] public int Minutes { get; init; }
-    [JsonProperty("reason")] public string? Reason { get; init; }
+    [JsonProperty("address")]
+    public string? Address { get; init; }
+
+    [JsonProperty("minutes")]
+    public int Minutes { get; init; }
+
+    [JsonProperty("reason")]
+    public string? Reason { get; init; }
 }
 
 /// <summary>What the thresholds form sends. A missing value keeps the stored one.</summary>
 public sealed record SecuritySettingsForm
 {
-    [JsonProperty("enabled")] public bool? Enabled { get; init; }
-    [JsonProperty("max_score")] public int? MaxScore { get; init; }
-    [JsonProperty("window_minutes")] public int? WindowMinutes { get; init; }
-    [JsonProperty("ban_minutes")] public int? BanMinutes { get; init; }
-    [JsonProperty("max_ban_minutes")] public int? MaxBanMinutes { get; init; }
-    [JsonProperty("allowlist")] public string? Allowlist { get; init; }
+    [JsonProperty("enabled")]
+    public bool? Enabled { get; init; }
+
+    [JsonProperty("max_score")]
+    public int? MaxScore { get; init; }
+
+    [JsonProperty("window_minutes")]
+    public int? WindowMinutes { get; init; }
+
+    [JsonProperty("ban_minutes")]
+    public int? BanMinutes { get; init; }
+
+    [JsonProperty("max_ban_minutes")]
+    public int? MaxBanMinutes { get; init; }
+
+    [JsonProperty("allowlist")]
+    public string? Allowlist { get; init; }
 
     public SecuritySettingsChange ToChange() =>
         new(Enabled, MaxScore, WindowMinutes, BanMinutes, MaxBanMinutes, Allowlist);
@@ -62,7 +78,9 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
         [
             new("address", "Address", ColumnKind.Text, row => row.Address),
             new("reason", "Reason", ColumnKind.Text, row => row.Reason),
-            new("offence_count", "Offences", ColumnKind.Number, row => Raw.Number(row.OffenceCount)),
+            new("offence_count", "Offences", ColumnKind.Number, row =>
+                Raw.Number(row.OffenceCount)
+            ),
             new("manual", "Manual", ColumnKind.State, row => Raw.Flag(row.Manual)),
             new("banned_at", "Banned", ColumnKind.Time, row => Raw.Time(row.BannedAt)),
             new("expires_at", "Expires", ColumnKind.Time, row => Raw.Time(row.ExpiresAt)),
@@ -77,14 +95,11 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
     protected override Change ActionChange => Change.Of<IpBan>();
 
     protected override IReadOnlyList<RowAction<IpBan>> Actions =>
-    [
-        new(
-            "unban",
-            "Lift ban",
-            MediaPermissionKeys.SecurityManage,
-            async (key, ct) => (await security.Unban(key, ct)).OrThrow()
-        ),
-    ];
+        [
+            new("unban", "Lift ban", MediaPermissionKeys.SecurityManage, async (key, ct) =>
+                (await security.Unban(key, ct)).OrThrow()
+            ),
+        ];
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -112,7 +127,11 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
     public NMContainer? Forms() =>
         ClientInfo.Account.Can(MediaPermissionKeys.SecurityManage) switch
         {
-            true => FormFields.Group(BanFormOf(), SettingsFormOf(security.Settings()), RotateFormOf()),
+            true => FormFields.Group(
+                BanFormOf(),
+                SettingsFormOf(security.Settings()),
+                RotateFormOf()
+            ),
             false => null,
         };
 
@@ -126,22 +145,25 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
             Aborted
         );
         result.OrThrow();
-        return await Changed(result.Message);
+        return await Changed(Words.Verbatim(result.Message));
     }
 
     [HttpPatch("settings")]
     public async Task<WriteAnswer> UpdateSettings([FromBody] SecuritySettingsForm form)
     {
-        WriteResult<SecuritySettings> result = await security.UpdateSettings(form.ToChange(), Aborted);
+        WriteResult<SecuritySettings> result = await security.UpdateSettings(
+            form.ToChange(),
+            Aborted
+        );
         result.OrThrow();
-        return await Tell(Change.Of<SecuritySettings>(), result.Message);
+        return await Tell(Change.Of<SecuritySettings>(), Words.Verbatim(result.Message));
     }
 
     [HttpPost("blocklist-url/rotate")]
     public async Task<WriteAnswer> RotateBlocklistUrl()
     {
         string token = await security.RotateBlocklistToken(Aborted);
-        return await Tell(Change.Of<SecuritySettings>(), FeedUrl(token));
+        return await Tell(Change.Of<SecuritySettings>(), Words.Verbatim(FeedUrl(token)));
     }
 
     private string FeedUrl(string token) =>
@@ -175,14 +197,14 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
         );
 
     private static IEnumerable<FactRow> Facts(SecuritySettings now) =>
-    [
-        new("enabled", "Abuse guard on", Raw.Flag(now.Enabled)),
-        new("max_score", "Offence threshold", Raw.Number(now.MaxScore)),
-        new("window_minutes", "Window minutes", Raw.Number(now.WindowMinutes)),
-        new("ban_minutes", "Ban minutes", Raw.Number(now.BanMinutes)),
-        new("max_ban_minutes", "Longest ban minutes", Raw.Number(now.MaxBanMinutes)),
-        new("allowlist", "Allowlist", now.Allowlist),
-    ];
+        [
+            new("enabled", "Abuse guard on", Raw.Flag(now.Enabled)),
+            new("max_score", "Offence threshold", Raw.Number(now.MaxScore)),
+            new("window_minutes", "Window minutes", Raw.Number(now.WindowMinutes)),
+            new("ban_minutes", "Ban minutes", Raw.Number(now.BanMinutes)),
+            new("max_ban_minutes", "Longest ban minutes", Raw.Number(now.MaxBanMinutes)),
+            new("allowlist", "Allowlist", now.Allowlist),
+        ];
 }
 
 /// <summary>The ban length the ban form starts with.</summary>

@@ -54,7 +54,7 @@ public abstract class OffsetGridPage : MediaPage
         string? after,
         RowPart<T> load,
         Func<T, IComponent?> card,
-        string? title = null
+        Text? title = null
     )
     {
         List<T> part = await Part(after, load);
@@ -71,7 +71,7 @@ public abstract class OffsetGridPage : MediaPage
         return title switch
         {
             null => grid,
-            _ => grid.WithTitle(title),
+            { } text => grid.WithTitle(text),
         };
     }
 

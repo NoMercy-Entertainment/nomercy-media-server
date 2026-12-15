@@ -28,12 +28,23 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What the special form sends.</summary>
 public sealed record SpecialForm
 {
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("title")] public string? Title { get; init; }
-    [JsonProperty("overview")] public string? Overview { get; init; }
-    [JsonProperty("poster")] public string? Poster { get; init; }
-    [JsonProperty("backdrop")] public string? Backdrop { get; init; }
-    [JsonProperty("logo")] public string? Logo { get; init; }
+    [JsonProperty("id")]
+    public string? Id { get; init; }
+
+    [JsonProperty("title")]
+    public string? Title { get; init; }
+
+    [JsonProperty("overview")]
+    public string? Overview { get; init; }
+
+    [JsonProperty("poster")]
+    public string? Poster { get; init; }
+
+    [JsonProperty("backdrop")]
+    public string? Backdrop { get; init; }
+
+    [JsonProperty("logo")]
+    public string? Logo { get; init; }
 
     public SpecialEdit ToEdit() => new(Title, Overview, Poster, Backdrop, Logo);
 }
@@ -41,16 +52,24 @@ public sealed record SpecialForm
 /// <summary>What the playlist form sends: the special and its titles in play order, as JSON text.</summary>
 public sealed record SpecialItemsForm
 {
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("items")] public string? Items { get; init; }
+    [JsonProperty("id")]
+    public string? Id { get; init; }
+
+    [JsonProperty("items")]
+    public string? Items { get; init; }
 }
 
 /// <summary>One title in the playlist JSON.</summary>
 public sealed record SpecialItemJson
 {
-    [JsonProperty("media_type")] public string MediaType { get; init; } = string.Empty;
-    [JsonProperty("media_id")] public int MediaId { get; init; }
-    [JsonProperty("order")] public int Order { get; init; }
+    [JsonProperty("media_type")]
+    public string MediaType { get; init; } = string.Empty;
+
+    [JsonProperty("media_id")]
+    public int MediaId { get; init; }
+
+    [JsonProperty("order")]
+    public int Order { get; init; }
 }
 
 /// <summary>One special: its fields and its playlist, beside the old PATCH specials routes. Only a caller who manages specials sees or changes them.</summary>
@@ -73,7 +92,13 @@ public class SpecialEditPageController(
             new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
             new("title", "Title", ColumnKind.Text, row => row.Title),
             new("show_title", "Show", ColumnKind.Text, row => row.ShowTitle),
-            new("year", "Year", ColumnKind.Number, row => row.Year switch { { } year => Raw.Number(year), _ => null }),
+            new("year", "Year", ColumnKind.Number, row =>
+                row.Year switch
+                {
+                    { } year => Raw.Number(year),
+                    _ => null,
+                }
+            ),
             new("available", "Available", ColumnKind.State, row => Raw.Flag(row.Available)),
         ],
         row => $"{row.MediaType}_{row.MediaId}",
@@ -94,7 +119,7 @@ public class SpecialEditPageController(
         {
             null => null,
             _ => FormFields.Form(
-                special.Title ?? string.Empty,
+                Words.Verbatim(special.Title ?? string.Empty),
                 UiActions.Request<SpecialEditPageController>(SaveId, nameof(Save), null, id),
                 FormFields.Text("id", "Id", special.Id.ToString()),
                 FormFields.Text("title", "Title", special.Title ?? string.Empty),
@@ -148,7 +173,10 @@ public class SpecialEditPageController(
         WriteResult<string> result = await specials.Update(id, form.ToEdit(), Aborted);
         result.OrThrow();
 
-        return await Tell(Change.Of<Special>(), string.Format(result.Message, result.Data));
+        return await Tell(
+            Change.Of<Special>(),
+            Words.Verbatim(string.Format(result.Message, result.Data))
+        );
     }
 
     [HttpPost("delete")]
@@ -170,24 +198,40 @@ public class SpecialEditPageController(
         WriteResult<bool> result = await specials.ReplaceItems(id, ItemsOf(form.Items), Aborted);
         result.OrThrow();
 
-        return await Tell(Change.Of<Special>(), result.Message);
+        return await Tell(Change.Of<Special>(), Words.Verbatim(result.Message));
     }
 
     private static SpecialItemJson JsonOf(SpecialItemRow row) =>
-        new() { MediaType = row.MediaType, MediaId = row.MediaId, Order = row.Order };
+        new()
+        {
+            MediaType = row.MediaType,
+            MediaId = row.MediaId,
+            Order = row.Order,
+        };
 
     private static List<SpecialItemChange> ItemsOf(string? json)
     {
         try
         {
-            List<SpecialItemJson> items =
-                JsonConvert.DeserializeObject<List<SpecialItemJson>>(json ?? "[]") ?? [];
+            List<SpecialItemJson> items = JsonConvert.DeserializeObject<List<SpecialItemJson>>(
+                json ?? "[]"
+            ) ?? [];
 
-            return [.. items.Select(item => new SpecialItemChange(item.MediaType, item.MediaId, item.Order))];
+            return
+            [
+                .. items.Select(item => new SpecialItemChange(
+                    item.MediaType,
+                    item.MediaId,
+                    item.Order
+                )),
+            ];
         }
         catch (JsonException)
         {
-            throw new ServerError(ProblemCatalogue.Request.Malformed, "The titles are not a valid list.");
+            throw new ServerError(
+                ProblemCatalogue.Request.Malformed,
+                "The titles are not a valid list."
+            );
         }
     }
 }

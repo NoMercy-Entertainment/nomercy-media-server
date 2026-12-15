@@ -25,7 +25,8 @@ namespace NoMercy.Pages.Dashboard.Admin;
 /// <summary>What the drop folder form sends. A blank path clears the folder.</summary>
 public sealed record DropFolderForm
 {
-    [JsonProperty("path")] public string? Path { get; init; }
+    [JsonProperty("path")]
+    public string? Path { get; init; }
 }
 
 /// <summary>Intake settings beside GET /dashboard/intake: the drop folder, the token state and the webhook address.</summary>
@@ -38,7 +39,7 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
     public const string WebhookHeader = "X-Intake-Token";
     public const string FolderId = "drop-folder";
     public const string RotateId = "rotate-token";
-    public const string TokenIssued = "New token: ";
+    public const string TokenIssued = "New token: {token}";
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -72,7 +73,10 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
     public NMContainer? RotateTokenForm() =>
         ClientInfo.Account.Can(MediaPermissionKeys.IntakeManage) switch
         {
-            true => FormFields.Form("Webhook token", UiActions.Request<IntakePageController>(RotateId, nameof(RotateToken))),
+            true => FormFields.Form(
+                "Webhook token",
+                UiActions.Request<IntakePageController>(RotateId, nameof(RotateToken))
+            ),
             false => null,
         };
 
@@ -81,18 +85,21 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
     {
         WriteResult<string?> result = await intake.SetDropFolder(form.Path, Aborted);
         result.OrThrow();
-        return await Tell(Change.Of<IntakeState>(), result.Message);
+        return await Tell(Change.Of<IntakeState>(), Words.Verbatim(result.Message));
     }
 
     [HttpPost("token")]
     public async Task<WriteAnswer> RotateToken() =>
-        await Tell(Change.Of<IntakeState>(), TokenIssued + await intake.IssueToken(Aborted));
+        await Tell(
+            Change.Of<IntakeState>(),
+            new Text(TokenIssued, new { token = await intake.IssueToken(Aborted) })
+        );
 
     private static IEnumerable<FactRow> Facts(IntakeState state) =>
-    [
-        new("drop_folder", "Drop folder", state.DropFolder ?? string.Empty),
-        new("has_token", "Webhook token issued", Raw.Flag(state.HasToken)),
-        new("webhook_path", "Webhook path", WebhookPath),
-        new("webhook_header", "Webhook header", WebhookHeader),
-    ];
+        [
+            new("drop_folder", "Drop folder", state.DropFolder ?? string.Empty),
+            new("has_token", "Webhook token issued", Raw.Flag(state.HasToken)),
+            new("webhook_path", "Webhook path", WebhookPath),
+            new("webhook_header", "Webhook header", WebhookHeader),
+        ];
 }

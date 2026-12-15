@@ -57,11 +57,9 @@ public abstract class DashboardPage : MediaPage
     ) => TableOf(right, facts, FactRow.Columns, FactRow.IdOf, sort, FactRow.ByLabel);
 
     /// <summary>Tells every client <paramref name="change"/> happened and answers the write.</summary>
-    protected async Task<WriteAnswer> Tell(Change change, string message)
+    protected async Task<WriteAnswer> Tell(Change change, Text message)
     {
-        await HttpContext
-            .RequestServices.GetRequiredService<IChangePublisher>()
-            .ToEveryone(change);
+        await HttpContext.RequestServices.GetRequiredService<IChangePublisher>().ToEveryone(change);
 
         return new() { Message = message, Change = change };
     }

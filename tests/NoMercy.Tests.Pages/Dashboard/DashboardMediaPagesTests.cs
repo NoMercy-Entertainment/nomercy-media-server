@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Moq;
+using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Security;
 using NoMercy.Database.Models.TvShows;
@@ -46,17 +47,15 @@ public sealed class DashboardMediaPagesTests
         writes.Setup(value => value.Settings()).Returns(Defaults());
         writes
             .Setup(value => value.Bans(Any))
-            .ReturnsAsync(
-                [
-                    new IpBan
-                    {
-                        Address = Address,
-                        Reason = "Manual",
-                        OffenceCount = 2,
-                        BannedAt = new(2026, 12, 10, 20, 0, 0, DateTimeKind.Utc),
-                    },
-                ]
-            );
+            .ReturnsAsync([
+                new IpBan
+                {
+                    Address = Address,
+                    Reason = "Manual",
+                    OffenceCount = 2,
+                    BannedAt = new(2026, 12, 10, 20, 0, 0, DateTimeKind.Utc),
+                },
+            ]);
 
         return writes;
     }
@@ -138,9 +137,7 @@ public sealed class DashboardMediaPagesTests
             MediaPermissionKeys.SecurityManage
         );
 
-        WriteAnswer answer = await page.Act(
-            new() { RowId = $"ban_{Address}", Action = "unban" }
-        );
+        WriteAnswer answer = await page.Act(new() { RowId = $"ban_{Address}", Action = "unban" });
 
         writes.Verify(value => value.Unban(Address, Any), Times.Once);
         answer.Change!.Changed.Should().Contain(typeof(IpBan).Name);
@@ -152,7 +149,9 @@ public sealed class DashboardMediaPagesTests
         Mock<ISecurityWrites> writes = Security();
         writes
             .Setup(value => value.Ban("nope", null, 60, Any))
-            .ReturnsAsync(WriteResult<IpBan>.Refused(WriteStatus.BadRequest, "Not a valid IP address."));
+            .ReturnsAsync(
+                WriteResult<IpBan>.Refused(WriteStatus.BadRequest, "Not a valid IP address.")
+            );
         SecurityPageController page = SecurityPage(
             writes,
             Publisher().Object,
@@ -161,7 +160,9 @@ public sealed class DashboardMediaPagesTests
 
         Func<Task> ban = () => page.Ban(new() { Address = "nope", Minutes = 60 });
 
-        (await ban.Should().ThrowAsync<ServerError>()).Which.Message.Should().Contain("Not a valid IP address.");
+        (await ban.Should().ThrowAsync<ServerError>())
+            .Which.Message.Should()
+            .Contain("Not a valid IP address.");
     }
 
     [Fact]
@@ -172,12 +173,16 @@ public sealed class DashboardMediaPagesTests
         Mock<IChangePublisher> publisher = Publisher();
         IntakePageController page = new(writes.Object)
         {
-            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.IntakeManage),
+            ControllerContext = DashboardPages.As(
+                publisher.Object,
+                MediaPermissionKeys.IntakeManage
+            ),
         };
 
         WriteAnswer answer = await page.RotateToken();
 
-        answer.Message!.Key.Should().Contain("token-made-up");
+        answer.Message!.Key.Should().Be("New token: {token}");
+        JsonConvert.SerializeObject(answer.Message.Values).Should().Contain("token-made-up");
         answer.Change!.Changed.Should().Contain(typeof(IntakeState).Name);
     }
 
@@ -215,11 +220,16 @@ public sealed class DashboardMediaPagesTests
         Mock<ISpecialWrites> writes = new();
         writes
             .Setup(value => value.Update(id, It.IsAny<SpecialEdit>(), Any))
-            .ReturnsAsync(WriteResult<string>.Done("Alpha", "Successfully updated {0} special.", "Alpha"));
+            .ReturnsAsync(
+                WriteResult<string>.Done("Alpha", "Successfully updated {0} special.", "Alpha")
+            );
         Mock<IChangePublisher> publisher = Publisher();
         SpecialEditPageController page = new(null!, writes.Object, DashboardPages.Settings())
         {
-            ControllerContext = DashboardPages.As(publisher.Object, MediaPermissionKeys.SpecialsManage),
+            ControllerContext = DashboardPages.As(
+                publisher.Object,
+                MediaPermissionKeys.SpecialsManage
+            ),
         };
 
         WriteAnswer answer = await page.Save(new() { Id = id.ToString(), Title = "Alpha" });
@@ -238,14 +248,23 @@ public sealed class DashboardMediaPagesTests
         Mock<ISpecialWrites> writes = new();
         SpecialEditPageController page = new(null!, writes.Object, DashboardPages.Settings())
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.SpecialsManage),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.SpecialsManage
+            ),
         };
 
-        Func<Task> save = () => page.SaveItems(new() { Id = Ulid.NewUlid().ToString(), Items = "{not a list" });
+        Func<Task> save = () =>
+            page.SaveItems(new() { Id = Ulid.NewUlid().ToString(), Items = "{not a list" });
 
         await save.Should().ThrowAsync<ServerError>();
         writes.Verify(
-            value => value.ReplaceItems(It.IsAny<Ulid>(), It.IsAny<IReadOnlyList<SpecialItemChange>>(), Any),
+            value =>
+                value.ReplaceItems(
+                    It.IsAny<Ulid>(),
+                    It.IsAny<IReadOnlyList<SpecialItemChange>>(),
+                    Any
+                ),
             Times.Never
         );
     }
@@ -253,7 +272,11 @@ public sealed class DashboardMediaPagesTests
     [Fact]
     public async Task Form_CallerWithoutTheSpecialsRight_GetsNoData()
     {
-        SpecialEditPageController page = new(null!, new Mock<ISpecialWrites>().Object, DashboardPages.Settings())
+        SpecialEditPageController page = new(
+            null!,
+            new Mock<ISpecialWrites>().Object,
+            DashboardPages.Settings()
+        )
         {
             ControllerContext = DashboardPages.As(),
         };

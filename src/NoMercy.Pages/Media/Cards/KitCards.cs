@@ -65,29 +65,22 @@ public static class KitCards
 
     private static Text GroupTitle(PageGroup data)
     {
-        if (
-            data.Year is { } year
-            && SeasonWords.TryGetValue($"group.season.{data.Season}", out string? season)
-        )
-            return new(season, new Dictionary<string, object> { ["year"] = year });
+        if (data.Year is not { } year)
+            return Words.Verbatim(data.Title);
 
-        return Words.Verbatim(data.Title);
+        object values = new { year };
+        return data.Season switch
+        {
+            "winter" => new Text(Winter, values),
+            "spring" => new Text(Spring, values),
+            "summer" => new Text(Summer, values),
+            "fall" => new Text(Fall, values),
+            _ => Words.Verbatim(data.Title),
+        };
     }
 
     /// <summary>The second line of a group card: how many titles of the group the library holds.</summary>
     public const string GroupItems = "{count} items";
-
-    /// <summary>The name of an anime season by the key today's group card sends; the English text is the Rune key.</summary>
-    public static readonly IReadOnlyDictionary<string, string> SeasonWords = new Dictionary<
-        string,
-        string
-    >
-    {
-        ["group.season.winter"] = Winter,
-        ["group.season.spring"] = Spring,
-        ["group.season.summer"] = Summer,
-        ["group.season.fall"] = Fall,
-    };
 
     public const string Winter = "Winter {year}";
     public const string Spring = "Spring {year}";

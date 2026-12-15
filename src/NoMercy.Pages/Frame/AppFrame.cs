@@ -38,7 +38,11 @@ public static partial class AppFrame
         Screen screen
     )
     {
-        List<FrameSection> sections = [Main(facts, screen), Library(facts)];
+        List<FrameSection> sections =
+        [
+            Main(facts, screen),
+            Library(facts),
+        ];
 
         if (HasMusic(facts))
             sections.Add(Music(facts));
@@ -230,7 +234,12 @@ public static partial class AppFrame
         );
 
     private static FrameSection[] Dashboard(FrameFacts facts) =>
-        [DashboardSystem(), DashboardContent(), DashboardMonitoring(), DashboardAdvanced(facts)];
+        [
+            DashboardSystem(),
+            DashboardContent(),
+            DashboardMonitoring(),
+            DashboardAdvanced(facts),
+        ];
 
     private static FrameSection DashboardSystem() =>
         new(
@@ -382,7 +391,7 @@ public static partial class AppFrame
                 entry.Route
             ));
 
-    private static FrameEntry Entry(string id, string key, string icon, string route) =>
+    private static FrameEntry Entry(string id, Text key, string icon, string route) =>
         new(id, key, icon, route);
 
     private static string LibraryIcon(string type) =>
