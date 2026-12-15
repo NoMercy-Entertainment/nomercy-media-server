@@ -22,8 +22,10 @@ using NoMercy.Authorization;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard;
+using NoMercy.Pages.Drawers;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
@@ -234,6 +236,32 @@ public class ActivityPageTests : IDisposable
             .Select(action => (action.Kind, action.Method, action.Target))
             .Should()
             .AllBeEquivalentTo(("request", "QUERY", "/pages/dashboard/activity/Feed"));
+    }
+
+    [Fact]
+    public void About_Owner_SaysTheySeeEveryone()
+    {
+        NMDrawer drawer = Page(owner: true).About();
+
+        drawer.BodyText.Should().Be(ActivityPageController.OwnerAbout);
+        drawer.Title.Should().Be(ActivityPageController.AboutLabel);
+    }
+
+    [Fact]
+    public void About_NonOwner_SaysTheySeeOnlyTheirOwn()
+    {
+        Page(owner: false).About().BodyText.Should().Be(ActivityPageController.ModeratorAbout);
+    }
+
+    [Fact]
+    public void AboutButton_OnPress_OpensTheAboutDrawerById()
+    {
+        NMButton button = Page(owner: true).AboutButton();
+
+        ActionData press = button.On.Should().ContainKey(Triggers.Press).WhoseValue;
+
+        press.Kind.Should().Be(DrawerActions.OpenKind);
+        press.Target.Should().Be("/pages/dashboard/activity/About#about");
     }
 
     private async Task<List<NMActivityItem>> Feed(
