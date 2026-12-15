@@ -145,9 +145,10 @@ public class CollectionsController(
         if (collectionAppends is null)
         {
             // TMDB has nothing: a partly stored collection still answers.
-            return collection is null
-                ? NotFoundResponse("Collection not found")
-                : CollectionInfoResponse(new(collection), responseVersion);
+            if (collection is null)
+                return NotFoundResponse("Collection not found");
+
+            return CollectionInfoResponse(new(collection), responseVersion);
         }
 
         return CollectionInfoResponse(new(collectionAppends), responseVersion);
