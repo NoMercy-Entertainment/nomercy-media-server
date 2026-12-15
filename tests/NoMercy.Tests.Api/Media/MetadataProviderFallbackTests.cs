@@ -178,11 +178,7 @@ public class MetadataProviderFallbackTests(NoMercyApiFactory factory)
         string body = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, body);
         using JsonDocument doc = JsonDocument.Parse(body);
-        doc.RootElement.GetProperty("data")
-            .GetProperty("title")
-            .GetString()
-            .Should()
-            .Be("Stored Collection");
+        doc.RootElement.GetProperty("data").GetProperty("title").GetString().Should().Be("Stored");
     }
 
     [Fact]

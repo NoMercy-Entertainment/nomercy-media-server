@@ -75,9 +75,11 @@ public class PeopleController(
                 "Person is adult which is not allowed by the server configuration"
             );
 
-        PersonResponseItemDto item = personAppends is null
-            ? new(person!)
-            : new(personAppends, country, person);
+        PersonResponseItemDto item = personAppends switch
+        {
+            null => new(person!),
+            _ => new(personAppends, country, person),
+        };
 
         if (responseVersion == "lolomo")
             return Ok(ComponentResponse.From(PersonPage.Build(item)));
