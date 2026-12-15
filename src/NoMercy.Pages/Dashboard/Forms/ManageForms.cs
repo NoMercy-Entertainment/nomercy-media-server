@@ -60,12 +60,12 @@ public sealed record UserForm
 
     private IEnumerable<string> SwitchedLibraries =>
         (Switches ?? new Dictionary<string, JToken>())
-            .Where(field =>
-                field.Key.StartsWith(LibraryPrefix, StringComparison.Ordinal)
-                && field.Value.Type == JTokenType.Boolean
-                && field.Value.Value<bool>()
+            .Where(entry =>
+                entry.Key.StartsWith(LibraryPrefix, StringComparison.Ordinal)
+                && entry.Value.Type == JTokenType.Boolean
+                && entry.Value.Value<bool>()
             )
-            .Select(field => field.Key[LibraryPrefix.Length..]);
+            .Select(entry => entry.Key[LibraryPrefix.Length..]);
 
     public NewUser ToNewUser() =>
         new(
