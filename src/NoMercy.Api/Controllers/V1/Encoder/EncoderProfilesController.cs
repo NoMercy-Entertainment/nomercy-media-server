@@ -245,7 +245,11 @@ public class EncoderProfilesController(
     {
         WriteResult<bool> result = await profileWrites.Delete(id, ct);
 
-        return result.IsDone ? NoContent() : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => NoContent(),
+            false => RefusedResponse(result),
+        };
     }
 
     /// <summary>
@@ -310,7 +314,11 @@ public class EncoderProfilesController(
     {
         WriteResult<bool> result = await profileWrites.Update(id, incoming, author, tags, CancellationToken.None);
 
-        return result.IsDone ? NoContent() : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => NoContent(),
+            false => RefusedResponse(result),
+        };
     }
 
     /// <summary>

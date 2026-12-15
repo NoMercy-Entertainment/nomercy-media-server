@@ -86,7 +86,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         new("drive", "Drive", ColumnKind.Text, row => row.DrivePath),
         new("title", "Match", ColumnKind.Text, row => row.Title),
         new("type", "Type", ColumnKind.Text, row => row.MediaType),
-        new("year", "Year", ColumnKind.Number, row => row.Year is { } year ? Raw.Number(year) : null),
+        new("year", "Year", ColumnKind.Number, row => row.Year switch { { } year => Raw.Number(year), _ => null }),
         new("confidence", "Confidence", ColumnKind.Number, row => Raw.Number(row.Confidence)),
     ];
 
@@ -188,8 +188,9 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMContainer? Rip() =>
-        ClientInfo.Account.Can(MediaPermissionKeys.OpticalManage)
-            ? FormFields.Group(
+        ClientInfo.Account.Can(MediaPermissionKeys.OpticalManage) switch
+        {
+            true => FormFields.Group(
                 FormFields.Form(
                     "Rip a disc",
                     UiActions.Request<RipperPageController>(RipId, nameof(StartRip)),
@@ -200,8 +201,9 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
                     FormFields.Text("encoding_profile_id", "Encoding profile id"),
                     FormFields.Toggle("raw_only", "Copy without encoding", false)
                 )
-            )
-            : null;
+            ),
+            false => null,
+        };
 
     [Authorize(Policy = MediaPermissionKeys.OpticalManage)]
     [HttpPost("rip")]

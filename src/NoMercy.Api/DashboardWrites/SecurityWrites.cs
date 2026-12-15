@@ -41,15 +41,17 @@ public sealed class SecurityWrites(
                 "Refusing to ban an address on your own network."
             );
 
-        TimeSpan length = TimeSpan.FromMinutes(minutes > 0 ? minutes : DefaultBanMinutes);
+        TimeSpan length = TimeSpan.FromMinutes((minutes > 0) switch { true => minutes, false => DefaultBanMinutes });
         IpBan ban = await abuseGuard.BanAsync(parsed, reason ?? DefaultReason, length, manual: true, ct);
         return WriteResult<IpBan>.Done(ban, "Address banned");
     }
 
     public async Task<WriteResult<string>> Unban(string address, CancellationToken ct) =>
-        await abuseGuard.UnbanAsync(address, ct)
-            ? WriteResult<string>.Done(address, "Ban lifted")
-            : WriteResult<string>.Refused(WriteStatus.NotFound, "No ban found for that address.");
+        await abuseGuard.UnbanAsync(address, ct) switch
+        {
+            true => WriteResult<string>.Done(address, "Ban lifted"),
+            false => WriteResult<string>.Refused(WriteStatus.NotFound, "No ban found for that address."),
+        };
 
     public SecuritySettings Settings() =>
         new(
@@ -94,7 +96,11 @@ public sealed class SecurityWrites(
     {
         string[] entries = allowlist?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
         string? bad = entries.FirstOrDefault(entry => !IpRange.TryParse(entry, out IpRange _));
-        return bad is null ? null : $"Not a valid address or CIDR range: {bad.Trim()}";
+        return bad switch
+        {
+            null => null,
+            _ => $"Not a valid address or CIDR range: {bad.Trim()}",
+        };
     }
 
     private static IEnumerable<(string Key, string Value)> Stored(SecuritySettingsChange change)

@@ -110,9 +110,11 @@ public class SecurityPageController(ISecurityWrites security, DashboardTableSett
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<SecuritySettings>]
     public NMContainer? Forms() =>
-        ClientInfo.Account.Can(MediaPermissionKeys.SecurityManage)
-            ? FormFields.Group(BanFormOf(), SettingsFormOf(security.Settings()), RotateFormOf())
-            : null;
+        ClientInfo.Account.Can(MediaPermissionKeys.SecurityManage) switch
+        {
+            true => FormFields.Group(BanFormOf(), SettingsFormOf(security.Settings()), RotateFormOf()),
+            false => null,
+        };
 
     [HttpPost("bans")]
     public async Task<WriteAnswer> Ban([FromBody] BanForm form)

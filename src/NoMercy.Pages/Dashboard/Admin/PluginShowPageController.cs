@@ -105,7 +105,7 @@ public class PluginShowPageController(
         new("kind", "Kind", ColumnKind.Text, row => row.Kind),
         new("value", "Value", ColumnKind.Text, row => row.Value),
         new("reason", "Reason", ColumnKind.Text, row => row.Reason),
-        new("state", "State", ColumnKind.Text, row => row.Held ? "Granted" : "Asked for"),
+        new("state", "State", ColumnKind.Text, row => row.Held switch { true => "Granted", false => "Asked for" }),
     ];
 
     [Slot]
@@ -182,14 +182,24 @@ public class PluginShowPageController(
 
     private static IEnumerable<PluginUiMount> OwnerMounts(PluginInfo plugin) =>
         (plugin.Capabilities?.Ui?.Mounts ?? []).Where(mount =>
-            !FrontendSections.Contains(string.IsNullOrEmpty(mount.Section) ? PluginUiSection.Addon : mount.Section)
+            !FrontendSections.Contains(SectionOf(mount))
         );
+
+    private static string SectionOf(PluginUiMount mount) =>
+        string.IsNullOrEmpty(mount.Section) switch { true => PluginUiSection.Addon, false => mount.Section };
+
+    private static string LinkOf(Ulid pluginId, PluginUiMount mount) =>
+        mount.Route.StartsWith('/') switch
+        {
+            true => $"/plugins/{pluginId}{mount.Route}",
+            false => $"/plugins/{pluginId}/{mount.Route}",
+        };
 
     private static IReadOnlyList<Column<PluginUiMount>> Screens(Ulid pluginId) =>
     [
         new("label", "Screen", ColumnKind.Text, row => row.Label),
         new("section", "Section", ColumnKind.Text, row => row.Section),
-        new("link", "Link", ColumnKind.Text, row => $"/plugins/{pluginId}{(row.Route.StartsWith('/') ? string.Empty : "/")}{row.Route}"),
+        new("link", "Link", ColumnKind.Text, row => LinkOf(pluginId, row)),
     ];
 
     private static readonly IReadOnlySet<string> FrontendSections = new HashSet<string>(
@@ -228,9 +238,11 @@ public class PluginShowPageController(
     [HttpPost("approve")]
     public Task<WriteAnswer> Approve([FromBody] PluginControlForm form) =>
         Control(form, "Plugin approved", (id, ct) =>
-            IsAwaiting(id)
-                ? plugins.ApprovePluginAsync(id, ct)
-                : throw new ServerError(ProblemCatalogue.Request.Invalid, "This plugin is not waiting for approval"));
+            IsAwaiting(id) switch
+            {
+                true => plugins.ApprovePluginAsync(id, ct),
+                false => throw new ServerError(ProblemCatalogue.Request.Invalid, "This plugin is not waiting for approval"),
+            });
 
     [HttpPost("consent")]
     public Task<WriteAnswer> Consent([FromBody] PluginControlForm form) =>
@@ -250,7 +262,10 @@ public class PluginShowPageController(
     [HttpPost("update")]
     public Task<WriteAnswer> Update([FromBody] PluginControlForm form) =>
         Control(form, "Plugin updated", async (id, ct) =>
-            (await installs.Install(id, string.IsNullOrWhiteSpace(form.Version) ? null : form.Version, ct)).Ensure());
+            (await installs.Install(id, VersionOf(form), ct)).Ensure());
+
+    private static string? VersionOf(PluginControlForm form) =>
+        string.IsNullOrWhiteSpace(form.Version) switch { true => null, false => form.Version };
 
     private async Task<WriteAnswer> Control(
         PluginControlForm form,
@@ -277,7 +292,11 @@ public class PluginShowPageController(
     }
 
     private Task Approved(Ulid id, Func<Ulid, CancellationToken, Task> run, CancellationToken ct) =>
-        IsAwaiting(id) ? throw new ServerError(ProblemCatalogue.Request.Invalid, AwaitingText) : run(id, ct);
+        IsAwaiting(id) switch
+        {
+            true => throw new ServerError(ProblemCatalogue.Request.Invalid, AwaitingText),
+            false => run(id, ct),
+        };
 
     private bool IsAwaiting(Ulid id) =>
         plugins.GetInstalledPlugins().Any(plugin => plugin.Id == id && plugin.ApprovalReason is not null);

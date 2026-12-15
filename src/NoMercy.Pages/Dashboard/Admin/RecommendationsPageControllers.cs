@@ -106,8 +106,9 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMContainer? Add(string type, int id) =>
-        ClientInfo.Account.Can(AddRight(type))
-            ? FormFields.Group(
+        ClientInfo.Account.Can(AddRight(type)) switch
+        {
+            true => FormFields.Group(
                 FormFields.Form(
                     "Add to a library",
                     UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary)),
@@ -115,8 +116,9 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
                     FormFields.Text("id", "Id", id.ToString()),
                     FormFields.Text("library_id", "Library id (empty picks the first library of this kind)")
                 )
-            )
-            : null;
+            ),
+            false => null,
+        };
 
     [HttpPost("add")]
     public async Task<WriteAnswer> AddToLibrary([FromBody] RecommendationAddForm form)
@@ -126,14 +128,18 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
             throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to do this");
 
         int id = int.Parse(FormFields.Required(form.Id, "id"));
-        Ulid? library = Ulid.TryParse(form.LibraryId, out Ulid parsed) ? parsed : null;
+        Ulid? library = Ulid.TryParse(form.LibraryId, out Ulid parsed) switch { true => parsed, false => null };
         WriteResult<string> result = await adds.Add(type, id, library, Aborted);
         result.OrThrow();
         return await Tell(Change.Of<Library>(), result.Message);
     }
 
     private static string AddRight(string type) =>
-        type == "movie" ? MediaPermissionKeys.MoviesManage : MediaPermissionKeys.TvManage;
+        (type == "movie") switch
+        {
+            true => MediaPermissionKeys.MoviesManage,
+            false => MediaPermissionKeys.TvManage,
+        };
 
     private async Task<RecommendationDetail> Found(string type, int id)
     {
@@ -156,8 +162,8 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
         new("id", "Id", Raw.Number(found.Id)),
         new("title", "Title", found.Title),
         new("media_type", "Type", found.MediaType),
-        new("year", "Year", found.Year is { } year ? Raw.Number(year) : null),
-        new("vote_average", "Vote average", found.VoteAverage is { } vote ? Raw.Number(vote) : null),
+        new("year", "Year", found.Year switch { { } year => Raw.Number(year), _ => null }),
+        new("vote_average", "Vote average", found.VoteAverage switch { { } vote => Raw.Number(vote), _ => null }),
         new("genres", "Genres", string.Join(", ", found.Genres)),
         new("overview", "Overview", found.Overview),
         new("poster", "Poster", found.Poster),

@@ -228,7 +228,11 @@ public class OpticalMediaController(
 
         WriteResult<string> stopped = await discs.Stop(drivePath);
 
-        return stopped.IsDone ? NoContent() : NotFoundResponse(stopped.Message);
+        return stopped.IsDone switch
+        {
+            true => NoContent(),
+            false => NotFoundResponse(stopped.Message),
+        };
     }
 
     // ── New endpoints (Module A, unchanged) ───────────────────────────────

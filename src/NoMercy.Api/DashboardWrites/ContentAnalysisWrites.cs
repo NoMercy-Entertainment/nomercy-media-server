@@ -80,9 +80,11 @@ public sealed class ContentAnalysisWrites(
         ContentAnalysisService.SeasonAnalysisRequest request =
             await service.QueueSegmentAnalysisForSeasonAsync(seasonId, ct);
 
-        return request.Queued
-            ? Found($"Queued {request.EpisodesFound} episodes")
-            : WriteResult<string>.Refused(WriteStatus.BadRequest, "The season has no encoded episodes");
+        return request.Queued switch
+        {
+            true => Found($"Queued {request.EpisodesFound} episodes"),
+            false => WriteResult<string>.Refused(WriteStatus.BadRequest, "The season has no encoded episodes"),
+        };
     }
 
     private static WriteResult<string>? Refusal(bool notFound, string? missingPath, string? error, string failure)
@@ -92,7 +94,11 @@ public sealed class ContentAnalysisWrites(
         if (missingPath is not null)
             return WriteResult<string>.Refused(WriteStatus.NotFound, $"Source file missing on disk: {missingPath}");
 
-        return error is null ? null : Failed($"{failure}: {error}");
+        return error switch
+        {
+            null => null,
+            _ => Failed($"{failure}: {error}"),
+        };
     }
 
     private static WriteResult<string> Failed(string message) =>
@@ -101,9 +107,11 @@ public sealed class ContentAnalysisWrites(
     private static WriteResult<string> Found(string line) => WriteResult<string>.Done(line, line);
 
     private static string CropLine(CropResult result) =>
-        result.ShouldCrop
-            ? $"Crop to {result.Width}x{result.Height} at {result.X},{result.Y}"
-            : "No bars found";
+        result.ShouldCrop switch
+        {
+            true => $"Crop to {result.Width}x{result.Height} at {result.X},{result.Y}",
+            false => "No bars found",
+        };
 
     private static string TrackLine(SubtitleTrack track) => $"{track.CueCount} cues in {track.FilePath}";
 }

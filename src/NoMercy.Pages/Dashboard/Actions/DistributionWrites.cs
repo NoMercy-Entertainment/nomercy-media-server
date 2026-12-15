@@ -24,12 +24,14 @@ public sealed class DistributionWrites(
     public const string NoTasks = "tasks must be a non-empty array";
 
     public WriteResult<string> Unregister(string workerId) =>
-        registry.Unregister(workerId)
-            ? WriteResult<string>.Done(workerId, "Worker unregistered")
-            : WriteResult<string>.Refused(
+        registry.Unregister(workerId) switch
+        {
+            true => WriteResult<string>.Done(workerId, "Worker unregistered"),
+            false => WriteResult<string>.Refused(
                 WriteStatus.NotFound,
                 $"Worker '{workerId}' is not registered"
-            );
+            ),
+        };
 
     public async Task<WriteResult<DispatchSummary>> Dispatch(
         IReadOnlyList<DispatchChoice> tasks,

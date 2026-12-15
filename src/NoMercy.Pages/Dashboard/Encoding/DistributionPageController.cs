@@ -113,15 +113,17 @@ public class DistributionPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMContainer? Dispatch() =>
-        ClientInfo.Account.Can(MediaPermissionKeys.EncoderAdmin)
-            ? FormFields.Group(
+        ClientInfo.Account.Can(MediaPermissionKeys.EncoderAdmin) switch
+        {
+            true => FormFields.Group(
                 FormFields.Form(
                     "Dispatch encode tasks",
                     UiActions.Request<DistributionPageController>(DispatchId, nameof(DispatchTasks)),
                     FormFields.Text("tasks", "One task per line: task_id|output_path")
                 )
-            )
-            : null;
+            ),
+            false => null,
+        };
 
     [HttpPost("dispatch")]
     public async Task<WriteAnswer> DispatchTasks([FromBody] DispatchForm form)
@@ -136,10 +138,11 @@ public class DistributionPageController(
         lines
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
-            .Select(parts => parts.Length == 2
-                ? new DispatchChoice(parts[1], parts[0])
-                : new DispatchChoice(parts[0])
-            );
+            .Select(parts => parts.Length switch
+            {
+                2 => new DispatchChoice(parts[1], parts[0]),
+                _ => new DispatchChoice(parts[0]),
+            });
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -156,7 +159,7 @@ public class DistributionPageController(
             Tasks.Fallback
         );
 
-    private static string? Optional(double? value) => value is { } number ? Raw.Number(number) : null;
+    private static string? Optional(double? value) => value switch { { } number => Raw.Number(number), _ => null };
 
     private IEnumerable<WorkerRow> WorkerRows() =>
         registry
@@ -169,7 +172,7 @@ public class DistributionPageController(
 
                 return new WorkerRow(
                     snapshot.Worker.WorkerId,
-                    snapshot.CooldownUntilUtc is null ? "active" : "cooldown",
+                    snapshot.CooldownUntilUtc switch { null => "active", _ => "cooldown" },
                     budget.AvailableGpuSlots,
                     budget.AvailableCpuThreads,
                     capabilities.CpuCores,

@@ -64,7 +64,7 @@ public class EncodingPageController(
     private static readonly IReadOnlyList<Column<EncoderJobRow>> Columns =
     [
         new("queue", "Queue", ColumnKind.Text, row => row.Queue),
-        new("status", "Status", ColumnKind.State, row => row.Running ? "running" : "pending"),
+        new("status", "Status", ColumnKind.State, row => row.Running switch { true => "running", false => "pending" }),
         new("priority", "Priority", ColumnKind.Number, row => Raw.Number(row.Priority)),
         new("attempts", "Attempts", ColumnKind.Number, row => Raw.Number(row.Attempts)),
         new("created_at", "Queued", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
@@ -186,7 +186,7 @@ public class EncoderProfilesPageController(
     [HttpPost("create")]
     public async Task<WriteAnswer> Create([FromBody] EncoderProfileCreateForm form)
     {
-        Ulid? parent = Ulid.TryParse(form.ParentId, out Ulid parsed) ? parsed : null;
+        Ulid? parent = Ulid.TryParse(form.ParentId, out Ulid parsed) switch { true => parsed, false => null };
         NewEncoderProfile profile = new(form.Name, form.ProfileJson, form.Description, form.Author, form.Tags, parent);
         return await Stored(await adds.Create(profile, ClientInfo.Account.UserId(), Aborted));
     }
@@ -210,7 +210,7 @@ public class EncoderProfilesPageController(
         ValidationEnvelope envelope = adds.Validate(form.ProfileJson);
         return await Tell(
             Change.Of<EncodingPreset>(),
-            envelope.Valid ? "The profile is valid" : envelope.Errors[0].Message
+            envelope.Valid switch { true => "The profile is valid", false => envelope.Errors[0].Message }
         );
     }
 

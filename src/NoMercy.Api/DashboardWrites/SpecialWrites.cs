@@ -56,13 +56,15 @@ public sealed class SpecialWrites(
                 ct
             );
 
-            return special is null
-                ? WriteResult<string>.Refused(WriteStatus.NotFound, "Special not found")
-                : WriteResult<string>.Done(
+            return special switch
+            {
+                null => WriteResult<string>.Refused(WriteStatus.NotFound, "Special not found"),
+                _ => WriteResult<string>.Done(
                     special.Title ?? string.Empty,
                     "Successfully updated {0} special.",
                     special.Title ?? string.Empty
-                );
+                ),
+            };
         }
         catch (Exception exception)
         {
@@ -85,9 +87,11 @@ public sealed class SpecialWrites(
             .. items.Select(item => new SpecialItemReplacement(item.MediaType, item.MediaId, item.Order)),
         ];
 
-        return await specialRepository.ReplaceSpecialItemsAsync(specialId, replacements, ct)
-            ? WriteResult<bool>.Done(true, "Successfully updated special items.")
-            : WriteResult<bool>.Refused(WriteStatus.NotFound, $"Special {specialId} does not exist.");
+        return await specialRepository.ReplaceSpecialItemsAsync(specialId, replacements, ct) switch
+        {
+            true => WriteResult<bool>.Done(true, "Successfully updated special items."),
+            false => WriteResult<bool>.Refused(WriteStatus.NotFound, $"Special {specialId} does not exist."),
+        };
     }
 
     public async Task<bool> Delete(Ulid specialId, CancellationToken ct) =>
