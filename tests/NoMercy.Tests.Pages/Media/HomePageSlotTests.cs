@@ -49,7 +49,7 @@ public class HomePageSlotTests
             new LibraryQueries(database),
             new GenreQueries(database),
             new ContinueQueries(database),
-            new TitleQueries(database)
+            new TitleQueries(database.Viewing(user, language))
         )
         {
             ControllerContext = PageDatabases.ContextFor(screen, language, user, manager),
@@ -242,7 +242,10 @@ public class HomePageSlotTests
             );
 
             Assert.Equal(
-                [(MediaTypes.TvMediaType, show!.Id), (MediaTypes.MovieMediaType, film!.Id)],
+                [
+                    (MediaTypes.TvMediaType, show!.Id),
+                    (MediaTypes.MovieMediaType, film!.Id),
+                ],
                 picks.Select(pick => (pick.Kind, pick.Id))
             );
         }

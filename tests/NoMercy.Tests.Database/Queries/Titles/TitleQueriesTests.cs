@@ -30,7 +30,7 @@ public sealed class TitleQueriesTests : IDisposable
     private readonly BudgetDatabase _database = new(movies: 0, shows: 0, extra: Seed);
     private readonly TitleQueries _queries;
 
-    public TitleQueriesTests() => _queries = new(_database);
+    public TitleQueriesTests() => _queries = new(_database.Viewing(language: "nl"));
 
     public void Dispose() => _database.Dispose();
 
@@ -79,7 +79,6 @@ public sealed class TitleQueriesTests : IDisposable
         HeroArt art = await _queries.HeroArt(
             MediaTypes.MovieMediaType,
             WithTextless,
-            "nl",
             CancellationToken.None
         );
 
@@ -93,7 +92,6 @@ public sealed class TitleQueriesTests : IDisposable
         HeroArt art = await _queries.HeroArt(
             MediaTypes.MovieMediaType,
             WithoutTextless,
-            "nl",
             CancellationToken.None
         );
 
@@ -107,7 +105,6 @@ public sealed class TitleQueriesTests : IDisposable
         HeroArt art = await _queries.HeroArt(
             MediaTypes.MovieMediaType,
             WithoutDutch,
-            "nl",
             CancellationToken.None
         );
 
@@ -120,7 +117,6 @@ public sealed class TitleQueriesTests : IDisposable
         HeroArt art = await _queries.HeroArt(
             MediaTypes.MovieMediaType,
             WithoutTextless,
-            "nl",
             CancellationToken.None
         );
 

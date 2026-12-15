@@ -222,16 +222,16 @@ public class HomePageController(
         int id = int.Parse(first.Id);
         return new(
             HomeContent.Titles,
-            await HeroOf(first, id, language),
-            await titles.IsLiked(userId, first.Kind, id, Aborted),
+            await HeroOf(first, id),
+            await titles.IsLiked(first.Kind, id, Aborted),
             continueWatching,
             genreRows
         );
     }
 
-    private async Task<HeroCard> HeroOf(PageCard first, int id, string language)
+    private async Task<HeroCard> HeroOf(PageCard first, int id)
     {
-        HeroArt art = await titles.HeroArt(first.Kind, id, language, Aborted);
+        HeroArt art = await titles.HeroArt(first.Kind, id, Aborted);
 
         return HeroCard.Of(first) with
         {

@@ -143,10 +143,10 @@ public class UnknownIdPageTests
 
     private static InfoPageProvider InfoPageProvider() =>
         new(
-            new TitleInfoQueries(Video),
-            new TitleQueries(Video),
-            new TitleHeadQueries(Video),
-            new SeasonEpisodeQueries(Video)
+            new TitleInfoQueries(Video.Viewing()),
+            new TitleQueries(Video.Viewing()),
+            new TitleHeadQueries(Video.Viewing()),
+            new SeasonEpisodeQueries(Video.Viewing())
         );
 
     private static TvInfoPageController TvPage() =>

@@ -12,6 +12,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.TvShows;
@@ -33,20 +34,12 @@ public sealed record EpisodeRow
 }
 
 /// <summary>The episodes of a show the user can see, in season and episode order.</summary>
-public sealed class SeasonEpisodeQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class SeasonEpisodeQueries(ViewerContexts contexts)
 {
-    public async Task<List<EpisodeRow>> Episodes(
-        Guid userId,
-        int tvId,
-        int? season,
-        string? language,
-        CancellationToken ct
-    )
+    public async Task<List<EpisodeRow>> Episodes(int tvId, int? season, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        if (!await context.Tvs.VisibleTo(userId).AnyAsync(tv => tv.Id == tvId, ct))
-            return [];
+        await using MediaContext context = await contexts.Open(ct);
+        Viewer viewer = contexts.Viewer;
 
         List<EpisodeSource> sources = await context
             .Episodes.Where(episode =>
@@ -54,7 +47,7 @@ public sealed class SeasonEpisodeQueries(IDbContextFactory<MediaContext> context
             )
             .OrderBy(episode => episode.SeasonNumber)
             .ThenBy(episode => episode.EpisodeNumber)
-            .Select(SourceOf(userId, language))
+            .Select(SourceOf(viewer.UserId, viewer.Language))
             .AsNoTracking()
             .ToListAsync(ct);
 

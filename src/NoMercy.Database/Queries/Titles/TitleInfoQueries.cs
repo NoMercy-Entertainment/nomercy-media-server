@@ -14,6 +14,7 @@ using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Titles;
@@ -28,37 +29,33 @@ public enum RelatedKind
 /// <summary>One season of a show, as the season card shows it.</summary>
 public sealed record SeasonRow(int SeasonNumber, string? Title, string? Poster, int EpisodeCount);
 
-/// <summary>The blocks of one movie or show page. Every read is empty for a title the user cannot see.</summary>
-public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFactory)
+/// <summary>The blocks of one movie or show page. The viewer's context holds only the titles the viewer can see.</summary>
+public sealed class TitleInfoQueries(ViewerContexts contexts)
 {
-    /// <summary>The title itself, or null when the user cannot see it.</summary>
-    public async Task<TitleCardRow?> Title(
-        Guid userId,
-        string kind,
-        int id,
-        string? language,
-        CancellationToken ct
-    ) =>
-        (
-            await Seen(userId, kind, id, ct, context => CardsOf(context, kind, [id], language, ct))
-        ).FirstOrDefault();
+    private Guid UserId => contexts.Viewer.UserId;
 
-    /// <summary>Whether the title is on the watch list of the user.</summary>
-    public async Task<bool> OnWatchList(Guid userId, string kind, int id, CancellationToken ct)
+    private string? Language => contexts.Viewer.Language;
+
+    /// <summary>The title itself, or null when the viewer cannot see it.</summary>
+    public async Task<TitleCardRow?> Title(string kind, int id, CancellationToken ct) =>
+        (await Read(ct, context => CardsOf(context, kind, [id], Language, ct))).FirstOrDefault();
+
+    /// <summary>Whether the title is on the watch list of the viewer.</summary>
+    public async Task<bool> OnWatchList(string kind, int id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context.WatchListItems.AnyAsync(
             item =>
-                item.UserId == userId
+                item.UserId == UserId
                 && (kind == MediaTypes.TvMediaType ? item.TvId == id : item.MovieId == id),
             ct
         );
     }
 
     /// <summary>The people who act in the title, by the order of their role, each once.</summary>
-    public Task<List<PersonRow>> Cast(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(userId, kind, id, ct, context =>
+    public Task<List<PersonRow>> Cast(string kind, int id, CancellationToken ct) =>
+        Read(ct, context =>
             PeopleOf(
                 context
                     .Casts.Where(cast =>
@@ -72,8 +69,8 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         );
 
     /// <summary>The people who made the title, by the order of their job, each once.</summary>
-    public Task<List<PersonRow>> Crew(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(userId, kind, id, ct, context =>
+    public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
+        Read(ct, context =>
             PeopleOf(
                 context
                     .Crews.Where(crew =>
@@ -87,8 +84,8 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         );
 
     /// <summary>The seasons of a show, in order. A movie has none.</summary>
-    public Task<List<SeasonRow>> Seasons(Guid userId, string kind, int id, CancellationToken ct) =>
-        Seen(userId, kind, id, ct, context =>
+    public Task<List<SeasonRow>> Seasons(string kind, int id, CancellationToken ct) =>
+        Read(ct, context =>
             context
                 .Seasons.Where(season => kind == MediaTypes.TvMediaType && season.TvId == id)
                 .OrderBy(season => season.SeasonNumber)
@@ -104,17 +101,15 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
 
     /// <summary>The related titles the user owns and can play, in the stored order. Adult movies stay out.</summary>
     public Task<List<TitleCardRow>> Related(
-        Guid userId,
         RelatedKind related,
         string kind,
         int id,
-        string? language,
         CancellationToken ct
-    ) => Seen<TitleCardRow>(userId, kind, id, ct, async context =>
+    ) => Read<TitleCardRow>(ct, async context =>
         {
             List<int> stored = await StoredIds(context, related, kind, id, ct);
-            List<int> owned = await Owned(context, userId, kind, stored, ct);
-            List<TitleCardRow> cards = await CardsOf(context, kind, owned, language, ct);
+            List<int> owned = await Owned(context, kind, stored, ct);
+            List<TitleCardRow> cards = await CardsOf(context, kind, owned, Language, ct);
 
             return
             [
@@ -124,18 +119,12 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
             ];
         });
 
-    private async Task<List<T>> Seen<T>(
-        Guid userId,
-        string kind,
-        int id,
+    private async Task<List<T>> Read<T>(
         CancellationToken ct,
         Func<MediaContext, Task<List<T>>> read
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-
-        if (!await Sees(context, userId, kind, id, ct))
-            return [];
+        await using MediaContext context = await contexts.Open(ct);
 
         return await read(context);
     }
@@ -185,7 +174,6 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
 
     private static Task<List<int>> Owned(
         MediaContext context,
-        Guid userId,
         string kind,
         List<int> ids,
         CancellationToken ct
@@ -193,14 +181,12 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         kind switch
         {
             MediaTypes.TvMediaType => context
-                .Tvs.VisibleTo(userId)
-                .Playable()
+                .Tvs.Playable()
                 .Where(tv => ids.Contains(tv.Id))
                 .Select(tv => tv.Id)
                 .ToListAsync(ct),
             _ => context
-                .Movies.VisibleTo(userId)
-                .Playable()
+                .Movies.Playable()
                 .Where(movie => ids.Contains(movie.Id) && !movie.Adult)
                 .Select(movie => movie.Id)
                 .ToListAsync(ct),
@@ -217,19 +203,6 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         {
             MediaTypes.TvMediaType => TitleLists.CardsOf(context, [], ids, language, ct),
             _ => TitleLists.CardsOf(context, ids, [], language, ct),
-        };
-
-    private static Task<bool> Sees(
-        MediaContext context,
-        Guid userId,
-        string kind,
-        int id,
-        CancellationToken ct
-    ) =>
-        kind switch
-        {
-            MediaTypes.TvMediaType => context.Tvs.VisibleTo(userId).AnyAsync(tv => tv.Id == id, ct),
-            _ => context.Movies.VisibleTo(userId).AnyAsync(movie => movie.Id == id, ct),
         };
 
     internal static async Task<List<PersonRow>> PeopleOf(

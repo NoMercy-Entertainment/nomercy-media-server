@@ -33,7 +33,7 @@ public sealed class HomeBudgetTests : IDisposable
             new LibraryQueries(_database),
             new GenreQueries(_database),
             new ContinueQueries(_database),
-            new TitleQueries(_database)
+            new TitleQueries(_database.Viewing())
         )
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Desktop),

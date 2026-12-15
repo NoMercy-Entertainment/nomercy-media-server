@@ -58,12 +58,7 @@ public class TvInfoPageController : InfoPage
     [Words(EpisodesTitle)]
     public async Task<NMCarousel?> Episodes(string id)
     {
-        List<EpisodeRow> episodes = await infoPageProvider.Episodes(
-            UserId,
-            RouteId.Number(id),
-            ClientInfo.Language,
-            Aborted
-        );
+        List<EpisodeRow> episodes = await infoPageProvider.Episodes(RouteId.Number(id), Aborted);
         if (episodes.Count == 0)
             return null;
 
@@ -89,36 +84,22 @@ public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
 
     protected abstract string Kind { get; }
 
-    protected Guid UserId => ClientInfo.Account.UserId();
-
     [Slot]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
     [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
     public async Task<NMInfoHead?> Head(string id)
     {
-        TitleCardRow? title = await infoPageProvider.Title(
-            UserId,
-            Kind,
-            NumberOf(id),
-            ClientInfo.Language,
-            Aborted
-        );
+        TitleCardRow? title = await infoPageProvider.Title(Kind, NumberOf(id), Aborted);
         if (title is null)
             return null;
 
-        TitleHeadFacts? facts = await infoPageProvider.Facts(
-            UserId,
-            Kind,
-            title.Id,
-            ClientInfo.Country,
-            Aborted
-        );
+        TitleHeadFacts? facts = await infoPageProvider.Facts(Kind, title.Id, Aborted);
         if (facts is null)
             return null;
 
-        bool liked = await infoPageProvider.IsLiked(UserId, Kind, title.Id, Aborted);
-        bool onWatchList = await infoPageProvider.OnWatchList(UserId, Kind, title.Id, Aborted);
+        bool liked = await infoPageProvider.IsLiked(Kind, title.Id, Aborted);
+        bool onWatchList = await infoPageProvider.OnWatchList(Kind, title.Id, Aborted);
 
         return TitleView.ToInfoHead(PageCard.Of(title), facts, liked, onWatchList);
     }
@@ -128,7 +109,7 @@ public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
     [Words(CastTitle)]
     public async Task<NMCarousel?> Cast(string id)
     {
-        List<PersonRow> people = await infoPageProvider.Cast(UserId, Kind, NumberOf(id), Aborted);
+        List<PersonRow> people = await infoPageProvider.Cast(Kind, NumberOf(id), Aborted);
 
         return TitleHead.Cast(people);
     }
@@ -138,7 +119,7 @@ public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
     [Words(CrewTitle)]
     public async Task<NMCarousel?> Crew(string id)
     {
-        List<PersonRow> people = await infoPageProvider.Crew(UserId, Kind, NumberOf(id), Aborted);
+        List<PersonRow> people = await infoPageProvider.Crew(Kind, NumberOf(id), Aborted);
 
         return TitleHead.Crew(people);
     }
@@ -161,7 +142,7 @@ public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
     public async Task<NMCarousel?> Seasons(string id)
     {
         int showId = NumberOf(id);
-        List<SeasonRow> seasons = await infoPageProvider.Seasons(UserId, Kind, showId, Aborted);
+        List<SeasonRow> seasons = await infoPageProvider.Seasons(Kind, showId, Aborted);
 
         return CardRows.Of(SeasonsTitle, seasons.Select(season => PageCard.Of(season, showId)));
     }
@@ -169,11 +150,9 @@ public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
     private async Task<NMCarousel?> Related(string rowTitle, RelatedKind related, string id)
     {
         List<TitleCardRow> titles = await infoPageProvider.Related(
-            UserId,
             related,
             Kind,
             NumberOf(id),
-            ClientInfo.Language,
             Aborted
         );
 

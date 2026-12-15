@@ -44,10 +44,10 @@ public class MediaPageTests
 
     private static InfoPageProvider InfoPageProvider() =>
         new(
-            new TitleInfoQueries(Source),
-            new TitleQueries(Source),
-            new TitleHeadQueries(Source),
-            new SeasonEpisodeQueries(Source)
+            new TitleInfoQueries(Source.Viewing()),
+            new TitleQueries(Source.Viewing()),
+            new TitleHeadQueries(Source.Viewing()),
+            new SeasonEpisodeQueries(Source.Viewing())
         );
 
     private static TvInfoPageController TvPage() =>
