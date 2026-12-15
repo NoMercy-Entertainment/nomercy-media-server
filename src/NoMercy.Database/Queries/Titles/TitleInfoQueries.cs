@@ -45,13 +45,44 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
     {
         await using MediaContext context = await contexts.Open(ct);
 
-        return await context.WatchListItems.AnyAsync(
+        return await OnWatchListOf(context, UserId, kind, id, ct);
+    }
+
+    /// <summary>The info hero on one context; null when the viewer cannot see the title or it does not exist.</summary>
+    public async Task<InfoHeroRow?> Hero(string kind, int id, CancellationToken ct)
+    {
+        await using MediaContext context = await contexts.Open(ct);
+        TitleCardRow? title = (await CardsOf(context, kind, [id], Language, ct)).FirstOrDefault();
+        TitleHeadFacts? facts = title switch
+        {
+            null => null,
+            _ => await TitleHeadQueries.FactsOn(context, contexts.Viewer, kind, id, ct),
+        };
+
+        return (title, facts) switch
+        {
+            ({ } card, { } own) => new InfoHeroRow(
+                card,
+                own,
+                await OnWatchListOf(context, UserId, kind, id, ct)
+            ),
+            _ => null,
+        };
+    }
+
+    private static Task<bool> OnWatchListOf(
+        MediaContext context,
+        Guid userId,
+        string kind,
+        int id,
+        CancellationToken ct
+    ) =>
+        context.WatchListItems.AnyAsync(
             item =>
-                item.UserId == UserId
+                item.UserId == userId
                 && (kind == MediaTypes.TvMediaType ? item.TvId == id : item.MovieId == id),
             ct
         );
-    }
 
     /// <summary>The people who act in the title, by the order of their role, each once.</summary>
     public Task<List<PersonRow>> Cast(string kind, int id, CancellationToken ct) =>

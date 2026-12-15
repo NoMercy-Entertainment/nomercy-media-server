@@ -84,8 +84,6 @@ public class MediaPageAccessTests(NoMercyApiFactory factory) : IClassFixture<NoM
     // A slot with nothing to show now answers 204 when it is asked alone.
     // [When(MediaTypes.TvMediaType)]: a movie has no seasons, so its Seasons slot is not processed: 204 too.
     [Theory]
-    [InlineData("/api/v1/pages/movie/9999999/Similar")]
-    [InlineData("/api/v1/pages/tv/9999999/Episodes")]
     [InlineData("/api/v1/pages/movie/9999999/Seasons")]
     public async Task ASlotWithNothingToShow_IsNoContent(string address)
     {
@@ -95,6 +93,17 @@ public class MediaPageAccessTests(NoMercyApiFactory factory) : IClassFixture<NoM
             .GetAsync(address);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ASlotOfAnUnknownTitle_IsNotFound()
+    {
+        HttpResponseMessage response = await factory
+            .CreateClient()
+            .AsAuthenticated()
+            .GetAsync("/api/v1/pages/movie/9999999/Similar");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     // A page about a title where no slot found anything: that title does not exist.

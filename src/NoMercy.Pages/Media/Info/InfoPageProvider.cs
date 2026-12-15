@@ -28,6 +28,9 @@ public sealed class InfoPageProvider(
     public Task<TitleCardRow?> Title(string kind, int id, CancellationToken ct) =>
         infoQueries.Title(kind, id, ct);
 
+    public Task<InfoHeroRow?> Hero(string kind, int id, CancellationToken ct) =>
+        infoQueries.Hero(kind, id, ct);
+
     public Task<TitleHeadFacts?> Facts(string kind, int id, CancellationToken ct) =>
         headQueries.Facts(kind, id, ct);
 

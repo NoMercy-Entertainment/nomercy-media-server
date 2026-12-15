@@ -156,7 +156,11 @@ public class UnknownIdPageTests
         item.Kind switch
         {
             null => [("id", id)],
-            { } kind => [("kind", kind), ("id", id)],
+            { } kind =>
+            [
+                ("kind", kind),
+                ("id", id),
+            ],
         };
 
     private static WatchPageController WatchPage() =>
@@ -232,6 +236,14 @@ public class UnknownIdPageTests
     public async Task Grid_WhoseTitlesTheUserCannotSee_IsNotFound(string name, string hiddenOnly)
     {
         Assert.True(await IsMissing(Named(name).Page(), ("id", hiddenOnly)));
+    }
+
+    [Fact]
+    public async Task InfoPage_ForATitleInAHiddenLibrary_IsNotFound()
+    {
+        Assert.True(
+            await IsMissing(With(InfoPage()), ("kind", MediaTypes.MovieMediaType), ("id", "404"))
+        );
     }
 
     [Fact]

@@ -74,6 +74,7 @@ home.desktop.json | page lacks | NMHomeCard props.rating.image: string
 home.desktop.json | page lacks | NMHomeCard props.rating.rating: string
 home.desktop.json | page lacks | NMHomeCard props.shows: string
 home.desktop.json | page lacks | NMHomeCard props.year: integer
+home.desktop.json | page lacks | slot continue has NMCarousel
 home.desktop.json | page lacks | slot continue link /home/continue
 home.desktop.json | page lacks | slot Genres link /home/Genres
 home.desktop.json | page lacks | slot Hero has NMHomeCard
@@ -233,14 +234,8 @@ home.no-libraries.json | page lacks | slot Hero update [{"when":"pageLoad"},{"wh
 home.no-libraries.json | page lacks | slot latest link /libraries/latest
 home.no-libraries.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 home.no-libraries.json | page lacks | slot NothingToShow link /home/NothingToShow
-home.no-libraries.json | only page | NMCarousel props: object
-home.no-libraries.json | only page | NMCarousel props.id: string
-home.no-libraries.json | only page | NMCarousel props.items: list
-home.no-libraries.json | only page | NMCarousel props.title: object
-home.no-libraries.json | only page | NMCarousel props.title.key: string
 home.no-libraries.json | only page | NMEmptyState props.message: object
 home.no-libraries.json | only page | NMEmptyState props.message.key: string
-home.no-libraries.json | only page | slot continue has NMCarousel
 home.no-libraries.json | only page | slot continue link /pages/home/continue
 home.no-libraries.json | only page | slot Genres link /pages/home/Genres
 home.no-libraries.json | only page | slot HomeCard link /pages/home/HomeCard
@@ -267,14 +262,8 @@ home.no-libraries.manager.json | page lacks | slot Hero update [{"when":"pageLoa
 home.no-libraries.manager.json | page lacks | slot latest link /libraries/latest
 home.no-libraries.manager.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 home.no-libraries.manager.json | page lacks | slot NothingToShow link /home/NothingToShow
-home.no-libraries.manager.json | only page | NMCarousel props: object
-home.no-libraries.manager.json | only page | NMCarousel props.id: string
-home.no-libraries.manager.json | only page | NMCarousel props.items: list
-home.no-libraries.manager.json | only page | NMCarousel props.title: object
-home.no-libraries.manager.json | only page | NMCarousel props.title.key: string
 home.no-libraries.manager.json | only page | NMEmptyState props.message: object
 home.no-libraries.manager.json | only page | NMEmptyState props.message.key: string
-home.no-libraries.manager.json | only page | slot continue has NMCarousel
 home.no-libraries.manager.json | only page | slot continue link /pages/home/continue
 home.no-libraries.manager.json | only page | slot Genres link /pages/home/Genres
 home.no-libraries.manager.json | only page | slot HomeCard link /pages/home/HomeCard
@@ -292,14 +281,8 @@ home.scanning.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when":
 home.scanning.json | page lacks | slot latest link /libraries/latest
 home.scanning.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 home.scanning.json | page lacks | slot NothingToShow link /home/NothingToShow
-home.scanning.json | only page | NMCarousel props: object
-home.scanning.json | only page | NMCarousel props.id: string
-home.scanning.json | only page | NMCarousel props.items: list
-home.scanning.json | only page | NMCarousel props.title: object
-home.scanning.json | only page | NMCarousel props.title.key: string
 home.scanning.json | only page | NMEmptyState props.message: object
 home.scanning.json | only page | NMEmptyState props.message.key: string
-home.scanning.json | only page | slot continue has NMCarousel
 home.scanning.json | only page | slot continue link /pages/home/continue
 home.scanning.json | only page | slot Genres link /pages/home/Genres
 home.scanning.json | only page | slot HomeCard link /pages/home/HomeCard
@@ -326,14 +309,8 @@ home.music-only.json | page lacks | slot Hero update [{"when":"pageLoad"},{"when
 home.music-only.json | page lacks | slot latest link /libraries/latest
 home.music-only.json | page lacks | slot latest update [{"when":"changed","data":"Library"}]
 home.music-only.json | page lacks | slot NothingToShow link /home/NothingToShow
-home.music-only.json | only page | NMCarousel props: object
-home.music-only.json | only page | NMCarousel props.id: string
-home.music-only.json | only page | NMCarousel props.items: list
-home.music-only.json | only page | NMCarousel props.title: object
-home.music-only.json | only page | NMCarousel props.title.key: string
 home.music-only.json | only page | NMEmptyState props.message: object
 home.music-only.json | only page | NMEmptyState props.message.key: string
-home.music-only.json | only page | slot continue has NMCarousel
 home.music-only.json | only page | slot continue link /pages/home/continue
 home.music-only.json | only page | slot Genres link /pages/home/Genres
 home.music-only.json | only page | slot HomeCard link /pages/home/HomeCard

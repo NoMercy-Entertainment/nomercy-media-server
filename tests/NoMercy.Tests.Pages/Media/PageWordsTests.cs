@@ -141,7 +141,13 @@ public class PageWordsTests
         Speak("nl");
         PageController page = LibrariesPageSlotTests.OneLibraryIn(Screen.Phone, "nl");
 
-        Same(ByHand([.. LibraryWords, .. RowWords]), (await page.Translations()).Texts);
+        Same(
+            ByHand([
+                .. LibraryWords,
+                .. RowWords,
+            ]),
+            (await page.Translations()).Texts
+        );
     }
 
     [Fact]

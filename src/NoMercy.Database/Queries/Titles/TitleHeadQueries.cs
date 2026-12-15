@@ -22,8 +22,21 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
     public async Task<TitleHeadFacts?> Facts(string kind, int id, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
+
+        return await FactsOn(context, contexts.Viewer, kind, id, ct);
+    }
+
+    /// <summary>The same facts on a context the caller already holds, so one page read shares it.</summary>
+    internal static async Task<TitleHeadFacts?> FactsOn(
+        MediaContext context,
+        Viewer viewer,
+        string kind,
+        int id,
+        CancellationToken ct
+    )
+    {
         bool isShow = kind == MediaTypes.TvMediaType;
-        Guid userId = contexts.Viewer.UserId;
+        Guid userId = viewer.UserId;
 
         TitleHeadFacts? own = isShow switch
         {
@@ -34,7 +47,7 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
         return own switch
         {
             null => null,
-            _ => await WithLists(context, own, isShow, id, contexts.Viewer.Country, ct),
+            _ => await WithLists(context, own, isShow, id, viewer.Country, ct),
         };
     }
 

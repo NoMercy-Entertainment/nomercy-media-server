@@ -130,7 +130,10 @@ public class MusicInfoHeadTests
                 today.Disambiguation
             ),
             (
-                string.Join(",", head?.Artists?.Select(artist => $"{artist.Id}={artist.Name}") ?? []),
+                string.Join(
+                    ",",
+                    head?.Artists?.Select(artist => $"{artist.Id}={artist.Name}") ?? []
+                ),
                 head?.TrackCount,
                 head?.Country,
                 head?.Disambiguation

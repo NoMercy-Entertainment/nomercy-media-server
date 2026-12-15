@@ -72,99 +72,46 @@ public class TitleHeadPageTests
     }
 
     [Fact]
-    public async Task MovieHead_HoldsTheFactsOfTodaysMovieEndpoint()
+    public async Task InfoHero_ForAVisibleMovie_HoldsPosterTitleControlsAndInfo()
     {
         InfoResponseItemDto today = await TodaysMovie();
 
-        NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await InfoPage().Head(MovieKind, TitleHeadCatalog.FilmId.ToString())
-        );
+        NMInfoHero? hero = await InfoPage().InfoHero(MovieKind, TitleHeadCatalog.FilmId.ToString());
 
+        Assert.IsType<NMCard>(hero!.Poster!.Props);
+        Assert.Equal(today.Title, Assert.IsType<NMTitle>(hero.Title!.Props).Name);
+        Assert.Equal(["like", "watch-list"], hero.Actions?.Select(action => action.Id));
         Assert.Equal(
-            (today.Title, today.Overview, today.Year, today.Duration, today.VoteAverage),
-            (head.Title, head.Overview, head.Year, head.Duration, head.VoteAverage)
+            [
+                "NMFacts",
+                "NMOverview",
+                .. Enumerable.Repeat("NMTags", 6),
+            ],
+            hero.Info.Select(item => item.Component)
         );
-        Assert.Equal(
-            (today.Watched, today.Favorite, today.Watchlist),
-            (head.Watched, head.Favorite, head.Watchlist)
-        );
-        Assert.Equal(
-            today.Genres.Select(genre => genre.Name).Order(),
-            head.Genres!.Select(genre => genre.Name).Order()
-        );
-        Assert.Equal(today.Keywords.Order(), head.Keywords!.Select(word => word.Name).Order());
-        Assert.Equal(today.ExternalIds?.ImdbId, head.ExternalIds?.ImdbId);
-        Assert.Equal(today.Videos.Count(), head.Videos!.Count);
-        Assert.Equal(today.Backdrops.Count(), head.Backdrops!.Count);
-        Assert.Equal(today.WatchProviders.Count(), head.WatchProviders!.Count);
-        Assert.Equal(today.Companies.Count(), head.Companies!.Count);
     }
 
     [Fact]
-    public async Task MovieHead_KeepsTheLikeAndWatchListButtons()
+    public async Task InfoHero_KeepsTheLikeAndWatchListStateOfTheViewer()
     {
-        NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await InfoPage().Head(MovieKind, TitleHeadCatalog.FilmId.ToString())
-        );
+        NMInfoHero? hero = await InfoPage().InfoHero(MovieKind, TitleHeadCatalog.FilmId.ToString());
 
-        Assert.Equal(["like", "watch-list"], head.Actions?.Select(action => action.Id));
         Assert.Equal(
             $"/movie/{TitleHeadCatalog.FilmId}/like",
-            head.Actions![0].Action.Target?.ToString()
+            hero!.Actions![0].Action.Target?.ToString()
         );
-        Assert.True(head.Actions[0].IsOn);
-        Assert.True(head.Actions[1].IsOn);
+        Assert.True(hero.Actions[0].IsOn);
+        Assert.True(hero.Actions[1].IsOn);
     }
 
     [Fact]
-    public async Task TvHead_HoldsTheFactsOfTodaysTvEndpoint()
+    public async Task InfoHero_ForAShow_HoldsTheTitleOfTodaysTvEndpoint()
     {
         InfoResponseItemDto today = await TodaysShow();
 
-        NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await InfoPage().Head(TvKind, TitleHeadCatalog.ShowId.ToString())
-        );
+        NMInfoHero? hero = await InfoPage().InfoHero(TvKind, TitleHeadCatalog.ShowId.ToString());
 
-        Assert.Equal(
-            (today.Title, today.Overview, today.Year, today.Duration, today.VoteAverage),
-            (head.Title, head.Overview, head.Year, head.Duration, head.VoteAverage)
-        );
-        Assert.Equal(today.ExternalIds?.TvdbId?.ToString(), head.ExternalIds?.TvdbId);
-        Assert.Equal(today.Networks.Count(), head.Networks!.Count);
-    }
-
-    [Fact]
-    public async Task TvEpisodes_HoldEveryEpisodeOfTodaysTvEndpoint()
-    {
-        InfoResponseItemDto today = await TodaysShow();
-        List<EpisodeDto> expected = [.. today.Seasons.SelectMany(season => season.Episodes ?? [])];
-
-        NMCarousel? row = await InfoPage().Episodes(TitleHeadCatalog.ShowId.ToString());
-        List<NMEpisodeCard> shown =
-        [
-            .. row!.Items.Select(item => Assert.IsType<NMEpisodeCard>(item.Props)),
-        ];
-
-        Assert.Equal(
-            expected.Select(episode =>
-                (episode.SeasonNumber, episode.EpisodeNumber, episode.Title, episode.Still)
-            ),
-            shown.Select(card => ((long)card.Season!, (long)card.Episode!, card.Name, card.Still))
-        );
-        Assert.Equal(
-            expected.Select(episode => episode.Link.ToString()),
-            shown.Select(card => card.Link?.ToString())
-        );
-    }
-
-    [Fact]
-    public async Task TvEpisodes_CarryTheWatchedProgressOfTheCaller()
-    {
-        NMCarousel? row = await InfoPage().Episodes(TitleHeadCatalog.ShowId.ToString());
-        NMEpisodeCard first = Assert.IsType<NMEpisodeCard>(row!.Items[0].Props);
-
-        Assert.Equal(0.5, first.Progress!.Value, 2);
-        Assert.False(first.Watched);
+        Assert.Equal(today.Title, Assert.IsType<NMTitle>(hero!.Title!.Props).Name);
     }
 
     [Fact]

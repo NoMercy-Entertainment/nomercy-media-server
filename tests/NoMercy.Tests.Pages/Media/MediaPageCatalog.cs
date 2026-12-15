@@ -46,41 +46,143 @@ internal static class MediaPageCatalog
     private static void SeedPeople(MediaContext context)
     {
         context.AddRange(
-            new Person { Id = 7101, Name = "Dee Placeholder", Biography = "Made up." },
+            new Person
+            {
+                Id = 7101,
+                Name = "Dee Placeholder",
+                Biography = "Made up.",
+            },
             new Person { Id = 7102, Name = "Eli Placeholder" },
             new Person { Id = 7103, Name = "Fay Placeholder" },
             new Role { Id = 1, Order = 2 },
             new Role { Id = 2, Order = 1 },
             new Role { Id = 3, Order = 1 },
-            new Job { Id = 1, Task = "Director", Order = 1, CreditId = "j1" },
-            new Job { Id = 2, Task = "Writer", Order = 2, CreditId = "j2" },
-            new Cast { Id = 1, PersonId = 7101, MovieId = 401, RoleId = 1 },
-            new Cast { Id = 2, PersonId = 7102, MovieId = 401, RoleId = 2 },
-            new Cast { Id = 3, PersonId = 7103, MovieId = 404, RoleId = 1 },
-            new Cast { Id = 4, PersonId = 7101, TvId = 2001, RoleId = 3 },
-            new Crew { Id = 1, PersonId = 7102, MovieId = 401, JobId = 2 },
-            new Crew { Id = 2, PersonId = 7101, MovieId = 401, JobId = 1 },
-            new Crew { Id = 3, PersonId = 7101, MovieId = 404, JobId = 1 }
+            new Job
+            {
+                Id = 1,
+                Task = "Director",
+                Order = 1,
+                CreditId = "j1",
+            },
+            new Job
+            {
+                Id = 2,
+                Task = "Writer",
+                Order = 2,
+                CreditId = "j2",
+            },
+            new Cast
+            {
+                Id = 1,
+                PersonId = 7101,
+                MovieId = 401,
+                RoleId = 1,
+            },
+            new Cast
+            {
+                Id = 2,
+                PersonId = 7102,
+                MovieId = 401,
+                RoleId = 2,
+            },
+            new Cast
+            {
+                Id = 3,
+                PersonId = 7103,
+                MovieId = 404,
+                RoleId = 1,
+            },
+            new Cast
+            {
+                Id = 4,
+                PersonId = 7101,
+                TvId = 2001,
+                RoleId = 3,
+            },
+            new Crew
+            {
+                Id = 1,
+                PersonId = 7102,
+                MovieId = 401,
+                JobId = 2,
+            },
+            new Crew
+            {
+                Id = 2,
+                PersonId = 7101,
+                MovieId = 401,
+                JobId = 1,
+            },
+            new Crew
+            {
+                Id = 3,
+                PersonId = 7101,
+                MovieId = 404,
+                JobId = 1,
+            }
         );
     }
 
     private static void SeedRelated(MediaContext context)
     {
         context.AddRange(
-            new Recommendation { Id = 1, MediaId = 402, MovieFromId = 401 },
-            new Recommendation { Id = 2, MediaId = 404, MovieFromId = 401 },
-            new Recommendation { Id = 3, MediaId = 2002, TvFromId = 2001 },
-            new Similar { Id = 1, MediaId = 403, MovieFromId = 401 },
-            new Similar { Id = 2, MediaId = 404, MovieFromId = 401 }
+            new Recommendation
+            {
+                Id = 1,
+                MediaId = 402,
+                MovieFromId = 401,
+            },
+            new Recommendation
+            {
+                Id = 2,
+                MediaId = 404,
+                MovieFromId = 401,
+            },
+            new Recommendation
+            {
+                Id = 3,
+                MediaId = 2002,
+                TvFromId = 2001,
+            },
+            new Similar
+            {
+                Id = 1,
+                MediaId = 403,
+                MovieFromId = 401,
+            },
+            new Similar
+            {
+                Id = 2,
+                MediaId = 404,
+                MovieFromId = 401,
+            }
         );
     }
 
     private static void SeedSeasons(MediaContext context)
     {
         context.AddRange(
-            new Season { Id = 1, TvId = 2001, SeasonNumber = 2, EpisodeCount = 4 },
-            new Season { Id = 2, TvId = 2001, SeasonNumber = 1, EpisodeCount = 6 },
-            new Season { Id = 3, TvId = 2002, SeasonNumber = 1, EpisodeCount = 1 }
+            new Season
+            {
+                Id = 1,
+                TvId = 2001,
+                SeasonNumber = 2,
+                EpisodeCount = 4,
+            },
+            new Season
+            {
+                Id = 2,
+                TvId = 2001,
+                SeasonNumber = 1,
+                EpisodeCount = 6,
+            },
+            new Season
+            {
+                Id = 3,
+                TvId = 2002,
+                SeasonNumber = 1,
+                EpisodeCount = 1,
+            }
         );
     }
 
@@ -88,8 +190,18 @@ internal static class MediaPageCatalog
     {
         Guid caller = BudgetDatabase.Caller;
         context.AddRange(
-            new UserPlaylist { Id = ListId, Name = "Weekend", UserId = caller },
-            new UserPlaylist { Id = ForeignListId, Name = "Not mine", UserId = Guid.NewGuid() },
+            new UserPlaylist
+            {
+                Id = ListId,
+                Name = "Weekend",
+                UserId = caller,
+            },
+            new UserPlaylist
+            {
+                Id = ForeignListId,
+                Name = "Not mine",
+                UserId = Guid.NewGuid(),
+            },
             Item(ListId, 1, PlaylistItemKind.Movie, movie: 403),
             Item(ListId, 2, PlaylistItemKind.Tv, tv: 2001),
             Item(ListId, 3, PlaylistItemKind.Movie, movie: 404),

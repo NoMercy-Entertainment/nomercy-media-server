@@ -67,9 +67,20 @@ internal static class TitleHeadCatalog
             new GenreMovie { GenreId = 18, MovieId = FilmId },
             new Keyword { Id = 31, Name = "made up" },
             new KeywordMovie { KeywordId = 31, MovieId = FilmId },
-            new Company { Id = 41, Name = "Placeholder Pictures", Logo = "/pp.png" },
+            new Company
+            {
+                Id = 41,
+                Name = "Placeholder Pictures",
+                Logo = "/pp.png",
+            },
             new CompanyMovie { CompanyId = 41, MovieId = FilmId },
-            new Certification { Id = 51, Iso31661 = "US", Rating = "PG-13", Order = 1 },
+            new Certification
+            {
+                Id = 51,
+                Iso31661 = "US",
+                Rating = "PG-13",
+                Order = 1,
+            },
             new CertificationMovie { CertificationId = 51, MovieId = FilmId },
             new NoMercy.Database.Models.Media.Media
             {
@@ -88,7 +99,12 @@ internal static class TitleHeadCatalog
                 FilePath = "/head-backdrop.jpg",
                 VoteAverage = 5,
             },
-            new WatchProvider { Id = 61, Name = "Made-up Stream", Logo = "/ms.png" },
+            new WatchProvider
+            {
+                Id = 61,
+                Name = "Made-up Stream",
+                Logo = "/ms.png",
+            },
             new WatchProviderMedia
             {
                 WatchProviderId = 61,
@@ -128,8 +144,19 @@ internal static class TitleHeadCatalog
         file.Duration = "00:40:00";
 
         context.AddRange(
-            new Season { Id = 7001, TvId = ShowId, SeasonNumber = 1, EpisodeCount = 2 },
-            new Network { Id = 71, Name = "Made-up Network", Logo = "/mn.png" },
+            new Season
+            {
+                Id = 7001,
+                TvId = ShowId,
+                SeasonNumber = 1,
+                EpisodeCount = 2,
+            },
+            new Network
+            {
+                Id = 71,
+                Name = "Made-up Network",
+                Logo = "/mn.png",
+            },
             new NetworkTv { NetworkId = 71, TvId = ShowId },
             new UserData
             {

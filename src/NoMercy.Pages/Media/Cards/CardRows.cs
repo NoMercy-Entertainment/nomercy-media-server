@@ -16,6 +16,10 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>A titled row of cards that a page leaves out while it holds none.</summary>
 public static class CardRows
 {
+    /// <summary>A known row: the kit gives it its title, and an empty row is left out by its definition.</summary>
+    public static NMCarousel From(RowKind kind, IEnumerable<PageCard> cards) =>
+        NMCarousel.From(kind, cards.Select(KitCards.Card));
+
     public static NMCarousel? From(string title, IEnumerable<PageCard> cards)
     {
         List<NMCard> items = [.. cards.Select(KitCards.Card)];

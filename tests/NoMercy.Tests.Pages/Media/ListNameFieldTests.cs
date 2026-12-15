@@ -56,10 +56,7 @@ public class ListNameFieldTests
 
         Assert.Equal("Weekend", field.Value);
         Assert.Equal(ListNameFields.RenameId, field.Action);
-        Assert.Equal(
-            ("request", "PATCH", $"/playlists/{MediaPageCatalog.ListId}"),
-            Submit(field)
-        );
+        Assert.Equal(("request", "PATCH", $"/playlists/{MediaPageCatalog.ListId}"), Submit(field));
     }
 
     [Fact]

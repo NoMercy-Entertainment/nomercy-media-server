@@ -18161,12 +18161,21 @@
         }
       }
     },
-    "/api/v{version}/pages/movie/{id}": {
+    "/api/v{version}/pages/{kind}/{id}": {
       "get": {
         "tags": [
           "Media"
         ],
         "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(movie|tv)$",
+              "type": "string"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -18208,106 +18217,21 @@
         }
       }
     },
-    "/api/v{version}/pages/movie/{id}/translations": {
+    "/api/v{version}/pages/{kind}/{id}/translations": {
       "get": {
         "tags": [
           "Media"
         ],
         "parameters": [
           {
-            "name": "id",
+            "name": "kind",
             "in": "path",
             "required": true,
             "schema": {
+              "pattern": "^(movie|tv)$",
               "type": "string"
             }
           },
-          {
-            "name": "version",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Translations"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Translations"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Translations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v{version}/pages/tv/{id}": {
-      "get": {
-        "tags": [
-          "Media"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "version",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageAnswer"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageAnswer"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageAnswer"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v{version}/pages/tv/{id}/translations": {
-      "get": {
-        "tags": [
-          "Media"
-        ],
-        "parameters": [
           {
             "name": "id",
             "in": "path",

@@ -276,7 +276,10 @@ public class CatalogGridPageTests
             .. items.Movies.Select(movie => movie.Id.ToString()),
             .. items.Tvs.Select(show => show.Id.ToString()),
         ];
-        SpecialPageController page = new(Lists, new OverviewQueries(Database)) { ControllerContext = Context() };
+        SpecialPageController page = new(Lists, new OverviewQueries(Database))
+        {
+            ControllerContext = Context(),
+        };
 
         NMGrid? grid = await page.Grid(GridPageCatalog.SpecialId.ToString());
 

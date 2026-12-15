@@ -11,7 +11,6 @@
 
 using NoMercy.Database.Queries.People;
 using NoMercy.Kit.Own;
-using NoMercy.Pages.Media.Info;
 
 namespace NoMercy.Pages.Media.Cards;
 
@@ -27,9 +26,9 @@ public static class TitleHead
             .WithActions(TitleActions.Like(link, liked), TitleActions.WatchList(link, onWatchList));
     }
 
-    public static NMCarousel? Cast(IEnumerable<PersonRow> people) =>
-        CardRows.From(InfoPageController.CastTitle, people.Select(PageCard.From));
+    public static NMCarousel Cast(IEnumerable<PersonRow> people) =>
+        CardRows.From(RowKind.Cast, people.Select(PageCard.From));
 
-    public static NMCarousel? Crew(IEnumerable<PersonRow> people) =>
-        CardRows.From(InfoPageController.CrewTitle, people.Select(PageCard.From));
+    public static NMCarousel Crew(IEnumerable<PersonRow> people) =>
+        CardRows.From(RowKind.Crew, people.Select(PageCard.From));
 }

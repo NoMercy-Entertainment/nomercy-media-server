@@ -244,7 +244,7 @@ public class ActivityPageTests : IDisposable
         NMDrawer drawer = Page(owner: true).About();
 
         drawer.BodyText.Should().Be(ActivityPageController.OwnerAbout);
-        drawer.Title.Should().Be(ActivityPageController.AboutLabel);
+        drawer.Title?.Key.Should().Be(ActivityPageController.AboutLabel);
     }
 
     [Fact]

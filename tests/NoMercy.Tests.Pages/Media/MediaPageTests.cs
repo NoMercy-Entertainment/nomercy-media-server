@@ -99,26 +99,26 @@ public class MediaPageTests
     }
 
     [Fact]
-    public async Task MovieInfo_HasNoSeasonsOrEpisodes_ATvInfoHasBoth()
+    public async Task MovieInfo_HasNoSeasons_ATvInfoHasThem()
     {
         Assert.Equal(
-            ["Head", "Cast", "Crew", "Recommendations", "Similar"],
+            ["InfoHero", "Cast", "Crew", "Recommendations", "Similar"],
             SlotNames(await WholePage(MovieKind, "401"))
         );
         Assert.Equal(
-            ["Head", "Cast", "Crew", "Recommendations", "Similar", "Seasons", "Episodes"],
+            ["InfoHero", "Seasons", "Cast", "Crew", "Recommendations", "Similar"],
             SlotNames(await WholePage(TvKind, "2001"))
         );
     }
 
-    // Movie 403 has no recommendations and no similar titles: the page keeps both slots, empty, for later updates.
+    // Movie 403 has no cast, crew, recommendations or similar titles: the page keeps each slot, empty, for later updates.
     [Fact]
     public async Task MovieInfo_KeepsItsEmptySlotsOnThePage()
     {
         PageAnswer answer = await WholePage(MovieKind, "403");
 
         Assert.Equal(
-            ["Recommendations", "Similar"],
+            ["Cast", "Crew", "Recommendations", "Similar"],
             answer
                 .Slots.Where(slot => slot.Components.Count == 0)
                 .Select(slot => slot.Link[(slot.Link.LastIndexOf('/') + 1)..])
@@ -146,7 +146,7 @@ public class MediaPageTests
     {
         InfoPageController page = InfoPage();
 
-        Assert.Null(await page.Head(MovieKind, Hidden));
+        Assert.Null(await page.InfoHero(MovieKind, Hidden));
         Assert.Empty(Ids(await page.Cast(MovieKind, Hidden)));
         Assert.Empty(Ids(await page.Crew(MovieKind, Hidden)));
     }
@@ -156,7 +156,7 @@ public class MediaPageTests
     {
         InfoPageController page = InfoPage();
 
-        Assert.NotNull(await page.Head(TvKind, "2001"));
+        Assert.NotNull(await page.InfoHero(TvKind, "2001"));
         Assert.Equal(["1", "2"], Ids(await page.Seasons(TvKind, "2001")));
         Assert.Equal(["2002"], Ids(await page.Recommendations(TvKind, "2001")));
         Assert.Equal(["7101"], Ids(await page.Cast(TvKind, "2001")));

@@ -18,7 +18,6 @@ using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Changes;
-using NoMercy.Pages.Media.Info;
 using NoMercy.Rune;
 using Library = NoMercy.Database.Models.Libraries.Library;
 
@@ -112,13 +111,11 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(InfoPageController.CastTitle)]
     public async Task<NMCarousel?> Cast(string id) =>
         TitleHead.Cast(await info.Cast(UserId, NumberOf(id), Aborted));
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(InfoPageController.CrewTitle)]
     public async Task<NMCarousel?> Crew(string id) =>
         TitleHead.Crew(await info.Crew(UserId, NumberOf(id), Aborted));
 }

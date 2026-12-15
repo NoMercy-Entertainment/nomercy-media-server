@@ -90,8 +90,9 @@ internal static class TitleHeadLists
         };
 
         return ratings
-            .Where(rating => rating.Iso31661 == country)
-            .OrderBy(rating => rating.Order)
+            .Where(rating => rating.Iso31661 == country || rating.Iso31661 == "US")
+            .OrderBy(rating => rating.Iso31661 == country ? 0 : 1)
+            .ThenBy(rating => rating.Order)
             .Select(rating => rating.Rating)
             .FirstOrDefaultAsync(ct);
     }
