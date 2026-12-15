@@ -63,6 +63,7 @@ public sealed record RecommendationAddForm
 }
 
 /// <summary>One recommended title and what led to it, beside GET recommendations/{type}/{id}.</summary>
+[Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Recommendation Detail")]
 [Page("pages/dashboard/recommendations/{type}/{id}", Title = "Recommendation")]
 public class RecommendationDetailPageController(IRecommendationInsight insight, IRecommendationAdds adds) : DashboardPage
