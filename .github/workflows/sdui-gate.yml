@@ -76,6 +76,13 @@ jobs:
           path: ${{ runner.temp }}/dotnet
           key: dotnet-sdk-11-preview-${{ runner.os }}-${{ runner.arch }}-v1
 
+      # The projects target net10.0, so the tests need the 10.0 runtime next to the 11 SDK.
+      - uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: "10.0.x"
+
       - uses: actions/setup-dotnet@v4
         env:
           # One SDK folder per job: ten jobs share the host and must not install into the same folder.
