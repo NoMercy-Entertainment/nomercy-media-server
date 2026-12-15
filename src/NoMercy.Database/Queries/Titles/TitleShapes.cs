@@ -11,6 +11,7 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
+using NoMercy.Database.Models.Users;
 
 namespace NoMercy.Database.Queries.Titles;
 
@@ -34,6 +35,57 @@ internal static class TitleShapes
                 ]
             ),
             title
+        );
+    }
+
+    /// <summary>The card shape with the title and overview as stored, with no translation looked up.</summary>
+    public static Expression<Func<TitleSource, TitleCardRow>> Untranslated(
+        this Expression<Func<TitleSource, TitleCardRow>> card
+    )
+    {
+        MemberInitExpression shape = (MemberInitExpression)card.Body;
+        ParameterExpression title = card.Parameters[0];
+        List<MemberBinding> bindings =
+        [
+            .. shape.Bindings.Select(binding =>
+                binding.Member.Name switch
+                {
+                    nameof(TitleCardRow.Title) => Bind(
+                        nameof(TitleCardRow.Title),
+                        title,
+                        nameof(TitleSource.Title)
+                    ),
+                    nameof(TitleCardRow.Overview) => Bind(
+                        nameof(TitleCardRow.Overview),
+                        title,
+                        nameof(TitleSource.Overview)
+                    ),
+                    _ => binding,
+                }
+            ),
+        ];
+
+        return Expression.Lambda<Func<TitleSource, TitleCardRow>>(
+            shape.Update(shape.NewExpression, bindings),
+            title
+        );
+    }
+
+    /// <summary>A card shape of a play record that also carries when it was last played.</summary>
+    public static Expression<Func<UserData, TitleCardRow>> Played(
+        this Expression<Func<UserData, TitleCardRow>> card
+    )
+    {
+        MemberInitExpression shape = (MemberInitExpression)card.Body;
+        ParameterExpression play = card.Parameters[0];
+        MemberAssignment lastPlayed = Expression.Bind(
+            typeof(TitleCardRow).GetProperty(nameof(TitleCardRow.LastPlayed))!,
+            Expression.Property(play, nameof(UserData.LastPlayedDate))
+        );
+
+        return Expression.Lambda<Func<UserData, TitleCardRow>>(
+            shape.Update(shape.NewExpression, [.. shape.Bindings, lastPlayed]),
+            play
         );
     }
 
