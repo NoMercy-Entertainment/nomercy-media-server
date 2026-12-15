@@ -73,6 +73,41 @@ public class SegmentQueriesTests : IDisposable
         _database.Budget.Commands.Should().HaveCount(1);
     }
 
+    [Fact]
+    public async Task Segments_of_a_film_are_only_the_ones_of_that_film()
+    {
+        List<ContentSegment> segments = await Queries.ForMovie(1001, default);
+
+        segments.Should().ContainSingle().Which.SegmentType.Should().Be(ContentSegmentType.Intro);
+        (await Queries.ForMovie(1002, default)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Segments_of_an_episode_are_only_the_ones_of_that_episode()
+    {
+        List<ContentSegment> segments = await Queries.ForEpisode(20010, default);
+
+        segments.Should().ContainSingle().Which.SegmentType.Should().Be(ContentSegmentType.Credits);
+    }
+
+    [Fact]
+    public async Task The_listing_and_the_total_keep_only_the_asked_type()
+    {
+        List<ContentSegment> listed = await Queries.Listed(10, 0, ContentSegmentType.Credits, default);
+
+        listed.Should().ContainSingle().Which.EpisodeId.Should().Be(20010);
+        (await Queries.Total(ContentSegmentType.Credits, default)).Should().Be(1);
+        (await Queries.Total(null, default)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task The_listing_pages_through_every_segment()
+    {
+        List<ContentSegment> second = await Queries.Listed(1, 1, null, default);
+
+        second.Should().HaveCount(1);
+    }
+
     public void Dispose()
     {
         _database.Dispose();
