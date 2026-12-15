@@ -595,6 +595,44 @@ public class PluginLifecycleManagerTests : IDisposable
         await act.Should().NotThrowAsync();
     }
 
+    [Fact]
+    public async Task DisablePluginAsync_PluginDisposeThrows_StillDisablesAndDropsTheInstance()
+    {
+        Ulid id = Ulid.NewUlid();
+        _registry[id] = new(Info(id, PluginStatus.Active), new ThrowingDisposePlugin(), null);
+
+        Func<Task> act = () => _lifecycle.DisablePluginAsync(id);
+
+        await act.Should().NotThrowAsync();
+        _registry.TryGetValue(id, out LoadedPlugin? disabled).Should().BeTrue();
+        disabled!.Info.Status.Should().Be(PluginStatus.Disabled);
+        disabled.Instance.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UnloadForUpdateAsync_PluginDisposeThrows_StillUnloadsAndRemovesTheEntry()
+    {
+        Ulid id = Ulid.NewUlid();
+        _registry[id] = new(Info(id, PluginStatus.Active), new ThrowingDisposePlugin(), null);
+
+        bool result = await _lifecycle.UnloadForUpdateAsync(id);
+
+        result.Should().BeTrue();
+        _registry.TryGetValue(id, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UninstallPluginAsync_PluginDisposeThrows_StillRemovesThePlugin()
+    {
+        Ulid id = Ulid.NewUlid();
+        _registry[id] = new(Info(id, PluginStatus.Active), new ThrowingDisposePlugin(), null);
+
+        Func<Task> act = () => _lifecycle.UninstallPluginAsync(id);
+
+        await act.Should().NotThrowAsync();
+        _registry.TryGetValue(id, out _).Should().BeFalse();
+    }
+
     // ── RestartPluginAsync ───────────────────────────────────────────────────
 
     [Fact]
@@ -1020,6 +1058,18 @@ public class PluginLifecycleManagerTests : IDisposable
         public void Initialize(IPluginContext context) => InitializeCallCount++;
 
         public void Dispose() => DisposeCallCount++;
+    }
+
+    private sealed class ThrowingDisposePlugin : IPlugin
+    {
+        public string Name => "throwing-dispose";
+        public string Description => "d";
+        public Ulid Id { get; } = Ulid.NewUlid();
+        public Version Version { get; } = new(1, 0);
+
+        public void Initialize(IPluginContext context) { }
+
+        public void Dispose() => throw new InvalidOperationException("plugin dispose boom");
     }
 
     private sealed class ThrowingInitializePlugin : IPlugin
