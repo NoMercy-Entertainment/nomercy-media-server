@@ -10,13 +10,16 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
 using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.Storage;
@@ -26,6 +29,9 @@ namespace NoMercy.Tests.Api.Dashboard;
 
 public class DriversUpdateCredentialTests
 {
+    // The writes under test never read the driver list.
+    private static readonly DriverQueries UnusedQueries = new(Mock.Of<IDbContextFactory<MediaContext>>());
+
     [Fact]
     public async Task Update_InvalidConfig_Returns400WithoutReplacingCredentials()
     {
@@ -55,7 +61,7 @@ public class DriversUpdateCredentialTests
             Mock<IDriverRepository> repository = new();
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
-                new DriverWrites(repository.Object, Mock.Of<IStorageFactory>())
+                new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
             );
 
             IActionResult result = await controller.Update(
@@ -109,7 +115,7 @@ public class DriversUpdateCredentialTests
             Mock<IDriverRepository> repository = new();
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
-                new DriverWrites(repository.Object, Mock.Of<IStorageFactory>())
+                new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
             );
 
             IActionResult result = await controller.UpdateCredentials(

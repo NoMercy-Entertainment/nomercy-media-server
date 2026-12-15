@@ -10,13 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Dashboard;
 
 namespace NoMercy.Data.Repositories;
 
 /// <summary>Keys of server-wide settings stored in the Configuration table.</summary>
 public static class ServerConfigurationKeys
 {
-    public const string ServerName = "serverName";
+    public const string ServerName = ServerNameSetting.Key;
 
     public const string AnimeCarouselOrderThemes = AnimeCarouselSettings.ThemesKey;
     public const string AnimeCarouselOrderDemographics = AnimeCarouselSettings.DemographicsKey;
