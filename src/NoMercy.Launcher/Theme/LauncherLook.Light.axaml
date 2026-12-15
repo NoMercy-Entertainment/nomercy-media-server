@@ -97,9 +97,7 @@
         Stretch="UniformToFill"
         Opacity="0.08"
     />
-    <BoxShadows x:Key="Launcher-Primary-Depth">
-        inset 0 1 0 0 #2EFFFFFF, inset 0 -1 0 0 #40000000
-    </BoxShadows>
+    <BoxShadows x:Key="Launcher-Primary-Depth">inset 0 1 0 0 #2EFFFFFF, inset 0 -1 0 0 #40000000</BoxShadows>
     <!-- Fits inside the surface margin (Nm-Space-4, 16): offset 4 + blur 12 stays within it. -->
     <BoxShadows x:Key="Launcher-Shadow">0 4 12 0 #33000000</BoxShadows>
     <!-- A 2 accent ring (Nm-Violet-11, the bright violet) outside a 2 gap in the surface color (Nm-Violet-1).
