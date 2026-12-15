@@ -131,7 +131,9 @@ public class MusicStartPageTests
     public void TheTopItems_AreForAnAppThatNamesThem(string ability, bool shown) =>
         Assert.Equal(
             shown,
-            MusicStartPageController.ShowsTopItems(new Device(Screen.Phone, Input.Touch, new HashSet<string> { ability }))
+            MusicStartPageController.ShowsTopItems(
+                new Device(Screen.Phone, Input.Touch, new HashSet<string> { ability })
+            )
         );
 
     [Fact]
@@ -141,11 +143,12 @@ public class MusicStartPageTests
     }
 
     [Fact]
-    public void ThePage_HasTodaysSevenParts_InTodaysOrder()
+    public void ThePage_HasTodaysSevenParts_AndTheRecentlyPlayedRow_InOrder()
     {
         Assert.Equal(
             [
                 "TopItems",
+                "RecentlyPlayed",
                 "FavoriteArtists",
                 "FavoriteAlbums",
                 "Playlists",
