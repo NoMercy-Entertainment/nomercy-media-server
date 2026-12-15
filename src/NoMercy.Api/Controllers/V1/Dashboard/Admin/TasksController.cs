@@ -62,7 +62,7 @@ public class TasksController(
     IIncompleteEncodeRepository incompleteEncodeRepository,
     IEncoderProcessRegistry processRegistry,
     ProcessThrottle processThrottle,
-    IEncodingHistoryRepository historyRepository,
+    NoMercy.Database.Queries.Dashboard.EncodingQueries encodingQueries,
     IEventBus eventBus,
     QueueRunner queueRunner,
     IEncoderQueueWrites encoderQueue,
@@ -1124,6 +1124,8 @@ public class TasksController(
         );
     }
 
+    private const int EtaHistorySamples = 50;
+
     /// <summary>Source-of-truth paused state for the encoder queue. The
     /// dashboard reads this on every queue refresh so its pause/resume
     /// toggle reflects the persisted state across server restarts —
@@ -1173,10 +1175,8 @@ public class TasksController(
     [Route("queue/eta")]
     public async Task<IActionResult> EncoderQueueEta()
     {
-        List<EncodingHistory> recent = await historyRepository.GetRecentAsync(
-            pageSize: 50,
-            pageIndex: 0
-        );
+        List<NoMercy.Database.Queries.Dashboard.EncodingHistoryRow> recent =
+            await encodingQueries.History(EtaHistorySamples, HttpContext.RequestAborted);
 
         List<QueueJobModel> jobs = await queueTaskRepository.GetEncoderQueueJobsAsync();
         int queueDepth = jobs.Count;
@@ -1377,7 +1377,8 @@ public class TasksController(
     [Route("queue/incomplete")]
     public async Task<IActionResult> IncompleteEncodes()
     {
-        List<IncompleteEncode> rows = await incompleteEncodeRepository.GetAllAsync();
+        List<NoMercy.Database.Queries.Dashboard.IncompleteEncodeRow> rows =
+            await encodingQueries.Incomplete(int.MaxValue, HttpContext.RequestAborted);
 
         List<IncompleteEncodeDto> dtos =
         [
