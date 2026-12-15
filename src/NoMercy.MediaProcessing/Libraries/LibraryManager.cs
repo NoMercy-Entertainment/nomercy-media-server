@@ -172,11 +172,11 @@ public class LibraryManager(
             .. library.FolderLibraries.Select(folderLibrary => folderLibrary.Folder),
         ];
         if (folderId is null)
-            return folders;
+            return WithoutGoneFolders(folders);
 
         List<Folder> matching = [.. folders.Where(folder => folder.Id == folderId)];
         if (matching.Count > 0)
-            return matching;
+            return WithoutGoneFolders(matching);
 
         logger.LogWarning(
             "Folder {FolderId} is not part of library {LibraryId}; nothing scanned",
@@ -184,6 +184,22 @@ public class LibraryManager(
             library.Id
         );
         return null;
+    }
+
+    // A folder whose path is gone is skipped, so one missing drive does not fail the scan.
+    private List<Folder> WithoutGoneFolders(List<Folder> folders)
+    {
+        LibraryFolderAvailability availability = new(storageFactory);
+        List<Folder> present = [];
+        foreach (Folder folder in folders)
+        {
+            if (availability.IsPresent(folder))
+                present.Add(folder);
+            else
+                logger.LogWarning("Folder {Path} is gone; skipped by the scan", folder.Path);
+        }
+
+        return present;
     }
 
     // Only folders the scan just listed are reconciled: an empty listing means an unreadable

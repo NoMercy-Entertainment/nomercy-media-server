@@ -14,6 +14,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.DTOs;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.MediaProcessing.Libraries;
 
 namespace NoMercy.Api.DTOs.Dashboard;
 
@@ -92,7 +93,10 @@ public record LibrariesResponseItemDto
             EncodePresetId = null,
         };
 
-    public LibrariesResponseItemDto(Library library)
+    public LibrariesResponseItemDto(
+        Library library,
+        ILibraryFolderAvailability? availability = null
+    )
     {
         int titleCount = library.LibraryMovies.Count + library.LibraryTvs.Count;
         Id = library.Id;
@@ -121,28 +125,46 @@ public record LibrariesResponseItemDto
             .ToArray();
 
         FolderLibrary = library
-            .FolderLibraries.Select(folderLibrary => new FolderLibraryDto
-            {
-                FolderId = folderLibrary.FolderId,
-                LibraryId = folderLibrary.LibraryId,
-                Folder = new()
-                {
-                    Id = folderLibrary.Folder.Id,
-                    Path = folderLibrary.Folder.Path,
-                    DriverId = folderLibrary.Folder.DriverId,
-                    DriverName = folderLibrary.Folder.Driver?.Name ?? string.Empty,
-                    EncoderProfiles = folderLibrary
-                        .Folder.EncodingPresetFolders.Where(link => link.Preset is not null)
-                        .Select(link => new Data.DTOs.Encoder.FolderPresetDto
-                        {
-                            Id = link.Preset!.Id,
-                            Name = link.Preset!.Name,
-                            // See FolderDto — no Container column on the preset row.
-                            Container = string.Empty,
-                        })
-                        .ToArray(),
-                },
-            })
+            .FolderLibraries.Select(folderLibrary => FolderLibraryOf(folderLibrary, availability))
             .ToArray();
     }
+
+    private static FolderLibraryDto FolderLibraryOf(
+        FolderLibrary folderLibrary,
+        ILibraryFolderAvailability? availability
+    ) =>
+        new()
+        {
+            FolderId = folderLibrary.FolderId,
+            LibraryId = folderLibrary.LibraryId,
+            Folder = new()
+            {
+                Id = folderLibrary.Folder.Id,
+                Path = folderLibrary.Folder.Path,
+                DriverId = folderLibrary.Folder.DriverId,
+                DriverName = folderLibrary.Folder.Driver?.Name ?? string.Empty,
+                State = FolderStateOf(folderLibrary.Folder, availability),
+                EncoderProfiles = PresetsOf(folderLibrary.Folder),
+            },
+        };
+
+    // See FolderDto: no Container column on the preset row.
+    private static Data.DTOs.Encoder.FolderPresetDto[] PresetsOf(Folder folder) =>
+        folder
+            .EncodingPresetFolders.Where(link => link.Preset is not null)
+            .Select(link => new Data.DTOs.Encoder.FolderPresetDto
+            {
+                Id = link.Preset!.Id,
+                Name = link.Preset!.Name,
+                Container = string.Empty,
+            })
+            .ToArray();
+
+    // Without an availability check every folder reads as ok.
+    private static string FolderStateOf(Folder folder, ILibraryFolderAvailability? availability) =>
+        availability?.IsPresent(folder) switch
+        {
+            false => FolderStates.NotFound,
+            _ => FolderStates.Ok,
+        };
 }

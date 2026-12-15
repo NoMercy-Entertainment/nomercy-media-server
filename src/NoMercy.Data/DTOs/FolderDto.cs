@@ -29,6 +29,9 @@ public class FolderDto
     [JsonProperty("driver_name")]
     public string DriverName { get; set; } = string.Empty;
 
+    [JsonProperty("state")]
+    public string State { get; set; } = FolderStates.Ok;
+
     [JsonProperty("encoder_profiles")]
     public FolderPresetDto[] EncoderProfiles { get; set; } = [];
 
