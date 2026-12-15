@@ -119,32 +119,33 @@ public sealed class FontManifestRepairStartupServiceTests : IDisposable
         new(NullLogger<FontManifestRepairStartupService>.Instance);
 
     [Fact]
-    public async Task StartAsync_NotDoneAndSwitchOff_QueuesTheRepairJobOnce()
+    public async Task StartAsync_SwitchNotSet_QueuesNothing()
     {
         await SetDoneAsync(false);
-
-        await NewService().StartAsync(CancellationToken.None);
-
-        VerifyQueued(Times.Once());
-    }
-
-    [Theory]
-    [InlineData("true")]
-    [InlineData("1")]
-    public async Task StartAsync_SwitchSet_QueuesNothing(string value)
-    {
-        await SetDoneAsync(false);
-        Environment.SetEnvironmentVariable(FontManifestRepairSwitch.VariableName, value);
 
         await NewService().StartAsync(CancellationToken.None);
 
         VerifyQueued(Times.Never());
     }
 
+    [Theory]
+    [InlineData("true")]
+    [InlineData("1")]
+    public async Task StartAsync_SwitchOnAndNotDone_QueuesTheRepairJobOnce(string value)
+    {
+        await SetDoneAsync(false);
+        Environment.SetEnvironmentVariable(FontManifestRepairSwitch.VariableName, value);
+
+        await NewService().StartAsync(CancellationToken.None);
+
+        VerifyQueued(Times.Once());
+    }
+
     [Fact]
     public async Task StartAsync_RepairAlreadyDone_QueuesNothing()
     {
         await SetDoneAsync(true);
+        Environment.SetEnvironmentVariable(FontManifestRepairSwitch.VariableName, "true");
 
         await NewService().StartAsync(CancellationToken.None);
 
