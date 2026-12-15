@@ -189,15 +189,11 @@ public class PluginShowPageController(
             !FrontendSections.Contains(SectionOf(mount))
         );
 
-    private static string SectionOf(PluginUiMount mount) =>
-        string.IsNullOrEmpty(mount.Section) switch { true => PluginUiSection.Addon, false => mount.Section };
+    private static string SectionOf(PluginUiMount mount) => PluginUiSection.OrFallback(mount.Section);
 
+    // The prefix every client registers for this section; no client routes a path without it.
     private static string LinkOf(Ulid pluginId, PluginUiMount mount) =>
-        mount.Route.StartsWith('/') switch
-        {
-            true => $"/plugins/{pluginId}{mount.Route}",
-            false => $"/plugins/{pluginId}/{mount.Route}",
-        };
+        $"{PluginRoutes.PrefixFor(SectionOf(mount), pluginId).TrimEnd('/')}/{mount.Route.TrimStart('/')}";
 
     private static IReadOnlyList<Column<PluginUiMount>> Screens(Ulid pluginId) =>
     [
