@@ -71,28 +71,19 @@ public class MoviesController(
         if (movie is not null)
             return InfoResponse(new(movie, read.Country), responseVersion);
 
-        try
-        {
-            TmdbMovieAppends? movieAppends = await movieMetadataProvider.GetMovieAsync(
-                id,
-                read.Language,
-                ct
+        TmdbMovieAppends? movieAppends = await TryProviderAsync(() =>
+            movieMetadataProvider.GetMovieAsync(id, read.Language, ct)
+        );
+
+        if (movieAppends is null)
+            return NotFoundResponse("Movie not found");
+
+        if (movieAppends.Adult && !config.ShowAdultContent)
+            return UnauthorizedResponse(
+                "Movie is adult which is not allowed by the server configuration"
             );
 
-            if (movieAppends is null)
-                return NotFoundResponse("Movie not found");
-
-            if (movieAppends.Adult && !config.ShowAdultContent)
-                return UnauthorizedResponse(
-                    "Movie is adult which is not allowed by the server configuration"
-                );
-
-            return InfoResponse(new(movieAppends, read.Country), responseVersion);
-        }
-        catch (Exception)
-        {
-            return NotFoundResponse("Movie not found");
-        }
+        return InfoResponse(new(movieAppends, read.Country), responseVersion);
     }
 
     [HttpDelete]
