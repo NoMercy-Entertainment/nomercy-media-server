@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
@@ -35,13 +36,11 @@ public sealed record Shortcut(string Key, string Label, string Route, string? Ri
 [Authorize(Policy = MediaPermissionKeys.ServerInfo)]
 [Tags("Dashboard Home")]
 [Page("pages/dashboard", Title = "Dashboard")]
-public class HomePageController(
-    IServerStatus status,
-    AdminQueries queries,
-    ActivityFeedReader feed
-) : StatusPage
+public class HomePageController(IServerStatus status, AdminQueries queries, ActivityFeedReader feed)
+    : StatusPage
 {
     public const string ShutdownId = "shutdown";
+    public const string RestartId = "restart";
     private const int InboxLimit = 500;
 
     public static readonly IReadOnlyList<Shortcut> Shortcuts =
@@ -52,17 +51,32 @@ public class HomePageController(
         new("libraries", "Libraries", "/dashboard/libraries"),
         new("users", "Users", "/dashboard/users", MediaPermissionKeys.UsersManage),
         new("devices", "Devices", "/dashboard/devices", MediaPermissionKeys.DevicesManage),
-        new("configuration", "Configuration", "/dashboard/configuration", MediaPermissionKeys.ServerConfigure),
+        new(
+            "configuration",
+            "Configuration",
+            "/dashboard/configuration",
+            MediaPermissionKeys.ServerConfigure
+        ),
         new("logs", "Logs", "/dashboard/logs"),
         new("specials", "Specials", "/dashboard/specials"),
         new("recommendations", "Recommendations", "/dashboard/recommendations/movies"),
         new("ripper", "Ripper", "/dashboard/ripper"),
         new("incomplete-encodes", "Incomplete encodes", "/dashboard/incomplete-encodes"),
         new("live-sessions", "Live sessions", "/dashboard/live-sessions"),
-        new("notifications", "Notifications", "/dashboard/notifications", MediaPermissionKeys.NotificationsSend),
+        new(
+            "notifications",
+            "Notifications",
+            "/dashboard/notifications",
+            MediaPermissionKeys.NotificationsSend
+        ),
         new("inbox", "Inbox", "/dashboard/inbox"),
         new("storage", "Storage", "/dashboard/storage", MediaPermissionKeys.DriversRead),
-        new("storage-usage", "Storage usage", "/dashboard/storage/usage", MediaPermissionKeys.StorageManage),
+        new(
+            "storage-usage",
+            "Storage usage",
+            "/dashboard/storage/usage",
+            MediaPermissionKeys.StorageManage
+        ),
         new("backups", "Backups", "/dashboard/backups"),
         new("intake", "Intake", "/dashboard/intake"),
         new("encoding-history", "Encoding history", "/dashboard/encoding-history"),
@@ -83,17 +97,24 @@ public class HomePageController(
         ServerFacts facts = await status.Info(Aborted);
 
         return Facts(MediaPermissionKeys.ServerInfo, ColumnKind.Text, () =>
-        [
-            new("server", "Server", facts.Name),
-            new("version", "Version", facts.Version ?? string.Empty),
-            new("os", "System", facts.Os),
-            new("arch", "Architecture", facts.Arch),
-        ]);
+            [
+                new("server", "Server", facts.Name),
+                new("version", "Version", facts.Version ?? string.Empty),
+                new("os", "System", facts.Os),
+                new("arch", "Architecture", facts.Arch),
+            ]
+        );
     }
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<User>, UpdateOn<DeviceData>, UpdateOn<InboxItem>]
+    [
+        UpdateOn(When.PageLoad),
+        UpdateOn<Library>,
+        UpdateOn<User>,
+        UpdateOn<DeviceData>,
+        UpdateOn<InboxItem>
+    ]
     public async Task<NMDataTable?> Counts()
     {
         IEnumerable<StatusRow> rows = await CountRows();
@@ -107,7 +128,13 @@ public class HomePageController(
         Facts(MediaPermissionKeys.ServerInfo, ColumnKind.Link, () =>
             Shortcuts
                 .Where(shortcut => shortcut.Right is null || ClientInfo.Account.Can(shortcut.Right))
-                .Select(shortcut => new StatusRow(shortcut.Key, shortcut.Label, shortcut.Route, shortcut.Route)));
+                .Select(shortcut => new StatusRow(
+                    shortcut.Key,
+                    shortcut.Label,
+                    shortcut.Route,
+                    shortcut.Route
+                ))
+        );
 
     [Slot]
     [UpdateOn<ActivityLog>]
@@ -118,12 +145,39 @@ public class HomePageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public NMContainer? Power() =>
+    public NMButton? Power() =>
         Button(
             MediaPermissionKeys.ServerPower,
             "Shut the server down",
             UiActions.Request<HomePageController>(ShutdownId, nameof(Shutdown))
         );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public NMButton? Restart() =>
+        Button(
+            MediaPermissionKeys.ServerPower,
+            "Restart the server",
+            UiActions.Request<HomePageController>(RestartId, nameof(RestartServer))
+        );
+
+    // The stop runs after the answer is sent, so the caller still gets it.
+    [HttpPost("restart")]
+    public WriteAnswer RestartServer()
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.ServerPower))
+            throw new ServerError(ProblemCatalogue.Auth.Forbidden, "Not allowed to do this");
+
+        WriteResult<Action> result = status.BeginRestart();
+        Action complete = result.OrThrow();
+        HttpContext.Response.OnCompleted(() =>
+        {
+            complete();
+            return Task.CompletedTask;
+        });
+        return new() { Message = result.Message };
+    }
 
     [HttpPost("shutdown")]
     public WriteAnswer Shutdown()
@@ -138,9 +192,17 @@ public class HomePageController(
 
     private async Task<IEnumerable<StatusRow>> CountRows() =>
         [
-            new("libraries", "Libraries", Raw.Number((await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Count)),
+            new(
+                "libraries",
+                "Libraries",
+                Raw.Number((await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Count)
+            ),
             .. await ManagedCounts(),
-            new("inbox", "Inbox items", Raw.Number((await queries.Inbox(null, InboxLimit, Aborted)).Count)),
+            new(
+                "inbox",
+                "Inbox items",
+                Raw.Number((await queries.Inbox(null, InboxLimit, Aborted)).Count)
+            ),
         ];
 
     private async Task<IEnumerable<StatusRow>> ManagedCounts()
@@ -151,7 +213,9 @@ public class HomePageController(
             rows.Add(new("users", "Users", Raw.Number((await queries.Users(Aborted)).Count)));
 
         if (ClientInfo.Account.Can(MediaPermissionKeys.DevicesManage))
-            rows.Add(new("devices", "Devices", Raw.Number((await queries.AllDevices(Aborted)).Count)));
+            rows.Add(
+                new("devices", "Devices", Raw.Number((await queries.AllDevices(Aborted)).Count))
+            );
 
         return rows;
     }

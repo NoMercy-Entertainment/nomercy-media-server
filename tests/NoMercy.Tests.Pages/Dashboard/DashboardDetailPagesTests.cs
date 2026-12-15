@@ -46,17 +46,52 @@ public sealed class DashboardDetailPagesTests
         Ulid driver = Ulid.NewUlid();
 
         context.Users.Add(
-            new User { Id = Other, Name = "Ann", Email = "ann@example.test", Allowed = true }
+            new User
+            {
+                Id = Other,
+                Name = "Ann",
+                Email = "ann@example.test",
+                Allowed = true,
+            }
         );
         context.Libraries.AddRange(
-            new Library { Id = Films, Title = "Films", Type = "movie", Order = 1 },
-            new Library { Id = Shows, Title = "Shows", Type = "tv", Order = 2 }
+            new Library
+            {
+                Id = Films,
+                Title = "Films",
+                Type = "movie",
+                Order = 1,
+            },
+            new Library
+            {
+                Id = Shows,
+                Title = "Shows",
+                Type = "tv",
+                Order = 2,
+            }
         );
         context.LibraryUser.Add(new LibraryUser { LibraryId = Films, UserId = Other });
-        context.Drivers.Add(new Driver { Id = driver, Name = "Disk", Type = "local" });
+        context.Drivers.Add(
+            new Driver
+            {
+                Id = driver,
+                Name = "Disk",
+                Type = "local",
+            }
+        );
         context.Folders.AddRange(
-            new Folder { Id = FilmsFolder, Path = "/media/films", DriverId = driver },
-            new Folder { Id = ShowsFolder, Path = "/media/shows", DriverId = driver }
+            new Folder
+            {
+                Id = FilmsFolder,
+                Path = "/media/films",
+                DriverId = driver,
+            },
+            new Folder
+            {
+                Id = ShowsFolder,
+                Path = "/media/shows",
+                DriverId = driver,
+            }
         );
         context.FolderLibrary.AddRange(new(FilmsFolder, Films), new(ShowsFolder, Shows));
         context.Devices.AddRange(Device(PhoneId, "Phone"), Device(TabletId, "Tablet"));
@@ -129,7 +164,9 @@ public sealed class DashboardDetailPagesTests
     {
         Mock<IUserWrites> writes = new();
         writes
-            .Setup(value => value.SetPermission(Other, It.IsAny<PermissionActor>(), "manage", true, Any))
+            .Setup(value =>
+                value.SetPermission(Other, It.IsAny<PermissionActor>(), "manage", true, Any)
+            )
             .ReturnsAsync(PermissionOutcome.Changed);
 
         await Permissions(writes.Object, MediaPermissionKeys.UsersPermissions)
@@ -146,7 +183,9 @@ public sealed class DashboardDetailPagesTests
     {
         Mock<IUserWrites> writes = new();
         writes
-            .Setup(value => value.SetPermission(Other, It.IsAny<PermissionActor>(), "manage", true, Any))
+            .Setup(value =>
+                value.SetPermission(Other, It.IsAny<PermissionActor>(), "manage", true, Any)
+            )
             .ReturnsAsync(PermissionOutcome.NotYours);
 
         Func<Task> act = () =>
@@ -159,7 +198,11 @@ public sealed class DashboardDetailPagesTests
     [Fact]
     public async Task Folders_OneLibrary_ListsItsFolderAndNotTheOtherLibrarys()
     {
-        LibraryFoldersPageController page = new(new(Database), Mock.Of<ILibraryFormWrites>())
+        LibraryFoldersPageController page = new(
+            new(Database),
+            Mock.Of<ILibraryFormWrites>(),
+            Mock.Of<ILibraryContentWrites>()
+        )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
         };
@@ -176,7 +219,11 @@ public sealed class DashboardDetailPagesTests
         writes
             .Setup(value => value.RemoveFolder(Films, FilmsFolder, Any))
             .ReturnsAsync(WriteResult<string>.Done("Films", "ok"));
-        LibraryFoldersPageController page = new(new(Database), writes.Object)
+        LibraryFoldersPageController page = new(
+            new(Database),
+            writes.Object,
+            Mock.Of<ILibraryContentWrites>()
+        )
         {
             ControllerContext = DashboardPages.As(
                 Publisher().Object,
@@ -230,10 +277,7 @@ public sealed class DashboardDetailPagesTests
 
         await page.Act(Request("device_" + PhoneId, DeviceDetailPageController.Remove));
 
-        writes.Verify(
-            value => value.RemoveOne(PhoneId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
+        writes.Verify(value => value.RemoveOne(PhoneId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -243,7 +287,10 @@ public sealed class DashboardDetailPagesTests
         writes
             .Setup(value => value.Broadcast(It.IsAny<NewNotification>(), Any))
             .ReturnsAsync(
-                WriteResult<NotificationSent>.Done(new("T", "B", "info", 2, null), "Notification sent")
+                WriteResult<NotificationSent>.Done(
+                    new("T", "B", "info", 2, null),
+                    "Notification sent"
+                )
             );
         NotificationsPageController page = new(new(Database), writes.Object)
         {
@@ -262,7 +309,9 @@ public sealed class DashboardDetailPagesTests
         Mock<INotificationWrites> writes = new();
         writes
             .Setup(value => value.Broadcast(It.IsAny<NewNotification>(), Any))
-            .ReturnsAsync(WriteResult<NotificationSent>.Refused(WriteStatus.BadRequest, "title is required."));
+            .ReturnsAsync(
+                WriteResult<NotificationSent>.Refused(WriteStatus.BadRequest, "title is required.")
+            );
         NotificationsPageController page = new(new(Database), writes.Object)
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.NotificationsSend),

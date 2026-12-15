@@ -25,7 +25,6 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
-using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
@@ -43,6 +42,7 @@ using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Queue.MediaServer.Repositories;
 using NoMercyQueue;
 using NoMercyQueue.Core;
@@ -65,6 +65,7 @@ public class TasksController(
     IEncodingHistoryRepository historyRepository,
     IEventBus eventBus,
     QueueRunner queueRunner,
+    IEncoderQueueWrites encoderQueue,
     IIncompleteEncodeWrites incompleteEncodeWrites,
     RuntimeServerSettings runtimeSettings
 ) : BaseController
@@ -1107,7 +1108,7 @@ public class TasksController(
     [Route("pause-queue")]
     public async Task<IActionResult> PauseEncoderQueue()
     {
-        await queueRunner.PauseAsync();
+        await encoderQueue.Pause(HttpContext.RequestAborted);
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue paused", Status = "success" }
         );
@@ -1118,43 +1119,11 @@ public class TasksController(
     [Route("resume-queue")]
     public async Task<IActionResult> ResumeEncoderQueue()
     {
-        await queueRunner.ResumeAsync();
+        await encoderQueue.Resume(HttpContext.RequestAborted);
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue resumed", Status = "success" }
         );
     }
-
-    /// <summary>
-    /// Paused state, or false when the check itself cannot answer.
-    /// <para>
-    /// <see cref="QueueRunner"/> can outlive the host that built it during
-    /// shutdown, in which case a call into it throws
-    /// <see cref="ObjectDisposedException" />. A read-only status endpoint must
-    /// not fail because the queue runner is mid-teardown; "not paused" is the
-    /// same answer it already gives for a queue it does not recognise.
-    /// </para>
-    /// </summary>
-    private bool IsQueuePausedOrFalse(string queue)
-    {
-        try
-        {
-            return queueRunner.IsPaused(queue);
-        }
-        catch (ObjectDisposedException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Every queue an encode occupies; the panel shows "paused" when all of them are held.
-    /// </summary>
-    private static readonly string[] EncoderQueueFamily =
-    [
-        QueueNames.Encoder,
-        QueueNames.EncoderGpu,
-        QueueNames.EncoderCpu,
-    ];
 
     /// <summary>Source-of-truth paused state for the encoder queue. The
     /// dashboard reads this on every queue refresh so its pause/resume
@@ -1165,7 +1134,7 @@ public class TasksController(
     [Route("queue/status")]
     public async Task<IActionResult> EncoderQueueStatus()
     {
-        bool paused = EncoderQueueFamily.All(IsQueuePausedOrFalse);
+        bool paused = encoderQueue.IsPaused();
 
         // What is actually in the queue, which the listing cannot say. That
         // endpoint returns a bounded sample — a share of each priority band —

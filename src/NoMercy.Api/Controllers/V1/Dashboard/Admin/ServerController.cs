@@ -46,6 +46,7 @@ using NoMercy.NmSystem.Information;
 using NoMercy.NmSystem.Status;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.NmSystem.Wallpaper;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Providers.AcoustId;
 using NoMercy.Providers.Helpers;
 using NoMercy.Providers.TMDB.Client;
@@ -73,7 +74,6 @@ public partial class ServerController(
     IServerConfigurationRepository serverConfiguration,
     FileRepository fileRepository,
     IFileListService fileListService,
-    IJobDispatcher jobDispatcher,
     QueueRunner queueRunner,
     IEventBus eventBus,
     IWallpaperService wallpaperService,
@@ -86,9 +86,8 @@ public partial class ServerController(
     IImageRepository imageRepository,
     IAuthTokenStore authTokenStore,
     IAudioFingerprinter audioFingerprinter,
-    IActivityLogger activityLogger,
-    IFilenameParserPipeline filenameParser,
     IServerRestarter serverRestarter,
+    ILibraryContentWrites libraryContentWrites,
     IServerWorkloadReader serverWorkload,
     RuntimeServerSettings runtimeSettings,
     SingleFlightCache<List<StorageDto>>? storageUsage = null
@@ -265,241 +264,29 @@ public partial class ServerController(
     [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
     public async Task<IActionResult> AddFiles([FromBody] AddFilesRequest request)
     {
-        if (request.Files is not { Length: > 0 })
-            return BadRequestResponse("Select at least one file or album to import.");
-        if (request.Files.Any(file => file is null || string.IsNullOrWhiteSpace(file.Path)))
-            return BadRequestResponse("Every selected file or album must have a source path.");
-
-        Library? library = await libraryRepository.GetLibraryByIdLiteAsync(request.LibraryId);
-
-        if (library == null)
-            return NotFoundResponse("Library not found");
-
-        // Determine whether the folder lives on a remote driver. When it does,
-        // the path from filelist is already driver-relative — do not call
-        // Path.GetFullPath, which would prepend the process working directory.
-        Folder? folder = await folderRepository.GetFolderByIdAsync(request.FolderId);
-
-        bool isRemoteDriver =
-            folder?.Driver is not null
-            && !string.Equals(folder.Driver.Type, "local", StringComparison.OrdinalIgnoreCase);
-
-        // When source_driver_id is provided (NFS/SMB source different from the
-        // destination library folder), the path is driver-relative and must not
-        // be expanded via Path.GetFullPath.
-        Ulid? sourceDriverId = null;
-        bool isRemoteSource = false;
-        if (!string.IsNullOrWhiteSpace(request.SourceDriverId))
-        {
-            if (Ulid.TryParse(request.SourceDriverId, out Ulid parsedSourceDriver))
-            {
-                sourceDriverId = parsedSourceDriver;
-                isRemoteSource = true;
-            }
-        }
-
-        try
-        {
-            if (library.Type == "music")
-            {
-                logger.LogTrace("Adding music files to library");
-                // Resolve every source before dispatch, so an invalid later path
-                // cannot leave only part of the selection queued.
-                var albums = request
-                    .Files.Select(file => new
-                    {
-                        ReleaseId = file.Id.ToGuid(),
-                        Path = (isRemoteDriver || isRemoteSource) switch
-                        {
-                            true => file.Path,
-                            false => Path.GetFullPath(file.Path),
-                        },
-                    })
-                    .ToArray();
-                foreach (var album in albums)
-                    jobDispatcher.DispatchJob<ReleaseImportJob>(
-                        library.Id,
-                        request.FolderId,
-                        album.ReleaseId,
-                        album.Path
-                    );
-
-                return Ok(new AddFilesResponse(request));
-            }
-
-            // Manual "add files" is a deliberate operator action to import and
-            // process the selected files — typically staged in a download/source
-            // location off the library root (source_driver_id set). It always
-            // encodes the explicit file: FileRescanJob only re-walks existing
-            // library folders and cannot see a file staged elsewhere, so routing
-            // a manual import through it silently drops it. Library.AutoEncodeOnScan
-            // gates only the automatic file-watcher path (AutoEncodeSubscriber),
-            // never this manual import. A configured EncodePresetId narrows the
-            // encode to that one preset; a null value keeps the folder's presets.
-
-            bool isShowLibrary =
-                library.Type is MediaTypes.TvMediaType or MediaTypes.AnimeMediaType;
-            ILookup<bool, AddFile> byMatch = request.Files.ToLookup(file => HasMatch(file.Id));
-            List<string> unmatched = [];
-
-            // One file per episode: see EpisodeClaims for why a declared episode wins.
-            (List<AddFile> selected, List<string> collided) = EpisodeClaims.PickOnePerEpisode(
-                byMatch[true],
-                file => $"{file.Id}",
-                file => file.Path
-            );
-
-            // A show file without an id claims no episode, and its name can still place it.
-            // A movie file without an id has no movie to import or encode against.
-            if (isShowLibrary)
-                selected.AddRange(byMatch[false]);
-            else
-                unmatched.AddRange(byMatch[false].Select(file => Path.GetFileName(file.Path)));
-
-            List<EncodeAfterImportFile> toEncode =
+        NewContent content = new(
+            request.LibraryId,
+            request.FolderId,
+            request.SourceDriverId,
             [
-                .. selected.Select(file => new EncodeAfterImportFile
-                {
-                    Id = file.Id,
-                    InputFile = (isRemoteDriver || isRemoteSource) switch
-                    {
-                        true => file.Path,
-                        false => Path.GetFullPath(file.Path),
-                    },
-                    FolderId = request.FolderId,
-                    SourceDriverId = sourceDriverId,
-                    PresetId = library.EncodePresetId,
-                }),
-            ];
+                .. (request.Files ?? []).Select(file => new ContentFile(
+                    file?.Id ?? "",
+                    file?.Path ?? ""
+                )),
+            ]
+        );
+        WriteResult<int> result = await libraryContentWrites.Add(
+            content,
+            HttpContext.RequestAborted
+        );
 
-            // A show the server does not hold has no episode rows to encode against.
-            // Import it once per show and let that import queue the selected files.
-            if (isShowLibrary)
-            {
-                await using MediaContext context = new();
-                List<int> ids =
-                [
-                    .. toEncode
-                        .Select(file =>
-                            int.TryParse(file.Id, out int id) switch
-                            {
-                                true => id,
-                                false => 0,
-                            }
-                        )
-                        .Where(id => id != 0),
-                ];
-                HashSet<int> held =
-                [
-                    .. await context
-                        .Episodes.AsNoTracking()
-                        .Where(episode => ids.Contains(episode.Id))
-                        .Select(episode => episode.Id)
-                        .ToListAsync(),
-                ];
-
-                toEncode = await UnheldShowImports.DispatchAsync(
-                    jobDispatcher,
-                    filenameParser,
-                    library,
-                    toEncode,
-                    held
-                );
-
-                // A file the name could not place has no episode to encode against.
-                unmatched.AddRange(
-                    toEncode
-                        .Where(file => !HasMatch(file.Id))
-                        .Select(file => Path.GetFileName(file.InputFile))
-                );
-                toEncode.RemoveAll(file => !HasMatch(file.Id));
-            }
-
-            // A movie the server does not hold has no row to encode against: import it
-            // first and let that import queue the selected file.
-            if (library.Type == MediaTypes.MovieMediaType)
-            {
-                await using MediaContext context = new();
-                List<int> ids =
-                [
-                    .. toEncode
-                        .Select(file =>
-                            int.TryParse(file.Id, out int id) switch
-                            {
-                                true => id,
-                                false => 0,
-                            }
-                        )
-                        .Where(id => id != 0),
-                ];
-                HashSet<int> held =
-                [
-                    .. await context
-                        .Movies.IgnoreQueryFilters()
-                        .AsNoTracking()
-                        .Where(movie => ids.Contains(movie.Id))
-                        .Select(movie => movie.Id)
-                        .ToListAsync(),
-                ];
-
-                toEncode = UnheldMovieImports.Dispatch(jobDispatcher, library, toEncode, held);
-            }
-
-            foreach (EncodeAfterImportFile file in toEncode)
-            {
-                VideoEncodeJob job = new()
-                {
-                    LibraryId = library.Id,
-                    FolderId = file.FolderId,
-                    Id = file.Id,
-                    InputFile = file.InputFile,
-                    SourceDriverId = file.SourceDriverId,
-                    PresetId = file.PresetId,
-                };
-                jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
-            }
-
-            // Never silently. A file that was selected and did not get queued is
-            // the operator's to place, and a count they cannot see reads as an
-            // import that covered everything.
-            if (collided.Count > 0)
-            {
-                logger.LogWarning(
-                    "Add files: {Count} file(s) skipped because another selected file already claimed the same episode — {Files}",
-                    collided.Count,
-                    string.Join(", ", collided)
-                );
-            }
-
-            if (unmatched.Count > 0)
-            {
-                logger.LogWarning(
-                    "Add files: {Count} file(s) skipped because they have no match — {Files}",
-                    unmatched.Count,
-                    string.Join(", ", unmatched)
-                );
-            }
-
-            // Logged as its own type rather than the watcher's, because the question the
-            // activity log gets asked about a new file is "did someone add that, or did the
-            // server find it".
-            await activityLogger.LogSystemAsync(
-                ActivityCategory.Library,
-                "library.content_added_manually",
-                metadata: new { library = library.Title, files = request.Files.Count() }
-            );
-
-            return Ok(new AddFilesResponse(request));
-        }
-        catch (Exception e)
+        return result.Status switch
         {
-            logger.LogError(e, "Failed to add file to library");
-            return BadRequestResponse(e.Message);
-        }
+            WriteStatus.Done => Ok(new AddFilesResponse(request)),
+            WriteStatus.NotFound => NotFoundResponse(result.Message),
+            _ => BadRequestResponse(result.Message),
+        };
     }
-
-    // The picker sends id 0 for a file it found no match for.
-    private static bool HasMatch(string? id) => int.TryParse(id, out int number) && number > 0;
 
     [HttpPost]
     [Route("directorytree")]
@@ -859,11 +646,19 @@ public partial class ServerController(
         return null;
     }
 
-    private static async Task<List<StorageEntry>> ReadFilesAsync(IStorage storage, CancellationToken ct)
+    private static async Task<List<StorageEntry>> ReadFilesAsync(
+        IStorage storage,
+        CancellationToken ct
+    )
     {
         List<StorageEntry> files = [];
         await foreach (
-            StorageEntry entry in storage.ListAsync(string.Empty, pattern: null, recursive: true, ct)
+            StorageEntry entry in storage.ListAsync(
+                string.Empty,
+                pattern: null,
+                recursive: true,
+                ct
+            )
         )
         {
             if (!entry.IsDirectory)

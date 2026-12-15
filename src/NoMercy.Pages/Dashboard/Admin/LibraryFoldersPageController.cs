@@ -27,9 +27,13 @@ namespace NoMercy.Pages.Dashboard.Admin;
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Libraries")]
 [Page("pages/dashboard/libraries/{libraryId}", Title = "Library folders")]
-public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFormWrites writes)
-    : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
+public class LibraryFoldersPageController(
+    AdminDetailQueries queries,
+    ILibraryFormWrites writes,
+    ILibraryContentWrites content
+) : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
 {
+    public const string AddContentId = "add-content";
     public const string RemoveFolder = "remove-folder";
     public const string AddFolderId = "add-folder";
     private const char Divider = '|';
@@ -47,27 +51,32 @@ public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFo
     protected override Change ActionChange { get; } = Change.Of<Library>();
 
     protected override IReadOnlyList<RowAction<LibraryFolderRow>> Actions =>
-        [
-            new(RemoveFolder, "Remove folder", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+        [new(RemoveFolder, "Remove folder", MediaPermissionKeys.LibraryManage, async (key, ct) =>
             {
                 string[] parts = key.Split(Divider, 2);
-                (await writes.RemoveFolder(RowKeys.UlidOf(parts[0]), RowKeys.UlidOf(parts[^1]), ct)).OrThrow();
-            }),
-        ];
+                (
+                    await writes.RemoveFolder(
+                        RowKeys.UlidOf(parts[0]),
+                        RowKeys.UlidOf(parts[^1]),
+                        ct
+                    )
+                ).OrThrow();
+            })];
 
     [Slot]
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     public Task<NMDataTable?> Folders(Ulid libraryId, [FromBody] TableSort? sort) =>
-        OnRoute(libraryId).ActionTableOf(
-            MediaPermissionKeys.LibraryManage,
-            async () => await queries.LibraryFolders(libraryId, Aborted),
-            Columns,
-            row => libraryId + Divider.ToString() + row.Id,
-            sort,
-            ByPath,
-            RemoveFolder
-        );
+        OnRoute(libraryId)
+            .ActionTableOf(
+                MediaPermissionKeys.LibraryManage,
+                async () => await queries.LibraryFolders(libraryId, Aborted),
+                Columns,
+                row => libraryId + Divider.ToString() + row.Id,
+                sort,
+                ByPath,
+                RemoveFolder
+            );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -81,6 +90,37 @@ public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFo
                 FormFields.Text("folder_driver_id", "Folder driver id")
             )
         );
+
+    // The folder is picked by its path and driver; the file is typed, as the old route took it.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    public async Task<NMContainer?> AddFiles(Ulid libraryId)
+    {
+        if (!ClientInfo.Account.Can(MediaPermissionKeys.LibraryManage))
+            return null;
+
+        List<LibraryFolderRow> folders = await queries.LibraryFolders(libraryId, Aborted);
+
+        return FormFields.Form(
+            "Add content",
+            UiActions.Request<LibraryFoldersPageController>(AddContentId, nameof(AddContentFile)),
+            FormFields.Choice(
+                "content_folder_id",
+                "Folder",
+                folders.Select(folder => (folder.Id.ToString(), $"{folder.Path} ({folder.Driver})"))
+            ),
+            FormFields.Text("content_path", "File or album path"),
+            FormFields.Number("content_match", "TMDB id (0 matches by file name)")
+        );
+    }
+
+    [HttpPost("content")]
+    public async Task<WriteAnswer> AddContentFile(Ulid libraryId, [FromBody] ContentForm form)
+    {
+        (await content.Add(form.ToNewContent(libraryId), Aborted)).OrThrow();
+        return await Changed("Content added");
+    }
 
     [HttpPost("folders")]
     public async Task<WriteAnswer> AddFolder(Ulid libraryId, [FromBody] FolderForm form)

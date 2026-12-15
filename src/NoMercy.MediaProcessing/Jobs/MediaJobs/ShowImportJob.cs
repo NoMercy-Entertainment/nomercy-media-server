@@ -92,16 +92,7 @@ public class ShowImportJob : AbstractMediaJob
                 continue;
             }
 
-            VideoEncodeJob job = new()
-            {
-                LibraryId = LibraryId,
-                FolderId = file.FolderId,
-                Id = episodeId,
-                InputFile = file.InputFile,
-                SourceDriverId = file.SourceDriverId,
-                PresetId = file.PresetId,
-            };
-            jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
+            file.QueueEncode(jobDispatcher, LibraryId, episodeId);
         }
     }
 

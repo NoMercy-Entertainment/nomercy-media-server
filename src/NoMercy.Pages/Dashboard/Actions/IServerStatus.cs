@@ -23,7 +23,14 @@ public sealed record ServerFacts(
     bool SetupComplete
 );
 
-public sealed record GpuFact(string Name, double Core, double Memory, double Encode, double Decode, double Power);
+public sealed record GpuFact(
+    string Name,
+    double Core,
+    double Memory,
+    double Encode,
+    double Decode,
+    double Power
+);
 
 public sealed record DiskFact(string Name, double Total, double Available);
 
@@ -74,4 +81,7 @@ public interface IServerStatus
 
     /// <summary>Stops the server.</summary>
     WriteResult<bool> Shutdown();
+
+    /// <summary>Secures the way back; the data stops this server and runs once the answer is sent.</summary>
+    WriteResult<Action> BeginRestart();
 }

@@ -110,7 +110,9 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Pages.Dashboard.Actions.ILibraryFormWrites>(provider =>
             ActivatorUtilities.CreateInstance<NoMercy.Api.DashboardWrites.LibraryFormWrites>(
                 provider,
-                provider.GetRequiredService<ILogger<NoMercy.Api.DashboardWrites.LibraryFormWrites>>()
+                provider.GetRequiredService<
+                    ILogger<NoMercy.Api.DashboardWrites.LibraryFormWrites>
+                >()
             )
         );
         services.AddScoped<
@@ -178,6 +180,14 @@ public static partial class ServiceConfiguration
         services.AddScoped<
             NoMercy.Pages.Dashboard.Actions.IServerStatus,
             NoMercy.Api.DashboardWrites.ServerStatusSource
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.ILibraryContentWrites,
+            NoMercy.Api.DashboardWrites.LibraryContentWrites
+        >();
+        services.AddScoped<
+            NoMercy.Pages.Dashboard.Actions.IEncoderQueueWrites,
+            NoMercy.Api.DashboardWrites.EncoderQueueWrites
         >();
     }
 
