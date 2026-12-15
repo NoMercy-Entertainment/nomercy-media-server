@@ -137,6 +137,7 @@ public record CollectionResponseItemDto
                     ?? movie.Movie.Runtime * 60
                     ?? 0
                 )
+                .DefaultIfEmpty(0)
                 .Average();
 
         VoteAverage = collection

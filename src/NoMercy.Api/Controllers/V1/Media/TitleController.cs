@@ -46,6 +46,21 @@ public abstract class TitleController(IEventBus eventBus, ILogger logger, TitleK
         return await run(new(userId, Language(), Country()));
     }
 
+    // A provider failure is logged and answers null: the caller falls back to local data.
+    protected async Task<T?> TryProviderAsync<T>(Func<Task<T?>> lookup)
+        where T : class
+    {
+        try
+        {
+            return await lookup();
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "{Kind} metadata provider failed", kind.Singular);
+            return null;
+        }
+    }
+
     protected Task<IActionResult> AvailableAsync(Func<Guid, Task<bool>> isAvailable) =>
         ReadAsync(async read =>
         {
