@@ -19,6 +19,7 @@ public enum WriteStatus
     Done,
     BadRequest,
     NotFound,
+    Conflict,
     Unprocessable,
     Failed,
 }
@@ -54,6 +55,7 @@ public sealed record WriteResult<T>(
         {
             WriteStatus.BadRequest => ProblemCatalogue.Request.Malformed,
             WriteStatus.NotFound => ProblemCatalogue.Content.NotFound,
+            WriteStatus.Conflict => ProblemCatalogue.Content.Conflict,
             WriteStatus.Unprocessable => ProblemCatalogue.Request.Invalid,
             _ => ProblemCatalogue.Job.Failed,
         };

@@ -98,7 +98,7 @@ public sealed class DashboardDetailPagesTests
         new() { RowId = id, Action = action };
 
     [Fact]
-    public async Task Permissions_OtherUser_ListsTheSixSwitchesAndEveryLibraryWithTheirState()
+    public async Task Permissions_OtherUser_ListsEverySwitchAndEveryLibraryWithTheirState()
     {
         NMDataTable? table = await Permissions(
                 Mock.Of<IUserWrites>(),
@@ -110,7 +110,7 @@ public sealed class DashboardDetailPagesTests
             .Column(table, "permission")
             .Should()
             .Contain(["Allowed", "Manager", "Films", "Shows"]);
-        table!.Rows.Should().HaveCount(8);
+        table!.Rows.Should().HaveCount(11);
     }
 
     [Fact]
@@ -205,14 +205,16 @@ public sealed class DashboardDetailPagesTests
         NMDataTable? table = await page.Device(TabletId);
 
         DashboardPages.Ids(table).Should().Equal("device_" + TabletId);
-        table!.Rows![0].Actions.Should().Equal("remove-one");
+        table!.Rows![0].Actions.Should().Equal(DeviceDetailPageController.Remove);
     }
 
     [Fact]
     public async Task Act_DeviceRemove_RemovesThatDevice()
     {
         Mock<IDeviceWrites> writes = new();
-        writes.Setup(value => value.RemoveOne(PhoneId, Any)).ReturnsAsync(true);
+        writes
+            .Setup(value => value.RemoveOne(It.IsAny<Ulid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
         DeviceDetailPageController page = new(
             new(Database),
             null!,
@@ -226,9 +228,12 @@ public sealed class DashboardDetailPagesTests
             ),
         };
 
-        await page.Act(Request("device_" + PhoneId, "remove-one"));
+        await page.Act(Request("device_" + PhoneId, DeviceDetailPageController.Remove));
 
-        writes.Verify(value => value.RemoveOne(PhoneId, Any), Times.Once);
+        writes.Verify(
+            value => value.RemoveOne(PhoneId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Fact]
@@ -247,7 +252,7 @@ public sealed class DashboardDetailPagesTests
 
         WriteAnswer answer = await page.Send(new() { Title = "T", Body = "B" });
 
-        answer.Message.Should().Be("Notification sent");
+        answer.Message!.Key.Should().Be("Notification sent");
         writes.Verify(value => value.Send(It.IsAny<NewNotification>(), Any), Times.Never);
     }
 

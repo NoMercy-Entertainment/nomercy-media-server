@@ -10,10 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Storage;
@@ -55,9 +55,7 @@ public class DriversUpdateCredentialTests
             Mock<IDriverRepository> repository = new();
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
-                repository.Object,
-                Mock.Of<IStorageFactory>(),
-                NullLogger<DriversController>.Instance
+                new DriverWrites(repository.Object, Mock.Of<IStorageFactory>())
             );
 
             IActionResult result = await controller.Update(
@@ -111,9 +109,7 @@ public class DriversUpdateCredentialTests
             Mock<IDriverRepository> repository = new();
             repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
             DriversController controller = new(
-                repository.Object,
-                Mock.Of<IStorageFactory>(),
-                NullLogger<DriversController>.Instance
+                new DriverWrites(repository.Object, Mock.Of<IStorageFactory>())
             );
 
             IActionResult result = await controller.UpdateCredentials(

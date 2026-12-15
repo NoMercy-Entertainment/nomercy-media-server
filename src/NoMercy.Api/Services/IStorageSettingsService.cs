@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Pages.Dashboard.Actions;
+
 namespace NoMercy.Api.Services;
 
 public interface IStorageSettingsService
