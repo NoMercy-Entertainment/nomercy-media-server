@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.Media;
 
 namespace NoMercy.Database.Queries.Segments;
 
@@ -33,4 +34,56 @@ public sealed class SegmentQueries(IDbContextFactory<MediaContext> contextFactor
             .ContentSegments.AsNoTracking()
             .AnyAsync(segment => segment.Episode != null && segment.Episode.TvId == tvId, ct);
     }
+
+    /// <summary>One page of every segment, last changed first; a type keeps only that type. The caller keeps the page size above 0.</summary>
+    public async Task<List<ContentSegment>> Listed(
+        int pageSize,
+        int pageIndex,
+        ContentSegmentType? type,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await OfType(context, type)
+            .OrderByDescending(segment => segment.UpdatedAt)
+            .ThenByDescending(segment => segment.Id)
+            .Skip(pageIndex * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+    }
+
+    public async Task<int> Total(ContentSegmentType? type, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await OfType(context, type).CountAsync(ct);
+    }
+
+    public async Task<List<ContentSegment>> ForEpisode(int episodeId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await Ordered(context.ContentSegments.Where(segment => segment.EpisodeId == episodeId))
+            .ToListAsync(ct);
+    }
+
+    public async Task<List<ContentSegment>> ForMovie(int movieId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await Ordered(context.ContentSegments.Where(segment => segment.MovieId == movieId))
+            .ToListAsync(ct);
+    }
+
+    private static IQueryable<ContentSegment> OfType(MediaContext context, ContentSegmentType? type) =>
+        context
+            .ContentSegments.AsNoTracking()
+            .Where(segment => type == null || segment.SegmentType == type);
+
+    private static IOrderedQueryable<ContentSegment> Ordered(IQueryable<ContentSegment> segments) =>
+        segments
+            .AsNoTracking()
+            .OrderBy(segment => segment.StartSeconds)
+            .ThenBy(segment => segment.Id);
 }

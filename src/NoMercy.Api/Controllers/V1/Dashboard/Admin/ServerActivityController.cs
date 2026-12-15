@@ -23,6 +23,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
@@ -35,7 +36,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 public class ServerActivityController(
     IActivityRepository activityRepository,
     IActivityLogger activityLogger,
-    IDeviceRepository deviceRepository,
+    AdminDetailQueries deviceQueries,
     VideoPlaylistManager videoPlaylistManager,
     PlaybackFailureReportLimiter limiter
 ) : BaseController
@@ -144,7 +145,7 @@ public class ServerActivityController(
         Ulid knownDeviceId = deviceId switch
         {
             { Length: > 0 and <= MaxIdLength } => (
-                await deviceRepository.GetByClientDeviceIdAsync(deviceId)
+                await deviceQueries.DeviceByClientId(deviceId, HttpContext.RequestAborted)
             )?.Id
                 ?? Ulid.Empty,
             _ => Ulid.Empty,

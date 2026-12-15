@@ -17,6 +17,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 
 namespace NoMercy.Api.Controllers.V1.Media;
 
@@ -25,7 +26,10 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize]
 [Route("api/v{version:apiVersion}/content-segments")]
-public class ContentSegmentsController(IContentSegmentRepository repository) : BaseController
+public class ContentSegmentsController(
+    IContentSegmentRepository repository,
+    SegmentQueries queries
+) : BaseController
 {
     /// <summary>
     /// Paginated overview of every content segment. Handy for the moderator
@@ -44,8 +48,9 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
         if (pageIndex < 0)
             pageIndex = 0;
 
-        List<ContentSegment> segments = await repository.ListAsync(pageSize, pageIndex, type);
-        int total = await repository.GetTotalCountAsync(type);
+        CancellationToken ct = HttpContext.RequestAborted;
+        List<ContentSegment> segments = await queries.Listed(pageSize, pageIndex, type, ct);
+        int total = await queries.Total(type, ct);
 
         return Ok(
             new
@@ -73,7 +78,10 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetByEpisode(int episodeId)
     {
-        List<ContentSegment> segments = await repository.GetForEpisodeAsync(episodeId);
+        List<ContentSegment> segments = await queries.ForEpisode(
+            episodeId,
+            HttpContext.RequestAborted
+        );
         return Ok(
             new
             {
@@ -89,7 +97,10 @@ public class ContentSegmentsController(IContentSegmentRepository repository) : B
     [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetByMovie(int movieId)
     {
-        List<ContentSegment> segments = await repository.GetForMovieAsync(movieId);
+        List<ContentSegment> segments = await queries.ForMovie(
+            movieId,
+            HttpContext.RequestAborted
+        );
         return Ok(
             new
             {
