@@ -165,6 +165,18 @@ public sealed class DeviceRegistry(
             return _devices.GetValueOrDefault(deviceId);
     }
 
+    /// <summary>The ids of the owner's devices with at least one open /realtime connection.</summary>
+    public IReadOnlyList<string> OnlineOf(Guid ownerId)
+    {
+        lock (_lock)
+            return
+            [
+                .. _devices
+                    .Values.Where(device => device.OwnerId == ownerId && device.IsOnline)
+                    .Select(device => device.Id),
+            ];
+    }
+
     /// <summary>Drops a forgotten device from memory: the list must not show it while its last connection closes.</summary>
     public void Forget(string deviceId)
     {

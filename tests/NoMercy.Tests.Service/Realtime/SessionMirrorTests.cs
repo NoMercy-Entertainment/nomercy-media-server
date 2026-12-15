@@ -37,7 +37,11 @@ public sealed class SessionMirrorTests
             .Returns(Task.CompletedTask);
     }
 
-    private SessionMirror Mirror() => new(_old.Object, _realtime.Object);
+    private readonly ConnectedClients _oldConnections = new();
+    private readonly List<string> _realtimeDevices = [];
+
+    private SessionMirror Mirror() =>
+        new(_old.Object, _realtime.Object, _oldConnections, _ => _realtimeDevices);
 
     [Theory]
     [InlineData("MusicPlayerState", "musicHub")]
@@ -81,17 +85,67 @@ public sealed class SessionMirrorTests
     }
 
     [Fact]
-    public async Task DeviceAndOthersSends_PassThroughToTheOldHubOnly()
+    public async Task SendToDevice_OnTheVideoHub_GoesToThatDevicesRoomAndAnswersTheOldCount()
     {
         _old.Setup(old => old.SendToDevice("Cast", "videoHub", Owner, "device-1", _data))
             .ReturnsAsync(1);
-        _old.Setup(old => old.SendToOthers("Seek", "videoHub", Owner, "connection-1", _data))
-            .Returns(Task.CompletedTask);
 
         int delivered = await Mirror().SendToDevice("Cast", "videoHub", Owner, "device-1", _data);
-        await Mirror().SendToOthers("Seek", "videoHub", Owner, "connection-1", _data);
 
         delivered.Should().Be(1);
+        _realtime.Verify(realtime => realtime.ToDevice("device-1", "Cast", _data), Times.Once);
+        _realtime.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SendToDevice_OnAnotherHub_IsNotSentOnRealtime()
+    {
+        _old.Setup(old => old.SendToDevice("Cast", "dashboardHub", Owner, "device-1", _data))
+            .ReturnsAsync(0);
+
+        await Mirror().SendToDevice("Cast", "dashboardHub", Owner, "device-1", _data);
+
+        _realtime.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SendToOthers_GoesToEveryRealtimeDeviceButTheSendersOwn()
+    {
+        _old.Setup(old => old.SendToOthers("Seek", "videoHub", Owner, "connection-1", _data))
+            .Returns(Task.CompletedTask);
+        _oldConnections.Clients["connection-1"] = new() { DeviceId = "device-sender", Sub = Owner };
+        _realtimeDevices.AddRange(["device-sender", "device-tv", "device-phone"]);
+
+        await Mirror().SendToOthers("Seek", "videoHub", Owner, "connection-1", _data);
+
+        _old.Verify(old => old.SendToOthers("Seek", "videoHub", Owner, "connection-1", _data));
+        _realtime.Verify(realtime => realtime.ToDevice("device-tv", "Seek", _data), Times.Once);
+        _realtime.Verify(realtime => realtime.ToDevice("device-phone", "Seek", _data), Times.Once);
+        _realtime.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SendToOthers_WhenTheSendersConnectionIsGone_GoesToEveryRealtimeDevice()
+    {
+        _old.Setup(old => old.SendToOthers("Seek", "musicHub", Owner, "connection-gone", _data))
+            .Returns(Task.CompletedTask);
+        _realtimeDevices.AddRange(["device-tv", "device-phone"]);
+
+        await Mirror().SendToOthers("Seek", "musicHub", Owner, "connection-gone", _data);
+
+        _realtime.Verify(realtime => realtime.ToDevice("device-tv", "Seek", _data), Times.Once);
+        _realtime.Verify(realtime => realtime.ToDevice("device-phone", "Seek", _data), Times.Once);
+    }
+
+    [Fact]
+    public async Task SendToOthers_OnAnotherHub_IsNotSentOnRealtime()
+    {
+        _old.Setup(old => old.SendToOthers("Seek", "dashboardHub", Owner, "connection-1", _data))
+            .Returns(Task.CompletedTask);
+        _realtimeDevices.Add("device-tv");
+
+        await Mirror().SendToOthers("Seek", "dashboardHub", Owner, "connection-1", _data);
+
         _realtime.VerifyNoOtherCalls();
     }
 }
