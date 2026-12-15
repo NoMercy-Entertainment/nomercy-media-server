@@ -122,15 +122,20 @@ internal static class PageDatabases
         Screen screen,
         string language = "en",
         Guid? user = null,
-        bool manager = false
+        bool manager = false,
+        params string[] rights
     ) =>
         new(
             new(
                 (user ?? BudgetDatabase.Caller).ToString(),
                 manager switch
                 {
-                    true => [MediaPermissionKeys.LibraryManage],
-                    false => new HashSet<string>(),
+                    true =>
+                    [
+                        MediaPermissionKeys.LibraryManage,
+                        .. rights,
+                    ],
+                    false => new HashSet<string>(rights),
                 }
             ),
             new(screen, Input.Touch, new HashSet<string>()),
@@ -154,10 +159,11 @@ internal static class PageDatabases
         Screen screen,
         string language = "en",
         Guid? user = null,
-        bool manager = false
+        bool manager = false,
+        params string[] rights
     )
     {
-        ClientInfo client = Client(screen, language, user, manager);
+        ClientInfo client = Client(screen, language, user, manager, rights);
 
         ServiceCollection services = new();
         services.AddSingleton(client);

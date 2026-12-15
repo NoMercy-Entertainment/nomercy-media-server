@@ -80,12 +80,17 @@ public class TitleHeadPageTests
 
         Assert.IsType<NMCard>(hero!.Poster!.Props);
         Assert.Equal(today.Title, Assert.IsType<NMTitle>(hero.Title!.Props).Name);
-        Assert.Equal(["like", "watch-list"], hero.Actions?.Select(action => action.Id));
+        Assert.Equal(
+            ["play", "share", "like", "watch-list"],
+            hero.Actions!.Select(action => action.Id)
+                .Where(id => id is "play" or "share" or "like" or "watch-list")
+        );
         Assert.Equal(
             [
                 "NMFacts",
                 "NMOverview",
-                .. Enumerable.Repeat("NMTags", 6),
+                .. Enumerable.Repeat("NMTags", 9),
+                "NMCredit",
             ],
             hero.Info.Select(item => item.Component)
         );
@@ -98,10 +103,10 @@ public class TitleHeadPageTests
 
         Assert.Equal(
             $"/movie/{TitleHeadCatalog.FilmId}/like",
-            hero!.Actions![0].Action.Target?.ToString()
+            hero!.Actions!.Single(action => action.Id == "like").Action.Target?.ToString()
         );
-        Assert.True(hero.Actions[0].IsOn);
-        Assert.True(hero.Actions[1].IsOn);
+        Assert.True(hero.Actions!.Single(action => action.Id == "like").IsOn);
+        Assert.True(hero.Actions!.Single(action => action.Id == "watch-list").IsOn);
     }
 
     [Fact]

@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -31,13 +32,35 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
     [Slot]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
+    [Words(
+        TitleActions.FavoriteTitle,
+        TitleActions.WatchListTitle,
+        TitleActions.PlayTitle,
+        TitleActions.NotAvailableTitle,
+        TitleActions.TrailerTitle,
+        TitleActions.ShareTitle,
+        TitleActions.AddToListTitle,
+        TitleActions.ManageTitle,
+        TitleActions.RescanTitle,
+        TitleActions.RefreshTitle,
+        TitleActions.DeleteTitle,
+        TitleActions.EditTitle,
+        TitleActions.DeleteConfirm,
+        InfoHeroView.ExternalLinksTitle,
+        InfoHeroView.CreditLine
+    )]
     public async Task<NMInfoHero?> InfoHero(string kind, string id)
     {
-        // One query: the title, its facts and the viewer's like and watch list state.
+        // One query: the title, its facts, the viewer's lists and the like and watch list state.
         InfoHeroRow? hero = await infoPageProvider.Hero(kind, RouteId.Number(id), Aborted);
+        string manage = kind switch
+        {
+            MediaTypes.TvMediaType => MediaPermissionKeys.TvManage,
+            _ => MediaPermissionKeys.MoviesManage,
+        };
 
         // No title for this viewer: no hero, so the page answers 404.
-        return hero?.ToInfoHero();
+        return hero?.ToInfoHero(kind, ClientInfo.Account.Can(manage));
     }
 
     // The season card opens the show on that season, as today's seasons row does.
@@ -71,6 +94,33 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
         List<PersonRow> people = await infoPageProvider.Crew(kind, RouteId.Number(id), Aborted);
 
         return CardRows.From(RowKind.Crew, people.Select(PageCard.From));
+    }
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMCarousel?> Posters(string kind, string id) =>
+        Pictures(RowKind.Posters, kind, id, "poster", "2/3");
+
+    [Slot]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMCarousel?> Backdrops(string kind, string id) =>
+        Pictures(RowKind.Backdrops, kind, id, "backdrop", "16/9");
+
+    // An empty row is left out by its definition, so a title without pictures has no row.
+    private async Task<NMCarousel?> Pictures(
+        RowKind row,
+        string kind,
+        string id,
+        string type,
+        string ratio
+    )
+    {
+        List<string> paths = await infoPageProvider.Images(kind, RouteId.Number(id), type, Aborted);
+
+        return NMCarousel.From(
+            row,
+            paths.Select(path => new NMImage().WithSrc(path).WithAspectRatio(ratio))
+        );
     }
 
     [Slot]

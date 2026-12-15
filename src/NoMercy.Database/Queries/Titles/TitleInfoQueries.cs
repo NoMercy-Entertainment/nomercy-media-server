@@ -63,12 +63,57 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
         {
             ({ } card, { } own) => new InfoHeroRow(
                 card,
-                own,
-                await OnWatchListOf(context, UserId, kind, id, ct)
+                OfCountry(own, contexts.Viewer.Country),
+                await OnWatchListOf(context, UserId, kind, id, ct),
+                await CanPlay(context, kind, id, ct),
+                await ListsOf(context, UserId, ct)
             ),
             _ => null,
         };
     }
+
+    private static Task<bool> CanPlay(
+        MediaContext context,
+        string kind,
+        int id,
+        CancellationToken ct
+    ) =>
+        kind switch
+        {
+            MediaTypes.TvMediaType => context.Tvs.Playable().AnyAsync(tv => tv.Id == id, ct),
+            _ => context.Movies.Playable().AnyAsync(movie => movie.Id == id, ct),
+        };
+
+    // Only the providers of the viewer's country show on the hero.
+    private static TitleHeadFacts OfCountry(TitleHeadFacts facts, string country) =>
+        facts with
+        {
+            Providers = [.. facts.Providers.Where(provider => provider.CountryCode == country)],
+        };
+
+    private static Task<List<HeroList>> ListsOf(
+        MediaContext context,
+        Guid userId,
+        CancellationToken ct
+    ) =>
+        context
+            .UserPlaylists.Where(list => list.UserId == userId)
+            .OrderBy(list => list.Name)
+            .ThenBy(list => list.Id)
+            .Select(list => new HeroList(list.Id, list.Name))
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+    /// <summary>The images of one type that read in English or in no language, best vote first.</summary>
+    public Task<List<string>> Images(string kind, int id, string type, CancellationToken ct) =>
+        Read(ct, context =>
+            TitleHeadLists
+                .Ranked(context, kind == MediaTypes.TvMediaType, id, type)
+                .Where(image => image.Iso6391 == "en" || image.Iso6391 == null)
+                .Select(image => image.FilePath)
+                .AsNoTracking()
+                .ToListAsync(ct)
+        );
 
     private static Task<bool> OnWatchListOf(
         MediaContext context,

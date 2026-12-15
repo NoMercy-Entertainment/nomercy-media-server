@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Configuration;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -19,6 +21,114 @@ public static class TitleActions
 {
     public const string FavoriteTitle = "Favorite";
     public const string WatchListTitle = "Watch list";
+
+    public const string PlayTitle = "Play";
+    public const string NotAvailableTitle = "Not available";
+    public const string TrailerTitle = "Trailer";
+    public const string ShareTitle = "Share";
+    public const string AddToListTitle = "Add to list";
+    public const string ManageTitle = "Manage";
+    public const string RescanTitle = "Rescan files";
+    public const string RefreshTitle = "Refresh metadata";
+    public const string DeleteTitle = "Delete";
+    public const string EditTitle = "Edit on TMDB";
+    public const string DeleteConfirm = "Delete this title?";
+
+    private const string YoutubeSite = "YouTube";
+
+    /// <summary>Opens the player; the same button shows as not available while no file can play.</summary>
+    public static UiAction Play(Uri link, bool available)
+    {
+        UiAction play = UiActions.Navigate("play", Path(link, "watch")).WithIcon("play");
+
+        return available switch
+        {
+            true => play.WithTitle(PlayTitle).Primary(),
+            false => play.WithTitle(NotAvailableTitle).Disabled(),
+        };
+    }
+
+    /// <summary>Plays the YouTube videos of the title; null when it has none.</summary>
+    public static UiAction? Trailer(IEnumerable<HeadVideo> videos)
+    {
+        MediaSource[] sources =
+        [
+            .. videos
+                .Where(video =>
+                    string.Equals(video.Site, YoutubeSite, StringComparison.OrdinalIgnoreCase)
+                )
+                .Select(video => new MediaSource("youtube", video.Src)),
+        ];
+
+        return sources.Length switch
+        {
+            0 => null,
+            _ => UiActions.Play("trailer", sources).WithTitle(TrailerTitle).WithIcon("film"),
+        };
+    }
+
+    public static UiAction Share(Uri link) =>
+        UiActions
+            .Share(
+                "share",
+                new Uri(
+                    ExternalServicesConfig.Current.AppBaseUrl.TrimEnd('/') + link.OriginalString
+                )
+            )
+            .WithTitle(ShareTitle)
+            .WithIcon("share");
+
+    /// <summary>One request per list of the viewer; null when the viewer has none.</summary>
+    public static UiAction? AddToList(string kind, int id, IEnumerable<HeroList> lists)
+    {
+        UiAction[] items =
+        [
+            .. lists.Select(list =>
+                UiActions.Request(
+                    list.Id.ToString(),
+                    HttpMethod.Post,
+                    new Uri($"/playlists/{list.Id}/items", UriKind.Relative),
+                    new Dictionary<string, string> { ["kind"] = kind, ["media_id"] = $"{id}" }
+                ) with
+                {
+                    Title = Words.Verbatim(list.Name),
+                }
+            ),
+        ];
+
+        return items.Length switch
+        {
+            0 => null,
+            _ => UiActions
+                .Menu("add-to-list", items)
+                .WithTitle(AddToListTitle)
+                .WithIcon("playlist-add"),
+        };
+    }
+
+    /// <summary>Rescan, refresh and delete on the title's own routes, then the edit page of TMDB.</summary>
+    public static UiAction Manage(string kind, int id, Uri link) =>
+        UiActions
+            .Menu(
+                "manage",
+                Route("rescan", HttpMethod.Post, Path(link, "rescan")).WithTitle(RescanTitle),
+                Route("refresh", HttpMethod.Post, Path(link, "refresh")).WithTitle(RefreshTitle),
+                Route("delete", HttpMethod.Delete, link)
+                    .WithTitle(DeleteTitle)
+                    .Destructive()
+                    .WithConfirm(DeleteConfirm),
+                UiActions
+                    .Navigate("edit", new Uri($"https://www.themoviedb.org/{kind}/{id}/edit"))
+                    .WithTitle(EditTitle)
+            )
+            .WithTitle(ManageTitle)
+            .WithIcon("settings");
+
+    private static UiAction Route(string id, HttpMethod method, Uri address) =>
+        UiActions.Request(id, method, address);
+
+    private static Uri Path(Uri link, string leaf) =>
+        new($"{link.OriginalString}/{leaf}", UriKind.Relative);
 
     public static UiAction Like(Uri link, bool isLiked) =>
         Write("like", link, "value", true)

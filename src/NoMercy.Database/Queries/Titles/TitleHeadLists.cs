@@ -62,6 +62,29 @@ internal static class TitleHeadLists
             .Creators.Where(link => link.TvId == id)
             .Select(link => new HeadTag(link.PersonId, link.Person.Name, link.Person.Profile));
 
+    /// <summary>The first person of the title with this job task, by the order of their job.</summary>
+    public static async Task<List<HeadTag>> CrewOf(
+        MediaContext context,
+        bool isShow,
+        int id,
+        string task,
+        CancellationToken ct
+    )
+    {
+        List<HeadTag> rows = await context
+            .Crews.Where(crew =>
+                crew.Job.Task == task && (isShow ? crew.TvId == id : crew.MovieId == id)
+            )
+            .OrderBy(crew => crew.Job.Order)
+            .ThenBy(crew => crew.Id)
+            .Select(crew => new HeadTag(crew.PersonId, crew.Person.Name, crew.Person.Profile))
+            .Take(1)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return rows;
+    }
+
     /// <summary>The tags by id, so the order never changes.</summary>
     public static async Task<List<HeadTag>> Listed(IQueryable<HeadTag> tags, CancellationToken ct)
     {
@@ -118,15 +141,24 @@ internal static class TitleHeadLists
         int id,
         CancellationToken ct
     ) =>
-        context
-            .Images.Where(image =>
-                image.Type == BackdropType && (isShow ? image.TvId == id : image.MovieId == id)
-            )
-            .OrderByDescending(image => image.VoteAverage)
-            .ThenBy(image => image.Id)
+        Ranked(context, isShow, id, BackdropType)
             .Select(image => image.FilePath)
             .AsNoTracking()
             .ToListAsync(ct);
+
+    /// <summary>The images of one type of a title, best vote first.</summary>
+    public static IQueryable<Models.Media.Image> Ranked(
+        MediaContext context,
+        bool isShow,
+        int id,
+        string type
+    ) =>
+        context
+            .Images.Where(image =>
+                image.Type == type && (isShow ? image.TvId == id : image.MovieId == id)
+            )
+            .OrderByDescending(image => image.VoteAverage)
+            .ThenBy(image => image.Id);
 
     public static Task<List<HeadProvider>> Providers(
         MediaContext context,

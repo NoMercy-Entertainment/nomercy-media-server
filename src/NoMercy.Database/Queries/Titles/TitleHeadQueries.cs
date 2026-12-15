@@ -81,6 +81,8 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 true => await TitleHeadLists.Listed(TitleHeadLists.Creators(context, id), ct),
                 false => [],
             },
+            Writers = await TitleHeadLists.CrewOf(context, isShow, id, "Writer", ct),
+            Directors = await TitleHeadLists.CrewOf(context, isShow, id, "Director", ct),
             Videos = await TitleHeadLists.Videos(context, isShow, id, ct),
             Backdrops = await TitleHeadLists.Backdrops(context, isShow, id, ct),
             Providers = await TitleHeadLists.Providers(context, isShow, id, ct),
@@ -128,6 +130,7 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 Vote = row.VoteAverage,
                 Imdb = row.ImdbId,
                 Tvdb = row.TvdbId,
+                Episodes = row.NumberOfEpisodes,
                 Files = row
                     .Episodes.Where(episode => episode.EpisodeNumber > 0)
                     .SelectMany(episode => episode.VideoFiles.Select(file => file.Duration))
@@ -175,6 +178,7 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
     private sealed class ShowScalar : MovieScalar
     {
         public int? Tvdb { get; init; }
+        public int Episodes { get; init; }
 
         // A show is as long as all its episode files together.
         public new TitleHeadFacts ToFacts() =>
@@ -183,6 +187,7 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
                 Year = Date.ParseYear(),
                 DurationSeconds = Files.Sum(duration => duration.ToSeconds()),
                 TvdbId = Tvdb?.ToString(),
+                EpisodeCount = Episodes,
             };
     }
 }

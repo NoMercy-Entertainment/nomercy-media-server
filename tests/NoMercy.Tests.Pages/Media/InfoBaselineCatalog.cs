@@ -1,0 +1,170 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using NoMercy.Database;
+using NoMercy.Database.Models.Common;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Media;
+using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Models.People;
+using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Models.TvShows;
+using NoMercy.Tests.Database.Queries.Budget;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>Made-up titles that hold every row of the current info page.</summary>
+internal static class InfoBaselineCatalog
+{
+    public const int FullFilmId = 601;
+    public const int OfflineFilmId = 602;
+    public const int BareFilmId = 603;
+    public const int ShowId = 2001;
+    public const int Episodes = 24;
+    public const int TvdbId = 2001001;
+
+    public static readonly Guid WeekendId = Guid.Parse("00000000-0000-4000-8000-0000000006a1");
+    public static readonly Guid FridayId = Guid.Parse("00000000-0000-4000-8000-0000000006a2");
+    public static readonly Guid Bare = Guid.Parse("00000000-0000-4000-8000-000000000066");
+
+    public static readonly BudgetDatabase Catalog = new(movies: 0, shows: 1, extra: Seed);
+
+    private static void Seed(MediaContext context)
+    {
+        Movie full = BudgetDatabase.AddMovie(
+            context,
+            FullFilmId,
+            "Full Film",
+            BudgetDatabase.FilmsId
+        );
+        full.ImdbId = "tt0000601";
+        Movie offline = BudgetDatabase.AddMovie(
+            context,
+            OfflineFilmId,
+            "Offline Film",
+            BudgetDatabase.FilmsId
+        );
+        context.VideoFiles.Remove(
+            context.VideoFiles.Local.First(file => file.MovieId == OfflineFilmId)
+        );
+        BudgetDatabase.AddMovie(context, BareFilmId, "Bare Film", BudgetDatabase.FilmsId);
+        context.Images.Remove(context.Images.Local.First(image => image.Id == BareFilmId + 50000));
+        context.Images.Remove(context.Images.Local.First(image => image.Id == BareFilmId));
+
+        Tv show = context.Tvs.Local.First(row => row.Id == ShowId);
+        show.NumberOfEpisodes = Episodes;
+        show.ImdbId = "tt0002001";
+        show.TvdbId = TvdbId;
+
+        SeedPeople(context);
+        SeedExtras(context);
+        context.LibraryUser.Add(new(BudgetDatabase.FilmsId, Bare));
+    }
+
+    private static void SeedPeople(MediaContext context) =>
+        context.AddRange(
+            new Person { Id = 7601, Name = "Dana Director" },
+            new Person { Id = 7602, Name = "Wes Writer" },
+            new Job
+            {
+                Id = 1,
+                Task = "Director",
+                Order = 1,
+                CreditId = "j1",
+            },
+            new Job
+            {
+                Id = 2,
+                Task = "Writer",
+                Order = 2,
+                CreditId = "j2",
+            },
+            new Crew
+            {
+                Id = 1,
+                PersonId = 7601,
+                MovieId = FullFilmId,
+                JobId = 1,
+            },
+            new Crew
+            {
+                Id = 2,
+                PersonId = 7602,
+                MovieId = FullFilmId,
+                JobId = 2,
+            }
+        );
+
+    private static void SeedExtras(MediaContext context)
+    {
+        context.AddRange(
+            new Genre { Id = 18, Name = "Drama" },
+            new GenreMovie { GenreId = 18, MovieId = FullFilmId },
+            new Keyword { Id = 31, Name = "made up" },
+            new KeywordMovie { KeywordId = 31, MovieId = FullFilmId },
+            new Company { Id = 41, Name = "Placeholder Pictures" },
+            new CompanyMovie { CompanyId = 41, MovieId = FullFilmId },
+            new NoMercy.Database.Models.Media.Media
+            {
+                Id = Ulid.NewUlid(),
+                MovieId = FullFilmId,
+                Type = "Trailer",
+                Name = "Made-up trailer",
+                Site = "YouTube",
+                Src = "yt601",
+            },
+            new WatchProvider { Id = 61, Name = "Made-up Stream" },
+            new WatchProvider { Id = 62, Name = "Elsewhere Stream" },
+            new WatchProviderMedia
+            {
+                WatchProviderId = 61,
+                MovieId = FullFilmId,
+                CountryCode = "US",
+                ProviderType = "flatrate",
+            },
+            new WatchProviderMedia
+            {
+                WatchProviderId = 62,
+                MovieId = FullFilmId,
+                CountryCode = "NL",
+                ProviderType = "flatrate",
+            },
+            Picture(91, "poster", "en", "/poster-en.jpg", 5),
+            Picture(92, "poster", "fr", "/poster-fr.jpg", 9),
+            Picture(93, "backdrop", "en", "/backdrop-en.jpg", 6),
+            Picture(94, "backdrop", "de", "/backdrop-de.jpg", 9),
+            Picture(95, "backdrop", null, "/backdrop-none.jpg", 4),
+            new UserPlaylist
+            {
+                Id = WeekendId,
+                Name = "Weekend",
+                UserId = BudgetDatabase.Caller,
+            },
+            new UserPlaylist
+            {
+                Id = FridayId,
+                Name = "Friday",
+                UserId = BudgetDatabase.Caller,
+            }
+        );
+    }
+
+    private static Image Picture(int id, string type, string? language, string path, double vote) =>
+        new()
+        {
+            Id = id,
+            MovieId = FullFilmId,
+            Type = type,
+            Iso6391 = language,
+            FilePath = path,
+            VoteAverage = vote,
+        };
+}

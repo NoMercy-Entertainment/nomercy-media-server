@@ -36,6 +36,7 @@ public sealed record TitleHeadFacts
     public string? Certification { get; init; }
     public string? ImdbId { get; init; }
     public string? TvdbId { get; init; }
+    public int? EpisodeCount { get; init; }
     public bool Watched { get; init; }
     public bool Favorite { get; init; }
     public List<HeadTag> Genres { get; init; } = [];
@@ -43,6 +44,8 @@ public sealed record TitleHeadFacts
     public List<HeadTag> Companies { get; init; } = [];
     public List<HeadTag> Networks { get; init; } = [];
     public List<HeadTag> Creators { get; init; } = [];
+    public List<HeadTag> Writers { get; init; } = [];
+    public List<HeadTag> Directors { get; init; } = [];
     public List<HeadVideo> Videos { get; init; } = [];
     public List<string> Backdrops { get; init; } = [];
     public List<HeadProvider> Providers { get; init; } = [];

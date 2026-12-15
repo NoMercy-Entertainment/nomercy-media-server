@@ -46,6 +46,9 @@ public sealed class InfoPageProvider(
     public Task<List<PersonRow>> Crew(string kind, int id, CancellationToken ct) =>
         infoQueries.Crew(kind, id, ct);
 
+    public Task<List<string>> Images(string kind, int id, string type, CancellationToken ct) =>
+        infoQueries.Images(kind, id, type, ct);
+
     public Task<List<SeasonRow>> Seasons(string kind, int id, CancellationToken ct) =>
         infoQueries.Seasons(kind, id, ct);
 

@@ -1,0 +1,468 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using System.Reflection;
+using NoMercy.Authorization;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Queries.TvShows;
+using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Configuration;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Info;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>The info hero shows every row of the current info page, in its order.</summary>
+[Trait("Category", "MediaPages")]
+public class InfoHeroBaselineTests
+{
+    private static readonly BudgetDatabase Source = InfoBaselineCatalog.Catalog;
+
+    private const string MovieKind = MediaTypes.MovieMediaType;
+    private const string TvKind = MediaTypes.TvMediaType;
+
+    private static readonly string[] ManagerRights =
+    [
+        MediaPermissionKeys.MoviesManage,
+        MediaPermissionKeys.TvManage,
+    ];
+
+    private static InfoPageController InfoPage(Guid? user = null, params string[] rights) =>
+        new(
+            new InfoPageProvider(
+                new TitleInfoQueries(Source.Viewing(user)),
+                new TitleQueries(Source.Viewing(user)),
+                new TitleHeadQueries(Source.Viewing(user)),
+                new SeasonEpisodeQueries(Source.Viewing(user))
+            )
+        )
+        {
+            ControllerContext = PageDatabases.ContextFor(
+                Screen.Desktop,
+                user: user,
+                rights: rights
+            ),
+        };
+
+    private static async Task<NMInfoHero> Hero(
+        int id,
+        string kind = MovieKind,
+        Guid? user = null,
+        params string[] rights
+    ) => (await InfoPage(user, rights).InfoHero(kind, id.ToString()))!;
+
+    private static UiAction Control(NMInfoHero hero, string id) =>
+        hero.Actions!.Single(action => action.Id == id);
+
+    private static List<NMTags> TagLists(NMInfoHero hero) =>
+        [.. hero.Info.Select(item => item.Props).OfType<NMTags>()];
+
+    private static NMTags TagList(NMInfoHero hero, string header) =>
+        TagLists(hero).Single(tags => tags.Header!.Key == header);
+
+    private static List<string> Images(NMCarousel? row) =>
+        [.. row?.Items.Select(item => Assert.IsType<NMImage>(item.Props).Src!) ?? []];
+
+    [Fact]
+    public async Task InfoHero_ForAViewer_ListsTheControlsInTheOrderOfTheInfoPage()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(
+            ["play", "trailer", "share", "like", "watch-list", "add-to-list"],
+            hero.Actions!.Select(action => action.Id)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAManager_EndsTheControlsWithTheManagerMenu()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
+
+        Assert.Equal(
+            ["play", "trailer", "share", "like", "watch-list", "add-to-list", "manage"],
+            hero.Actions!.Select(action => action.Id)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAViewerWhoCanOnlyManageLibraries_HasNoManagerMenu()
+    {
+        NMInfoHero hero = await Hero(
+            InfoBaselineCatalog.FullFilmId,
+            rights: MediaPermissionKeys.LibraryManage
+        );
+
+        Assert.DoesNotContain(hero.Actions!, action => action.Id == "manage");
+    }
+
+    [Fact]
+    public async Task InfoHero_ManagerMenu_HoldsRescanRefreshDeleteAndTheTmdbEdit()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
+
+        ActionData menu = Control(hero, "manage").Action;
+        List<UiAction> items = [.. menu.Items!];
+
+        Assert.Equal("menu", menu.Kind);
+        Assert.Equal(["rescan", "refresh", "delete", "edit"], items.Select(item => item.Id));
+        Assert.Equal(
+            [
+                ("POST", "/movie/601/rescan"),
+                ("POST", "/movie/601/refresh"),
+                ("DELETE", "/movie/601"),
+                (null, "https://www.themoviedb.org/movie/601/edit"),
+            ],
+            items.Select(item => (item.Action.Method, item.Action.Target))
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ManagerMenu_AsksBeforeItDeletes()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId, rights: ManagerRights);
+
+        UiAction delete = Control(hero, "manage").Action.Items!.Single(item => item.Id == "delete");
+
+        Assert.True(delete.IsDestructive);
+        Assert.NotNull(delete.Action.Confirm);
+    }
+
+    [Fact]
+    public async Task InfoHero_ManagerMenuOfAShow_UsesTheShowRoutes()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind, rights: ManagerRights);
+
+        Assert.Equal(
+            [
+                "/tv/2001/rescan",
+                "/tv/2001/refresh",
+                "/tv/2001",
+                "https://www.themoviedb.org/tv/2001/edit",
+            ],
+            Control(hero, "manage").Action.Items!.Select(item => item.Action.Target)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_Play_NavigatesToTheWatchLink()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        UiAction play = Control(hero, "play");
+
+        Assert.Equal(("navigate", "/movie/601/watch"), (play.Action.Kind, play.Action.Target));
+        Assert.True(play.IsPrimary);
+        Assert.NotEqual(true, play.IsDisabled);
+        Assert.Equal("Play", play.Title!.Key);
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAMovieWithoutAFile_DisablesPlayAsNotAvailable()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+
+        UiAction play = Control(hero, "play");
+
+        Assert.True(play.IsDisabled);
+        Assert.Equal("Not available", play.Title!.Key);
+    }
+
+    [Fact]
+    public async Task InfoHero_Trailer_PlaysTheYoutubeVideosOfTheTitle()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        ActionData trailer = Control(hero, "trailer").Action;
+
+        Assert.Equal("play", trailer.Kind);
+        Assert.Equal([new MediaSource("youtube", "yt601")], trailer.Sources);
+    }
+
+    [Fact]
+    public async Task InfoHero_WithoutVideos_LeavesTheTrailerOut()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+
+        Assert.DoesNotContain(hero.Actions!, action => action.Id == "trailer");
+    }
+
+    [Fact]
+    public async Task InfoHero_Share_SharesTheAbsoluteAddressOfTheTitle()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        ActionData share = Control(hero, "share").Action;
+
+        Assert.Equal("share", share.Kind);
+        Assert.Equal(
+            $"{ExternalServicesConfig.Current.AppBaseUrl.TrimEnd('/')}/movie/601",
+            share.Target
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_AddToList_OffersEachListOfTheViewerAsARequest()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        ActionData menu = Control(hero, "add-to-list").Action;
+        List<UiAction> items = [.. menu.Items!];
+
+        Assert.Equal("menu", menu.Kind);
+        Assert.Equal(["Friday", "Weekend"], items.Select(item => item.Title!.Key));
+        Assert.All(items, item => Assert.False(item.Title!.Translate));
+        Assert.Equal(
+            [
+                ("POST", $"/playlists/{InfoBaselineCatalog.FridayId}/items"),
+                ("POST", $"/playlists/{InfoBaselineCatalog.WeekendId}/items"),
+            ],
+            items.Select(item => (item.Action.Method, item.Action.Target))
+        );
+        Assert.Equal(
+            new Dictionary<string, string> { ["kind"] = "movie", ["media_id"] = "601" },
+            items[0].Action.Body
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAViewerWithoutLists_LeavesAddToListOut()
+    {
+        NMInfoHero hero = await Hero(
+            InfoBaselineCatalog.FullFilmId,
+            user: InfoBaselineCatalog.Bare
+        );
+
+        Assert.DoesNotContain(hero.Actions!, action => action.Id == "add-to-list");
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAShow_FactsHoldTheEpisodeCount()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+
+        Assert.Equal(
+            InfoBaselineCatalog.Episodes,
+            Assert.IsType<NMFacts>(hero.Info[0].Props).EpisodeCount
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAMovie_FactsHoldNoEpisodeCount()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Null(Assert.IsType<NMFacts>(hero.Info[0].Props).EpisodeCount);
+    }
+
+    [Fact]
+    public async Task InfoHero_HoldsTheWriterAndTheDirectorOfTheTitle()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(
+            [("Wes Writer", "/person/7602")],
+            TagList(hero, "Writer").Items!.Select(tag => (tag.Name, tag.Link))
+        );
+        Assert.Equal(
+            [("Dana Director", "/person/7601")],
+            TagList(hero, "Director").Items!.Select(tag => (tag.Name, tag.Link))
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_InfoItems_FollowTheOrderOfTheInfoPage()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(
+            [
+                "NMFacts",
+                "NMOverview",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMTags",
+                "NMCredit",
+            ],
+            hero.Info.Select(item => item.Component)
+        );
+        Assert.Equal(
+            [
+                "Genres",
+                "Writer",
+                "Creators",
+                "Director",
+                "Keywords",
+                "Networks",
+                "Companies",
+                "Watch on",
+                "External links",
+            ],
+            TagLists(hero).Select(tags => tags.Header!.Key)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ExternalLinksOfAMovie_HoldTmdbAndImdb()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(
+            [
+                ("TheMovieDb", "https://themoviedb.org/movie/601"),
+                ("IMDb", "https://imdb.com/title/tt0000601"),
+            ],
+            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ExternalLinksOfATitleWithoutIds_HoldOnlyTmdb()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.OfflineFilmId);
+
+        Assert.Equal(
+            [("TheMovieDb", "https://themoviedb.org/movie/602")],
+            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ExternalLinksOfAShow_HoldTmdbImdbAndTvdb()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+
+        Assert.Equal(
+            [
+                ("TheMovieDb", "https://themoviedb.org/tv/2001"),
+                ("IMDb", "https://imdb.com/title/tt0002001"),
+                ("TheTvDb", "https://thetvdb.com/?tab=series&id=2001001&lid=eng"),
+            ],
+            TagList(hero, "External links").Items!.Select(tag => (tag.Name, tag.Link))
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_EndsWithTheTmdbCredit()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(
+            "Data provided by The Movie Database (TMDB).",
+            Assert.IsType<NMCredit>(hero.Info[^1].Props).Line!.Key
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_Providers_HoldOnlyThoseOfTheCountryOfTheViewer()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal(["Made-up Stream"], TagList(hero, "Watch on").Items!.Select(tag => tag.Name));
+    }
+
+    [Fact]
+    public void InfoHero_ListsEveryTextOfItsNewPartsAsWords()
+    {
+        IReadOnlyList<string> words = typeof(InfoPageController)
+            .GetMethod(nameof(InfoPageController.InfoHero))!
+            .GetCustomAttribute<WordsAttribute>()!
+            .Keys;
+
+        Assert.Subset(
+            words.ToHashSet(),
+            new HashSet<string>
+            {
+                "Play",
+                "Not available",
+                "Trailer",
+                "Share",
+                "Add to list",
+                "Manage",
+                "Rescan files",
+                "Refresh metadata",
+                "Delete",
+                "Edit on TMDB",
+                "External links",
+            }
+        );
+    }
+
+    [Fact]
+    public async Task Posters_HoldTheEnglishAndUntaggedPostersByVote()
+    {
+        NMCarousel? row = await InfoPage().Posters(MovieKind, "601");
+
+        Assert.Equal(["/poster-en.jpg", "/x-601.jpg"], Images(row));
+        Assert.Equal("Posters", row!.Title!.Key);
+    }
+
+    [Fact]
+    public async Task Backdrops_HoldTheEnglishAndUntaggedBackdropsByVote()
+    {
+        NMCarousel? row = await InfoPage().Backdrops(MovieKind, "601");
+
+        Assert.Equal(["/backdrop-en.jpg", "/backdrop-none.jpg"], Images(row));
+        Assert.Equal("Backdrops", row!.Title!.Key);
+    }
+
+    [Fact]
+    public async Task Posters_OfATitleWithoutPosters_AreLeftOut()
+    {
+        NMCarousel row = (await InfoPage().Posters(MovieKind, "603"))!;
+
+        Assert.Null(PageDatabases.AsSent(row, Screen.Desktop));
+    }
+
+    [Fact]
+    public async Task Backdrops_OfATitleWithoutBackdrops_AreLeftOut()
+    {
+        NMCarousel row = (await InfoPage().Backdrops(MovieKind, "603"))!;
+
+        Assert.Null(PageDatabases.AsSent(row, Screen.Desktop));
+    }
+
+    [Fact]
+    public void ImageRows_SitAfterTheCrewAndBeforeTheRecommendations()
+    {
+        List<string> slots =
+        [
+            .. typeof(InfoPageController)
+                .GetMethods()
+                .Where(method => method.GetCustomAttribute<SlotAttribute>() is not null)
+                .OrderBy(method => method.MetadataToken)
+                .Select(method => method.Name),
+        ];
+
+        Assert.Equal(
+            [
+                "InfoHero",
+                "Seasons",
+                "Cast",
+                "Crew",
+                "Posters",
+                "Backdrops",
+                "Recommendations",
+                "Similar",
+            ],
+            slots
+        );
+    }
+}

@@ -11,8 +11,17 @@
 
 namespace NoMercy.Database.Queries.Titles;
 
+/// <summary>One list of the viewer that a title can be added to.</summary>
+public sealed record HeroList(Guid Id, string Name);
+
 /// <summary>Everything the hero of an info page shows, read in one go for the viewer.</summary>
-public sealed record InfoHeroRow(TitleCardRow Title, TitleHeadFacts Facts, bool OnWatchList)
+public sealed record InfoHeroRow(
+    TitleCardRow Title,
+    TitleHeadFacts Facts,
+    bool OnWatchList,
+    bool Available,
+    List<HeroList> Lists
+)
 {
     /// <summary>Whether the viewer likes the title.</summary>
     public bool Liked => Facts.Favorite;

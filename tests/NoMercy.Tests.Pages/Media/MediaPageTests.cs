@@ -102,23 +102,32 @@ public class MediaPageTests
     public async Task MovieInfo_HasNoSeasons_ATvInfoHasThem()
     {
         Assert.Equal(
-            ["InfoHero", "Cast", "Crew", "Recommendations", "Similar"],
+            ["InfoHero", "Cast", "Crew", "Posters", "Backdrops", "Recommendations", "Similar"],
             SlotNames(await WholePage(MovieKind, "401"))
         );
         Assert.Equal(
-            ["InfoHero", "Seasons", "Cast", "Crew", "Recommendations", "Similar"],
+            [
+                "InfoHero",
+                "Seasons",
+                "Cast",
+                "Crew",
+                "Posters",
+                "Backdrops",
+                "Recommendations",
+                "Similar",
+            ],
             SlotNames(await WholePage(TvKind, "2001"))
         );
     }
 
-    // Movie 403 has no cast, crew, recommendations or similar titles: the page keeps each slot, empty, for later updates.
+    // Movie 403 has no cast, crew, backdrops, recommendations or similar titles: the page keeps each slot, empty, for later updates.
     [Fact]
     public async Task MovieInfo_KeepsItsEmptySlotsOnThePage()
     {
         PageAnswer answer = await WholePage(MovieKind, "403");
 
         Assert.Equal(
-            ["Cast", "Crew", "Recommendations", "Similar"],
+            ["Cast", "Crew", "Backdrops", "Recommendations", "Similar"],
             answer
                 .Slots.Where(slot => slot.Components.Count == 0)
                 .Select(slot => slot.Link[(slot.Link.LastIndexOf('/') + 1)..])
