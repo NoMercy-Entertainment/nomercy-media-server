@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Problems;
 using NoMercy.Rune;
@@ -38,16 +39,22 @@ public static class FormFields
     ) =>
         new NMChoiceField()
             .WithLabel(label, new { })
-            .WithOptions(options.Select(option => new { value = option.Value, label = option.Label }))
+            .WithOptions(
+                options.Select(option => new { value = option.Value, label = option.Label })
+            )
             .WithValue(value)
             .WithAction(name);
 
-    /// <summary>A form scope: the fields, and the request their values go to on submit.</summary>
+    /// <summary>A form scope: the fields, a button named for the form, and the request the values go to on submit or press.</summary>
     public static NMContainer Form(string title, UiAction submit, params IComponent[] fields) =>
         new NMContainer()
             .WithTitle(title)
-            .WithItems(fields)
+            .WithItems([.. fields, SubmitButton(title, submit)])
             .WithOn(Triggers.Submit, submit);
+
+    /// <summary>The button that sends the form: Enter is not a control a TV remote or a phone has.</summary>
+    public static NMButton SubmitButton(string label, UiAction submit) =>
+        new NMButton().WithLabel(label).WithOn(Triggers.Press, submit);
 
     /// <summary>The text of a required field, or the problem that names it when it is blank.</summary>
     public static string Required(string? value, string name)

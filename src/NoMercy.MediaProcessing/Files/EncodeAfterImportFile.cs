@@ -9,6 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
+
 namespace NoMercy.MediaProcessing.Files;
 
 /// <summary>
@@ -27,4 +30,19 @@ public record EncodeAfterImportFile
     /// <summary>Set when the file was placed by its name; null in older queued payloads.</summary>
     public int? SeasonNumber { get; set; }
     public int? EpisodeNumber { get; set; }
+
+    /// <summary>Queues the encode; <paramref name="encodeId"/> overrides the id when the import resolved it.</summary>
+    public void QueueEncode(IJobDispatcher jobDispatcher, Ulid libraryId, string? encodeId = null)
+    {
+        VideoEncodeJob job = new()
+        {
+            LibraryId = libraryId,
+            FolderId = FolderId,
+            Id = encodeId ?? Id,
+            InputFile = InputFile,
+            SourceDriverId = SourceDriverId,
+            PresetId = PresetId,
+        };
+        jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
+    }
 }

@@ -29,7 +29,8 @@ public sealed class ServerStatusSource(
     ResourceMonitor resourceMonitor,
     IServerWorkloadReader workload,
     IHardwareBenchmark benchmark,
-    IHostApplicationLifetime lifetime
+    IHostApplicationLifetime lifetime,
+    IServerRestarter restarter
 ) : IServerStatus
 {
     public async Task<ServerFacts> Info(CancellationToken ct) =>
@@ -53,8 +54,21 @@ public sealed class ServerStatusSource(
             read.Memory.Use,
             read.Memory.Available,
             read.Memory.Total,
-            [.. read.Gpu.Select(gpu => new GpuFact(gpu.Name, gpu.Core, gpu.Memory, gpu.Encode, gpu.Decode, gpu.Power))],
-            [.. StorageMonitor.Main().Select(disk => new DiskFact(disk.Name, disk.Total, disk.Available))]
+            [
+                .. read.Gpu.Select(gpu => new GpuFact(
+                    gpu.Name,
+                    gpu.Core,
+                    gpu.Memory,
+                    gpu.Encode,
+                    gpu.Decode,
+                    gpu.Power
+                )),
+            ],
+            [
+                .. StorageMonitor
+                    .Main()
+                    .Select(disk => new DiskFact(disk.Name, disk.Total, disk.Available)),
+            ]
         );
     }
 
@@ -88,6 +102,18 @@ public sealed class ServerStatusSource(
     {
         lifetime.StopApplication();
         return WriteResult<bool>.Done(true, "Done");
+    }
+
+    public WriteResult<Action> BeginRestart()
+    {
+        ServerRestartOutcome outcome = restarter.Begin();
+        if (outcome.Error is not null)
+            return WriteResult<Action>.Refused(
+                WriteStatus.Failed,
+                $"The server could not restart and keeps running: {outcome.Error}"
+            );
+
+        return WriteResult<Action>.Done(() => restarter.Complete(outcome), "Restarting");
     }
 
     private static BenchmarkFact Fact(KeyValuePair<SpeedKey, SpeedMeasurement> pair) =>

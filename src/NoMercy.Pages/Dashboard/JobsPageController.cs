@@ -12,10 +12,13 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Media;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
@@ -27,8 +30,50 @@ namespace NoMercy.Pages.Dashboard;
 [Authorize(Policy = MediaPermissionKeys.TasksManage)]
 [Tags("Dashboard Jobs")]
 [Page("pages/dashboard/jobs", Title = "Jobs")]
-public class JobsPageController(JobQueries queries, JobsPageSettings settings) : MediaPage
+public class JobsPageController(
+    JobQueries queries,
+    JobsPageSettings settings,
+    IEncoderQueueWrites encoderQueue
+) : MediaPage
 {
+    public const string PauseId = "pause-encoder";
+    public const string ResumeId = "resume-encoder";
+
+    // One button that shows what pressing it does now.
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad), UpdateOn<QueueJob>]
+    public NMButton Encoder() =>
+        encoderQueue.IsPaused() switch
+        {
+            true => new NMButton()
+                .WithLabel("Resume encoding")
+                .WithOn(
+                    Triggers.Press,
+                    UiActions.Request<JobsPageController>(ResumeId, nameof(ResumeEncoder))
+                ),
+            false => new NMButton()
+                .WithLabel("Pause encoding")
+                .WithOn(
+                    Triggers.Press,
+                    UiActions.Request<JobsPageController>(PauseId, nameof(PauseEncoder))
+                ),
+        };
+
+    [HttpPost("encoder/pause")]
+    public async Task<WriteAnswer> PauseEncoder()
+    {
+        await encoderQueue.Pause(Aborted);
+        return await Changed<QueueJob>("Encoding paused");
+    }
+
+    [HttpPost("encoder/resume")]
+    public async Task<WriteAnswer> ResumeEncoder()
+    {
+        await encoderQueue.Resume(Aborted);
+        return await Changed<QueueJob>("Encoding resumed");
+    }
+
     // The kit line has no tablet case yet: a tablet keeps the app's own jobs list.
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]

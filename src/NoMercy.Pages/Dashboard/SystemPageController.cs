@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
@@ -66,7 +67,8 @@ public class SystemPageController(IServerStatus status, ActivityFeedReader feed)
     [UpdateOn(When.PageLoad)]
     public Task<NMDataTable?> Started() =>
         FactsOfInfo(MediaPermissionKeys.ServerInfo, ColumnKind.Time, facts =>
-            [new("started_at", "Started", Raw.Time(facts.StartedAt))]);
+            [new("started_at", "Started", Raw.Time(facts.StartedAt))]
+        );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -92,7 +94,9 @@ public class SystemPageController(IServerStatus status, ActivityFeedReader feed)
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMDataTable? Resources() =>
-        Facts(MediaPermissionKeys.ServerStatus, ColumnKind.Number, () => ResourceRows(status.Resources()));
+        Facts(MediaPermissionKeys.ServerStatus, ColumnKind.Number, () =>
+            ResourceRows(status.Resources())
+        );
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
@@ -137,7 +141,7 @@ public class SystemPageController(IServerStatus status, ActivityFeedReader feed)
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public NMContainer? BenchmarkRun() =>
+    public NMButton? BenchmarkRun() =>
         Button(
             MediaPermissionKeys.EncoderAdmin,
             "Run the hardware benchmark",
@@ -178,7 +182,11 @@ public class SystemPageController(IServerStatus status, ActivityFeedReader feed)
         [
             new("setup_complete", "Setup complete", Raw.Flag(facts.SetupComplete)),
             new("benchmark_running", "Benchmark running", Raw.Flag(benchmark.IsRunning)),
-            new("needs_recalibration", "Benchmark out of date", Raw.Flag(benchmark.NeedsRecalibration)),
+            new(
+                "needs_recalibration",
+                "Benchmark out of date",
+                Raw.Flag(benchmark.NeedsRecalibration)
+            ),
         ];
     }
 
