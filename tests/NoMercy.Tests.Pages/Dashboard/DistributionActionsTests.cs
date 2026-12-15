@@ -17,6 +17,7 @@ using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Encoding;
 using NoMercy.Problems;
+using NoMercy.Rune;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Dashboard;

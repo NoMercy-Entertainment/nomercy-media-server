@@ -16,7 +16,9 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
+using NoMercy.Tests.Pages.Media;
 using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Problems;
@@ -37,7 +39,7 @@ public class RecommendationListPageTests
         Mock<IRecommendationSource> source = new();
         source
             .Setup(value => value.For(Caller, kind, RecommendationsPageSettings.DefaultTake, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([RecommendationSource.CardOf(new RecommendationDto { Id = id, Title = $"Title {id}", Type = type })]);
+            .ReturnsAsync([NoMercy.Service.Dashboard.RecommendationSource.CardOf(new RecommendationDto { Id = id, Title = $"Title {id}", Type = type })]);
 
         return source;
     }
