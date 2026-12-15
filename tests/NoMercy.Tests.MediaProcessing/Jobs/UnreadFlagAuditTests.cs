@@ -28,8 +28,6 @@ public partial class UnreadFlagAuditTests
             "serialized in user encoder profile JSON; old profiles carry it",
         ["NoMercy.PluginSdk.Abstractions/Facades/PluginWorker.cs::RestartOnCrash"] =
             "plugin SDK contract that plugin authors compile against",
-        ["NoMercy.PluginSdk.Abstractions/Library/PluginEpgProgram.cs::IsNew"] =
-            "plugin SDK contract that plugin authors compile against",
         ["NoMercy.PluginSdk.Abstractions/Live/PluginProviderLimits.cs::ShareOneUpstream"] =
             "plugin SDK contract that plugin authors compile against",
         ["NoMercy.PluginSdk.Abstractions/Media/PluginProxyRequest.cs::FollowRedirects"] =
