@@ -1879,7 +1879,7 @@ public class PluginManager
 
         foreach (LoadedPlugin loaded in _registry.Values)
         {
-            loaded.Instance?.Dispose();
+            PluginInstanceDisposal.TryDispose(loaded.Instance, loaded.Info.Id, _logger);
             loaded.LoadContext?.Unload();
         }
 

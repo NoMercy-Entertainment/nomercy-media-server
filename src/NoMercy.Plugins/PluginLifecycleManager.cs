@@ -239,7 +239,7 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        loaded.Instance?.Dispose();
+        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
 
         // Dropped, not kept: a disposed instance is dead by IDisposable's own
         // contract, and enabling again took the "Instance is not null" branch and
@@ -353,7 +353,7 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        loaded.Instance?.Dispose();
+        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
 
         // Before the load context goes: a disposable the plugin registered is
         // a type whose assembly is about to be unloaded, and disposing it after
@@ -425,7 +425,7 @@ internal sealed class PluginLifecycleManager(
 
         await ReleaseHeldResourcesAsync(pluginId, ct);
 
-        loaded.Instance?.Dispose();
+        PluginInstanceDisposal.TryDispose(loaded.Instance, pluginId, _logger);
 
         // Before the load context goes: a disposable the plugin registered is
         // a type whose assembly is about to be unloaded, and disposing it after
