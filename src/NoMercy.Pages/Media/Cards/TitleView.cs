@@ -16,9 +16,9 @@ using static NoMercy.Pages.Media.Cards.HeadOptional;
 namespace NoMercy.Pages.Media.Cards;
 
 /// <summary>The head of a movie or show page: the facts of today's GET /movie/{id} and GET /tv/{id}, with the like and watch list buttons.</summary>
-public static class InfoHeads
+public static class TitleView
 {
-    public static NMInfoHead Of(PageCard card, TitleHeadFacts facts, bool liked, bool onWatchList)
+    public static NMInfoHead ToInfoHead(PageCard card, TitleHeadFacts facts, bool liked, bool onWatchList)
     {
         Uri link = new(card.Link, UriKind.Relative);
         NMInfoHead head = new NMInfoHead()

@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
+using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
@@ -30,9 +31,9 @@ namespace NoMercy.Pages.Media.Info;
 /// block today's GET /movie/{id} and GET /tv/{id} carry. Nothing shows for a title the user cannot see.
 /// </summary>
 public abstract class InfoPage(
-    TitleInfoQueries info,
-    TitleQueries titles,
-    TitleHeadQueries heads
+    TitleInfoQueries infoQueries,
+    TitleQueries titleQueries,
+    TitleHeadQueries headQueries
 ) : MediaPage
 {
     public const string CastTitle = "Cast";
@@ -43,9 +44,7 @@ public abstract class InfoPage(
 
     protected abstract string Kind { get; }
 
-    private Guid UserId => ClientInfo.Account.UserId();
-
-    protected Guid Caller => UserId;
+    protected Guid UserId => ClientInfo.Account.UserId();
 
     [Slot]
     [NotFoundWhenEmpty]
@@ -53,40 +52,39 @@ public abstract class InfoPage(
     [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
     public async Task<NMInfoHead?> Head(string id)
     {
-        TitleCardRow? row = await info.Card(
-            UserId,
-            Kind,
-            NumberOf(id),
-            ClientInfo.Language,
-            Aborted
-        );
-        TitleHeadFacts? facts = row switch
-        {
-            null => null,
-            _ => await heads.Facts(UserId, Kind, row.Id, ClientInfo.Country, Aborted),
-        };
-        if (row is null || facts is null)
+        TitleCardRow? title = await infoQueries.Card(UserId, Kind, NumberOf(id), ClientInfo.Language, Aborted);
+        if (title is null)
             return null;
 
-        return InfoHeads.Of(
-            PageCard.Of(row),
-            facts,
-            await titles.IsLiked(UserId, Kind, row.Id, Aborted),
-            await info.OnWatchList(UserId, Kind, row.Id, Aborted)
-        );
+        TitleHeadFacts? facts = await headQueries.Facts(UserId, Kind, title.Id, ClientInfo.Country, Aborted);
+        if (facts is null)
+            return null;
+
+        bool liked = await titleQueries.IsLiked(UserId, Kind, title.Id, Aborted);
+        bool onWatchList = await infoQueries.OnWatchList(UserId, Kind, title.Id, Aborted);
+
+        return TitleView.ToInfoHead(PageCard.Of(title), facts, liked, onWatchList);
     }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(CastTitle)]
-    public async Task<NMCarousel?> Cast(string id) =>
-        TitleHead.Cast(await info.Cast(UserId, Kind, NumberOf(id), Aborted));
+    public async Task<NMCarousel?> Cast(string id)
+    {
+        List<PersonRow> people = await infoQueries.Cast(UserId, Kind, NumberOf(id), Aborted);
+
+        return TitleHead.Cast(people);
+    }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(CrewTitle)]
-    public async Task<NMCarousel?> Crew(string id) =>
-        TitleHead.Crew(await info.Crew(UserId, Kind, NumberOf(id), Aborted));
+    public async Task<NMCarousel?> Crew(string id)
+    {
+        List<PersonRow> people = await infoQueries.Crew(UserId, Kind, NumberOf(id), Aborted);
+
+        return TitleHead.Crew(people);
+    }
 
     [Slot]
     [UpdateOn<Library>]
@@ -103,28 +101,20 @@ public abstract class InfoPage(
     [Slot]
     [UpdateOn(When.PageLoad)]
     [Words(SeasonsTitle)]
-    public async Task<NMCarousel?> Seasons(string id) =>
-        CardRows.Of(
-            SeasonsTitle,
-            (await info.Seasons(UserId, Kind, NumberOf(id), Aborted)).Select(season =>
-                PageCard.Of(season, NumberOf(id))
-            )
-        );
+    public async Task<NMCarousel?> Seasons(string id)
+    {
+        int showId = NumberOf(id);
+        List<SeasonRow> seasons = await infoQueries.Seasons(UserId, Kind, showId, Aborted);
 
-    private async Task<NMCarousel?> Related(string title, RelatedKind related, string id) =>
-        CardRows.Of(
-            title,
-            (
-                await info.Related(
-                    UserId,
-                    related,
-                    Kind,
-                    NumberOf(id),
-                    ClientInfo.Language,
-                    Aborted
-                )
-            ).Select(PageCard.Of)
-        );
+        return CardRows.Of(SeasonsTitle, seasons.Select(season => PageCard.Of(season, showId)));
+    }
+
+    private async Task<NMCarousel?> Related(string rowTitle, RelatedKind related, string id)
+    {
+        List<TitleCardRow> titles = await infoQueries.Related(UserId, related, Kind, NumberOf(id), ClientInfo.Language, Aborted);
+
+        return CardRows.Of(rowTitle, titles.Select(PageCard.Of));
+    }
 
     private static int NumberOf(string id) => RouteId.Number(id);
 }
@@ -133,10 +123,10 @@ public abstract class InfoPage(
 [Tags("Media")]
 [Page("pages/movie/{id}")]
 public class MovieInfoPageController(
-    TitleInfoQueries info,
-    TitleQueries titles,
-    TitleHeadQueries heads
-) : InfoPage(info, titles, heads)
+    TitleInfoQueries infoQueries,
+    TitleQueries titleQueries,
+    TitleHeadQueries headQueries
+) : InfoPage(infoQueries, titleQueries, headQueries)
 {
     protected override string Kind => MediaTypes.MovieMediaType;
 }
@@ -145,12 +135,12 @@ public class MovieInfoPageController(
 [Tags("Media")]
 [Page("pages/tv/{id}")]
 public class TvInfoPageController(
-    TitleInfoQueries info,
-    TitleQueries titles,
-    TitleHeadQueries heads,
-    SeasonEpisodeQueries episodes,
+    TitleInfoQueries infoQueries,
+    TitleQueries titleQueries,
+    TitleHeadQueries headQueries,
+    SeasonEpisodeQueries episodeQueries,
     WatchResumeSettings resume
-) : InfoPage(info, titles, heads)
+) : InfoPage(infoQueries, titleQueries, headQueries)
 {
     public const string EpisodesTitle = "Episodes";
 
@@ -161,21 +151,12 @@ public class TvInfoPageController(
     [Words(EpisodesTitle)]
     public async Task<NMCarousel?> Episodes(string id)
     {
-        List<EpisodeRow> rows = await episodes.Episodes(
-            Caller,
-            RouteId.Number(id),
-            null,
-            ClientInfo.Language,
-            Aborted
-        );
-        int rollover = resume.RolloverPercent;
+        List<EpisodeRow> episodes = await episodeQueries.Episodes(UserId, RouteId.Number(id), null, ClientInfo.Language, Aborted);
+        if (episodes.Count == 0)
+            return null;
 
-        return rows.Count switch
-        {
-            0 => null,
-            _ => new NMCarousel()
-                .WithTitle(EpisodesTitle)
-                .WithItems(rows.Select(row => EpisodeCards.Of(row, rollover))),
-        };
+        return new NMCarousel()
+            .WithTitle(EpisodesTitle)
+            .WithItems(episodes.Select(episode => EpisodeCards.Of(episode, resume.RolloverPercent)));
     }
 }
