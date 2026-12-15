@@ -97,9 +97,10 @@ public static class PluginRemoteReach
     /// manifest says a plugin implements one, so a verdict cannot name these;
     /// they are listed so the gap is written down rather than guessed at.
     /// </para>
+    /// A guest resolver is asked by type under a grant, not a hook.
     /// </summary>
     public static IReadOnlySet<Type> HooklessEntryPoints { get; } =
-        new HashSet<Type> { typeof(ISearchablePlugin) };
+        new HashSet<Type> { typeof(ISearchablePlugin), typeof(IGuestResolver) };
 
     /// <summary>
     /// The entry-point hooks the server forwards to a plugin in another
