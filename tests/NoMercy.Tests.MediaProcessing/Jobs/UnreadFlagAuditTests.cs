@@ -14,13 +14,8 @@ using NoMercy.Tests.Common;
 
 namespace NoMercy.Tests.MediaProcessing.Jobs;
 
-/// <summary>
-/// A flag or setting that is stored but never read gates nothing, so the work it
-/// was meant to gate runs anyway (the palette generation runaway, #107). Two
-/// shapes are found by name: a settable option property that no other code
-/// mentions, and a Configuration key that is only ever written. A name that is
-/// mentioned elsewhere counts as read, so this is a lower bound, not proof.
-/// </summary>
+/// <summary>A stored flag that nothing reads gates nothing (#107). Finds option properties
+/// and Configuration keys that no other code names; a lower bound, not proof.</summary>
 [Trait("Category", "Unit")]
 public partial class UnreadFlagAuditTests
 {
@@ -32,8 +27,6 @@ public partial class UnreadFlagAuditTests
         ["NoMercy.Encoder/Profiles/HlsDerivatives.cs::WriteOriginalFilename"] =
             "serialized in user encoder profile JSON; old profiles carry it",
         ["NoMercy.PluginSdk.Abstractions/Facades/PluginWorker.cs::RestartOnCrash"] =
-            "plugin SDK contract that plugin authors compile against",
-        ["NoMercy.PluginSdk.Abstractions/Library/PluginEpgProgram.cs::IsNew"] =
             "plugin SDK contract that plugin authors compile against",
         ["NoMercy.PluginSdk.Abstractions/Live/PluginProviderLimits.cs::ShareOneUpstream"] =
             "plugin SDK contract that plugin authors compile against",
@@ -282,7 +275,11 @@ public partial class UnreadFlagAuditTests
     private static string LastTypeName(string before)
     {
         MatchCollection types = TypeNamePattern().Matches(before);
-        return types.Count == 0 ? string.Empty : types[^1].Groups["name"].Value;
+        return types.Count switch
+        {
+            0 => string.Empty,
+            _ => types[^1].Groups["name"].Value,
+        };
     }
 
     private static bool HasJsonAttribute(string before)
