@@ -64,7 +64,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
     // The albums the user played last. A play moves them, so the row reads fresh on each page load.
     [Slot]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<MusicLike>]
     [Words("Recently Played")]
     public async Task<NMCarousel> RecentlyPlayed() =>
         Row(
