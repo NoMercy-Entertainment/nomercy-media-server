@@ -41,9 +41,11 @@ public sealed class EncoderProfileAdds(
             userId
         );
 
-        return result.Saved is { } saved
-            ? WriteResult<Ulid>.Done(saved.Id, "Profile created")
-            : Refused(result.IsConflict, result.ErrorMessage!);
+        return result.Saved switch
+        {
+            { } saved => WriteResult<Ulid>.Done(saved.Id, "Profile created"),
+            _ => Refused(result.IsConflict, result.ErrorMessage!),
+        };
     }
 
     public async Task<WriteResult<Ulid>> Clone(Ulid parentId, string? name, string? description, CancellationToken ct)
@@ -88,9 +90,11 @@ public sealed class EncoderProfileAdds(
         if (result.ValidationError is { } invalid)
             return WriteResult<Ulid>.Refused(WriteStatus.Unprocessable, FirstProblem(invalid));
 
-        return result.Saved is { } saved
-            ? WriteResult<Ulid>.Done(saved.Id, $"Imported {saved.Name}")
-            : Refused(result.IsConflict, result.ErrorMessage ?? "Import failed");
+        return result.Saved switch
+        {
+            { } saved => WriteResult<Ulid>.Done(saved.Id, $"Imported {saved.Name}"),
+            _ => Refused(result.IsConflict, result.ErrorMessage ?? "Import failed"),
+        };
     }
 
     public ValidationEnvelope Validate(string? profileJson)
@@ -108,12 +112,14 @@ public sealed class EncoderProfileAdds(
             return Problem($"Profile JSON is malformed: {ex.Message}", "Fix the JSON syntax error and resubmit.");
         }
 
-        return profile is null
-            ? Problem(
+        return profile switch
+        {
+            null => Problem(
                 "Profile JSON deserialized to null — check the outer object is present",
                 "Ensure the JSON root is an object, not null or an array."
-            )
-            : validator.ValidateAsEnvelope(profile);
+            ),
+            _ => validator.ValidateAsEnvelope(profile),
+        };
     }
 
     private static ValidationEnvelope Problem(string message, string hint) =>
@@ -125,5 +131,5 @@ public sealed class EncoderProfileAdds(
         envelope.Errors.FirstOrDefault()?.Message ?? "The profile is not valid";
 
     private static WriteResult<Ulid> Refused(bool conflict, string message) =>
-        WriteResult<Ulid>.Refused(conflict ? WriteStatus.Conflict : WriteStatus.BadRequest, message);
+        WriteResult<Ulid>.Refused(conflict switch { true => WriteStatus.Conflict, false => WriteStatus.BadRequest }, message);
 }

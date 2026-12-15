@@ -70,9 +70,11 @@ public class IntakePageController(IIntakeWrites intake) : DashboardPage
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMContainer? RotateTokenForm() =>
-        ClientInfo.Account.Can(MediaPermissionKeys.IntakeManage)
-            ? FormFields.Form("Webhook token", UiActions.Request<IntakePageController>(RotateId, nameof(RotateToken)))
-            : null;
+        ClientInfo.Account.Can(MediaPermissionKeys.IntakeManage) switch
+        {
+            true => FormFields.Form("Webhook token", UiActions.Request<IntakePageController>(RotateId, nameof(RotateToken))),
+            false => null,
+        };
 
     [HttpPost("drop-folder")]
     public async Task<WriteAnswer> SetDropFolder([FromBody] DropFolderForm form)

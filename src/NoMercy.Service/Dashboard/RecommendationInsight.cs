@@ -51,7 +51,7 @@ public sealed class RecommendationInsight(
         CancellationToken cancellationToken
     )
     {
-        string resolved = type == AnimeType ? TvType : type;
+        string resolved = (type == AnimeType) switch { true => TvType, false => type };
 
         RecommendationDetailDto? found = await recommendations.GetRecommendationDetailAsync(
             userId,
@@ -62,7 +62,11 @@ public sealed class RecommendationInsight(
             cancellationToken
         );
 
-        return found is null ? null : DetailOf(found, type);
+        return found switch
+        {
+            null => null,
+            _ => DetailOf(found, type),
+        };
     }
 
     private static RecommendationDetail DetailOf(RecommendationDetailDto found, string type) =>

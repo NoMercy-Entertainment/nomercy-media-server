@@ -32,19 +32,25 @@ public sealed class RecommendationAdds(ILibraryRepository libraries, IJobDispatc
 
         Library? library = await Resolve(type, libraryId, ct);
         if (library is null)
-            return WriteResult<string>.Refused(
-                libraryId is null ? WriteStatus.Unprocessable : WriteStatus.NotFound,
-                libraryId is null ? NoLibraryOfKind : LibraryMissing
-            );
+            return libraryId switch
+            {
+                null => WriteResult<string>.Refused(WriteStatus.Unprocessable, NoLibraryOfKind),
+                _ => WriteResult<string>.Refused(WriteStatus.NotFound, LibraryMissing),
+            };
 
         Queue(type, id, library.Id);
         return WriteResult<string>.Done(library.Title, $"Adding {library.Title} in the background");
     }
 
     private Task<Library?> Resolve(string type, Ulid? libraryId, CancellationToken ct) =>
-        libraryId is { } chosen
-            ? libraries.GetLibraryByIdLiteAsync(chosen, ct)
-            : libraries.GetLibraryByTypeAsync(type, type == MediaTypes.MovieMediaType ? null : MediaTypes.TvMediaType, ct);
+        libraryId switch
+        {
+            { } chosen => libraries.GetLibraryByIdLiteAsync(chosen, ct),
+            _ => libraries.GetLibraryByTypeAsync(type, KindOf(type), ct),
+        };
+
+    private static string? KindOf(string type) =>
+        (type == MediaTypes.MovieMediaType) switch { true => null, false => MediaTypes.TvMediaType };
 
     private void Queue(string type, int id, Ulid libraryId)
     {

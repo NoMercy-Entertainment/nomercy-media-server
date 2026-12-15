@@ -60,7 +60,11 @@ public class IntakeController(IIntakeWrites intake) : BaseController
     {
         WriteResult<string?> result = await intake.SetDropFolder(request?.Path, ct);
 
-        return result.IsDone ? Ok(new { dropFolder = result.Data }) : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => Ok(new { dropFolder = result.Data }),
+            false => RefusedResponse(result),
+        };
     }
 
     [HttpPost]

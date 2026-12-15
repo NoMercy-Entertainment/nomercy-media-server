@@ -44,7 +44,7 @@ public sealed class PluginGrantWrites(
         else
             grantStore.ClearRequest(pluginId, kind, value);
 
-        return PluginWrite.Done(granted ? "Grant given" : "Grant denied");
+        return PluginWrite.Done(granted switch { true => "Grant given", false => "Grant denied" });
     }
 
     public async Task<PluginWrite<bool>> Revoke(
@@ -74,7 +74,11 @@ public sealed class PluginGrantWrites(
         bool restartRequired = PluginLaunchTimeGrants.AppliesFromNextStart(kind);
         return new(
             PluginWriteStatus.Done,
-            restartRequired ? "Grant revoked. The plugin keeps it until it restarts" : "Grant revoked",
+            restartRequired switch
+            {
+                true => "Grant revoked. The plugin keeps it until it restarts",
+                false => "Grant revoked",
+            },
             restartRequired
         );
     }

@@ -61,7 +61,7 @@ public sealed class RipperWrites(
             choice.EncodingProfileId,
             [],
             [],
-            choice.RawOnly ? RipMode.RipToRaw : RipMode.RipAndEncode
+            choice.RawOnly switch { true => RipMode.RipToRaw, false => RipMode.RipAndEncode }
         );
         DiscRipPreparationResult prepared = await preparation.PrepareAsync(drive, request, ct);
         if (!prepared.Success)
@@ -89,11 +89,15 @@ public sealed class RipperWrites(
         string done,
         string failed
     ) =>
-        string.IsNullOrWhiteSpace(drivePath)
-            ? WriteResult<string>.Refused(WriteStatus.BadRequest, NoDrive)
-            : move(drivePath)
-                ? WriteResult<string>.Done(done, done)
-                : WriteResult<string>.Refused(WriteStatus.BadRequest, failed);
+        string.IsNullOrWhiteSpace(drivePath) switch
+        {
+            true => WriteResult<string>.Refused(WriteStatus.BadRequest, NoDrive),
+            false => move(drivePath) switch
+            {
+                true => WriteResult<string>.Done(done, done),
+                false => WriteResult<string>.Refused(WriteStatus.BadRequest, failed),
+            },
+        };
 
     private DiscDrive? FindDrive(string drivePath) =>
         driveMonitor

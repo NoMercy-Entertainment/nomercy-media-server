@@ -73,7 +73,7 @@ public class SpecialEditPageController(
             new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
             new("title", "Title", ColumnKind.Text, row => row.Title),
             new("show_title", "Show", ColumnKind.Text, row => row.ShowTitle),
-            new("year", "Year", ColumnKind.Number, row => row.Year is { } year ? Raw.Number(year) : null),
+            new("year", "Year", ColumnKind.Number, row => row.Year switch { { } year => Raw.Number(year), _ => null }),
             new("available", "Available", ColumnKind.State, row => Raw.Flag(row.Available)),
         ],
         row => $"{row.MediaType}_{row.MediaId}",
@@ -90,9 +90,10 @@ public class SpecialEditPageController(
 
         SpecialDetail? special = await queries.Special(RowKeys.UlidOf(id), Aborted);
 
-        return special is null
-            ? null
-            : FormFields.Form(
+        return special switch
+        {
+            null => null,
+            _ => FormFields.Form(
                 special.Title ?? string.Empty,
                 UiActions.Request<SpecialEditPageController>(SaveId, nameof(Save)),
                 FormFields.Text("id", "Id", special.Id.ToString()),
@@ -101,7 +102,8 @@ public class SpecialEditPageController(
                 FormFields.Text("poster", "Poster", special.Poster ?? string.Empty),
                 FormFields.Text("backdrop", "Backdrop", special.Backdrop ?? string.Empty),
                 FormFields.Text("logo", "Logo", special.Logo ?? string.Empty)
-            );
+            ),
+        };
     }
 
     [Slot]
@@ -154,9 +156,11 @@ public class SpecialEditPageController(
     {
         Ulid id = RowKeys.UlidOf(FormFields.Required(form.Id, "id"));
 
-        return await specials.Delete(id, Aborted)
-            ? await Tell(Change.Of<Special>(), "Special deleted")
-            : throw new ServerError(ProblemCatalogue.Content.NotFound, "Special not found");
+        return await specials.Delete(id, Aborted) switch
+        {
+            true => await Tell(Change.Of<Special>(), "Special deleted"),
+            false => throw new ServerError(ProblemCatalogue.Content.NotFound, "Special not found"),
+        };
     }
 
     [HttpPost("items")]

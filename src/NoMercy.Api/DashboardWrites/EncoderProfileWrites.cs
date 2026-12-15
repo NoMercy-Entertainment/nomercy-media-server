@@ -94,7 +94,7 @@ public sealed class EncoderProfileWrites(
     }
 
     private static string? TrimmedName(EncodingProfile incoming) =>
-        string.IsNullOrWhiteSpace(incoming.Name) ? null : incoming.Name.Trim();
+        string.IsNullOrWhiteSpace(incoming.Name) switch { true => null, false => incoming.Name.Trim() };
 
     private static void Apply(
         EncodingPreset preset,

@@ -61,9 +61,11 @@ public class SecurityController(ISecurityWrites security) : BaseController
             ct
         );
 
-        return result.IsDone
-            ? Ok(new StatusResponseDto<IpBanDto> { Status = "ok", Data = IpBanDto.From(result.Data!) })
-            : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => Ok(new StatusResponseDto<IpBanDto> { Status = "ok", Data = IpBanDto.From(result.Data!) }),
+            false => RefusedResponse(result),
+        };
     }
 
     [HttpDelete]
@@ -73,9 +75,11 @@ public class SecurityController(ISecurityWrites security) : BaseController
     {
         WriteResult<string> result = await security.Unban(address, ct);
 
-        return result.IsDone
-            ? Ok(new StatusResponseDto<object> { Status = "ok", Data = new { address } })
-            : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => Ok(new StatusResponseDto<object> { Status = "ok", Data = new { address } }),
+            false => RefusedResponse(result),
+        };
     }
 
     [HttpGet]
@@ -142,7 +146,11 @@ public class SecurityController(ISecurityWrites security) : BaseController
             ct
         );
 
-        return result.IsDone ? Ok(SettingsBody(result.Data!)) : RefusedResponse(result);
+        return result.IsDone switch
+        {
+            true => Ok(SettingsBody(result.Data!)),
+            false => RefusedResponse(result),
+        };
     }
 
     private string FeedUrl(string token) =>

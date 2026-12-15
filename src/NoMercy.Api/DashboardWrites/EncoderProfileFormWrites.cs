@@ -26,12 +26,14 @@ public sealed class EncoderProfileFormWrites(IEncoderProfileWrites updates, Medi
         JObject? effective = Effective(id);
 
         return Task.FromResult<IReadOnlyDictionary<string, string>?>(
-            effective is null
-                ? null
-                : IEncoderProfileForms.SectionNames.ToDictionary(
+            effective switch
+            {
+                null => null,
+                _ => IEncoderProfileForms.SectionNames.ToDictionary(
                     name => name,
                     name => Section(effective, name)?.ToString(Formatting.Indented) ?? string.Empty
-                )
+                ),
+            }
         );
     }
 
@@ -84,5 +86,5 @@ public sealed class EncoderProfileFormWrites(IEncoderProfileWrites updates, Medi
     }
 
     private static void Set(JObject profile, string name, JToken value) =>
-        profile[Section(profile, name)?.Parent is JProperty existing ? existing.Name : name] = value;
+        profile[Section(profile, name)?.Parent switch { JProperty existing => existing.Name, _ => name }] = value;
 }

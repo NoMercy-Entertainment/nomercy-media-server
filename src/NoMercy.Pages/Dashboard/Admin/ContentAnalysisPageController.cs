@@ -61,8 +61,8 @@ public class ContentAnalysisPageController(
             new("filename", "File", ColumnKind.Text, row => row.Filename),
             new("quality", "Quality", ColumnKind.Text, row => row.Quality),
             new("duration", "Duration", ColumnKind.Text, row => row.Duration),
-            new("movie_id", "Movie", ColumnKind.Number, row => row.MovieId is { } id ? Raw.Number(id) : null),
-            new("episode_id", "Episode", ColumnKind.Number, row => row.EpisodeId is { } id ? Raw.Number(id) : null),
+            new("movie_id", "Movie", ColumnKind.Number, row => row.MovieId switch { { } id => Raw.Number(id), _ => null }),
+            new("episode_id", "Episode", ColumnKind.Number, row => row.EpisodeId switch { { } id => Raw.Number(id), _ => null }),
         ],
         row => $"file_{row.Id}",
         new() { Key = "filename" }
@@ -85,16 +85,18 @@ public class ContentAnalysisPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
     public NMContainer? Forms() =>
-        ClientInfo.Account.Can(MediaPermissionKeys.AnalysisRun)
-            ? FormFields.Group(
+        ClientInfo.Account.Can(MediaPermissionKeys.AnalysisRun) switch
+        {
+            true => FormFields.Group(
                 FormOf("Detect crop", CropId, nameof(Crop), FormFields.Text("video_file_id", "Video file id")),
                 FormOf("Read bitmap subtitles", OcrId, nameof(Ocr), FormFields.Text("video_file_id", "Video file id"),
                     FormFields.Number("stream_index", "Stream index"), FormFields.Text("language", "Language")),
                 FormOf("Transcribe audio", TranscribeId, nameof(Transcribe), FormFields.Text("video_file_id", "Video file id"),
                     FormFields.Text("language", "Language"), FormFields.Toggle("translate_to_english", "Translate to English", false)),
                 FormOf("Find intro and credits", IntroId, nameof(QueueIntro), FormFields.Number("season_id", "Season id"))
-            )
-            : null;
+            ),
+            false => null,
+        };
 
     [HttpPost("crop")]
     public Task<WriteAnswer> Crop([FromBody] AnalysisForm form) =>

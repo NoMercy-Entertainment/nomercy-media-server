@@ -84,7 +84,11 @@ public sealed class RipperDiscs(
             return WriteResult<DiscTitleDetail>.Refused(WriteStatus.BadRequest, "titleIndex must be a non-negative integer");
 
         DiscDrive? drive = FindDrive(drivePath);
-        IDiscSource? source = drive is { HasDisc: true } ? discSourceFactory.CreateFor(drive.DiscType) : null;
+        IDiscSource? source = drive switch
+        {
+            { HasDisc: true } => discSourceFactory.CreateFor(drive.DiscType),
+            _ => null,
+        };
         if (drive is null || source is null)
             return WriteResult<DiscTitleDetail>.Refused(WriteStatus.NotFound, $"No disc loaded in {drivePath}");
 
@@ -153,7 +157,7 @@ public sealed class RipperDiscs(
         bool master =
             liveStreamingService.TryGetRuntime(session.SessionId, out LiveRuntimeSession runtime)
             && runtime.AudioRenditions.Count > 0;
-        string playlist = master ? "master.m3u8" : "playlist.m3u8";
+        string playlist = master switch { true => "master.m3u8", false => "playlist.m3u8" };
         LiveQuality quality = session.CurrentQuality;
 
         return WriteResult<DiscPlayback>.Done(
@@ -179,7 +183,11 @@ public sealed class RipperDiscs(
     {
         IDiscSource? source = discSourceFactory.CreateFor(drive.DiscType);
 
-        return source is null ? null : await source.ProbeAsync(drive, ct);
+        return source switch
+        {
+            null => null,
+            _ => await source.ProbeAsync(drive, ct),
+        };
     }
 
     private IEnumerable<DiscDrive> Loaded() =>
