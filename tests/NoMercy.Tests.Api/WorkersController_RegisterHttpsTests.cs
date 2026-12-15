@@ -48,6 +48,11 @@ public class WorkersController_RegisterHttpsTests
 
         WorkersController controller = new(
             registry: registry,
+            writes: new NoMercy.Pages.Dashboard.Actions.DistributionWrites(
+                registry,
+                Mock.Of<IWorkerDispatcher>(),
+                opts
+            ),
             serializer: serializer.Object,
             progressStore: progressStore.Object,
             encoderOptions: opts,
