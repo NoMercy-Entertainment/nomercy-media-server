@@ -23,6 +23,7 @@ using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Problems;
 using NoMercy.Rune;
+using NoMercy.Rune.Engine;
 using NoMercy.Service.Dashboard;
 using NoMercyQueue.Core.Interfaces;
 using Xunit;
@@ -63,8 +64,22 @@ public class RecommendationListPageTests
 
         NMGrid? grid = await page.Grid();
 
-        grid!.Id.Should().Be($"recommendations-{path}");
-        grid.Items.Select(item => ((NMCard)item.Props).Title).Should().Equal($"Title {id}");
+        grid!.Items.Select(item => ((NMCard)item.Props).Title).Should().Equal($"Title {id}");
+    }
+
+    [Theory]
+    [InlineData("movies", MediaTypes.MovieMediaType, "movie", 11)]
+    [InlineData("tv", MediaTypes.TvMediaType, "tv", 22)]
+    [InlineData("anime", MediaTypes.AnimeMediaType, "tv", 33)]
+    public async Task WholePage_EachType_NamesItsGridAfterTheType(string path, string kind, string cardType, int id)
+    {
+        RecommendationListPageController page = Page(Source(kind, id, cardType), path);
+        page.HttpContext.Request.Path = $"/dashboard/recommendations/{path}";
+        PageRenderer renderer = (PageRenderer)page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
+
+        PageAnswer answer = await renderer.WholePage(page, new Dictionary<string, object?> { ["after"] = null });
+
+        RuneJson.Write(answer).Should().Contain($"#recommendations-{path}");
     }
 
     [Fact]
