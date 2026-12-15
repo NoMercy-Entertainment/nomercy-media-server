@@ -14,6 +14,7 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.NmSystem.Auth;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Storage;
@@ -23,6 +24,7 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>The storage driver writes the dashboard runs; the old driver routes call them and keep their words.</summary>
 public sealed class DriverWrites(
     IDriverRepository driverRepository,
+    DriverQueries driverQueries,
     IStorageFactory storageFactory
 ) : IDriverWrites
 {
@@ -32,10 +34,10 @@ public sealed class DriverWrites(
     public IReadOnlyList<string> Types() => DriverTypeMetadata.AllUserCreatable;
 
     public async Task<IReadOnlyList<DriverView>> List(CancellationToken ct) =>
-        [.. (await driverRepository.GetAllDriversAsync()).Select(View)];
+        [.. (await driverQueries.List(ct)).Select(View)];
 
     public async Task<DriverView?> Find(Ulid id, CancellationToken ct) =>
-        await driverRepository.GetDriverByIdAsync(id) switch
+        await driverQueries.Find(id, ct) switch
         {
             { } driver => View(driver),
             _ => null,
@@ -258,7 +260,20 @@ public sealed class DriverWrites(
     }
 
     /// <summary>The driver as shown. The stored secret decides "credentials configured", not the key in the config.</summary>
-    public static DriverView View(Driver driver)
+    public static DriverView View(Driver driver) =>
+        View(
+            new DriverRow(
+                driver.Id,
+                driver.Name,
+                driver.Type,
+                driver.Config,
+                driver.Folders.Count,
+                driver.CreatedAt,
+                driver.UpdatedAt
+            )
+        );
+
+    public static DriverView View(DriverRow driver)
     {
         JObject? config = ParseConfigJson(driver.Config);
         bool configured = CredentialsStored(config);
@@ -270,7 +285,7 @@ public sealed class DriverWrites(
             config switch { { HasValues: true } => config, _ => null },
             configured,
             driver.Id == Driver.SystemLocalDriverId,
-            driver.Folders.Count,
+            driver.FolderCount,
             driver.CreatedAt,
             driver.UpdatedAt
         );
