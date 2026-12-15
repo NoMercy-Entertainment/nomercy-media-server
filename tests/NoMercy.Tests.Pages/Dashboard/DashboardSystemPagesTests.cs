@@ -13,6 +13,7 @@ using FluentAssertions;
 using Moq;
 using NoMercy.Authorization;
 using NoMercy.Kit.Own;
+using NoMercy.OpticalMedia.Drives;
 using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Admin;
@@ -50,6 +51,32 @@ public sealed class DashboardSystemPagesTests
         routes
             .Should()
             .Contain(["/dashboard/system", "/dashboard/libraries", "/dashboard/storage/usage", "/dashboard/jobs"]);
+    }
+
+    [Fact]
+    public void VisibleShortcuts_NoDiscDrive_HidesTheRipper()
+    {
+        string[] keys =
+        [
+            .. HomePageController
+                .VisibleShortcuts(HomePageController.Shortcuts, false, _ => true)
+                .Select(shortcut => shortcut.Key),
+        ];
+
+        keys.Should().NotContain("ripper").And.Contain("system");
+    }
+
+    [Fact]
+    public void VisibleShortcuts_WithDiscDrive_ShowsTheRipper()
+    {
+        string[] keys =
+        [
+            .. HomePageController
+                .VisibleShortcuts(HomePageController.Shortcuts, true, _ => true)
+                .Select(shortcut => shortcut.Key),
+        ];
+
+        keys.Should().Contain("ripper");
     }
 
     [Fact]
@@ -182,7 +209,7 @@ public sealed class DashboardSystemPagesTests
     [Fact]
     public void Shutdown_WithoutPowerRight_ThrowsTheRefusal()
     {
-        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!)
+        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!, Mock.Of<IDriveMonitor>())
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
         };
