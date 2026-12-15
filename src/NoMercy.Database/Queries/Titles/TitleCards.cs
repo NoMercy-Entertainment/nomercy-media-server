@@ -20,6 +20,10 @@ internal static class TitleCards
     public static Expression<Func<TitleSource, TitleCardRow>> Card(string? language) =>
         ArtRules.WithCardLogo(Words(language), title => title.Images);
 
+    /// <summary>The card of a title with its words as stored, as continue watching draws it.</summary>
+    public static Expression<Func<TitleSource, TitleCardRow>> PlainCard =>
+        ArtRules.WithCardLogo(Words(null).Untranslated(), title => title.Images);
+
     private static Expression<Func<TitleSource, TitleCardRow>> Words(string? language) =>
         title => new TitleCardRow
         {

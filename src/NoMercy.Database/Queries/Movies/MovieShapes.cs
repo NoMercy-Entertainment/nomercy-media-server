@@ -11,7 +11,6 @@
 
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Titles;
-using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Movies;
 
@@ -23,6 +22,12 @@ public static class MovieShapes
         string? language
     ) => movies.AsSource().AsCardRow(language);
 
+    /// <summary>The collections as cards, as the last brick of a chain.</summary>
+    public static IQueryable<TitleCardRow> AsCardRow(
+        this IQueryable<Collection> collections,
+        string? language
+    ) => collections.Select(CardSources.Collection).AsCardRow(language);
+
     /// <summary>The movies as cards with their library and added time, as the last brick of a chain.</summary>
     public static IQueryable<TitleCardRow> AsPlacedCardRow(
         this IQueryable<Movie> movies,
@@ -30,21 +35,5 @@ public static class MovieShapes
     ) => movies.AsSource().AsPlacedCardRow(language);
 
     internal static IQueryable<TitleSource> AsSource(this IQueryable<Movie> movies) =>
-        movies.Select(movie => new TitleSource
-        {
-            Kind = MediaTypes.MovieMediaType,
-            Id = movie.Id,
-            Title = movie.Title,
-            TitleSort = movie.TitleSort,
-            Overview = movie.Overview,
-            Translations = movie.Translations,
-            Images = movie.Images,
-            Poster = movie.Poster,
-            Backdrop = movie.Backdrop,
-            Palette = movie._colorPalette,
-            HaveItems = movie.VideoFiles.Count(file => file.Folder != null),
-            NumberOfItems = 1,
-            LibraryId = movie.LibraryId,
-            CreatedAt = movie.CreatedAt,
-        });
+        movies.Select(CardSources.Movie);
 }

@@ -39,8 +39,8 @@ public static class ArtRules
     {
         MemberInitExpression shape = (MemberInitExpression)card.Body;
         ParameterExpression source = card.Parameters[0];
-        Expression ownImages = new Swap(images.Parameters[0], source).Visit(images.Body);
-        Expression logo = new Swap(CardLogo.Parameters[0], ownImages).Visit(CardLogo.Body);
+        Expression ownImages = new ParameterSwap(images.Parameters[0], source).Visit(images.Body);
+        Expression logo = new ParameterSwap(CardLogo.Parameters[0], ownImages).Visit(CardLogo.Body);
         // The compiler binds an inherited property through its declaring type; a Concat matches
         // both sides by that member and by binding order, so the logo follows both.
         MemberAssignment binding = Expression.Bind(
@@ -57,15 +57,5 @@ public static class ArtRules
             shape.Update(shape.NewExpression, bindings),
             source
         );
-    }
-
-    private sealed class Swap(ParameterExpression from, Expression to) : ExpressionVisitor
-    {
-        protected override Expression VisitParameter(ParameterExpression node) =>
-            node switch
-            {
-                _ when node == from => to,
-                _ => node,
-            };
     }
 }

@@ -9,11 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Shared;
+using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 
@@ -22,6 +25,18 @@ namespace NoMercy.Database.Queries.Continue;
 /// <summary>One title to continue: a movie, a show, a collection or a special, as its card draws it.</summary>
 public sealed record ContinueRow : CardFace
 {
+    public ContinueRow() { }
+
+    /// <summary>The row of a title card; the face is copied by the base record.</summary>
+    [SetsRequiredMembers]
+    public ContinueRow(TitleCardRow card)
+        : base(card)
+    {
+        Kind = card.Kind;
+        TitleId = card.Id;
+        LastPlayed = card.LastPlayed;
+    }
+
     public required string Kind { get; init; }
     public int? TitleId { get; init; }
     public Ulid? SpecialId { get; init; }
@@ -36,12 +51,12 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        IQueryable<Models.Users.UserData> mine = context.UserData.Where(row =>
+        IQueryable<UserData> mine = context.UserData.Where(row =>
             row.UserId == userId && !row.RemovedFromContinueWatching
         );
 
         // A special has another kind of id than a title, so it cannot join the same set: two queries.
-        List<ContinueRow> titles = await Movies(mine)
+        List<TitleCardRow> titles = await Movies(mine)
             .Concat(Shows(mine))
             .Concat(Collections(mine))
             .AsNoTracking()
@@ -51,98 +66,68 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
         return
         [
             .. titles
+                .Select(card => new ContinueRow(card))
                 .Concat(specials)
                 .OrderByDescending(row => row.LastPlayed)
                 .DistinctBy(row => (row.Kind, row.TitleId, row.SpecialId)),
         ];
     }
 
-    private static IQueryable<ContinueRow> Movies(IQueryable<Models.Users.UserData> mine) =>
-        mine.Where(row =>
+    private static IQueryable<TitleCardRow> Movies(IQueryable<UserData> mine) =>
+        Cards(
+            mine.Where(row =>
                 row.SpecialId == null
                 && row.CollectionId == null
                 && row.Movie != null
                 && row.Movie.VideoFiles.Any(file => file.Folder != null)
-            )
-            .Select(
-                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
-                    row => new ContinueRow
-                    {
-                        Kind = MediaTypes.MovieMediaType,
-                        TitleId = row.Movie!.Id,
-                        Title = row.Movie.Title,
-                        Overview = row.Movie.Overview,
-                        Poster = row.Movie.Poster,
-                        Backdrop = row.Movie.Backdrop,
-                        ColorPalette = row.Movie._colorPalette,
-                        HaveItems = row.Movie.VideoFiles.Count(file => file.Folder != null),
-                        NumberOfItems = 1,
-                        LastPlayed = row.LastPlayedDate,
-                    },
-                    row => row.Movie!.Images
-                )
-            );
+            ),
+            row => row.Movie!,
+            CardSources.Movie
+        );
+
+    // The one card brick, read through the play record, with when it was last played.
+    private static IQueryable<TitleCardRow> Cards<TTitle>(
+        IQueryable<UserData> plays,
+        Expression<Func<UserData, TTitle>> pick,
+        Expression<Func<TTitle, TitleSource>> source
+    ) =>
+        plays.Select(
+            ParameterSwap
+                .Compose(ParameterSwap.Compose(pick, source), TitleCards.PlainCard)
+                .Played()
+        );
+
 
     private static readonly Expression<Func<Episode, bool>> HasPlayableFile = episode =>
         episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);
 
-    private static IQueryable<ContinueRow> Shows(IQueryable<Models.Users.UserData> mine) =>
-        mine.Where(row =>
+    private static IQueryable<TitleCardRow> Shows(IQueryable<UserData> mine) =>
+        Cards(
+            mine.Where(row =>
                 row.SpecialId == null
                 && row.CollectionId == null
                 && row.MovieId == null
                 && row.Tv != null
                 && row.Tv.Episodes.AsQueryable().Any(HasPlayableFile)
-            )
-            .Select(
-                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
-                    row => new ContinueRow
-                    {
-                        Kind = MediaTypes.TvMediaType,
-                        TitleId = row.Tv!.Id,
-                        Title = row.Tv.Title,
-                        Overview = row.Tv.Overview,
-                        Poster = row.Tv.Poster,
-                        Backdrop = row.Tv.Backdrop,
-                        ColorPalette = row.Tv._colorPalette,
-                        HaveItems = row.Tv.Episodes.AsQueryable().Count(HasPlayableFile),
-                        NumberOfItems = row.Tv.NumberOfEpisodes,
-                        LastPlayed = row.LastPlayedDate,
-                    },
-                    row => row.Tv!.Images
-                )
-            );
+            ),
+            row => row.Tv!,
+            CardSources.Show
+        );
 
-    private static IQueryable<ContinueRow> Collections(IQueryable<Models.Users.UserData> mine) =>
-        mine.Where(row =>
+    private static IQueryable<TitleCardRow> Collections(IQueryable<UserData> mine) =>
+        Cards(
+            mine.Where(row =>
                 row.SpecialId == null
                 && row.Collection != null
                 && row.Collection.CollectionMovies.Any(link =>
                     link.Movie.VideoFiles.Any(file => file.Folder != null)
                 )
-            )
-            .Select(
-                ArtRules.WithCardLogo<Models.Users.UserData, ContinueRow>(
-                    row => new ContinueRow
-                    {
-                        Kind = MediaTypes.CollectionMediaType,
-                        TitleId = row.Collection!.Id,
-                        Title = row.Collection.Title,
-                        Overview = row.Collection.Overview,
-                        Poster = row.Collection.Poster,
-                        Backdrop = row.Collection.Backdrop,
-                        ColorPalette = row.Collection._colorPalette,
-                        HaveItems = row.Collection.CollectionMovies.Count(link =>
-                            link.Movie.VideoFiles.Any(file => file.Folder != null)
-                        ),
-                        NumberOfItems = row.Collection.CollectionMovies.Count,
-                        LastPlayed = row.LastPlayedDate,
-                    },
-                    row => row.Collection!.Images
-                )
-            );
+            ),
+            row => row.Collection!,
+            CardSources.Collection
+        );
 
-    private static IQueryable<ContinueRow> Specials(IQueryable<Models.Users.UserData> mine) =>
+    private static IQueryable<ContinueRow> Specials(IQueryable<UserData> mine) =>
         mine.Where(row =>
                 row.Special != null
                 && row.Special.Items.Any(item =>
