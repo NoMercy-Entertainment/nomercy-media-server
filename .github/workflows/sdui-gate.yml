@@ -95,5 +95,38 @@ jobs:
       - name: Add the private SDUI feed
         run: dotnet nuget add source https://nuget.pkg.github.com/NoMercy-Entertainment/index.json -n nuget-local --configfile nuget.config
 
+      # Only the Encoder tests shell out to ffmpeg, and they need the nomercy-ffmpeg fork (stock ffmpeg
+      # lacks the spritevtt muxer). Same fetch as test.yml; the probe reads NOMERCY_FFMPEG_PATH.
+      - name: Fetch nomercy-ffmpeg fork
+        if: matrix.project == 'Encoder'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dest="$HOME/.local/share/NoMercy_dev/binaries/ffmpeg"
+          staging="$RUNNER_TEMP/nmff"
+          mkdir -p "$dest"
+          rm -rf "$staging" && mkdir -p "$staging"
+          tag=""
+          for attempt in 1 2 3 4 5; do
+            if tag="$(gh release list --repo NoMercy-Entertainment/nomercy-ffmpeg --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')" && [ -n "$tag" ]; then
+              break
+            fi
+            tag=""
+            sleep $((attempt * 10))
+          done
+          [ -n "$tag" ] || { echo "::error::Could not resolve the latest nomercy-ffmpeg tag."; exit 1; }
+          downloaded=""
+          for attempt in 1 2 3 4 5; do
+            if gh release download "$tag" --repo NoMercy-Entertainment/nomercy-ffmpeg --pattern 'ffmpeg-*-linux-x86_64-*.tar.gz' --dir "$staging" --clobber; then
+              downloaded=1
+              break
+            fi
+            sleep $((attempt * 10))
+          done
+          [ -n "$downloaded" ] || { echo "::error::Could not download nomercy-ffmpeg $tag."; exit 1; }
+          tar -xzf "$staging"/ffmpeg-*-linux-x86_64-*.tar.gz -C "$dest"
+          chmod +x "$dest/ffmpeg" "$dest/ffprobe"
+          echo "NOMERCY_FFMPEG_PATH=$dest/ffmpeg" >> "$GITHUB_ENV"
+
       - name: Test ${{ matrix.project }}
         run: dotnet test tests/NoMercy.Tests.${{ matrix.project }} /nodeReuse:false /p:UseSharedCompilation=false
