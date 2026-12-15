@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Authorization;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
-using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Rune;
 
@@ -23,11 +23,11 @@ public sealed record StatusRow(string Key, string Label, string Value, string? L
 /// <summary>A page whose slots are lists of facts: label and value. Each list holds values of one kind.</summary>
 public abstract class StatusPage : DashboardPage
 {
-    /// <summary>A button: a form with no fields that sends its request on submit; null when the caller lacks <paramref name="right"/>.</summary>
-    protected NMContainer? Button(string right, string title, UiAction request) =>
+    /// <summary>A button that sends its request on press; null when the caller lacks <paramref name="right"/>.</summary>
+    protected NMButton? Button(string right, string title, UiAction request) =>
         ClientInfo.Account.Can(right) switch
         {
-            true => FormFields.Form(title, request),
+            true => new NMButton().WithLabel(title).WithOn(Triggers.Press, request),
             false => null,
         };
 

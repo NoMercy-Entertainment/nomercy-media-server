@@ -62,7 +62,9 @@ public class StorageControllerTests
             .ReturnsAsync([folder]);
         Mock<IStorage> storage = new();
         storage
-            .Setup(source => source.ListAsync(string.Empty, null, true, It.IsAny<CancellationToken>()))
+            .Setup(source =>
+                source.ListAsync(string.Empty, null, true, It.IsAny<CancellationToken>())
+            )
             .Returns(
                 Entries([
                     new(mediaFile, false, 16384, DateTimeOffset.UtcNow),
@@ -82,7 +84,6 @@ public class StorageControllerTests
             serverConfiguration: null!,
             fileRepository: null!,
             fileListService: null!,
-            jobDispatcher: null!,
             queueRunner: null!,
             eventBus: null!,
             wallpaperService: null!,
@@ -95,9 +96,8 @@ public class StorageControllerTests
             imageRepository: null!,
             authTokenStore: null!,
             audioFingerprinter: null!,
-            activityLogger: null!,
-            filenameParser: null!,
             serverRestarter: null!,
+            libraryContentWrites: null!,
             serverWorkload: null!,
             runtimeSettings: new(),
             storageUsage: new(TimeSpan.FromMinutes(10))

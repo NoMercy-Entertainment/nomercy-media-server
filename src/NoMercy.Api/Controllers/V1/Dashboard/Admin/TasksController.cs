@@ -25,7 +25,6 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
-using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
@@ -43,6 +42,7 @@ using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.NewtonSoftConverters;
 using NoMercy.NmSystem.SystemCalls;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Queue.MediaServer.Repositories;
 using NoMercyQueue;
 using NoMercyQueue.Core;
@@ -65,6 +65,7 @@ public class TasksController(
     IEncodingHistoryRepository historyRepository,
     IEventBus eventBus,
     QueueRunner queueRunner,
+    IEncoderQueueWrites encoderQueue,
     IIncompleteEncodeWrites incompleteEncodeWrites,
     RuntimeServerSettings runtimeSettings
 ) : BaseController
@@ -1106,10 +1107,7 @@ public class TasksController(
     [Route("pause-queue")]
     public async Task<IActionResult> PauseEncoderQueue()
     {
-        foreach (string queue in EncoderQueueFamily)
-            await queueRunner.Pause(queue);
-
-        await SuspendRunningEncodes();
+        await encoderQueue.Pause(HttpContext.RequestAborted);
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue paused", Status = "success" }
         );
@@ -1120,88 +1118,10 @@ public class TasksController(
     [Route("resume-queue")]
     public async Task<IActionResult> ResumeEncoderQueue()
     {
-        ResumeRunningEncodes();
-
-        foreach (string queue in EncoderQueueFamily)
-            await queueRunner.Resume(queue);
+        await encoderQueue.Resume(HttpContext.RequestAborted);
         return Ok(
             new StatusResponseDto<string> { Message = "Encoder queue resumed", Status = "success" }
         );
-    }
-
-    /// <summary>
-    /// Paused state, or false when the check itself cannot answer.
-    /// <para>
-    /// <see cref="QueueRunner"/> can outlive the host that built it during
-    /// shutdown, in which case a call into it throws
-    /// <see cref="ObjectDisposedException" />. A read-only status endpoint must
-    /// not fail because the queue runner is mid-teardown; "not paused" is the
-    /// same answer it already gives for a queue it does not recognise.
-    /// </para>
-    /// </summary>
-    private bool IsQueuePausedOrFalse(string queue)
-    {
-        try
-        {
-            return queueRunner.IsPaused(queue);
-        }
-        catch (ObjectDisposedException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Every queue an encode occupies, because pausing is a promise about the
-    /// machine and not about one table.
-    /// <para>Video is one job/one row now — <c>encoder</c> both decomposes and
-    /// runs every bundle's ffmpeg inline, so pausing it already reaches the
-    /// process. <c>encoder-gpu</c>/<c>encoder-cpu</c> stay listed for the music
-    /// encoder, which still runs on its own lane. <c>encoder-task</c> is NOT
-    /// listed: it has no worker pool anymore (nothing is ever dispatched to
-    /// it), and <see cref="QueueRunner"/> indexes its worker dictionary
-    /// directly — passing an unregistered queue name throws
-    /// <see cref="KeyNotFoundException"/> rather than no-op'ing.</para>
-    /// </summary>
-    private static readonly string[] EncoderQueueFamily =
-    [
-        QueueNames.Encoder,
-        QueueNames.EncoderGpu,
-        QueueNames.EncoderCpu,
-    ];
-
-    /// <summary>
-    /// Suspends every ffmpeg the encoder currently has running.
-    /// <para>Stopping the workers only stops the NEXT job being reserved. An
-    /// encode already inside ffmpeg carried on, and a single file can be an
-    /// hour of it — so "paused" meant the machine stayed at full tilt and the
-    /// operator watched a task complete two hundred seconds after they asked
-    /// for quiet. Pause has to reach the process, which is what the per-task
-    /// pause on this controller has always done; this is the same mechanism
-    /// applied to everything at once.</para>
-    /// <para>Suspended, not killed. The process keeps its place and its partial
-    /// output, so resuming continues the encode rather than starting it
-    /// again.</para>
-    /// </summary>
-    private async Task SuspendRunningEncodes()
-    {
-        List<QueueJobModel> running = await queueTaskRepository.GetRunningEncoderJobsAsync(
-            UiLimits.MaximumTasksInList
-        );
-        processThrottle.SuspendEncodes(
-            processRegistry,
-            [.. running.Select(job => $"queue row {job.Id} ({job.Queue})")]
-        );
-    }
-
-    /// <summary>
-    /// Wakes what <see cref="SuspendRunningEncodes"/> put to sleep. Runs before
-    /// the workers restart so a resumed encode is never racing a newly reserved
-    /// one for the same hardware.
-    /// </summary>
-    private void ResumeRunningEncodes()
-    {
-        processThrottle.ResumeEncodes(processRegistry);
     }
 
     /// <summary>Source-of-truth paused state for the encoder queue. The
@@ -1213,7 +1133,7 @@ public class TasksController(
     [Route("queue/status")]
     public async Task<IActionResult> EncoderQueueStatus()
     {
-        bool paused = EncoderQueueFamily.All(IsQueuePausedOrFalse);
+        bool paused = encoderQueue.IsPaused();
 
         // What is actually in the queue, which the listing cannot say. That
         // endpoint returns a bounded sample — a share of each priority band —

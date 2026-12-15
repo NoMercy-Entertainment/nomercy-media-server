@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Authorization;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Actions;
@@ -40,7 +41,17 @@ public sealed class DashboardSystemPagesTests
     }
 
     private static DriverView Driver(string name, bool system) =>
-        new(Ulid.NewUlid(), name, "local", null, false, system, 1, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+        new(
+            Ulid.NewUlid(),
+            name,
+            "local",
+            null,
+            false,
+            system,
+            1,
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch
+        );
 
     [Fact]
     public void Shortcuts_EveryOldMobileLink_IsPresent()
@@ -49,13 +60,21 @@ public sealed class DashboardSystemPagesTests
 
         routes
             .Should()
-            .Contain(["/dashboard/system", "/dashboard/libraries", "/dashboard/storage/usage", "/dashboard/jobs"]);
+            .Contain([
+                "/dashboard/system",
+                "/dashboard/libraries",
+                "/dashboard/storage/usage",
+                "/dashboard/jobs",
+            ]);
     }
 
     [Fact]
     public void Shortcuts_EveryKey_IsUnique()
     {
-        HomePageController.Shortcuts.Select(shortcut => shortcut.Key).Should().OnlyHaveUniqueItems();
+        HomePageController
+            .Shortcuts.Select(shortcut => shortcut.Key)
+            .Should()
+            .OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -98,7 +117,10 @@ public sealed class DashboardSystemPagesTests
             .ReturnsAsync(WriteResult<DriverView>.Done(Driver("Disk", false), "ok"));
         StoragePageController page = new(writes.Object)
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.DriversManage),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.DriversManage
+            ),
         };
 
         await page.Save(new() { Name = "Disk", Type = "local" });
@@ -111,7 +133,10 @@ public sealed class DashboardSystemPagesTests
     {
         StoragePageController page = new(Mock.Of<IDriverWrites>())
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.DriversRead),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.DriversRead
+            ),
         };
 
         Func<Task> act = () => page.Save(new() { Name = "Disk", Type = "local" });
@@ -128,7 +153,10 @@ public sealed class DashboardSystemPagesTests
             .ReturnsAsync(WriteResult<bool>.Done(true, "ok"));
         StoragePageController page = new(writes.Object)
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.DriversManage),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.DriversManage
+            ),
         };
 
         await page.Act(new() { RowId = "driver_" + Disk, Action = StoragePageController.Delete });
@@ -140,10 +168,15 @@ public sealed class DashboardSystemPagesTests
     public async Task Cleanup_Done_AsksTheUsageWriteOnce()
     {
         Mock<IStorageUsage> usage = new();
-        usage.Setup(value => value.Cleanup(true, Any)).ReturnsAsync(WriteResult<long>.Done(5, "ok"));
+        usage
+            .Setup(value => value.Cleanup(true, Any))
+            .ReturnsAsync(WriteResult<long>.Done(5, "ok"));
         StorageUsagePageController page = new(usage.Object)
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.StorageManage),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.StorageManage
+            ),
         };
 
         await page.Cleanup(new() { IncludeHandMadeCopies = true });
@@ -156,7 +189,10 @@ public sealed class DashboardSystemPagesTests
     {
         SystemPageController page = new(Mock.Of<IServerStatus>(), null!)
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.ServerStatus),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.ServerStatus
+            ),
         };
 
         Func<Task> act = () => page.RunBenchmark();
@@ -171,7 +207,10 @@ public sealed class DashboardSystemPagesTests
         status.Setup(value => value.RunBenchmark(Any)).ReturnsAsync(WriteResult<int>.Done(1, "ok"));
         SystemPageController page = new(status.Object, null!)
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.EncoderAdmin),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.EncoderAdmin
+            ),
         };
 
         await page.RunBenchmark();
@@ -193,21 +232,95 @@ public sealed class DashboardSystemPagesTests
     }
 
     [Fact]
+    public void RestartServer_WithoutPowerRight_ThrowsAndNeverBeginsTheRestart()
+    {
+        Mock<IServerStatus> status = new();
+        HomePageController page = new(status.Object, null!, null!)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
+        };
+
+        Action act = () => page.RestartServer();
+
+        act.Should().Throw<ServerError>();
+        status.Verify(value => value.BeginRestart(), Times.Never);
+    }
+
+    [Fact]
+    public void RestartServer_WithPowerRight_BeginsTheRestartAndHoldsTheStopUntilTheAnswerIsSent()
+    {
+        bool stopped = false;
+        Mock<IServerStatus> status = new();
+        status
+            .Setup(value => value.BeginRestart())
+            .Returns(WriteResult<Action>.Done(() => stopped = true, "Restarting"));
+        HomePageController page = new(status.Object, null!, null!)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerPower),
+        };
+
+        WriteAnswer answer = page.RestartServer();
+
+        answer.Message!.Key.Should().Be("Restarting");
+        stopped.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Restart_ForACallerWithoutPowerRight_IsNotShown()
+    {
+        HomePageController page = new(Mock.Of<IServerStatus>(), null!, null!)
+        {
+            ControllerContext = DashboardPages.As(MediaPermissionKeys.ServerInfo),
+        };
+
+        page.Restart().Should().BeNull();
+    }
+
+    [Fact]
+    public void Form_AlwaysEndsInAPressableSubmitButton()
+    {
+        NMContainer form = FormFields.Form(
+            "Add",
+            UiActions.Request<HomePageController>("x", nameof(HomePageController.RestartServer)),
+            FormFields.Text("name", "Name")
+        );
+
+        form.Items.Last().Props.Should().BeOfType<NMButton>();
+    }
+
+    [Fact]
     public async Task AddFolder_OnLibraryDetail_AddsThePathToThatLibrary()
     {
         Mock<ILibraryFormWrites> writes = new();
         writes
             .Setup(value => value.AddFolder(Films, It.IsAny<NewFolder>(), Any))
-            .ReturnsAsync(WriteResult<NoMercy.Database.Models.Libraries.FolderLibrary>.Done(new(Ulid.NewUlid(), Films), "ok"));
-        LibraryFoldersPageController page = new(null!, writes.Object)
+            .ReturnsAsync(
+                WriteResult<NoMercy.Database.Models.Libraries.FolderLibrary>.Done(
+                    new(Ulid.NewUlid(), Films),
+                    "ok"
+                )
+            );
+        LibraryFoldersPageController page = new(
+            null!,
+            writes.Object,
+            Mock.Of<ILibraryContentWrites>()
+        )
         {
-            ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.LibraryManage),
+            ControllerContext = DashboardPages.As(
+                Publisher().Object,
+                MediaPermissionKeys.LibraryManage
+            ),
         };
 
         await page.AddFolder(Films, new() { Path = "/media/films", DriverId = Disk.ToString() });
 
         writes.Verify(
-            value => value.AddFolder(Films, It.Is<NewFolder>(folder => folder.Path == "/media/films"), Any),
+            value =>
+                value.AddFolder(
+                    Films,
+                    It.Is<NewFolder>(folder => folder.Path == "/media/films"),
+                    Any
+                ),
             Times.Once
         );
     }
