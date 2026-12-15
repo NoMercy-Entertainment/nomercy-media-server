@@ -124,6 +124,44 @@ public class RealtimeVideoPlaybackTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task VideoPlay_FromADeviceOnlyOnRealtime_WritesOnePlaybackStartedRow()
+    {
+        string deviceId = await _rig.StoreDevice();
+        string connectionId = Guid.NewGuid().ToString();
+        List<ActivityRecordedEvent> rows = [];
+        using IDisposable subscription = _rig.RecordActivity(rows);
+
+        try
+        {
+            PlaybackResult result = await _rig.RunOn(
+                PlaybackKind.Video,
+                deviceId,
+                connectionId,
+                "StartPlaybackCommand",
+                JObject.FromObject(
+                    new
+                    {
+                        type = "movie",
+                        listId = "129",
+                        itemId = 129,
+                    }
+                )
+            );
+
+            result.Status.Should().Be(200);
+            Client device = _factory.GetConnectedClients().Clients[connectionId];
+            rows.Count(row => _rig.IsStartedBy(row, device)).Should().Be(1);
+        }
+        finally
+        {
+            _factory
+                .Services.GetRequiredService<VideoPlayerStateManager>()
+                .RemoveState(_rig.UserId);
+            _rig.CloseRealtime(connectionId);
+        }
+    }
+
+    [Fact]
     public async Task UnknownVideoRequest_OverRealtime_AnswersNotFound()
     {
         PlaybackResult result = await _rig.Run(PlaybackKind.Video, null, "NoSuchCommand", null);
