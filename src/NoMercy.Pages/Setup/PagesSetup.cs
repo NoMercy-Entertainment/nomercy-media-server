@@ -12,8 +12,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Authorization;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Viewers;
 using NoMercy.Pages.Dashboard;
 using NoMercy.Pages.Dashboard.Changes;
 using NoMercy.Pages.Dashboard.Logs;
@@ -25,6 +27,7 @@ using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Problems;
 using NoMercy.Realtime.Jobs;
 using NoMercy.Realtime.Setup;
+using NoMercy.Rune;
 
 namespace NoMercy.Pages.Setup;
 
@@ -43,6 +46,8 @@ public static class PagesSetup
         services.AddSingleton<DashboardChanges>();
         services.AddSingleton<LogChange>();
         services.AddSingleton<ILogSource, LoggerLogSource>();
+        services.AddScoped<Viewer>(ViewerOf);
+        services.AddScoped<ViewerContexts>();
         services.AddScoped<DashboardTableSettings>();
         services.AddScoped<RecommendationsPageSettings>();
         services.AddScoped<EncodingQueries>();
@@ -55,6 +60,13 @@ public static class PagesSetup
         services.AddHostedService<ChangeSenders>();
 
         return services.AddRealtime();
+    }
+
+    private static Viewer ViewerOf(IServiceProvider services)
+    {
+        ClientInfo client = services.GetRequiredService<ClientInfo>();
+
+        return new Viewer(client.Account.UserId(), client.Language, client.Country);
     }
 
     public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints) =>

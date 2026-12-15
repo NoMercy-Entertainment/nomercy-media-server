@@ -84,8 +84,7 @@ public sealed class PersonCardTests : IDisposable
     [Fact]
     public async Task Cast_MovieWithOneActor_ReturnsTheSameCardAsThePeopleList()
     {
-        List<PersonRow> cast = await new TitleInfoQueries(_database).Cast(
-            BudgetDatabase.Caller,
+        List<PersonRow> cast = await new TitleInfoQueries(_database.Viewing()).Cast(
             MediaTypes.MovieMediaType,
             FilmId,
             default

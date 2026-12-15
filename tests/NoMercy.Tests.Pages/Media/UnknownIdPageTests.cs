@@ -144,12 +144,11 @@ public class UnknownIdPageTests
     private static InfoPageController InfoPage() =>
         new(
             new InfoPageProvider(
-                new TitleInfoQueries(Video),
-                new TitleQueries(Video),
-                new TitleHeadQueries(Video),
-                new SeasonEpisodeQueries(Video)
-            ),
-            new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
+                new TitleInfoQueries(Video.Viewing()),
+                new TitleQueries(Video.Viewing()),
+                new TitleHeadQueries(Video.Viewing()),
+                new SeasonEpisodeQueries(Video.Viewing())
+            )
         );
 
     // The route values of a case: the info page also has its kind in the route.

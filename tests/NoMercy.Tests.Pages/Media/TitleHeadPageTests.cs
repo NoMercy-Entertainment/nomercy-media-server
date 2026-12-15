@@ -41,12 +41,11 @@ public class TitleHeadPageTests
     private static InfoPageController InfoPage() =>
         new(
             new InfoPageProvider(
-                new TitleInfoQueries(Source),
-                new TitleQueries(Source),
-                new TitleHeadQueries(Source),
-                new SeasonEpisodeQueries(Source)
-            ),
-            new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
+                new TitleInfoQueries(Source.Viewing()),
+                new TitleQueries(Source.Viewing()),
+                new TitleHeadQueries(Source.Viewing()),
+                new SeasonEpisodeQueries(Source.Viewing())
+            )
         )
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),

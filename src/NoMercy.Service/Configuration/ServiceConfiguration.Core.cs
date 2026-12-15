@@ -28,6 +28,7 @@ using NoMercy.Data.Security;
 using NoMercy.Data.Services;
 using NoMercy.Data.Services.SegmentAnalysis;
 using NoMercy.Database;
+using NoMercy.Database.Viewers;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Orchestration;
 using NoMercy.Encoder.Startup;
@@ -484,6 +485,7 @@ public static partial class ServiceConfiguration
         // so this resolves cleanly. CreateDbContextAsync() returns fresh
         // disposable contexts per call.
         services.AddDbContextFactory<MediaContext>(configureMediaContext);
+        services.AddDbContextFactory<ViewerMediaContext>(configureMediaContext);
 
         services.AddSingleton<NoMercyQueue.Core.Interfaces.IJobDispatcher, JobDispatcher>();
 

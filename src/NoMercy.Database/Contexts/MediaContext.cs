@@ -32,6 +32,10 @@ public class MediaContext : DbContext
 
     public MediaContext() { }
 
+    // For a subclass that carries its own options type, such as the viewer context.
+    protected MediaContext(DbContextOptions options)
+        : base(options) { }
+
     // Backs the adult-content query filter. Must be an instance member: EF Core
     // parameterizes instance references in a filter (re-read per query) but
     // constant-folds a static reference into the cached model, which would

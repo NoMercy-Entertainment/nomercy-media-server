@@ -17,6 +17,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Tests.Database.Queries.Budget;
@@ -25,7 +26,10 @@ namespace NoMercy.Tests.Database.Queries.Budget;
 /// A real in-memory SQLite media database in the server's global split mode, with made-up
 /// titles in one library and a decoy library the caller cannot see. Every context counts into <see cref="Budget"/>.
 /// </summary>
-public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposable
+public sealed class BudgetDatabase
+    : IDbContextFactory<MediaContext>,
+        IDbContextFactory<ViewerMediaContext>,
+        IDisposable
 {
     public static readonly Guid Caller = Guid.Parse("00000000-0000-4000-8000-000000000001");
     public static readonly Ulid FilmsId = Ulid.Parse("01JZ0000000000000000000001");
@@ -34,6 +38,7 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
 
     private readonly SqliteConnection _keepAlive;
     private readonly DbContextOptions<MediaContext> _options;
+    private readonly DbContextOptions<ViewerMediaContext> _viewerOptions;
 
     public QueryBudget Budget { get; } = new();
 
@@ -50,6 +55,12 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
             )
             .AddInterceptors(Budget)
             .Options;
+        _viewerOptions = new DbContextOptionsBuilder<ViewerMediaContext>()
+            .UseSqlite(connection, o =>
+                o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            )
+            .AddInterceptors(Budget)
+            .Options;
 
         using MediaContext seed = CreateDbContext();
         seed.Database.EnsureCreated();
@@ -60,6 +71,16 @@ public sealed class BudgetDatabase : IDbContextFactory<MediaContext>, IDisposabl
     }
 
     public MediaContext CreateDbContext() => new(_options);
+
+    ViewerMediaContext IDbContextFactory<ViewerMediaContext>.CreateDbContext() =>
+        new(_viewerOptions);
+
+    /// <summary>The one door user queries open: the gate of <paramref name="user"/> applies to every read.</summary>
+    public ViewerContexts Viewing(
+        Guid? user = null,
+        string? language = "en",
+        string country = "US"
+    ) => new(this, new Viewer(user ?? Caller, language, country));
 
     private static void Seed(MediaContext context, int movies, int shows)
     {

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Queries.Shared;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Titles;
@@ -26,12 +27,13 @@ public sealed record HeroArt
 }
 
 /// <summary>Reads about one movie or show, each one small query.</summary>
-public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class TitleQueries(ViewerContexts contexts)
 {
-    /// <summary>The hero art of one title, its logo and poster in <paramref name="language"/> or English.</summary>
-    public async Task<HeroArt> HeroArt(string kind, int id, string language, CancellationToken ct)
+    /// <summary>The hero art of one title, its logo and poster in the language of the viewer or English.</summary>
+    public async Task<HeroArt> HeroArt(string kind, int id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        string language = contexts.Viewer.Language ?? string.Empty;
+        await using MediaContext context = await contexts.Open(ct);
 
         IQueryable<Image> images = kind switch
         {
@@ -69,10 +71,11 @@ public sealed class TitleQueries(IDbContextFactory<MediaContext> contextFactory)
         };
     }
 
-    /// <summary>Whether <paramref name="userId"/> likes this movie or show.</summary>
-    public async Task<bool> IsLiked(Guid userId, string kind, int id, CancellationToken ct)
+    /// <summary>Whether the viewer likes this movie or show.</summary>
+    public async Task<bool> IsLiked(string kind, int id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        Guid userId = contexts.Viewer.UserId;
+        await using MediaContext context = await contexts.Open(ct);
 
         return kind switch
         {

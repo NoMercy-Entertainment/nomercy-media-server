@@ -10,35 +10,32 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>The facts of a movie or show head. Null for a title the user cannot see.</summary>
-public sealed class TitleHeadQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class TitleHeadQueries(ViewerContexts contexts)
 {
-    public async Task<TitleHeadFacts?> Facts(
-        Guid userId,
-        string kind,
-        int id,
-        string country,
-        CancellationToken ct
-    )
+    public async Task<TitleHeadFacts?> Facts(string kind, int id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         bool isShow = kind == MediaTypes.TvMediaType;
+        Guid userId = contexts.Viewer.UserId;
 
-        if (!await Sees(context, userId, isShow, id, ct))
-            return null;
-
-        TitleHeadFacts own = isShow switch
+        TitleHeadFacts? own = isShow switch
         {
             true => await ShowScalars(context, userId, id, ct),
             false => await MovieScalars(context, userId, id, ct),
         };
 
-        return await WithLists(context, own, isShow, id, country, ct);
+        return own switch
+        {
+            null => null,
+            _ => await WithLists(context, own, isShow, id, contexts.Viewer.Country, ct),
+        };
     }
 
     private static async Task<TitleHeadFacts> WithLists(
@@ -53,8 +50,14 @@ public sealed class TitleHeadQueries(IDbContextFactory<MediaContext> contextFact
         {
             Certification = await TitleHeadLists.Certification(context, isShow, id, country, ct),
             Genres = await TitleHeadLists.Listed(TitleHeadLists.Genres(context, isShow, id), ct),
-            Keywords = await TitleHeadLists.Listed(TitleHeadLists.Keywords(context, isShow, id), ct),
-            Companies = await TitleHeadLists.Listed(TitleHeadLists.Companies(context, isShow, id), ct),
+            Keywords = await TitleHeadLists.Listed(
+                TitleHeadLists.Keywords(context, isShow, id),
+                ct
+            ),
+            Companies = await TitleHeadLists.Listed(
+                TitleHeadLists.Companies(context, isShow, id),
+                ct
+            ),
             Networks = isShow switch
             {
                 true => await TitleHeadLists.Listed(TitleHeadLists.Networks(context, id), ct),
@@ -70,27 +73,14 @@ public sealed class TitleHeadQueries(IDbContextFactory<MediaContext> contextFact
             Providers = await TitleHeadLists.Providers(context, isShow, id, ct),
         };
 
-    private static Task<bool> Sees(
-        MediaContext context,
-        Guid userId,
-        bool isShow,
-        int id,
-        CancellationToken ct
-    ) =>
-        isShow switch
-        {
-            true => context.Tvs.VisibleTo(userId).AnyAsync(tv => tv.Id == id, ct),
-            false => context.Movies.VisibleTo(userId).AnyAsync(movie => movie.Id == id, ct),
-        };
-
-    private static async Task<TitleHeadFacts> MovieScalars(
+    private static async Task<TitleHeadFacts?> MovieScalars(
         MediaContext context,
         Guid userId,
         int id,
         CancellationToken ct
     )
     {
-        MovieScalar movie = await context
+        MovieScalar? movie = await context
             .Movies.Where(row => row.Id == id)
             .Select(row => new MovieScalar
             {
@@ -105,19 +95,19 @@ public sealed class TitleHeadQueries(IDbContextFactory<MediaContext> contextFact
                 Favorite = row.MovieUser.Any(user => user.UserId == userId),
             })
             .AsNoTracking()
-            .FirstAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
-        return movie.ToFacts();
+        return movie?.ToFacts();
     }
 
-    private static async Task<TitleHeadFacts> ShowScalars(
+    private static async Task<TitleHeadFacts?> ShowScalars(
         MediaContext context,
         Guid userId,
         int id,
         CancellationToken ct
     )
     {
-        ShowScalar show = await context
+        ShowScalar? show = await context
             .Tvs.Where(row => row.Id == id)
             .Select(row => new ShowScalar
             {
@@ -137,9 +127,9 @@ public sealed class TitleHeadQueries(IDbContextFactory<MediaContext> contextFact
                 Favorite = row.TvUser.Any(user => user.UserId == userId),
             })
             .AsNoTracking()
-            .FirstAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
-        return show.ToFacts();
+        return show?.ToFacts();
     }
 
     private class MovieScalar
