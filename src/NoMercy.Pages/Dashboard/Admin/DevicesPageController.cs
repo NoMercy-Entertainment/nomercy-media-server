@@ -40,17 +40,15 @@ public class DevicesPageController(AdminQueries queries, IDeviceOnline online, I
     public const string RemoveOffline = "remove-offline";
     public const string ClearLogs = "clear-logs";
 
-    private static readonly TableSort ByName = new() { Key = "name", Descending = false };
+    private static readonly TableSort ByName = DeviceTable.ByName;
 
-    protected override string RowPrefix => "device_";
+    protected override string RowPrefix => DeviceTable.Prefix;
 
     protected override Change ActionChange => Change.Of<DeviceData>();
 
     protected override IReadOnlyList<RowAction<DeviceRow>> Actions =>
         [
-            new(RemoveOne, "Remove device", MediaPermissionKeys.DevicesManage, async (key, ct) =>
-                RowKeys.Found(await writes.RemoveOne(RowKeys.UlidOf(key), ct), "Device not found")
-            ),
+            DeviceTable.RemoveOne(RemoveOne, writes),
             new(
                 RemoveOffline,
                 "Remove all offline devices",
@@ -62,46 +60,39 @@ public class DevicesPageController(AdminQueries queries, IDeviceOnline online, I
             ),
         ];
 
-    private readonly IReadOnlyList<Column<DeviceRow>> _columns =
-    [
-        new("name", "Name", ColumnKind.Text, row => row.CustomName ?? row.Name),
-        new("type", "Type", ColumnKind.Text, row => row.Type),
-        new("os", "OS", ColumnKind.Text, row => row.Os),
-        new("browser", "Browser", ColumnKind.Text, row => row.Browser),
-        new("version", "Version", ColumnKind.Text, row => row.Version),
-        new("ip", "IP", ColumnKind.Text, row => row.Ip),
-        new("online", "Online", ColumnKind.State, row => Raw.Flag(online.IsOnline(row.Id))),
-        new("created_at", "Added", ColumnKind.Time, row => Raw.Time(row.CreatedAt)),
-        new("activity", "Activity", ColumnKind.Number, row => Raw.Number(row.ActivityCount)),
-    ];
+    private readonly IReadOnlyList<Column<DeviceRow>> _columns = DeviceTable.Columns(online);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
     public Task<NMDataTable?> Devices([FromBody] TableSort? sort) =>
-        ActionTableOf(
-            MediaPermissionKeys.DevicesManage,
-            async () => await queries.ListedDevices(Aborted),
-            _columns,
-            row => row.Id,
-            sort,
-            ByName,
-            RemoveOne,
-            ClearLogs
-        );
+        DeviceList(async () => await queries.ListedDevices(Aborted), sort, ClearLogs);
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad), UpdateOn<DeviceData>]
+    [UpdateOn<DeviceData>]
+    [UpdateOn(When.PageLoad)]
     public Task<NMDataTable?> Offline([FromBody] TableSort? sort) =>
+        DeviceList(
+            async () => (await queries.AllDevices(Aborted)).Where(row => !online.IsOnline(row.Id)),
+            sort,
+            RemoveOffline
+        );
+
+    /// <summary>The device table with the remove action and the one table action of the slot.</summary>
+    internal Task<NMDataTable?> DeviceList(
+        Func<Task<IEnumerable<DeviceRow>>> rows,
+        TableSort? sort,
+        string tableAction
+    ) =>
         ActionTableOf(
             MediaPermissionKeys.DevicesManage,
-            async () => (await queries.AllDevices(Aborted)).Where(row => !online.IsOnline(row.Id)),
+            rows,
             _columns,
             row => row.Id,
             sort,
             ByName,
             RemoveOne,
-            RemoveOffline
+            tableAction
         );
 }
