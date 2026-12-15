@@ -16,12 +16,17 @@ using NoMercy.Realtime.Rooms;
 namespace NoMercy.Service.Realtime;
 
 /// <summary>
-/// Sends the user-wide messages of the old music and video hubs a second time, to the user's
-/// session room on /realtime, under the same event name. The old send runs first and is not changed.
-/// Device and other-connection sends name one old connection, so they pass through only.
+/// Sends the messages of the old music and video hubs a second time on /realtime, under the same event name.
+/// The old send runs first and is not changed. A user-wide send goes to the user's session room; a send to
+/// one device goes to that device's room; a send to the others goes to every other device room of the user.
 /// </summary>
-internal sealed class SessionMirror(IClientMessenger old, IRealtimePublisher realtime)
-    : MessengerDecorator(old)
+/// <param name="realtimeDevices">The ids of a user's devices with an open /realtime connection.</param>
+internal sealed class SessionMirror(
+    IClientMessenger old,
+    IRealtimePublisher realtime,
+    ConnectedClients oldConnections,
+    Func<Guid, IReadOnlyList<string>> realtimeDevices
+) : MessengerDecorator(old)
 {
     private const string MusicHub = "musicHub";
     private const string VideoHub = "videoHub";
@@ -38,6 +43,51 @@ internal sealed class SessionMirror(IClientMessenger old, IRealtimePublisher rea
         if (SessionRoom(endpoint, userId) is { } room)
             await realtime.ToRoom(room, name, data);
     }
+
+    public override async Task<int> SendToDevice(
+        string name,
+        string endpoint,
+        Guid userId,
+        string deviceId,
+        object? data = null
+    )
+    {
+        int delivered = await Old.SendToDevice(name, endpoint, userId, deviceId, data);
+
+        if (IsMirrored(endpoint))
+            await realtime.ToDevice(deviceId, name, data);
+
+        return delivered;
+    }
+
+    public override async Task SendToOthers(
+        string name,
+        string endpoint,
+        Guid userId,
+        string excludedConnectionId,
+        object? data = null
+    )
+    {
+        await Old.SendToOthers(name, endpoint, userId, excludedConnectionId, data);
+
+        if (!IsMirrored(endpoint))
+            return;
+
+        string? sender = SenderDevice(excludedConnectionId);
+        await Task.WhenAll(
+            realtimeDevices(userId)
+                .Where(deviceId =>
+                    !string.Equals(deviceId, sender, StringComparison.OrdinalIgnoreCase)
+                )
+                .Select(deviceId => realtime.ToDevice(deviceId, name, data))
+        );
+    }
+
+    // The device that holds the excluded old connection; null once that connection is gone.
+    private string? SenderDevice(string connectionId) =>
+        oldConnections.Clients.GetValueOrDefault(connectionId)?.DeviceId;
+
+    private static bool IsMirrored(string endpoint) => endpoint is MusicHub or VideoHub;
 
     private static string? SessionRoom(string endpoint, Guid userId) =>
         endpoint switch
