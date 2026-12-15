@@ -643,6 +643,7 @@ public static partial class ServiceConfiguration
         // services.AddScoped<EncoderManager>();
         services.AddSingleton<ILibraryProfileMemory, ConfigurationLibraryProfileMemory>();
         services.AddScoped<IDefaultEncodingPresetLinker, DefaultEncodingPresetLinker>();
+        services.AddScoped<ILibraryFolderAvailability, LibraryFolderAvailability>();
         services.AddSingleton<IRecordingIdentifier, AcoustIdRecordingIdentifier>();
         services.AddScoped<LibraryManager>();
         services.AddScoped<MovieManager>();

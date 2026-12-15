@@ -32,15 +32,16 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Events;
 using NoMercy.Events.Library;
-using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Storage.Validation;
 using FolderPresetDto = NoMercy.Data.DTOs.Encoder.FolderPresetDto;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
+using ILibraryFolderAvailability = NoMercy.MediaProcessing.Libraries.ILibraryFolderAvailability;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 
@@ -75,7 +76,9 @@ public class LibrariesController(
     /// </summary>
     [HttpGet]
     [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(
+        [FromServices] ILibraryFolderAvailability folderAvailability
+    )
     {
         Guid userId = User.UserId();
 
@@ -84,7 +87,10 @@ public class LibrariesController(
         return Ok(
             new LibrariesDto
             {
-                Data = libraries.Select(library => new LibrariesResponseItemDto(library)),
+                Data = libraries.Select(library => new LibrariesResponseItemDto(
+                    library,
+                    folderAvailability
+                )),
             }
         );
     }
@@ -98,7 +104,12 @@ public class LibrariesController(
         NewLibrary newLibrary = new(
             request?.Title,
             request?.Type,
-            [.. (request?.Folders ?? []).Select(folder => new NewFolder(folder.Path, folder.DriverId))],
+            [
+                .. (request?.Folders ?? []).Select(folder => new NewFolder(
+                    folder.Path,
+                    folder.DriverId
+                )),
+            ],
             request?.Access ?? []
         );
 
