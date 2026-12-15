@@ -11,11 +11,13 @@
 
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Newtonsoft.Json.Linq;
 using NoMercy.Api.Services.Music;
 using NoMercy.Data.Activity;
+using NoMercy.Database;
 using NoMercy.Events;
 using NoMercy.Networking.Http;
 using NoMercy.Realtime.Playback;
@@ -32,10 +34,41 @@ public sealed class PlaybackTestRig(NoMercyApiFactory factory)
         string? deviceId,
         string method,
         JToken? payload
+    ) => RunOn(kind, deviceId, Guid.NewGuid().ToString(), method, payload);
+
+    public Task<PlaybackResult> RunOn(
+        PlaybackKind kind,
+        string? deviceId,
+        string connectionId,
+        string method,
+        JToken? payload
     ) =>
         factory
             .Services.GetRequiredService<IPlaybackCommands>()
-            .Run(kind, new(UserId, deviceId, Guid.NewGuid().ToString(), method, payload));
+            .Run(kind, new(UserId, deviceId, connectionId, method, payload));
+
+    /// <summary>Stores a device row of this user, as a device.hello on /realtime does.</summary>
+    public async Task<string> StoreDevice()
+    {
+        string deviceId = $"kmp-{Guid.NewGuid()}";
+        await using MediaContext context = await factory
+            .Services.GetRequiredService<IDbContextFactory<MediaContext>>()
+            .CreateDbContextAsync();
+        context.Devices.Add(
+            new()
+            {
+                DeviceId = deviceId,
+                Type = "phone",
+                Name = deviceId,
+                OwnerUserId = UserId,
+            }
+        );
+        await context.SaveChangesAsync();
+        return deviceId;
+    }
+
+    public void CloseRealtime(string connectionId) =>
+        factory.GetConnectedClients().Clients.TryRemove(connectionId, out _);
 
     public IDisposable RecordActivity(List<ActivityRecordedEvent> rows) =>
         factory

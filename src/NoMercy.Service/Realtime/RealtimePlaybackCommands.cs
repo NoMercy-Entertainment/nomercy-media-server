@@ -15,7 +15,6 @@ using NoMercy.Api.Services.Music;
 using NoMercy.Api.Services.Playback;
 using NoMercy.Api.Services.Video;
 using NoMercy.Authorization;
-using NoMercy.Networking.Messaging;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.Realtime.Playback;
 
@@ -25,7 +24,7 @@ namespace NoMercy.Service.Realtime;
 internal sealed class RealtimePlaybackCommands(
     IServiceScopeFactory scopes,
     IUserCache users,
-    ConnectedClients clients,
+    RealtimePlaybackDevices devices,
     ILogger<VideoPlaybackCommands> videoLogger,
     ILogger<MusicPlaybackCommands> musicLogger
 ) : IPlaybackCommands
@@ -42,12 +41,12 @@ internal sealed class RealtimePlaybackCommands(
         return new(NoPlaybackCommands.NotImplemented, "Playback is not wired for this kind");
     }
 
-    // A start acts on the calling device's open hub connection; a request without one is refused.
+    // A start acts on the calling device's old hub or /realtime connection; a request without one is refused.
     private async Task<PlaybackResult> RunVideo(PlaybackCall call)
     {
-        string? connection = OpenConnectionOf(call, VideoPlaybackService.HubName);
+        string? connection = await devices.ConnectionFor(call, VideoPlaybackService.HubName);
         if (connection is null && VideoPlaybackRequests.NeedsDevice(call.Method))
-            return new(PlaybackResults.Conflict, "No open video hub connection for this device");
+            return new(PlaybackResults.Conflict, "No open video connection for this device");
 
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         VideoPlaybackCommands commands = new(
@@ -60,12 +59,12 @@ internal sealed class RealtimePlaybackCommands(
         return await VideoPlaybackRequests.Run(commands, call.Method, call.Payload);
     }
 
-    // A music command acts on the calling device's open hub connection; a request without one is refused.
+    // A music command acts on the calling device's old hub or /realtime connection; a request without one is refused.
     private async Task<PlaybackResult> RunMusic(PlaybackCall call)
     {
-        string? connection = OpenConnectionOf(call, MusicHub);
+        string? connection = await devices.ConnectionFor(call, MusicHub);
         if (connection is null && MusicPlaybackRequests.NeedsDevice(call.Method))
-            return new(PlaybackResults.Conflict, "No open music hub connection for this device");
+            return new(PlaybackResults.Conflict, "No open music connection for this device");
 
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         MusicPlaybackCommands commands = new(
@@ -88,15 +87,4 @@ internal sealed class RealtimePlaybackCommands(
             call.Bearer,
             $"/{hub}"
         );
-
-    // The commands find the calling device through its hub connection.
-    private string? OpenConnectionOf(PlaybackCall call, string hub) =>
-        clients
-            .ConnectionsFor(call.OwnerId, hub)
-            .Where(connection => IsDevice(connection.Value.DeviceId, call.DeviceId))
-            .Select(connection => connection.Key)
-            .FirstOrDefault();
-
-    private static bool IsDevice(string connected, string? requested) =>
-        string.Equals(connected, requested, StringComparison.OrdinalIgnoreCase);
 }
