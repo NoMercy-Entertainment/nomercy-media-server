@@ -230,7 +230,7 @@ public class FolderDriverControllerTests : IClassFixture<NoMercyApiFactory>
         object payload = new
         {
             driver_id = Driver.SystemLocalDriverId.ToString(),
-            path = "/mnt/media",
+            path = "/media/movies-sub",
         };
 
         HttpResponseMessage response = await _authed.PutAsJsonAsync(
