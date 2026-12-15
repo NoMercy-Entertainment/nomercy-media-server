@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Problems;
@@ -19,6 +21,7 @@ using NoMercy.Rune;
 namespace NoMercy.Pages.Dashboard.Admin;
 
 /// <summary>The recommended titles of one kind, the cards the old movies, tv and anime routes list.</summary>
+[Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Tags("Dashboard Recommendations")]
 [Page("pages/dashboard/recommendations/{type}", Title = "Recommendations")]
 public class RecommendationListPageController(
