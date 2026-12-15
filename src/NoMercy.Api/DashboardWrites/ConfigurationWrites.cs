@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Dashboard.Actions;
@@ -22,6 +23,7 @@ namespace NoMercy.Api.DashboardWrites;
 /// <summary>The server settings writes the dashboard runs; the old configuration route calls them and keeps its words.</summary>
 public sealed class ConfigurationWrites(
     IServerConfigurationRepository serverConfiguration,
+    ServerNameSetting serverName,
     QueueRunner queueRunner,
     IActivityLogger activityLogger,
     RuntimeServerSettings runtimeSettings,
@@ -35,7 +37,7 @@ public sealed class ConfigurationWrites(
     public async Task<ServerSettings> Read(CancellationToken ct) =>
         new()
         {
-            Name = await serverConfiguration.GetServerNameAsync(),
+            Name = await serverName.Read(ct),
             InternalPort = runtimeSettings.InternalServerPort,
             ExternalPort = runtimeSettings.ExternalServerPort,
             Swagger = runtimeSettings.Swagger,
