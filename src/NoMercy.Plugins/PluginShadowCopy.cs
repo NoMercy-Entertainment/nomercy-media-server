@@ -51,7 +51,7 @@ internal static class PluginShadowCopy
             Ulid.NewUlid().ToString()
         );
 
-        CopyDirectory(pluginDir, shadowDir);
+        CopyDirectory(pluginDir, shadowDir, Path.GetFullPath(shadowDir));
 
         return Path.Combine(shadowDir, Path.GetFileName(absoluteAssemblyPath));
     }
@@ -117,7 +117,9 @@ internal static class PluginShadowCopy
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private static void CopyDirectory(string source, string destination)
+    // A dll directly in the plugins folder puts the destination inside the source:
+    // never descend into the shadow folder or the destination root.
+    private static void CopyDirectory(string source, string destination, string destinationRoot)
     {
         Directory.CreateDirectory(destination);
 
@@ -128,7 +130,19 @@ internal static class PluginShadowCopy
 
         foreach (string dir in Directory.EnumerateDirectories(source))
         {
-            CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)));
+            if (
+                string.Equals(Path.GetFileName(dir), Folder, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(
+                    Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar),
+                    destinationRoot.TrimEnd(Path.DirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                continue;
+            }
+
+            CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)), destinationRoot);
         }
     }
 }
