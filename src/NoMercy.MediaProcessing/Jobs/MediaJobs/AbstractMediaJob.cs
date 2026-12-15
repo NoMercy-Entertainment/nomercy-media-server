@@ -22,6 +22,7 @@ using NoMercy.PluginSdk.Hooks;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -29,8 +30,16 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractMediaJob : IShouldQueue, IJobStorageInjector, IJobAttemptReceiver
+public abstract class AbstractMediaJob
+    : IShouldQueue,
+        IJobStorageInjector,
+        IJobAttemptReceiver,
+        IReportsProgress
 {
+    protected JobProgressHandle Progress { get; } = new();
+
+    public void UseProgress(IJobProgress progress) => Progress.Use(progress);
+
     private int _attempt = 1;
     private int _maxAttempts = 1;
 

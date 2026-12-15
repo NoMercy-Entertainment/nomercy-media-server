@@ -14,6 +14,7 @@
 // ---------------------------------------------------------------------------------------------------------------------
 
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -21,8 +22,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractFanArtDataJob : IShouldQueue
+public abstract class AbstractFanArtDataJob : IShouldQueue, IReportsProgress
 {
+    protected JobProgressHandle Progress { get; } = new();
+
+    public void UseProgress(IJobProgress progress) => Progress.Use(progress);
+
     public Guid Id1 { get; set; }
     public Guid? Id2 { get; set; }
     public Guid? Id3 { get; set; }

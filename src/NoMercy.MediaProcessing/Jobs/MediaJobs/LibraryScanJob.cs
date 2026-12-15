@@ -28,12 +28,8 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public class LibraryScanJob : AbstractMediaJob, IReportsProgress
+public class LibraryScanJob : AbstractMediaJob
 {
-    private IJobProgress? _progress;
-
-    public void UseProgress(IJobProgress progress) => _progress = progress;
-
     public LibraryScanJob() { }
 
     public LibraryScanJob(
@@ -86,6 +82,6 @@ public class LibraryScanJob : AbstractMediaJob, IReportsProgress
             PluginMediaSources
         );
 
-        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, _progress);
+        await libraryManager.ProcessNewLibraryItems(LibraryId, FolderId, Progress);
     }
 }
