@@ -57,4 +57,7 @@ public interface IDeviceRepository
     /// row id, while older callers send the client device id.
     /// </summary>
     Task<Device?> GetByClientOrRowIdAsync(string deviceId);
+
+    // Sets the name a person gave the device; null clears it back to the device's own name.
+    Task RenameDeviceAsync(Ulid deviceId, string? customName);
 }

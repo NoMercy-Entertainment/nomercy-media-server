@@ -83,6 +83,26 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
             ct
         );
 
+    /// <summary>The playable albums the user played last, the latest play first.</summary>
+    public async Task<List<MusicCardRow>> RecentlyPlayedAlbums(
+        Guid userId,
+        int rowSize,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        List<Guid> albumIds = await LastPlayedAlbumIds(context, userId, ct);
+        List<MusicCardRow> cards = await context
+            .Albums.AsNoTracking()
+            .Where(album => albumIds.Contains(album.Id))
+            .Playable()
+            .AsCards()
+            .ToListAsync(ct);
+
+        return [.. cards.OrderBy(card => albumIds.IndexOf(Guid.Parse(card.Id))).Take(rowSize)];
+    }
+
     /// <summary>The newest playable artists that have a cover.</summary>
     public Task<List<MusicCardRow>> NewestArtists(int rowSize, CancellationToken ct) =>
         Row(
@@ -139,6 +159,32 @@ public sealed class MusicQueries(IDbContextFactory<MediaContext> contextFactory)
                     )),
             ct
         );
+
+    // Step one of two, as SQLite cannot take the latest play per album inside one projection.
+    private static Task<List<Guid>> LastPlayedAlbumIds(
+        MediaContext context,
+        Guid userId,
+        CancellationToken ct
+    ) =>
+        context
+            .MusicPlays.AsNoTracking()
+            .Where(play => play.UserId == userId)
+            .Join(
+                context.AlbumTrack,
+                play => play.TrackId,
+                link => link.TrackId,
+                (play, link) => new { link.AlbumId, play.CreatedAt }
+            )
+            .GroupBy(played => played.AlbumId)
+            .Select(group => new
+            {
+                AlbumId = group.Key,
+                Last = group.Max(played => played.CreatedAt),
+            })
+            .OrderByDescending(played => played.Last)
+            .ThenBy(played => played.AlbumId)
+            .Select(played => played.AlbumId)
+            .ToListAsync(ct);
 
     private Task<List<MusicCardRow>> Row(
         Func<MediaContext, IQueryable<MusicCardRow>> cards,

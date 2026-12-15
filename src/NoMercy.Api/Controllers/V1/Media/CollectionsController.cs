@@ -138,11 +138,18 @@ public class CollectionsController(
         )
             return CollectionInfoResponse(new(collection), responseVersion);
 
-        TmdbCollectionAppends? collectionAppends =
-            await collectionMetadataProvider.GetCollectionAsync(id, read.Language, ct);
+        TmdbCollectionAppends? collectionAppends = await TryProviderAsync(() =>
+            collectionMetadataProvider.GetCollectionAsync(id, read.Language, ct)
+        );
 
         if (collectionAppends is null)
-            return NotFoundResponse("Collection not found");
+        {
+            // TMDB has nothing: a partly stored collection still answers.
+            if (collection is null)
+                return NotFoundResponse("Collection not found");
+
+            return CollectionInfoResponse(new(collection), responseVersion);
+        }
 
         return CollectionInfoResponse(new(collectionAppends), responseVersion);
     }
