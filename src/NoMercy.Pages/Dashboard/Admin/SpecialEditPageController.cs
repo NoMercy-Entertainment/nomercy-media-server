@@ -95,7 +95,7 @@ public class SpecialEditPageController(
             null => null,
             _ => FormFields.Form(
                 special.Title ?? string.Empty,
-                UiActions.Request<SpecialEditPageController>(SaveId, nameof(Save)),
+                UiActions.Request<SpecialEditPageController>(SaveId, nameof(Save), null, id),
                 FormFields.Text("id", "Id", special.Id.ToString()),
                 FormFields.Text("title", "Title", special.Title ?? string.Empty),
                 FormFields.Text("overview", "Overview", special.Overview ?? string.Empty),
@@ -135,7 +135,7 @@ public class SpecialEditPageController(
 
         return FormFields.Form(
             "Playlist",
-            UiActions.Request<SpecialEditPageController>(ItemsId, nameof(SaveItems)),
+            UiActions.Request<SpecialEditPageController>(ItemsId, nameof(SaveItems), null, id),
             FormFields.Text("id", "Id", id),
             FormFields.Text("items", "Titles", JsonConvert.SerializeObject(rows.Select(JsonOf)))
         );

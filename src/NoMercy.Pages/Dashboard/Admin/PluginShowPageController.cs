@@ -127,8 +127,11 @@ public class PluginShowPageController(
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn<PluginInfo>]
     [UpdateOn(When.PageLoad)]
-    public Task<NMDataTable?> Grants(string id, [FromBody] TableSort? sort) =>
-        ActionTableOf(
+    public Task<NMDataTable?> Grants(string id, [FromBody] TableSort? sort)
+    {
+        RouteIds = [id];
+
+        return ActionTableOf(
             MediaPermissionKeys.PluginsManage,
             () => Task.FromResult(GrantRows(Installed(id).Id)),
             Asks,
@@ -139,6 +142,7 @@ public class PluginShowPageController(
             Allow,
             Deny
         );
+    }
 
     private IEnumerable<GrantRow> GrantRows(Ulid pluginId) =>
         grants
@@ -176,7 +180,7 @@ public class PluginShowPageController(
     private static NMContainer ControlForm(string title, string method, string id, params IComponent[] more) =>
         FormFields.Form(
             title,
-            UiActions.Request<PluginShowPageController>($"{ControlId}-{method.ToLowerInvariant()}", method),
+            UiActions.Request<PluginShowPageController>($"{ControlId}-{method.ToLowerInvariant()}", method, null, id),
             [FormFields.Text("id", "Plugin id", id), .. more]
         );
 

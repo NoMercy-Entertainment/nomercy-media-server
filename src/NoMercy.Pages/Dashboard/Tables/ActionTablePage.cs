@@ -30,6 +30,9 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
 
     protected abstract IReadOnlyList<RowAction<TRow>> Actions { get; }
 
+    /// <summary>The values of the {parts} in the route of the page, for the address of the action.</summary>
+    protected object[] RouteIds { get; set; } = [];
+
     /// <summary>The text before the key in a row id: "device_" for "device_01H...".</summary>
     protected abstract string RowPrefix { get; }
 
@@ -54,7 +57,7 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
             sort,
             fallback,
             [.. Actions.Where(action => offer.Contains(action.Key))],
-            UiActions.Request<TSelf>(ActionId, nameof(Act))
+            UiActions.Request<TSelf>(ActionId, nameof(Act), null, RouteIds)
         );
 
     /// <summary>The table of <paramref name="view"/> over <paramref name="rows"/>, in the order the caller asked for.</summary>

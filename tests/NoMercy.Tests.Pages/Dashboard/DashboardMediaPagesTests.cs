@@ -228,7 +228,7 @@ public sealed class DashboardMediaPagesTests
             value => value.Update(id, It.Is<SpecialEdit>(edit => edit.Title == "Alpha"), Any),
             Times.Once
         );
-        answer.Message.Should().Be("Successfully updated Alpha special.");
+        answer.Message!.Key.Should().Be("Successfully updated Alpha special.");
         answer.Change!.Changed.Should().Contain(typeof(Special).Name);
     }
 

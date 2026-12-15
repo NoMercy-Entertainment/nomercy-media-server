@@ -111,7 +111,7 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
             true => FormFields.Group(
                 FormFields.Form(
                     "Add to a library",
-                    UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary)),
+                    UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary), null, type, id),
                     FormFields.Text("type", "Type", type),
                     FormFields.Text("id", "Id", id.ToString()),
                     FormFields.Text("library_id", "Library id (empty picks the first library of this kind)")
