@@ -12,7 +12,7 @@
 using Microsoft.Extensions.Hosting;
 using NoMercy.Api.DTOs.Management;
 using NoMercy.Api.Services;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Hardware;
 using NoMercy.Monitoring;
 using NoMercy.NmSystem.Extensions;
@@ -24,8 +24,8 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The server facts the system and home pages show; it reads the same sources as the old server routes.</summary>
 public sealed class ServerStatusSource(
-    IServerConfigurationRepository serverConfiguration,
-    ILibraryRepository libraryRepository,
+    ServerNameSetting serverName,
+    AdminQueries adminQueries,
     ResourceMonitor resourceMonitor,
     IServerWorkloadReader workload,
     IHardwareBenchmark benchmark,
@@ -35,14 +35,14 @@ public sealed class ServerStatusSource(
 {
     public async Task<ServerFacts> Info(CancellationToken ct) =>
         new(
-            await serverConfiguration.GetServerNameAsync(),
+            await serverName.Read(ct),
             SystemInfo.CpuNames,
             SystemInfo.GpuNames,
             $"{SystemInfo.Platform.ToTitleCase()} {SystemInfo.OsVersion}",
             SystemInfo.Architecture,
             Software.GetReleaseVersion(),
             SystemInfo.StartTime,
-            await libraryRepository.HasCompletedSetupAsync()
+            await adminQueries.HasCompletedSetup(ct)
         );
 
     public ResourceFacts Resources()
