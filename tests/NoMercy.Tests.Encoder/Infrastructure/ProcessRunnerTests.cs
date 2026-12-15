@@ -77,8 +77,19 @@ public class ProcessRunnerTests
         ProcessRunner runner = new(NullLogger<ProcessRunner>.Instance);
         using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(100));
 
-        // 'dotnet --info' takes a moment — should be cancelled
-        Func<Task> act = () => runner.RunAsync("dotnet", ["--info"], null, cts.Token);
+        // A sleeper always outlives the 100 ms token; a fast 'dotnet --info' finished first on a quick host.
+        bool isWindows = OperatingSystem.IsWindows();
+        string shell = isWindows switch
+        {
+            true => "cmd",
+            false => "sh",
+        };
+        string[] arguments = isWindows switch
+        {
+            true => ["/c", "ping -n 60 127.0.0.1 >nul"],
+            false => ["-c", "sleep 60"],
+        };
+        Func<Task> act = () => runner.RunAsync(shell, arguments, null, cts.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
