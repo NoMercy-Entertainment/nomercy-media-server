@@ -81,6 +81,6 @@ public sealed class RecommendationInsight(
             found.Year,
             found.VoteAverage,
             [.. found.Genres.Select(genre => genre.Name)],
-            [.. found.BecauseYouHave.Select(source => new RecommendationSource(source.Id, source.Title))]
+            [.. found.BecauseYouHave.Select(source => new global::NoMercy.Pages.Dashboard.Admin.RecommendationSource(source.Id, source.Title))]
         );
 }
