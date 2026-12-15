@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Moq;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Api.Services;
 using NoMercy.Data.ServerBackups;
 using NoMercy.Queue.MediaServer.Jobs;

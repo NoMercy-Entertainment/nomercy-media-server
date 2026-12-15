@@ -54,8 +54,18 @@ public abstract class ActionTablePage<TRow, TSelf> : DashboardPage
             sort,
             fallback,
             [.. Actions.Where(action => offer.Contains(action.Key))],
-            UiActions.Request<TSelf>(ActionId, nameof(Act))
+            UiActions.Request<TSelf>(ActionId, nameof(Act), null, RouteIds)
         );
+
+    /// <summary>The route values of a page with a route like "devices/{deviceId}", in route order; the action address needs them.</summary>
+    protected object[] RouteIds { get; private set; } = [];
+
+    /// <summary>Names the route values of this request before the table is built.</summary>
+    protected TSelf OnRoute(params object[] ids)
+    {
+        RouteIds = ids;
+        return (TSelf)this;
+    }
 
     [HttpPost("actions")]
     public async Task<WriteAnswer> Act([FromBody] RowActionRequest request)

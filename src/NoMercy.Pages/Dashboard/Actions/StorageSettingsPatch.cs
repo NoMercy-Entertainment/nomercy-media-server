@@ -11,7 +11,7 @@
 
 using Newtonsoft.Json;
 
-namespace NoMercy.Api.Services;
+namespace NoMercy.Pages.Dashboard.Actions;
 
 /// <summary>A change request: a field left out stays as it is.</summary>
 public sealed record StorageSettingsPatch

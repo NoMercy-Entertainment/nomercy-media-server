@@ -1,0 +1,91 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NoMercy.Authorization;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Pages.Dashboard.Forms;
+using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Rune;
+
+namespace NoMercy.Pages.Dashboard.Admin;
+
+/// <summary>The folders one library reads, each with the driver that holds it. Only a caller who manages libraries reads them.</summary>
+[Authorize(Policy = MediaPermissionKeys.LibraryManage)]
+[Tags("Dashboard Libraries")]
+[Page("pages/dashboard/libraries/{libraryId}", Title = "Library folders")]
+public class LibraryFoldersPageController(AdminDetailQueries queries, ILibraryFormWrites writes)
+    : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
+{
+    public const string RemoveFolder = "remove-folder";
+    public const string AddFolderId = "add-folder";
+    private const char Divider = '|';
+
+    private static readonly TableSort ByPath = new() { Key = "path", Descending = false };
+
+    private static readonly IReadOnlyList<Column<LibraryFolderRow>> Columns =
+    [
+        new("path", "Path", ColumnKind.Text, row => row.Path),
+        new("driver", "Driver", ColumnKind.Text, row => row.Driver),
+    ];
+
+    protected override string RowPrefix => "folder_";
+
+    protected override Change ActionChange { get; } = Change.Of<Library>();
+
+    protected override IReadOnlyList<RowAction<LibraryFolderRow>> Actions =>
+        [
+            new(RemoveFolder, "Remove folder", MediaPermissionKeys.LibraryManage, async (key, ct) =>
+            {
+                string[] parts = key.Split(Divider, 2);
+                (await writes.RemoveFolder(RowKeys.UlidOf(parts[0]), RowKeys.UlidOf(parts[^1]), ct)).OrThrow();
+            }),
+        ];
+
+    [Slot]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    public Task<NMDataTable?> Folders(Ulid libraryId, [FromBody] TableSort? sort) =>
+        OnRoute(libraryId).ActionTableOf(
+            MediaPermissionKeys.LibraryManage,
+            async () => await queries.LibraryFolders(libraryId, Aborted),
+            Columns,
+            row => libraryId + Divider.ToString() + row.Id,
+            sort,
+            ByPath,
+            RemoveFolder
+        );
+
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    [UpdateOn(When.PageLoad)]
+    public Task<NMContainer?> AddContent(Ulid libraryId) =>
+        Task.FromResult<NMContainer?>(
+            FormFields.Form(
+                "Add a folder",
+                UiActions.Request<LibraryFoldersPageController>(AddFolderId, nameof(AddFolder)),
+                FormFields.Text("folder_path", "Folder path"),
+                FormFields.Text("folder_driver_id", "Folder driver id")
+            )
+        );
+
+    [HttpPost("folders")]
+    public async Task<WriteAnswer> AddFolder(Ulid libraryId, [FromBody] FolderForm form)
+    {
+        (await writes.AddFolder(libraryId, form.ToNewFolder(), Aborted)).OrThrow();
+        return await Changed("Folder added");
+    }
+}
