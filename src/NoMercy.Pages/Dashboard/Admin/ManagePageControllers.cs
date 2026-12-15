@@ -85,10 +85,15 @@ public class UsersPageController(AdminQueries queries, IUserWrites writes)
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public Task<NMContainer?> NewUserForm() =>
-        Task.FromResult<NMContainer?>(
-            ManageForms.NewUser(UiActions.Request<UsersPageController>(CreateId, nameof(Create)))
+    public async Task<NMContainer?> NewUserForm()
+    {
+        List<LibraryRow> libraries = await queries.Libraries(ClientInfo.Account.UserId(), Aborted);
+
+        return ManageForms.NewUser(
+            UiActions.Request<UsersPageController>(CreateId, nameof(Create)),
+            libraries.Select(library => (library.Id.ToString(), library.Title))
         );
+    }
 
     [HttpPost("create")]
     public async Task<WriteAnswer> Create([FromBody] UserForm form)
@@ -192,7 +197,9 @@ public class InboxPageController(
 public class LibrariesPageController(
     AdminQueries queries,
     ILibraryWrites writes,
-    ILibraryFormWrites forms
+    ILibraryFormWrites forms,
+    IDriverWrites driverWrites,
+    AdminDetailQueries details
 ) : ActionTablePage<LibraryRow, LibrariesPageController>
 {
     public const string CreateId = "create-library";
@@ -270,17 +277,26 @@ public class LibrariesPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public Task<NMContainer?> Forms() =>
-        Task.FromResult<NMContainer?>(
-            new NMContainer().WithItems(
-                [
-                    ManageForms.NewLibrary(UiActions.Request<LibrariesPageController>(CreateId, nameof(Create)), Types),
-                    ManageForms.AddFolder(UiActions.Request<LibrariesPageController>(AddFolderId, nameof(AddFolder))),
-                    ManageForms.RemoveFolder(UiActions.Request<LibrariesPageController>(RemoveFolderId, nameof(RemoveFolder))),
-                    ManageForms.MoveItem(UiActions.Request<LibrariesPageController>(MoveId, nameof(Move))),
-                ]
-            )
+    public async Task<NMContainer?> Forms()
+    {
+        (string, string)[] libraries =
+        [
+            .. (await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Select(library =>
+                (library.Id.ToString(), library.Title)
+            ),
+        ];
+        (string, string)[] drivers = [.. ManageForms.DriverOptions(await driverWrites.List(Aborted))];
+        (string, string)[] folders = [.. ManageForms.FolderOptions(await details.AllFolders(Aborted))];
+
+        return new NMContainer().WithItems(
+            [
+                ManageForms.NewLibrary(UiActions.Request<LibrariesPageController>(CreateId, nameof(Create)), Types, drivers),
+                ManageForms.AddFolder(UiActions.Request<LibrariesPageController>(AddFolderId, nameof(AddFolder)), libraries, drivers),
+                ManageForms.RemoveFolder(UiActions.Request<LibrariesPageController>(RemoveFolderId, nameof(RemoveFolder)), libraries, folders),
+                ManageForms.MoveItem(UiActions.Request<LibrariesPageController>(MoveId, nameof(Move)), folders),
+            ]
         );
+    }
 
     [HttpPost("create")]
     public async Task<WriteAnswer> Create([FromBody] LibraryForm form)

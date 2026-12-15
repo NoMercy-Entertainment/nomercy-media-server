@@ -22,6 +22,7 @@ using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Jobs;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard;
+using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Queue.MediaServer.Jobs;
 using NoMercy.Rune;
 using NoMercyQueue.Core.Interfaces;
@@ -120,7 +121,11 @@ public class JobsPageTests : IDisposable
         Mock<IConfigurationStore> config = new();
         config.Setup(c => c.GetValue(JobsPageSettings.ListSizeKey)).Returns(listSize);
 
-        return new(new JobQueries(_factory), new JobsPageSettings(config.Object))
+        return new(
+            new JobQueries(_factory),
+            new JobsPageSettings(config.Object),
+            Mock.Of<IEncoderQueueWrites>()
+        )
         {
             ControllerContext = new()
             {

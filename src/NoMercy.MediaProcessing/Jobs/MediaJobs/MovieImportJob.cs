@@ -55,18 +55,7 @@ public class MovieImportJob : AbstractMediaJob
     internal void DispatchEncodes(IJobDispatcher jobDispatcher)
     {
         foreach (EncodeAfterImportFile file in EncodeAfterImport)
-        {
-            VideoEncodeJob job = new()
-            {
-                LibraryId = LibraryId,
-                FolderId = file.FolderId,
-                Id = file.Id,
-                InputFile = file.InputFile,
-                SourceDriverId = file.SourceDriverId,
-                PresetId = file.PresetId,
-            };
-            jobDispatcher.Dispatch(job, job.QueueName, job.Priority);
-        }
+            file.QueueEncode(jobDispatcher, LibraryId);
     }
 
     private bool _addedToLibrary;

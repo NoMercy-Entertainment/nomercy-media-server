@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Rune;
@@ -19,18 +21,51 @@ namespace NoMercy.Pages.Dashboard.Forms;
 /// <summary>What the create-user form sends. A field is named by its action id.</summary>
 public sealed record UserForm
 {
-    [JsonProperty("id")] public string? Id { get; init; }
-    [JsonProperty("email")] public string? Email { get; init; }
-    [JsonProperty("name")] public string? Name { get; init; }
-    [JsonProperty("allowed")] public bool Allowed { get; init; }
-    [JsonProperty("audio_transcoding")] public bool AudioTranscoding { get; init; }
-    [JsonProperty("video_transcoding")] public bool VideoTranscoding { get; init; }
-    [JsonProperty("no_transcoding")] public bool NoTranscoding { get; init; }
-    [JsonProperty("manage")] public bool Manage { get; init; }
-    [JsonProperty("owner")] public bool Owner { get; init; }
+    [JsonProperty("id")]
+    public string? Id { get; init; }
 
-    /// <summary>The library ids, separated by commas: the kit has no multiple-choice field.</summary>
-    [JsonProperty("libraries")] public string? Libraries { get; init; }
+    [JsonProperty("email")]
+    public string? Email { get; init; }
+
+    [JsonProperty("name")]
+    public string? Name { get; init; }
+
+    [JsonProperty("allowed")]
+    public bool Allowed { get; init; }
+
+    [JsonProperty("audio_transcoding")]
+    public bool AudioTranscoding { get; init; }
+
+    [JsonProperty("video_transcoding")]
+    public bool VideoTranscoding { get; init; }
+
+    [JsonProperty("no_transcoding")]
+    public bool NoTranscoding { get; init; }
+
+    [JsonProperty("manage")]
+    public bool Manage { get; init; }
+
+    [JsonProperty("owner")]
+    public bool Owner { get; init; }
+
+    public const string LibraryPrefix = "library_";
+
+    /// <summary>The library ids, separated by commas: what the old route took.</summary>
+    [JsonProperty("libraries")]
+    public string? Libraries { get; init; }
+
+    /// <summary>The fields the form has no property for: one switch per library, named by prefix and library id.</summary>
+    [JsonExtensionData]
+    public IDictionary<string, JToken>? Switches { get; init; }
+
+    private IEnumerable<string> SwitchedLibraries =>
+        (Switches ?? new Dictionary<string, JToken>())
+            .Where(field =>
+                field.Key.StartsWith(LibraryPrefix, StringComparison.Ordinal)
+                && field.Value.Type == JTokenType.Boolean
+                && field.Value.Value<bool>()
+            )
+            .Select(field => field.Key[LibraryPrefix.Length..]);
 
     public NewUser ToNewUser() =>
         new(
@@ -43,26 +78,41 @@ public sealed record UserForm
             NoTranscoding,
             Manage,
             Owner,
-            [.. SplitIds(Libraries).Select(RowKeys.UlidOf)]
+            [.. SplitIds(Libraries).Concat(SwitchedLibraries).Distinct().Select(RowKeys.UlidOf)]
         );
 
     private static IEnumerable<string> SplitIds(string? list) =>
-        (list ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        (list ?? string.Empty).Split(
+            ',',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+        );
 }
 
 /// <summary>What the create-library form sends: the library and its first folder.</summary>
 public sealed record LibraryForm
 {
-    [JsonProperty("title")] public string? Title { get; init; }
-    [JsonProperty("type")] public string? Type { get; init; }
-    [JsonProperty("path")] public string? Path { get; init; }
-    [JsonProperty("driver_id")] public string? DriverId { get; init; }
+    [JsonProperty("title")]
+    public string? Title { get; init; }
+
+    [JsonProperty("type")]
+    public string? Type { get; init; }
+
+    [JsonProperty("path")]
+    public string? Path { get; init; }
+
+    [JsonProperty("driver_id")]
+    public string? DriverId { get; init; }
 
     public NewLibrary ToNewLibrary() =>
         new(
             FormFields.Required(Title, "title"),
             FormFields.Required(Type, "type"),
-            [new(FormFields.Required(Path, "path"), RowKeys.UlidOf(FormFields.Required(DriverId, "driver_id")))],
+            [
+                new(
+                    FormFields.Required(Path, "path"),
+                    RowKeys.UlidOf(FormFields.Required(DriverId, "driver_id"))
+                ),
+            ],
             []
         );
 }
@@ -70,9 +120,14 @@ public sealed record LibraryForm
 /// <summary>What the add-folder form sends.</summary>
 public sealed record FolderForm
 {
-    [JsonProperty("library_id")] public string? LibraryId { get; init; }
-    [JsonProperty("folder_path")] public string? Path { get; init; }
-    [JsonProperty("folder_driver_id")] public string? DriverId { get; init; }
+    [JsonProperty("library_id")]
+    public string? LibraryId { get; init; }
+
+    [JsonProperty("folder_path")]
+    public string? Path { get; init; }
+
+    [JsonProperty("folder_driver_id")]
+    public string? DriverId { get; init; }
 
     public Ulid Library => RowKeys.UlidOf(FormFields.Required(LibraryId, "library_id"));
 
@@ -83,73 +138,133 @@ public sealed record FolderForm
         );
 }
 
+/// <summary>What the add-content form sends: the folder, one file and the title it belongs to (0 matches by name).</summary>
+public sealed record ContentForm
+{
+    [JsonProperty("content_folder_id")]
+    public string? FolderId { get; init; }
+
+    [JsonProperty("content_path")]
+    public string? Path { get; init; }
+
+    [JsonProperty("content_match")]
+    public int? Match { get; init; }
+
+    public NewContent ToNewContent(Ulid libraryId) =>
+        new(
+            libraryId,
+            RowKeys.UlidOf(FormFields.Required(FolderId, "content_folder_id")),
+            null,
+            [new(Match?.ToString() ?? "0", FormFields.Required(Path, "content_path"))]
+        );
+}
+
 /// <summary>What the remove-folder form sends.</summary>
 public sealed record FolderRemovalForm
 {
-    [JsonProperty("remove_library_id")] public string? LibraryId { get; init; }
-    [JsonProperty("remove_folder_id")] public string? FolderId { get; init; }
+    [JsonProperty("remove_library_id")]
+    public string? LibraryId { get; init; }
+
+    [JsonProperty("remove_folder_id")]
+    public string? FolderId { get; init; }
 }
 
 /// <summary>What the move form sends: the library item and the folder it moves to.</summary>
 public sealed record MoveForm
 {
-    [JsonProperty("item_id")] public int? ItemId { get; init; }
-    [JsonProperty("move_folder_id")] public string? FolderId { get; init; }
+    [JsonProperty("item_id")]
+    public int? ItemId { get; init; }
+
+    [JsonProperty("move_folder_id")]
+    public string? FolderId { get; init; }
 }
 
 /// <summary>The forms of the manage pages. Each form posts its fields to the create route of its page.</summary>
 public static class ManageForms
 {
-    public static NMContainer NewUser(UiAction submit) =>
+    /// <summary>The id is the Keycloak subject of the user: no list of those exists, so it is typed. Each library is a switch.</summary>
+    public static NMContainer NewUser(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries
+    ) =>
         FormFields.Form(
             "New user",
             submit,
-            FormFields.Text("id", "User id"),
-            FormFields.Text("email", "Email"),
-            FormFields.Text("name", "Name"),
-            FormFields.Toggle("allowed", "Allowed"),
-            FormFields.Toggle("audio_transcoding", "Audio transcoding"),
-            FormFields.Toggle("video_transcoding", "Video transcoding"),
-            FormFields.Toggle("no_transcoding", "No transcoding"),
-            FormFields.Toggle("manage", "Manager"),
-            FormFields.Toggle("owner", "Owner"),
-            FormFields.Text("libraries", "Library ids, separated by commas")
+            [
+                FormFields.Text("id", "User id"),
+                FormFields.Text("email", "Email"),
+                FormFields.Text("name", "Name"),
+                FormFields.Toggle("allowed", "Allowed"),
+                FormFields.Toggle("audio_transcoding", "Audio transcoding"),
+                FormFields.Toggle("video_transcoding", "Video transcoding"),
+                FormFields.Toggle("no_transcoding", "No transcoding"),
+                FormFields.Toggle("manage", "Manager"),
+                FormFields.Toggle("owner", "Owner"),
+                .. libraries.Select(library =>
+                    FormFields.Toggle(UserForm.LibraryPrefix + library.Value, library.Label)
+                ),
+            ]
         );
 
-    public static NMContainer NewLibrary(UiAction submit, IEnumerable<(string Value, string Label)> types) =>
+    public static NMContainer NewLibrary(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> types,
+        IEnumerable<(string Value, string Label)> drivers
+    ) =>
         FormFields.Form(
             "New library",
             submit,
             FormFields.Text("title", "Title"),
             FormFields.Choice("type", "Type", types),
             FormFields.Text("path", "Folder path"),
-            FormFields.Text("driver_id", "Folder driver id")
+            FormFields.Choice("driver_id", "Folder driver", drivers)
         );
 
-    public static NMContainer AddFolder(UiAction submit) =>
+    public static NMContainer AddFolder(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries,
+        IEnumerable<(string Value, string Label)> drivers
+    ) =>
         FormFields.Form(
             "Add a folder",
             submit,
-            FormFields.Text("library_id", "Library id"),
+            FormFields.Choice("library_id", "Library", libraries),
             FormFields.Text("folder_path", "Folder path"),
-            FormFields.Text("folder_driver_id", "Folder driver id")
+            FormFields.Choice("folder_driver_id", "Folder driver", drivers)
         );
 
-    public static NMContainer RemoveFolder(UiAction submit) =>
+    public static NMContainer RemoveFolder(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries,
+        IEnumerable<(string Value, string Label)> folders
+    ) =>
         FormFields.Form(
             "Remove a folder",
             submit,
-            FormFields.Text("remove_library_id", "Library id"),
-            FormFields.Text("remove_folder_id", "Folder id")
+            FormFields.Choice("remove_library_id", "Library", libraries),
+            FormFields.Choice("remove_folder_id", "Folder", folders)
         );
 
-    public static NMContainer MoveItem(UiAction submit) =>
+    public static NMContainer MoveItem(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> folders
+    ) =>
         FormFields.Form(
             "Move an item",
             submit,
             FormFields.Number("item_id", "Item id"),
-            FormFields.Text("move_folder_id", "Target folder id")
+            FormFields.Choice("move_folder_id", "Target folder", folders)
         );
+
+    /// <summary>The option list of a folder choice: the path, then the library that reads it.</summary>
+    public static IEnumerable<(string Value, string Label)> FolderOptions(
+        IEnumerable<FolderChoiceRow> folders
+    ) => folders.Select(folder => (folder.Id.ToString(), $"{folder.Path} ({folder.Library})"));
+
+    /// <summary>The option list of a driver choice: the name of the driver.</summary>
+    public static IEnumerable<(string Value, string Label)> DriverOptions(
+        IEnumerable<DriverView> drivers
+    ) => drivers.Select(driver => (driver.Id.ToString(), driver.Name));
 
     public static NMContainer NewSpecial(UiAction submit) => FormFields.Form("New special", submit);
 }
