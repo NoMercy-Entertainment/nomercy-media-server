@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Pages.Dashboard.Admin;
-using NoMercy.Plugins.Capabilities;
+using NoMercy.PluginSdk.Capabilities;
 
 namespace NoMercy.Service.Dashboard;
 
