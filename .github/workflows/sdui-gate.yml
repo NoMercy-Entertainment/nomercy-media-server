@@ -74,7 +74,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/dotnet
-          key: dotnet-sdk-11-preview-${{ runner.os }}-${{ runner.arch }}-v1
+          key: dotnet-sdk-11-preview-${{ runner.os }}-${{ runner.arch }}-v2
 
       # The projects target net10.0, so the tests need the 10.0 runtime next to the 11 SDK.
       - uses: actions/setup-dotnet@v4
@@ -89,8 +89,8 @@ jobs:
           # The runner context exists only at step level; setup-dotnet exports PATH for later steps.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          dotnet-version: "11.0.x"
-          dotnet-quality: "preview"
+          # 11.0.100-rc.3 fails the build (StaticWebAssets scoped css bundle endpoints); 11.0.101 builds.
+          dotnet-version: "11.0.101"
 
       - name: Add the private SDUI feed
         run: dotnet nuget add source https://nuget.pkg.github.com/NoMercy-Entertainment/index.json -n nuget-local --configfile nuget.config
