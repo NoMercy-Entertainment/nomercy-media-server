@@ -117,6 +117,42 @@ public class RealtimeMusicPlaybackTests : IClassFixture<NoMercyApiFactory>
     }
 
     [Fact]
+    public async Task MusicPlay_FromADeviceOnlyOnRealtime_WritesOnePlaybackStartedRow()
+    {
+        string deviceId = await _rig.StoreDevice();
+        string connectionId = Guid.NewGuid().ToString();
+        List<ActivityRecordedEvent> rows = [];
+        using IDisposable subscription = _rig.RecordActivity(rows);
+
+        try
+        {
+            PlaybackResult result = await _rig.RunOn(
+                PlaybackKind.Music,
+                deviceId,
+                connectionId,
+                "StartPlaybackCommand",
+                JObject.FromObject(
+                    new
+                    {
+                        type = "album",
+                        listId = NoMercyApiFactory.AlbumId1,
+                        trackId = NoMercyApiFactory.TrackId1,
+                    }
+                )
+            );
+
+            result.Status.Should().Be(200);
+            Client device = _factory.GetConnectedClients().Clients[connectionId];
+            rows.Count(row => _rig.IsStartedBy(row, device)).Should().Be(1);
+        }
+        finally
+        {
+            _rig.EndMusicSession();
+            _rig.CloseRealtime(connectionId);
+        }
+    }
+
+    [Fact]
     public async Task UnknownMusicRequest_OverRealtime_AnswersNotFound()
     {
         PlaybackResult result = await _rig.Run(PlaybackKind.Music, null, "NoSuchCommand", null);

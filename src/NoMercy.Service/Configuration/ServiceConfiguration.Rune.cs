@@ -217,6 +217,10 @@ public static partial class ServiceConfiguration
         ConfigurePluginRooms(services);
         ConfigurePluginGuests(services);
         ConfigureTranscodeRooms(services);
+        services.AddSingleton<RealtimePlaybackDevices>();
+        services.AddSingleton<IRoomPresence>(provider =>
+            provider.GetRequiredService<RealtimePlaybackDevices>()
+        );
         services.Replace(
             ServiceDescriptor.Singleton<IPlaybackCommands, RealtimePlaybackCommands>()
         );
