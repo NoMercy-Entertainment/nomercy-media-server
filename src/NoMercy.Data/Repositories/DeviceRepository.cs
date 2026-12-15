@@ -132,6 +132,14 @@ public class DeviceRepository(MediaContext context) : IDeviceRepository
         return context.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.DeviceId == deviceId);
     }
 
+    public async Task RenameDeviceAsync(Ulid deviceId, string? customName)
+    {
+        await context
+            .Devices.Where(d => d.Id == deviceId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(d => d.CustomName, customName));
+        AnnounceChanged(deviceId);
+    }
+
     public async Task<Device?> GetByClientOrRowIdAsync(string deviceId)
     {
         // The device hub lists a device by its row Ulid; older callers send the client device id.
