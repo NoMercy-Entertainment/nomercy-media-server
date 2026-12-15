@@ -237,15 +237,7 @@ public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        List<PersonRow> rows = await ordered
-            .Select(person => new PersonRow(
-                person.Id,
-                person.Name,
-                person.Profile,
-                person._colorPalette
-            ))
-            .AsNoTracking()
-            .ToListAsync(ct);
+        List<PersonRow> rows = await ordered.AsCards().AsNoTracking().ToListAsync(ct);
 
         return [.. rows.DistinctBy(row => row.Id)];
     }

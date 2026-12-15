@@ -39,12 +39,7 @@ public sealed class PeopleQueries(IDbContextFactory<MediaContext> contextFactory
             )
             .OrderByDescending(person => person.Popularity)
             .ThenBy(person => person.Id)
-            .Select(person => new PersonRow(
-                person.Id,
-                person.Name,
-                person.Profile,
-                person._colorPalette
-            ))
+            .AsCards()
             .AsNoTracking()
             .ToListAsync(ct);
     }
