@@ -87,6 +87,19 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
             .ToListAsync(ct);
     }
 
+    /// <summary>The asker's media libraries for the app menu, in the order the database holds them.</summary>
+    public async Task<List<LibraryMenuRow>> Menu(Guid userId, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Libraries.AsNoTracking()
+            .VisibleTo(userId)
+            .WithMedia()
+            .Select(LibraryShapes.AsMenuRow)
+            .ToListAsync(ct);
+    }
+
     // The hot slot of every library row, compiled once from the page bricks.
     private static readonly Func<
         MediaContext,

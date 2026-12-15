@@ -147,6 +147,16 @@ public sealed class AdminQueries(IDbContextFactory<MediaContext> contextFactory)
             .ToListAsync(ct);
     }
 
+    /// <summary>Whether setup is done: the server holds a library, a folder and an encoding preset.</summary>
+    public async Task<bool> HasCompletedSetup(CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context.Libraries.AnyAsync(ct)
+            && await context.Folders.AnyAsync(ct)
+            && await context.EncodingPresets.AnyAsync(ct);
+    }
+
     /// <summary>The libraries the user is a member of, in the order the old page listed them.</summary>
     public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)
     {
