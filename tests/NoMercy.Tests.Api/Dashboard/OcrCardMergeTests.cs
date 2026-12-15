@@ -136,7 +136,11 @@ public class OcrCardMergeTests
             null!,
             null!,
             null!,
-            null!
+            null!,
+            new NoMercy.Api.DashboardWrites.EncodingQueueWrites(
+                repository.Object,
+                Mock.Of<NoMercy.Encoder.Execution.IEncoderProcessRegistry>()
+            )
         );
 
         await controller.DeleteTask(1);

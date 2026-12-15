@@ -92,7 +92,8 @@ public class EncoderProfilesControllerTests
                 Mock.Of<IProfileSignatureVerifier>(),
                 Context,
                 Repository,
-                service
+                service,
+                new NoMercy.Api.DashboardWrites.EncoderProfileWrites(Repository, Context)
             )
             {
                 ControllerContext = new() { HttpContext = httpContext },

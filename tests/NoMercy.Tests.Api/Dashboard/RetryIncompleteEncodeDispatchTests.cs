@@ -41,6 +41,7 @@ public class RetryIncompleteEncodeDispatchTests
             null!,
             null!,
             new NoMercy.Api.DashboardWrites.IncompleteEncodeWrites(repository, dispatcher),
+            null!,
             null!
         )
         {
