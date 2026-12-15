@@ -26,4 +26,7 @@ public sealed record TitleCardRow : CardFace
     // Set only by a placed row (TitleShapes.Placed), for rows grouped per library.
     public Ulid? LibraryId { get; init; }
     public DateTime? Added { get; init; }
+
+    // Set only by a played row (TitleShapes.Played), for continue watching.
+    public string? LastPlayed { get; init; }
 }
