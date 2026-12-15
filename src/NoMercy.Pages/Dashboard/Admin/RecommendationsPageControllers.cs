@@ -107,7 +107,7 @@ public class RecommendationDetailPageController(IRecommendationInsight insight, 
     [UpdateOn(When.PageLoad)]
     public NMContainer? Add(string type, int id) =>
         ClientInfo.Account.Can(AddRight(type))
-            ? new NMContainer().WithItems(
+            ? FormFields.Group(
                 FormFields.Form(
                     "Add to a library",
                     UiActions.Request<RecommendationDetailPageController>(AddId, nameof(AddToLibrary)),

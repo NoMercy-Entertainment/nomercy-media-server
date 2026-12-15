@@ -42,6 +42,9 @@ public static class FormFields
             .WithValue(value)
             .WithAction(name);
 
+    /// <summary>The forms of one slot, side by side.</summary>
+    public static NMContainer Group(params IComponent[] forms) => new NMContainer().WithItems(forms);
+
     /// <summary>A form scope: the fields, and the request their values go to on submit.</summary>
     public static NMContainer Form(string title, UiAction submit, params IComponent[] fields) =>
         new NMContainer()

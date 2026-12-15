@@ -139,7 +139,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
 
     [Slot, ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv), UpdateOn(When.PageLoad)]
     public NMContainer? Play() =>
-        new NMContainer().WithItems(
+        FormFields.Group(
             DiscForm("Play a title", PlayId, nameof(StartPlay)),
             DiscForm("Look at a title", TitleId, nameof(ProbeTitle))
         );
@@ -189,7 +189,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
     [UpdateOn(When.PageLoad)]
     public NMContainer? Rip() =>
         ClientInfo.Account.Can(MediaPermissionKeys.OpticalManage)
-            ? new NMContainer().WithItems(
+            ? FormFields.Group(
                 FormFields.Form(
                     "Rip a disc",
                     UiActions.Request<RipperPageController>(RipId, nameof(StartRip)),

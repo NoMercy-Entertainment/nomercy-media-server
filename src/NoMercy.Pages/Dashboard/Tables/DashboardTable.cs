@@ -49,7 +49,7 @@ public static class DashboardTable
             .WithRows([
                 .. ordered.Select(item => new DataTableRow(
                     id(item),
-                    [.. columns.Select(column => column.Cell(item))],
+                    [.. columns.Select(column => column.Text(item))],
                     link(item),
                     OfferedOrNull(offered, item)
                 )),
@@ -128,7 +128,7 @@ public static class DashboardTable
     private static (bool Numeric, string Text) SortKey<T>(Column<T> column, T item) =>
         (
             column.Kind is ColumnKind.Number or ColumnKind.Size or ColumnKind.Duration,
-            column.Cell(item)
+            column.Text(item)
         );
 
     // A numeric cell sorts by value, any other by ordinal text: ISO 8601 times sort right as text.
