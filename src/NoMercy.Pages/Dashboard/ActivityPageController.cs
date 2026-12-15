@@ -15,8 +15,10 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Activity;
+using NoMercy.Kit;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Tables;
+using NoMercy.Pages.Drawers;
 using NoMercy.Pages.Media;
 using NoMercy.Pages.Media.Activity;
 using NoMercy.Rune;
@@ -74,6 +76,37 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             ),
         ];
     }
+
+    /// <summary>The button that opens the side panel about this list.</summary>
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    public NMButton AboutButton() =>
+        new NMButton()
+            .WithLabel(AboutLabel)
+            .WithOn(Triggers.Press, DrawerActions.Open(DrawerActions.IdOf<ActivityPageController>(nameof(About), AboutName)));
+
+    /// <summary>A side panel that says whose rows this list shows, which differs for the owner and a moderator.</summary>
+    [Slot]
+    [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
+    public NMDrawer About() =>
+        new NMDrawer()
+            .WithId(AboutName)
+            .WithTitle(AboutLabel)
+            .WithBodyText(AboutBody(ClientInfo.Account.Can(MediaPermissionKeys.ServerWorkload)))
+            .WithPosition(DrawerPosition.Right)
+            .WithSize(DrawerSize.Sm);
+
+    public const string AboutName = "about";
+    public const string AboutLabel = "About this list";
+    public const string OwnerAbout = "You see the activity of every user and device on this server.";
+    public const string ModeratorAbout = "You see your own activity. Only the owner sees other people.";
+
+    private static string AboutBody(bool isOwner) =>
+        isOwner switch
+        {
+            true => OwnerAbout,
+            false => ModeratorAbout,
+        };
 
     private static NMActivityFilter Filter(
         string name,
