@@ -21,10 +21,10 @@ using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
-using NoMercy.Pages.Media.Watch;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Media.Info;
+using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -40,17 +40,19 @@ public class MediaPageTests
     private static readonly BudgetDatabase Source = MediaPageCatalog.Catalog;
 
     private static MovieInfoPageController MoviePage() =>
-        new(new TitleInfoQueries(Source), new TitleQueries(Source), new TitleHeadQueries(Source))
-        {
-            ControllerContext = Context(),
-        };
+        new(InfoPageProvider()) { ControllerContext = Context() };
 
-    private static TvInfoPageController TvPage() =>
+    private static InfoPageProvider InfoPageProvider() =>
         new(
             new TitleInfoQueries(Source),
             new TitleQueries(Source),
             new TitleHeadQueries(Source),
-            new SeasonEpisodeQueries(Source),
+            new SeasonEpisodeQueries(Source)
+        );
+
+    private static TvInfoPageController TvPage() =>
+        new(
+            InfoPageProvider(),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         )
         {

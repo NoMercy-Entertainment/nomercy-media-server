@@ -12,16 +12,16 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.MediaProcessing.Shows;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
-using NoMercy.Pages.Media.Watch;
 using NoMercy.Kit.Own;
+using NoMercy.MediaProcessing.Shows;
 using NoMercy.Pages.Media.Info;
+using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
@@ -35,17 +35,19 @@ public class TitleHeadPageTests
     private static readonly BudgetDatabase Source = TitleHeadCatalog.Catalog;
 
     private static MovieInfoPageController MoviePage() =>
-        new(new TitleInfoQueries(Source), new TitleQueries(Source), new TitleHeadQueries(Source))
-        {
-            ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
-        };
+        new(InfoPageProvider()) { ControllerContext = PageDatabases.ContextFor(Screen.Desktop) };
 
-    private static TvInfoPageController TvPage() =>
+    private static InfoPageProvider InfoPageProvider() =>
         new(
             new TitleInfoQueries(Source),
             new TitleQueries(Source),
             new TitleHeadQueries(Source),
-            new SeasonEpisodeQueries(Source),
+            new SeasonEpisodeQueries(Source)
+        );
+
+    private static TvInfoPageController TvPage() =>
+        new(
+            InfoPageProvider(),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         )
         {
@@ -67,12 +69,7 @@ public class TitleHeadPageTests
         TvDetail? detail = await new TvShowRepository(
             Source,
             Mock.Of<IMediaTypeClassifier>()
-        ).GetTvAsync(
-            BudgetDatabase.Caller,
-            TitleHeadCatalog.ShowId,
-            "en",
-            "US"
-        );
+        ).GetTvAsync(BudgetDatabase.Caller, TitleHeadCatalog.ShowId, "en", "US");
 
         return new(detail!.Tv, "US", detail.Similars, detail.Recommendations);
     }
@@ -143,10 +140,7 @@ public class TitleHeadPageTests
     public async Task TvEpisodes_HoldEveryEpisodeOfTodaysTvEndpoint()
     {
         InfoResponseItemDto today = await TodaysShow();
-        List<EpisodeDto> expected =
-        [
-            .. today.Seasons.SelectMany(season => season.Episodes ?? []),
-        ];
+        List<EpisodeDto> expected = [.. today.Seasons.SelectMany(season => season.Episodes ?? [])];
 
         NMCarousel? row = await TvPage().Episodes(TitleHeadCatalog.ShowId.ToString());
         List<NMEpisodeCard> shown =
@@ -179,9 +173,9 @@ public class TitleHeadPageTests
     [Fact]
     public async Task PersonHead_HoldsTheFactsOfTodaysPersonEndpoint()
     {
-        Person? today = await new PeopleRepository(Source.CreateDbContext()).GetPersonWithCreditsAsync(
-            TitleHeadCatalog.PersonId
-        );
+        Person? today = await new PeopleRepository(
+            Source.CreateDbContext()
+        ).GetPersonWithCreditsAsync(TitleHeadCatalog.PersonId);
         PersonPageController page = new(new PersonDetailQueries(Source))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),

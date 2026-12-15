@@ -18,7 +18,12 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The head of a movie or show page: the facts of today's GET /movie/{id} and GET /tv/{id}, with the like and watch list buttons.</summary>
 public static class TitleView
 {
-    public static NMInfoHead ToInfoHead(PageCard card, TitleHeadFacts facts, bool liked, bool onWatchList)
+    public static NMInfoHead ToInfoHead(
+        PageCard card,
+        TitleHeadFacts facts,
+        bool liked,
+        bool onWatchList
+    )
     {
         Uri link = new(card.Link, UriKind.Relative);
         NMInfoHead head = new NMInfoHead()
@@ -50,45 +55,39 @@ public static class TitleView
     private static NMInfoHead WithLists(NMInfoHead head, TitleHeadFacts facts) =>
         head.WithGenres([.. facts.Genres.Select(tag => new InfoHeadGenre(Id(tag), tag.Name))])
             .WithKeywords([.. facts.Keywords.Select(tag => new InfoHeadKeyword(Id(tag), tag.Name))])
-            .WithVideos(
-                [
-                    .. facts.Videos.Select(video => new InfoHeadVideo(
-                        video.Src,
-                        video.Type,
-                        video.Name,
-                        video.Site
-                    )),
-                ]
-            )
+            .WithVideos([
+                .. facts.Videos.Select(video => new InfoHeadVideo(
+                    video.Src,
+                    video.Type,
+                    video.Name,
+                    video.Site
+                )),
+            ])
             .WithBackdrops([.. facts.Backdrops.Select(src => new InfoHeadImage(src))])
-            .WithWatchProviders(
-                [
-                    .. facts.Providers.Select(provider => new InfoHeadProvider(
-                        provider.ProviderId.ToString(),
-                        provider.Name,
-                        provider.Type,
-                        provider.CountryCode,
-                        provider.Logo,
-                        provider.Link
-                    )),
-                ]
-            )
-            .WithCompanies(
-                [.. facts.Companies.Select(tag => new InfoHeadCompany(Id(tag), tag.Name, tag.Image))]
-            )
-            .WithNetworks(
-                [.. facts.Networks.Select(tag => new InfoHeadNetwork(Id(tag), tag.Name, tag.Image))]
-            )
-            .WithCreators(
-                [
-                    .. facts.Creators.Select(tag => new InfoHeadCreator(
-                        Id(tag),
-                        tag.Name,
-                        tag.Image,
-                        $"/person/{tag.Id}"
-                    )),
-                ]
-            );
+            .WithWatchProviders([
+                .. facts.Providers.Select(provider => new InfoHeadProvider(
+                    provider.ProviderId.ToString(),
+                    provider.Name,
+                    provider.Type,
+                    provider.CountryCode,
+                    provider.Logo,
+                    provider.Link
+                )),
+            ])
+            .WithCompanies([
+                .. facts.Companies.Select(tag => new InfoHeadCompany(Id(tag), tag.Name, tag.Image)),
+            ])
+            .WithNetworks([
+                .. facts.Networks.Select(tag => new InfoHeadNetwork(Id(tag), tag.Name, tag.Image)),
+            ])
+            .WithCreators([
+                .. facts.Creators.Select(tag => new InfoHeadCreator(
+                    Id(tag),
+                    tag.Name,
+                    tag.Image,
+                    $"/person/{tag.Id}"
+                )),
+            ]);
 
     private static string Id(HeadTag tag) => tag.Id.ToString();
 }

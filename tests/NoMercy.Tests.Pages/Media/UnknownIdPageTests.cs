@@ -40,37 +40,118 @@ public class UnknownIdPageTests
     private static readonly MusicDetailQueries Music = new(MusicDetailDatabases.Music);
     private const string NoSuchNumber = "9999999";
 
-    private sealed record Case(string Name, Func<PageController> Page, string Known, string Unknown);
+    private sealed record Case(
+        string Name,
+        Func<PageController> Page,
+        string Known,
+        string Unknown
+    );
 
     private static readonly Case[] Cases =
     [
         new("movie", () => With(MoviePage()), "401", NoSuchNumber),
         new("tv", () => With(TvPage()), "2001", NoSuchNumber),
-        new("person", () => With(new PersonPageController(new PersonDetailQueries(Video))), "7101", NoSuchNumber),
-        new("collection", () => With(new CollectionPageController(new TitleListQueries(Grids), new CollectionInfoQueries(Grids))), "601", NoSuchNumber),
-        new("special", () => With(new SpecialPageController(new TitleListQueries(Grids), new OverviewQueries(Grids))), GridPageCatalog.SpecialId.ToString(), Ulid.NewUlid().ToString()),
-        new("genre", () => With(new GridGenrePage(new TitleListQueries(Grids))), "28", NoSuchNumber),
-        new("anime-theme", () => With(new AnimeThemePageController(new TitleListQueries(Grids))), "1", NoSuchNumber),
-        new("anime-demographic", () => With(new AnimeDemographicPageController(new TitleListQueries(Grids))), "1", NoSuchNumber),
-        new("anime-season", () => With(new AnimeSeasonPageController(new TitleListQueries(Grids))), "1", NoSuchNumber),
-        new("list", () => With(new ListPageController(new PlaylistItemQueries(PageDatabases.Libraries))), "00000000-0000-4000-8000-000000000101", Guid.NewGuid().ToString()),
-        new("music-album", () => With(new AlbumPageController(Music)), MusicDetailDatabases.Sunrise.ToString(), Guid.NewGuid().ToString()),
-        new("music-artist", () => With(new ArtistPageController(Music)), MusicDetailDatabases.MainArtist.ToString(), Guid.NewGuid().ToString()),
-        new("music-playlist", () => With(new PlaylistPageController(Music)), MusicDetailDatabases.RoadMix.ToString(), Guid.NewGuid().ToString()),
-        new("music-genre", () => With(new MusicGenrePage(Music)), MusicDetailDatabases.Rock.ToString(), Guid.NewGuid().ToString()),
+        new(
+            "person",
+            () => With(new PersonPageController(new PersonDetailQueries(Video))),
+            "7101",
+            NoSuchNumber
+        ),
+        new(
+            "collection",
+            () =>
+                With(
+                    new CollectionPageController(
+                        new TitleListQueries(Grids),
+                        new CollectionInfoQueries(Grids)
+                    )
+                ),
+            "601",
+            NoSuchNumber
+        ),
+        new(
+            "special",
+            () =>
+                With(
+                    new SpecialPageController(
+                        new TitleListQueries(Grids),
+                        new OverviewQueries(Grids)
+                    )
+                ),
+            GridPageCatalog.SpecialId.ToString(),
+            Ulid.NewUlid().ToString()
+        ),
+        new(
+            "genre",
+            () => With(new GridGenrePage(new TitleListQueries(Grids))),
+            "28",
+            NoSuchNumber
+        ),
+        new(
+            "anime-theme",
+            () => With(new AnimeThemePageController(new TitleListQueries(Grids))),
+            "1",
+            NoSuchNumber
+        ),
+        new(
+            "anime-demographic",
+            () => With(new AnimeDemographicPageController(new TitleListQueries(Grids))),
+            "1",
+            NoSuchNumber
+        ),
+        new(
+            "anime-season",
+            () => With(new AnimeSeasonPageController(new TitleListQueries(Grids))),
+            "1",
+            NoSuchNumber
+        ),
+        new(
+            "list",
+            () => With(new ListPageController(new PlaylistItemQueries(PageDatabases.Libraries))),
+            "00000000-0000-4000-8000-000000000101",
+            Guid.NewGuid().ToString()
+        ),
+        new(
+            "music-album",
+            () => With(new AlbumPageController(Music)),
+            MusicDetailDatabases.Sunrise.ToString(),
+            Guid.NewGuid().ToString()
+        ),
+        new(
+            "music-artist",
+            () => With(new ArtistPageController(Music)),
+            MusicDetailDatabases.MainArtist.ToString(),
+            Guid.NewGuid().ToString()
+        ),
+        new(
+            "music-playlist",
+            () => With(new PlaylistPageController(Music)),
+            MusicDetailDatabases.RoadMix.ToString(),
+            Guid.NewGuid().ToString()
+        ),
+        new(
+            "music-genre",
+            () => With(new MusicGenrePage(Music)),
+            MusicDetailDatabases.Rock.ToString(),
+            Guid.NewGuid().ToString()
+        ),
     ];
 
     public static TheoryData<string> Names => [.. Cases.Select(item => item.Name)];
 
-    private static MovieInfoPageController MoviePage() =>
-        new(new TitleInfoQueries(Video), new TitleQueries(Video), new TitleHeadQueries(Video));
+    private static MovieInfoPageController MoviePage() => new(InfoPageProvider());
 
-    private static TvInfoPageController TvPage() =>
+    private static InfoPageProvider InfoPageProvider() =>
         new(
             new TitleInfoQueries(Video),
             new TitleQueries(Video),
             new TitleHeadQueries(Video),
-            new SeasonEpisodeQueries(Video),
+            new SeasonEpisodeQueries(Video)
+        );
+
+    private static TvInfoPageController TvPage() =>
+        new(
+            InfoPageProvider(),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         );
 
@@ -79,7 +160,9 @@ public class UnknownIdPageTests
             new WatchPageController(
                 new SegmentQueries(Grids),
                 new ProgressQueries(Grids),
-                new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()),
+                new WatchResumeSettings(
+                    Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
+                ),
                 new OverviewQueries(Grids)
             )
         );
@@ -93,12 +176,19 @@ public class UnknownIdPageTests
     }
 
     // Renders the whole page as the engine does; a page about nothing stops with the engine's not-found.
-    private static async Task<bool> IsMissing(PageController page, params (string Name, object Value)[] arguments)
+    private static async Task<bool> IsMissing(
+        PageController page,
+        params (string Name, object Value)[] arguments
+    )
     {
         page.HttpContext.Request.Path = "/api/v1/pages/probe";
-        Dictionary<string, object?> values = arguments.ToDictionary(item => item.Name, item => (object?)item.Value);
+        Dictionary<string, object?> values = arguments.ToDictionary(
+            item => item.Name,
+            item => (object?)item.Value
+        );
         page.ControllerContext.RouteData = new(new RouteValueDictionary(values));
-        PageRenderer renderer = (PageRenderer)page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
+        PageRenderer renderer = (PageRenderer)
+            page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
 
         try
         {
@@ -145,19 +235,29 @@ public class UnknownIdPageTests
     {
         Case item = Named("special");
 
-        Assert.False(await IsMissing(item.Page(), ("id", GridPageCatalog.EmptySpecialId.ToString())));
+        Assert.False(
+            await IsMissing(item.Page(), ("id", GridPageCatalog.EmptySpecialId.ToString()))
+        );
     }
 
     [Fact]
     public async Task Watch_ForASpecialThatDoesNotExist_IsNotFound()
     {
-        Assert.True(await IsMissing(WatchPage(), ("type", "specials"), ("id", Ulid.NewUlid().ToString())));
+        Assert.True(
+            await IsMissing(WatchPage(), ("type", "specials"), ("id", Ulid.NewUlid().ToString()))
+        );
     }
 
     [Fact]
     public async Task Watch_ForASpecialThatExists_IsStillAPage()
     {
-        Assert.False(await IsMissing(WatchPage(), ("type", "specials"), ("id", GridPageCatalog.SpecialId.ToString())));
+        Assert.False(
+            await IsMissing(
+                WatchPage(),
+                ("type", "specials"),
+                ("id", GridPageCatalog.SpecialId.ToString())
+            )
+        );
     }
 
     [Fact]

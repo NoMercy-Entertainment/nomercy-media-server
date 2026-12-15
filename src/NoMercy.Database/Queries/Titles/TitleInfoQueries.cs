@@ -31,8 +31,8 @@ public sealed record SeasonRow(int SeasonNumber, string? Title, string? Poster, 
 /// <summary>The blocks of one movie or show page. Every read is empty for a title the user cannot see.</summary>
 public sealed class TitleInfoQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    /// <summary>The card of the title itself, or null when the user cannot see it.</summary>
-    public async Task<TitleCardRow?> Card(
+    /// <summary>The title itself, or null when the user cannot see it.</summary>
+    public async Task<TitleCardRow?> Title(
         Guid userId,
         string kind,
         int id,

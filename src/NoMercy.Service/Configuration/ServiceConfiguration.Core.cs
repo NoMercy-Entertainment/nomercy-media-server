@@ -684,6 +684,7 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Titles.TitleInfoQueries>();
         services.AddScoped<NoMercy.Database.Queries.Titles.TitleHeadQueries>();
         services.AddScoped<NoMercy.Database.Queries.TvShows.SeasonEpisodeQueries>();
+        services.AddScoped<NoMercy.Pages.Media.Info.InfoPageProvider>();
         services.AddScoped<NoMercy.Database.Queries.Titles.TitleSearchQueries>();
         services.AddScoped<NoMercy.Database.Queries.Playlists.PlaylistItemQueries>();
         services.AddScoped<NoMercy.Database.Queries.Overview.OverviewQueries>();
