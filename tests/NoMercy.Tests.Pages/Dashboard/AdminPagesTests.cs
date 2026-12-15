@@ -284,7 +284,13 @@ public sealed class AdminPagesTests
     }
 
     private static LibrariesPageController Libraries(Guid user, params string[] rights) =>
-        new(new(Database), Mock.Of<ILibraryWrites>(), Mock.Of<ILibraryFormWrites>())
+        new(
+            new(Database),
+            Mock.Of<ILibraryWrites>(),
+            Mock.Of<ILibraryFormWrites>(),
+            Mock.Of<IDriverWrites>(),
+            new(Database)
+        )
         {
             ControllerContext = DashboardPages.As(user, rights),
         };

@@ -21,6 +21,9 @@ internal sealed record LibraryNameRow(Ulid Id, string Title);
 /// <summary>One folder of a library and the driver that holds it.</summary>
 public sealed record LibraryFolderRow(Ulid Id, string Path, string Driver);
 
+/// <summary>A folder with the library that reads it, for a form that picks a folder from every library.</summary>
+public sealed record FolderChoiceRow(Ulid Id, string Path, string Library);
+
 /// <summary>The rows of the pages that show one user, one device or one library.</summary>
 public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFactory)
 {
@@ -95,6 +98,19 @@ public sealed class AdminDetailQueries(IDbContextFactory<MediaContext> contextFa
         return await AdminQueries
             .Rows(context.Devices.AsNoTracking().Where(device => device.DeviceId == clientId))
             .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>Every folder of every library, by library title then path.</summary>
+    public async Task<List<FolderChoiceRow>> AllFolders(CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .FolderLibrary.AsNoTracking()
+            .OrderBy(link => link.Library.Title)
+            .ThenBy(link => link.Folder.Path)
+            .Select(link => new FolderChoiceRow(link.Folder.Id, link.Folder.Path, link.Library.Title))
+            .ToListAsync(ct);
     }
 
     /// <summary>The folders of one library; empty when the library has none or does not exist.</summary>

@@ -30,7 +30,8 @@ namespace NoMercy.Pages.Dashboard.Admin;
 public class LibraryFoldersPageController(
     AdminDetailQueries queries,
     ILibraryFormWrites writes,
-    ILibraryContentWrites content
+    ILibraryContentWrites content,
+    IDriverWrites drivers
 ) : ActionTablePage<LibraryFolderRow, LibraryFoldersPageController>
 {
     public const string AddContentId = "add-content";
@@ -81,13 +82,15 @@ public class LibraryFoldersPageController(
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
     [UpdateOn(When.PageLoad)]
-    public Task<NMContainer?> AddContent(Ulid libraryId) =>
-        Task.FromResult<NMContainer?>(
-            FormFields.Form(
-                "Add a folder",
-                UiActions.Request<LibraryFoldersPageController>(AddFolderId, nameof(AddFolder)),
-                FormFields.Text("folder_path", "Folder path"),
-                FormFields.Text("folder_driver_id", "Folder driver id")
+    public async Task<NMContainer?> AddContent(Ulid libraryId) =>
+        FormFields.Form(
+            "Add a folder",
+            UiActions.Request<LibraryFoldersPageController>(AddFolderId, nameof(AddFolder)),
+            FormFields.Text("folder_path", "Folder path"),
+            FormFields.Choice(
+                "folder_driver_id",
+                "Folder driver",
+                ManageForms.DriverOptions(await drivers.List(Aborted))
             )
         );
 
