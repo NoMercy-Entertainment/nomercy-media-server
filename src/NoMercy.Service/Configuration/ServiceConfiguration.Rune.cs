@@ -22,6 +22,7 @@ using NoMercy.NmSystem.Information;
 using NoMercy.Pages.Frame;
 using NoMercy.Pages.Pictures;
 using NoMercy.Pages.Setup;
+using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Capabilities;
 using NoMercy.PluginSdk.Hub;
 using NoMercy.Realtime;
@@ -239,6 +240,13 @@ public static partial class ServiceConfiguration
                 )
             )
         );
+        services.AddSingleton<PluginAccessHubSender>();
+        services.Replace(
+            ServiceDescriptor.Singleton<IPluginAccessHub>(provider => new PluginAccessRealtime(
+                provider.GetRequiredService<PluginAccessHubSender>(),
+                provider.GetRequiredService<IRealtimePublisher>()
+            ))
+        );
     }
 
     // A guest exists only through a plugin's consented guest.access grant; closing its connections follows the grant.
@@ -282,7 +290,9 @@ public static partial class ServiceConfiguration
                     ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
                     provider.GetRequiredService<IRealtimePublisher>()
                 ),
-                provider.GetRequiredService<IRealtimePublisher>()
+                provider.GetRequiredService<IRealtimePublisher>(),
+                provider.GetRequiredService<ConnectedClients>(),
+                userId => provider.GetRequiredService<DeviceRegistry>().OnlineOf(userId)
             ))
         );
         services.AddSingleton<NotifyRealtime>();
