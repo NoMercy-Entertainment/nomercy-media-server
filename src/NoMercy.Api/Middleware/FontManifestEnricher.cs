@@ -25,20 +25,7 @@ namespace NoMercy.Api.Middleware;
 /// </summary>
 public sealed class FontManifestEnricher
 {
-    internal const long MaxManifestBytes = 256 * 1024;
-    internal const int MaxFontsPerManifest = 256;
     internal const int MaxCachedManifests = 256;
-
-    private static readonly HashSet<string> ReadableExtensions = new(
-        StringComparer.OrdinalIgnoreCase
-    )
-    {
-        ".ttf",
-        ".otf",
-        ".ttc",
-        ".otc",
-        ".woff",
-    };
 
     private readonly Lock _gate = new();
     private readonly Dictionary<(Ulid Folder, string Path), Entry> _entries = [];
@@ -57,7 +44,7 @@ public sealed class FontManifestEnricher
         try
         {
             long size = storage.Size(relativePath);
-            if (size <= 0 || size > MaxManifestBytes)
+            if (size <= 0 || size > FontFamilyFiller.MaxManifestBytes)
                 return null;
 
             DateTimeOffset modified = storage.LastModified(relativePath);
@@ -97,59 +84,11 @@ public sealed class FontManifestEnricher
         if (JToken.Parse(manifestText) is not JArray manifest)
             return null;
 
-        int slash = manifestPath.LastIndexOf('/');
-        string directory = (slash < 0) switch
-        {
-            true => "",
-            false => manifestPath[..(slash + 1)],
-        };
-        bool changed = false;
-        int inspected = 0;
-        foreach (JObject entry in manifest.OfType<JObject>())
-        {
-            if (entry.ContainsKey("family") || entry["file"]?.Type != JTokenType.String)
-                continue;
-            if (++inspected > MaxFontsPerManifest)
-                break;
-
-            string? fontPath = ResolveSibling(directory, entry["file"]!.Value<string>()!);
-            if (fontPath is null || !storage.Exists(fontPath))
-                continue;
-            if (storage.Size(fontPath) is <= 0 or > FontNameReader.MaxFontFileBytes)
-                continue;
-
-            using MemoryStream buffer = new();
-            using (Stream stream = storage.OpenRead(fontPath))
-                stream.CopyTo(buffer);
-
-            IReadOnlyList<string> names = FontNameReader.ReadNames(buffer.ToArray());
-            if (names.Count == 0)
-                continue;
-
-            entry["family"] = new JArray(names);
-            changed = true;
-        }
-
-        return changed switch
+        return FontFamilyFiller.Fill(storage, manifestPath, manifest) switch
         {
             true => Encoding.UTF8.GetBytes(manifest.ToString(Formatting.Indented)),
             false => null,
         };
-    }
-
-    private static string? ResolveSibling(string directory, string file)
-    {
-        if (
-            file.Length == 0
-            || file.StartsWith('/')
-            || file.Contains('\\')
-            || file.Contains(':')
-            || file.Split('/').Any(segment => segment is ".." or "." or "")
-            || !ReadableExtensions.Contains(Path.GetExtension(file))
-        )
-            return null;
-
-        return directory + file;
     }
 
     private void Store((Ulid, string) key, Entry entry)

@@ -13,6 +13,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using NoMercy.Encoder.PostProcess;
+using NoMercy.Tests.Common;
 
 namespace NoMercy.Tests.Encoder.PostProcess;
 

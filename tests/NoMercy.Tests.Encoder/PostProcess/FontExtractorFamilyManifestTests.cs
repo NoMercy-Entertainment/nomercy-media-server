@@ -11,6 +11,7 @@
 
 using Newtonsoft.Json.Linq;
 using NoMercy.Encoder.PostProcess;
+using NoMercy.Tests.Common;
 using NoMercy.Tests.Encoder.Storage;
 
 namespace NoMercy.Tests.Encoder.PostProcess;
