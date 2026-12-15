@@ -77,10 +77,8 @@ public class TvShowsController(
                 responseVersion
             );
 
-        TmdbTvShowAppends? tvShowAppends = await tvShowMetadataProvider.GetTvShowAsync(
-            id,
-            read.Language,
-            ct
+        TmdbTvShowAppends? tvShowAppends = await TryProviderAsync(() =>
+            tvShowMetadataProvider.GetTvShowAsync(id, read.Language, ct)
         );
 
         if (tvShowAppends is null)
@@ -247,9 +245,10 @@ public class TvShowsController(
             return (specified?.Id, refusal);
         }
 
+        // A show already stored stays in its library when TMDB cannot answer.
         (bool found, string? mediaType) = await ClassifyShowAsync(id, ct);
         if (!found)
-            return (null, NotFoundResponse("Tv show not found"));
+            return (tv.Library.Id, null);
 
         // null means the classification lookup was inconclusive, not "confirmed
         // not anime" — skip reclassification and keep the show where it already
@@ -423,7 +422,9 @@ public class TvShowsController(
         CancellationToken ct
     )
     {
-        TmdbTvShowDetails? show = await tvShowMetadataProvider.GetTvShowDetailsAsync(id, ct);
+        TmdbTvShowDetails? show = await TryProviderAsync(() =>
+            tvShowMetadataProvider.GetTvShowDetailsAsync(id, ct)
+        );
         if (show is null)
             return (false, null);
 

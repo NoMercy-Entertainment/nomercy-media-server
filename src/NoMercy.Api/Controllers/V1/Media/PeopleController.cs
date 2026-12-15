@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
@@ -31,7 +32,8 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class PeopleController(
     IPeopleRepository peopleRepository,
     IPersonMetadataProvider personMetadataProvider,
-    IServerConfiguration config
+    IServerConfiguration config,
+    ILogger<PeopleController> logger
 ) : BaseController
 {
     [HttpGet]
@@ -62,33 +64,38 @@ public class PeopleController(
     {
         string country = Country();
 
-        TmdbPersonAppends? personAppends;
-        try
-        {
-            personAppends = await personMetadataProvider.GetPersonAsync(id, default);
-        }
-        catch (Exception)
-        {
-            // Mirror Movies/Tv: a transient provider (TMDB) failure degrades to a
-            // clean 404 rather than surfacing an unhandled 500.
-            return NotFoundResponse("Person not found");
-        }
+        TmdbPersonAppends? personAppends = await FindPersonAsync(id);
+        Person? person = await peopleRepository.GetPersonWithCreditsAsync(id);
 
-        if (personAppends is null)
+        if (personAppends is null && person is null)
             return NotFoundResponse("Person not found");
 
-        if (personAppends.Adult && !config.ShowAdultContent)
+        if ((personAppends?.Adult ?? person!.Adult) && !config.ShowAdultContent)
             return UnauthorizedResponse(
                 "Person is adult which is not allowed by the server configuration"
             );
 
-        Person? person = await peopleRepository.GetPersonWithCreditsAsync(id);
-
-        PersonResponseItemDto item = new(personAppends, country, person);
+        PersonResponseItemDto item = personAppends is null
+            ? new(person!)
+            : new(personAppends, country, person);
 
         if (responseVersion == "lolomo")
             return Ok(ComponentResponse.From(PersonPage.Build(item)));
 
         return Ok(new PersonResponseDto { Data = item });
+    }
+
+    // A provider failure is logged and answers null: the stored person answers instead.
+    private async Task<TmdbPersonAppends?> FindPersonAsync(int id)
+    {
+        try
+        {
+            return await personMetadataProvider.GetPersonAsync(id, default);
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Person metadata provider failed for {PersonId}", id);
+            return null;
+        }
     }
 }
