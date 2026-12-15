@@ -11,7 +11,6 @@
 
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Titles;
-using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.TvShows;
 
@@ -28,21 +27,5 @@ public static class TvShapes
     ) => shows.AsSource().AsPlacedCardRow(language);
 
     internal static IQueryable<TitleSource> AsSource(this IQueryable<Tv> shows) =>
-        shows.Select(show => new TitleSource
-        {
-            Kind = MediaTypes.TvMediaType,
-            Id = show.Id,
-            Title = show.Title,
-            TitleSort = show.TitleSort,
-            Overview = show.Overview,
-            Translations = show.Translations,
-            Images = show.Images,
-            Poster = show.Poster,
-            Backdrop = show.Backdrop,
-            Palette = show._colorPalette,
-            HaveItems = show.Episodes.AsQueryable().Count(EpisodeBricks.CanPlay),
-            NumberOfItems = show.NumberOfEpisodes,
-            LibraryId = show.LibraryId,
-            CreatedAt = show.CreatedAt,
-        });
+        shows.Select(CardSources.Show);
 }
