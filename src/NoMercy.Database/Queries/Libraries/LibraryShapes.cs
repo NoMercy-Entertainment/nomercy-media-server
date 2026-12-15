@@ -23,8 +23,16 @@ public sealed record LibraryRow
     public required int Titles { get; init; }
 }
 
+/// <summary>One library as the app menu lists it; a library without an order sorts as 0.</summary>
+public sealed record LibraryMenuRow(Ulid Id, string Title, string Type, int Order);
+
 public static class LibraryShapes
 {
+    private const int UnorderedPlace = 0;
+
+    public static readonly Expression<Func<Library, LibraryMenuRow>> AsMenuRow = library =>
+        new LibraryMenuRow(library.Id, library.Title, library.Type, library.Order ?? UnorderedPlace);
+
     // The title count reads the join tables, as today's GetLibraryItemCountsAsync does.
     public static readonly Expression<Func<Library, LibraryRow>> AsRow = library => new LibraryRow
     {

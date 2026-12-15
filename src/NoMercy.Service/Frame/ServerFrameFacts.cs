@@ -9,12 +9,11 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NoMercy.Authorization;
-using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Encoder.Composition;
-using NoMercy.NmSystem.Domain;
 using NoMercy.OpticalMedia.Drives;
 using NoMercy.Pages.Frame;
 using NoMercy.PluginSdk.Abstractions;
@@ -24,7 +23,8 @@ namespace NoMercy.Service.Frame;
 /// <summary>Reads the frame facts from the user cache, the database, the drives, the encoder and the plugins.</summary>
 public sealed class ServerFrameFacts(
     IUserCache users,
-    IDbContextFactory<MediaContext> contexts,
+    LibraryQueries libraryQueries,
+    AnimeGroupQueries animeQueries,
     IDriveMonitor drives,
     EncoderOptions encoder,
     IPluginManager plugins,
@@ -45,22 +45,17 @@ public sealed class ServerFrameFacts(
         User? user = users.GetUser(userId);
         FrameViewer viewer = ViewerOf(user);
 
-        await using MediaContext context = await contexts.CreateDbContextAsync(ct);
-
-        List<FrameLibrary> libraries = await context
-            .Libraries.AsNoTracking()
-            .Where(library => library.LibraryUsers.Any(grant => grant.UserId == userId))
-            .Where(library => library.Type != MediaTypes.InboxMediaType)
-            .Select(library => new FrameLibrary(
+        List<FrameLibrary> libraries =
+        [
+            .. (await libraryQueries.Menu(userId, ct)).Select(library => new FrameLibrary(
                 library.Id.ToString(),
                 library.Title,
                 library.Type,
-                library.Order ?? 0
-            ))
-            .ToListAsync(ct);
+                library.Order
+            )),
+        ];
 
-        bool hasAnime =
-            await context.AnimeThemeTv.AnyAsync(ct) || await context.AnimeThemeMovie.AnyAsync(ct);
+        bool hasAnime = await animeQueries.AnyThemedTitles(ct);
 
         return new(
             viewer,
