@@ -269,6 +269,14 @@ public sealed class LocalStorage : IStorage
         _driver.MoveFile(safeFrom, safeTo);
     }
 
+    public void Replace(string from, string to)
+    {
+        string safeFrom = ValidateScoped(from);
+        string safeTo = ValidateScoped(to);
+        EnsureParentDirectory(safeTo);
+        _driver.ReplaceFile(safeFrom, safeTo);
+    }
+
     public void Copy(string from, string to)
     {
         string safeFrom = ValidateScoped(from);
