@@ -199,7 +199,7 @@ public sealed class DashboardMediaDataPagesTests
         NMDataTable? table = await page.Drives(null);
 
         DashboardPages.Column(table, "label").Should().Equal("DISC_ONE");
-        table!.Rows![0].Actions!.Select(action => action.Key).Should().Equal(RipperPageController.Stop);
+        table!.Rows![0].Actions!.Should().Equal(RipperPageController.Stop);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed class DashboardMediaDataPagesTests
 
         WriteAnswer answer = await page.ProbeTitle(new() { DrivePath = DrivePath, Title = "2" });
 
-        answer.Message.Should().Contain("2 audio").And.Contain("4 chapters");
+        answer.Message!.Key.Should().Contain("2 audio").And.Contain("4 chapters");
     }
 
     [Fact]

@@ -177,7 +177,7 @@ public sealed class DashboardMediaPagesTests
 
         WriteAnswer answer = await page.RotateToken();
 
-        answer.Message.Should().Contain("token-made-up");
+        answer.Message!.Key.Should().Contain("token-made-up");
         answer.Change!.Changed.Should().Contain(typeof(IntakeState).Name);
     }
 
