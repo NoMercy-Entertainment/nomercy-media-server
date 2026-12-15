@@ -19,7 +19,7 @@ namespace NoMercy.Service.Workers;
 
 /// <summary>
 /// After boot, queues one <see cref="FontManifestRepairJob"/> until the job marks the
-/// repair done. NOMERCY_SKIP_FONT_REPAIR turns it off. It never delays server start.
+/// repair done. Off unless NOMERCY_FONT_REPAIR is set. It never delays server start.
 /// </summary>
 public class FontManifestRepairStartupService(ILogger<FontManifestRepairStartupService> logger)
     : IHostedService
@@ -28,7 +28,7 @@ public class FontManifestRepairStartupService(ILogger<FontManifestRepairStartupS
     {
         try
         {
-            if (FontManifestRepairSwitch.IsSkipped || QueueRunner.Current is null)
+            if (!FontManifestRepairSwitch.IsEnabled || QueueRunner.Current is null)
                 return;
 
             await using AppDbContext db = new();
