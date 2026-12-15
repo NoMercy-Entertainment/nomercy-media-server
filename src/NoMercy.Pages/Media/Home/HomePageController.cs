@@ -180,7 +180,7 @@ public class HomePageController(
             $"library_{library.Id}",
             new Text("Latest in {library}", new { library = library.Title }),
             LibraryLinks.MoreLink(library.Id, library.Titles),
-            [.. cards.OrderByDescending(card => card.Added).Select(PageCard.Of)]
+            [.. cards.OrderByDescending(card => card.Added).Select(PageCard.From)]
         );
 
     [Slot]
@@ -206,7 +206,7 @@ public class HomePageController(
 
         List<PageCard> continueWatching =
         [
-            .. (await continues.ForUser(userId, Aborted)).Select(PageCard.Of),
+            .. (await continues.ForUser(userId, Aborted)).Select(PageCard.From),
         ];
         List<HomeRow> genreRows = await GenreRows(userId, language);
 
@@ -233,7 +233,7 @@ public class HomePageController(
     {
         HeroArt art = await titles.HeroArt(first.Kind, id, language, Aborted);
 
-        return HeroCard.Of(first) with
+        return HeroCard.From(first) with
         {
             Poster = art.Poster ?? first.Poster,
             PosterIsTextless = art.PosterIsTextless,
@@ -289,7 +289,7 @@ public class HomePageController(
                 language,
                 Aborted
             )
-        ).ToDictionary(row => (row.Kind, row.Id), PageCard.Of);
+        ).ToDictionary(row => (row.Kind, row.Id), PageCard.From);
 
     private static HomeRow GenreRowOf(
         GenreRow genre,

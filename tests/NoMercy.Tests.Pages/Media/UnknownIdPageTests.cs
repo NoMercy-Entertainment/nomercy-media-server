@@ -18,6 +18,7 @@ using NoMercy.Database.Queries.Progress;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Music;
@@ -44,13 +45,14 @@ public class UnknownIdPageTests
         string Name,
         Func<PageController> Page,
         string Known,
-        string Unknown
+        string Unknown,
+        string? Kind = null
     );
 
     private static readonly Case[] Cases =
     [
-        new("movie", () => With(MoviePage()), "401", NoSuchNumber),
-        new("tv", () => With(TvPage()), "2001", NoSuchNumber),
+        new("movie", () => With(InfoPage()), "401", NoSuchNumber, MediaTypes.MovieMediaType),
+        new("tv", () => With(InfoPage()), "2001", NoSuchNumber, MediaTypes.TvMediaType),
         new(
             "person",
             () => With(new PersonPageController(new PersonDetailQueries(Video))),
@@ -139,21 +141,24 @@ public class UnknownIdPageTests
 
     public static TheoryData<string> Names => [.. Cases.Select(item => item.Name)];
 
-    private static MovieInfoPageController MoviePage() => new(InfoPageProvider());
-
-    private static InfoPageProvider InfoPageProvider() =>
+    private static InfoPageController InfoPage() =>
         new(
-            new TitleInfoQueries(Video),
-            new TitleQueries(Video),
-            new TitleHeadQueries(Video),
-            new SeasonEpisodeQueries(Video)
-        );
-
-    private static TvInfoPageController TvPage() =>
-        new(
-            InfoPageProvider(),
+            new InfoPageProvider(
+                new TitleInfoQueries(Video),
+                new TitleQueries(Video),
+                new TitleHeadQueries(Video),
+                new SeasonEpisodeQueries(Video)
+            ),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         );
+
+    // The route values of a case: the info page also has its kind in the route.
+    private static (string Name, object Value)[] Route(Case item, string id) =>
+        item.Kind switch
+        {
+            null => [("id", id)],
+            { } kind => [("kind", kind), ("id", id)],
+        };
 
     private static WatchPageController WatchPage() =>
         With(
@@ -210,7 +215,7 @@ public class UnknownIdPageTests
     {
         Case item = Named(name);
 
-        Assert.True(await IsMissing(item.Page(), ("id", item.Unknown)));
+        Assert.True(await IsMissing(item.Page(), Route(item, item.Unknown)));
     }
 
     [Theory]
@@ -219,7 +224,7 @@ public class UnknownIdPageTests
     {
         Case item = Named(name);
 
-        Assert.False(await IsMissing(item.Page(), ("id", item.Known)));
+        Assert.False(await IsMissing(item.Page(), Route(item, item.Known)));
     }
 
     [Theory]

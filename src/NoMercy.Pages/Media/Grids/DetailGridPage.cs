@@ -47,7 +47,7 @@ public abstract class DetailGridParts : OffsetGridPage
     public virtual Task<NMEmptyState?> NothingToShow(string id) => NothingOf(Rows(id));
 
     protected Task<NMGrid?> GridFor(string id, string? after) =>
-        GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.Of(row)));
+        GridOf(GridId, after, Rows(id), row => KitCards.Card(PageCard.From(row)));
 
     // An id that is no number names nothing, as 0 does.
     protected static int NumberOf(string id) =>

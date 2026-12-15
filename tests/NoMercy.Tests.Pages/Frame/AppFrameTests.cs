@@ -123,7 +123,9 @@ public sealed class AppFrameTests
     public void Signed_in_viewer_gets_their_own_activity_in_the_profile_menu_and_a_guest_does_not()
     {
         FrameSection Profile(FrameViewer viewer) =>
-            AppFrame.Build(Facts(viewer), [], Screen.Desktop).Sections.Single(s => s.Id == "profile");
+            AppFrame
+                .Build(Facts(viewer), [], Screen.Desktop)
+                .Sections.Single(s => s.Id == "profile");
 
         Profile(FrameViewer.User).Entries.Select(e => e.Route).Should().Contain("/activity");
         Profile(FrameViewer.Owner).Entries.Select(e => e.Route).Should().Contain("/activity");
@@ -211,6 +213,16 @@ public sealed class AppFrameTests
     )
     {
         AppFrame.AppRouteOf(pageRoute).Should().Be(appRoute);
+    }
+
+    [Fact]
+    public void A_page_route_with_a_choice_gives_one_app_route_per_choice()
+    {
+        AppFrame
+            .AppRoutesOf("pages/{kind:regex(^(movie|tv)$)}/{id}")
+            .Should()
+            .Equal("/movie/{id}", "/tv/{id}");
+        AppFrame.AppRoutesOf("pages/home").Should().Equal("/home");
     }
 
     [Fact]

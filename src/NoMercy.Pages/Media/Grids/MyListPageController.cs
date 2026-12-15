@@ -31,7 +31,7 @@ public class MyListPageController(WatchListQueries watchList) : ListGridPage<Tit
     protected override Task<List<TitleCardRow>> All() =>
         watchList.Titles(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted);
 
-    protected override IComponent? Card(TitleCardRow row) => KitCards.Card(PageCard.Of(row));
+    protected override IComponent? Card(TitleCardRow row) => KitCards.Card(PageCard.From(row));
 
     [Slot]
     [UpdateOn<WatchList>]

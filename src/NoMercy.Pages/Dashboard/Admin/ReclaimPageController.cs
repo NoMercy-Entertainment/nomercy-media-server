@@ -69,12 +69,20 @@ public class ReclaimPageController(IReclaimSource reclaim, DashboardTableSetting
         );
 
     private static IReadOnlyList<DataTableSummary> Summary(ReclaimSummary scan) =>
-        TableSummary.Of(
+        TableSummary.From(
             TableSummary.Text("status", StatusLabel, scan.Status),
             TableSummary.Date("last_scanned_at", LastScannedLabel, scan.LastScannedAt),
-            TableSummary.Bytes("total_reclaimable_bytes", ReclaimableLabel, scan.TotalReclaimableBytes),
+            TableSummary.Bytes(
+                "total_reclaimable_bytes",
+                ReclaimableLabel,
+                scan.TotalReclaimableBytes
+            ),
             TableSummary.Count("item_count", ItemCountLabel, scan.ItemCount),
             TableSummary.Count("partial_junk_count", JunkCountLabel, scan.PartialJunkCount),
-            TableSummary.Bytes("total_partial_junk_bytes", JunkBytesLabel, scan.TotalPartialJunkBytes)
+            TableSummary.Bytes(
+                "total_partial_junk_bytes",
+                JunkBytesLabel,
+                scan.TotalPartialJunkBytes
+            )
         );
 }

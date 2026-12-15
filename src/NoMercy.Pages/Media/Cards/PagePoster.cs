@@ -40,7 +40,7 @@ public sealed record PagePoster(
     [JsonProperty("backdrop_url", NullValueHandling = NullValueHandling.Ignore)]
     public string? BackdropUrl => Sized(Backdrop, BackdropUrlWidth);
 
-    public static PagePoster Of(GroupPosterArt art) =>
+    public static PagePoster From(GroupPosterArt art) =>
         new(art.Src, art.ColorPalette, art.Color, art.Backdrop);
 
     private static string? Sized(string? path, int width)

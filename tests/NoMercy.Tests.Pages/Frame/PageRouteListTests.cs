@@ -118,7 +118,7 @@ public sealed class PageRouteListTests
                 .Assembly.GetTypes()
                 .Select(type => type.GetCustomAttribute<PageAttribute>())
                 .OfType<PageAttribute>()
-                .Select(page => AppFrame.AppRouteOf(page.Route))
+                .SelectMany(page => AppFrame.AppRoutesOf(page.Route))
                 .Order(StringComparer.Ordinal),
         ];
 

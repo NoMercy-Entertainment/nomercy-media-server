@@ -50,7 +50,7 @@ public class LibraryLetterPageController(LibraryQueries libraries) : MediaPage
         return new NMGrid()
             .WithId("titles")
             .WithTitle(letter)
-            .WithItems(part.Select(row => KitCards.Card(PageCard.Of(row))))
+            .WithItems(part.Select(row => KitCards.Card(PageCard.From(row))))
             .WithMoreAfter(TitleCursor.MarkAfter(part, partSize));
     }
 }

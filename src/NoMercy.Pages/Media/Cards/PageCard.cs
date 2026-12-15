@@ -38,7 +38,7 @@ public sealed record PageCard
     public string? Subtitle { get; init; }
     public DateTime? Added { get; init; }
 
-    public static PageCard Of(TitleCardRow row) =>
+    public static PageCard From(TitleCardRow row) =>
         new()
         {
             Kind = row.Kind,
@@ -56,7 +56,7 @@ public sealed record PageCard
             Added = row.Added,
         };
 
-    public static PageCard Of(PersonRow row) =>
+    public static PageCard From(PersonRow row) =>
         new()
         {
             Kind = "person",
@@ -68,7 +68,7 @@ public sealed record PageCard
         };
 
     // The biography is the overview of the head card.
-    public static PageCard Of(PersonFacts facts) =>
+    public static PageCard From(PersonFacts facts) =>
         new()
         {
             Kind = "person",
@@ -80,7 +80,7 @@ public sealed record PageCard
             ColorPalette = ColorPalette.FromJsonOrNull(facts.ColorPalette),
         };
 
-    public static PageCard Of(SeasonRow row, int tvId) =>
+    public static PageCard From(SeasonRow row, int tvId) =>
         new()
         {
             Kind = "season",
@@ -91,19 +91,21 @@ public sealed record PageCard
             NumberOfItems = row.EpisodeCount,
         };
 
-    // A list opens on /lists; a collection drops its " Collection" suffix, as today's cards do.
-    public static PageCard Of(OverviewCardRow row) =>
+    // A collection drops its " Collection" suffix, as today's cards do.
+    private static string CardTitle(string kind, string title) =>
+        kind switch
+        {
+            MediaTypes.CollectionMediaType => CollectionTitleFormatter.StripCollectionSuffix(title),
+            _ => title,
+        };
+
+    // A list opens on /lists.
+    public static PageCard From(OverviewCardRow row) =>
         new()
         {
             Kind = row.Kind,
             Id = row.Id,
-            Title = row.Kind switch
-            {
-                MediaTypes.CollectionMediaType => CollectionTitleFormatter.StripCollectionSuffix(
-                    row.Title
-                ),
-                _ => row.Title,
-            },
+            Title = CardTitle(row.Kind, row.Title),
             Link = row.Kind switch
             {
                 OverviewCardRow.PlaylistKind => $"/lists/{row.Id}",
@@ -119,18 +121,12 @@ public sealed record PageCard
         };
 
     // A continue card opens the player of its title.
-    public static PageCard Of(ContinueRow row) =>
+    public static PageCard From(ContinueRow row) =>
         new()
         {
             Kind = row.Kind,
             Id = row.Id,
-            Title = row.Kind switch
-            {
-                MediaTypes.CollectionMediaType => CollectionTitleFormatter.StripCollectionSuffix(
-                    row.Title
-                ),
-                _ => row.Title,
-            },
+            Title = CardTitle(row.Kind, row.Title),
             Link = $"/{row.Kind}/{row.Id}/watch",
             Overview = row.Overview,
             Poster = row.Poster,
@@ -154,7 +150,7 @@ public sealed record HeroCard
     public string? Logo { get; init; }
     public ColorPalette? ColorPalette { get; init; }
 
-    public static HeroCard Of(PageCard card) =>
+    public static HeroCard From(PageCard card) =>
         new()
         {
             Title = card.Title,

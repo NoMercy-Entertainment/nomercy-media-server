@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
@@ -22,10 +23,12 @@ using NoMercy.Database.Queries.Playlists;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Grids;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
+using NoMercy.Rune.Engine;
 using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
@@ -39,20 +42,17 @@ public class MediaPageTests
 
     private static readonly BudgetDatabase Source = MediaPageCatalog.Catalog;
 
-    private static MovieInfoPageController MoviePage() =>
-        new(InfoPageProvider()) { ControllerContext = Context() };
+    private const string MovieKind = MediaTypes.MovieMediaType;
+    private const string TvKind = MediaTypes.TvMediaType;
 
-    private static InfoPageProvider InfoPageProvider() =>
+    private static InfoPageController InfoPage() =>
         new(
-            new TitleInfoQueries(Source),
-            new TitleQueries(Source),
-            new TitleHeadQueries(Source),
-            new SeasonEpisodeQueries(Source)
-        );
-
-    private static TvInfoPageController TvPage() =>
-        new(
-            InfoPageProvider(),
+            new InfoPageProvider(
+                new TitleInfoQueries(Source),
+                new TitleQueries(Source),
+                new TitleHeadQueries(Source),
+                new SeasonEpisodeQueries(Source)
+            ),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         )
         {
@@ -81,43 +81,86 @@ public class MediaPageTests
             Source,
             NullLogger<MovieRepository>.Instance
         ).GetMovieDetailAsync(BudgetDatabase.Caller, 401, "en", "US");
-        MovieInfoPageController page = MoviePage();
+        InfoPageController page = InfoPage();
 
         Assert.NotNull(today);
         Assert.Equal(
             Sorted(today.Cast.Select(cast => cast.PersonId)),
-            Sorted(Ids(await page.Cast("401")))
+            Sorted(Ids(await page.Cast(MovieKind, "401")))
         );
         Assert.Equal(
             Sorted(today.Crew.Select(crew => crew.PersonId)),
-            Sorted(Ids(await page.Crew("401")))
+            Sorted(Ids(await page.Crew(MovieKind, "401")))
         );
         Assert.Equal(
             Sorted(today.RecommendationFrom.Select(related => related.MediaId)),
-            Sorted(Ids(await page.Recommendations("401")))
+            Sorted(Ids(await page.Recommendations(MovieKind, "401")))
         );
-        Assert.Equal(["403"], Ids(await page.Similar("401")));
+        Assert.Equal(["403"], Ids(await page.Similar(MovieKind, "401")));
     }
+
+    [Fact]
+    public async Task MovieInfo_HasNoSeasonsOrEpisodes_ATvInfoHasBoth()
+    {
+        Assert.Equal(
+            ["Head", "Cast", "Crew", "Recommendations", "Similar"],
+            SlotNames(await WholePage(MovieKind, "401"))
+        );
+        Assert.Equal(
+            ["Head", "Cast", "Crew", "Recommendations", "Similar", "Seasons", "Episodes"],
+            SlotNames(await WholePage(TvKind, "2001"))
+        );
+    }
+
+    // Movie 403 has no recommendations and no similar titles: the page keeps both slots, empty, for later updates.
+    [Fact]
+    public async Task MovieInfo_KeepsItsEmptySlotsOnThePage()
+    {
+        PageAnswer answer = await WholePage(MovieKind, "403");
+
+        Assert.Equal(
+            ["Recommendations", "Similar"],
+            answer
+                .Slots.Where(slot => slot.Components.Count == 0)
+                .Select(slot => slot.Link[(slot.Link.LastIndexOf('/') + 1)..])
+        );
+    }
+
+    // The whole page as the engine builds it for a request with these route values.
+    private static Task<PageAnswer> WholePage(string kind, string id)
+    {
+        InfoPageController page = InfoPage();
+        Dictionary<string, object?> values = new() { ["kind"] = kind, ["id"] = id };
+        page.HttpContext.Request.Path = $"/api/v1/pages/{kind}/{id}";
+        page.ControllerContext.RouteData = new(new RouteValueDictionary(values));
+        PageRenderer renderer = (PageRenderer)
+            page.HttpContext.RequestServices.GetService(typeof(PageRenderer))!;
+
+        return renderer.WholePage(page, values);
+    }
+
+    private static List<string> SlotNames(PageAnswer answer) =>
+        [.. answer.Slots.Select(slot => slot.Link[(slot.Link.LastIndexOf('/') + 1)..])];
 
     [Fact]
     public async Task MovieInfo_ForATitleInAHiddenLibrary_ShowsNothing()
     {
-        MovieInfoPageController page = MoviePage();
+        InfoPageController page = InfoPage();
 
-        Assert.Null(await page.Head(Hidden));
-        Assert.Empty(Ids(await page.Cast(Hidden)));
-        Assert.Empty(Ids(await page.Crew(Hidden)));
+        Assert.Null(await page.Head(MovieKind, Hidden));
+        Assert.Empty(Ids(await page.Cast(MovieKind, Hidden)));
+        Assert.Empty(Ids(await page.Crew(MovieKind, Hidden)));
     }
 
     [Fact]
     public async Task TvInfo_HoldsItsSeasonsAndRelatedShows()
     {
-        TvInfoPageController page = TvPage();
+        InfoPageController page = InfoPage();
 
-        Assert.NotNull(await page.Head("2001"));
-        Assert.Equal(["1", "2"], Ids(await page.Seasons("2001")));
-        Assert.Equal(["2002"], Ids(await page.Recommendations("2001")));
-        Assert.Equal(["7101"], Ids(await page.Cast("2001")));
+        Assert.NotNull(await page.Head(TvKind, "2001"));
+        Assert.Equal(["1", "2"], Ids(await page.Seasons(TvKind, "2001")));
+        Assert.Equal(["2002"], Ids(await page.Recommendations(TvKind, "2001")));
+        Assert.Equal(["7101"], Ids(await page.Cast(TvKind, "2001")));
     }
 
     [Fact]

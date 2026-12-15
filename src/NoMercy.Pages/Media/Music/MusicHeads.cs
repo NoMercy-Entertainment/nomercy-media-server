@@ -35,10 +35,8 @@ public static class MusicHeads
             .WithActions(TitleActions.Like(new Uri(link, UriKind.Relative), row.Favorite));
 
         head = HeadOptional.Set(head, info.Country, (own, value) => own.WithCountry(value));
-        head = HeadOptional.Set(
-            head,
-            info.Disambiguation,
-            (own, value) => own.WithDisambiguation(value)
+        head = HeadOptional.Set(head, info.Disambiguation, (own, value) =>
+            own.WithDisambiguation(value)
         );
         head = Artists(head, info.Artists);
 
@@ -76,7 +74,7 @@ public static class MusicHeads
     private static string LinkOf(MusicKind kind, string id, string name) =>
         new MusicCardRow(kind, id, name, null, null, null, 0).Link;
 
-    public static NMHomeCard Of(MusicHeadRow row)
+    public static NMHomeCard From(MusicHeadRow row)
     {
         string link = LinkOf(row.Kind, row.Id, row.Name);
         NMHomeCard head = new NMHomeCard()

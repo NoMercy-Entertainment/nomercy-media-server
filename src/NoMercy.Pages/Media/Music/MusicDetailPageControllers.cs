@@ -42,7 +42,7 @@ public abstract class MusicDetailPage(MusicDetailQueries queries) : MediaPage
         row switch
         {
             null => null,
-            _ => MusicHeads.Of(row),
+            _ => MusicHeads.From(row),
         };
 
     protected static async Task<NMContainer?> TracksOf(Task<List<MusicTrackLine>> lines) =>
@@ -110,7 +110,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
     [UpdateOn<Library>]
     [Words(AlbumsTitle)]
     public async Task<NMCarousel?> Albums(string id) =>
-        MusicCarousels.Of(
+        MusicCarousels.From(
             "albums",
             AlbumsTitle,
             await Queries.ArtistAlbums(UserId, IdOf(id), Aborted)
@@ -120,7 +120,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
     [UpdateOn<Library>]
     [Words(FeaturedTitle)]
     public async Task<NMCarousel?> Featured(string id) =>
-        MusicCarousels.Of(
+        MusicCarousels.From(
             "featured",
             FeaturedTitle,
             await Queries.ArtistFeaturedAlbums(UserId, IdOf(id), Aborted)
@@ -130,7 +130,7 @@ public class ArtistPageController(MusicDetailQueries queries) : MusicInfoPage(qu
     [UpdateOn<MusicLike>]
     [Words(LikedTitle)]
     public async Task<NMCarousel?> LikedAlbums(string id) =>
-        MusicCarousels.Of(
+        MusicCarousels.From(
             "liked",
             LikedTitle,
             await Queries.ArtistLikedAlbums(UserId, IdOf(id), Aborted)

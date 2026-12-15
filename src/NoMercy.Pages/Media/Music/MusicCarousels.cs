@@ -18,7 +18,7 @@ namespace NoMercy.Pages.Media.Music;
 /// <summary>A row of music cards under a title, or nothing when there are none.</summary>
 public static class MusicCarousels
 {
-    public static NMCarousel? Of(string id, string title, IReadOnlyList<MusicCardRow> rows) =>
+    public static NMCarousel? From(string id, string title, IReadOnlyList<MusicCardRow> rows) =>
         rows.Count switch
         {
             0 => null,

@@ -39,7 +39,7 @@ public abstract class OverviewGridPage(OverviewQueries overview) : OffsetGridPag
     [Words(NothingTitle, NothingMessage)]
     public Task<NMEmptyState?> NothingToShow() => NothingOf<OverviewCardRow>(Part);
 
-    protected static NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.Of(row));
+    protected static NMCard Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 }
 
 /// <summary>The collections as a Rune page, beside today's GET /collection.</summary>
@@ -92,8 +92,7 @@ public class FavoritesPageController(OverviewQueries overview) : OffsetGridPage
 
         return
         [
-            .. rows
-                .Select(PageCard.Of)
+            .. rows.Select(PageCard.From)
                 .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
                 .DistinctBy(card => card.Link),
         ];

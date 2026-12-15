@@ -107,18 +107,18 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
 
         (bool liked, bool onList) = await info.Marks(UserId, collection, Aborted);
 
-        return TitleHead.Of(PageCard.Of(row), liked, onList);
+        return TitleHead.From(PageCard.From(row), liked, onList);
     }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(InfoPage.CastTitle)]
+    [Words(InfoPageController.CastTitle)]
     public async Task<NMCarousel?> Cast(string id) =>
         TitleHead.Cast(await info.Cast(UserId, NumberOf(id), Aborted));
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(InfoPage.CrewTitle)]
+    [Words(InfoPageController.CrewTitle)]
     public async Task<NMCarousel?> Crew(string id) =>
         TitleHead.Crew(await info.Crew(UserId, NumberOf(id), Aborted));
 }
@@ -145,7 +145,7 @@ public class SpecialPageController(TitleListQueries lists, OverviewQueries info)
         return row switch
         {
             null => null,
-            _ => KitCards.HomeCard(HeroCard.Of(PageCard.Of(row))),
+            _ => KitCards.HomeCard(HeroCard.From(PageCard.From(row))),
         };
     }
 

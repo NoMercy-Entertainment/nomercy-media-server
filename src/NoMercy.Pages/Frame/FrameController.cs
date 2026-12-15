@@ -45,7 +45,7 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
                 .ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
                 .Select(action => action.ControllerTypeInfo.GetCustomAttribute<PageAttribute>())
                 .OfType<PageAttribute>()
-                .Select(page => AppFrame.AppRouteOf(page.Route)),
+                .SelectMany(page => AppFrame.AppRoutesOf(page.Route)),
         ];
 
     // "nl-NL,nl;q=0.9" -> "nl", the form a plugin names its word files.

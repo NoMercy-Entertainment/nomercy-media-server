@@ -20,6 +20,7 @@ using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Watch;
 using NoMercy.Rune;
@@ -34,20 +35,17 @@ public class TitleHeadPageTests
 {
     private static readonly BudgetDatabase Source = TitleHeadCatalog.Catalog;
 
-    private static MovieInfoPageController MoviePage() =>
-        new(InfoPageProvider()) { ControllerContext = PageDatabases.ContextFor(Screen.Desktop) };
+    private const string MovieKind = MediaTypes.MovieMediaType;
+    private const string TvKind = MediaTypes.TvMediaType;
 
-    private static InfoPageProvider InfoPageProvider() =>
+    private static InfoPageController InfoPage() =>
         new(
-            new TitleInfoQueries(Source),
-            new TitleQueries(Source),
-            new TitleHeadQueries(Source),
-            new SeasonEpisodeQueries(Source)
-        );
-
-    private static TvInfoPageController TvPage() =>
-        new(
-            InfoPageProvider(),
+            new InfoPageProvider(
+                new TitleInfoQueries(Source),
+                new TitleQueries(Source),
+                new TitleHeadQueries(Source),
+                new SeasonEpisodeQueries(Source)
+            ),
             new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>())
         )
         {
@@ -80,7 +78,7 @@ public class TitleHeadPageTests
         InfoResponseItemDto today = await TodaysMovie();
 
         NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await MoviePage().Head(TitleHeadCatalog.FilmId.ToString())
+            await InfoPage().Head(MovieKind, TitleHeadCatalog.FilmId.ToString())
         );
 
         Assert.Equal(
@@ -107,7 +105,7 @@ public class TitleHeadPageTests
     public async Task MovieHead_KeepsTheLikeAndWatchListButtons()
     {
         NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await MoviePage().Head(TitleHeadCatalog.FilmId.ToString())
+            await InfoPage().Head(MovieKind, TitleHeadCatalog.FilmId.ToString())
         );
 
         Assert.Equal(["like", "watch-list"], head.Actions?.Select(action => action.Id));
@@ -125,7 +123,7 @@ public class TitleHeadPageTests
         InfoResponseItemDto today = await TodaysShow();
 
         NMInfoHead head = Assert.IsType<NMInfoHead>(
-            await TvPage().Head(TitleHeadCatalog.ShowId.ToString())
+            await InfoPage().Head(TvKind, TitleHeadCatalog.ShowId.ToString())
         );
 
         Assert.Equal(
@@ -142,7 +140,7 @@ public class TitleHeadPageTests
         InfoResponseItemDto today = await TodaysShow();
         List<EpisodeDto> expected = [.. today.Seasons.SelectMany(season => season.Episodes ?? [])];
 
-        NMCarousel? row = await TvPage().Episodes(TitleHeadCatalog.ShowId.ToString());
+        NMCarousel? row = await InfoPage().Episodes(TitleHeadCatalog.ShowId.ToString());
         List<NMEpisodeCard> shown =
         [
             .. row!.Items.Select(item => Assert.IsType<NMEpisodeCard>(item.Props)),
@@ -163,7 +161,7 @@ public class TitleHeadPageTests
     [Fact]
     public async Task TvEpisodes_CarryTheWatchedProgressOfTheCaller()
     {
-        NMCarousel? row = await TvPage().Episodes(TitleHeadCatalog.ShowId.ToString());
+        NMCarousel? row = await InfoPage().Episodes(TitleHeadCatalog.ShowId.ToString());
         NMEpisodeCard first = Assert.IsType<NMEpisodeCard>(row!.Items[0].Props);
 
         Assert.Equal(0.5, first.Progress!.Value, 2);

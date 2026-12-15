@@ -81,10 +81,18 @@ public class HardwarePageController(IHardwareBenchmark benchmark, DashboardTable
     private IReadOnlyList<DataTableSummary> Summary()
     {
         BenchmarkProgress? progress = benchmark.CurrentProgress;
-        return TableSummary.Of(
+        return TableSummary.From(
             TableSummary.Text("is_running", RunningLabel, Raw.Flag(benchmark.IsRunning)),
-            TableSummary.Text("needs_recalibration", RecalibrationLabel, Raw.Flag(benchmark.NeedsRecalibration())),
-            TableSummary.Count("percent_complete", ProgressLabel, (long)(progress?.PercentComplete ?? 0)),
+            TableSummary.Text(
+                "needs_recalibration",
+                RecalibrationLabel,
+                Raw.Flag(benchmark.NeedsRecalibration())
+            ),
+            TableSummary.Count(
+                "percent_complete",
+                ProgressLabel,
+                (long)(progress?.PercentComplete ?? 0)
+            ),
             TableSummary.Text("stage", StageLabel, progress?.Stage ?? string.Empty)
         );
     }

@@ -32,6 +32,6 @@ public static class TableSummary
             null => null,
         };
 
-    public static IReadOnlyList<DataTableSummary> Of(params DataTableSummary?[] entries) =>
+    public static IReadOnlyList<DataTableSummary> From(params DataTableSummary?[] entries) =>
         [.. entries.OfType<DataTableSummary>()];
 }

@@ -37,7 +37,7 @@ public class VideoListAndWatchListRuleTests
     [InlineData(typeof(ListPageController), "NothingToShow", "VideoList")]
     [InlineData(typeof(MyListPageController), "Grid", "WatchList")]
     [InlineData(typeof(MyListPageController), "NothingToShow", "WatchList")]
-    [InlineData(typeof(MovieInfoPageController), "Head", "WatchList")]
+    [InlineData(typeof(InfoPageController), "Head", "WatchList")]
     [InlineData(typeof(CollectionPageController), "Head", "WatchList")]
     public void ASlot_UpdatesOnTheChangeOfTheListItShows(Type page, string slot, string change)
     {

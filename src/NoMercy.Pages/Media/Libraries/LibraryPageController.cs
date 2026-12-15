@@ -143,7 +143,7 @@ public class LibraryPageController(
         if (first is null)
             return null;
 
-        return KitCards.Hero(HeroCard.Of(PageCard.Of(first)));
+        return KitCards.Hero(HeroCard.From(PageCard.From(first)));
     }
 
     // One row per first letter, as a TV asks today with version=lolomo. A letter with no title has no row.
@@ -152,7 +152,7 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<IEnumerable<NMCarousel>> Letters(Ulid libraryId)
     {
-        List<PageCard> cards = [.. (await Titles(libraryId)).Select(PageCard.Of)];
+        List<PageCard> cards = [.. (await Titles(libraryId)).Select(PageCard.From)];
 
         List<(string Letter, List<PageCard> Cards)> rows =
         [
@@ -194,7 +194,7 @@ public class LibraryPageController(
 
         return new NMGrid()
             .WithId("titles")
-            .WithItems(part.Select(row => KitCards.Card(PageCard.Of(row))))
+            .WithItems(part.Select(row => KitCards.Card(PageCard.From(row))))
             .WithMoreAfter(TitleCursor.MarkAfter(part, PartSize));
     }
 }

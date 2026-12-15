@@ -45,7 +45,7 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
         return facts switch
         {
             null => null,
-            _ => PersonHeads.Of(facts),
+            _ => PersonHeads.From(facts),
         };
     }
 
@@ -53,10 +53,10 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     [UpdateOn<Library>]
     [Words(ActingTitle)]
     public async Task<NMCarousel?> Acting(string id) =>
-        CardRows.Of(
+        CardRows.From(
             ActingTitle,
             (await people.Acting(UserId, RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
-                PageCard.Of
+                PageCard.From
             )
         );
 
@@ -64,10 +64,10 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     [UpdateOn<Library>]
     [Words(MakingTitle)]
     public async Task<NMCarousel?> Making(string id) =>
-        CardRows.Of(
+        CardRows.From(
             MakingTitle,
             (await people.Making(UserId, RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
-                PageCard.Of
+                PageCard.From
             )
         );
 }

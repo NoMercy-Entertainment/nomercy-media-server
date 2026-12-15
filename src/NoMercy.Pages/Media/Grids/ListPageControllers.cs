@@ -52,7 +52,7 @@ public class PeoplePageController(PeopleQueries people) : ListGridPage<PersonRow
     protected override Task<List<PersonRow>> All() =>
         people.Listed(ClientInfo.Account.UserId(), Aborted);
 
-    protected override IComponent? Card(PersonRow row) => KitCards.Card(PageCard.Of(row));
+    protected override IComponent? Card(PersonRow row) => KitCards.Card(PageCard.From(row));
 }
 
 /// <summary>An anime group list: the groups of one kind that hold a playable title.</summary>
@@ -63,7 +63,8 @@ public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<A
     protected override Task<List<AnimeGroupRow>> All() =>
         groups.Listed(ClientInfo.Account.UserId(), Kind, ClientInfo.Language, Aborted);
 
-    protected override IComponent? Card(AnimeGroupRow row) => KitCards.GroupCard(PageGroup.Of(row));
+    protected override IComponent? Card(AnimeGroupRow row) =>
+        KitCards.GroupCard(PageGroup.From(row));
 }
 
 /// <summary>The anime themes as a Rune page, beside today's GET /anime/themes.</summary>

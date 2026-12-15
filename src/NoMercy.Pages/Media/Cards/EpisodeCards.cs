@@ -22,7 +22,7 @@ public static class EpisodeCards
     private const double Percent = 100;
 
     /// <summary>An episode counts as watched past the rollover percent of the watch page.</summary>
-    public static NMEpisodeCard Of(EpisodeRow row, int rolloverPercent)
+    public static NMEpisodeCard From(EpisodeRow row, int rolloverPercent)
     {
         NMEpisodeCard card = new NMEpisodeCard()
             .WithEpisodeId(row.Id.ToString())
@@ -39,7 +39,9 @@ public static class EpisodeCards
             .WithDuration(row.DurationSeconds)
             .WithProgress(row.Progress)
             .WithWatched(row.Progress * Percent > rolloverPercent)
-            .WithLink($"/tv/{row.TvId}/watch?season={row.SeasonNumber}&episode={row.EpisodeNumber}");
+            .WithLink(
+                $"/tv/{row.TvId}/watch?season={row.SeasonNumber}&episode={row.EpisodeNumber}"
+            );
 
         return WithOptional(card, row);
     }

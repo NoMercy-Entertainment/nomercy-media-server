@@ -26,36 +26,84 @@ using UserData = NoMercy.Database.Models.Users.UserData;
 
 namespace NoMercy.Pages.Media.Info;
 
-/// <summary>A movie as a Rune page, beside today's GET /movie/{id}.</summary>
+/// <summary>The info page of a movie or a show: the hero, then one row per block.</summary>
 [Tags("Media")]
-[Page("pages/movie/{id}")]
-public class MovieInfoPageController(InfoPageProvider infoPageProvider) : InfoPage(infoPageProvider)
+[Page("pages/{kind:regex(^(movie|tv)$)}/{id}")]
+public class InfoPageController(InfoPageProvider infoPageProvider, WatchResumeSettings resume)
+    : MediaPage
 {
-    protected override string Kind => MediaTypes.MovieMediaType;
-}
+    private Guid UserId => ClientInfo.Account.UserId();
 
-/// <summary>A show as a Rune page, beside today's GET /tv/{id}.</summary>
-[Tags("Media")]
-[Page("pages/tv/{id}")]
-public class TvInfoPageController : InfoPage
-{
-    private readonly InfoPageProvider infoPageProvider;
-    private readonly WatchResumeSettings resume;
-
-    public TvInfoPageController(InfoPageProvider infoPageProvider, WatchResumeSettings resume)
-        : base(infoPageProvider)
+    // No header words here: each tag list and row knows its kind; NMTags and NMCarousel declare the words.
+    [Slot]
+    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
+    [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
+    public async Task<NMInfoHero> InfoHero(string kind, string id)
     {
-        this.infoPageProvider = infoPageProvider;
-        this.resume = resume;
+        // One query: the title, its facts and the user's like and watch list state.
+        (TitleCardRow title, TitleHeadFacts facts, bool liked, bool onWatchList) =
+            await infoPageProvider.Hero(
+                UserId,
+                kind,
+                RouteId.Number(id),
+                ClientInfo.Language,
+                ClientInfo.Country,
+                Aborted
+            );
+
+        // Our slots, our rules: each part is made from its data; missing data shows a placeholder.
+        return new NMInfoHero()
+            .WithBackdrop(NMBackdrop.From(title.Backdrop))
+            .WithLogo(NMLogo.From(title.Logo))
+            .WithPoster(NMPoster.From(title))
+            .WithTitle(NMTitle.From(title.Title))
+            .WithControls(Controls(title.Link, liked, onWatchList))
+            .WithInfo(InfoItems(title, facts));
     }
 
-    public const string EpisodesTitle = "Episodes";
+    // The like and watch list buttons, each with the user's own state.
+    private static UiAction[] Controls(string cardLink, bool liked, bool onWatchList)
+    {
+        Uri link = new(cardLink, UriKind.Relative);
 
-    protected override string Kind => MediaTypes.TvMediaType;
+        return
+        [
+            TitleActions.Like(link, liked),
+            TitleActions.WatchList(link, onWatchList),
+        ];
+    }
+
+    // The info pieces in the hero, top to bottom.
+    private static Component[] InfoItems(TitleCardRow title, TitleHeadFacts facts) =>
+        [
+            NMFacts.From(facts),
+            NMOverview.From(title.Overview),
+            NMTags.From(facts.Genres),
+            NMTags.From(facts.Keywords),
+            NMTags.From(facts.Creators),
+            NMTags.From(facts.Companies),
+            NMTags.From(facts.Networks),
+            NMTags.From(facts.Providers),
+        ];
+
+    // The season card opens the show on that season, as today's seasons row does.
+    [Slot]
+    [When(MediaTypes.TvMediaType)]
+    [UpdateOn(When.PageLoad)]
+    public async Task<NMCarousel?> Seasons(string kind, string id)
+    {
+        int showId = RouteId.Number(id);
+        List<SeasonRow> seasons = await infoPageProvider.Seasons(UserId, kind, showId, Aborted);
+
+        return CardRows.From(
+            RowKind.Seasons,
+            seasons.Select(season => PageCard.From(season, showId))
+        );
+    }
 
     [Slot]
+    [When(MediaTypes.TvMediaType)]
     [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<UserData>]
-    [Words(EpisodesTitle)]
     public async Task<NMCarousel?> Episodes(string id)
     {
         List<EpisodeRow> episodes = await infoPageProvider.Episodes(
@@ -64,121 +112,67 @@ public class TvInfoPageController : InfoPage
             ClientInfo.Language,
             Aborted
         );
-        if (episodes.Count == 0)
-            return null;
 
-        return new NMCarousel()
-            .WithTitle(EpisodesTitle)
-            .WithItems(
-                episodes.Select(episode => EpisodeCards.Of(episode, resume.RolloverPercent))
-            );
-    }
-}
-
-/// <summary>
-/// The info page of a movie or show: its head with the like and watch list buttons, then one row per
-/// block today's GET /movie/{id} and GET /tv/{id} carry. Nothing shows for a title the user cannot see.
-/// </summary>
-public abstract class InfoPage(InfoPageProvider infoPageProvider) : MediaPage
-{
-    public const string CastTitle = "Cast";
-    public const string CrewTitle = "Crew";
-    public const string RecommendationsTitle = "Recommendations";
-    public const string SimilarTitle = "Similar";
-    public const string SeasonsTitle = "Seasons";
-
-    protected abstract string Kind { get; }
-
-    protected Guid UserId => ClientInfo.Account.UserId();
-
-    [Slot]
-    [NotFoundWhenEmpty]
-    [UpdateOn(When.PageLoad), UpdateOn<Library>, UpdateOn<VideoLike>, UpdateOn<WatchList>]
-    [Words(TitleActions.FavoriteTitle, TitleActions.WatchListTitle)]
-    public async Task<NMInfoHead?> Head(string id)
-    {
-        TitleCardRow? title = await infoPageProvider.Title(
-            UserId,
-            Kind,
-            NumberOf(id),
-            ClientInfo.Language,
-            Aborted
+        return NMCarousel.From(
+            RowKind.Episodes,
+            episodes.Select(episode => EpisodeCards.From(episode, resume.RolloverPercent))
         );
-        if (title is null)
-            return null;
-
-        TitleHeadFacts? facts = await infoPageProvider.Facts(
-            UserId,
-            Kind,
-            title.Id,
-            ClientInfo.Country,
-            Aborted
-        );
-        if (facts is null)
-            return null;
-
-        bool liked = await infoPageProvider.IsLiked(UserId, Kind, title.Id, Aborted);
-        bool onWatchList = await infoPageProvider.OnWatchList(UserId, Kind, title.Id, Aborted);
-
-        return TitleView.ToInfoHead(PageCard.Of(title), facts, liked, onWatchList);
     }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(CastTitle)]
-    public async Task<NMCarousel?> Cast(string id)
+    public async Task<NMCarousel?> Cast(string kind, string id)
     {
-        List<PersonRow> people = await infoPageProvider.Cast(UserId, Kind, NumberOf(id), Aborted);
+        List<PersonRow> people = await infoPageProvider.Cast(
+            UserId,
+            kind,
+            RouteId.Number(id),
+            Aborted
+        );
 
-        return TitleHead.Cast(people);
+        return CardRows.From(RowKind.Cast, people.Select(PageCard.From));
     }
 
     [Slot]
     [UpdateOn(When.PageLoad)]
-    [Words(CrewTitle)]
-    public async Task<NMCarousel?> Crew(string id)
+    public async Task<NMCarousel?> Crew(string kind, string id)
     {
-        List<PersonRow> people = await infoPageProvider.Crew(UserId, Kind, NumberOf(id), Aborted);
+        List<PersonRow> people = await infoPageProvider.Crew(
+            UserId,
+            kind,
+            RouteId.Number(id),
+            Aborted
+        );
 
-        return TitleHead.Crew(people);
+        return CardRows.From(RowKind.Crew, people.Select(PageCard.From));
     }
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(RecommendationsTitle)]
-    public Task<NMCarousel?> Recommendations(string id) =>
-        Related(RecommendationsTitle, RelatedKind.Recommendations, id);
+    public Task<NMCarousel?> Recommendations(string kind, string id) =>
+        Related(RowKind.Recommendations, RelatedKind.Recommendations, kind, id);
 
     [Slot]
     [UpdateOn<Library>]
-    [Words(SimilarTitle)]
-    public Task<NMCarousel?> Similar(string id) => Related(SimilarTitle, RelatedKind.Similar, id);
+    public Task<NMCarousel?> Similar(string kind, string id) =>
+        Related(RowKind.Similar, RelatedKind.Similar, kind, id);
 
-    // The season card opens the show on that season, as today's seasons row does.
-    [Slot]
-    [UpdateOn(When.PageLoad)]
-    [Words(SeasonsTitle)]
-    public async Task<NMCarousel?> Seasons(string id)
-    {
-        int showId = NumberOf(id);
-        List<SeasonRow> seasons = await infoPageProvider.Seasons(UserId, Kind, showId, Aborted);
-
-        return CardRows.Of(SeasonsTitle, seasons.Select(season => PageCard.Of(season, showId)));
-    }
-
-    private async Task<NMCarousel?> Related(string rowTitle, RelatedKind related, string id)
+    private async Task<NMCarousel?> Related(
+        RowKind row,
+        RelatedKind related,
+        string kind,
+        string id
+    )
     {
         List<TitleCardRow> titles = await infoPageProvider.Related(
             UserId,
             related,
-            Kind,
-            NumberOf(id),
+            kind,
+            RouteId.Number(id),
             ClientInfo.Language,
             Aborted
         );
 
-        return CardRows.Of(rowTitle, titles.Select(PageCard.Of));
+        return CardRows.From(row, titles.Select(PageCard.From));
     }
-
-    private static int NumberOf(string id) => RouteId.Number(id);
 }

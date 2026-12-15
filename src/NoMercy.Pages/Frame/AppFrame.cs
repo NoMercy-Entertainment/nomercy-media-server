@@ -12,12 +12,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Frame;
 
 /// <summary>Builds the frame for one user from the facts. Pure: the same facts give the same frame.</summary>
-public static class AppFrame
+public static partial class AppFrame
 {
     public const string LibraryData = "Library";
     public const string PluginData = "Plugin";
@@ -71,6 +72,36 @@ public static class AppFrame
 
         return "/" + route;
     }
+
+    /// <summary>The app routes of a page: "pages/{kind:regex(^(movie|tv)$)}/{id}" -> "/movie/{id}" and "/tv/{id}".</summary>
+    public static IReadOnlyList<string> AppRoutesOf(string pageRoute) =>
+        [
+            .. AppRouteOf(pageRoute)[1..]
+                .Split('/')
+                .Aggregate<string, IEnumerable<string>>([string.Empty], (routes, part) =>
+                    routes.SelectMany(route =>
+                        ChoicesOf(part).Select(choice => route + "/" + choice)
+                    )
+                ),
+        ];
+
+    // "{kind:regex(^(movie|tv)$)}" -> "movie" and "tv"; any other part stays as it is.
+    private static IEnumerable<string> ChoicesOf(string part)
+    {
+        Match choices = RouteChoices().Match(part);
+
+        if (!choices.Success)
+            return [part];
+
+        return choices.Groups["choices"].Value.Split('|');
+    }
+
+    [GeneratedRegex(
+        @"^\{\w+:regex\(\^\((?<choices>[^()]+)\)\$\)\}$",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 100
+    )]
+    private static partial Regex RouteChoices();
 
     private const string PagePrefix = "pages/";
 
@@ -327,17 +358,15 @@ public static class AppFrame
             );
 
         if (facts.Viewer != FrameViewer.Guest)
-            entries.AddRange(
-                [
-                    Entry(
-                        "profile-preferences",
-                        "nav.preferences",
-                        "paintSwatches",
-                        "/preferences/display"
-                    ),
-                    Entry("profile-activity", "nav.activity", "tag", "/activity"),
-                ]
-            );
+            entries.AddRange([
+                Entry(
+                    "profile-preferences",
+                    "nav.preferences",
+                    "paintSwatches",
+                    "/preferences/display"
+                ),
+                Entry("profile-activity", "nav.activity", "tag", "/activity"),
+            ]);
 
         entries.AddRange(PluginsIn(facts, "settings"));
         return new("profile", null, entries);

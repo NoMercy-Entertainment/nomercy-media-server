@@ -35,7 +35,7 @@ public class ListsPageController(OverviewQueries overview) : ListGridPage<Overvi
     protected override Task<List<OverviewCardRow>> All() =>
         overview.Playlists(ClientInfo.Account.UserId(), Aborted);
 
-    protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.Of(row));
+    protected override IComponent? Card(OverviewCardRow row) => KitCards.Card(PageCard.From(row));
 
     [Slot]
     [UpdateOn(When.PageLoad)]

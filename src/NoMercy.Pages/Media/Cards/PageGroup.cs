@@ -38,9 +38,9 @@ public sealed record PageGroup
     public const string NeutralAccentColor = "#64748b";
 
     /// <summary>An anime theme, demographic or season, with the values today's group card sends.</summary>
-    public static PageGroup Of(AnimeGroupRow row)
+    public static PageGroup From(AnimeGroupRow row)
     {
-        PagePoster[] posters = [.. row.Posters.Select(PagePoster.Of)];
+        PagePoster[] posters = [.. row.Posters.Select(PagePoster.From)];
         string title = TitleOf(row);
 
         return new()

@@ -66,7 +66,7 @@ public class LibrariesPageController(
         return pick switch
         {
             null => null,
-            _ => KitCards.HomeCard(HeroCard.Of(PageCard.Of(pick))),
+            _ => KitCards.HomeCard(HeroCard.From(PageCard.From(pick))),
         };
     }
 
@@ -78,7 +78,7 @@ public class LibrariesPageController(
     {
         PageCard? first = (await LibraryLoad())
             .SelectMany(entry => entry.Cards)
-            .Select(PageCard.Of)
+            .Select(PageCard.From)
             .FirstOrDefault();
 
         if (first is null)
@@ -93,7 +93,7 @@ public class LibrariesPageController(
         return first switch
         {
             null => null,
-            _ => KitCards.Hero(HeroCard.Of(first)),
+            _ => KitCards.Hero(HeroCard.From(first)),
         };
     }
 
@@ -106,7 +106,7 @@ public class LibrariesPageController(
                 .WithId($"library_{entry.Library.Id}")
                 .WithTitle(Words.Verbatim(entry.Library.Title))
                 .WithMoreLink(LibraryLinks.MoreLink(entry.Library.Id, entry.Library.Titles, !OnATv))
-                .WithItems(entry.Cards.Select(card => KitCards.Card(PageCard.Of(card))))
+                .WithItems(entry.Cards.Select(card => KitCards.Card(PageCard.From(card))))
         );
 
     // The anime themes, demographics and seasons, each a row of the kit's group cards, after the libraries as today.
@@ -149,7 +149,7 @@ public class LibrariesPageController(
             .WithId(row.Id)
             .WithTitle(new Text(row.Title))
             .WithMoreLink($"/anime/{PageGroup.PathOf(row.Kind)}")
-            .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.Of(group))));
+            .WithItems(groups.Select(group => KitCards.GroupCard(PageGroup.From(group))));
 
     // The groups of one kind in the stored order, as many as a row of this screen holds.
     private async Task<List<AnimeGroupRow>> AnimeGroups(AnimeGroupKind kind) =>
@@ -206,8 +206,8 @@ public class LibrariesPageController(
     private async Task<List<LibraryCards>> LoadLibrariesAsync()
     {
         Guid userId = ClientInfo.Account.UserId();
-        IEnumerable<LibraryRow> shown = (await queries.Libraries(userId, Aborted)).Where(
-            library => OnATv || library.Type != MediaTypes.MusicMediaType
+        IEnumerable<LibraryRow> shown = (await queries.Libraries(userId, Aborted)).Where(library =>
+            OnATv || library.Type != MediaTypes.MusicMediaType
         );
 
         // Each library row opens its own context, so the rows load at once, in library order.
@@ -247,16 +247,16 @@ public class LibrariesPageController(
 
         return new(
             SortedFavorites(favoritesLoad.Result),
-            [.. listsLoad.Result.Select(PageCard.Of)],
-            [.. collectionsLoad.Result.Select(PageCard.Of)],
-            [.. specialsLoad.Result.Select(PageCard.Of)]
+            [.. listsLoad.Result.Select(PageCard.From)],
+            [.. collectionsLoad.Result.Select(PageCard.From)],
+            [.. specialsLoad.Result.Select(PageCard.From)]
         );
     }
 
     private static List<PageCard> SortedFavorites(List<OverviewCardRow> favorites) =>
         [
             .. favorites
-                .Select(PageCard.Of)
+                .Select(PageCard.From)
                 .OrderBy(card => card.Title, StringComparer.OrdinalIgnoreCase)
                 .DistinctBy(card => card.Link),
         ];

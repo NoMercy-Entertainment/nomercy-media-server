@@ -170,6 +170,8 @@ internal static class PageDatabases
             {
                 RequestServices = services.BuildServiceProvider(),
             },
+            // A real request always has route data; [When] reads it.
+            RouteData = new Microsoft.AspNetCore.Routing.RouteData(),
         };
     }
 }

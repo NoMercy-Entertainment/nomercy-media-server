@@ -18,18 +18,18 @@ namespace NoMercy.Pages.Media.Cards;
 /// <summary>The parts an info page shares: the head with its two buttons, and the cast and crew rows.</summary>
 public static class TitleHead
 {
-    public static NMHomeCard Of(PageCard card, bool liked, bool onWatchList)
+    public static NMHomeCard From(PageCard card, bool liked, bool onWatchList)
     {
         Uri link = new(card.Link, UriKind.Relative);
 
         return KitCards
-            .HomeCard(HeroCard.Of(card))
+            .HomeCard(HeroCard.From(card))
             .WithActions(TitleActions.Like(link, liked), TitleActions.WatchList(link, onWatchList));
     }
 
     public static NMCarousel? Cast(IEnumerable<PersonRow> people) =>
-        CardRows.Of(InfoPage.CastTitle, people.Select(PageCard.Of));
+        CardRows.From(InfoPageController.CastTitle, people.Select(PageCard.From));
 
     public static NMCarousel? Crew(IEnumerable<PersonRow> people) =>
-        CardRows.Of(InfoPage.CrewTitle, people.Select(PageCard.Of));
+        CardRows.From(InfoPageController.CrewTitle, people.Select(PageCard.From));
 }

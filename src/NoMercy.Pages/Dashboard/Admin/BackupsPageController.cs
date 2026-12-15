@@ -62,7 +62,7 @@ public class BackupsPageController(IBackupSource backups, DashboardTableSettings
     {
         BackupRestoreState state = await backups.RestoreState(Aborted);
 
-        return TableSummary.Of(
+        return TableSummary.From(
             TableSummary.Date("pending_restore", PendingRestoreLabel, state.PendingRequestedAt),
             TableSummary.Date("last_restore", LastRestoreLabel, state.LastFinishedAt)
         );
