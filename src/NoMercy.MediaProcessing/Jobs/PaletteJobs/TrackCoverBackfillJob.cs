@@ -14,6 +14,7 @@ using NoMercy.Database;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.PaletteJobs;
 
@@ -25,8 +26,12 @@ namespace NoMercy.MediaProcessing.Jobs.PaletteJobs;
 /// large batches on the low-priority palette queue and stops when none remain.
 /// </summary>
 [Serializable]
-public class TrackCoverBackfillJob : IShouldQueue
+public class TrackCoverBackfillJob : IShouldQueue, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     public string QueueName => "palette";
 
     public int Priority => PalettePriority.BackfillCoordinator;
@@ -48,10 +53,14 @@ public class TrackCoverBackfillJob : IShouldQueue
         if (pairs.Count == 0)
             return;
 
+        int done = 0;
         foreach (TrackAlbumCover pair in pairs)
+        {
             await db
                 .Tracks.Where(t => t.Id == pair.TrackId && t.Cover == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.Cover, pair.Cover));
+            _progress.ReportStep(++done, pairs.Count);
+        }
 
         // The pending filter shrinks every pass, so re-enqueueing self terminates
         // once all null covers are filled.

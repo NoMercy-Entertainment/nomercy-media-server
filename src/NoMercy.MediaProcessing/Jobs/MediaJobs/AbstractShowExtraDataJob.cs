@@ -16,6 +16,7 @@
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -23,8 +24,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractShowExtraDataJob<T, TS> : IShouldQueue
+public abstract class AbstractShowExtraDataJob<T, TS> : IShouldQueue, IReportsProgress
 {
+    protected JobProgressHandle Progress { get; } = new();
+
+    public void UseProgress(IJobProgress progress) => Progress.Use(progress);
+
     protected AbstractShowExtraDataJob() { }
 
     protected AbstractShowExtraDataJob(ILoggerFactory loggerFactory)

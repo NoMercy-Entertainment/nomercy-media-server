@@ -18,6 +18,7 @@ using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
 
@@ -34,8 +35,12 @@ namespace NoMercy.MediaProcessing.Jobs.SubtitleJobs;
 /// <c>.sup</c> is gone, so re-enqueuing across scans is harmless.
 /// </summary>
 [Serializable]
-public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
+public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     // Shares the encoder queue (the OCR ffmpeg run is encoder work), but at a
     // lower priority than a real encode (4) so live encodes always drain first.
     public string QueueName => "encoder";
@@ -104,11 +109,15 @@ public class SubtitleOcrBackfillJob : IShouldQueue, IJobStorageInjector
         string subtitleFolder = storage.CombinePath(HostFolder, "subtitles");
         List<Exception> failures = [];
 
-        foreach (OrphanedBitmapSubtitle orphan in PendingTracks())
+        IReadOnlyList<OrphanedBitmapSubtitle> pending = PendingTracks();
+        int done = 0;
+
+        foreach (OrphanedBitmapSubtitle orphan in pending)
         {
             try
             {
                 await OcrOneAsync(_ocrEngine, storage, subtitleFolder, orphan);
+                _progress.ReportStep(++done, pending.Count, orphan.SupName);
             }
             catch (Exception ex) when (!VideoEncodeJob.IsHostStop(ex, _shutdownToken))
             {

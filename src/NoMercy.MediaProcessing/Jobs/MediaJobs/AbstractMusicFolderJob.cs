@@ -23,6 +23,7 @@ using NoMercy.NmSystem.Monitoring;
 using NoMercy.Providers.AcoustId;
 using NoMercy.Storage;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 
@@ -30,8 +31,12 @@ namespace NoMercy.MediaProcessing.Jobs.MediaJobs;
 // Code
 // ---------------------------------------------------------------------------------------------------------------------
 [Serializable]
-public abstract class AbstractMusicFolderJob : IShouldQueue, IJobAttemptReceiver
+public abstract class AbstractMusicFolderJob : IShouldQueue, IJobAttemptReceiver, IReportsProgress
 {
+    protected JobProgressHandle Progress { get; } = new();
+
+    public void UseProgress(IJobProgress progress) => Progress.Use(progress);
+
     private static readonly TimeSpan PlaybackWait = TimeSpan.FromSeconds(30);
     private readonly MediaActivityMonitor? _activityMonitor;
     private int _attempt = 1;
