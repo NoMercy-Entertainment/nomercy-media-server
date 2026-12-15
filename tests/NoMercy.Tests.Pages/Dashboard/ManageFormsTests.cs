@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Moq;
+using Newtonsoft.Json;
 using NoMercy.Authorization;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Kit.Own;
@@ -45,10 +46,22 @@ public sealed class ManageFormsTests
         };
 
     private static LibrariesPageController Libraries(ILibraryFormWrites writes) =>
-        new(new(Database), Mock.Of<ILibraryWrites>(), writes)
+        new(new(Database), Mock.Of<ILibraryWrites>(), writes, Drivers(), new(Database))
         {
             ControllerContext = DashboardPages.As(Publisher().Object, MediaPermissionKeys.LibraryManage),
         };
+
+    private static IDriverWrites Drivers()
+    {
+        Mock<IDriverWrites> drivers = new();
+        drivers
+            .Setup(value => value.List(Any))
+            .ReturnsAsync([new DriverView(DriverId, "Local disk", "local", null, false, false, 0, default, default)]);
+
+        return drivers.Object;
+    }
+
+    private static readonly Ulid DriverId = Ulid.NewUlid();
 
     private static InboxPageController Inbox(IInboxWrites writes) =>
         new(new(Database), DashboardPages.Settings(), writes)
@@ -66,6 +79,32 @@ public sealed class ManageFormsTests
 
         form.Should().NotBeNull();
         System.Text.Json.JsonSerializer.Serialize(form).Should().Contain("audio_transcoding").And.Contain("email");
+    }
+
+    [Fact]
+    public async Task Forms_ListTheDriverAsAChoiceAndNoDriverIdTextField()
+    {
+        NMContainer? forms = await Libraries(Mock.Of<ILibraryFormWrites>()).Forms();
+
+        string json = System.Text.Json.JsonSerializer.Serialize(forms);
+        json.Should().Contain(DriverId.ToString()).And.Contain("Local disk");
+        json.Should().NotContain("Folder driver id");
+    }
+
+    [Fact]
+    public void ToNewUser_LibrarySwitchesOn_GrantsOnlyThoseLibraries()
+    {
+        Ulid shown = Ulid.NewUlid();
+        Ulid hidden = Ulid.NewUlid();
+        UserForm form = JsonConvert.DeserializeObject<UserForm>(
+            $$"""
+            {"id":"00000000-0000-4000-8000-000000000001","email":"user@example.test","name":"Test User","library_{{shown}}":true,"library_{{hidden}}":false}
+            """
+        )!;
+
+        NewUser user = form.ToNewUser();
+
+        user.Libraries.Should().Equal(shown);
     }
 
     [Fact]

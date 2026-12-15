@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Rune;
@@ -46,9 +48,24 @@ public sealed record UserForm
     [JsonProperty("owner")]
     public bool Owner { get; init; }
 
-    /// <summary>The library ids, separated by commas: the kit has no multiple-choice field.</summary>
+    public const string LibraryPrefix = "library_";
+
+    /// <summary>The library ids, separated by commas: what the old route took.</summary>
     [JsonProperty("libraries")]
     public string? Libraries { get; init; }
+
+    /// <summary>The fields the form has no property for: one switch per library, named by prefix and library id.</summary>
+    [JsonExtensionData]
+    public IDictionary<string, JToken>? Switches { get; init; }
+
+    private IEnumerable<string> SwitchedLibraries =>
+        (Switches ?? new Dictionary<string, JToken>())
+            .Where(field =>
+                field.Key.StartsWith(LibraryPrefix, StringComparison.Ordinal)
+                && field.Value.Type == JTokenType.Boolean
+                && field.Value.Value<bool>()
+            )
+            .Select(field => field.Key[LibraryPrefix.Length..]);
 
     public NewUser ToNewUser() =>
         new(
@@ -61,7 +78,7 @@ public sealed record UserForm
             NoTranscoding,
             Manage,
             Owner,
-            [.. SplitIds(Libraries).Select(RowKeys.UlidOf)]
+            [.. SplitIds(Libraries).Concat(SwitchedLibraries).Distinct().Select(RowKeys.UlidOf)]
         );
 
     private static IEnumerable<string> SplitIds(string? list) =>
@@ -165,25 +182,34 @@ public sealed record MoveForm
 /// <summary>The forms of the manage pages. Each form posts its fields to the create route of its page.</summary>
 public static class ManageForms
 {
-    public static NMContainer NewUser(UiAction submit) =>
+    /// <summary>The id is the Keycloak subject of the user: no list of those exists, so it is typed. Each library is a switch.</summary>
+    public static NMContainer NewUser(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries
+    ) =>
         FormFields.Form(
             "New user",
             submit,
-            FormFields.Text("id", "User id"),
-            FormFields.Text("email", "Email"),
-            FormFields.Text("name", "Name"),
-            FormFields.Toggle("allowed", "Allowed"),
-            FormFields.Toggle("audio_transcoding", "Audio transcoding"),
-            FormFields.Toggle("video_transcoding", "Video transcoding"),
-            FormFields.Toggle("no_transcoding", "No transcoding"),
-            FormFields.Toggle("manage", "Manager"),
-            FormFields.Toggle("owner", "Owner"),
-            FormFields.Text("libraries", "Library ids, separated by commas")
+            [
+                FormFields.Text("id", "User id"),
+                FormFields.Text("email", "Email"),
+                FormFields.Text("name", "Name"),
+                FormFields.Toggle("allowed", "Allowed"),
+                FormFields.Toggle("audio_transcoding", "Audio transcoding"),
+                FormFields.Toggle("video_transcoding", "Video transcoding"),
+                FormFields.Toggle("no_transcoding", "No transcoding"),
+                FormFields.Toggle("manage", "Manager"),
+                FormFields.Toggle("owner", "Owner"),
+                .. libraries.Select(library =>
+                    FormFields.Toggle(UserForm.LibraryPrefix + library.Value, library.Label)
+                ),
+            ]
         );
 
     public static NMContainer NewLibrary(
         UiAction submit,
-        IEnumerable<(string Value, string Label)> types
+        IEnumerable<(string Value, string Label)> types,
+        IEnumerable<(string Value, string Label)> drivers
     ) =>
         FormFields.Form(
             "New library",
@@ -191,33 +217,54 @@ public static class ManageForms
             FormFields.Text("title", "Title"),
             FormFields.Choice("type", "Type", types),
             FormFields.Text("path", "Folder path"),
-            FormFields.Text("driver_id", "Folder driver id")
+            FormFields.Choice("driver_id", "Folder driver", drivers)
         );
 
-    public static NMContainer AddFolder(UiAction submit) =>
+    public static NMContainer AddFolder(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries,
+        IEnumerable<(string Value, string Label)> drivers
+    ) =>
         FormFields.Form(
             "Add a folder",
             submit,
-            FormFields.Text("library_id", "Library id"),
+            FormFields.Choice("library_id", "Library", libraries),
             FormFields.Text("folder_path", "Folder path"),
-            FormFields.Text("folder_driver_id", "Folder driver id")
+            FormFields.Choice("folder_driver_id", "Folder driver", drivers)
         );
 
-    public static NMContainer RemoveFolder(UiAction submit) =>
+    public static NMContainer RemoveFolder(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> libraries,
+        IEnumerable<(string Value, string Label)> folders
+    ) =>
         FormFields.Form(
             "Remove a folder",
             submit,
-            FormFields.Text("remove_library_id", "Library id"),
-            FormFields.Text("remove_folder_id", "Folder id")
+            FormFields.Choice("remove_library_id", "Library", libraries),
+            FormFields.Choice("remove_folder_id", "Folder", folders)
         );
 
-    public static NMContainer MoveItem(UiAction submit) =>
+    public static NMContainer MoveItem(
+        UiAction submit,
+        IEnumerable<(string Value, string Label)> folders
+    ) =>
         FormFields.Form(
             "Move an item",
             submit,
             FormFields.Number("item_id", "Item id"),
-            FormFields.Text("move_folder_id", "Target folder id")
+            FormFields.Choice("move_folder_id", "Target folder", folders)
         );
+
+    /// <summary>The option list of a folder choice: the path, then the library that reads it.</summary>
+    public static IEnumerable<(string Value, string Label)> FolderOptions(
+        IEnumerable<FolderChoiceRow> folders
+    ) => folders.Select(folder => (folder.Id.ToString(), $"{folder.Path} ({folder.Library})"));
+
+    /// <summary>The option list of a driver choice: the name of the driver.</summary>
+    public static IEnumerable<(string Value, string Label)> DriverOptions(
+        IEnumerable<DriverView> drivers
+    ) => drivers.Select(driver => (driver.Id.ToString(), driver.Name));
 
     public static NMContainer NewSpecial(UiAction submit) => FormFields.Form("New special", submit);
 }

@@ -201,7 +201,8 @@ public sealed class DashboardDetailPagesTests
         LibraryFoldersPageController page = new(
             new(Database),
             Mock.Of<ILibraryFormWrites>(),
-            Mock.Of<ILibraryContentWrites>()
+            Mock.Of<ILibraryContentWrites>(),
+            Mock.Of<IDriverWrites>()
         )
         {
             ControllerContext = DashboardPages.As(MediaPermissionKeys.LibraryManage),
@@ -222,7 +223,8 @@ public sealed class DashboardDetailPagesTests
         LibraryFoldersPageController page = new(
             new(Database),
             writes.Object,
-            Mock.Of<ILibraryContentWrites>()
+            Mock.Of<ILibraryContentWrites>(),
+            Mock.Of<IDriverWrites>()
         )
         {
             ControllerContext = DashboardPages.As(

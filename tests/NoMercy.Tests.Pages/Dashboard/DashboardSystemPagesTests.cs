@@ -303,7 +303,8 @@ public sealed class DashboardSystemPagesTests
         LibraryFoldersPageController page = new(
             null!,
             writes.Object,
-            Mock.Of<ILibraryContentWrites>()
+            Mock.Of<ILibraryContentWrites>(),
+            Mock.Of<IDriverWrites>()
         )
         {
             ControllerContext = DashboardPages.As(
