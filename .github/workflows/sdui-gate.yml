@@ -3,14 +3,14 @@ name: SDUI gate
 # The full test run for the SDUI branches, on the beast-unit runners, one job per test project.
 # The SDUI packages (NoMercy.Rune, NoMercy.Kit, NoMercy.Strict) come from the org's private feed
 # until they are public; the nuget.config mapping already routes them through the nuget-local key.
-# Manual start only, until two things exist: Actions read access on the three private packages,
-# and the .NET 11 SDK in the beast-unit image (the runners clear their tool cache after every job,
-# so each job downloads the SDK again, about 10 minutes). Until then a local run is faster.
+# Manual start only, until a run beats the local run. The three packages link to this repo, so the
+# run's own token reads them (packages: read). The SDK folder is restored from the Actions cache.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: sdui-gate-${{ github.ref }}
@@ -62,11 +62,19 @@ jobs:
           - Storage
     env:
       # NuGet reads the feed login from here, so no password is written to disk.
-      NuGetPackageSourceCredentials_nuget-local: Username=ci;Password=${{ secrets.PAT }}
+      # The run's own token reads the three packages: each one links to this repo (RepositoryUrl) and the job has packages: read.
+      NuGetPackageSourceCredentials_nuget-local: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      # The runners clear their tool cache after every job. The SDK folder comes back from the Actions cache,
+      # and the install script skips the download when the folder already holds the version. Bump the key to refresh.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-sdk-11-preview-${{ runner.os }}-${{ runner.arch }}-v1
 
       - uses: actions/setup-dotnet@v4
         env:
