@@ -16,6 +16,7 @@ using NoMercy.Events;
 using NoMercy.Events.Music;
 using NoMercy.Pages.Dashboard;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.PluginSdk.Access;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Features;
 using NoMercy.Realtime.Plugins;
@@ -112,5 +113,22 @@ public sealed class RealtimeWireTests
 
         old.Verify(o => o.PushToUserAsync(Owner.ToString(), "tick", null), Times.Once);
         _sent.Should().ContainSingle().Which.Room.Should().Be(RoomNames.User(Owner));
+    }
+
+    [Fact]
+    public void APluginAccessAnswer_GoesToTheOldHubAndToTheUsersRoomWithTheOldFields()
+    {
+        Mock<IPluginAccessHub> old = new(MockBehavior.Strict);
+        old.Setup(o => o.Send(Owner, Plugin, "member"));
+        PluginAccessRealtime sender = new(old.Object, _realtime.Object);
+
+        sender.Send(Owner, Plugin, "member");
+
+        old.Verify(o => o.Send(Owner, Plugin, "member"), Times.Once);
+        (string room, string name, JToken? payload) = _sent.Should().ContainSingle().Subject;
+        room.Should().Be(RoomNames.User(Owner));
+        name.Should().Be("PluginAccessChanged");
+        payload!["pluginId"]!.Value<string>().Should().Be(Plugin.ToString());
+        payload["access"]!.Value<string>().Should().Be("member");
     }
 }

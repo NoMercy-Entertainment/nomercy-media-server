@@ -340,6 +340,17 @@ public sealed class DeviceRealtimeTests
     }
 
     [Fact]
+    public async Task OnlineOf_ListsOnlyTheOwnersDevicesWithAnOpenConnection()
+    {
+        await _devices.Connected(OnTv);
+        await _devices.Connected(RealtimeCaller.Member(Me, "device-phone", TestRoles.Viewer));
+        await _devices.Disconnected(RealtimeCaller.Member(Me, "device-phone", TestRoles.Viewer));
+        await _devices.Connected(RealtimeCaller.Member(Other, "device-other", TestRoles.Viewer));
+
+        _devices.OnlineOf(Me).Should().Equal(Tv);
+    }
+
+    [Fact]
     public async Task An_unknown_device_event_is_refused()
     {
         RealtimeReply reply = await _feature.Handle(
