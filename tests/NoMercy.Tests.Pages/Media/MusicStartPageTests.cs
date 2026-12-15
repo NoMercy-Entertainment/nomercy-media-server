@@ -42,10 +42,10 @@ public class MusicStartPageTests
         ];
 
     [Fact]
-    public void AMusicLike_RefreshesTheTopItemsAndTheFavoriteRows()
+    public void AMusicLike_RefreshesTheTopItemsTheRecentlyPlayedAndTheFavoriteRows()
     {
         Assert.Equal(
-            ["TopItems", "FavoriteArtists", "FavoriteAlbums"],
+            ["TopItems", "RecentlyPlayed", "FavoriteArtists", "FavoriteAlbums"],
             SlotsChangedBy("MusicLike")
         );
     }
