@@ -18,6 +18,7 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
+using NoMercy.OpticalMedia.Drives;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Pages.Dashboard.Tables;
@@ -29,7 +30,13 @@ using DeviceData = NoMercy.Database.Models.Users.Device;
 namespace NoMercy.Pages.Dashboard;
 
 /// <summary>One place the dashboard home sends a user to, and the right that place needs (none: every dashboard user).</summary>
-public sealed record Shortcut(string Key, string Label, string Route, string? Right = null);
+public sealed record Shortcut(
+    string Key,
+    string Label,
+    string Route,
+    string? Right = null,
+    bool NeedsDiscDrive = false
+);
 
 /// <summary>The landing page of the dashboard: the server, how much it holds, recent activity and a way into every dashboard page.</summary>
 [Authorize(Policy = MediaPermissionKeys.ServerInfo)]
@@ -38,7 +45,8 @@ public sealed record Shortcut(string Key, string Label, string Route, string? Ri
 public class HomePageController(
     IServerStatus status,
     AdminQueries queries,
-    ActivityFeedReader feed
+    ActivityFeedReader feed,
+    IDriveMonitor drives
 ) : StatusPage
 {
     public const string ShutdownId = "shutdown";
@@ -56,7 +64,7 @@ public class HomePageController(
         new("logs", "Logs", "/dashboard/logs"),
         new("specials", "Specials", "/dashboard/specials"),
         new("recommendations", "Recommendations", "/dashboard/recommendations/movies"),
-        new("ripper", "Ripper", "/dashboard/ripper"),
+        new("ripper", "Ripper", "/dashboard/ripper", NeedsDiscDrive: true),
         new("incomplete-encodes", "Incomplete encodes", "/dashboard/incomplete-encodes"),
         new("live-sessions", "Live sessions", "/dashboard/live-sessions"),
         new("notifications", "Notifications", "/dashboard/notifications", MediaPermissionKeys.NotificationsSend),
@@ -105,9 +113,18 @@ public class HomePageController(
     [UpdateOn(When.PageLoad)]
     public NMDataTable? Links() =>
         Facts(MediaPermissionKeys.ServerInfo, ColumnKind.Link, () =>
-            Shortcuts
-                .Where(shortcut => shortcut.Right is null || ClientInfo.Account.Can(shortcut.Right))
+            VisibleShortcuts(Shortcuts, drives.GetDrives().Count > 0, right => ClientInfo.Account.Can(right))
                 .Select(shortcut => new StatusRow(shortcut.Key, shortcut.Label, shortcut.Route, shortcut.Route)));
+
+    /// <summary>The shortcuts this viewer may use; the disc ones need a disc drive the server can reach.</summary>
+    public static IEnumerable<Shortcut> VisibleShortcuts(
+        IEnumerable<Shortcut> all,
+        bool hasDiscDrive,
+        Func<string, bool> can
+    ) =>
+        all.Where(shortcut =>
+            (shortcut.Right is null || can(shortcut.Right)) && (!shortcut.NeedsDiscDrive || hasDiscDrive)
+        );
 
     [Slot]
     [UpdateOn<ActivityLog>]
