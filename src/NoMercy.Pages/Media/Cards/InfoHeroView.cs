@@ -80,7 +80,7 @@ public static class InfoHeroView
         string kind
     ) =>
         [
-            NMFacts.From(facts.ToHeroFacts()),
+            NMFacts.From(HeroFactsOf(card, facts, kind)),
             NMOverview.From(card.Overview),
             .. TagOrder
                 .Where(tagKind => kind == MediaTypes.TvMediaType || !ShowOnly.Contains(tagKind))
@@ -88,6 +88,18 @@ public static class InfoHeroView
             NMTags.From(ExternalLinksTitle, ExternalLinks(facts, kind, card.Id)),
             NMCredit.From(CreditLine),
         ];
+
+    // A show counts its episodes with a file against all of them; a movie has one item and shows no count.
+    private static HeroFacts HeroFactsOf(PageCard card, TitleHeadFacts facts, string kind) =>
+        kind switch
+        {
+            MediaTypes.TvMediaType => facts.ToHeroFacts() with
+            {
+                Have = card.HaveItems,
+                Total = card.NumberOfItems,
+            },
+            _ => facts.ToHeroFacts(),
+        };
 
     // TMDB always; IMDb and TVDB when the title has that id.
     private static List<Tag> ExternalLinks(TitleHeadFacts facts, string kind, string id)

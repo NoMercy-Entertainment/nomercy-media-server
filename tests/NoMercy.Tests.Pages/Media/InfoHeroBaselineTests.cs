@@ -342,6 +342,36 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
+    public async Task InfoHero_ForAShow_FactsHoldTheEpisodesWithAFileOutOfAllEpisodes()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+        NMFacts facts = Assert.IsType<NMFacts>(hero.Info[0].Props);
+
+        Assert.Equal(1, facts.Have);
+        Assert.Equal(InfoBaselineCatalog.Episodes, facts.Total);
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAMovie_FactsHoldNoHaveAndTotal()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+        NMFacts facts = Assert.IsType<NMFacts>(hero.Info[0].Props);
+
+        Assert.Null(facts.Have);
+        Assert.Null(facts.Total);
+    }
+
+    [Fact]
+    public async Task InfoHero_TagListsCarryTheirKindAndTheLinksListCarriesNone()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal("genre", TagList(hero, "Genres").Kind);
+        Assert.Equal("keyword", TagList(hero, "Keywords").Kind);
+        Assert.Null(TagLists(hero).Single(tags => tags.Header!.Key == "External links").Kind);
+    }
+
+    [Fact]
     public async Task InfoHero_HoldsTheWriterAndTheDirectorOfTheTitle()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
