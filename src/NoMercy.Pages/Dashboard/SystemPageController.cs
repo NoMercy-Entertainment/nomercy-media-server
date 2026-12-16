@@ -161,7 +161,7 @@ public class SystemPageController(IServerStatus status, ActivityFeedReader feed)
 
         WriteResult<int> result = await status.RunBenchmark(Aborted);
         result.OrThrow();
-        return await Changed<BenchmarkFacts>("Benchmark started");
+        return await Tell(Change.Of<BenchmarkFacts>(), "Benchmark started");
     }
 
     private static IEnumerable<StatusRow> TextRows(ServerFacts facts) =>

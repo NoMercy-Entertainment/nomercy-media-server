@@ -45,7 +45,9 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
         new("id", "Part", ColumnKind.Text, row => row.Id),
         new("group", "Group", ColumnKind.Text, row => row.Group),
         new("bytes", "Size", ColumnKind.Size, row => Raw.Number(row.Bytes)),
-        new("reclaimable", "Can be freed", ColumnKind.Size, row => Raw.Number(row.ReclaimableBytes)),
+        new("reclaimable", "Can be freed", ColumnKind.Size, row =>
+            Raw.Number(row.ReclaimableBytes)
+        ),
     ];
 
     [Slot]
@@ -74,7 +76,8 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
             {
                 { } free => [new("free", "Free disk space", Raw.Number(free))],
                 null => [],
-            });
+            }
+        );
     }
 
     [Slot]
@@ -98,12 +101,28 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
             "Nightly maintenance",
             UiActions.Request<StorageUsagePageController>(SaveId, nameof(Save)),
             FormFields.Number("database_hour", "Database maintenance hour", now.DatabaseHour ?? 0),
-            FormFields.Number("failed_job_retention_days", "Keep failed jobs (days)", now.FailedJobRetentionDays ?? 0),
+            FormFields.Number(
+                "failed_job_retention_days",
+                "Keep failed jobs (days)",
+                now.FailedJobRetentionDays ?? 0
+            ),
             FormFields.Number("backup_retain_count", "Backups to keep", now.BackupRetainCount ?? 0),
-            FormFields.Number("image_cache_max_megabytes", "Image cache limit (MB)", now.ImageCacheMaxMegabytes ?? 0),
-            FormFields.Number("image_cache_orphan_grace_days", "Orphaned image grace (days)", now.ImageCacheOrphanGraceDays ?? 0),
+            FormFields.Number(
+                "image_cache_max_megabytes",
+                "Image cache limit (MB)",
+                now.ImageCacheMaxMegabytes ?? 0
+            ),
+            FormFields.Number(
+                "image_cache_orphan_grace_days",
+                "Orphaned image grace (days)",
+                now.ImageCacheOrphanGraceDays ?? 0
+            ),
             FormFields.Number("image_cache_hour", "Image cache hour", now.ImageCacheHour ?? 0),
-            FormFields.Toggle("backup_prune_hand_made_copies", "Prune copies made by hand", now.BackupPruneHandMadeCopies ?? false)
+            FormFields.Toggle(
+                "backup_prune_hand_made_copies",
+                "Prune copies made by hand",
+                now.BackupPruneHandMadeCopies ?? false
+            )
         );
     }
 
@@ -112,7 +131,7 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
     {
         WriteResult<long> result = await usage.Cleanup(form.IncludeHandMadeCopies, Aborted);
         result.OrThrow();
-        return await Changed<UsageReport>("Cleanup done");
+        return await Tell(Change.Of<UsageReport>(), "Cleanup done");
     }
 
     [HttpPost("save")]
@@ -120,6 +139,6 @@ public class StorageUsagePageController(IStorageUsage usage) : StatusPage
     {
         WriteResult<bool> result = await usage.Save(ClientInfo.Account.UserId(), settings, Aborted);
         result.OrThrow();
-        return await Changed<UsageReport>("Settings saved");
+        return await Tell(Change.Of<UsageReport>(), "Settings saved");
     }
 }
