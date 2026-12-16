@@ -85,7 +85,12 @@ public class LibraryFoldersPageController(
     public async Task<NMContainer?> AddContent(Ulid libraryId) =>
         FormFields.Form(
             "Add a folder",
-            UiActions.Request<LibraryFoldersPageController>(AddFolderId, nameof(AddFolder)),
+            UiActions.Request<LibraryFoldersPageController>(
+                AddFolderId,
+                nameof(AddFolder),
+                null,
+                libraryId
+            ),
             FormFields.Text("folder_path", "Folder path"),
             FormFields.Choice(
                 "folder_driver_id",
@@ -107,7 +112,12 @@ public class LibraryFoldersPageController(
 
         return FormFields.Form(
             "Add content",
-            UiActions.Request<LibraryFoldersPageController>(AddContentId, nameof(AddContentFile)),
+            UiActions.Request<LibraryFoldersPageController>(
+                AddContentId,
+                nameof(AddContentFile),
+                null,
+                libraryId
+            ),
             FormFields.Choice(
                 "content_folder_id",
                 "Folder",
