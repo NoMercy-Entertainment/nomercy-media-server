@@ -34,30 +34,79 @@ public sealed class InfoHeroBudgetTests
         return budget.Commands;
     }
 
-    private static List<SentCommand> Reading(IEnumerable<SentCommand> commands, string table) =>
-        [.. commands.Where(command => command.Sql.Contains($"\"{table}\""))];
+    private static int HeroDataCommands(IEnumerable<SentCommand> commands, string[] tables) =>
+        commands.Count(command => tables.Any(table => command.Sql.Contains($"\"{table}\"")));
+
+    private static readonly string[] MovieData =
+    [
+        "WatchListItems",
+        "MovieUser",
+        "CertificationMovie",
+    ];
+
+    private static readonly string[] ShowData = ["WatchListItems", "TvUser", "CertificationTv"];
 
     [Fact]
-    public async Task Hero_Movie_ReadsLikeWatchListAndRatingInTheCommandOfTheTitle()
+    public async Task Hero_Movie_ReadsTitleLikeWatchListAndRatingInOneCommand()
     {
         IReadOnlyList<SentCommand> commands = await HeroCommands(
             MediaTypes.MovieMediaType,
             InfoBaselineCatalog.FullFilmId
         );
 
-        foreach (string table in new[] { "WatchListItems", "MovieUser", "CertificationMovie" })
-            Reading(commands, table).Should().Equal(commands[0]);
+        HeroDataCommands(commands, MovieData).Should().Be(1);
+        HeroDataCommands(commands.Take(1), MovieData).Should().Be(1);
     }
 
     [Fact]
-    public async Task Hero_Show_ReadsLikeWatchListAndRatingInTheCommandOfTheTitle()
+    public async Task Hero_Show_ReadsTitleLikeWatchListRatingAndHaveOfTotalInOneCommand()
     {
         IReadOnlyList<SentCommand> commands = await HeroCommands(
             MediaTypes.TvMediaType,
             InfoBaselineCatalog.ShowId
         );
 
-        foreach (string table in new[] { "WatchListItems", "TvUser", "CertificationTv" })
-            Reading(commands, table).Should().Equal(commands[0]);
+        HeroDataCommands(commands, ShowData).Should().Be(1);
+        HeroDataCommands(commands.Take(1), ShowData).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Hero_Show_HaveOfTotalComesFromThatOneCommand()
+    {
+        QueryBudget budget = InfoBaselineCatalog.Catalog.Budget;
+        TitleInfoQueries queries = new(InfoBaselineCatalog.Catalog.Viewing());
+        budget.Clear();
+
+        InfoHeroRow? hero = await queries.Hero(
+            MediaTypes.TvMediaType,
+            InfoBaselineCatalog.ShowId,
+            default
+        );
+
+        hero!.Title.HaveItems.Should().Be(1);
+        hero.Facts.EpisodeCount.Should().Be(InfoBaselineCatalog.Episodes);
+        budget.Commands[0].Sql.Should().Contain("\"Episodes\"");
+    }
+
+    [Fact]
+    public async Task Hero_Movie_SendsTheCountedNumberOfCommands()
+    {
+        IReadOnlyList<SentCommand> commands = await HeroCommands(
+            MediaTypes.MovieMediaType,
+            InfoBaselineCatalog.FullFilmId
+        );
+
+        commands.Should().HaveCount(15);
+    }
+
+    [Fact]
+    public async Task Hero_Show_SendsTheCountedNumberOfCommands()
+    {
+        IReadOnlyList<SentCommand> commands = await HeroCommands(
+            MediaTypes.TvMediaType,
+            InfoBaselineCatalog.ShowId
+        );
+
+        commands.Should().HaveCount(18);
     }
 }
