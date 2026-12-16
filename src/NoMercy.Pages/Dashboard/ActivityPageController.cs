@@ -83,7 +83,12 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
     public NMButton AboutButton() =>
         new NMButton()
             .WithLabel(AboutLabel)
-            .WithOn(Triggers.Press, DrawerActions.Open(DrawerActions.IdOf<ActivityPageController>(nameof(About), AboutName)));
+            .WithOn(
+                Triggers.Press,
+                DrawerActions.Open(
+                    DrawerActions.IdOf<ActivityPageController>(nameof(About), AboutName)
+                )
+            );
 
     /// <summary>A side panel that says whose rows this list shows, which differs for the owner and a moderator.</summary>
     [Slot]
@@ -98,14 +103,16 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
 
     public const string AboutName = "about";
     public const string AboutLabel = "About this list";
-    public const string OwnerAbout = "You see the activity of every user and device on this server.";
-    public const string ModeratorAbout = "You see your own activity. Only the owner sees other people.";
+    public const string OwnerAbout =
+        "You see the activity of every user and device on this server.";
+    public const string ModeratorAbout =
+        "You see your own activity. Only the owner sees other people.";
 
-    private static string AboutBody(bool isOwner) =>
+    private static Text AboutBody(bool isOwner) =>
         isOwner switch
         {
-            true => OwnerAbout,
-            false => ModeratorAbout,
+            true => new Text(OwnerAbout),
+            false => new Text(ModeratorAbout),
         };
 
     private static NMActivityFilter Filter(

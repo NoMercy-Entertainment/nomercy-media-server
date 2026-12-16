@@ -243,14 +243,14 @@ public class ActivityPageTests : IDisposable
     {
         NMDrawer drawer = Page(owner: true).About();
 
-        drawer.BodyText.Should().Be(ActivityPageController.OwnerAbout);
+        drawer.BodyText?.Key.Should().Be(ActivityPageController.OwnerAbout);
         drawer.Title?.Key.Should().Be(ActivityPageController.AboutLabel);
     }
 
     [Fact]
     public void About_NonOwner_SaysTheySeeOnlyTheirOwn()
     {
-        Page(owner: false).About().BodyText.Should().Be(ActivityPageController.ModeratorAbout);
+        Page(owner: false).About().BodyText?.Key.Should().Be(ActivityPageController.ModeratorAbout);
     }
 
     [Fact]
