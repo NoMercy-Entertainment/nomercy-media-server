@@ -19,11 +19,6 @@ public static class TitleFilters
     public static IQueryable<T> InLibrary<T>(this IQueryable<T> titles, Ulid libraryId)
         where T : class, IHasLibrary => titles.Where(title => title.LibraryId == libraryId);
 
-    /// <summary>The titles in a library <paramref name="userId"/> may see.</summary>
-    public static IQueryable<T> VisibleTo<T>(this IQueryable<T> titles, Guid userId)
-        where T : class, IHasLibrary =>
-        titles.Where(title => title.Library.LibraryUsers.Any(user => user.UserId == userId));
-
     /// <summary>The titles listed under one letter: A to Z by the first letter, "#" for the rest.</summary>
     public static IQueryable<TitleCardRow> FromLetter(
         this IQueryable<TitleCardRow> rows,

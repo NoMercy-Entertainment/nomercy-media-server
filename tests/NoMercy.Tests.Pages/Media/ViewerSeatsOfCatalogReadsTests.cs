@@ -169,7 +169,7 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
             .Equal(FilmId);
 
     [Fact]
-    public async Task Libraries_ViewerWithoutTheLibrary_ListsNoLibrary() =>
+    public async Task Libraries_UserWithoutTheSeat_ListsNoLibraryByTheHandWrittenUserIdFilter() =>
         (await new LibraryQueries(Outsider).Libraries(Stranger, default)).Should().BeEmpty();
 
     [Fact]

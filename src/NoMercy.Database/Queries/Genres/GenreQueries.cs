@@ -25,7 +25,8 @@ namespace NoMercy.Database.Queries.Genres;
 public sealed class GenreQueries(ViewerContexts contexts)
 {
     /// <summary>
-    /// Which playable title is in which genre, for every title <paramref name="userId"/> may see.
+    /// Which playable title is in which genre, for every title the viewer may see.
+    /// The viewer context filters by library seat; <paramref name="userId"/> does not gate the read.
     /// </summary>
     public async Task<List<GenreTitle>> Titles(Guid userId, CancellationToken ct)
     {

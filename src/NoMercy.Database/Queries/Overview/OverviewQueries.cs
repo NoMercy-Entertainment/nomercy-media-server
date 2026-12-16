@@ -37,7 +37,7 @@ public sealed record OverviewCardRow : CardFace
 /// <summary>The library overview reads beside the library rows, each one composed query of scalar rows.</summary>
 public sealed class OverviewQueries(ViewerContexts contexts)
 {
-    /// <summary>One random playable movie and one random playable show <paramref name="userId"/> may see.</summary>
+    /// <summary>One random playable movie and one random playable show the viewer may see (the viewer context filters; <paramref name="userId"/> does not gate the read).</summary>
     public async Task<List<TitleCardRow>> RandomTitles(
         Guid userId,
         string? language,
