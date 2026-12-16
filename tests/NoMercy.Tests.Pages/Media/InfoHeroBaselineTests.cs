@@ -171,14 +171,14 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_Play_OfAStartedMovieReadsHowLongIsLeft()
+    public async Task InfoHero_Play_OfAStartedMovieReadsResumeWithNothingMore()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.StartedFilmId);
 
         UiAction play = Control(hero, "play");
 
-        Assert.Equal("Resume · {minutes} min left", play.Title!.Key);
-        Assert.Equal(110, JObject.FromObject(play.Title.Values!)["minutes"]!.Value<int>());
+        Assert.Equal("Resume", play.Title!.Key);
+        Assert.Null(play.Title.Values);
         Assert.Equal("/movie/604/watch", play.Action.Target);
     }
 
@@ -553,7 +553,6 @@ public class InfoHeroBaselineTests
             {
                 "Watch",
                 "Resume",
-                "Resume · {minutes} min left",
                 "Not available",
                 "Watch trailer",
                 "Share",
@@ -566,6 +565,7 @@ public class InfoHeroBaselineTests
                 "External links",
             }
         );
+        Assert.DoesNotContain(words, word => word.Contains("min left"));
     }
 
     [Fact]

@@ -24,7 +24,6 @@ public static class TitleActions
 
     public const string PlayTitle = "Watch";
     public const string ResumeTitle = "Resume";
-    public const string ResumeLeftTitle = "Resume · {minutes} min left";
     public const string NotAvailableTitle = "Not available";
     public const string TrailerTitle = "Watch trailer";
     public const string ShareTitle = "Share";
@@ -55,10 +54,6 @@ public static class TitleActions
     private static UiAction Titled(UiAction play, ContinueTarget? nextUp) =>
         nextUp switch
         {
-            { Kind: ContinueTarget.Resume, MinutesLeft: { } minutes } => play.WithTitle(
-                ResumeLeftTitle,
-                new { minutes }
-            ),
             { Kind: ContinueTarget.Resume } => play.WithTitle(ResumeTitle),
             _ => play.WithTitle(PlayTitle),
         };
