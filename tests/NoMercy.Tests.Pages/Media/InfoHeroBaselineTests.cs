@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.Domain;
+using NoMercy.Pages.Media.Cards;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Rune;
 using NoMercy.Tests.Database.Queries.Budget;
@@ -389,9 +390,9 @@ public class InfoHeroBaselineTests
         Assert.Equal(
             [
                 "Genres",
-                "Writer",
+                "Writers",
                 "Creators",
-                "Director",
+                "Directors",
                 "Keywords",
                 "Networks",
                 "Companies",
@@ -408,6 +409,22 @@ public class InfoHeroBaselineTests
         NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
 
         Assert.All(TagList(hero, "Director").Items!, tag => Assert.Null(tag.Image));
+    }
+
+    [Fact]
+    public async Task InfoHero_Backdrop_IsTheFirstOneWithoutALanguage()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.Equal("/backdrop-none.jpg", Assert.IsType<NMBackdrop>(hero.Backdrop!.Props).Src);
+    }
+
+    [Fact]
+    public async Task InfoHero_Backdrop_OfATitleWithoutAnUntaggedOne_IsTheTitleBackdrop()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.StartedFilmId);
+
+        Assert.Equal("/backdrop-604.jpg", Assert.IsType<NMBackdrop>(hero.Backdrop!.Props).Src);
     }
 
     [Fact]

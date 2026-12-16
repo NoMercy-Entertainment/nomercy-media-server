@@ -69,7 +69,13 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                 await OnWatchListOf(context, UserId, kind, id, ct),
                 await CanPlay(context, kind, id, ct),
                 await ListsOf(context, UserId, ct),
-                await NextUpOf(context, kind, id, ct)
+                await NextUpOf(context, kind, id, ct),
+                await TitleHeadLists.UntaggedBackdrop(
+                    context,
+                    kind == MediaTypes.TvMediaType,
+                    id,
+                    ct
+                )
             ),
             _ => null,
         };

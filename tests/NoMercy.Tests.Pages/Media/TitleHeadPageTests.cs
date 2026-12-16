@@ -89,7 +89,7 @@ public class TitleHeadPageTests
             [
                 "NMFacts",
                 "NMOverview",
-                .. Enumerable.Repeat("NMTags", 9),
+                .. Enumerable.Repeat("NMTags", 7),
                 "NMCredit",
             ],
             hero.Info.Select(item => item.Component)

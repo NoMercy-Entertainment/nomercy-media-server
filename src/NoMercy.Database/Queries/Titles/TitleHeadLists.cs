@@ -146,6 +146,24 @@ internal static class TitleHeadLists
             .AsNoTracking()
             .ToListAsync(ct);
 
+    /// <summary>The first backdrop without a language: the picture the info page draws behind the title.</summary>
+    public static Task<string?> UntaggedBackdrop(
+        MediaContext context,
+        bool isShow,
+        int id,
+        CancellationToken ct
+    ) =>
+        context
+            .Images.Where(image =>
+                image.Type == BackdropType
+                && image.Iso6391 == null
+                && (isShow ? image.TvId == id : image.MovieId == id)
+            )
+            .OrderBy(image => image.Id)
+            .Select(image => image.FilePath)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ct);
+
     /// <summary>The images of one type of a title, best vote first.</summary>
     public static IQueryable<Models.Media.Image> Ranked(
         MediaContext context,

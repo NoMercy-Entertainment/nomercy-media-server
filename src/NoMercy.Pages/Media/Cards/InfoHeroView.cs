@@ -45,7 +45,7 @@ public static class InfoHeroView
         int id = hero.Title.Id;
 
         return new NMInfoHero()
-            .WithBackdrop(NMBackdrop.From(card.Backdrop))
+            .WithBackdrop(NMBackdrop.From(hero.Backdrop ?? card.Backdrop))
             .WithLogo(NMLogo.From(card.Logo))
             .WithPoster(KitCards.Card(PosterOf(card, kind)))
             .WithTitle(NMTitle.From(card.Title))

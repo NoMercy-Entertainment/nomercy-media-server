@@ -21,7 +21,8 @@ public sealed record InfoHeroRow(
     bool OnWatchList,
     bool Available,
     List<HeroList> Lists,
-    ContinueTarget? NextUp
+    ContinueTarget? NextUp,
+    string? Backdrop
 )
 {
     /// <summary>Whether the viewer likes the title.</summary>
