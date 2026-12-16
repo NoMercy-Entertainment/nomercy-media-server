@@ -14,6 +14,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Anime;
 using NoMercy.Database.Queries.Genres;
 using NoMercy.Database.Queries.Libraries;
@@ -43,6 +44,7 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     private static readonly Guid Caller = BudgetDatabase.Caller;
     private static readonly Guid ListId = Guid.Parse("00000000-0000-4000-8000-000000000777");
     private static readonly DateOnly Today = new(2026, 1, 1);
+    private static readonly Ulid SpecialId = Ulid.Parse("01JSEATSPEC1A1000000000000");
 
     private readonly BudgetDatabase _database = new(movies: 0, shows: 0, extra: Seed);
 
@@ -68,6 +70,9 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
             }
         );
         context.CollectionMovie.Add(new CollectionMovie(CollectionId, FilmId));
+        context.Specials.Add(new Special { Id = SpecialId, Title = "Seat Special" });
+        context.SpecialItems.Add(new SpecialItem { SpecialId = SpecialId, MovieId = FilmId });
+        context.SpecialUser.Add(new SpecialUser { SpecialId = SpecialId, UserId = Caller });
         context.MovieUser.Add(new MovieUser(FilmId, Caller));
         context.UserPlaylists.Add(
             new UserPlaylist
@@ -169,8 +174,27 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
             .Equal(FilmId);
 
     [Fact]
-    public async Task Libraries_UserWithoutTheSeat_ListsNoLibraryByTheHandWrittenUserIdFilter() =>
-        (await new LibraryQueries(Outsider).Libraries(Stranger, default)).Should().BeEmpty();
+    public async Task Libraries_ViewerWithoutTheSeat_ListsNoLibraryEvenForAMemberId() =>
+        (await new LibraryQueries(Outsider).Libraries(Caller, default)).Should().BeEmpty();
+
+    [Fact]
+    public async Task LibraryMenu_ViewerWithoutTheSeat_ListsNoLibraryEvenForAMemberId() =>
+        (await new LibraryQueries(Outsider).Menu(Caller, default)).Should().BeEmpty();
+
+    [Fact]
+    public async Task Libraries_ViewerWithTheSeat_ListsTheLibrary() =>
+        (await new LibraryQueries(Member).Libraries(Caller, default))
+            .Select(library => library.Id)
+            .Should()
+            .Contain(BudgetDatabase.FilmsId);
+
+    [Fact]
+    public async Task SpecialCard_ViewerWithoutTheLibraryOfItsItems_FindsNoSpecial() =>
+        (await new OverviewQueries(Outsider).SpecialCard(SpecialId, default)).Should().BeNull();
+
+    [Fact]
+    public async Task SpecialCard_ViewerWithTheLibraryOfItsItems_FindsTheSpecial() =>
+        (await new OverviewQueries(Member).SpecialCard(SpecialId, default)).Should().NotBeNull();
 
     [Fact]
     public async Task Overview_ViewerWithoutTheLibrary_PicksFavoritesAndCollectionsOfNothing()

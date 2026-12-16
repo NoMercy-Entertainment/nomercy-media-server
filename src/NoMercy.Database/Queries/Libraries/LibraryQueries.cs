@@ -77,8 +77,7 @@ public sealed class LibraryQueries(ViewerContexts contexts)
         await using MediaContext context = await contexts.Open(ct);
 
         return await context
-            .Libraries.VisibleTo(userId)
-            .WithMedia()
+            .Libraries.WithMedia()
             .InOwnerOrder()
             .Select(LibraryShapes.AsRow)
             .AsNoTracking()
@@ -93,7 +92,6 @@ public sealed class LibraryQueries(ViewerContexts contexts)
 
         return await context
             .Libraries.AsNoTracking()
-            .VisibleTo(userId)
             .WithMedia()
             .Select(LibraryShapes.AsMenuRow)
             .ToListAsync(ct);

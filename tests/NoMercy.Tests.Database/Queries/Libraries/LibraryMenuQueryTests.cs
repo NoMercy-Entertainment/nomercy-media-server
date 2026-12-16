@@ -60,7 +60,11 @@ public sealed class LibraryMenuQueryTests : IDisposable
     [Fact]
     public async Task Menu_ForAUserWithoutGrants_IsEmpty()
     {
-        List<LibraryMenuRow> menu = await _queries.Menu(Guid.NewGuid(), CancellationToken.None);
+        Guid stranger = Guid.NewGuid();
+        List<LibraryMenuRow> menu = await new LibraryQueries(_database.Viewing(stranger)).Menu(
+            stranger,
+            CancellationToken.None
+        );
 
         menu.Should().BeEmpty();
     }

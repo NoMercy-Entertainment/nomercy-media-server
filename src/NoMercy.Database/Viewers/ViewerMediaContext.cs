@@ -23,8 +23,8 @@ using NoMercy.Database.Models.Users;
 namespace NoMercy.Database.Viewers;
 
 /// <summary>
-/// A media database seen by one user: a title, album, collection, season, episode, cast, crew, like,
-/// watch list or stored relation of a library the user has no access to does not exist here.
+/// A media database seen by one user: a library, title, album, collection, season, episode, special,
+/// cast, crew, like, watch list or stored relation of a library the user has no access to does not exist here.
 /// A new context sees nothing.
 /// </summary>
 public sealed class ViewerMediaContext : MediaContext
@@ -70,7 +70,21 @@ public sealed class ViewerMediaContext : MediaContext
             row => row.MovieFrom!.Library,
             row => row.TvFrom!.Library
         );
+        Gate<Library>(modelBuilder, library => library);
+        GateSpecials(modelBuilder);
     }
+
+    // An empty special stays a page, as today; one with items needs an item the viewer may see.
+    private void GateSpecials(ModelBuilder modelBuilder) =>
+        modelBuilder
+            .Entity<Special>()
+            .HasQueryFilter(special =>
+                !special.Items.Any()
+                || special.Items.Any(item =>
+                    item.Movie!.Library.LibraryUsers.Any(user => user.UserId == ViewerId)
+                    || item.Episode!.Tv.Library.LibraryUsers.Any(user => user.UserId == ViewerId)
+                )
+            );
 
     private void Gate<T>(ModelBuilder modelBuilder, Expression<Func<T, Library>> library)
         where T : class => GateEither(modelBuilder, library);
