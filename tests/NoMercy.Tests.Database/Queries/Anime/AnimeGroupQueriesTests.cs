@@ -24,7 +24,7 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     private readonly BudgetDatabase _database = new();
     private readonly AnimeGroupQueries _queries;
 
-    public AnimeGroupQueriesTests() => _queries = new(_database);
+    public AnimeGroupQueriesTests() => _queries = new(_database.Viewing());
 
     private void Seed()
     {
@@ -186,8 +186,10 @@ public sealed class AnimeGroupQueriesTests : IDisposable
     {
         Seed();
 
-        List<AnimeGroupRow> rows = await _queries.Rows(
-            Guid.NewGuid(),
+        Guid outsider = Guid.NewGuid();
+
+        List<AnimeGroupRow> rows = await new AnimeGroupQueries(_database.Viewing(outsider)).Rows(
+            outsider,
             AnimeGroupKind.Theme,
             AnimeCarouselOrder.MostTitles,
             Today,

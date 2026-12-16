@@ -29,7 +29,10 @@ public class CollectionHeadPageTests
     private static readonly BudgetDatabase Database = GridPageCatalog.Catalog;
 
     private static CollectionPageController Page(Guid? user = null) =>
-        new(new TitleListQueries(Database.Viewing()), new CollectionInfoQueries(Database.Viewing()))
+        new(
+            new TitleListQueries(Database.Viewing(user)),
+            new CollectionInfoQueries(Database.Viewing(user))
+        )
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop, user: user),
         };

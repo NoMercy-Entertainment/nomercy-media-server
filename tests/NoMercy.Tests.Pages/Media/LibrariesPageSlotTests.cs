@@ -50,9 +50,9 @@ public class LibrariesPageSlotTests
         BudgetDatabase source = database ?? PageDatabases.Libraries;
 
         return new(
-            new LibraryQueries(source),
-            new OverviewQueries(source),
-            new AnimeGroupQueries(source),
+            new LibraryQueries(source.Viewing()),
+            new OverviewQueries(source.Viewing()),
+            new AnimeGroupQueries(source.Viewing()),
             new AnimeCarouselSettings(NoSettings),
             TimeProvider.System
         )
@@ -79,11 +79,13 @@ public class LibrariesPageSlotTests
     private static LibraryPageController OneLibrary(Screen screen, bool empty = false) =>
         new(
             new LibraryQueries(
-                empty switch
-                {
-                    true => NoTitles,
-                    false => OneFilmOneShow,
-                }
+                (
+                    empty switch
+                    {
+                        true => NoTitles,
+                        false => OneFilmOneShow,
+                    }
+                ).Viewing()
             ),
             new(Mock.Of<NoMercy.Events.IEventBus>()),
             new TwoLibraries()
@@ -189,7 +191,10 @@ public class LibrariesPageSlotTests
         Assert.Equal(shown, Fits(typeof(LibraryPageController), "Index", screen));
 
     private static LibraryLetterPageController OneLetter(Screen screen) =>
-        new(new LibraryQueries(OneFilmOneShow)) { ControllerContext = ContextFor(screen) };
+        new(new LibraryQueries(OneFilmOneShow.Viewing()))
+        {
+            ControllerContext = ContextFor(screen),
+        };
 
     // The rows of a slot as the engine sends them to a screen: each fitted by the kit, the left-out ones gone.
     private static List<NMCarousel> Sent(IEnumerable<NMCarousel> rows, Screen screen) =>
@@ -415,7 +420,7 @@ public class LibrariesPageSlotTests
         int partSize = NMGrid.PartSize(Screen.Desktop);
         using BudgetDatabase big = new(movies: partSize, shows: 1);
         LibraryPageController page = new(
-            new LibraryQueries(big),
+            new LibraryQueries(big.Viewing()),
             new(Mock.Of<NoMercy.Events.IEventBus>()),
             new TwoLibraries()
         )

@@ -47,7 +47,7 @@ public class CatalogGridPageTests
                 await new GenreRepository(context).GetGenresWithCountsAsync(Caller, "en", 1000, 0)
             ).Select(genre => genre.Id.ToString()),
         ];
-        GenresPageController page = new(new GenreQueries(Database))
+        GenresPageController page = new(new GenreQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -87,7 +87,7 @@ public class CatalogGridPageTests
                 )
             ).Select(theme => theme.Id.ToString()),
         ];
-        AnimeThemesPageController page = new(new AnimeGroupQueries(Database))
+        AnimeThemesPageController page = new(new AnimeGroupQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -134,7 +134,7 @@ public class CatalogGridPageTests
                 )
             ).Select(group => group.Id.ToString()),
         ];
-        AnimeDemographicsPageController page = new(new AnimeGroupQueries(Database))
+        AnimeDemographicsPageController page = new(new AnimeGroupQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -176,7 +176,7 @@ public class CatalogGridPageTests
                 await new AnimeSeasonRepository(context).GetSeasonsWithCountsAsync(Caller, 1000, 0)
             ).Select(season => season.Id.ToString()),
         ];
-        AnimeSeasonsPageController page = new(new AnimeGroupQueries(Database))
+        AnimeSeasonsPageController page = new(new AnimeGroupQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -276,7 +276,7 @@ public class CatalogGridPageTests
             .. items.Movies.Select(movie => movie.Id.ToString()),
             .. items.Tvs.Select(show => show.Id.ToString()),
         ];
-        SpecialPageController page = new(Lists, new OverviewQueries(Database))
+        SpecialPageController page = new(Lists, new OverviewQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };

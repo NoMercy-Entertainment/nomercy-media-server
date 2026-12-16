@@ -23,29 +23,27 @@ namespace NoMercy.Database.Queries.Compiling;
 /// </summary>
 public static class CompiledBricks
 {
-    public static Func<MediaContext, T1, T2, T3, T4, IAsyncEnumerable<TResult>> Compile<
+    public static Func<MediaContext, T1, T2, T3, IAsyncEnumerable<TResult>> Compile<
         T1,
         T2,
         T3,
-        T4,
         TResult
-    >(Expression<Func<MediaContext, T1, T2, T3, T4, IQueryable<TResult>>> query)
+    >(Expression<Func<MediaContext, T1, T2, T3, IQueryable<TResult>>> query)
     {
-        Expression<Func<MediaContext, T1, T2, T3, T4, IQueryable<TResult>>> inlined = Inline(query);
+        Expression<Func<MediaContext, T1, T2, T3, IQueryable<TResult>>> inlined = Inline(query);
 
         // EF runs a compiled query only on the model it was compiled for; tests build more than one.
         ConcurrentDictionary<
             IModel,
-            Func<MediaContext, T1, T2, T3, T4, IAsyncEnumerable<TResult>>
+            Func<MediaContext, T1, T2, T3, IAsyncEnumerable<TResult>>
         > perModel = new();
 
-        return (context, first, second, third, fourth) =>
+        return (context, first, second, third) =>
             perModel.GetOrAdd(context.Model, _ => EF.CompileAsyncQuery(inlined))(
                 context,
                 first,
                 second,
-                third,
-                fourth
+                third
             );
     }
 

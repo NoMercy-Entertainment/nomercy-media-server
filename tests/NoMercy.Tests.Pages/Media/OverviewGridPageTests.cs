@@ -28,7 +28,7 @@ public class OverviewGridPageTests
 {
     private static readonly BudgetDatabase Database = GridPageDatabases.Titles;
 
-    private static readonly OverviewQueries Overview = new(Database);
+    private static readonly OverviewQueries Overview = new(Database.Viewing());
 
     [Fact]
     public async Task Collections_HoldsTheCollectionsOfTodaysEndpoint()

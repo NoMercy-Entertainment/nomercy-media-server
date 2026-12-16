@@ -26,18 +26,7 @@ public sealed class PeopleQueries(ViewerContexts contexts)
         await using MediaContext context = await contexts.Open(ct);
 
         return await context
-            .People.Where(person =>
-                person.Casts.Any(cast =>
-                    (
-                        cast.Tv != null
-                        && cast.Tv.Library.LibraryUsers.Any(user => user.UserId == userId)
-                    )
-                    || (
-                        cast.Movie != null
-                        && cast.Movie.Library.LibraryUsers.Any(user => user.UserId == userId)
-                    )
-                )
-            )
+            .People.Where(person => person.Casts.Any())
             .OrderByDescending(person => person.Popularity)
             .ThenBy(person => person.Id)
             .AsCards()

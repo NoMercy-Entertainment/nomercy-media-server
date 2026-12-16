@@ -222,7 +222,7 @@ public class MediaPageTests
                 )
             ).Select(list => list.Id.ToString()),
         ];
-        ListsPageController page = new(new OverviewQueries(Source))
+        ListsPageController page = new(new OverviewQueries(Source.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -240,7 +240,7 @@ public class MediaPageTests
             "en",
             "US"
         );
-        ListPageController page = new(new PlaylistItemQueries(Source))
+        ListPageController page = new(new PlaylistItemQueries(Source.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -257,7 +257,7 @@ public class MediaPageTests
     [Fact]
     public async Task ListItems_OfAListTheUserDoesNotOwn_AreNothing()
     {
-        ListPageController page = new(new PlaylistItemQueries(Source))
+        ListPageController page = new(new PlaylistItemQueries(Source.Viewing()))
         {
             ControllerContext = Context(),
         };

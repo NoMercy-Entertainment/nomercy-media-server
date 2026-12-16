@@ -29,7 +29,7 @@ public sealed class PartSizeMeasureTests(ITestOutputHelper output)
     public async Task OnePart_At300And1000Cards_IsTimed()
     {
         using BudgetDatabase database = new(movies: 5000, shows: 0);
-        LibraryQueries queries = new(database);
+        LibraryQueries queries = new(database.Viewing());
 
         double at300 = await MedianMilliseconds(queries, 300);
         double at1000 = await MedianMilliseconds(queries, 1000);

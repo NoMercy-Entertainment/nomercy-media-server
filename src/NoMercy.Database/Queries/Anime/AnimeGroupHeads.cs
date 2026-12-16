@@ -38,11 +38,10 @@ internal static class AnimeGroupHeads
     public static IQueryable<GroupHeadRow> HeadsOf(
         this MediaContext context,
         AnimeGroupKind kind,
-        Guid userId,
         string language
     )
     {
-        IQueryable<int> seen = context.GroupsSeenBy(kind, userId);
+        IQueryable<int> seen = context.GroupsWithTitles(kind);
 
         return kind switch
         {

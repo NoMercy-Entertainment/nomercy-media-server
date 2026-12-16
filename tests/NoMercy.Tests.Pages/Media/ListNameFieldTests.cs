@@ -26,13 +26,13 @@ public class ListNameFieldTests
     private static readonly BudgetDatabase Source = MediaPageCatalog.Catalog;
 
     private static ListsPageController ListsPage() =>
-        new(new OverviewQueries(Source))
+        new(new OverviewQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };
 
     private static ListPageController ListPage() =>
-        new(new PlaylistItemQueries(Source))
+        new(new PlaylistItemQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

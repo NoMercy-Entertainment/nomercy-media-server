@@ -77,7 +77,7 @@ public class UnknownIdPageTests
                 With(
                     new SpecialPageController(
                         new TitleListQueries(Grids.Viewing()),
-                        new OverviewQueries(Grids)
+                        new OverviewQueries(Grids.Viewing())
                     )
                 ),
             GridPageCatalog.SpecialId.ToString(),
@@ -109,7 +109,12 @@ public class UnknownIdPageTests
         ),
         new(
             "list",
-            () => With(new ListPageController(new PlaylistItemQueries(PageDatabases.Libraries))),
+            () =>
+                With(
+                    new ListPageController(
+                        new PlaylistItemQueries(PageDatabases.Libraries.Viewing())
+                    )
+                ),
             "00000000-0000-4000-8000-000000000101",
             Guid.NewGuid().ToString()
         ),
@@ -171,7 +176,7 @@ public class UnknownIdPageTests
                 new WatchResumeSettings(
                     Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
                 ),
-                new OverviewQueries(Grids)
+                new OverviewQueries(Grids.Viewing())
             )
         );
 

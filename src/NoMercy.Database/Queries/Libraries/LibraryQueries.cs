@@ -17,6 +17,7 @@ using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Paging;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Database.Queries.Libraries;
@@ -25,7 +26,7 @@ namespace NoMercy.Database.Queries.Libraries;
 /// The title lists of libraries for who asks, each one composed query of single, scalar rows.
 /// The caller says who asks and how many cards one part holds.
 /// </summary>
-public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class LibraryQueries(ViewerContexts contexts)
 {
     /// <summary>The movies and shows of a library in title order, the part after <paramref name="cursor"/>.</summary>
     public Task<List<TitleCardRow>> Titles(
@@ -50,17 +51,15 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     /// <summary>The letters of the index ("#", "A" to "Z") that hold a title of this library, in index order.</summary>
     public async Task<List<string>> Letters(Guid userId, Ulid libraryId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         List<string> firsts = await context
             .Movies.InLibrary(libraryId)
-            .VisibleTo(userId)
             .Playable()
             .Select(movie => movie.TitleSort.Substring(0, 1))
             .Concat(
                 context
                     .Tvs.InLibrary(libraryId)
-                    .VisibleTo(userId)
                     .ListedInLibrary()
                     .Select(show => show.TitleSort.Substring(0, 1))
             )
@@ -75,7 +74,7 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     /// <summary>The asker's media libraries in the owner's order, each with its title count.</summary>
     public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .Libraries.VisibleTo(userId)
@@ -90,7 +89,7 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     /// <summary>The asker's media libraries for the app menu, in the order the database holds them.</summary>
     public async Task<List<LibraryMenuRow>> Menu(Guid userId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .Libraries.AsNoTracking()
@@ -103,17 +102,15 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
     // The hot slot of every library row, compiled once from the page bricks.
     private static readonly Func<
         MediaContext,
-        Guid,
         Ulid,
         string?,
         int,
         IAsyncEnumerable<TitleCardRow>
     > NewestMovies = CompiledBricks.Compile(
-        (MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+        (MediaContext context, Ulid libraryId, string? language, int count) =>
             context
                 .Movies.AsNoTracking()
                 .AsSingleQuery()
-                .VisibleTo(userId)
                 .InLibrary(libraryId)
                 .Playable()
                 .Newest()
@@ -123,17 +120,15 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
 
     private static readonly Func<
         MediaContext,
-        Guid,
         Ulid,
         string?,
         int,
         IAsyncEnumerable<TitleCardRow>
     > NewestShows = CompiledBricks.Compile(
-        (MediaContext context, Guid userId, Ulid libraryId, string? language, int count) =>
+        (MediaContext context, Ulid libraryId, string? language, int count) =>
             context
                 .Tvs.AsNoTracking()
                 .AsSingleQuery()
-                .VisibleTo(userId)
                 .InLibrary(libraryId)
                 .ListedInLibrary()
                 .Newest()
@@ -150,13 +145,11 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
-        List<TitleCardRow> rows = await NewestMovies(context, userId, libraryId, language, count)
+        List<TitleCardRow> rows = await NewestMovies(context, libraryId, language, count)
             .ToListAsync(ct);
-        rows.AddRange(
-            await NewestShows(context, userId, libraryId, language, count).ToListAsync(ct)
-        );
+        rows.AddRange(await NewestShows(context, libraryId, language, count).ToListAsync(ct));
 
         return rows;
     }
@@ -171,20 +164,13 @@ public sealed class LibraryQueries(IDbContextFactory<MediaContext> contextFactor
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         IQueryable<TitleCardRow> rows = context
             .Movies.InLibrary(libraryId)
-            .VisibleTo(userId)
             .Playable()
             .AsCardRow(language)
-            .Concat(
-                context
-                    .Tvs.InLibrary(libraryId)
-                    .VisibleTo(userId)
-                    .ListedInLibrary()
-                    .AsCardRow(language)
-            );
+            .Concat(context.Tvs.InLibrary(libraryId).ListedInLibrary().AsCardRow(language));
 
         if (letter is not null)
             rows = rows.FromLetter(letter);

@@ -29,16 +29,6 @@ public sealed class WatchListQueries(ViewerContexts contexts)
 
         List<Pick> picks = await context
             .WatchListItems.Where(item => item.UserId == userId)
-            .Where(item =>
-                (
-                    item.MovieId != null
-                    && item.Movie!.Library.LibraryUsers.Any(link => link.UserId == userId)
-                )
-                || (
-                    item.TvId != null
-                    && item.Tv!.Library.LibraryUsers.Any(link => link.UserId == userId)
-                )
-            )
             .OrderByDescending(item => item.CreatedAt)
             .ThenBy(item => item.Id)
             .Select(item => new Pick(item.MovieId, item.TvId))

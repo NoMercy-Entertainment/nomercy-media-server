@@ -69,7 +69,7 @@ public sealed class OverviewQueriesTests : IDisposable
     private readonly BudgetDatabase _database = new(extra: Seed);
     private readonly OverviewQueries _queries;
 
-    public OverviewQueriesTests() => _queries = new(_database);
+    public OverviewQueriesTests() => _queries = new(_database.Viewing());
 
     public void Dispose() => _database.Dispose();
 
@@ -232,19 +232,19 @@ public sealed class OverviewQueriesTests : IDisposable
 
     private async Task<List<int>> RandomTitleIds() =>
         [
-            .. (await _queries.RandomTitles(BudgetDatabase.Caller, "en", CancellationToken.None)).Select(
-                row => row.Id
-            ),
+            .. (
+                await _queries.RandomTitles(BudgetDatabase.Caller, "en", CancellationToken.None)
+            ).Select(row => row.Id),
         ];
 
     [Fact]
     public async Task RandomTitles_ForAUserWithNoLibrary_IsEmpty()
     {
-        List<TitleCardRow> rows = await _queries.RandomTitles(
-            Guid.NewGuid(),
-            "en",
-            CancellationToken.None
-        );
+        Guid outsider = Guid.NewGuid();
+
+        List<TitleCardRow> rows = await new OverviewQueries(
+            _database.Viewing(outsider)
+        ).RandomTitles(outsider, "en", CancellationToken.None);
 
         rows.Should().BeEmpty();
     }

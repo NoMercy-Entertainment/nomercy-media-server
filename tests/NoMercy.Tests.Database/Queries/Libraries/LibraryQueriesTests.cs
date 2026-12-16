@@ -39,7 +39,7 @@ public sealed class LibraryQueriesTests : IDisposable
     private readonly BudgetDatabase _database = new();
     private readonly LibraryQueries _queries;
 
-    public LibraryQueriesTests() => _queries = new(_database);
+    public LibraryQueriesTests() => _queries = new(_database.Viewing());
 
     [Fact]
     public async Task Titles_FirstPart_IsOneQueryWithinBudget()
@@ -59,8 +59,10 @@ public sealed class LibraryQueriesTests : IDisposable
     [Fact]
     public async Task Titles_ForAUserOutsideTheLibrary_IsEmpty()
     {
-        List<TitleCardRow> part = await _queries.Titles(
-            Guid.NewGuid(),
+        Guid outsider = Guid.NewGuid();
+
+        List<TitleCardRow> part = await new LibraryQueries(_database.Viewing(outsider)).Titles(
+            outsider,
             BudgetDatabase.FilmsId,
             10,
             TitleCursor.Start,
@@ -125,8 +127,10 @@ public sealed class LibraryQueriesTests : IDisposable
     [Fact]
     public async Task Letters_ForAUserOutsideTheLibrary_AreNone()
     {
-        List<string> letters = await _queries.Letters(
-            Guid.NewGuid(),
+        Guid outsider = Guid.NewGuid();
+
+        List<string> letters = await new LibraryQueries(_database.Viewing(outsider)).Letters(
+            outsider,
             BudgetDatabase.FilmsId,
             CancellationToken.None
         );
@@ -182,13 +186,11 @@ public sealed class LibraryQueriesTests : IDisposable
     [Fact]
     public async Task NewestInLibrary_ForAUserOutsideTheLibrary_IsEmpty()
     {
-        List<TitleCardRow> rows = await _queries.NewestInLibrary(
-            Guid.NewGuid(),
-            BudgetDatabase.FilmsId,
-            null,
-            10,
-            CancellationToken.None
-        );
+        Guid outsider = Guid.NewGuid();
+
+        List<TitleCardRow> rows = await new LibraryQueries(
+            _database.Viewing(outsider)
+        ).NewestInLibrary(outsider, BudgetDatabase.FilmsId, null, 10, CancellationToken.None);
 
         rows.Should().BeEmpty();
     }

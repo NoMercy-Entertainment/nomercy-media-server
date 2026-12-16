@@ -46,8 +46,8 @@ public class HomePageSlotTests
         BudgetDatabase database = over ?? PageDatabases.Home;
 
         return new(
-            new LibraryQueries(database),
-            new GenreQueries(database),
+            new LibraryQueries(database.Viewing(user, language)),
+            new GenreQueries(database.Viewing(user, language)),
             new ContinueQueries(database.Viewing(user, language)),
             new TitleQueries(database.Viewing(user, language))
         )
@@ -235,7 +235,7 @@ public class HomePageSlotTests
             HomeTvCardDto? show = await today.GetRandomTvCardAsync(Me, "en", "US");
             HomeMovieCardDto? film = await today.GetRandomMovieCardAsync(Me, "en", "US");
 
-            List<TitleCardRow> picks = await new OverviewQueries(database).RandomTitles(
+            List<TitleCardRow> picks = await new OverviewQueries(database.Viewing()).RandomTitles(
                 Me,
                 "en",
                 CancellationToken.None

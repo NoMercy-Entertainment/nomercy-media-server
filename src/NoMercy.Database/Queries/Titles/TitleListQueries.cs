@@ -40,8 +40,8 @@ public sealed class TitleListQueries(ViewerContexts contexts)
             .Select(link => link.TvId);
 
         return await TitleLists.PlayableByTitle(
-            context.Movies.VisibleTo(userId).Where(movie => movieIds.Contains(movie.Id)),
-            context.Tvs.VisibleTo(userId).Where(tv => tvIds.Contains(tv.Id)),
+            context.Movies.Where(movie => movieIds.Contains(movie.Id)),
+            context.Tvs.Where(tv => tvIds.Contains(tv.Id)),
             language,
             ct
         );
@@ -61,14 +61,9 @@ public sealed class TitleListQueries(ViewerContexts contexts)
         return await TitleLists.PlayableByTitle(
             context
                 .MoviesOf(kind)
-                .SeenBy(userId)
                 .Where(link => link.GroupId == groupId)
                 .Select(link => link.Movie),
-            context
-                .TvOf(kind)
-                .SeenBy(userId)
-                .Where(link => link.GroupId == groupId)
-                .Select(link => link.Tv),
+            context.TvOf(kind).Where(link => link.GroupId == groupId).Select(link => link.Tv),
             language,
             ct
         );
@@ -87,7 +82,6 @@ public sealed class TitleListQueries(ViewerContexts contexts)
             .Set<CollectionMovie>()
             .Where(link => link.CollectionId == collectionId)
             .Select(link => link.Movie)
-            .VisibleTo(userId)
             .OrderBy(movie => movie.ReleaseDate)
             .ThenBy(movie => movie.Id)
             .Select(movie => movie.Id)

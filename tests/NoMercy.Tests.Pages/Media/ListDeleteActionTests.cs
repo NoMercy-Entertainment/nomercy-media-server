@@ -36,7 +36,7 @@ public class ListDeleteActionTests
 
     private static async Task<UiAction> DeleteOfTheListName()
     {
-        ListPageController page = new(new PlaylistItemQueries(Source))
+        ListPageController page = new(new PlaylistItemQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

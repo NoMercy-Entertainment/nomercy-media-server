@@ -27,7 +27,7 @@ public sealed class LibraryMenuQueryTests : IDisposable
     private readonly BudgetDatabase _database = new(extra: AddGrantedInbox);
     private readonly LibraryQueries _queries;
 
-    public LibraryMenuQueryTests() => _queries = new(_database);
+    public LibraryMenuQueryTests() => _queries = new(_database.Viewing());
 
     [Fact]
     public async Task Menu_ForTheCaller_ListsTheGrantedMediaLibrariesWithTheirOrder()
@@ -38,7 +38,10 @@ public sealed class LibraryMenuQueryTests : IDisposable
             new(BudgetDatabase.SongsId, "Songs", MediaTypes.MusicMediaType, 1),
         ];
 
-        List<LibraryMenuRow> menu = await _queries.Menu(BudgetDatabase.Caller, CancellationToken.None);
+        List<LibraryMenuRow> menu = await _queries.Menu(
+            BudgetDatabase.Caller,
+            CancellationToken.None
+        );
 
         menu.Should().BeEquivalentTo(expected);
     }
@@ -46,7 +49,10 @@ public sealed class LibraryMenuQueryTests : IDisposable
     [Fact]
     public async Task Menu_WithAGrantedInbox_LeavesTheInboxOut()
     {
-        List<LibraryMenuRow> menu = await _queries.Menu(BudgetDatabase.Caller, CancellationToken.None);
+        List<LibraryMenuRow> menu = await _queries.Menu(
+            BudgetDatabase.Caller,
+            CancellationToken.None
+        );
 
         menu.Select(library => library.Id).Should().NotContain(InboxId);
     }

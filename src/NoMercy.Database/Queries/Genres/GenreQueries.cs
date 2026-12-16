@@ -16,22 +16,23 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Genres;
 
 /// <summary>The genres of who asks and the titles in them, as thin rows.</summary>
-public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class GenreQueries(ViewerContexts contexts)
 {
     /// <summary>
     /// Which playable title is in which genre, for every title <paramref name="userId"/> may see.
     /// </summary>
     public async Task<List<GenreTitle>> Titles(Guid userId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         // A plain join per kind: SQLite cannot run the APPLY a SelectMany inside a set becomes.
-        return await TitlesOf(context, userId, playableOnly: true).ToListAsync(ct);
+        return await TitlesOf(context, playableOnly: true).ToListAsync(ct);
     }
 
     /// <summary>The genres with a playable title, by name, each with its title counts.</summary>
@@ -41,10 +42,9 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        List<GenreTitle> all = await TitlesOf(context, userId, playableOnly: false).ToListAsync(ct);
-        List<GenreTitle> playable = await TitlesOf(context, userId, playableOnly: true)
-            .ToListAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
+        List<GenreTitle> all = await TitlesOf(context, playableOnly: false).ToListAsync(ct);
+        List<GenreTitle> playable = await TitlesOf(context, playableOnly: true).ToListAsync(ct);
         List<GenreRow> named = await Named(
             [.. playable.Select(title => title.GenreId).Distinct()],
             language,
@@ -73,17 +73,13 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         titles.Count(title => title.GenreId == genreId && title.Kind == kind);
 
     /// <summary>The genre links of the titles the user sees; only the playable ones when asked.</summary>
-    internal static IQueryable<GenreTitle> TitlesOf(
-        MediaContext context,
-        Guid userId,
-        bool playableOnly
-    ) =>
+    internal static IQueryable<GenreTitle> TitlesOf(MediaContext context, bool playableOnly) =>
         MovieTitles(
                 context,
                 playableOnly switch
                 {
-                    true => context.Movies.VisibleTo(userId).Playable(),
-                    false => context.Movies.VisibleTo(userId),
+                    true => context.Movies.Playable(),
+                    false => context.Movies,
                 }
             )
             .Concat(
@@ -91,8 +87,8 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
                     context,
                     playableOnly switch
                     {
-                        true => context.Tvs.VisibleTo(userId).Playable(),
-                        false => context.Tvs.VisibleTo(userId),
+                        true => context.Tvs.Playable(),
+                        false => context.Tvs,
                     }
                 )
             )
@@ -136,7 +132,7 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .Genres.Where(genre => ids.Contains(genre.Id))
@@ -166,7 +162,7 @@ public sealed class GenreQueries(IDbContextFactory<MediaContext> contextFactory)
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await TitleLists.CardsOf(context, movieIds, tvIds, language, ct);
     }

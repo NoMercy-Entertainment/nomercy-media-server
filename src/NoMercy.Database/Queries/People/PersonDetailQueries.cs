@@ -93,10 +93,8 @@ public sealed class PersonDetailQueries(ViewerContexts contexts)
         IQueryable<TitleLink> links = pick(new(context, id));
 
         return await TitleLists.PlayableByTitle(
-            context
-                .Movies.VisibleTo(userId)
-                .Where(movie => links.Any(link => link.MovieId == movie.Id)),
-            context.Tvs.VisibleTo(userId).Where(tv => links.Any(link => link.TvId == tv.Id)),
+            context.Movies.Where(movie => links.Any(link => link.MovieId == movie.Id)),
+            context.Tvs.Where(tv => links.Any(link => link.TvId == tv.Id)),
             language,
             ct
         );

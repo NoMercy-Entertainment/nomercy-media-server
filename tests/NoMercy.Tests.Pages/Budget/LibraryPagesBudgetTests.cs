@@ -45,7 +45,7 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     private LibraryPageController OneLibrary(Screen screen)
     {
         return new(
-            new LibraryQueries(_database),
+            new LibraryQueries(_database.Viewing()),
             new(Mock.Of<NoMercy.Events.IEventBus>()),
             new LibrariesPageSlotTests.TwoLibraries()
         )
@@ -57,7 +57,7 @@ public sealed class LibraryPagesBudgetTests : IDisposable
     [Fact]
     public async Task LetterGrid_IsOneQueryWithinBudget()
     {
-        LibraryLetterPageController page = new(new LibraryQueries(_database))
+        LibraryLetterPageController page = new(new LibraryQueries(_database.Viewing()))
         {
             ControllerContext = LibrariesPageSlotTests.ContextFor(Screen.Phone),
         };

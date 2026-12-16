@@ -90,26 +90,15 @@ internal static class AnimeGroupLinks
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
-    public static IQueryable<TvOfGroup> SeenBy(this IQueryable<TvOfGroup> links, Guid userId) =>
-        links.Where(link => link.Tv.Library.LibraryUsers.Any(access => access.UserId == userId));
-
-    public static IQueryable<MovieOfGroup> SeenBy(
-        this IQueryable<MovieOfGroup> links,
-        Guid userId
-    ) =>
-        links.Where(link => link.Movie.Library.LibraryUsers.Any(access => access.UserId == userId));
-
-    /// <summary>The ids of the groups that hold a title the user sees.</summary>
-    public static IQueryable<int> GroupsSeenBy(
+    /// <summary>The ids of the groups that hold a title the viewer's context shows.</summary>
+    public static IQueryable<int> GroupsWithTitles(
         this MediaContext context,
-        AnimeGroupKind kind,
-        Guid userId
+        AnimeGroupKind kind
     ) =>
         context
             .TvOf(kind)
-            .SeenBy(userId)
             .Select(link => link.GroupId)
-            .Concat(context.MoviesOf(kind).SeenBy(userId).Select(link => link.GroupId));
+            .Concat(context.MoviesOf(kind).Select(link => link.GroupId));
 
     public static IQueryable<GroupLink> AsLinks(this IQueryable<TvOfGroup> links) =>
         links.Select(link => new GroupLink(link.GroupId, link.Tv.Id));

@@ -28,10 +28,8 @@ public sealed class TitleSearchQueries(ViewerContexts contexts)
             query,
             (context, needle) =>
                 TitleLists.PlayableByTitle(
-                    context
-                        .Movies.VisibleTo(userId)
-                        .Where(movie => movie.Title.ToLower().Contains(needle)),
-                    context.Tvs.VisibleTo(userId).Where(tv => tv.Title.ToLower().Contains(needle)),
+                    context.Movies.Where(movie => movie.Title.ToLower().Contains(needle)),
+                    context.Tvs.Where(tv => tv.Title.ToLower().Contains(needle)),
                     language,
                     ct
                 ),

@@ -74,7 +74,7 @@ public class WatchPageTests : IDisposable
             new WatchResumeSettings(
                 Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
             ),
-            new NoMercy.Database.Queries.Overview.OverviewQueries(_database)
+            new NoMercy.Database.Queries.Overview.OverviewQueries(_database.Viewing())
         )
         {
             ControllerContext = new()

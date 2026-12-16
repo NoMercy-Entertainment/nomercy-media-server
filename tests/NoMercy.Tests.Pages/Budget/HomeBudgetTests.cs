@@ -30,8 +30,8 @@ public sealed class HomeBudgetTests : IDisposable
 
     private HomePageController Page() =>
         new(
-            new LibraryQueries(_database),
-            new GenreQueries(_database),
+            new LibraryQueries(_database.Viewing()),
+            new GenreQueries(_database.Viewing()),
             new ContinueQueries(_database.Viewing()),
             new TitleQueries(_database.Viewing())
         )

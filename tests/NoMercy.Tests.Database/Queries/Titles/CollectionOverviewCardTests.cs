@@ -123,7 +123,7 @@ public sealed class CollectionOverviewCardTests : IDisposable
 
     private async Task<OverviewCardRow> Listed(int id, string? language)
     {
-        List<OverviewCardRow> cards = await new OverviewQueries(_database).Collections(
+        List<OverviewCardRow> cards = await new OverviewQueries(_database.Viewing()).Collections(
             BudgetDatabase.Caller,
             language,
             RowSize,
@@ -188,7 +188,7 @@ public sealed class CollectionOverviewCardTests : IDisposable
     [Fact]
     public async Task Favorites_LikedMovieAndCollection_ListsTheCollectionCardBesideTheMovie()
     {
-        List<OverviewCardRow> cards = await new OverviewQueries(_database).Favorites(
+        List<OverviewCardRow> cards = await new OverviewQueries(_database.Viewing()).Favorites(
             BudgetDatabase.Caller,
             "nl",
             default

@@ -34,8 +34,7 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
         await using MediaContext context = await contexts.Open(ct);
 
         return await context
-            .Collections.VisibleTo(userId)
-            .Where(collection => collection.Id == id)
+            .Collections.Where(collection => collection.Id == id)
             .AsCards(language)
             .AsNoTracking()
             .FirstOrDefaultAsync(ct);
@@ -103,7 +102,7 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
     {
         await using MediaContext context = await contexts.Open(ct);
 
-        if (!await context.Collections.VisibleTo(userId).AnyAsync(row => row.Id == id, ct))
+        if (!await context.Collections.AnyAsync(row => row.Id == id, ct))
             return [];
 
         List<int?> movies = await context

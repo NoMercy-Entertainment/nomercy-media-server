@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.Anime;
 
@@ -32,18 +33,14 @@ public sealed record AnimeGroupRow(
 );
 
 /// <summary>The anime theme, demographic and season rows of the library overview.</summary>
-public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class AnimeGroupQueries(ViewerContexts contexts)
 {
-    /// <summary>Whether any movie or show on the server carries an anime theme.</summary>
+    /// <summary>Whether any movie or show the viewer sees carries an anime theme.</summary>
     public async Task<bool> AnyThemedTitles(CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
-        return await context
-            .AnimeThemeTv.AsNoTracking()
-            .Select(link => link.AnimeThemeId)
-            .Concat(context.AnimeThemeMovie.AsNoTracking().Select(link => link.AnimeThemeId))
-            .AnyAsync(ct);
+        return await context.GroupsWithTitles(AnimeGroupKind.Theme).AnyAsync(ct);
     }
 
     /// <summary>
@@ -60,13 +57,13 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
-        List<GroupHeadRow> heads = await context.HeadsOf(kind, userId, language).ToListAsync(ct);
+        List<GroupHeadRow> heads = await context.HeadsOf(kind, language).ToListAsync(ct);
         if (heads.Count == 0)
             return [];
 
-        GroupTitles titles = await Titles(context, kind, userId, ct);
+        GroupTitles titles = await Titles(context, kind, ct);
         List<GroupRankRow> ranked = await Ranked(context, userId, kind, heads, titles, ct);
         List<int> topIds = AnimeGroupRanking.TopIds(ranked, order, kind, today, take);
         if (topIds.Count == 0)
@@ -92,13 +89,13 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         List<GroupHeadRow> heads = SortedHeads(
             kind,
-            await context.HeadsOf(kind, userId, language).ToListAsync(ct)
+            await context.HeadsOf(kind, language).ToListAsync(ct)
         );
-        GroupTitles titles = await Titles(context, kind, userId, ct);
+        GroupTitles titles = await Titles(context, kind, ct);
         GroupArt art = await Art(context, titles, ct);
 
         return
@@ -157,12 +154,11 @@ public sealed class AnimeGroupQueries(IDbContextFactory<MediaContext> contextFac
     private static async Task<GroupTitles> Titles(
         MediaContext context,
         AnimeGroupKind kind,
-        Guid userId,
         CancellationToken ct
     ) =>
         new(
-            await context.TvOf(kind).SeenBy(userId).AsLinks().ToListAsync(ct),
-            await context.MoviesOf(kind).SeenBy(userId).AsLinks().ToListAsync(ct)
+            await context.TvOf(kind).AsLinks().ToListAsync(ct),
+            await context.MoviesOf(kind).AsLinks().ToListAsync(ct)
         );
 
     private static Task<List<GroupRankRow>> Ranked(

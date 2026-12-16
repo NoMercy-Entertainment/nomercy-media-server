@@ -15,6 +15,7 @@ using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Overview;
@@ -34,7 +35,7 @@ public sealed record OverviewCardRow : CardFace
 }
 
 /// <summary>The library overview reads beside the library rows, each one composed query of scalar rows.</summary>
-public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class OverviewQueries(ViewerContexts contexts)
 {
     /// <summary>One random playable movie and one random playable show <paramref name="userId"/> may see.</summary>
     public async Task<List<TitleCardRow>> RandomTitles(
@@ -43,22 +44,14 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         List<TitleCardRow> picks = await context
-            .Movies.VisibleTo(userId)
-            .Playable()
+            .Movies.Playable()
             .InPickOrder(movie => movie.Id)
             .Take(1)
             .AsCardRow(language)
-            .Concat(
-                context
-                    .Tvs.VisibleTo(userId)
-                    .Playable()
-                    .InPickOrder(tv => tv.Id)
-                    .Take(1)
-                    .AsCardRow(language)
-            )
+            .Concat(context.Tvs.Playable().InPickOrder(tv => tv.Id).Take(1).AsCardRow(language))
             .AsNoTracking()
             .AsSingleQuery()
             .ToListAsync(ct);
@@ -74,7 +67,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         // A special has another kind of id than a title, so it cannot join the same set: two queries.
         List<OverviewCardRow> titles = await Read(
@@ -101,13 +94,17 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
             ct
         );
 
-        return [.. titles, .. specials];
+        return
+        [
+            .. titles,
+            .. specials,
+        ];
     }
 
     /// <summary>The lists of <paramref name="userId"/>, each with its item count.</summary>
     public async Task<List<OverviewCardRow>> Playlists(Guid userId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await Read(
             context
@@ -144,12 +141,11 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await Read(
             context
-                .Collections.VisibleTo(userId)
-                .Playable()
+                .Collections.Playable()
                 .OrderBy(collection => collection.TitleSort)
                 .ThenBy(collection => collection.Id)
                 .Skip(skip)
@@ -166,7 +162,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     /// <summary>The specials of the part that starts after <paramref name="skip"/> of them.</summary>
     public async Task<List<OverviewCardRow>> Specials(int skip, int count, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await Read(
             context
@@ -184,7 +180,7 @@ public sealed class OverviewQueries(IDbContextFactory<MediaContext> contextFacto
     /// <summary>The card of one special, whether or not it holds an item; null when there is no such special.</summary>
     public async Task<OverviewCardRow?> SpecialCard(Ulid id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .Specials.Where(special => special.Id == id)

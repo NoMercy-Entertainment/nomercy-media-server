@@ -13,17 +13,18 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Playlists;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Playlists;
 
 /// <summary>The movies and shows of one list of the user, in the order of the list.</summary>
-public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class PlaylistItemQueries(ViewerContexts contexts)
 {
     /// <summary>Null when the list is not the user's.</summary>
     public async Task<string?> Name(Guid userId, Guid listId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .UserPlaylists.Where(list => list.Id == listId && list.UserId == userId)
@@ -40,7 +41,7 @@ public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextF
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         bool owns = await context.UserPlaylists.AnyAsync(
             list => list.Id == listId && list.UserId == userId,
@@ -56,7 +57,7 @@ public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextF
             .Select(item => new ListPick(item.Kind, item.MovieId, item.TvId))
             .AsNoTracking()
             .ToListAsync(ct);
-        List<TitleCardRow> cards = await VisibleCards(context, userId, picks, language, ct);
+        List<TitleCardRow> cards = await VisibleCards(context, picks, language, ct);
 
         return
         [
@@ -68,7 +69,6 @@ public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextF
 
     private static async Task<List<TitleCardRow>> VisibleCards(
         MediaContext context,
-        Guid userId,
         List<ListPick> picks,
         string? language,
         CancellationToken ct
@@ -79,14 +79,9 @@ public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextF
 
         return await TitleLists.CardsOf(
             context,
+            await context.Movies.Among(movieIds).Select(movie => movie.Id).ToListAsync(ct),
             await context
-                .Movies.VisibleTo(userId)
-                .Among(movieIds)
-                .Select(movie => movie.Id)
-                .ToListAsync(ct),
-            await context
-                .Tvs.VisibleTo(userId)
-                .Where(tv => tvIds.Contains(tv.Id))
+                .Tvs.Where(tv => tvIds.Contains(tv.Id))
                 .Select(tv => tv.Id)
                 .ToListAsync(ct),
             language,
@@ -99,7 +94,8 @@ public sealed class PlaylistItemQueries(IDbContextFactory<MediaContext> contextF
         public bool Is(TitleCardRow card) =>
             Kind switch
             {
-                PlaylistItemKind.Movie => card.Kind == MediaTypes.MovieMediaType && card.Id == MovieId,
+                PlaylistItemKind.Movie => card.Kind == MediaTypes.MovieMediaType
+                    && card.Id == MovieId,
                 PlaylistItemKind.Tv => card.Kind == MediaTypes.TvMediaType && card.Id == TvId,
                 _ => false,
             };
