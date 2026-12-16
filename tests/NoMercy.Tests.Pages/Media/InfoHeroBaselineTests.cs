@@ -439,13 +439,15 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_PosterOfAShow_KeepsTheHaveOfTotalCountForTheFacts()
+    public async Task InfoHero_PosterOfAShow_HoldsNoCountAndNoNameStrip()
     {
         NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
 
         NMCard poster = Assert.IsType<NMCard>(hero.Poster!.Props);
 
-        Assert.Equal(InfoBaselineCatalog.Episodes, poster.NumberOfItems);
+        Assert.Null(poster.NumberOfItems);
+        Assert.Null(poster.HaveItems);
+        Assert.Equal(string.Empty, poster.Title);
     }
 
     [Fact]

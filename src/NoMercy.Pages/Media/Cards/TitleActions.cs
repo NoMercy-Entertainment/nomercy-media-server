@@ -163,10 +163,17 @@ public static class TitleActions
             .WithIcon("heart")
             .AsToggle(isLiked, Write("like", link, "value", false));
 
+    // The icon is a plain bookmark once the title is on the list, and a bookmark with a plus before.
     public static UiAction WatchList(Uri link, bool isOnList) =>
+        isOnList switch
+        {
+            true => WatchListToggle(link, isOnList).WithIcon("bookmark"),
+            false => WatchListToggle(link, isOnList).WithIcon("bookmarkAdd"),
+        };
+
+    private static UiAction WatchListToggle(Uri link, bool isOnList) =>
         Write("watch-list", link, "add", true)
             .WithTitle(WatchListTitle)
-            .WithIcon("bookmark")
             .AsToggle(isOnList, Write("watch-list", link, "add", false));
 
     // The route of the action is its id, as on the title's own address.

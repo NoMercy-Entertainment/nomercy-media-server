@@ -47,7 +47,7 @@ public static class InfoHeroView
         return new NMInfoHero()
             .WithBackdrop(NMBackdrop.From(hero.Backdrop ?? card.Backdrop))
             .WithLogo(NMLogo.From(card.Logo))
-            .WithPoster(KitCards.Card(PosterOf(card, kind)))
+            .WithPoster(KitCards.Card(PosterOf(card)))
             .WithTitle(NMTitle.From(card.Title))
             .WithControls(
                 TitleActions.Play(link, hero.Available, hero.NextUp),
@@ -65,12 +65,13 @@ public static class InfoHeroView
             .WithInfo(InfoItems(card, hero.Facts, kind));
     }
 
-    // A movie is one title, so its poster carries no have-of-total count; a show keeps it for the facts.
-    private static PageCard PosterOf(PageCard card, string kind) =>
-        kind switch
+    // The poster of the page is the picture alone: no have-of-total count (the facts carry it) and no name strip (the title is beside it).
+    private static PageCard PosterOf(PageCard card) =>
+        card with
         {
-            MediaTypes.TvMediaType => card,
-            _ => card with { HaveItems = null, NumberOfItems = null },
+            HaveItems = null,
+            NumberOfItems = null,
+            Title = string.Empty,
         };
 
     private static IEnumerable<IComponent?> InfoItems(
