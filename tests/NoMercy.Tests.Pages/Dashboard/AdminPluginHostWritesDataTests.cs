@@ -22,7 +22,7 @@ using Xunit;
 namespace NoMercy.Tests.Pages.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class PluginHostWritesDataTests
+public sealed class AdminPluginHostWritesDataTests
 {
     private static readonly Ulid Plugin = Ulid.Parse("01JCCCCCCCCCCCCCCCCCCCCCCC");
     private const string Alpha = "Alpha";

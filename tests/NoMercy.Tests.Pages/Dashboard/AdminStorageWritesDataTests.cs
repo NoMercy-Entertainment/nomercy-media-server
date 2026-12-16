@@ -20,7 +20,7 @@ using Xunit;
 namespace NoMercy.Tests.Pages.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class StorageWritesDataTests
+public sealed class AdminStorageWritesDataTests
 {
     private const string DriverName = "Archive";
     private const string ReclaimablePart = "image_cache";

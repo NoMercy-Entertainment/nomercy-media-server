@@ -22,7 +22,7 @@ using Xunit;
 namespace NoMercy.Tests.Pages.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class SecurityWritesDataTests
+public sealed class AdminSecurityWritesDataTests
 {
     private const string Address = "203.0.113.9";
     private const int OldScore = 10;
@@ -145,6 +145,10 @@ public sealed class SecurityWritesDataTests
         answer
             .Message!.Key.Should()
             .Be($"https://server.test{SecurityPageController.FeedPath}{after}");
+        DashboardSlotReads
+            .ById(await page.Thresholds(null), "value")["fact_max_score"]
+            .Should()
+            .Be(OldScore.ToString());
         publisher.Sent<SecuritySettings>().Should().BeTrue(nameof(SecuritySettings));
     }
 }
