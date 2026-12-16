@@ -11,8 +11,9 @@
 
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
-using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.Titles;
+using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.People;
 
@@ -32,8 +33,7 @@ public sealed record PersonFacts(
 {
     /// <summary>The ids of the person on other sites, as stored.</summary>
     public TmdbPersonExternalIds? ExternalIds =>
-        string.IsNullOrEmpty(ExternalIdsJson)
-            switch
+        string.IsNullOrEmpty(ExternalIdsJson) switch
         {
             true => null,
             false => JsonConvert.DeserializeObject<TmdbPersonExternalIds>(ExternalIdsJson),
@@ -41,11 +41,11 @@ public sealed record PersonFacts(
 }
 
 /// <summary>One person and the titles they act in or helped make, in the libraries the user may see.</summary>
-public sealed class PersonDetailQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class PersonDetailQueries(ViewerContexts contexts)
 {
     public async Task<PersonFacts?> Facts(int id, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .People.Where(person => person.Id == id)
@@ -89,7 +89,7 @@ public sealed class PersonDetailQueries(IDbContextFactory<MediaContext> contextF
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         IQueryable<TitleLink> links = pick(new(context, id));
 
         return await TitleLists.PlayableByTitle(

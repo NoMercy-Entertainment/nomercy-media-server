@@ -10,17 +10,18 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Progress;
 
 /// <summary>Where a user stopped in a title. Each read is one command, built from the playlist bricks.</summary>
-public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class ProgressQueries(ViewerContexts contexts)
 {
     /// <summary>The second the user stopped at in the movie, from the play made last; 0 when never played.</summary>
     public async Task<int> MovieSeconds(Guid userId, int movieId, CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .UserData.AsNoTracking()
@@ -63,7 +64,7 @@ public sealed class ProgressQueries(IDbContextFactory<MediaContext> contextFacto
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         List<PlaylistFile> files = await playlist(context).AsNoTracking().ToListAsync(ct);
 
         return ResumeRule.Pick(Playlist.InOrder(files), rolloverPercent);

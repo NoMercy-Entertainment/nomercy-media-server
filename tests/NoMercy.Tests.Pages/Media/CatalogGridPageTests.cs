@@ -33,7 +33,7 @@ public class CatalogGridPageTests
 {
     private static readonly BudgetDatabase Database = GridPageCatalog.Catalog;
 
-    private static readonly TitleListQueries Lists = new(Database);
+    private static readonly TitleListQueries Lists = new(Database.Viewing());
 
     private static readonly Guid Caller = BudgetDatabase.Caller;
 
@@ -218,7 +218,7 @@ public class CatalogGridPageTests
                 person => person.Id.ToString()
             ),
         ];
-        PeoplePageController page = new(new PeopleQueries(Database))
+        PeoplePageController page = new(new PeopleQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -245,7 +245,7 @@ public class CatalogGridPageTests
                 .OrderBy(movie => movie.ReleaseDate)
                 .Select(movie => movie.Id.ToString()),
         ];
-        CollectionPageController page = new(Lists, new CollectionInfoQueries(Database))
+        CollectionPageController page = new(Lists, new CollectionInfoQueries(Database.Viewing()))
         {
             ControllerContext = Context(),
         };

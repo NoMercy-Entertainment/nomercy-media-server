@@ -125,7 +125,7 @@ public class TitleHeadPageTests
         Person? today = await new PeopleRepository(
             Source.CreateDbContext()
         ).GetPersonWithCreditsAsync(TitleHeadCatalog.PersonId);
-        PersonPageController page = new(new PersonDetailQueries(Source))
+        PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

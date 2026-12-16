@@ -176,7 +176,7 @@ public class MediaPageTests
     {
         using MediaContext context = Source.CreateDbContext();
         Person? today = await new PeopleRepository(context).GetPersonWithCreditsAsync(7101);
-        PersonPageController page = new(new PersonDetailQueries(Source))
+        PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
         {
             ControllerContext = Context(),
         };
@@ -198,7 +198,7 @@ public class MediaPageTests
             "delta"
         );
         SearchPageController page = new(
-            new TitleSearchQueries(Source),
+            new TitleSearchQueries(Source.Viewing()),
             new MusicSearchQueries(Source)
         )
         {

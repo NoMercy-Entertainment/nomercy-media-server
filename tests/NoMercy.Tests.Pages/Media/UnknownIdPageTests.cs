@@ -55,7 +55,7 @@ public class UnknownIdPageTests
         new("tv", () => With(InfoPage()), "2001", NoSuchNumber, MediaTypes.TvMediaType),
         new(
             "person",
-            () => With(new PersonPageController(new PersonDetailQueries(Video))),
+            () => With(new PersonPageController(new PersonDetailQueries(Video.Viewing()))),
             "7101",
             NoSuchNumber
         ),
@@ -64,8 +64,8 @@ public class UnknownIdPageTests
             () =>
                 With(
                     new CollectionPageController(
-                        new TitleListQueries(Grids),
-                        new CollectionInfoQueries(Grids)
+                        new TitleListQueries(Grids.Viewing()),
+                        new CollectionInfoQueries(Grids.Viewing())
                     )
                 ),
             "601",
@@ -76,7 +76,7 @@ public class UnknownIdPageTests
             () =>
                 With(
                     new SpecialPageController(
-                        new TitleListQueries(Grids),
+                        new TitleListQueries(Grids.Viewing()),
                         new OverviewQueries(Grids)
                     )
                 ),
@@ -85,25 +85,25 @@ public class UnknownIdPageTests
         ),
         new(
             "genre",
-            () => With(new GridGenrePage(new TitleListQueries(Grids))),
+            () => With(new GridGenrePage(new TitleListQueries(Grids.Viewing()))),
             "28",
             NoSuchNumber
         ),
         new(
             "anime-theme",
-            () => With(new AnimeThemePageController(new TitleListQueries(Grids))),
+            () => With(new AnimeThemePageController(new TitleListQueries(Grids.Viewing()))),
             "1",
             NoSuchNumber
         ),
         new(
             "anime-demographic",
-            () => With(new AnimeDemographicPageController(new TitleListQueries(Grids))),
+            () => With(new AnimeDemographicPageController(new TitleListQueries(Grids.Viewing()))),
             "1",
             NoSuchNumber
         ),
         new(
             "anime-season",
-            () => With(new AnimeSeasonPageController(new TitleListQueries(Grids))),
+            () => With(new AnimeSeasonPageController(new TitleListQueries(Grids.Viewing()))),
             "1",
             NoSuchNumber
         ),
@@ -167,7 +167,7 @@ public class UnknownIdPageTests
         With(
             new WatchPageController(
                 new SegmentQueries(Grids),
-                new ProgressQueries(Grids),
+                new ProgressQueries(Grids.Viewing()),
                 new WatchResumeSettings(
                     Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
                 ),

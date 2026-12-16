@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
+using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.Titles;
 
@@ -20,7 +21,7 @@ namespace NoMercy.Database.Queries.Titles;
 /// The blocks of one collection page. Every read is empty for a collection in a library the user
 /// cannot see: today's GET /collection/{id} sends them to anyone who asks.
 /// </summary>
-public sealed class CollectionInfoQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class CollectionInfoQueries(ViewerContexts contexts)
 {
     /// <summary>The card of the collection itself, or null when the user cannot see it.</summary>
     public async Task<OverviewCardRow?> Card(
@@ -30,7 +31,7 @@ public sealed class CollectionInfoQueries(IDbContextFactory<MediaContext> contex
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await context
             .Collections.VisibleTo(userId)
@@ -47,7 +48,7 @@ public sealed class CollectionInfoQueries(IDbContextFactory<MediaContext> contex
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return (
             await context
@@ -100,7 +101,7 @@ public sealed class CollectionInfoQueries(IDbContextFactory<MediaContext> contex
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         if (!await context.Collections.VisibleTo(userId).AnyAsync(row => row.Id == id, ct))
             return [];

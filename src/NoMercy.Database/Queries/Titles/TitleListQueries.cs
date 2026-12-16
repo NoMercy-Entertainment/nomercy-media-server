@@ -13,12 +13,13 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>The titles one genre, anime group, collection or special holds, as card rows.</summary>
-public sealed class TitleListQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class TitleListQueries(ViewerContexts contexts)
 {
     /// <summary>The playable titles of a genre, in title order.</summary>
     public async Task<List<TitleCardRow>> OfGenre(
@@ -28,7 +29,7 @@ public sealed class TitleListQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         IQueryable<int> movieIds = context
             .Set<GenreMovie>()
             .Where(link => link.GenreId == genreId)
@@ -55,7 +56,7 @@ public sealed class TitleListQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         return await TitleLists.PlayableByTitle(
             context
@@ -81,7 +82,7 @@ public sealed class TitleListQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         List<int> movieIds = await context
             .Set<CollectionMovie>()
             .Where(link => link.CollectionId == collectionId)
@@ -102,7 +103,7 @@ public sealed class TitleListQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
         List<SpecialPick> items = await context
             .Set<SpecialItem>()
             .Where(item => item.SpecialId == specialId)

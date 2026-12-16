@@ -26,7 +26,7 @@ public class MyListPageTests
     private static readonly BudgetDatabase Database = GridPageDatabases.Titles;
 
     private static MyListPageController Page() =>
-        new(new WatchListQueries(Database))
+        new(new WatchListQueries(Database.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

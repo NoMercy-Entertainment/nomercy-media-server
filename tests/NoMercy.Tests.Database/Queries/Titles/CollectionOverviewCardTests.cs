@@ -175,7 +175,7 @@ public sealed class CollectionOverviewCardTests : IDisposable
     [Fact]
     public async Task Card_OneCollection_IsTheCardOfTheCollectionsRow()
     {
-        OverviewCardRow? card = await new CollectionInfoQueries(_database).Card(
+        OverviewCardRow? card = await new CollectionInfoQueries(_database.Viewing()).Card(
             BudgetDatabase.Caller,
             SagaId,
             "nl",

@@ -141,7 +141,7 @@ public class ResumeQueriesTests : IDisposable
         _database.Budget.Clear();
     }
 
-    private ProgressQueries Queries => new(_database);
+    private ProgressQueries Queries => new(_database.Viewing());
 
     [Fact]
     public async Task A_show_never_played_starts_at_its_first_episode()

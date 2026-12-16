@@ -52,7 +52,7 @@ public class ProgressQueriesTests : IDisposable
             LastPlayedDate = playedAt,
         };
 
-    private ProgressQueries Queries => new(_database);
+    private ProgressQueries Queries => new(_database.Viewing());
 
     [Fact]
     public async Task A_movie_gives_the_position_of_the_users_last_play()

@@ -70,8 +70,10 @@ public class WatchPageTests : IDisposable
 
         return new(
             new SegmentQueries(_database),
-            new ProgressQueries(_database),
-            new WatchResumeSettings(Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()),
+            new ProgressQueries(_database.Viewing()),
+            new WatchResumeSettings(
+                Moq.Mock.Of<NoMercyQueue.Core.Interfaces.IConfigurationStore>()
+            ),
             new NoMercy.Database.Queries.Overview.OverviewQueries(_database)
         )
         {

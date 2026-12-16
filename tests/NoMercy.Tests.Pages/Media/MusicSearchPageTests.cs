@@ -31,7 +31,7 @@ public class MusicSearchPageTests
     private static readonly MusicRepository Today = new(Database);
 
     private static SearchPageController Page() =>
-        new(new TitleSearchQueries(Database), new MusicSearchQueries(Database))
+        new(new TitleSearchQueries(Database.Viewing()), new MusicSearchQueries(Database))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),
         };

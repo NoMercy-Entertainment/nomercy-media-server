@@ -10,12 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>The watch list of one user: the movies and shows added to it, the newest first.</summary>
-public sealed class WatchListQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class WatchListQueries(ViewerContexts contexts)
 {
     /// <summary>The titles on the watch list the user can still see. Collections and specials stay out.</summary>
     public async Task<List<TitleCardRow>> Titles(
@@ -24,7 +25,7 @@ public sealed class WatchListQueries(IDbContextFactory<MediaContext> contextFact
         CancellationToken ct
     )
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        await using MediaContext context = await contexts.Open(ct);
 
         List<Pick> picks = await context
             .WatchListItems.Where(item => item.UserId == userId)

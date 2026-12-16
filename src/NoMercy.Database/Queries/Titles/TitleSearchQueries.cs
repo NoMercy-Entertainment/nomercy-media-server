@@ -9,12 +9,12 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Viewers;
 
 namespace NoMercy.Database.Queries.Titles;
 
 /// <summary>Title search: the playable movies and shows of the libraries the user may see.</summary>
-public sealed class TitleSearchQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class TitleSearchQueries(ViewerContexts contexts)
 {
     /// <summary>The titles whose name holds the query, in title order. An empty query finds nothing.</summary>
     public Task<List<TitleCardRow>> Titles(
@@ -24,7 +24,7 @@ public sealed class TitleSearchQueries(IDbContextFactory<MediaContext> contextFa
         CancellationToken ct
     ) =>
         SearchRun.Of(
-            contextFactory,
+            contexts,
             query,
             (context, needle) =>
                 TitleLists.PlayableByTitle(
