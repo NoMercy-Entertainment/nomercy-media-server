@@ -17,7 +17,7 @@ using NoMercy.Database.Models.Common;
 using NoMercy.Kit.Own;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.Pages.Dashboard.Forms;
-using NoMercy.Pages.Media;
+using NoMercy.Pages.Dashboard.Tables;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Dashboard;
@@ -26,7 +26,7 @@ namespace NoMercy.Pages.Dashboard;
 [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
 [Tags("Dashboard Configuration")]
 [Page("pages/dashboard/configuration", Title = "Configuration")]
-public class ConfigurationPageController(IConfigurationWrites writes) : MediaPage
+public class ConfigurationPageController(IConfigurationWrites writes) : DashboardPage
 {
     public const string SaveId = "save-configuration";
 
@@ -47,16 +47,23 @@ public class ConfigurationPageController(IConfigurationWrites writes) : MediaPag
         return FormFields.Form(
             "Server configuration",
             UiActions.Request<ConfigurationPageController>(SaveId, nameof(Save)),
-            [.. IdentityFields(now), .. WorkerFields(now)]
+            [
+                .. IdentityFields(now),
+                .. WorkerFields(now),
+            ]
         );
     }
 
     [HttpPost("save")]
     public async Task<WriteAnswer> Save([FromBody] ServerSettings settings)
     {
-        WriteResult<bool> result = await writes.Save(ClientInfo.Account.UserId(), settings, Aborted);
+        WriteResult<bool> result = await writes.Save(
+            ClientInfo.Account.UserId(),
+            settings,
+            Aborted
+        );
         result.OrThrow();
-        return await Changed<Configuration>("Configuration saved");
+        return await Tell(Change.Of<Configuration>(), "Configuration saved");
     }
 
     private static IComponent[] IdentityFields(ServerSettings now) =>
@@ -65,9 +72,22 @@ public class ConfigurationPageController(IConfigurationWrites writes) : MediaPag
             FormFields.Number("internal_port", "Internal port", now.InternalPort ?? 0),
             FormFields.Number("external_port", "External port", now.ExternalPort ?? 0),
             FormFields.Toggle("swagger", "API documentation (Swagger)", now.Swagger ?? false),
-            FormFields.Toggle("allow_adult_content", "Allow adult content", now.AllowAdultContent ?? false),
-            FormFields.Toggle("use_synthesized_dns", "Use synthesized DNS", now.UseSynthesizedDns ?? false),
-            FormFields.Choice("update_channel", "Update channel", Channels, now.UpdateChannel ?? Channels[0].Value),
+            FormFields.Toggle(
+                "allow_adult_content",
+                "Allow adult content",
+                now.AllowAdultContent ?? false
+            ),
+            FormFields.Toggle(
+                "use_synthesized_dns",
+                "Use synthesized DNS",
+                now.UseSynthesizedDns ?? false
+            ),
+            FormFields.Choice(
+                "update_channel",
+                "Update channel",
+                Channels,
+                now.UpdateChannel ?? Channels[0].Value
+            ),
         ];
 
     private static IComponent[] WorkerFields(ServerSettings now) =>
