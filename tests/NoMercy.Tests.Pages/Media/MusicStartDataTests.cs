@@ -1,0 +1,347 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using NoMercy.Database;
+using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Music;
+using NoMercy.Kit.Own;
+using NoMercy.Pages.Media.Music;
+using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
+using Xunit;
+
+namespace NoMercy.Tests.Pages.Media;
+
+/// <summary>Each slot of the music start page answers with the rows of the seeded music, for the caller only.</summary>
+[Trait("Category", "Music")]
+[Collection(SeededTests.Name)]
+public class MusicStartDataTests
+{
+    private static readonly Ulid MusicFolder = Ulid.Parse("01JZ000000000000000000000A");
+    private static readonly Guid Stranger = Guid.NewGuid();
+
+    private static readonly Guid Aria = Guid.NewGuid();
+    private static readonly Guid Bo = Guid.NewGuid();
+    private static readonly Guid Plain = Guid.NewGuid();
+    private static readonly Guid Sunrise = Guid.NewGuid();
+    private static readonly Guid Moonlight = Guid.NewGuid();
+    private static readonly Guid RoadMix = Guid.NewGuid();
+    private static readonly Guid Rock = Guid.NewGuid();
+    private static readonly Guid Blues = Guid.NewGuid();
+    private static readonly Guid Ghosts = Guid.NewGuid();
+
+    private static readonly BudgetDatabase Database = new(movies: 0, shows: 0, extra: Seed);
+
+    private static readonly BudgetDatabase Empty = new(movies: 0, shows: 0);
+
+    private static void Seed(MediaContext context)
+    {
+        Track first = AddTrack(context, "First Song", missing: false);
+        Track second = AddTrack(context, "Second Song", missing: false);
+        Track ghost = AddTrack(context, "Ghost Song", missing: true);
+
+        AddArtist(context, Aria, "Aria North", "/aria.jpg", [first, second]);
+        AddArtist(context, Bo, "Bo Vale", "/bo.jpg", [second]);
+        AddArtist(context, Plain, "Plain Jane", null, [first]);
+
+        AddAlbum(context, Sunrise, "Sunrise", "/sunrise.jpg", Aria, [first, second]);
+        AddAlbum(context, Moonlight, "Moonlight", "/moonlight.jpg", Bo, [second]);
+
+        context.Playlists.Add(
+            new()
+            {
+                Id = RoadMix,
+                Name = "Road Mix",
+                UserId = BudgetDatabase.Caller,
+            }
+        );
+        context.Playlists.Add(
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Name = "Not mine",
+                UserId = Stranger,
+            }
+        );
+        context.PlaylistTrack.Add(new(RoadMix, first.Id));
+
+        AddGenre(context, Rock, "rock", [first, second]);
+        AddGenre(context, Blues, "blues", [second]);
+        AddGenre(context, Ghosts, "ghosts", [ghost]);
+
+        AddPlays(
+            context,
+            BudgetDatabase.Caller,
+            first,
+            3,
+            new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        );
+        AddPlays(
+            context,
+            BudgetDatabase.Caller,
+            second,
+            1,
+            new(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc)
+        );
+        AddPlays(context, Stranger, second, 5, new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        context.ArtistUser.Add(new(Aria, BudgetDatabase.Caller));
+        context.ArtistUser.Add(new(Bo, Stranger));
+        context.AlbumUser.Add(new(Moonlight, BudgetDatabase.Caller));
+        context.AlbumUser.Add(new(Sunrise, Stranger));
+    }
+
+    private static Track AddTrack(MediaContext context, string name, bool missing)
+    {
+        Track track = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            TrackNumber = 1,
+            DiscNumber = 1,
+            Duration = "00:03:00",
+            FolderId = MusicFolder,
+            MissingSince = missing switch
+            {
+                true => DateTime.UtcNow.AddDays(-1),
+                false => null,
+            },
+        };
+        context.Tracks.Add(track);
+        context.LibraryTrack.Add(new(BudgetDatabase.SongsId, track.Id));
+
+        return track;
+    }
+
+    private static void AddArtist(
+        MediaContext context,
+        Guid id,
+        string name,
+        string? cover,
+        Track[] tracks
+    )
+    {
+        context.Artists.Add(
+            new()
+            {
+                Id = id,
+                Name = name,
+                Cover = cover,
+                TitleSort = name.ToLowerInvariant(),
+                LibraryId = BudgetDatabase.SongsId,
+                FolderId = MusicFolder,
+                HostFolder = "/music",
+            }
+        );
+        context.ArtistTrack.AddRange(tracks.Select(track => new ArtistTrack(id, track.Id)));
+    }
+
+    private static void AddAlbum(
+        MediaContext context,
+        Guid id,
+        string name,
+        string cover,
+        Guid artist,
+        Track[] tracks
+    )
+    {
+        context.Albums.Add(
+            new()
+            {
+                Id = id,
+                Name = name,
+                Cover = cover,
+                TitleSort = name.ToLowerInvariant(),
+                LibraryId = BudgetDatabase.SongsId,
+                Library = null!,
+                FolderId = MusicFolder,
+                LibraryFolder = null!,
+                HostFolder = "/music",
+            }
+        );
+        context.AlbumArtist.Add(new(id, artist));
+        context.AlbumTrack.AddRange(tracks.Select(track => new AlbumTrack(id, track.Id)));
+    }
+
+    private static void AddGenre(MediaContext context, Guid id, string name, Track[] tracks)
+    {
+        context.MusicGenres.Add(new() { Id = id, Name = name });
+        context.MusicGenreTrack.AddRange(tracks.Select(track => new MusicGenreTrack(id, track.Id)));
+    }
+
+    private static void AddPlays(
+        MediaContext context,
+        Guid user,
+        Track track,
+        int count,
+        DateTime at
+    )
+    {
+        for (int play = 0; play < count; play++)
+            context.MusicPlays.Add(new(user, track.Id) { CreatedAt = at });
+    }
+
+    private static MusicStartPageController Page(
+        BudgetDatabase database,
+        HashSet<string>? abilities = null
+    )
+    {
+        ClientInfo client = PageDatabases.Client(Screen.Desktop);
+        ServiceCollection services = new();
+        services.AddSingleton(
+            new ClientInfo(
+                client.Account,
+                new(Screen.Desktop, Input.Pointer, abilities ?? []),
+                client.Language,
+                client.Country
+            )
+        );
+
+        return new(new MusicQueries(database))
+        {
+            ControllerContext = new()
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    RequestServices = services.BuildServiceProvider(),
+                },
+                RouteData = new Microsoft.AspNetCore.Routing.RouteData(),
+            },
+        };
+    }
+
+    private static string[] Titles(NMCarousel? row) =>
+        [.. row!.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props).Title!.Key)];
+
+    private static string[] Sorted(IEnumerable<string> names) => [.. names.Order()];
+
+    private static MusicStartPageController PageWithTopItems(BudgetDatabase database) =>
+        Page(database, new HashSet<string> { MusicStartPageController.TopItemsAbility });
+
+    [Fact]
+    public async Task TopItems_OfAnAppThatAsks_AreTheMostPlayedArtistAlbumAndPlaylistOfTheCaller()
+    {
+        NMContainer? top = await PageWithTopItems(Database).TopItems();
+
+        NMMusicCard[] cards =
+        [
+            .. top!.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props)),
+        ];
+        Assert.Equal(["Aria North", "Sunrise", "Road Mix"], cards.Select(card => card.Title!.Key));
+        Assert.Equal(["artist", "album", "playlist"], cards.Select(card => card.Kind));
+    }
+
+    [Fact]
+    public async Task TopItems_OfAnAppThatDoesNotAsk_AreLeftOut() =>
+        Assert.Null(await Page(Database).TopItems());
+
+    [Fact]
+    public async Task TopItems_OfACallerWhoPlayedNothing_HoldNoCard()
+    {
+        NMContainer? top = await PageWithTopItems(Empty).TopItems();
+
+        Assert.Empty(top!.Items);
+    }
+
+    [Fact]
+    public async Task RecentlyPlayed_IsTheAlbumsTheCallerPlayed_NotThoseOfAnotherUser()
+    {
+        NMCarousel row = await Page(Database).RecentlyPlayed();
+
+        Assert.Equal(["Moonlight", "Sunrise"], Sorted(Titles(row)));
+    }
+
+    [Fact]
+    public async Task FavoriteArtists_IsTheArtistsTheCallerLiked_NotThoseOfAnotherUser()
+    {
+        NMCarousel row = await Page(Database).FavoriteArtists();
+
+        Assert.Equal(["Aria North"], Titles(row));
+    }
+
+    [Fact]
+    public async Task FavoriteAlbums_IsTheAlbumsTheCallerLiked_NotThoseOfAnotherUser()
+    {
+        NMCarousel row = await Page(Database).FavoriteAlbums();
+
+        Assert.Equal(["Moonlight"], Titles(row));
+    }
+
+    [Fact]
+    public async Task Playlists_IsThePlaylistsOfTheCallerWithALinkToAllOfThem()
+    {
+        NMCarousel row = await Page(Database).Playlists();
+
+        Assert.Equal(["Road Mix"], Titles(row));
+        Assert.Equal("/music/playlists", row.MoreLink);
+    }
+
+    [Fact]
+    public async Task Artists_IsTheArtistsWithACover_AndNotThoseWithout()
+    {
+        NMCarousel row = await Page(Database).Artists();
+
+        Assert.Equal(["Aria North", "Bo Vale"], Sorted(Titles(row)));
+        Assert.Equal("/music/artists/letter/_", row.MoreLink);
+        Assert.All(row.Items, item =>
+            Assert.StartsWith("/images/music/", Assert.IsType<NMMusicCard>(item.Props).Cover)
+        );
+    }
+
+    [Fact]
+    public async Task Albums_IsTheAlbumsWithTheirTrackCount()
+    {
+        NMCarousel row = await Page(Database).Albums();
+
+        Assert.Equal(["Moonlight", "Sunrise"], Sorted(Titles(row)));
+        Assert.Equal("/music/albums/letter/_", row.MoreLink);
+        Assert.Equal(
+            ["Album • {count} tracks"],
+            row.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props).Subtitle!.Key)
+                .Distinct()
+        );
+    }
+
+    [Fact]
+    public async Task Genres_IsTheGenresWithAPlayableTrack_TheBiggestOnes()
+    {
+        NMCarousel row = await Page(Database).Genres();
+
+        NMGroupCard[] cards = [.. row.Items.Select(item => Assert.IsType<NMGroupCard>(item.Props))];
+        Assert.Equal(["blues", "rock"], Sorted(cards.Select(card => card.Title!.Key)));
+        Assert.Equal(
+            [
+                ("blues", 1),
+                ("rock", 2),
+            ],
+            cards
+                .OrderBy(card => card.Title!.Key)
+                .Select(card => (card.Title!.Key, card.NumberOfItems))
+        );
+    }
+
+    [Fact]
+    public async Task EveryRow_OfAnEmptyLibrary_HoldsNoCard()
+    {
+        MusicStartPageController page = Page(Empty);
+
+        Assert.Empty((await page.RecentlyPlayed()).Items);
+        Assert.Empty((await page.FavoriteArtists()).Items);
+        Assert.Empty((await page.FavoriteAlbums()).Items);
+        Assert.Empty((await page.Playlists()).Items);
+        Assert.Empty((await page.Artists()).Items);
+        Assert.Empty((await page.Albums()).Items);
+        Assert.Empty((await page.Genres()).Items);
+    }
+}
