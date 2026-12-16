@@ -251,6 +251,7 @@ public class InfoHeroBaselineTests
         Assert.Equal("library.base.no_lists_yet", item.Title!.Key);
         Assert.True(item.Title.Translate);
         Assert.True(item.IsDisabled);
+        Assert.Equal("none", item.Action!.Kind);
     }
 
     [Fact]

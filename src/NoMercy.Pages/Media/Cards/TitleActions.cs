@@ -97,15 +97,14 @@ public static class TitleActions
             ),
         ];
 
+        UiAction[] menuItems = items.Length switch
+        {
+            0 => [NoLists()],
+            _ => items,
+        };
+
         return UiActions
-            .Menu(
-                "add-to-list",
-                items.Length switch
-                {
-                    0 => [NoLists()],
-                    _ => items,
-                }
-            )
+            .Menu("add-to-list", menuItems)
             .WithTitle(AddToListTitle)
             .WithIcon("playlist-add");
     }
