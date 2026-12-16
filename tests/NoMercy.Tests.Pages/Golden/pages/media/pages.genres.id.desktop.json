@@ -1,0 +1,78 @@
+{
+  "key": [
+    "pages",
+    "genres",
+    "28"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "genres",
+        "28",
+        "Grid"
+      ],
+      "link": "/pages/genres/28/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/genres/28/Grid#genre-items/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/genres/28/Grid#genre-items/NMCard~2"
+                }
+              }
+            ],
+            "id": "/pages/genres/28/Grid#genre-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "genres",
+        "28",
+        "NothingToShow"
+      ],
+      "link": "/pages/genres/28/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

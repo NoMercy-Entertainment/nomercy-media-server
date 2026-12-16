@@ -1,0 +1,260 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "configuration"
+  ],
+  "title": {
+    "key": "Configuration"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "configuration",
+        "Settings"
+      ],
+      "link": "/pages/dashboard/configuration/Settings",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Configuration"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Server configuration"
+            },
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "name",
+                  "label": {
+                    "key": "Server name",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "internal_port",
+                  "label": {
+                    "key": "Internal port",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "external_port",
+                  "label": {
+                    "key": "External port",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~2"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "swagger",
+                  "label": {
+                    "key": "API documentation (Swagger)",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMToggleField"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "allow_adult_content",
+                  "label": {
+                    "key": "Allow adult content",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMToggleField~2"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "use_synthesized_dns",
+                  "label": {
+                    "key": "Use synthesized DNS",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMToggleField~3"
+                }
+              },
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "update_channel",
+                  "label": {
+                    "key": "Update channel",
+                    "values": {}
+                  },
+                  "options": [
+                    {
+                      "value": "stable",
+                      "label": "Stable"
+                    },
+                    {
+                      "value": "beta",
+                      "label": "Beta"
+                    },
+                    {
+                      "value": "nightly",
+                      "label": "Nightly"
+                    }
+                  ],
+                  "value": "stable",
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMChoiceField"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "library_workers",
+                  "label": {
+                    "key": "Library workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~3"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "import_workers",
+                  "label": {
+                    "key": "Import workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~4"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "extras_workers",
+                  "label": {
+                    "key": "Extras workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~5"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "encoder_workers",
+                  "label": {
+                    "key": "Encoder workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~6"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "cron_workers",
+                  "label": {
+                    "key": "Cron workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~7"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "image_workers",
+                  "label": {
+                    "key": "Image workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~8"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "file_workers",
+                  "label": {
+                    "key": "File workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~9"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "music_workers",
+                  "label": {
+                    "key": "Music workers",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMNumberField~10"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Server configuration"
+                  },
+                  "id": "/pages/dashboard/configuration/Settings#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/configuration/save",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/configuration/Settings#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/configuration/save",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

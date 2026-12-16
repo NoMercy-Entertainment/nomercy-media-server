@@ -1,0 +1,75 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "genres",
+    "letter",
+    "R"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "genres",
+        "letter",
+        "R",
+        "Grid"
+      ],
+      "link": "/pages/music/genres/letter/R/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "title": "R",
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "haveItems": 3,
+                  "itemShape": "square",
+                  "kind": "genre",
+                  "link": "/music/genres/<Rock>",
+                  "numberOfItems": 3,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 3
+                    }
+                  },
+                  "title": "rock",
+                  "id": "/pages/music/genres/letter/R/Grid#genres/NMGroupCard"
+                }
+              }
+            ],
+            "id": "/pages/music/genres/letter/R/Grid#genres"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "genres",
+        "letter",
+        "R",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/genres/letter/R/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

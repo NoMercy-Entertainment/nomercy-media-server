@@ -1,0 +1,463 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "artists",
+    "<MainArtist>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Tracks"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<GuestSpot>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Guest Spot",
+                  "duration": 120.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    },
+                    {
+                      "id": "<OtherArtist>",
+                      "name": "Bo Vale",
+                      "link": "/music/artists/<OtherArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Crossroads>",
+                    "name": "Crossroads",
+                    "link": "/music/albums/<Crossroads>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "link": "/music/tracks/<GuestSpot>",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<GuestSpot>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<FirstSong>",
+                  "number": 1,
+                  "disc": 1,
+                  "name": "First Song",
+                  "duration": 130.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": true,
+                  "link": "/music/tracks/<FirstSong>",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~2",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<SecondSong>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Second Song",
+                  "duration": 210.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "link": "/music/tracks/<SecondSong>",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~3",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<DiscTwoOpener>",
+                  "number": 1,
+                  "disc": 2,
+                  "name": "Disc Two Opener",
+                  "duration": 240.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "link": "/music/tracks/<DiscTwoOpener>",
+                  "id": "/pages/music/artists/<MainArtist>/Tracks#tracks/NMTrackRow~4",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Tracks#tracks"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Head"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHead",
+          "props": {
+            "mediaId": "<MainArtist>",
+            "title": "Aria North",
+            "backdrop": "/images/music/aria-wall.jpg",
+            "link": "/music/artists/<MainArtist>",
+            "favorite": true,
+            "genres": [],
+            "trackCount": 4,
+            "country": "NL",
+            "disambiguation": "the singer",
+            "id": "/pages/music/artists/<MainArtist>/Head#NMInfoHead",
+            "actions": [
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": true,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/artists/<MainArtist>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Albums"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Albums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Albums"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Sunrise>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 3
+                    }
+                  },
+                  "title": "Sunrise",
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Moonlight>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Moonlight",
+                  "id": "/pages/music/artists/<MainArtist>/Albums#albums/NMMusicCard~2"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Albums#albums"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "Featured"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/Featured",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Featured on"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Crossroads>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 2
+                    }
+                  },
+                  "title": "Crossroads",
+                  "id": "/pages/music/artists/<MainArtist>/Featured#featured/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/Featured#featured"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "<MainArtist>",
+        "LikedAlbums"
+      ],
+      "link": "/pages/music/artists/<MainArtist>/LikedAlbums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Liked albums"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Moonlight>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Moonlight",
+                  "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/<MainArtist>/LikedAlbums#liked"
+          }
+        }
+      ]
+    }
+  ]
+}

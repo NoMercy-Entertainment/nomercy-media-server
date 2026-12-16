@@ -1,0 +1,288 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "start"
+  ],
+  "title": {
+    "key": "Music"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "TopItems"
+      ],
+      "link": "/pages/music/start/TopItems",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "RecentlyPlayed"
+      ],
+      "link": "/pages/music/start/RecentlyPlayed",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "FavoriteArtists"
+      ],
+      "link": "/pages/music/start/FavoriteArtists",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "FavoriteAlbums"
+      ],
+      "link": "/pages/music/start/FavoriteAlbums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "Playlists"
+      ],
+      "link": "/pages/music/start/Playlists",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Playlist"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/music/playlists",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": {
+              "key": "Playlists"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "kind": "playlist",
+                  "link": "/music/playlists/<id-1>",
+                  "subtitle": {
+                    "key": "Playlist • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Mix A",
+                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "kind": "playlist",
+                  "link": "/music/playlists/<id-2>",
+                  "subtitle": {
+                    "key": "Playlist • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Mix B",
+                  "id": "/pages/music/start/Playlists#playlists/NMMusicCard~2"
+                }
+              }
+            ],
+            "id": "/pages/music/start/Playlists#playlists"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "Artists"
+      ],
+      "link": "/pages/music/start/Artists",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "Albums"
+      ],
+      "link": "/pages/music/start/Albums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/music/albums/letter/_",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": {
+              "key": "Albums"
+            },
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<id-3>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Alpha No Length",
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<id-4>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Alpha Decoy",
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard~2"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<id-5>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Zulu Album",
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard~3"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<id-6>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "9 Lives",
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard~4"
+                }
+              },
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<id-7>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Alpha Album",
+                  "id": "/pages/music/start/Albums#albums/NMMusicCard~5"
+                }
+              }
+            ],
+            "id": "/pages/music/start/Albums#albums"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "start",
+        "Genres"
+      ],
+      "link": "/pages/music/start/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

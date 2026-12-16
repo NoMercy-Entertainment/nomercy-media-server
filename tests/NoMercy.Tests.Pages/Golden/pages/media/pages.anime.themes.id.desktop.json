@@ -1,0 +1,81 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "themes",
+    "1"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "themes",
+        "1",
+        "Grid"
+      ],
+      "link": "/pages/anime/themes/1/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/anime/themes/1/Grid#anime-theme-items/NMCard~2"
+                }
+              }
+            ],
+            "id": "/pages/anime/themes/1/Grid#anime-theme-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "themes",
+        "1",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/themes/1/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

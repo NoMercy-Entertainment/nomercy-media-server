@@ -1,0 +1,98 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "encoding-history"
+  ],
+  "title": {
+    "key": "Encoding history"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "encoding-history",
+        "History"
+      ],
+      "link": "/pages/dashboard/encoding-history/History",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "EncodingHistory"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "input",
+                "label": "Input",
+                "kind": "text"
+              },
+              {
+                "key": "profile",
+                "label": "Profile",
+                "kind": "text"
+              },
+              {
+                "key": "encoder",
+                "label": "Encoder",
+                "kind": "text"
+              },
+              {
+                "key": "gpu",
+                "label": "GPU",
+                "kind": "text"
+              },
+              {
+                "key": "duration",
+                "label": "Duration",
+                "kind": "duration"
+              },
+              {
+                "key": "input_size",
+                "label": "Input size",
+                "kind": "size"
+              },
+              {
+                "key": "output_size",
+                "label": "Output size",
+                "kind": "size"
+              },
+              {
+                "key": "ratio",
+                "label": "Ratio",
+                "kind": "number"
+              },
+              {
+                "key": "speed",
+                "label": "Speed",
+                "kind": "number"
+              },
+              {
+                "key": "fps",
+                "label": "FPS",
+                "kind": "number"
+              },
+              {
+                "key": "created_at",
+                "label": "Finished",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "sortBy": "created_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/encoding-history/History#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

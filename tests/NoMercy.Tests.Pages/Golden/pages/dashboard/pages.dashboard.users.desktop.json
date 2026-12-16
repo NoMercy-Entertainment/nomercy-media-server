@@ -1,0 +1,304 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "users"
+  ],
+  "title": {
+    "key": "Users"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "users",
+        "Users"
+      ],
+      "link": "/pages/dashboard/users/Users",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "User"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "kind": "text"
+              },
+              {
+                "key": "owner",
+                "label": "Owner",
+                "kind": "state"
+              },
+              {
+                "key": "manage",
+                "label": "Manager",
+                "kind": "state"
+              },
+              {
+                "key": "allowed",
+                "label": "Allowed",
+                "kind": "state"
+              },
+              {
+                "key": "all_libraries",
+                "label": "All libraries",
+                "kind": "state"
+              },
+              {
+                "key": "libraries",
+                "label": "Libraries",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "user_<id-1>",
+                "cells": [
+                  "Made Up",
+                  "made-up@example.com",
+                  "false",
+                  "false",
+                  "true",
+                  "false",
+                  "2"
+                ],
+                "actions": [
+                  "set-permission"
+                ]
+              },
+              {
+                "id": "user_<id-2>",
+                "cells": [
+                  "Other Person",
+                  "other-person@example.com",
+                  "false",
+                  "false",
+                  "true",
+                  "false",
+                  "0"
+                ],
+                "actions": [
+                  "set-permission"
+                ]
+              }
+            ],
+            "rowActions": [
+              {
+                "key": "set-permission",
+                "label": "Change permission"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/users/Users#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/users/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "users",
+        "NewUserForm"
+      ],
+      "link": "/pages/dashboard/users/NewUserForm",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "New user"
+            },
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "id",
+                  "label": {
+                    "key": "User id",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "email",
+                  "label": {
+                    "key": "Email",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMTextField~2"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "name",
+                  "label": {
+                    "key": "Name",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMTextField~3"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "allowed",
+                  "label": {
+                    "key": "Allowed",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "audio_transcoding",
+                  "label": {
+                    "key": "Audio transcoding",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~2"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "video_transcoding",
+                  "label": {
+                    "key": "Video transcoding",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~3"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "no_transcoding",
+                  "label": {
+                    "key": "No transcoding",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~4"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "manage",
+                  "label": {
+                    "key": "Manager",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~5"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "owner",
+                  "label": {
+                    "key": "Owner",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~6"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "library_<id-3>",
+                  "label": {
+                    "key": "Films",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~7"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "library_<id-4>",
+                  "label": {
+                    "key": "Songs",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMToggleField~8"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "New user"
+                  },
+                  "id": "/pages/dashboard/users/NewUserForm#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/users/create",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/users/NewUserForm#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/users/create",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

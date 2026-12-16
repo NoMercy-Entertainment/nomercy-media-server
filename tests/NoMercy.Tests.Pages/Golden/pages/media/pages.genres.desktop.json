@@ -1,0 +1,71 @@
+{
+  "key": [
+    "pages",
+    "genres"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "genres",
+        "Grid"
+      ],
+      "link": "/pages/genres/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMGenreCard",
+                "props": {
+                  "haveItems": 2,
+                  "iconKey": "Action",
+                  "kind": "genre",
+                  "link": "/genres/28",
+                  "numberOfItems": 2,
+                  "title": "Action",
+                  "id": "/pages/genres/Grid#genres/NMGenreCard"
+                }
+              },
+              {
+                "component": "NMGenreCard",
+                "props": {
+                  "haveItems": 2,
+                  "iconKey": "Comedy",
+                  "kind": "genre",
+                  "link": "/genres/12",
+                  "numberOfItems": 2,
+                  "title": "Comedy",
+                  "id": "/pages/genres/Grid#genres/NMGenreCard~2"
+                }
+              }
+            ],
+            "id": "/pages/genres/Grid#genres"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "genres",
+        "NothingToShow"
+      ],
+      "link": "/pages/genres/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

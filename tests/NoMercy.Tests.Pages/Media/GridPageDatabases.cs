@@ -133,11 +133,16 @@ internal static class GridPageDatabases
         AddPlaylist(context, "Not mine", Guid.NewGuid(), playable);
     }
 
+    private static int lastId;
+
+    // Ids in the order the seed makes them, so a page that sorts or shuffles by id answers the same every run.
+    private static Guid NextId() => new(Interlocked.Increment(ref lastId), 0, 0, new byte[8]);
+
     private static Track AddTrack(MediaContext context, string name, string? duration, bool missing)
     {
         Track track = new()
         {
-            Id = Guid.NewGuid(),
+            Id = NextId(),
             Name = name,
             TrackNumber = 1,
             DiscNumber = 1,
@@ -163,7 +168,7 @@ internal static class GridPageDatabases
     {
         Artist artist = new()
         {
-            Id = Guid.NewGuid(),
+            Id = NextId(),
             Name = name,
             TitleSort = name.ToLowerInvariant(),
             LibraryId = library ?? BudgetDatabase.SongsId,
@@ -183,7 +188,7 @@ internal static class GridPageDatabases
     {
         Album album = new()
         {
-            Id = Guid.NewGuid(),
+            Id = NextId(),
             Name = name,
             TitleSort = name.ToLowerInvariant(),
             LibraryId = library ?? BudgetDatabase.SongsId,
@@ -201,7 +206,7 @@ internal static class GridPageDatabases
     {
         Playlist playlist = new()
         {
-            Id = Guid.NewGuid(),
+            Id = NextId(),
             Name = name,
             UserId = user,
         };

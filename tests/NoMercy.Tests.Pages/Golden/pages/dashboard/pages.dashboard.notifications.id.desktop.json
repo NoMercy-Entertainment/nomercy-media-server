@@ -1,0 +1,110 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "notifications",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Notification device"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "notifications",
+        "<id-1>",
+        "Device"
+      ],
+      "link": "/pages/dashboard/notifications/<id-1>/Device",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Device"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "os",
+                "label": "OS",
+                "kind": "text"
+              },
+              {
+                "key": "browser",
+                "label": "Browser",
+                "kind": "text"
+              },
+              {
+                "key": "version",
+                "label": "Version",
+                "kind": "text"
+              },
+              {
+                "key": "ip",
+                "label": "IP",
+                "kind": "text"
+              },
+              {
+                "key": "online",
+                "label": "Online",
+                "kind": "state"
+              },
+              {
+                "key": "created_at",
+                "label": "Added",
+                "kind": "time"
+              },
+              {
+                "key": "activity",
+                "label": "Activity",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/notifications/<id-1>/Device#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "notifications",
+        "<id-1>",
+        "Activity"
+      ],
+      "link": "/pages/dashboard/notifications/<id-1>/Activity",
+      "update": [
+        {
+          "when": "changed",
+          "data": "ActivityLog"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

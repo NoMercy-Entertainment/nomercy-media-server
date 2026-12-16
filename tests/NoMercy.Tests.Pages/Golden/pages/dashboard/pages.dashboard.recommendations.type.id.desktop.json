@@ -1,0 +1,259 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "recommendations",
+    "movie",
+    "11"
+  ],
+  "title": {
+    "key": "Recommendation"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "movie",
+        "11",
+        "Detail"
+      ],
+      "link": "/pages/dashboard/recommendations/movie/11/Detail",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "fact_backdrop",
+                "cells": [
+                  "Backdrop",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_genres",
+                "cells": [
+                  "Genres",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_id",
+                "cells": [
+                  "Id",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_logo",
+                "cells": [
+                  "Logo",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_overview",
+                "cells": [
+                  "Overview",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_poster",
+                "cells": [
+                  "Poster",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_title",
+                "cells": [
+                  "Title",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_media_type",
+                "cells": [
+                  "Type",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_vote_average",
+                "cells": [
+                  "Vote average",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_year",
+                "cells": [
+                  "Year",
+                  ""
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/recommendations/movie/11/Detail#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "movie",
+        "11",
+        "BecauseYouHave"
+      ],
+      "link": "/pages/dashboard/recommendations/movie/11/BecauseYouHave",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "Id",
+                "kind": "number"
+              },
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "sortBy": "title",
+            "sortDescending": false,
+            "id": "/pages/dashboard/recommendations/movie/11/BecauseYouHave#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "movie",
+        "11",
+        "Add"
+      ],
+      "link": "/pages/dashboard/recommendations/movie/11/Add",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Add to a library"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "type",
+                        "label": {
+                          "key": "Type",
+                          "values": {}
+                        },
+                        "value": "movie",
+                        "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Id",
+                          "values": {}
+                        },
+                        "value": "11",
+                        "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "library_id",
+                        "label": {
+                          "key": "Library id (empty picks the first library of this kind)",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer/NMTextField~3"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Add to a library"
+                        },
+                        "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/recommendations/movie/11/add",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/recommendations/movie/11/add",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/recommendations/movie/11/Add#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}

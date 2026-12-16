@@ -1,0 +1,137 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "inbox"
+  ],
+  "title": {
+    "key": "Inbox"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "inbox",
+        "Targets"
+      ],
+      "link": "/pages/dashboard/inbox/Targets",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMChoiceField",
+          "props": {
+            "action": "assign",
+            "label": {
+              "key": "Assign to library",
+              "values": {}
+            },
+            "options": [
+              {
+                "value": "<id-1>",
+                "label": "Films"
+              },
+              {
+                "value": "<id-2>",
+                "label": "Songs"
+              }
+            ],
+            "value": "",
+            "id": "/pages/dashboard/inbox/Targets#NMChoiceField"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "inbox",
+        "Items"
+      ],
+      "link": "/pages/dashboard/inbox/Items",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "InboxItem"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "source",
+                "label": "Source",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "confidence",
+                "label": "Confidence",
+                "kind": "text"
+              },
+              {
+                "key": "status",
+                "label": "Status",
+                "kind": "state"
+              },
+              {
+                "key": "error",
+                "label": "Error",
+                "kind": "text"
+              },
+              {
+                "key": "created_at",
+                "label": "Found",
+                "kind": "time"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "dismiss",
+                "label": "Dismiss"
+              },
+              {
+                "key": "assign",
+                "label": "Assign to library"
+              }
+            ],
+            "sortBy": "created_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/inbox/Items#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/inbox/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

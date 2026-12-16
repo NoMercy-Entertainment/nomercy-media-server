@@ -1,0 +1,72 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "artists",
+    "letter",
+    "A"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "letter",
+        "A",
+        "Grid"
+      ],
+      "link": "/pages/music/artists/letter/A/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "title": "A",
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "kind": "artist",
+                  "link": "/music/artists/<MainArtist>",
+                  "subtitle": {
+                    "key": "Artist • {count} tracks",
+                    "values": {
+                      "count": 5
+                    }
+                  },
+                  "title": "Aria North",
+                  "id": "/pages/music/artists/letter/A/Grid#artists/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/artists/letter/A/Grid#artists"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "artists",
+        "letter",
+        "A",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/artists/letter/A/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

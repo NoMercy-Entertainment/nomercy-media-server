@@ -1,0 +1,150 @@
+{
+  "key": [
+    "pages",
+    "libraries"
+  ],
+  "title": {
+    "key": "Libraries"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "HomeCard"
+      ],
+      "link": "/pages/libraries/HomeCard",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "backdrop": "/backdrop.jpg",
+            "link": "/movie/11",
+            "logo": "/logo-11.png",
+            "overview": "A made-up film.",
+            "poster": "/p-11.jpg",
+            "posterIsTextless": false,
+            "title": "Alpha Film",
+            "extra": [],
+            "id": "/pages/libraries/HomeCard#NMHomeCard"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "Libraries"
+      ],
+      "link": "/pages/libraries/Libraries",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/libraries/<id-1>",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": "Films",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/libraries/Libraries#library_<id-1>/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/libraries/Libraries#library_<id-1>"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "Anime"
+      ],
+      "link": "/pages/libraries/Anime",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "Sections"
+      ],
+      "link": "/pages/libraries/Sections",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/lists",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": {
+              "key": "My Lists"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 4,
+                  "link": "/lists/<id-2>",
+                  "numberOfItems": 4,
+                  "poster": "/weekend.jpg",
+                  "title": "Weekend",
+                  "kind": "playlist",
+                  "id": "/pages/libraries/Sections#library_lists/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/libraries/Sections#library_lists"
+          }
+        }
+      ]
+    }
+  ]
+}

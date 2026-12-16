@@ -1,0 +1,228 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "distribution"
+  ],
+  "title": {
+    "key": "Distribution"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "distribution",
+        "WorkerList"
+      ],
+      "link": "/pages/dashboard/distribution/WorkerList",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "worker_id",
+                "label": "Worker",
+                "kind": "text"
+              },
+              {
+                "key": "status",
+                "label": "Status",
+                "kind": "text"
+              },
+              {
+                "key": "gpu_slots",
+                "label": "Free GPU slots",
+                "kind": "number"
+              },
+              {
+                "key": "cpu_threads",
+                "label": "Free CPU threads",
+                "kind": "number"
+              },
+              {
+                "key": "cpu_cores",
+                "label": "CPU cores",
+                "kind": "number"
+              },
+              {
+                "key": "gpu_count",
+                "label": "GPUs",
+                "kind": "number"
+              },
+              {
+                "key": "failures",
+                "label": "Failures in a row",
+                "kind": "number"
+              },
+              {
+                "key": "last_seen",
+                "label": "Last seen",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "unregister",
+                "label": "Unregister"
+              }
+            ],
+            "sortBy": "worker_id",
+            "sortDescending": false,
+            "id": "/pages/dashboard/distribution/WorkerList#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/distribution/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "distribution",
+        "Dispatch"
+      ],
+      "link": "/pages/dashboard/distribution/Dispatch",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Dispatch encode tasks"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "tasks",
+                        "label": {
+                          "key": "One task per line: task_id|output_path",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/distribution/Dispatch#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Dispatch encode tasks"
+                        },
+                        "id": "/pages/dashboard/distribution/Dispatch#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/distribution/dispatch",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/distribution/Dispatch#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/distribution/dispatch",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/distribution/Dispatch#NMContainer"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "distribution",
+        "TaskProgress"
+      ],
+      "link": "/pages/dashboard/distribution/TaskProgress",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "EncodingProgressUpdatedEvent"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "task_id",
+                "label": "Task",
+                "kind": "text"
+              },
+              {
+                "key": "worker_id",
+                "label": "Worker",
+                "kind": "text"
+              },
+              {
+                "key": "stage",
+                "label": "Stage",
+                "kind": "text"
+              },
+              {
+                "key": "percent",
+                "label": "Percent",
+                "kind": "number"
+              },
+              {
+                "key": "fps",
+                "label": "Frames per second",
+                "kind": "number"
+              },
+              {
+                "key": "speed",
+                "label": "Speed",
+                "kind": "number"
+              },
+              {
+                "key": "received_at",
+                "label": "Updated",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "sortBy": "percent",
+            "sortDescending": true,
+            "id": "/pages/dashboard/distribution/TaskProgress#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

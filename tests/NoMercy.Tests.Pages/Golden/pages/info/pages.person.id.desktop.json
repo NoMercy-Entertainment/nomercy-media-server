@@ -1,0 +1,75 @@
+{
+  "key": [
+    "pages",
+    "person",
+    "7201"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "person",
+        "7201",
+        "Head"
+      ],
+      "link": "/pages/person/7201/Head",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMPersonHead",
+          "props": {
+            "personId": "7201",
+            "name": "Gil Placeholder",
+            "profile": "/gil.jpg",
+            "biography": "Made up life.",
+            "birthday": "1970-03-09",
+            "deathday": "2020-11-02",
+            "placeOfBirth": "Madeupville",
+            "knownFor": "Directing",
+            "externalIds": {
+              "imdbId": "nm0000001",
+              "instagramId": "gil_made_up"
+            },
+            "id": "/pages/person/7201/Head#NMPersonHead"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7201",
+        "Acting"
+      ],
+      "link": "/pages/person/7201/Acting",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "7201",
+        "Making"
+      ],
+      "link": "/pages/person/7201/Making",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

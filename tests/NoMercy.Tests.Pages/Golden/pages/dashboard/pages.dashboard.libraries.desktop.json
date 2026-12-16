@@ -1,0 +1,481 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "libraries"
+  ],
+  "title": {
+    "key": "Libraries"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "libraries",
+        "Libraries"
+      ],
+      "link": "/pages/dashboard/libraries/Libraries",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "folders",
+                "label": "Folders",
+                "kind": "number"
+              },
+              {
+                "key": "refresh",
+                "label": "Refresh interval",
+                "kind": "number"
+              },
+              {
+                "key": "realtime",
+                "label": "Realtime",
+                "kind": "state"
+              },
+              {
+                "key": "auto_encode",
+                "label": "Encode on scan",
+                "kind": "state"
+              },
+              {
+                "key": "created_at",
+                "label": "Created",
+                "kind": "time"
+              },
+              {
+                "key": "order",
+                "label": "Order",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "library_<id-1>",
+                "cells": [
+                  "Films",
+                  "movie",
+                  "0",
+                  "0",
+                  "false",
+                  "false",
+                  "<now>",
+                  "0"
+                ],
+                "actions": [
+                  "rescan",
+                  "refresh",
+                  "scan-new",
+                  "sort"
+                ]
+              },
+              {
+                "id": "library_<id-2>",
+                "cells": [
+                  "Songs",
+                  "music",
+                  "0",
+                  "0",
+                  "false",
+                  "false",
+                  "<now>",
+                  "1"
+                ],
+                "actions": [
+                  "rescan",
+                  "refresh",
+                  "scan-new",
+                  "sort"
+                ]
+              }
+            ],
+            "rowActions": [
+              {
+                "key": "rescan",
+                "label": "Rescan files"
+              },
+              {
+                "key": "refresh",
+                "label": "Refresh metadata"
+              },
+              {
+                "key": "scan-new",
+                "label": "Scan for new items"
+              },
+              {
+                "key": "sort",
+                "label": "Set position"
+              }
+            ],
+            "sortBy": "order",
+            "sortDescending": false,
+            "id": "/pages/dashboard/libraries/Libraries#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/libraries/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "libraries",
+        "Forms"
+      ],
+      "link": "/pages/dashboard/libraries/Forms",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "New library"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "title",
+                        "label": {
+                          "key": "Title",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "type",
+                        "label": {
+                          "key": "Type",
+                          "values": {}
+                        },
+                        "options": [
+                          {
+                            "value": "movie",
+                            "label": "Movies"
+                          },
+                          {
+                            "value": "tv",
+                            "label": "TV shows"
+                          },
+                          {
+                            "value": "anime",
+                            "label": "Anime"
+                          },
+                          {
+                            "value": "music",
+                            "label": "Music"
+                          }
+                        ],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMChoiceField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "path",
+                        "label": {
+                          "key": "Folder path",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "driver_id",
+                        "label": {
+                          "key": "Folder driver",
+                          "values": {}
+                        },
+                        "options": [],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMChoiceField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "New library"
+                        },
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/libraries/create",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/create",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Add a folder"
+                  },
+                  "items": [
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "library_id",
+                        "label": {
+                          "key": "Library",
+                          "values": {}
+                        },
+                        "options": [
+                          {
+                            "value": "<id-1>",
+                            "label": "Films"
+                          },
+                          {
+                            "value": "<id-2>",
+                            "label": "Songs"
+                          }
+                        ],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2/NMChoiceField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "folder_path",
+                        "label": {
+                          "key": "Folder path",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "folder_driver_id",
+                        "label": {
+                          "key": "Folder driver",
+                          "values": {}
+                        },
+                        "options": [],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2/NMChoiceField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Add a folder"
+                        },
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/libraries/folders",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/folders",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Remove a folder"
+                  },
+                  "items": [
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "remove_library_id",
+                        "label": {
+                          "key": "Library",
+                          "values": {}
+                        },
+                        "options": [
+                          {
+                            "value": "<id-1>",
+                            "label": "Films"
+                          },
+                          {
+                            "value": "<id-2>",
+                            "label": "Songs"
+                          }
+                        ],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~3/NMChoiceField"
+                      }
+                    },
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "remove_folder_id",
+                        "label": {
+                          "key": "Folder",
+                          "values": {}
+                        },
+                        "options": [],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~3/NMChoiceField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Remove a folder"
+                        },
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~3/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/libraries/folders/remove",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~3",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/folders/remove",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Move an item"
+                  },
+                  "items": [
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "item_id",
+                        "label": {
+                          "key": "Item id",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~4/NMNumberField"
+                      }
+                    },
+                    {
+                      "component": "NMChoiceField",
+                      "props": {
+                        "action": "move_folder_id",
+                        "label": {
+                          "key": "Target folder",
+                          "values": {}
+                        },
+                        "options": [],
+                        "value": "",
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~4/NMChoiceField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Move an item"
+                        },
+                        "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~4/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/libraries/move",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/libraries/Forms#NMContainer/NMContainer~4",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/move",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/libraries/Forms#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}

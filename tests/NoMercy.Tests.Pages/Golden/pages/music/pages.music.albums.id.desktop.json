@@ -1,0 +1,269 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "albums",
+    "<Sunrise>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
+        "Tracks"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<FirstSong>",
+                  "number": 1,
+                  "disc": 1,
+                  "name": "First Song",
+                  "duration": 130.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": true,
+                  "link": "/music/tracks/<FirstSong>",
+                  "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<SecondSong>",
+                  "number": 2,
+                  "disc": 1,
+                  "name": "Second Song",
+                  "duration": 210.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "link": "/music/tracks/<SecondSong>",
+                  "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow~2",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<SecondSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<DiscTwoOpener>",
+                  "number": 1,
+                  "disc": 2,
+                  "name": "Disc Two Opener",
+                  "duration": 240.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": false,
+                  "link": "/music/tracks/<DiscTwoOpener>",
+                  "id": "/pages/music/albums/<Sunrise>/Tracks#tracks/NMTrackRow~3",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": false,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<DiscTwoOpener>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/music/albums/<Sunrise>/Tracks#tracks"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "<Sunrise>",
+        "Head"
+      ],
+      "link": "/pages/music/albums/<Sunrise>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHead",
+          "props": {
+            "mediaId": "<Sunrise>",
+            "title": "Sunrise",
+            "year": 2001,
+            "poster": "/images/music/cover.jpg",
+            "backdrop": "/images/music/sunrise-wall.jpg",
+            "link": "/music/albums/<Sunrise>",
+            "favorite": false,
+            "genres": [
+              {
+                "id": "<Rock>",
+                "name": "rock"
+              }
+            ],
+            "artists": [
+              {
+                "id": "<MainArtist>",
+                "name": "Aria North",
+                "link": "/music/artists/<MainArtist>"
+              }
+            ],
+            "trackCount": 3,
+            "country": "GB",
+            "disambiguation": "deluxe edition",
+            "id": "/pages/music/albums/<Sunrise>/Head#NMInfoHead",
+            "actions": [
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/music/albums/<Sunrise>/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

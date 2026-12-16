@@ -1,0 +1,86 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "tracks"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "tracks",
+        "Tracks"
+      ],
+      "link": "/pages/music/tracks/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "MusicLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMTrackRow",
+                "props": {
+                  "trackId": "<FirstSong>",
+                  "number": 1,
+                  "disc": 1,
+                  "name": "First Song",
+                  "duration": 130.0,
+                  "artists": [
+                    {
+                      "id": "<MainArtist>",
+                      "name": "Aria North",
+                      "link": "/music/artists/<MainArtist>"
+                    }
+                  ],
+                  "album": {
+                    "id": "<Sunrise>",
+                    "name": "Sunrise",
+                    "link": "/music/albums/<Sunrise>"
+                  },
+                  "cover": "/images/music/cover.jpg",
+                  "favorite": true,
+                  "link": "/music/tracks/<FirstSong>",
+                  "id": "/pages/music/tracks/Tracks#tracks/NMTrackRow",
+                  "actions": [
+                    {
+                      "id": "like",
+                      "title": {
+                        "key": "Favorite"
+                      },
+                      "icon": "heart",
+                      "action": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": true
+                        }
+                      },
+                      "isOn": true,
+                      "undo": {
+                        "kind": "request",
+                        "target": "/music/tracks/<FirstSong>/like",
+                        "method": "POST",
+                        "body": {
+                          "value": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "/pages/music/tracks/Tracks#tracks"
+          }
+        }
+      ]
+    }
+  ]
+}

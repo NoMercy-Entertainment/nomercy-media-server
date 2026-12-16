@@ -1,0 +1,174 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "specials",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Edit special"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "specials",
+        "<id-1>",
+        "Form"
+      ],
+      "link": "/pages/dashboard/specials/<id-1>/Form",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Special"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "specials",
+        "<id-1>",
+        "Items"
+      ],
+      "link": "/pages/dashboard/specials/<id-1>/Items",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Special"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "order",
+                "label": "Order",
+                "kind": "number"
+              },
+              {
+                "key": "media_type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "show_title",
+                "label": "Show",
+                "kind": "text"
+              },
+              {
+                "key": "year",
+                "label": "Year",
+                "kind": "number"
+              },
+              {
+                "key": "available",
+                "label": "Available",
+                "kind": "state"
+              }
+            ],
+            "rows": [],
+            "sortBy": "order",
+            "sortDescending": false,
+            "id": "/pages/dashboard/specials/<id-1>/Items#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "specials",
+        "<id-1>",
+        "PlaylistForm"
+      ],
+      "link": "/pages/dashboard/specials/<id-1>/PlaylistForm",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Special"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Playlist"
+            },
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "id",
+                  "label": {
+                    "key": "Id",
+                    "values": {}
+                  },
+                  "value": "<id-1>",
+                  "id": "/pages/dashboard/specials/<id-1>/PlaylistForm#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "items",
+                  "label": {
+                    "key": "Titles",
+                    "values": {}
+                  },
+                  "value": "[]",
+                  "id": "/pages/dashboard/specials/<id-1>/PlaylistForm#NMContainer/NMTextField~2"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Playlist"
+                  },
+                  "id": "/pages/dashboard/specials/<id-1>/PlaylistForm#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/specials/<id-1>/items",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/specials/<id-1>/PlaylistForm#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/specials/<id-1>/items",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

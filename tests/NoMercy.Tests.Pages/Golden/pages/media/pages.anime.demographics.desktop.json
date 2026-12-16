@@ -1,0 +1,99 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "demographics"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "demographics",
+        "Grid"
+      ],
+      "link": "/pages/anime/demographics/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [],
+                  "itemShape": "poster",
+                  "kind": "anime-demographic",
+                  "link": "/anime/demographics/2",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Seinen",
+                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard"
+                }
+              },
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-301.jpg",
+                      "backdrop": "/backdrop-301.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-301.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-301.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-demographic",
+                  "link": "/anime/demographics/1",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Shounen",
+                  "id": "/pages/anime/demographics/Grid#anime-demographics/NMGroupCard~2"
+                }
+              }
+            ],
+            "id": "/pages/anime/demographics/Grid#anime-demographics"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "demographics",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/demographics/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "key": [
+    "pages",
+    "home"
+  ],
+  "title": {
+    "key": "Home"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "home",
+        "NothingToShow"
+      ],
+      "link": "/pages/home/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "Hero"
+      ],
+      "link": "/pages/home/Hero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHero",
+          "props": {
+            "backdrop": "/backdrop.jpg",
+            "logo": "/logo-11.png",
+            "overview": "A made-up film.",
+            "title": "Test Film",
+            "id": "/pages/home/Hero#NMHero"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "continue"
+      ],
+      "link": "/pages/home/continue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "Genres"
+      ],
+      "link": "/pages/home/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/genres/28",
+            "moreLinkText": {
+              "key": "Show All"
+            },
+            "title": "Action",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Test Film",
+                  "kind": "movie",
+                  "id": "/pages/home/Genres#genre_28/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/home/Genres#genre_28"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "live-sessions"
+  ],
+  "title": {
+    "key": "Live sessions"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "live-sessions",
+        "Sessions"
+      ],
+      "link": "/pages/dashboard/live-sessions/Sessions",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "LiveSessionSnapshot"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "session",
+                "label": "Session",
+                "kind": "text"
+              },
+              {
+                "key": "state",
+                "label": "State",
+                "kind": "state"
+              },
+              {
+                "key": "quality",
+                "label": "Quality",
+                "kind": "text"
+              },
+              {
+                "key": "width",
+                "label": "Width",
+                "kind": "number"
+              },
+              {
+                "key": "height",
+                "label": "Height",
+                "kind": "number"
+              },
+              {
+                "key": "bitrate_kbps",
+                "label": "Bitrate",
+                "kind": "number"
+              },
+              {
+                "key": "position",
+                "label": "Position",
+                "kind": "duration"
+              },
+              {
+                "key": "buffer",
+                "label": "Buffer ahead",
+                "kind": "duration"
+              },
+              {
+                "key": "segments",
+                "label": "Segments",
+                "kind": "number"
+              },
+              {
+                "key": "complete",
+                "label": "Complete",
+                "kind": "state"
+              },
+              {
+                "key": "last_access",
+                "label": "Last access",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "sortBy": "last_access",
+            "sortDescending": true,
+            "id": "/pages/dashboard/live-sessions/Sessions#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "jobs"
+  ],
+  "title": {
+    "key": "Jobs"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "jobs",
+        "Encoder"
+      ],
+      "link": "/pages/dashboard/jobs/Encoder",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "QueueJob"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMButton",
+          "props": {
+            "default": {
+              "key": "Pause encoding"
+            },
+            "id": "/pages/dashboard/jobs/Encoder#NMButton",
+            "on": {
+              "press": {
+                "kind": "request",
+                "target": "/pages/dashboard/jobs/encoder/pause",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "jobs",
+        "Running"
+      ],
+      "link": "/pages/dashboard/jobs/Running",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "QueueJob"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

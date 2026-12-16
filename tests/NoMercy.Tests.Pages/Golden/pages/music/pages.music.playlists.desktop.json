@@ -1,0 +1,65 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "playlists"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "playlists",
+        "Grid"
+      ],
+      "link": "/pages/music/playlists/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Playlist"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "kind": "playlist",
+                  "link": "/music/playlists/<RoadMix>",
+                  "subtitle": {
+                    "key": "Playlist • {count} tracks",
+                    "values": {
+                      "count": 3
+                    }
+                  },
+                  "title": "Road Mix",
+                  "id": "/pages/music/playlists/Grid#playlists/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/playlists/Grid#playlists"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "playlists",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/playlists/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Playlist"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

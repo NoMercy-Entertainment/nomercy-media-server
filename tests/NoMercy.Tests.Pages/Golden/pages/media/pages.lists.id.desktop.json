@@ -1,0 +1,156 @@
+{
+  "key": [
+    "pages",
+    "lists",
+    "<id-1>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "ListName"
+      ],
+      "link": "/pages/lists/<id-1>/ListName",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMTextField",
+          "props": {
+            "action": "rename-list",
+            "label": {
+              "key": "List name",
+              "values": {}
+            },
+            "value": "Weekend",
+            "id": "/pages/lists/<id-1>/ListName#NMTextField",
+            "actions": [
+              {
+                "id": "delete-list",
+                "title": {
+                  "key": "Delete list"
+                },
+                "icon": "trash",
+                "isDestructive": true,
+                "action": {
+                  "kind": "request",
+                  "target": "/playlists/<id-1>",
+                  "method": "DELETE",
+                  "confirm": {
+                    "key": "Delete this list? Its titles stay in your library."
+                  }
+                },
+                "key": "delete"
+              }
+            ],
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/playlists/<id-1>",
+                "method": "PATCH"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "Grid"
+      ],
+      "link": "/pages/lists/<id-1>/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-403.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/403",
+                  "logo": "/logo-403.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Sequel.",
+                  "poster": "/p-403.jpg",
+                  "title": "Delta Sequel",
+                  "kind": "movie",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard~2"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/lists/<id-1>/Grid#list-items/NMCard~3"
+                }
+              }
+            ],
+            "id": "/pages/lists/<id-1>/Grid#list-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "<id-1>",
+        "NothingToShow"
+      ],
+      "link": "/pages/lists/<id-1>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

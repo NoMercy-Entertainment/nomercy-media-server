@@ -1,0 +1,58 @@
+{
+  "key": [
+    "pages",
+    "collection"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "collection",
+        "Grid"
+      ],
+      "link": "/pages/collection/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 2,
+                  "link": "/collection/601",
+                  "numberOfItems": 2,
+                  "title": "Bravo",
+                  "kind": "collection",
+                  "id": "/pages/collection/Grid#collections/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/collection/Grid#collections"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "NothingToShow"
+      ],
+      "link": "/pages/collection/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

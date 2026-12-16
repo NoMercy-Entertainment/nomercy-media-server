@@ -1,0 +1,135 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "lan-devices"
+  ],
+  "title": {
+    "key": "Plugin devices"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "lan-devices",
+        "Devices"
+      ],
+      "link": "/pages/dashboard/plugins/lan-devices/Devices",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginLanDeviceRow"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "plugin",
+                "label": "Plugin",
+                "kind": "text"
+              },
+              {
+                "key": "created",
+                "label": "Added",
+                "kind": "time"
+              },
+              {
+                "key": "revoked",
+                "label": "Revoked",
+                "kind": "state"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "revoke",
+                "label": "Revoke device"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/lan-devices/Devices#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/lan-devices/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "lan-devices",
+        "NewDevice"
+      ],
+      "link": "/pages/dashboard/plugins/lan-devices/NewDevice",
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "label": {
+                    "key": "Plugin",
+                    "values": {}
+                  },
+                  "options": [],
+                  "id": "/pages/dashboard/plugins/lan-devices/NewDevice#NMContainer/NMChoiceField",
+                  "field": {
+                    "name": "pluginId",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Device name",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/lan-devices/NewDevice#NMContainer/NMTextField",
+                  "field": {
+                    "name": "name",
+                    "value": "",
+                    "required": true
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/lan-devices/NewDevice#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/lan-devices/add",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

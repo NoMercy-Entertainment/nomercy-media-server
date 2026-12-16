@@ -1,0 +1,130 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "logs"
+  ],
+  "title": {
+    "key": "Logs"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "logs",
+        "Logs"
+      ],
+      "link": "/pages/dashboard/logs/Logs",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "LogEntry"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "time",
+                "label": "Time",
+                "kind": "time"
+              },
+              {
+                "key": "level",
+                "label": "Level",
+                "kind": "state"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "message",
+                "label": "Message",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "sortBy": "time",
+            "sortDescending": true,
+            "id": "/pages/dashboard/logs/Logs#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "logs",
+        "Filters"
+      ],
+      "link": "/pages/dashboard/logs/Filters",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMActivityFilter",
+          "props": {
+            "action": {
+              "kind": "request",
+              "target": "/pages/dashboard/logs/Logs",
+              "method": "QUERY"
+            },
+            "name": "level",
+            "options": [
+              {
+                "value": "Verbose",
+                "label": "Verbose"
+              },
+              {
+                "value": "Debug",
+                "label": "Debug"
+              },
+              {
+                "value": "Information",
+                "label": "Information"
+              },
+              {
+                "value": "Warning",
+                "label": "Warning"
+              },
+              {
+                "value": "Error",
+                "label": "Error"
+              },
+              {
+                "value": "Fatal",
+                "label": "Fatal"
+              }
+            ],
+            "id": "/pages/dashboard/logs/Filters#level"
+          }
+        },
+        {
+          "component": "NMActivityFilter",
+          "props": {
+            "action": {
+              "kind": "request",
+              "target": "/pages/dashboard/logs/Logs",
+              "method": "QUERY"
+            },
+            "name": "type",
+            "options": [],
+            "id": "/pages/dashboard/logs/Filters#type"
+          }
+        }
+      ]
+    }
+  ]
+}

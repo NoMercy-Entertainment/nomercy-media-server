@@ -1,0 +1,61 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "recommendations",
+    "movies"
+  ],
+  "title": {
+    "key": "Recommendations"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "movies",
+        "Grid"
+      ],
+      "link": "/pages/dashboard/recommendations/movies/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "movies",
+        "NothingToShow"
+      ],
+      "link": "/pages/dashboard/recommendations/movies/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing here yet"
+            },
+            "message": {
+              "key": "Items will appear here when they are added."
+            },
+            "icon": "library",
+            "id": "/pages/dashboard/recommendations/movies/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

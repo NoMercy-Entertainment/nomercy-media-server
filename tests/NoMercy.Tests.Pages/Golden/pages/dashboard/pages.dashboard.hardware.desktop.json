@@ -1,0 +1,104 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "hardware"
+  ],
+  "title": {
+    "key": "Hardware"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "hardware",
+        "Measurements"
+      ],
+      "link": "/pages/dashboard/hardware/Measurements",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "SpeedIndex"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "codec",
+                "label": "Codec",
+                "kind": "text"
+              },
+              {
+                "key": "encoder",
+                "label": "Encoder",
+                "kind": "text"
+              },
+              {
+                "key": "width",
+                "label": "Width",
+                "kind": "number"
+              },
+              {
+                "key": "device",
+                "label": "Device",
+                "kind": "text"
+              },
+              {
+                "key": "fps",
+                "label": "Frames per second",
+                "kind": "number"
+              },
+              {
+                "key": "speed",
+                "label": "Speed",
+                "kind": "number"
+              },
+              {
+                "key": "measured_at",
+                "label": "Measured",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "summary": [
+              {
+                "key": "is_running",
+                "label": "Benchmark running",
+                "value": "false",
+                "kind": "text"
+              },
+              {
+                "key": "needs_recalibration",
+                "label": "Needs recalibration",
+                "value": "false",
+                "kind": "text"
+              },
+              {
+                "key": "percent_complete",
+                "label": "Progress",
+                "value": "0",
+                "kind": "count"
+              },
+              {
+                "key": "stage",
+                "label": "Stage",
+                "value": "",
+                "kind": "text"
+              }
+            ],
+            "sortBy": "speed",
+            "sortDescending": true,
+            "id": "/pages/dashboard/hardware/Measurements#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

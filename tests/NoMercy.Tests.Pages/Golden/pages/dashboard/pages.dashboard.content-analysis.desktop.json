@@ -1,0 +1,361 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "content-analysis"
+  ],
+  "title": {
+    "key": "Content analysis"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "content-analysis",
+        "Files"
+      ],
+      "link": "/pages/dashboard/content-analysis/Files",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "filename",
+                "label": "File",
+                "kind": "text"
+              },
+              {
+                "key": "quality",
+                "label": "Quality",
+                "kind": "text"
+              },
+              {
+                "key": "duration",
+                "label": "Duration",
+                "kind": "text"
+              },
+              {
+                "key": "movie_id",
+                "label": "Movie",
+                "kind": "number"
+              },
+              {
+                "key": "episode_id",
+                "label": "Episode",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "file_<id-1>",
+                "cells": [
+                  "m-1001.mkv",
+                  "1080p",
+                  "",
+                  "1001",
+                  ""
+                ]
+              },
+              {
+                "id": "file_<id-2>",
+                "cells": [
+                  "m-1002.mkv",
+                  "1080p",
+                  "",
+                  "1002",
+                  ""
+                ]
+              },
+              {
+                "id": "file_<id-3>",
+                "cells": [
+                  "m-9000.mkv",
+                  "1080p",
+                  "",
+                  "9000",
+                  ""
+                ]
+              },
+              {
+                "id": "file_<id-4>",
+                "cells": [
+                  "s-2001.mkv",
+                  "1080p",
+                  "",
+                  "",
+                  "20010"
+                ]
+              }
+            ],
+            "sortBy": "filename",
+            "sortDescending": false,
+            "id": "/pages/dashboard/content-analysis/Files#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "content-analysis",
+        "Forms"
+      ],
+      "link": "/pages/dashboard/content-analysis/Forms",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Detect crop"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "video_file_id",
+                        "label": {
+                          "key": "Video file id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Detect crop"
+                        },
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/content-analysis/crop",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/content-analysis/crop",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Read bitmap subtitles"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "video_file_id",
+                        "label": {
+                          "key": "Video file id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "stream_index",
+                        "label": {
+                          "key": "Stream index",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2/NMNumberField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "language",
+                        "label": {
+                          "key": "Language",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Read bitmap subtitles"
+                        },
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/content-analysis/ocr",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/content-analysis/ocr",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Transcribe audio"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "video_file_id",
+                        "label": {
+                          "key": "Video file id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "language",
+                        "label": {
+                          "key": "Language",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMToggleField",
+                      "props": {
+                        "action": "translate_to_english",
+                        "label": {
+                          "key": "Translate to English",
+                          "values": {}
+                        },
+                        "value": false,
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3/NMToggleField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Transcribe audio"
+                        },
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/content-analysis/transcribe",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~3",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/content-analysis/transcribe",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Find intro and credits"
+                  },
+                  "items": [
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "season_id",
+                        "label": {
+                          "key": "Season id",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~4/NMNumberField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Find intro and credits"
+                        },
+                        "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~4/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/content-analysis/intro",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/content-analysis/Forms#NMContainer/NMContainer~4",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/content-analysis/intro",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/content-analysis/Forms#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}

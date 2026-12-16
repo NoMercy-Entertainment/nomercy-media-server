@@ -1,0 +1,91 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "catalogue"
+  ],
+  "title": {
+    "key": "Plugin catalogue"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "catalogue",
+        "Catalogue"
+      ],
+      "link": "/pages/dashboard/plugins/catalogue/Catalogue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        },
+        {
+          "when": "changed",
+          "data": "PluginRepositoryInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "description",
+                "label": "Description",
+                "kind": "text"
+              },
+              {
+                "key": "author",
+                "label": "Author",
+                "kind": "text"
+              },
+              {
+                "key": "latest",
+                "label": "Latest version",
+                "kind": "text"
+              },
+              {
+                "key": "installed",
+                "label": "Installed version",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "install",
+                "label": "Install latest"
+              },
+              {
+                "key": "install-version",
+                "label": "Install version"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/catalogue/Catalogue#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/catalogue/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

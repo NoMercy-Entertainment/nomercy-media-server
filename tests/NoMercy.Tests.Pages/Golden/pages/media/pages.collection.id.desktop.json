@@ -1,0 +1,223 @@
+{
+  "key": [
+    "pages",
+    "collection",
+    "601"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Grid"
+      ],
+      "link": "/pages/collection/601/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-302.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/302",
+                  "logo": "/logo-302.png",
+                  "numberOfItems": 1,
+                  "overview": "About Charlie Film.",
+                  "poster": "/p-302.jpg",
+                  "title": "Charlie Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/collection/601/Grid#collection-parts/NMCard~2"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Grid#collection-parts"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "NothingToShow"
+      ],
+      "link": "/pages/collection/601/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Head"
+      ],
+      "link": "/pages/collection/601/Head",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        },
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "backdrop": "",
+            "link": "/collection/601",
+            "logo": "",
+            "overview": "",
+            "poster": "",
+            "posterIsTextless": false,
+            "title": "Bravo",
+            "extra": [],
+            "id": "/pages/collection/601/Head#NMHomeCard",
+            "actions": [
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/collection/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/collection/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "Watch list"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/collection/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Cast"
+      ],
+      "link": "/pages/collection/601/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Cast"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/collection/601/Cast#NMCarousel/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/collection/601/Cast#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "collection",
+        "601",
+        "Crew"
+      ],
+      "link": "/pages/collection/601/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

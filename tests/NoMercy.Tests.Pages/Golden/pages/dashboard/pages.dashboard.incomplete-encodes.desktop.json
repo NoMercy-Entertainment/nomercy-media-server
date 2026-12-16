@@ -1,0 +1,90 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "incomplete-encodes"
+  ],
+  "title": {
+    "key": "Incomplete encodes"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "incomplete-encodes",
+        "Incomplete"
+      ],
+      "link": "/pages/dashboard/incomplete-encodes/Incomplete",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "IncompleteEncode"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "media_id",
+                "label": "Media",
+                "kind": "number"
+              },
+              {
+                "key": "missing",
+                "label": "Missing renditions",
+                "kind": "text"
+              },
+              {
+                "key": "attempts",
+                "label": "Attempts",
+                "kind": "number"
+              },
+              {
+                "key": "last_error",
+                "label": "Last error",
+                "kind": "text"
+              },
+              {
+                "key": "last_seen_at",
+                "label": "Last seen",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "delete",
+                "label": "Remove record"
+              },
+              {
+                "key": "retry",
+                "label": "Retry encode"
+              }
+            ],
+            "sortBy": "last_seen_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/incomplete-encodes/Incomplete#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/incomplete-encodes/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

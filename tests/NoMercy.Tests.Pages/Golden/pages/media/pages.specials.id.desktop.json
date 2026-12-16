@@ -1,0 +1,124 @@
+{
+  "key": [
+    "pages",
+    "specials",
+    "<id-1>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Grid"
+      ],
+      "link": "/pages/specials/<id-1>/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-302.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/302",
+                  "logo": "/logo-302.png",
+                  "numberOfItems": 1,
+                  "overview": "About Charlie Film.",
+                  "poster": "/p-302.jpg",
+                  "title": "Charlie Film",
+                  "kind": "movie",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard~2"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 1,
+                  "link": "/tv/2001",
+                  "logo": "/logo-2001.png",
+                  "numberOfItems": 2,
+                  "overview": "About show 0001.",
+                  "title": "Show 0001",
+                  "kind": "tv",
+                  "id": "/pages/specials/<id-1>/Grid#special-items/NMCard~3"
+                }
+              }
+            ],
+            "id": "/pages/specials/<id-1>/Grid#special-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "NothingToShow"
+      ],
+      "link": "/pages/specials/<id-1>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "<id-1>",
+        "Head"
+      ],
+      "link": "/pages/specials/<id-1>/Head",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "backdrop": "",
+            "link": "/specials/<id-1>",
+            "logo": "",
+            "overview": "",
+            "poster": "",
+            "posterIsTextless": false,
+            "title": "Made Up Special",
+            "extra": [],
+            "id": "/pages/specials/<id-1>/Head#NMHomeCard"
+          }
+        }
+      ]
+    }
+  ]
+}

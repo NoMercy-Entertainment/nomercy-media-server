@@ -1,0 +1,89 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "encoding"
+  ],
+  "title": {
+    "key": "Encoding"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "encoding",
+        "Queue"
+      ],
+      "link": "/pages/dashboard/encoding/Queue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "QueueJob"
+        },
+        {
+          "when": "changed",
+          "data": "EncodingProgressUpdatedEvent"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "queue",
+                "label": "Queue",
+                "kind": "text"
+              },
+              {
+                "key": "status",
+                "label": "Status",
+                "kind": "state"
+              },
+              {
+                "key": "priority",
+                "label": "Priority",
+                "kind": "number"
+              },
+              {
+                "key": "attempts",
+                "label": "Attempts",
+                "kind": "number"
+              },
+              {
+                "key": "created_at",
+                "label": "Queued",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "cancel",
+                "label": "Cancel"
+              },
+              {
+                "key": "priority",
+                "label": "Set priority"
+              }
+            ],
+            "sortBy": "status",
+            "sortDescending": true,
+            "id": "/pages/dashboard/encoding/Queue#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/encoding/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

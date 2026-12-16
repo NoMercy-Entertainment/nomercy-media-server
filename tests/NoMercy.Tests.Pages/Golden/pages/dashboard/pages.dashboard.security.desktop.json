@@ -1,0 +1,408 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "security"
+  ],
+  "title": {
+    "key": "Security"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "security",
+        "Bans"
+      ],
+      "link": "/pages/dashboard/security/Bans",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "IpBan"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "address",
+                "label": "Address",
+                "kind": "text"
+              },
+              {
+                "key": "reason",
+                "label": "Reason",
+                "kind": "text"
+              },
+              {
+                "key": "offence_count",
+                "label": "Offences",
+                "kind": "number"
+              },
+              {
+                "key": "manual",
+                "label": "Manual",
+                "kind": "state"
+              },
+              {
+                "key": "banned_at",
+                "label": "Banned",
+                "kind": "time"
+              },
+              {
+                "key": "expires_at",
+                "label": "Expires",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "unban",
+                "label": "Lift ban"
+              }
+            ],
+            "sortBy": "banned_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/security/Bans#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/security/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "security",
+        "Thresholds"
+      ],
+      "link": "/pages/dashboard/security/Thresholds",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "SecuritySettings"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "fact_enabled",
+                "cells": [
+                  "Abuse guard on",
+                  "false"
+                ]
+              },
+              {
+                "id": "fact_allowlist",
+                "cells": [
+                  "Allowlist",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_ban_minutes",
+                "cells": [
+                  "Ban minutes",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_max_ban_minutes",
+                "cells": [
+                  "Longest ban minutes",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_max_score",
+                "cells": [
+                  "Offence threshold",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_window_minutes",
+                "cells": [
+                  "Window minutes",
+                  "0"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/security/Thresholds#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "security",
+        "Forms"
+      ],
+      "link": "/pages/dashboard/security/Forms",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "SecuritySettings"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Ban an address"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "address",
+                        "label": {
+                          "key": "Address",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "minutes",
+                        "label": {
+                          "key": "Minutes",
+                          "values": {}
+                        },
+                        "value": 60,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer/NMNumberField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "reason",
+                        "label": {
+                          "key": "Reason",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Ban an address"
+                        },
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/security/bans",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/security/bans",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Thresholds"
+                  },
+                  "items": [
+                    {
+                      "component": "NMToggleField",
+                      "props": {
+                        "action": "enabled",
+                        "label": {
+                          "key": "Abuse guard on",
+                          "values": {}
+                        },
+                        "value": false,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMToggleField"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "max_score",
+                        "label": {
+                          "key": "Offence threshold",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMNumberField"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "window_minutes",
+                        "label": {
+                          "key": "Window minutes",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMNumberField~2"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "ban_minutes",
+                        "label": {
+                          "key": "Ban minutes",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMNumberField~3"
+                      }
+                    },
+                    {
+                      "component": "NMNumberField",
+                      "props": {
+                        "action": "max_ban_minutes",
+                        "label": {
+                          "key": "Longest ban minutes",
+                          "values": {}
+                        },
+                        "value": 0,
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMNumberField~4"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "allowlist",
+                        "label": {
+                          "key": "Allowlist",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Thresholds"
+                        },
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/security/settings",
+                            "method": "PATCH"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/security/settings",
+                      "method": "PATCH"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Blocklist feed address"
+                  },
+                  "items": [
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Blocklist feed address"
+                        },
+                        "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~3/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/security/blocklist-url/rotate",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/security/Forms#NMContainer/NMContainer~3",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/security/blocklist-url/rotate",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/security/Forms#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}

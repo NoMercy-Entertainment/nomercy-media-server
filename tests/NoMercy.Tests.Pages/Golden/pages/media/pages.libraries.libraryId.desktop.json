@@ -1,0 +1,225 @@
+{
+  "key": [
+    "pages",
+    "libraries",
+    "<id-1>"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "<id-1>",
+        "Index"
+      ],
+      "link": "/pages/libraries/<id-1>/Index",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMLetterIndex",
+          "props": {
+            "letters": [
+              {
+                "letter": "#",
+                "link": "/libraries/<id-1>/letter/_",
+                "enabled": false
+              },
+              {
+                "letter": "A",
+                "link": "/libraries/<id-1>/letter/A",
+                "enabled": true
+              },
+              {
+                "letter": "B",
+                "link": "/libraries/<id-1>/letter/B",
+                "enabled": false
+              },
+              {
+                "letter": "C",
+                "link": "/libraries/<id-1>/letter/C",
+                "enabled": false
+              },
+              {
+                "letter": "D",
+                "link": "/libraries/<id-1>/letter/D",
+                "enabled": false
+              },
+              {
+                "letter": "E",
+                "link": "/libraries/<id-1>/letter/E",
+                "enabled": false
+              },
+              {
+                "letter": "F",
+                "link": "/libraries/<id-1>/letter/F",
+                "enabled": false
+              },
+              {
+                "letter": "G",
+                "link": "/libraries/<id-1>/letter/G",
+                "enabled": false
+              },
+              {
+                "letter": "H",
+                "link": "/libraries/<id-1>/letter/H",
+                "enabled": false
+              },
+              {
+                "letter": "I",
+                "link": "/libraries/<id-1>/letter/I",
+                "enabled": false
+              },
+              {
+                "letter": "J",
+                "link": "/libraries/<id-1>/letter/J",
+                "enabled": false
+              },
+              {
+                "letter": "K",
+                "link": "/libraries/<id-1>/letter/K",
+                "enabled": false
+              },
+              {
+                "letter": "L",
+                "link": "/libraries/<id-1>/letter/L",
+                "enabled": false
+              },
+              {
+                "letter": "M",
+                "link": "/libraries/<id-1>/letter/M",
+                "enabled": false
+              },
+              {
+                "letter": "N",
+                "link": "/libraries/<id-1>/letter/N",
+                "enabled": false
+              },
+              {
+                "letter": "O",
+                "link": "/libraries/<id-1>/letter/O",
+                "enabled": false
+              },
+              {
+                "letter": "P",
+                "link": "/libraries/<id-1>/letter/P",
+                "enabled": false
+              },
+              {
+                "letter": "Q",
+                "link": "/libraries/<id-1>/letter/Q",
+                "enabled": false
+              },
+              {
+                "letter": "R",
+                "link": "/libraries/<id-1>/letter/R",
+                "enabled": false
+              },
+              {
+                "letter": "S",
+                "link": "/libraries/<id-1>/letter/S",
+                "enabled": false
+              },
+              {
+                "letter": "T",
+                "link": "/libraries/<id-1>/letter/T",
+                "enabled": false
+              },
+              {
+                "letter": "U",
+                "link": "/libraries/<id-1>/letter/U",
+                "enabled": false
+              },
+              {
+                "letter": "V",
+                "link": "/libraries/<id-1>/letter/V",
+                "enabled": false
+              },
+              {
+                "letter": "W",
+                "link": "/libraries/<id-1>/letter/W",
+                "enabled": false
+              },
+              {
+                "letter": "X",
+                "link": "/libraries/<id-1>/letter/X",
+                "enabled": false
+              },
+              {
+                "letter": "Y",
+                "link": "/libraries/<id-1>/letter/Y",
+                "enabled": false
+              },
+              {
+                "letter": "Z",
+                "link": "/libraries/<id-1>/letter/Z",
+                "enabled": false
+              }
+            ],
+            "id": "/pages/libraries/<id-1>/Index#NMLetterIndex"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "<id-1>",
+        "NothingToShow"
+      ],
+      "link": "/pages/libraries/<id-1>/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "<id-1>",
+        "Grid"
+      ],
+      "link": "/pages/libraries/<id-1>/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/libraries/<id-1>/Grid#titles/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/libraries/<id-1>/Grid#titles"
+          }
+        }
+      ]
+    }
+  ]
+}

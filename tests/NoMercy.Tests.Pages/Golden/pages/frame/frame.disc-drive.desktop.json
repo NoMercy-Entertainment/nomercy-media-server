@@ -1,0 +1,319 @@
+{
+  "Sections": [
+    {
+      "Id": "main",
+      "Title": null,
+      "Entries": [
+        {
+          "Id": "home",
+          "Title": {
+            "key": "nav.home"
+          },
+          "Icon": "home1",
+          "Route": "/home"
+        },
+        {
+          "Id": "search",
+          "Title": {
+            "key": "nav.search"
+          },
+          "Icon": "searchMagnifyingGlass",
+          "Route": "/search"
+        },
+        {
+          "Id": "libraries",
+          "Title": {
+            "key": "nav.libraries"
+          },
+          "Icon": "folder",
+          "Route": "/libraries"
+        },
+        {
+          "Id": "music",
+          "Title": {
+            "key": "nav.music"
+          },
+          "Icon": "noteDouble",
+          "Route": "/music/start"
+        },
+        {
+          "Id": "physical-media",
+          "Title": {
+            "key": "nav.physical_media"
+          },
+          "Icon": "disk",
+          "Route": "/physical-media"
+        }
+      ]
+    },
+    {
+      "Id": "library",
+      "Title": {
+        "key": "nav.libraries"
+      },
+      "Entries": [
+        {
+          "Id": "01JZ0000000000000000000001",
+          "Title": "Films",
+          "Icon": "movieClap",
+          "Route": "/libraries/01JZ0000000000000000000001"
+        },
+        {
+          "Id": "collections",
+          "Title": {
+            "key": "library.base.collections"
+          },
+          "Icon": "collection1",
+          "Route": "/collection"
+        },
+        {
+          "Id": "specials",
+          "Title": {
+            "key": "library.base.specials"
+          },
+          "Icon": "sparkles",
+          "Route": "/specials"
+        },
+        {
+          "Id": "genres",
+          "Title": {
+            "key": "library.base.genres"
+          },
+          "Icon": "witchHat",
+          "Route": "/genres"
+        },
+        {
+          "Id": "favorites",
+          "Title": {
+            "key": "library.base.favorites"
+          },
+          "Icon": "heart",
+          "Route": "/favorites"
+        },
+        {
+          "Id": "lists",
+          "Title": {
+            "key": "library.base.my_lists"
+          },
+          "Icon": "bulletList",
+          "Route": "/lists"
+        }
+      ]
+    },
+    {
+      "Id": "music",
+      "Title": {
+        "key": "nav.music"
+      },
+      "Entries": [
+        {
+          "Id": "music-start",
+          "Title": {
+            "key": "nav.start"
+          },
+          "Icon": "folder",
+          "Route": "/music/start"
+        },
+        {
+          "Id": "music-artists",
+          "Title": {
+            "key": "nav.artists"
+          },
+          "Icon": "speaker",
+          "Route": "/music/artists"
+        },
+        {
+          "Id": "music-albums",
+          "Title": {
+            "key": "nav.albums"
+          },
+          "Icon": "disk",
+          "Route": "/music/albums"
+        },
+        {
+          "Id": "music-genres",
+          "Title": {
+            "key": "library.base.genres"
+          },
+          "Icon": "noteClefTreble",
+          "Route": "/music/genres"
+        },
+        {
+          "Id": "music-tracks",
+          "Title": {
+            "key": "nav.songs_you_like"
+          },
+          "Icon": "heart",
+          "Route": "/music/tracks"
+        }
+      ]
+    },
+    {
+      "Id": "preferences",
+      "Title": {
+        "key": "nav.preferences"
+      },
+      "Entries": [
+        {
+          "Id": "preferences-display",
+          "Title": {
+            "key": "nav.display"
+          },
+          "Icon": "tv",
+          "Route": "/preferences/display"
+        },
+        {
+          "Id": "preferences-playback",
+          "Title": {
+            "key": "preferences.display.section_playback"
+          },
+          "Icon": "playCircle",
+          "Route": "/preferences/playback"
+        },
+        {
+          "Id": "preferences-devices",
+          "Title": {
+            "key": "nav.devices"
+          },
+          "Icon": "devices",
+          "Route": "/preferences/devices"
+        },
+        {
+          "Id": "preferences-notifications",
+          "Title": {
+            "key": "nav.notification_preferences"
+          },
+          "Icon": "bellNotification",
+          "Route": "/preferences/notifications"
+        }
+      ]
+    },
+    {
+      "Id": "profile",
+      "Title": null,
+      "Entries": [
+        {
+          "Id": "switch-server",
+          "Title": {
+            "key": "nav.switch_server"
+          },
+          "Icon": "serverSwitch",
+          "Route": "/setup/select-servers"
+        },
+        {
+          "Id": "profile-preferences",
+          "Title": {
+            "key": "nav.preferences"
+          },
+          "Icon": "paintSwatches",
+          "Route": "/preferences/display"
+        },
+        {
+          "Id": "profile-activity",
+          "Title": {
+            "key": "nav.activity"
+          },
+          "Icon": "tag",
+          "Route": "/activity"
+        }
+      ]
+    }
+  ],
+  "Routes": [
+    "/activity",
+    "/anime/demographics",
+    "/anime/demographics/{id}",
+    "/anime/seasons",
+    "/anime/seasons/{id}",
+    "/anime/themes",
+    "/anime/themes/{id}",
+    "/collection",
+    "/collection/{id}",
+    "/dashboard",
+    "/dashboard/activity",
+    "/dashboard/backups",
+    "/dashboard/configuration",
+    "/dashboard/content-analysis",
+    "/dashboard/devices",
+    "/dashboard/devices/{deviceId}",
+    "/dashboard/distribution",
+    "/dashboard/encoderprofiles",
+    "/dashboard/encoderprofiles/{id}",
+    "/dashboard/encoding",
+    "/dashboard/encoding-history",
+    "/dashboard/hardware",
+    "/dashboard/inbox",
+    "/dashboard/incomplete-encodes",
+    "/dashboard/intake",
+    "/dashboard/jobs",
+    "/dashboard/libraries",
+    "/dashboard/libraries/{libraryId}",
+    "/dashboard/live-sessions",
+    "/dashboard/logs",
+    "/dashboard/notifications",
+    "/dashboard/notifications/{id}",
+    "/dashboard/plugins",
+    "/dashboard/plugins/catalogue",
+    "/dashboard/plugins/lan-devices",
+    "/dashboard/plugins/manage/{id}",
+    "/dashboard/plugins/quotas",
+    "/dashboard/plugins/repositories",
+    "/dashboard/plugins/user-data",
+    "/dashboard/reclaim",
+    "/dashboard/recommendations/diagnostics",
+    "/dashboard/recommendations/{type}",
+    "/dashboard/recommendations/{type}/{id}",
+    "/dashboard/ripper",
+    "/dashboard/security",
+    "/dashboard/specials",
+    "/dashboard/specials/{id}",
+    "/dashboard/storage",
+    "/dashboard/storage/usage",
+    "/dashboard/system",
+    "/dashboard/users",
+    "/dashboard/users/{userId}",
+    "/favorites",
+    "/genres",
+    "/genres/{id}",
+    "/home",
+    "/libraries",
+    "/libraries/{libraryId}",
+    "/libraries/{libraryId}/letter/{letter}",
+    "/lists",
+    "/lists/{id}",
+    "/movie/{id}",
+    "/music/albums/letter/{letter}",
+    "/music/albums/{id}",
+    "/music/artists/letter/{letter}",
+    "/music/artists/{id}",
+    "/music/genres",
+    "/music/genres/letter/{letter}",
+    "/music/genres/{id}",
+    "/music/playlists",
+    "/music/playlists/{id}",
+    "/music/start",
+    "/music/tracks",
+    "/mylist",
+    "/person",
+    "/person/{id}",
+    "/physical-media",
+    "/recommendations/anime",
+    "/recommendations/movies",
+    "/recommendations/tv",
+    "/search/{id}",
+    "/specials",
+    "/specials/{id}",
+    "/tv/{id}",
+    "/{type}/{id}/watch"
+  ],
+  "Components": [
+    "NMNavbar",
+    "NMSidebar"
+  ],
+  "UpdateOn": [
+    "Library",
+    "Plugin",
+    "OpticalDrive"
+  ],
+  "Version": "c87ffafcc614378b"
+}

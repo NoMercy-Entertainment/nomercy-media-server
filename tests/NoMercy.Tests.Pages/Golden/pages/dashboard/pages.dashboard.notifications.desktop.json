@@ -1,0 +1,154 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "notifications"
+  ],
+  "title": {
+    "key": "Notifications"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "notifications",
+        "Compose"
+      ],
+      "link": "/pages/dashboard/notifications/Compose",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Send a notification"
+            },
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "user_id",
+                  "label": {
+                    "key": "Send to",
+                    "values": {}
+                  },
+                  "options": [
+                    {
+                      "value": "",
+                      "label": "Everyone"
+                    },
+                    {
+                      "value": "<id-1>",
+                      "label": "Made Up"
+                    },
+                    {
+                      "value": "<id-2>",
+                      "label": "Other Person"
+                    }
+                  ],
+                  "value": "",
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMChoiceField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "title",
+                  "label": {
+                    "key": "Title",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "body",
+                  "label": {
+                    "key": "Message",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMTextField~2"
+                }
+              },
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "type",
+                  "label": {
+                    "key": "Type",
+                    "values": {}
+                  },
+                  "options": [
+                    {
+                      "value": "info",
+                      "label": "Info"
+                    },
+                    {
+                      "value": "warning",
+                      "label": "Warning"
+                    },
+                    {
+                      "value": "success",
+                      "label": "Success"
+                    },
+                    {
+                      "value": "error",
+                      "label": "Error"
+                    }
+                  ],
+                  "value": "info",
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMChoiceField~2"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "route",
+                  "label": {
+                    "key": "Open in the app (optional)",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMTextField~3"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Send a notification"
+                  },
+                  "id": "/pages/dashboard/notifications/Compose#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/notifications/send",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/notifications/Compose#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/notifications/send",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

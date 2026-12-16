@@ -1,0 +1,106 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "themes"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "themes",
+        "Grid"
+      ],
+      "link": "/pages/anime/themes/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-302.jpg",
+                      "backdrop": "/backdrop-302.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-302.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-302.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-theme",
+                  "link": "/anime/themes/2",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": "Isekai",
+                  "id": "/pages/anime/themes/Grid#anime-themes/NMGroupCard"
+                }
+              },
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 2,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-301.jpg",
+                      "backdrop": "/backdrop-301.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-301.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-301.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-theme",
+                  "link": "/anime/themes/1",
+                  "numberOfItems": 2,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 2
+                    }
+                  },
+                  "title": "Mecha",
+                  "id": "/pages/anime/themes/Grid#anime-themes/NMGroupCard~2"
+                }
+              }
+            ],
+            "id": "/pages/anime/themes/Grid#anime-themes"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "themes",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/themes/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

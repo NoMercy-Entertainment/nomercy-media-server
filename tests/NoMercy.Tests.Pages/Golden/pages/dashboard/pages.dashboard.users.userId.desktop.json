@@ -1,0 +1,163 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "users",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "User permissions"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "users",
+        "<id-1>",
+        "Permissions"
+      ],
+      "link": "/pages/dashboard/users/<id-1>/Permissions",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "User"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "permission",
+                "label": "Permission",
+                "kind": "text"
+              },
+              {
+                "key": "allowed",
+                "label": "Allowed",
+                "kind": "state"
+              }
+            ],
+            "rows": [
+              {
+                "id": "permission_<id-1>|allowed",
+                "cells": [
+                  "Allowed",
+                  "true"
+                ],
+                "actions": [
+                  "disable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|audio_transcoding",
+                "cells": [
+                  "Audio transcoding",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|library:<id-2>",
+                "cells": [
+                  "Films",
+                  "true"
+                ],
+                "actions": [
+                  "disable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|library:<id-3>",
+                "cells": [
+                  "Hidden",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|manage",
+                "cells": [
+                  "Manager",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|no_transcoding",
+                "cells": [
+                  "No transcoding",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|optical_access",
+                "cells": [
+                  "Optical drive access",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|library:<id-4>",
+                "cells": [
+                  "Songs",
+                  "true"
+                ],
+                "actions": [
+                  "disable"
+                ]
+              },
+              {
+                "id": "permission_<id-1>|video_transcoding",
+                "cells": [
+                  "Video transcoding",
+                  "false"
+                ],
+                "actions": [
+                  "enable"
+                ]
+              }
+            ],
+            "rowActions": [
+              {
+                "key": "enable",
+                "label": "Allow"
+              },
+              {
+                "key": "disable",
+                "label": "Revoke"
+              }
+            ],
+            "sortBy": "permission",
+            "sortDescending": false,
+            "id": "/pages/dashboard/users/<id-1>/Permissions#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/users/<id-1>/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

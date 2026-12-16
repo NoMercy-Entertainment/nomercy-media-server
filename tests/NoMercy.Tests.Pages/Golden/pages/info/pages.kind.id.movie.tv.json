@@ -1,0 +1,590 @@
+{
+  "key": [
+    "pages",
+    "movie",
+    "601"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "InfoHero"
+      ],
+      "link": "/pages/movie/601/InfoHero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "backdrop": {
+              "component": "NMBackdrop",
+              "props": {
+                "src": "/backdrop-none.jpg",
+                "id": "/pages/movie/601/InfoHero#NMInfoHero/NMBackdrop"
+              }
+            },
+            "logo": {
+              "component": "NMLogo",
+              "props": {
+                "src": "/logo-601.png",
+                "id": "/pages/movie/601/InfoHero#NMInfoHero/NMLogo"
+              }
+            },
+            "poster": {
+              "component": "NMCard",
+              "props": {
+                "backdrop": "/backdrop-601.jpg",
+                "link": "/movie/601",
+                "logo": "/logo-601.png",
+                "overview": "About Full Film.",
+                "poster": "/p-601.jpg",
+                "title": "",
+                "kind": "movie",
+                "id": "/pages/movie/601/InfoHero#NMInfoHero/NMCard"
+              }
+            },
+            "title": {
+              "component": "NMTitle",
+              "props": {
+                "name": "Full Film",
+                "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTitle"
+              }
+            },
+            "info": [
+              {
+                "component": "NMFacts",
+                "props": {
+                  "year": 0,
+                  "duration": 0.0,
+                  "voteAverage": 0.0,
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMFacts"
+                }
+              },
+              {
+                "component": "NMOverview",
+                "props": {
+                  "text": "About Full Film.",
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMOverview"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Genres"
+                  },
+                  "kind": "genre",
+                  "items": [
+                    {
+                      "id": 18,
+                      "name": "Drama"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Writer"
+                  },
+                  "kind": "writer",
+                  "items": [
+                    {
+                      "id": 7602,
+                      "name": "Wes Writer",
+                      "link": "/person/7602"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~2"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Director"
+                  },
+                  "kind": "director",
+                  "items": [
+                    {
+                      "id": 7601,
+                      "name": "Dana Director",
+                      "link": "/person/7601"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~3"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Keywords"
+                  },
+                  "kind": "keyword",
+                  "items": [
+                    {
+                      "id": 31,
+                      "name": "made up"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~4"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Companies"
+                  },
+                  "kind": "company",
+                  "items": [
+                    {
+                      "id": 41,
+                      "name": "Placeholder Pictures"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~5"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Watch on"
+                  },
+                  "kind": "provider",
+                  "items": [
+                    {
+                      "id": 61,
+                      "name": "Made-up Stream"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~6"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "External links"
+                  },
+                  "items": [
+                    {
+                      "id": 1,
+                      "name": "TheMovieDb",
+                      "link": "https://themoviedb.org/movie/601"
+                    },
+                    {
+                      "id": 2,
+                      "name": "IMDb",
+                      "link": "https://imdb.com/title/tt0000601"
+                    }
+                  ],
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMTags~7"
+                }
+              },
+              {
+                "component": "NMCredit",
+                "props": {
+                  "line": {
+                    "key": "Data provided by The Movie Database (TMDB)."
+                  },
+                  "id": "/pages/movie/601/InfoHero#NMInfoHero/NMCredit"
+                }
+              }
+            ],
+            "id": "/pages/movie/601/InfoHero#NMInfoHero",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "Watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/movie/601/watch"
+                }
+              },
+              {
+                "id": "trailer",
+                "title": {
+                  "key": "Watch trailer"
+                },
+                "icon": "film",
+                "action": {
+                  "kind": "play",
+                  "target": "",
+                  "sources": [
+                    {
+                      "provider": "youtube",
+                      "key": "yt601"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "Share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/movie/601"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/movie/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/movie/601/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "Watch list"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/movie/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/movie/601/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              },
+              {
+                "id": "add-to-list",
+                "title": {
+                  "key": "Add to list"
+                },
+                "icon": "playlist-add",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "<id-1>",
+                      "title": "Friday",
+                      "action": {
+                        "kind": "request",
+                        "target": "/playlists/<id-1>/items",
+                        "method": "POST",
+                        "body": {
+                          "kind": "movie",
+                          "media_id": "601"
+                        }
+                      }
+                    },
+                    {
+                      "id": "<id-2>",
+                      "title": "Weekend",
+                      "action": {
+                        "kind": "request",
+                        "target": "/playlists/<id-2>/items",
+                        "method": "POST",
+                        "body": {
+                          "kind": "movie",
+                          "media_id": "601"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "manage",
+                "title": {
+                  "key": "Manage"
+                },
+                "icon": "settings",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "rescan",
+                      "title": {
+                        "key": "Rescan files"
+                      },
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/601/rescan",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "refresh",
+                      "title": {
+                        "key": "Refresh metadata"
+                      },
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/601/refresh",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "delete",
+                      "title": {
+                        "key": "Delete"
+                      },
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "request",
+                        "target": "/movie/601",
+                        "method": "DELETE",
+                        "confirm": {
+                          "key": "Delete this title?"
+                        }
+                      }
+                    },
+                    {
+                      "id": "edit",
+                      "title": {
+                        "key": "Edit on TMDB"
+                      },
+                      "action": {
+                        "kind": "navigate",
+                        "target": "https://www.themoviedb.org/movie/601/edit"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Cast"
+      ],
+      "link": "/pages/movie/601/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Crew"
+      ],
+      "link": "/pages/movie/601/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Crew"
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7601",
+                  "title": "Dana Director",
+                  "kind": "person",
+                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7602",
+                  "title": "Wes Writer",
+                  "kind": "person",
+                  "id": "/pages/movie/601/Crew#NMCarousel/NMCard~2"
+                }
+              }
+            ],
+            "id": "/pages/movie/601/Crew#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Posters"
+      ],
+      "link": "/pages/movie/601/Posters",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Posters"
+            },
+            "items": [
+              {
+                "component": "NMImage",
+                "props": {
+                  "src": "/poster-en.jpg",
+                  "aspectRatio": "2/3",
+                  "id": "/pages/movie/601/Posters#NMCarousel/NMImage"
+                }
+              },
+              {
+                "component": "NMImage",
+                "props": {
+                  "src": "/x-601.jpg",
+                  "aspectRatio": "2/3",
+                  "id": "/pages/movie/601/Posters#NMCarousel/NMImage~2"
+                }
+              }
+            ],
+            "id": "/pages/movie/601/Posters#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Backdrops"
+      ],
+      "link": "/pages/movie/601/Backdrops",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Backdrops"
+            },
+            "items": [
+              {
+                "component": "NMImage",
+                "props": {
+                  "src": "/backdrop-en.jpg",
+                  "aspectRatio": "16/9",
+                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMImage"
+                }
+              },
+              {
+                "component": "NMImage",
+                "props": {
+                  "src": "/backdrop-none.jpg",
+                  "aspectRatio": "16/9",
+                  "id": "/pages/movie/601/Backdrops#NMCarousel/NMImage~2"
+                }
+              }
+            ],
+            "id": "/pages/movie/601/Backdrops#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Recommendations"
+      ],
+      "link": "/pages/movie/601/Recommendations",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "Similar"
+      ],
+      "link": "/pages/movie/601/Similar",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

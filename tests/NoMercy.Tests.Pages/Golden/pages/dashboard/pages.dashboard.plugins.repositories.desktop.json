@@ -1,0 +1,235 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "repositories"
+  ],
+  "title": {
+    "key": "Plugin repositories"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "repositories",
+        "Repositories"
+      ],
+      "link": "/pages/dashboard/plugins/repositories/Repositories",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginRepositoryInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "url",
+                "label": "Address",
+                "kind": "text"
+              },
+              {
+                "key": "enabled",
+                "label": "Enabled",
+                "kind": "state"
+              },
+              {
+                "key": "trusted",
+                "label": "Trusted",
+                "kind": "state"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "remove",
+                "label": "Remove repository"
+              },
+              {
+                "key": "trust",
+                "label": "Trust repository"
+              },
+              {
+                "key": "untrust",
+                "label": "Stop trusting"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/repositories/Repositories#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/repositories/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "repositories",
+        "NewRepository"
+      ],
+      "link": "/pages/dashboard/plugins/repositories/NewRepository",
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Repository name",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/repositories/NewRepository#NMContainer/NMTextField",
+                  "field": {
+                    "name": "name",
+                    "value": "",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Repository address",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/repositories/NewRepository#NMContainer/NMTextField~2",
+                  "field": {
+                    "name": "url",
+                    "value": "",
+                    "type": "url",
+                    "required": true
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/repositories/NewRepository#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/repositories/add",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "repositories",
+        "Refresh"
+      ],
+      "link": "/pages/dashboard/plugins/repositories/Refresh",
+      "components": [
+        {
+          "component": "NMButton",
+          "props": {
+            "default": {
+              "key": "Refresh repositories"
+            },
+            "id": "/pages/dashboard/plugins/repositories/Refresh#NMButton",
+            "on": {
+              "press": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/repositories/refresh",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "repositories",
+        "OfflineMode"
+      ],
+      "link": "/pages/dashboard/plugins/repositories/OfflineMode",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "label": {
+                    "key": "Offline mode",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/repositories/OfflineMode#NMContainer/NMToggleField",
+                  "field": {
+                    "name": "enabled",
+                    "value": false
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Days a bundle is good for",
+                    "values": {}
+                  },
+                  "value": "0",
+                  "id": "/pages/dashboard/plugins/repositories/OfflineMode#NMContainer/NMTextField",
+                  "field": {
+                    "name": "days",
+                    "value": "",
+                    "type": "number",
+                    "required": true
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/repositories/OfflineMode#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/repositories/offline-mode",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

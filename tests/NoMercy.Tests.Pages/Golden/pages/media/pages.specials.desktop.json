@@ -1,0 +1,58 @@
+{
+  "key": [
+    "pages",
+    "specials"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "specials",
+        "Grid"
+      ],
+      "link": "/pages/specials/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 3,
+                  "link": "/specials/<id-1>",
+                  "numberOfItems": 3,
+                  "title": "Made Up Special",
+                  "kind": "specials",
+                  "id": "/pages/specials/Grid#specials/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/specials/Grid#specials"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "specials",
+        "NothingToShow"
+      ],
+      "link": "/pages/specials/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

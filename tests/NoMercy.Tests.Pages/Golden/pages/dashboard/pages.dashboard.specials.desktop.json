@@ -1,0 +1,134 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "specials"
+  ],
+  "title": {
+    "key": "Specials"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "specials",
+        "Specials"
+      ],
+      "link": "/pages/dashboard/specials/Specials",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Special"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "creator",
+                "label": "Creator",
+                "kind": "text"
+              },
+              {
+                "key": "created_at",
+                "label": "Created",
+                "kind": "time"
+              },
+              {
+                "key": "order",
+                "label": "Order",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "delete",
+                "label": "Delete special"
+              },
+              {
+                "key": "rescan",
+                "label": "Rescan files"
+              },
+              {
+                "key": "sort",
+                "label": "Set position"
+              }
+            ],
+            "sortBy": "order",
+            "sortDescending": false,
+            "id": "/pages/dashboard/specials/Specials#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/specials/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "specials",
+        "NewSpecialForm"
+      ],
+      "link": "/pages/dashboard/specials/NewSpecialForm",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "New special"
+            },
+            "items": [
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "New special"
+                  },
+                  "id": "/pages/dashboard/specials/NewSpecialForm#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/specials/create",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/specials/NewSpecialForm#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/specials/create",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

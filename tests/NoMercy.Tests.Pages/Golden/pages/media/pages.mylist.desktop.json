@@ -1,0 +1,70 @@
+{
+  "key": [
+    "pages",
+    "mylist"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "mylist",
+        "Grid"
+      ],
+      "link": "/pages/mylist/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "WatchList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-401.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/401",
+                  "logo": "/logo-401.png",
+                  "numberOfItems": 1,
+                  "overview": "About Delta Film.",
+                  "poster": "/p-401.jpg",
+                  "title": "Delta Film",
+                  "kind": "movie",
+                  "id": "/pages/mylist/Grid#mylist/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/mylist/Grid#mylist"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "mylist",
+        "NothingToShow"
+      ],
+      "link": "/pages/mylist/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "WatchList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

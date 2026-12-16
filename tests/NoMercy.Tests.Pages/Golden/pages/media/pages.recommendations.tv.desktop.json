@@ -1,0 +1,55 @@
+{
+  "key": [
+    "pages",
+    "recommendations",
+    "tv"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "recommendations",
+        "tv",
+        "Grid"
+      ],
+      "link": "/pages/recommendations/tv/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "recommendations",
+        "tv",
+        "NothingToShow"
+      ],
+      "link": "/pages/recommendations/tv/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing here yet"
+            },
+            "message": {
+              "key": "Items will appear here when they are added."
+            },
+            "icon": "library",
+            "id": "/pages/recommendations/tv/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

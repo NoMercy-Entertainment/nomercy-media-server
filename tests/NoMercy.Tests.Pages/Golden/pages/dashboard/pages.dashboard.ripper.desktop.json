@@ -1,0 +1,466 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "ripper"
+  ],
+  "title": {
+    "key": "Ripper"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "ripper",
+        "Drives"
+      ],
+      "link": "/pages/dashboard/ripper/Drives",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "DiscDrive"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "path",
+                "label": "Drive",
+                "kind": "text"
+              },
+              {
+                "key": "label",
+                "label": "Label",
+                "kind": "text"
+              },
+              {
+                "key": "has_disc",
+                "label": "Has disc",
+                "kind": "state"
+              },
+              {
+                "key": "disc_type",
+                "label": "Disc type",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "open",
+                "label": "Open tray"
+              },
+              {
+                "key": "close",
+                "label": "Close tray"
+              },
+              {
+                "key": "stop",
+                "label": "Stop playing"
+              }
+            ],
+            "sortBy": "path",
+            "sortDescending": false,
+            "id": "/pages/dashboard/ripper/Drives#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/ripper/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "ripper",
+        "Titles"
+      ],
+      "link": "/pages/dashboard/ripper/Titles",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "DiscDrive"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "drive",
+                "label": "Drive",
+                "kind": "text"
+              },
+              {
+                "key": "index",
+                "label": "Title",
+                "kind": "number"
+              },
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "duration",
+                "label": "Duration",
+                "kind": "duration"
+              },
+              {
+                "key": "main",
+                "label": "Main feature",
+                "kind": "state"
+              }
+            ],
+            "rows": [],
+            "sortBy": "index",
+            "sortDescending": false,
+            "id": "/pages/dashboard/ripper/Titles#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "ripper",
+        "Candidates"
+      ],
+      "link": "/pages/dashboard/ripper/Candidates",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "DiscDrive"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "drive",
+                "label": "Drive",
+                "kind": "text"
+              },
+              {
+                "key": "title",
+                "label": "Match",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "year",
+                "label": "Year",
+                "kind": "number"
+              },
+              {
+                "key": "confidence",
+                "label": "Confidence",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "sortBy": "confidence",
+            "sortDescending": true,
+            "id": "/pages/dashboard/ripper/Candidates#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "ripper",
+        "Play"
+      ],
+      "link": "/pages/dashboard/ripper/Play",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Play a title"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "drive_path",
+                        "label": {
+                          "key": "Drive",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "title",
+                        "label": {
+                          "key": "Title number",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Play a title"
+                        },
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/ripper/play",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/ripper/play",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Look at a title"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "drive_path",
+                        "label": {
+                          "key": "Drive",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer~2/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "title",
+                        "label": {
+                          "key": "Title number",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer~2/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Look at a title"
+                        },
+                        "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/ripper/title",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/ripper/Play#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/ripper/title",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/ripper/Play#NMContainer"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "ripper",
+        "Rip"
+      ],
+      "link": "/pages/dashboard/ripper/Rip",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Rip a disc"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "drive_path",
+                        "label": {
+                          "key": "Drive",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "titles",
+                        "label": {
+                          "key": "Titles, split by commas",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "library_id",
+                        "label": {
+                          "key": "Library id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMTextField~3"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "folder_id",
+                        "label": {
+                          "key": "Folder id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMTextField~4"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "encoding_profile_id",
+                        "label": {
+                          "key": "Encoding profile id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMTextField~5"
+                      }
+                    },
+                    {
+                      "component": "NMToggleField",
+                      "props": {
+                        "action": "raw_only",
+                        "label": {
+                          "key": "Copy without encoding",
+                          "values": {}
+                        },
+                        "value": false,
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMToggleField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Rip a disc"
+                        },
+                        "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/ripper/rip",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/ripper/Rip#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/ripper/rip",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/ripper/Rip#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}
