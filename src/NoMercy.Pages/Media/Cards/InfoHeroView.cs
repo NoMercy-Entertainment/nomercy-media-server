@@ -11,6 +11,7 @@
 
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Kit.Own;
+using NoMercy.NmSystem.Domain;
 using NoMercy.Rune;
 
 namespace NoMercy.Pages.Media.Cards;
@@ -34,6 +35,9 @@ public static class InfoHeroView
         TagKind.Provider,
     ];
 
+    // A creator and a network belong to a show; a movie has no slot for them.
+    private static readonly TagKind[] ShowOnly = [TagKind.Creator, TagKind.Network];
+
     public static NMInfoHero ToInfoHero(this InfoHeroRow hero, string kind, bool canManage)
     {
         PageCard card = PageCard.From(hero.Title);
@@ -43,10 +47,10 @@ public static class InfoHeroView
         return new NMInfoHero()
             .WithBackdrop(NMBackdrop.From(card.Backdrop))
             .WithLogo(NMLogo.From(card.Logo))
-            .WithPoster(KitCards.Card(card))
+            .WithPoster(KitCards.Card(PosterOf(card, kind)))
             .WithTitle(NMTitle.From(card.Title))
             .WithControls(
-                TitleActions.Play(link, hero.Available),
+                TitleActions.Play(link, hero.Available, hero.NextUp),
                 TitleActions.Trailer(hero.Facts.Videos),
                 TitleActions.Share(link),
                 TitleActions.Like(link, hero.Liked),
@@ -61,6 +65,14 @@ public static class InfoHeroView
             .WithInfo(InfoItems(card, hero.Facts, kind));
     }
 
+    // A movie is one title, so its poster carries no have-of-total count; a show keeps it for the facts.
+    private static PageCard PosterOf(PageCard card, string kind) =>
+        kind switch
+        {
+            MediaTypes.TvMediaType => card,
+            _ => card with { HaveItems = null, NumberOfItems = null },
+        };
+
     private static IEnumerable<IComponent?> InfoItems(
         PageCard card,
         TitleHeadFacts facts,
@@ -69,7 +81,9 @@ public static class InfoHeroView
         [
             NMFacts.From(facts.ToHeroFacts()),
             NMOverview.From(card.Overview),
-            .. TagOrder.Select(tagKind => NMTags.From(facts.ToTagList(tagKind))),
+            .. TagOrder
+                .Where(tagKind => kind == MediaTypes.TvMediaType || !ShowOnly.Contains(tagKind))
+                .Select(tagKind => NMTags.From(facts.ToTagList(tagKind))),
             NMTags.From(ExternalLinksTitle, ExternalLinks(facts, kind, card.Id)),
             NMCredit.From(CreditLine),
         ];
@@ -128,9 +142,7 @@ public static class InfoHeroView
 
     private static Tag Plain(HeadTag tag) => new(tag.Id, tag.Name, tag.Image);
 
+    // The info page lists a person by name, as a link to the person; the photo is on the cast and crew rows.
     private static Tag Person(HeadTag person) =>
-        Plain(person) with
-        {
-            Link = $"/person/{person.Id}",
-        };
+        new(person.Id, person.Name, null, $"/person/{person.Id}");
 }

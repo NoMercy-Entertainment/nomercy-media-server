@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
+using Newtonsoft.Json.Linq;
 using NoMercy.Authorization;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -165,7 +166,73 @@ public class InfoHeroBaselineTests
         Assert.Equal(("navigate", "/movie/601/watch"), (play.Action.Kind, play.Action.Target));
         Assert.True(play.IsPrimary);
         Assert.NotEqual(true, play.IsDisabled);
-        Assert.Equal("Play", play.Title!.Key);
+        Assert.Equal("Watch", play.Title!.Key);
+    }
+
+    [Fact]
+    public async Task InfoHero_Play_OfAStartedMovieReadsHowLongIsLeft()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.StartedFilmId);
+
+        UiAction play = Control(hero, "play");
+
+        Assert.Equal("Resume · {minutes} min left", play.Title!.Key);
+        Assert.Equal(110, JObject.FromObject(play.Title.Values!)["minutes"]!.Value<int>());
+        Assert.Equal("/movie/604/watch", play.Action.Target);
+    }
+
+    [Fact]
+    public async Task InfoHero_Play_OfAFinishedMovieFallsBackToWatch()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FinishedFilmId);
+
+        Assert.Equal("Watch", Control(hero, "play").Title!.Key);
+    }
+
+    [Fact]
+    public void Play_ResumingAnEpisodeWithoutALength_ReadsResumeAndPointsAtTheEpisode()
+    {
+        ContinueTarget target = new(
+            ContinueTarget.Resume,
+            1,
+            2,
+            "Pilot",
+            0.2,
+            null,
+            new("/tv/9/watch?season=1&episode=2", UriKind.Relative)
+        );
+
+        UiAction play = TitleActions.Play(new("/tv/9", UriKind.Relative), true, target);
+
+        Assert.Equal("Resume", play.Title!.Key);
+        Assert.Equal("/tv/9/watch?season=1&episode=2", play.Action.Target);
+    }
+
+    [Fact]
+    public void Play_WithTheNextEpisode_ReadsWatchAndPointsAtThatEpisode()
+    {
+        ContinueTarget target = new(
+            ContinueTarget.Next,
+            1,
+            3,
+            "Third",
+            0,
+            null,
+            new("/tv/9/watch?season=1&episode=3", UriKind.Relative)
+        );
+
+        UiAction play = TitleActions.Play(new("/tv/9", UriKind.Relative), true, target);
+
+        Assert.Equal("Watch", play.Title!.Key);
+        Assert.Equal("/tv/9/watch?season=1&episode=3", play.Action.Target);
+    }
+
+    [Fact]
+    public async Task InfoHero_Play_OfAShowThatWasNotStartedKeepsTheWatchWords()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+
+        Assert.Equal("Watch", Control(hero, "play").Title!.Key);
     }
 
     [Fact]
@@ -304,12 +371,21 @@ public class InfoHeroBaselineTests
                 "NMTags",
                 "NMTags",
                 "NMTags",
-                "NMTags",
-                "NMTags",
                 "NMCredit",
             ],
             hero.Info.Select(item => item.Component)
         );
+        Assert.Equal(
+            ["Genres", "Writer", "Director", "Keywords", "Companies", "Watch on", "External links"],
+            TagLists(hero).Select(tags => tags.Header!.Key)
+        );
+    }
+
+    [Fact]
+    public async Task InfoHero_ForAShow_KeepsTheCreatorsAndTheNetworks()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+
         Assert.Equal(
             [
                 "Genres",
@@ -324,6 +400,35 @@ public class InfoHeroBaselineTests
             ],
             TagLists(hero).Select(tags => tags.Header!.Key)
         );
+    }
+
+    [Fact]
+    public async Task InfoHero_People_AreListedByNameWithoutAPhoto()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        Assert.All(TagList(hero, "Director").Items!, tag => Assert.Null(tag.Image));
+    }
+
+    [Fact]
+    public async Task InfoHero_PosterOfAMovie_HoldsNoHaveOfTotalCount()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.FullFilmId);
+
+        NMCard poster = Assert.IsType<NMCard>(hero.Poster!.Props);
+
+        Assert.Null(poster.HaveItems);
+        Assert.Null(poster.NumberOfItems);
+    }
+
+    [Fact]
+    public async Task InfoHero_PosterOfAShow_KeepsTheHaveOfTotalCountForTheFacts()
+    {
+        NMInfoHero hero = await Hero(InfoBaselineCatalog.ShowId, TvKind);
+
+        NMCard poster = Assert.IsType<NMCard>(hero.Poster!.Props);
+
+        Assert.Equal(InfoBaselineCatalog.Episodes, poster.NumberOfItems);
     }
 
     [Fact]
@@ -397,9 +502,11 @@ public class InfoHeroBaselineTests
             words.ToHashSet(),
             new HashSet<string>
             {
-                "Play",
+                "Watch",
+                "Resume",
+                "Resume · {minutes} min left",
                 "Not available",
-                "Trailer",
+                "Watch trailer",
                 "Share",
                 "Add to list",
                 "Manage",

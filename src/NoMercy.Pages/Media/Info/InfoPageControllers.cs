@@ -36,6 +36,8 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
         TitleActions.FavoriteTitle,
         TitleActions.WatchListTitle,
         TitleActions.PlayTitle,
+        TitleActions.ResumeTitle,
+        TitleActions.ResumeLeftTitle,
         TitleActions.NotAvailableTitle,
         TitleActions.TrailerTitle,
         TitleActions.ShareTitle,

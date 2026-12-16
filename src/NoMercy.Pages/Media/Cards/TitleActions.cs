@@ -22,9 +22,11 @@ public static class TitleActions
     public const string FavoriteTitle = "Favorite";
     public const string WatchListTitle = "Watch list";
 
-    public const string PlayTitle = "Play";
+    public const string PlayTitle = "Watch";
+    public const string ResumeTitle = "Resume";
+    public const string ResumeLeftTitle = "Resume · {minutes} min left";
     public const string NotAvailableTitle = "Not available";
-    public const string TrailerTitle = "Trailer";
+    public const string TrailerTitle = "Watch trailer";
     public const string ShareTitle = "Share";
     public const string AddToListTitle = "Add to list";
     public const string NoListsTitle = "library.base.no_lists_yet";
@@ -37,17 +39,29 @@ public static class TitleActions
 
     private const string YoutubeSite = "YouTube";
 
-    /// <summary>Opens the player; the same button shows as not available while no file can play.</summary>
-    public static UiAction Play(Uri link, bool available)
+    /// <summary>Opens the player on what the viewer continues; shows as not available while no file can play.</summary>
+    public static UiAction Play(Uri link, bool available, ContinueTarget? nextUp)
     {
-        UiAction play = UiActions.Navigate("play", Path(link, "watch")).WithIcon("play");
+        Uri target = nextUp?.Link ?? Path(link, "watch");
+        UiAction play = UiActions.Navigate("play", target).WithIcon("play");
 
         return available switch
         {
-            true => play.WithTitle(PlayTitle).Primary(),
+            true => Titled(play, nextUp).Primary(),
             false => play.WithTitle(NotAvailableTitle).Disabled(),
         };
     }
+
+    private static UiAction Titled(UiAction play, ContinueTarget? nextUp) =>
+        nextUp switch
+        {
+            { Kind: ContinueTarget.Resume, MinutesLeft: { } minutes } => play.WithTitle(
+                ResumeLeftTitle,
+                new { minutes }
+            ),
+            { Kind: ContinueTarget.Resume } => play.WithTitle(ResumeTitle),
+            _ => play.WithTitle(PlayTitle),
+        };
 
     /// <summary>Plays the YouTube videos of the title; null when it has none.</summary>
     public static UiAction? Trailer(IEnumerable<HeadVideo> videos)

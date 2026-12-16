@@ -27,6 +27,8 @@ internal static class InfoBaselineCatalog
     public const int FullFilmId = 601;
     public const int OfflineFilmId = 602;
     public const int BareFilmId = 603;
+    public const int StartedFilmId = 604;
+    public const int FinishedFilmId = 605;
     public const int ShowId = 2001;
     public const int Episodes = 24;
     public const int TvdbId = 2001001;
@@ -55,6 +57,7 @@ internal static class InfoBaselineCatalog
         context.VideoFiles.Remove(
             context.VideoFiles.Local.First(file => file.MovieId == OfflineFilmId)
         );
+        SeedWatchedFilms(context);
         BudgetDatabase.AddMovie(context, BareFilmId, "Bare Film", BudgetDatabase.FilmsId);
         context.Images.Remove(context.Images.Local.First(image => image.Id == BareFilmId + 50000));
         context.Images.Remove(context.Images.Local.First(image => image.Id == BareFilmId));
@@ -67,6 +70,31 @@ internal static class InfoBaselineCatalog
         SeedPeople(context);
         SeedExtras(context);
         context.LibraryUser.Add(new(BudgetDatabase.FilmsId, Bare));
+    }
+
+    // Two hours long: ten minutes in leaves 110 minutes; seven seconds from the end is finished.
+    private static void SeedWatchedFilms(MediaContext context)
+    {
+        SeedWatchedFilm(context, StartedFilmId, 600);
+        SeedWatchedFilm(context, FinishedFilmId, 7193);
+    }
+
+    private static void SeedWatchedFilm(MediaContext context, int id, int time)
+    {
+        BudgetDatabase.AddMovie(context, id, "Watched Film", BudgetDatabase.FilmsId);
+        VideoFile file = context.VideoFiles.Local.First(row => row.MovieId == id);
+        file.Duration = "02:00:00";
+        context.UserData.Add(
+            new()
+            {
+                MovieId = id,
+                VideoFileId = file.Id,
+                UserId = BudgetDatabase.Caller,
+                Time = time,
+                LastPlayedDate = "2026-12-01T10:00:00Z",
+                Type = "movie",
+            }
+        );
     }
 
     private static void SeedPeople(MediaContext context) =>

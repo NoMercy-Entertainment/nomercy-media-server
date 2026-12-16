@@ -20,7 +20,8 @@ public sealed record InfoHeroRow(
     TitleHeadFacts Facts,
     bool OnWatchList,
     bool Available,
-    List<HeroList> Lists
+    List<HeroList> Lists,
+    ContinueTarget? NextUp
 )
 {
     /// <summary>Whether the viewer likes the title.</summary>

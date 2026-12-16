@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.TvShows;
@@ -66,9 +68,66 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
                 OfCountry(own, contexts.Viewer.Country),
                 await OnWatchListOf(context, UserId, kind, id, ct),
                 await CanPlay(context, kind, id, ct),
-                await ListsOf(context, UserId, ct)
+                await ListsOf(context, UserId, ct),
+                await NextUpOf(context, kind, id, ct)
             ),
             _ => null,
+        };
+    }
+
+    // The same continue-watching rule as the info response: what the main button plays for the viewer.
+    private Task<ContinueTarget?> NextUpOf(
+        MediaContext context,
+        string kind,
+        int id,
+        CancellationToken ct
+    ) =>
+        kind switch
+        {
+            MediaTypes.TvMediaType => ShowNextUp(context, id, ct),
+            _ => MovieNextUp(context, id, ct),
+        };
+
+    private async Task<ContinueTarget?> ShowNextUp(
+        MediaContext context,
+        int id,
+        CancellationToken ct
+    )
+    {
+        Guid userId = UserId;
+
+        List<Episode> episodes = await context
+            .Episodes.Where(episode => episode.TvId == id && episode.SeasonNumber > 0)
+            .Include(episode =>
+                episode.Translations.Where(translation => translation.Iso6391 == Language)
+            )
+            .Include(episode => episode.VideoFiles)
+                .ThenInclude(file => file.UserData.Where(data => data.UserId == userId))
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return ContinueTarget.ForShow(id, episodes);
+    }
+
+    private async Task<ContinueTarget?> MovieNextUp(
+        MediaContext context,
+        int id,
+        CancellationToken ct
+    )
+    {
+        Guid userId = UserId;
+
+        Movie? movie = await context
+            .Movies.Where(row => row.Id == id)
+            .Include(row => row.VideoFiles)
+                .ThenInclude(file => file.UserData.Where(data => data.UserId == userId))
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ct);
+
+        return movie switch
+        {
+            null => null,
+            _ => ContinueTarget.ForMovie(movie),
         };
     }
 
