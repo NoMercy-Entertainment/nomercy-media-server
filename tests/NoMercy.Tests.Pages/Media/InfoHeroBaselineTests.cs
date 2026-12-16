@@ -237,14 +237,20 @@ public class InfoHeroBaselineTests
     }
 
     [Fact]
-    public async Task InfoHero_ForAViewerWithoutLists_LeavesAddToListOut()
+    public async Task InfoHero_ForAViewerWithoutLists_OffersOneDisabledNoListsYetItem()
     {
         NMInfoHero hero = await Hero(
             InfoBaselineCatalog.FullFilmId,
             user: InfoBaselineCatalog.Bare
         );
 
-        Assert.DoesNotContain(hero.Actions!, action => action.Id == "add-to-list");
+        ActionData menu = Control(hero, "add-to-list").Action;
+        UiAction item = Assert.Single(menu.Items!);
+
+        Assert.Equal("menu", menu.Kind);
+        Assert.Equal("library.base.no_lists_yet", item.Title!.Key);
+        Assert.True(item.Title.Translate);
+        Assert.True(item.IsDisabled);
     }
 
     [Fact]

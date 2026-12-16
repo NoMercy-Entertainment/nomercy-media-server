@@ -27,6 +27,7 @@ public static class TitleActions
     public const string TrailerTitle = "Trailer";
     public const string ShareTitle = "Share";
     public const string AddToListTitle = "Add to list";
+    public const string NoListsTitle = "library.base.no_lists_yet";
     public const string ManageTitle = "Manage";
     public const string RescanTitle = "Rescan files";
     public const string RefreshTitle = "Refresh metadata";
@@ -78,8 +79,8 @@ public static class TitleActions
             .WithTitle(ShareTitle)
             .WithIcon("share");
 
-    /// <summary>One request per list of the viewer; null when the viewer has none.</summary>
-    public static UiAction? AddToList(string kind, int id, IEnumerable<HeroList> lists)
+    /// <summary>One request per list of the viewer; one disabled "no lists yet" item when there is none.</summary>
+    public static UiAction AddToList(string kind, int id, IEnumerable<HeroList> lists)
     {
         UiAction[] items =
         [
@@ -96,15 +97,28 @@ public static class TitleActions
             ),
         ];
 
-        return items.Length switch
-        {
-            0 => null,
-            _ => UiActions
-                .Menu("add-to-list", items)
-                .WithTitle(AddToListTitle)
-                .WithIcon("playlist-add"),
-        };
+        return UiActions
+            .Menu(
+                "add-to-list",
+                items.Length switch
+                {
+                    0 => [NoLists()],
+                    _ => items,
+                }
+            )
+            .WithTitle(AddToListTitle)
+            .WithIcon("playlist-add");
     }
+
+    // Today's modal shows this text and nothing to press.
+    private static UiAction NoLists() =>
+        new UiAction
+        {
+            Id = "no-lists",
+            Action = new() { Kind = "none", Target = string.Empty },
+        }
+            .WithTitle(NoListsTitle)
+            .Disabled();
 
     /// <summary>Rescan, refresh and delete on the title's own routes, then the edit page of TMDB.</summary>
     public static UiAction Manage(string kind, int id, Uri link) =>

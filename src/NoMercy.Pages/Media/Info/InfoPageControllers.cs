@@ -40,6 +40,7 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
         TitleActions.TrailerTitle,
         TitleActions.ShareTitle,
         TitleActions.AddToListTitle,
+        TitleActions.NoListsTitle,
         TitleActions.ManageTitle,
         TitleActions.RescanTitle,
         TitleActions.RefreshTitle,
