@@ -1,0 +1,100 @@
+{
+  "key": [
+    "pages",
+    "lists"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "lists",
+        "NewList"
+      ],
+      "link": "/pages/lists/NewList",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMTextField",
+          "props": {
+            "action": "create-list",
+            "label": {
+              "key": "New list",
+              "values": {}
+            },
+            "value": "",
+            "id": "/pages/lists/NewList#NMTextField",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/playlists",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "Grid"
+      ],
+      "link": "/pages/lists/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "haveItems": 4,
+                  "link": "/lists/<id-1>",
+                  "numberOfItems": 4,
+                  "title": "Weekend",
+                  "kind": "playlist",
+                  "id": "/pages/lists/Grid#lists/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/lists/Grid#lists"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "lists",
+        "NothingToShow"
+      ],
+      "link": "/pages/lists/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoList"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "storage",
+    "usage"
+  ],
+  "title": {
+    "key": "Storage usage"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "usage",
+        "Parts"
+      ],
+      "link": "/pages/dashboard/storage/usage/Parts",
+      "update": [
+        {
+          "when": "changed",
+          "data": "UsageReport"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "Part",
+                "kind": "text"
+              },
+              {
+                "key": "group",
+                "label": "Group",
+                "kind": "text"
+              },
+              {
+                "key": "bytes",
+                "label": "Size",
+                "kind": "size"
+              },
+              {
+                "key": "reclaimable",
+                "label": "Can be freed",
+                "kind": "size"
+              }
+            ],
+            "rows": [],
+            "sortBy": "bytes",
+            "sortDescending": true,
+            "id": "/pages/dashboard/storage/usage/Parts#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "usage",
+        "Disk"
+      ],
+      "link": "/pages/dashboard/storage/usage/Disk",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UsageReport"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "size"
+              }
+            ],
+            "rows": [],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/storage/usage/Disk#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "usage",
+        "CleanupAction"
+      ],
+      "link": "/pages/dashboard/storage/usage/CleanupAction",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Clean up now"
+            },
+            "items": [
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "include_hand_made_copies",
+                  "label": {
+                    "key": "Include copies made by hand",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/storage/usage/CleanupAction#NMContainer/NMToggleField"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Clean up now"
+                  },
+                  "id": "/pages/dashboard/storage/usage/CleanupAction#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/storage/usage/cleanup",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/storage/usage/CleanupAction#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/storage/usage/cleanup",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "usage",
+        "Settings"
+      ],
+      "link": "/pages/dashboard/storage/usage/Settings",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UsageReport"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Nightly maintenance"
+            },
+            "items": [
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "database_hour",
+                  "label": {
+                    "key": "Database maintenance hour",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "failed_job_retention_days",
+                  "label": {
+                    "key": "Keep failed jobs (days)",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField~2"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "backup_retain_count",
+                  "label": {
+                    "key": "Backups to keep",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField~3"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "image_cache_max_megabytes",
+                  "label": {
+                    "key": "Image cache limit (MB)",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField~4"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "image_cache_orphan_grace_days",
+                  "label": {
+                    "key": "Orphaned image grace (days)",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField~5"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "image_cache_hour",
+                  "label": {
+                    "key": "Image cache hour",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMNumberField~6"
+                }
+              },
+              {
+                "component": "NMToggleField",
+                "props": {
+                  "action": "backup_prune_hand_made_copies",
+                  "label": {
+                    "key": "Prune copies made by hand",
+                    "values": {}
+                  },
+                  "value": false,
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMToggleField"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Nightly maintenance"
+                  },
+                  "id": "/pages/dashboard/storage/usage/Settings#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/storage/usage/save",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/storage/usage/Settings#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/storage/usage/save",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

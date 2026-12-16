@@ -1,0 +1,570 @@
+{
+  "key": [
+    "pages",
+    "dashboard"
+  ],
+  "title": {
+    "key": "Dashboard"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Server"
+      ],
+      "link": "/pages/dashboard/Server",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "arch",
+                "cells": [
+                  "Architecture",
+                  ""
+                ]
+              },
+              {
+                "id": "server",
+                "cells": [
+                  "Server",
+                  ""
+                ]
+              },
+              {
+                "id": "os",
+                "cells": [
+                  "System",
+                  ""
+                ]
+              },
+              {
+                "id": "version",
+                "cells": [
+                  "Version",
+                  ""
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/Server#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Counts"
+      ],
+      "link": "/pages/dashboard/Counts",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "User"
+        },
+        {
+          "when": "changed",
+          "data": "Device"
+        },
+        {
+          "when": "changed",
+          "data": "InboxItem"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "devices",
+                "cells": [
+                  "Devices",
+                  "2"
+                ]
+              },
+              {
+                "id": "inbox",
+                "cells": [
+                  "Inbox items",
+                  "0"
+                ]
+              },
+              {
+                "id": "libraries",
+                "cells": [
+                  "Libraries",
+                  "2"
+                ]
+              },
+              {
+                "id": "users",
+                "cells": [
+                  "Users",
+                  "2"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/Counts#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Links"
+      ],
+      "link": "/pages/dashboard/Links",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "link"
+              }
+            ],
+            "rows": [
+              {
+                "id": "activity",
+                "cells": [
+                  "Activity",
+                  "/dashboard/activity"
+                ],
+                "link": "/dashboard/activity"
+              },
+              {
+                "id": "backups",
+                "cells": [
+                  "Backups",
+                  "/dashboard/backups"
+                ],
+                "link": "/dashboard/backups"
+              },
+              {
+                "id": "configuration",
+                "cells": [
+                  "Configuration",
+                  "/dashboard/configuration"
+                ],
+                "link": "/dashboard/configuration"
+              },
+              {
+                "id": "content-analysis",
+                "cells": [
+                  "Content analysis",
+                  "/dashboard/content-analysis"
+                ],
+                "link": "/dashboard/content-analysis"
+              },
+              {
+                "id": "devices",
+                "cells": [
+                  "Devices",
+                  "/dashboard/devices"
+                ],
+                "link": "/dashboard/devices"
+              },
+              {
+                "id": "distribution",
+                "cells": [
+                  "Distribution",
+                  "/dashboard/distribution"
+                ],
+                "link": "/dashboard/distribution"
+              },
+              {
+                "id": "encoder-profiles",
+                "cells": [
+                  "Encoder profiles",
+                  "/dashboard/encoderprofiles"
+                ],
+                "link": "/dashboard/encoderprofiles"
+              },
+              {
+                "id": "encoding",
+                "cells": [
+                  "Encoding",
+                  "/dashboard/encoding"
+                ],
+                "link": "/dashboard/encoding"
+              },
+              {
+                "id": "encoding-history",
+                "cells": [
+                  "Encoding history",
+                  "/dashboard/encoding-history"
+                ],
+                "link": "/dashboard/encoding-history"
+              },
+              {
+                "id": "hardware",
+                "cells": [
+                  "Hardware",
+                  "/dashboard/hardware"
+                ],
+                "link": "/dashboard/hardware"
+              },
+              {
+                "id": "inbox",
+                "cells": [
+                  "Inbox",
+                  "/dashboard/inbox"
+                ],
+                "link": "/dashboard/inbox"
+              },
+              {
+                "id": "incomplete-encodes",
+                "cells": [
+                  "Incomplete encodes",
+                  "/dashboard/incomplete-encodes"
+                ],
+                "link": "/dashboard/incomplete-encodes"
+              },
+              {
+                "id": "intake",
+                "cells": [
+                  "Intake",
+                  "/dashboard/intake"
+                ],
+                "link": "/dashboard/intake"
+              },
+              {
+                "id": "libraries",
+                "cells": [
+                  "Libraries",
+                  "/dashboard/libraries"
+                ],
+                "link": "/dashboard/libraries"
+              },
+              {
+                "id": "live-sessions",
+                "cells": [
+                  "Live sessions",
+                  "/dashboard/live-sessions"
+                ],
+                "link": "/dashboard/live-sessions"
+              },
+              {
+                "id": "logs",
+                "cells": [
+                  "Logs",
+                  "/dashboard/logs"
+                ],
+                "link": "/dashboard/logs"
+              },
+              {
+                "id": "notifications",
+                "cells": [
+                  "Notifications",
+                  "/dashboard/notifications"
+                ],
+                "link": "/dashboard/notifications"
+              },
+              {
+                "id": "plugins",
+                "cells": [
+                  "Plugins",
+                  "/dashboard/plugins"
+                ],
+                "link": "/dashboard/plugins"
+              },
+              {
+                "id": "reclaim",
+                "cells": [
+                  "Reclaim",
+                  "/dashboard/reclaim"
+                ],
+                "link": "/dashboard/reclaim"
+              },
+              {
+                "id": "recommendations",
+                "cells": [
+                  "Recommendations",
+                  "/dashboard/recommendations/movies"
+                ],
+                "link": "/dashboard/recommendations/movies"
+              },
+              {
+                "id": "jobs",
+                "cells": [
+                  "Server tasks",
+                  "/dashboard/jobs"
+                ],
+                "link": "/dashboard/jobs"
+              },
+              {
+                "id": "specials",
+                "cells": [
+                  "Specials",
+                  "/dashboard/specials"
+                ],
+                "link": "/dashboard/specials"
+              },
+              {
+                "id": "storage",
+                "cells": [
+                  "Storage",
+                  "/dashboard/storage"
+                ],
+                "link": "/dashboard/storage"
+              },
+              {
+                "id": "storage-usage",
+                "cells": [
+                  "Storage usage",
+                  "/dashboard/storage/usage"
+                ],
+                "link": "/dashboard/storage/usage"
+              },
+              {
+                "id": "system",
+                "cells": [
+                  "System",
+                  "/dashboard/system"
+                ],
+                "link": "/dashboard/system"
+              },
+              {
+                "id": "users",
+                "cells": [
+                  "Users",
+                  "/dashboard/users"
+                ],
+                "link": "/dashboard/users"
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/Links#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Recent"
+      ],
+      "link": "/pages/dashboard/Recent",
+      "update": [
+        {
+          "when": "changed",
+          "data": "ActivityLog"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Library",
+            "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
+            "kind": "library.scan_completed",
+            "success": true,
+            "time": "2026-12-10T19:07:00Z",
+            "id": "/pages/dashboard/Recent#activity_2"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Library",
+            "details": "{\"library\":\"Films\"}",
+            "kind": "library.scan_started",
+            "success": true,
+            "time": "2026-12-10T19:06:00Z",
+            "id": "/pages/dashboard/Recent#activity_1"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
+            "deviceName": "Living Room",
+            "kind": "music.radio_started",
+            "success": true,
+            "time": "2026-12-10T19:05:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/Recent#activity_7"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
+            "deviceName": "Phone",
+            "kind": "music.playlist_started",
+            "success": true,
+            "time": "2026-12-10T19:04:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/Recent#activity_5"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
+            "deviceName": "Phone",
+            "kind": "music.album_started",
+            "success": true,
+            "time": "2026-12-10T19:03:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/Recent#activity_4"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
+            "deviceName": "Living Room",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:02:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/Recent#activity_6"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"direct_play\",\"reason\":null}",
+            "deviceName": "Phone",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:01:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/Recent#activity_3"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Power"
+      ],
+      "link": "/pages/dashboard/Power",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMButton",
+          "props": {
+            "default": {
+              "key": "Shut the server down"
+            },
+            "id": "/pages/dashboard/Power#NMButton",
+            "on": {
+              "press": {
+                "kind": "request",
+                "target": "/pages/dashboard/shutdown",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "Restart"
+      ],
+      "link": "/pages/dashboard/Restart",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMButton",
+          "props": {
+            "default": {
+              "key": "Restart the server"
+            },
+            "id": "/pages/dashboard/Restart#NMButton",
+            "on": {
+              "press": {
+                "kind": "request",
+                "target": "/pages/dashboard/restart",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

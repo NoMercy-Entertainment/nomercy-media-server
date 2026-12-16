@@ -1,0 +1,113 @@
+{
+  "key": [
+    "pages",
+    "search",
+    "Alpha"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "search",
+        "Alpha",
+        "Grid"
+      ],
+      "link": "/pages/search/Alpha/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/search/Alpha/Grid#search-titles/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/search/Alpha/Grid#search-titles"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "search",
+        "Alpha",
+        "NothingToShow"
+      ],
+      "link": "/pages/search/Alpha/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "search",
+        "Alpha",
+        "Artists"
+      ],
+      "link": "/pages/search/Alpha/Artists",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "search",
+        "Alpha",
+        "Albums"
+      ],
+      "link": "/pages/search/Alpha/Albums",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "search",
+        "Alpha",
+        "Tracks"
+      ],
+      "link": "/pages/search/Alpha/Tracks",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

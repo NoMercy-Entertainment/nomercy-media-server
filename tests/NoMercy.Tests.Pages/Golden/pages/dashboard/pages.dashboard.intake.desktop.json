@@ -1,0 +1,198 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "intake"
+  ],
+  "title": {
+    "key": "Intake"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "intake",
+        "Settings"
+      ],
+      "link": "/pages/dashboard/intake/Settings",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "IntakeState"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "fact_drop_folder",
+                "cells": [
+                  "Drop folder",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_webhook_header",
+                "cells": [
+                  "Webhook header",
+                  "X-Intake-Token"
+                ]
+              },
+              {
+                "id": "fact_webhook_path",
+                "cells": [
+                  "Webhook path",
+                  "api/v1/intake/webhook"
+                ]
+              },
+              {
+                "id": "fact_has_token",
+                "cells": [
+                  "Webhook token issued",
+                  "false"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/intake/Settings#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "intake",
+        "FolderForm"
+      ],
+      "link": "/pages/dashboard/intake/FolderForm",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "IntakeState"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Drop folder"
+            },
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "path",
+                  "label": {
+                    "key": "Drop folder",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/intake/FolderForm#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Drop folder"
+                  },
+                  "id": "/pages/dashboard/intake/FolderForm#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/intake/drop-folder",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/intake/FolderForm#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/intake/drop-folder",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "intake",
+        "RotateTokenForm"
+      ],
+      "link": "/pages/dashboard/intake/RotateTokenForm",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Webhook token"
+            },
+            "items": [
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Webhook token"
+                  },
+                  "id": "/pages/dashboard/intake/RotateTokenForm#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/intake/token",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/intake/RotateTokenForm#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/intake/token",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

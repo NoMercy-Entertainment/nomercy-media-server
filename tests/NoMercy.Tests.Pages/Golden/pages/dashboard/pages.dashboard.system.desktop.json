@@ -1,0 +1,565 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "system"
+  ],
+  "title": {
+    "key": "System"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Info"
+      ],
+      "link": "/pages/dashboard/system/Info",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "arch",
+                "cells": [
+                  "Architecture",
+                  ""
+                ]
+              },
+              {
+                "id": "gpu",
+                "cells": [
+                  "Graphics",
+                  ""
+                ]
+              },
+              {
+                "id": "cpu",
+                "cells": [
+                  "Processor",
+                  ""
+                ]
+              },
+              {
+                "id": "server",
+                "cells": [
+                  "Server",
+                  ""
+                ]
+              },
+              {
+                "id": "os",
+                "cells": [
+                  "System",
+                  ""
+                ]
+              },
+              {
+                "id": "version",
+                "cells": [
+                  "Version",
+                  ""
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Info#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Started"
+      ],
+      "link": "/pages/dashboard/system/Started",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "time"
+              }
+            ],
+            "rows": [
+              {
+                "id": "started_at",
+                "cells": [
+                  "Started",
+                  "0001-01-01T00:00:00Z"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Started#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Flags"
+      ],
+      "link": "/pages/dashboard/system/Flags",
+      "update": [
+        {
+          "when": "changed",
+          "data": "BenchmarkFacts"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "state"
+              }
+            ],
+            "rows": [
+              {
+                "id": "needs_recalibration",
+                "cells": [
+                  "Benchmark out of date",
+                  "false"
+                ]
+              },
+              {
+                "id": "benchmark_running",
+                "cells": [
+                  "Benchmark running",
+                  "false"
+                ]
+              },
+              {
+                "id": "setup_complete",
+                "cells": [
+                  "Setup complete",
+                  "false"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Flags#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Resources"
+      ],
+      "link": "/pages/dashboard/system/Resources",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "memory_available",
+                "cells": [
+                  "Memory available",
+                  "0"
+                ]
+              },
+              {
+                "id": "memory_use",
+                "cells": [
+                  "Memory in use",
+                  "0"
+                ]
+              },
+              {
+                "id": "memory_total",
+                "cells": [
+                  "Memory total",
+                  "0"
+                ]
+              },
+              {
+                "id": "cpu",
+                "cells": [
+                  "Processor use",
+                  "0"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Resources#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Disks"
+      ],
+      "link": "/pages/dashboard/system/Disks",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Disk",
+                "kind": "text"
+              },
+              {
+                "key": "total",
+                "label": "Total",
+                "kind": "number"
+              },
+              {
+                "key": "available",
+                "label": "Available",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Disks#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Workload"
+      ],
+      "link": "/pages/dashboard/system/Workload",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "active_encodes",
+                "cells": [
+                  "Active encodes",
+                  "0"
+                ]
+              },
+              {
+                "id": "active_streams",
+                "cells": [
+                  "Active streams",
+                  "0"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Workload#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Benchmark"
+      ],
+      "link": "/pages/dashboard/system/Benchmark",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "BenchmarkFacts"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "codec",
+                "label": "Codec",
+                "kind": "text"
+              },
+              {
+                "key": "encoder",
+                "label": "Encoder",
+                "kind": "text"
+              },
+              {
+                "key": "width",
+                "label": "Width",
+                "kind": "number"
+              },
+              {
+                "key": "device",
+                "label": "Device",
+                "kind": "text"
+              },
+              {
+                "key": "fps",
+                "label": "Frames per second",
+                "kind": "number"
+              },
+              {
+                "key": "speed",
+                "label": "Speed multiplier",
+                "kind": "number"
+              },
+              {
+                "key": "measured_at",
+                "label": "Measured",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "sortBy": "codec",
+            "sortDescending": false,
+            "id": "/pages/dashboard/system/Benchmark#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "BenchmarkRun"
+      ],
+      "link": "/pages/dashboard/system/BenchmarkRun",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMButton",
+          "props": {
+            "default": {
+              "key": "Run the hardware benchmark"
+            },
+            "id": "/pages/dashboard/system/BenchmarkRun#NMButton",
+            "on": {
+              "press": {
+                "kind": "request",
+                "target": "/pages/dashboard/system/benchmark/run",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "system",
+        "Activity"
+      ],
+      "link": "/pages/dashboard/system/Activity",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "ActivityLog"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Library",
+            "details": "{\"library\":\"Films\",\"items\":12,\"duration_seconds\":90}",
+            "kind": "library.scan_completed",
+            "success": true,
+            "time": "2026-12-10T19:07:00Z",
+            "id": "/pages/dashboard/system/Activity#activity_2"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Library",
+            "details": "{\"library\":\"Films\"}",
+            "kind": "library.scan_started",
+            "success": true,
+            "time": "2026-12-10T19:06:00Z",
+            "id": "/pages/dashboard/system/Activity#activity_1"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"radio\",\"list_id\":\"radio-1\",\"first_track\":\"Track Three\"}",
+            "deviceName": "Living Room",
+            "kind": "music.radio_started",
+            "success": true,
+            "time": "2026-12-10T19:05:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/system/Activity#activity_7"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
+            "deviceName": "Phone",
+            "kind": "music.playlist_started",
+            "success": true,
+            "time": "2026-12-10T19:04:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/system/Activity#activity_5"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
+            "deviceName": "Phone",
+            "kind": "music.album_started",
+            "success": true,
+            "time": "2026-12-10T19:03:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/system/Activity#activity_4"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"transcode\",\"reason\":\"video codec not supported by the device\"}",
+            "deviceName": "Living Room",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:02:00Z",
+            "userName": "Other Person",
+            "id": "/pages/dashboard/system/Activity#activity_6"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"direct_play\",\"reason\":null}",
+            "deviceName": "Phone",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:01:00Z",
+            "userName": "Made Up",
+            "id": "/pages/dashboard/system/Activity#activity_3"
+          }
+        }
+      ]
+    }
+  ]
+}

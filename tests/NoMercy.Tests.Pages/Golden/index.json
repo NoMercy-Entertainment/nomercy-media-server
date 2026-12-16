@@ -1,0 +1,497 @@
+[
+  {
+    "route": "api/v1/frame",
+    "file": "pages/frame/frame.disc-drive.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "api/v1/frame",
+    "file": "pages/frame/frame.no-disc-drive.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/activity",
+    "file": "pages/media/pages.activity.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/demographics",
+    "file": "pages/media/pages.anime.demographics.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/demographics/{id}",
+    "file": "pages/media/pages.anime.demographics.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/seasons",
+    "file": "pages/media/pages.anime.seasons.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/seasons/{id}",
+    "file": "pages/media/pages.anime.seasons.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/themes",
+    "file": "pages/media/pages.anime.themes.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/anime/themes/{id}",
+    "file": "pages/media/pages.anime.themes.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/collection",
+    "file": "pages/media/pages.collection.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/collection/{id}",
+    "file": "pages/media/pages.collection.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard",
+    "file": "pages/dashboard/pages.dashboard.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/activity",
+    "file": "pages/dashboard/pages.dashboard.activity.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/activity",
+    "file": "pages/dashboard/pages.dashboard.activity.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/dashboard/backups",
+    "file": "pages/dashboard/pages.dashboard.backups.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/configuration",
+    "file": "pages/dashboard/pages.dashboard.configuration.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/content-analysis",
+    "file": "pages/dashboard/pages.dashboard.content-analysis.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/devices",
+    "file": "pages/dashboard/pages.dashboard.devices.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/devices/{deviceId}",
+    "file": "pages/dashboard/pages.dashboard.devices.deviceId.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/distribution",
+    "file": "pages/dashboard/pages.dashboard.distribution.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/encoderprofiles",
+    "file": "pages/dashboard/pages.dashboard.encoderprofiles.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/encoding",
+    "file": "pages/dashboard/pages.dashboard.encoding.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/encoding-history",
+    "file": "pages/dashboard/pages.dashboard.encoding-history.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/hardware",
+    "file": "pages/dashboard/pages.dashboard.hardware.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/inbox",
+    "file": "pages/dashboard/pages.dashboard.inbox.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/incomplete-encodes",
+    "file": "pages/dashboard/pages.dashboard.incomplete-encodes.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/intake",
+    "file": "pages/dashboard/pages.dashboard.intake.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/jobs",
+    "file": "pages/dashboard/pages.dashboard.jobs.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/libraries",
+    "file": "pages/dashboard/pages.dashboard.libraries.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/live-sessions",
+    "file": "pages/dashboard/pages.dashboard.live-sessions.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/logs",
+    "file": "pages/dashboard/pages.dashboard.logs.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/notifications",
+    "file": "pages/dashboard/pages.dashboard.notifications.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/notifications/{id}",
+    "file": "pages/dashboard/pages.dashboard.notifications.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins",
+    "file": "pages/dashboard/pages.dashboard.plugins.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/catalogue",
+    "file": "pages/dashboard/pages.dashboard.plugins.catalogue.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/lan-devices",
+    "file": "pages/dashboard/pages.dashboard.plugins.lan-devices.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/quotas",
+    "file": "pages/dashboard/pages.dashboard.plugins.quotas.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/repositories",
+    "file": "pages/dashboard/pages.dashboard.plugins.repositories.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/user-data",
+    "file": "pages/dashboard/pages.dashboard.plugins.user-data.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/reclaim",
+    "file": "pages/dashboard/pages.dashboard.reclaim.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/recommendations/diagnostics",
+    "file": "pages/dashboard/pages.dashboard.recommendations.diagnostics.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/recommendations/{type}",
+    "file": "pages/dashboard/pages.dashboard.recommendations.type.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/recommendations/{type}/{id}",
+    "file": "pages/dashboard/pages.dashboard.recommendations.type.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/ripper",
+    "file": "pages/dashboard/pages.dashboard.ripper.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/security",
+    "file": "pages/dashboard/pages.dashboard.security.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/specials",
+    "file": "pages/dashboard/pages.dashboard.specials.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/specials/{id}",
+    "file": "pages/dashboard/pages.dashboard.specials.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/storage",
+    "file": "pages/dashboard/pages.dashboard.storage.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/storage/usage",
+    "file": "pages/dashboard/pages.dashboard.storage.usage.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/system",
+    "file": "pages/dashboard/pages.dashboard.system.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/users",
+    "file": "pages/dashboard/pages.dashboard.users.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/users/{userId}",
+    "file": "pages/dashboard/pages.dashboard.users.userId.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/favorites",
+    "file": "pages/media/pages.favorites.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/genres",
+    "file": "pages/media/pages.genres.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/genres/{id}",
+    "file": "pages/media/pages.genres.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.music-only.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.no-libraries.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.no-libraries.manager.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.scanning.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "home/home.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/home",
+    "file": "pages/media/pages.home.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/home",
+    "file": "pages/media/pages.home.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/libraries",
+    "file": "libraries/libraries.latest.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/libraries",
+    "file": "libraries/libraries.latest.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/libraries",
+    "file": "pages/media/pages.libraries.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/libraries/{libraryId}",
+    "file": "library/library.empty.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/libraries/{libraryId}",
+    "file": "library/library.movies.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/libraries/{libraryId}",
+    "file": "library/library.movies.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/libraries/{libraryId}",
+    "file": "pages/media/pages.libraries.libraryId.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/libraries/{libraryId}/letter/{letter}",
+    "file": "pages/media/pages.libraries.libraryId.letter.letter.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/lists",
+    "file": "pages/media/pages.lists.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/lists/{id}",
+    "file": "pages/media/pages.lists.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/albums/letter/{letter}",
+    "file": "pages/music/pages.music.albums.letter.letter.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/albums/{id}",
+    "file": "pages/music/pages.music.albums.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/artists/letter/{letter}",
+    "file": "pages/music/pages.music.artists.letter.letter.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/artists/{id}",
+    "file": "pages/music/pages.music.artists.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/genres",
+    "file": "pages/music/pages.music.genres.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/genres/letter/{letter}",
+    "file": "pages/music/pages.music.genres.letter.letter.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/genres/{id}",
+    "file": "pages/music/pages.music.genres.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/playlists",
+    "file": "pages/music/pages.music.playlists.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/playlists/{id}",
+    "file": "pages/music/pages.music.playlists.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/start",
+    "file": "pages/music/pages.music.start.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/music/start",
+    "file": "pages/music/pages.music.start.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/music/tracks",
+    "file": "pages/music/pages.music.tracks.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/mylist",
+    "file": "pages/media/pages.mylist.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/person",
+    "file": "pages/media/pages.person.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/person/{id}",
+    "file": "pages/info/pages.person.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/physical-media",
+    "file": "pages/media/pages.physical-media.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/recommendations/anime",
+    "file": "pages/media/pages.recommendations.anime.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/recommendations/movies",
+    "file": "pages/media/pages.recommendations.movies.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/recommendations/tv",
+    "file": "pages/media/pages.recommendations.tv.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/search/{id}",
+    "file": "pages/media/pages.search.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/specials",
+    "file": "pages/media/pages.specials.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/specials/{id}",
+    "file": "pages/media/pages.specials.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/{kind:regex(^(movie|tv)$)}/{id}",
+    "file": "pages/info/pages.kind.id.movie.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/{kind:regex(^(movie|tv)$)}/{id}",
+    "file": "pages/info/pages.kind.id.movie.tv.json",
+    "screen": "Tv"
+  },
+  {
+    "route": "pages/{kind:regex(^(movie|tv)$)}/{id}",
+    "file": "pages/info/pages.kind.id.tv.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/{type}/{id}/watch",
+    "file": "pages/media/pages.type.id.watch.desktop.json",
+    "screen": "Desktop"
+  }
+]

@@ -1,0 +1,341 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "encoderprofiles"
+  ],
+  "title": {
+    "key": "Encoder profiles"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "encoderprofiles",
+        "Forms"
+      ],
+      "link": "/pages/dashboard/encoderprofiles/Forms",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Create a profile"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "profile_json",
+                        "label": {
+                          "key": "Profile JSON",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "name",
+                        "label": {
+                          "key": "Name",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "description",
+                        "label": {
+                          "key": "Description",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMTextField~3"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "author",
+                        "label": {
+                          "key": "Author",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMTextField~4"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "tags",
+                        "label": {
+                          "key": "Tags",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMTextField~5"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "parent_id",
+                        "label": {
+                          "key": "Parent profile id",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMTextField~6"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Create a profile"
+                        },
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/encoderprofiles/create",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/encoderprofiles/create",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Import a profile"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "profile_json",
+                        "label": {
+                          "key": "Profile JSON",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "url",
+                        "label": {
+                          "key": "Or an address to load it from",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~2/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMToggleField",
+                      "props": {
+                        "action": "trust_unsigned",
+                        "label": {
+                          "key": "Accept an unsigned profile",
+                          "values": {}
+                        },
+                        "value": false,
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~2/NMToggleField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Import a profile"
+                        },
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/encoderprofiles/import",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/encoderprofiles/import",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Check a profile"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "profile_json",
+                        "label": {
+                          "key": "Profile JSON",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Check a profile"
+                        },
+                        "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/encoderprofiles/validate",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer/NMContainer~3",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/encoderprofiles/validate",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/encoderprofiles/Forms#NMContainer"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "encoderprofiles",
+        "Profiles"
+      ],
+      "link": "/pages/dashboard/encoderprofiles/Profiles",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "EncodingPreset"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "export",
+                "label": "Export",
+                "kind": "text"
+              },
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "built_in",
+                "label": "Built in",
+                "kind": "state"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated",
+                "kind": "time"
+              },
+              {
+                "key": "description",
+                "label": "Description",
+                "kind": "text"
+              },
+              {
+                "key": "author",
+                "label": "Author",
+                "kind": "text"
+              },
+              {
+                "key": "tags",
+                "label": "Tags",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "delete",
+                "label": "Delete"
+              },
+              {
+                "key": "clone",
+                "label": "Clone"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/encoderprofiles/Profiles#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/encoderprofiles/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

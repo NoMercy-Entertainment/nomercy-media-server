@@ -1,0 +1,108 @@
+{
+  "key": [
+    "pages",
+    "movie",
+    "601",
+    "watch"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "movie",
+        "601",
+        "watch",
+        "Player"
+      ],
+      "link": "/pages/movie/601/watch/Player",
+      "components": [
+        {
+          "component": "NMPlayerHost",
+          "props": {
+            "autoplay": true,
+            "item": {
+              "type": "movie",
+              "id": "601"
+            },
+            "kind": "video",
+            "mode": "fullscreen",
+            "setup": {
+              "name": "default-video",
+              "plugins": [
+                {
+                  "id": "sync",
+                  "services": [
+                    "videoHub",
+                    "playbackFailureReport"
+                  ]
+                },
+                {
+                  "id": "video-preferences"
+                },
+                {
+                  "id": "volume-memory"
+                },
+                {
+                  "id": "subtitle-overlay"
+                },
+                {
+                  "id": "audio-focus"
+                },
+                {
+                  "id": "message"
+                },
+                {
+                  "id": "touch-zones",
+                  "settings": {
+                    "seek_seconds": 10
+                  }
+                },
+                {
+                  "id": "cast-sender",
+                  "services": [
+                    "castSender",
+                    "pause"
+                  ]
+                },
+                {
+                  "id": "desktop-ui"
+                },
+                {
+                  "id": "tv-key-handler",
+                  "when": {
+                    "screen": [
+                      "tv",
+                      "cast"
+                    ],
+                    "input": []
+                  }
+                },
+                {
+                  "id": "key-handler"
+                },
+                {
+                  "id": "live-source"
+                },
+                {
+                  "id": "preview-thumbnails"
+                },
+                {
+                  "id": "subtitles-ass"
+                },
+                {
+                  "id": "media-session",
+                  "services": [
+                    "mediaSession"
+                  ]
+                }
+              ],
+              "overlays": []
+            },
+            "start_at_s": 0.0,
+            "id": "/pages/movie/601/watch/Player#NMPlayerHost"
+          }
+        }
+      ]
+    }
+  ]
+}

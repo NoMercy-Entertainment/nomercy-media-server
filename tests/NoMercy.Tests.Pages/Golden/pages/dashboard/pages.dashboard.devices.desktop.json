@@ -1,0 +1,235 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "devices"
+  ],
+  "title": {
+    "key": "Devices"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "devices",
+        "Devices"
+      ],
+      "link": "/pages/dashboard/devices/Devices",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Device"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "os",
+                "label": "OS",
+                "kind": "text"
+              },
+              {
+                "key": "browser",
+                "label": "Browser",
+                "kind": "text"
+              },
+              {
+                "key": "version",
+                "label": "Version",
+                "kind": "text"
+              },
+              {
+                "key": "ip",
+                "label": "IP",
+                "kind": "text"
+              },
+              {
+                "key": "online",
+                "label": "Online",
+                "kind": "state"
+              },
+              {
+                "key": "created_at",
+                "label": "Added",
+                "kind": "time"
+              },
+              {
+                "key": "activity",
+                "label": "Activity",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "remove-one",
+                "label": "Remove device"
+              },
+              {
+                "key": "clear-logs",
+                "label": "Clear activity logs"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/devices/Devices#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/devices/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "devices",
+        "Offline"
+      ],
+      "link": "/pages/dashboard/devices/Offline",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Device"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "os",
+                "label": "OS",
+                "kind": "text"
+              },
+              {
+                "key": "browser",
+                "label": "Browser",
+                "kind": "text"
+              },
+              {
+                "key": "version",
+                "label": "Version",
+                "kind": "text"
+              },
+              {
+                "key": "ip",
+                "label": "IP",
+                "kind": "text"
+              },
+              {
+                "key": "online",
+                "label": "Online",
+                "kind": "state"
+              },
+              {
+                "key": "created_at",
+                "label": "Added",
+                "kind": "time"
+              },
+              {
+                "key": "activity",
+                "label": "Activity",
+                "kind": "number"
+              }
+            ],
+            "rows": [
+              {
+                "id": "device_<id-1>",
+                "cells": [
+                  "Living Room",
+                  "tv",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "false",
+                  "<now>",
+                  "2"
+                ],
+                "actions": [
+                  "remove-one",
+                  "remove-offline"
+                ]
+              },
+              {
+                "id": "device_<id-2>",
+                "cells": [
+                  "Phone",
+                  "mobile",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "false",
+                  "<now>",
+                  "3"
+                ],
+                "actions": [
+                  "remove-one",
+                  "remove-offline"
+                ]
+              }
+            ],
+            "rowActions": [
+              {
+                "key": "remove-one",
+                "label": "Remove device"
+              },
+              {
+                "key": "remove-offline",
+                "label": "Remove all offline devices"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/devices/Offline#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/devices/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

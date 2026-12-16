@@ -1,0 +1,68 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "demographics",
+    "1"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "demographics",
+        "1",
+        "Grid"
+      ],
+      "link": "/pages/anime/demographics/1/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop-301.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/301",
+                  "logo": "/logo-301.png",
+                  "numberOfItems": 1,
+                  "overview": "About Alpha Film.",
+                  "poster": "/p-301.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/anime/demographics/1/Grid#anime-demographic-items/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/anime/demographics/1/Grid#anime-demographic-items"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "demographics",
+        "1",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/demographics/1/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

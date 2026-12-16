@@ -1,0 +1,52 @@
+{
+  "key": [
+    "pages",
+    "favorites"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "favorites",
+        "Grid"
+      ],
+      "link": "/pages/favorites/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "favorites",
+        "NothingToShow"
+      ],
+      "link": "/pages/favorites/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing here yet"
+            },
+            "message": {
+              "key": "Items will appear here when they are added."
+            },
+            "icon": "library",
+            "id": "/pages/favorites/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "key": [
+    "pages",
+    "activity"
+  ],
+  "title": {
+    "key": "Activity"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "activity",
+        "Feed"
+      ],
+      "link": "/pages/activity/Feed",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "ActivityLog"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"playlist\",\"list_id\":\"playlist-1\",\"first_track\":\"Track Two\"}",
+            "deviceName": "Phone",
+            "kind": "music.playlist_started",
+            "success": true,
+            "time": "2026-12-10T19:04:00Z",
+            "userName": "Made Up",
+            "id": "/pages/activity/Feed#activity_5"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"media_type\":\"audio\",\"list_type\":\"album\",\"list_id\":\"album-1\",\"first_track\":\"Track One\"}",
+            "deviceName": "Phone",
+            "kind": "music.album_started",
+            "success": true,
+            "time": "2026-12-10T19:03:00Z",
+            "userName": "Made Up",
+            "id": "/pages/activity/Feed#activity_4"
+          }
+        },
+        {
+          "component": "NMActivityItem",
+          "props": {
+            "category": "Playback",
+            "details": "{\"method\":\"direct_play\",\"reason\":null}",
+            "deviceName": "Phone",
+            "kind": "playback.stream_started",
+            "success": true,
+            "time": "2026-12-10T19:01:00Z",
+            "userName": "Made Up",
+            "id": "/pages/activity/Feed#activity_3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "key": [
+    "pages",
+    "home"
+  ],
+  "title": {
+    "key": "Home"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "home",
+        "NothingToShow"
+      ],
+      "link": "/pages/home/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "HomeCard"
+      ],
+      "link": "/pages/home/HomeCard",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMHomeCard",
+          "props": {
+            "backdrop": "/backdrop.jpg",
+            "link": "/movie/11",
+            "logo": "/logo-11.png",
+            "overview": "A made-up film.",
+            "poster": "/x-11.jpg",
+            "posterIsTextless": true,
+            "title": "Test Film",
+            "extra": [],
+            "id": "/pages/home/HomeCard#NMHomeCard",
+            "actions": [
+              {
+                "id": "seen",
+                "title": {
+                  "key": "Toggle seen"
+                },
+                "icon": "check",
+                "action": {
+                  "kind": "none",
+                  "target": "/movie/11"
+                },
+                "isDisabled": true,
+                "isOn": false
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/movie/11/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/movie/11/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "continue"
+      ],
+      "link": "/pages/home/continue",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "UserData"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "LatestInLibraries"
+      ],
+      "link": "/pages/home/LatestInLibraries",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/libraries/<id-1>",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": {
+              "key": "Latest in {library}",
+              "values": {
+                "library": "Films"
+              }
+            },
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Test Film",
+                  "kind": "movie",
+                  "id": "/pages/home/LatestInLibraries#library_<id-1>/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/home/LatestInLibraries#library_<id-1>"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "home",
+        "Genres"
+      ],
+      "link": "/pages/home/Genres",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "moreLink": "/genres/28",
+            "moreLinkText": {
+              "key": "See all"
+            },
+            "title": "Action",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Test Film",
+                  "kind": "movie",
+                  "id": "/pages/home/Genres#genre_28/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/home/Genres#genre_28"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "key": [
+    "pages",
+    "physical-media"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "physical-media",
+        "Drives"
+      ],
+      "link": "/pages/physical-media/Drives",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "physical-media",
+        "NothingToShow"
+      ],
+      "link": "/pages/physical-media/NothingToShow",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "No drives found"
+            },
+            "message": {
+              "key": "Connect a disc drive to see it here."
+            },
+            "icon": "disc",
+            "id": "/pages/physical-media/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

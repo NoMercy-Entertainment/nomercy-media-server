@@ -1,0 +1,99 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins"
+  ],
+  "title": {
+    "key": "Plugins"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "Plugins"
+      ],
+      "link": "/pages/dashboard/plugins/Plugins",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "version",
+                "label": "Version",
+                "kind": "text"
+              },
+              {
+                "key": "status",
+                "label": "Status",
+                "kind": "state"
+              },
+              {
+                "key": "author",
+                "label": "Author",
+                "kind": "text"
+              },
+              {
+                "key": "approval",
+                "label": "Waiting for approval",
+                "kind": "text"
+              },
+              {
+                "key": "trusted",
+                "label": "Trusted",
+                "kind": "state"
+              },
+              {
+                "key": "verified",
+                "label": "Verified",
+                "kind": "state"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "enable",
+                "label": "Enable plugin"
+              },
+              {
+                "key": "disable",
+                "label": "Disable plugin"
+              },
+              {
+                "key": "consent",
+                "label": "Grant consent"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/Plugins#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

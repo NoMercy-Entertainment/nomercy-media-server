@@ -1,0 +1,106 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "reclaim"
+  ],
+  "title": {
+    "key": "Reclaim"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "reclaim",
+        "Items"
+      ],
+      "link": "/pages/dashboard/reclaim/Items",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title",
+                "kind": "text"
+              },
+              {
+                "key": "media_type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "kind",
+                "label": "Kind",
+                "kind": "text"
+              },
+              {
+                "key": "folder",
+                "label": "Folder",
+                "kind": "text"
+              },
+              {
+                "key": "served_copy",
+                "label": "Served copy",
+                "kind": "text"
+              },
+              {
+                "key": "targets",
+                "label": "Files",
+                "kind": "number"
+              },
+              {
+                "key": "reclaimable",
+                "label": "Reclaimable",
+                "kind": "size"
+              }
+            ],
+            "rows": [],
+            "summary": [
+              {
+                "key": "status",
+                "label": "Scan status",
+                "value": "",
+                "kind": "text"
+              },
+              {
+                "key": "total_reclaimable_bytes",
+                "label": "Total reclaimable",
+                "value": "0",
+                "kind": "bytes"
+              },
+              {
+                "key": "item_count",
+                "label": "Titles found",
+                "value": "0",
+                "kind": "count"
+              },
+              {
+                "key": "partial_junk_count",
+                "label": "Partial files",
+                "value": "0",
+                "kind": "count"
+              },
+              {
+                "key": "total_partial_junk_bytes",
+                "label": "Partial files size",
+                "value": "0",
+                "kind": "bytes"
+              }
+            ],
+            "sortBy": "reclaimable",
+            "sortDescending": true,
+            "id": "/pages/dashboard/reclaim/Items#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

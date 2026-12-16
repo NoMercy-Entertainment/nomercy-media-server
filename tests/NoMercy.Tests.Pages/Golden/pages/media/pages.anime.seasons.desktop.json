@@ -1,0 +1,142 @@
+{
+  "key": [
+    "pages",
+    "anime",
+    "seasons"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "anime",
+        "seasons",
+        "Grid"
+      ],
+      "link": "/pages/anime/seasons/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/3",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "Spring {year}",
+                    "values": {
+                      "year": 2022
+                    }
+                  },
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard"
+                }
+              },
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-302.jpg",
+                      "backdrop": "/backdrop-302.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-302.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-302.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/2",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "Fall {year}",
+                    "values": {
+                      "year": 2022
+                    }
+                  },
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard~2"
+                }
+              },
+              {
+                "component": "NMGroupCard",
+                "props": {
+                  "accentColor": "#64748b",
+                  "haveItems": 1,
+                  "icon": "bat",
+                  "itemPosters": [
+                    {
+                      "src": "/x-301.jpg",
+                      "backdrop": "/backdrop-301.jpg",
+                      "url": "https://app.nomercy.tv/tmdb-images/x-301.jpg?width=400",
+                      "backdrop_url": "https://app.nomercy.tv/tmdb-images/backdrop-301.jpg?width=1280"
+                    }
+                  ],
+                  "itemShape": "poster",
+                  "kind": "anime-season",
+                  "link": "/anime/seasons/1",
+                  "numberOfItems": 1,
+                  "subtitle": {
+                    "key": "{count} items",
+                    "values": {
+                      "count": 1
+                    }
+                  },
+                  "title": {
+                    "key": "Winter {year}",
+                    "values": {
+                      "year": 2021
+                    }
+                  },
+                  "id": "/pages/anime/seasons/Grid#anime-seasons/NMGroupCard~3"
+                }
+              }
+            ],
+            "id": "/pages/anime/seasons/Grid#anime-seasons"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "anime",
+        "seasons",
+        "NothingToShow"
+      ],
+      "link": "/pages/anime/seasons/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

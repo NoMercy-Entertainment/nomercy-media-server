@@ -1,0 +1,65 @@
+{
+  "key": [
+    "pages",
+    "person"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "person",
+        "Grid"
+      ],
+      "link": "/pages/person/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7002",
+                  "title": "Bob Placeholder",
+                  "kind": "person",
+                  "id": "/pages/person/Grid#people/NMCard"
+                }
+              },
+              {
+                "component": "NMCard",
+                "props": {
+                  "link": "/person/7001",
+                  "title": "Ann Placeholder",
+                  "kind": "person",
+                  "id": "/pages/person/Grid#people/NMCard~2"
+                }
+              }
+            ],
+            "id": "/pages/person/Grid#people"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "person",
+        "NothingToShow"
+      ],
+      "link": "/pages/person/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "recommendations",
+    "diagnostics"
+  ],
+  "title": {
+    "key": "Recommendation diagnostics"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "recommendations",
+        "diagnostics",
+        "Diagnostics"
+      ],
+      "link": "/pages/dashboard/recommendations/diagnostics/Diagnostics",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "fact_anime_by_library_type",
+                "cells": [
+                  "Anime by library type",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_anime_by_media_type",
+                "cells": [
+                  "Anime by media type",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_anime_recs_by_media_type",
+                "cells": [
+                  "Anime recommendations",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_anime_sim_by_media_type",
+                "cells": [
+                  "Anime similar titles",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_libraries",
+                "cells": [
+                  "Libraries",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_total_recs_with_tv",
+                "cells": [
+                  "Recommendations with a show",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_sample_anime_ids",
+                "cells": [
+                  "Sample anime ids",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_sample_recs_count",
+                "cells": [
+                  "Sample recommendations",
+                  "0"
+                ]
+              },
+              {
+                "id": "fact_total_sim_with_tv",
+                "cells": [
+                  "Similar titles with a show",
+                  "0"
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/recommendations/diagnostics/Diagnostics#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

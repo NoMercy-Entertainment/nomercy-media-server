@@ -1,0 +1,75 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "user-data"
+  ],
+  "title": {
+    "key": "Plugin data about me"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "user-data",
+        "Delete"
+      ],
+      "link": "/pages/dashboard/plugins/user-data/Delete",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "label": {
+                    "key": "Plugin",
+                    "values": {}
+                  },
+                  "options": [],
+                  "id": "/pages/dashboard/plugins/user-data/Delete#NMContainer/NMChoiceField",
+                  "field": {
+                    "name": "pluginId",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Account (empty is your own)",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/user-data/Delete#NMContainer/NMTextField",
+                  "field": {
+                    "name": "userId",
+                    "value": "",
+                    "required": false
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/user-data/Delete#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/user-data/delete",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

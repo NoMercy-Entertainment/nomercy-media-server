@@ -1,0 +1,54 @@
+{
+  "key": [
+    "pages",
+    "libraries",
+    "<id-1>",
+    "letter",
+    "A"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "libraries",
+        "<id-1>",
+        "letter",
+        "A",
+        "Grid"
+      ],
+      "link": "/pages/libraries/<id-1>/letter/A/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "title": "A",
+            "items": [
+              {
+                "component": "NMCard",
+                "props": {
+                  "backdrop": "/backdrop.jpg",
+                  "haveItems": 1,
+                  "link": "/movie/11",
+                  "logo": "/logo-11.png",
+                  "numberOfItems": 1,
+                  "overview": "A made-up film.",
+                  "poster": "/p-11.jpg",
+                  "title": "Alpha Film",
+                  "kind": "movie",
+                  "id": "/pages/libraries/<id-1>/letter/A/Grid#titles/NMCard"
+                }
+              }
+            ],
+            "id": "/pages/libraries/<id-1>/letter/A/Grid#titles"
+          }
+        }
+      ]
+    }
+  ]
+}

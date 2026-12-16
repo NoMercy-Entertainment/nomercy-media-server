@@ -1,0 +1,518 @@
+{
+  "key": [
+    "pages",
+    "tv",
+    "2001"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "InfoHero"
+      ],
+      "link": "/pages/tv/2001/InfoHero",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        },
+        {
+          "when": "changed",
+          "data": "VideoLike"
+        },
+        {
+          "when": "changed",
+          "data": "WatchList"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMInfoHero",
+          "props": {
+            "backdrop": {
+              "component": "NMBackdrop",
+              "props": {
+                "src": "/b-2001.jpg",
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMBackdrop"
+              }
+            },
+            "logo": {
+              "component": "NMLogo",
+              "props": {
+                "src": "/logo-2001.png",
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMLogo"
+              }
+            },
+            "poster": {
+              "component": "NMCard",
+              "props": {
+                "link": "/tv/2001",
+                "logo": "/logo-2001.png",
+                "overview": "About show 0001.",
+                "title": "",
+                "kind": "tv",
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMCard"
+              }
+            },
+            "title": {
+              "component": "NMTitle",
+              "props": {
+                "name": "Show 0001",
+                "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTitle"
+              }
+            },
+            "info": [
+              {
+                "component": "NMFacts",
+                "props": {
+                  "year": 0,
+                  "duration": 0.0,
+                  "voteAverage": 0.0,
+                  "episodeCount": 24,
+                  "have": 1,
+                  "total": 24,
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMFacts"
+                }
+              },
+              {
+                "component": "NMOverview",
+                "props": {
+                  "text": "About show 0001.",
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMOverview"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Genres"
+                  },
+                  "kind": "genre",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Writers"
+                  },
+                  "kind": "writer",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~2"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Creators"
+                  },
+                  "kind": "creator",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~3"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Directors"
+                  },
+                  "kind": "director",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~4"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Keywords"
+                  },
+                  "kind": "keyword",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~5"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Networks"
+                  },
+                  "kind": "network",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~6"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Companies"
+                  },
+                  "kind": "company",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~7"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "Watch on"
+                  },
+                  "kind": "provider",
+                  "items": [],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~8"
+                }
+              },
+              {
+                "component": "NMTags",
+                "props": {
+                  "header": {
+                    "key": "External links"
+                  },
+                  "items": [
+                    {
+                      "id": 1,
+                      "name": "TheMovieDb",
+                      "link": "https://themoviedb.org/tv/2001"
+                    },
+                    {
+                      "id": 2,
+                      "name": "IMDb",
+                      "link": "https://imdb.com/title/tt0002001"
+                    },
+                    {
+                      "id": 3,
+                      "name": "TheTvDb",
+                      "link": "https://thetvdb.com/?tab=series&id=2001001&lid=eng"
+                    }
+                  ],
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMTags~9"
+                }
+              },
+              {
+                "component": "NMCredit",
+                "props": {
+                  "line": {
+                    "key": "Data provided by The Movie Database (TMDB)."
+                  },
+                  "id": "/pages/tv/2001/InfoHero#NMInfoHero/NMCredit"
+                }
+              }
+            ],
+            "id": "/pages/tv/2001/InfoHero#NMInfoHero",
+            "actions": [
+              {
+                "id": "play",
+                "title": {
+                  "key": "Watch"
+                },
+                "icon": "play",
+                "isPrimary": true,
+                "action": {
+                  "kind": "navigate",
+                  "target": "/tv/2001/watch?season=1&episode=1"
+                }
+              },
+              {
+                "id": "share",
+                "title": {
+                  "key": "Share"
+                },
+                "icon": "share",
+                "action": {
+                  "kind": "share",
+                  "target": "https://app.nomercy.tv/tv/2001"
+                }
+              },
+              {
+                "id": "like",
+                "title": {
+                  "key": "Favorite"
+                },
+                "icon": "heart",
+                "action": {
+                  "kind": "request",
+                  "target": "/tv/2001/like",
+                  "method": "POST",
+                  "body": {
+                    "value": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/tv/2001/like",
+                  "method": "POST",
+                  "body": {
+                    "value": false
+                  }
+                }
+              },
+              {
+                "id": "watch-list",
+                "title": {
+                  "key": "Watch list"
+                },
+                "icon": "bookmarkAdd",
+                "action": {
+                  "kind": "request",
+                  "target": "/tv/2001/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": true
+                  }
+                },
+                "isOn": false,
+                "undo": {
+                  "kind": "request",
+                  "target": "/tv/2001/watch-list",
+                  "method": "POST",
+                  "body": {
+                    "add": false
+                  }
+                }
+              },
+              {
+                "id": "add-to-list",
+                "title": {
+                  "key": "Add to list"
+                },
+                "icon": "playlist-add",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "<id-1>",
+                      "title": "Friday",
+                      "action": {
+                        "kind": "request",
+                        "target": "/playlists/<id-1>/items",
+                        "method": "POST",
+                        "body": {
+                          "kind": "tv",
+                          "media_id": "2001"
+                        }
+                      }
+                    },
+                    {
+                      "id": "<id-2>",
+                      "title": "Weekend",
+                      "action": {
+                        "kind": "request",
+                        "target": "/playlists/<id-2>/items",
+                        "method": "POST",
+                        "body": {
+                          "kind": "tv",
+                          "media_id": "2001"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "manage",
+                "title": {
+                  "key": "Manage"
+                },
+                "icon": "settings",
+                "action": {
+                  "kind": "menu",
+                  "target": "",
+                  "items": [
+                    {
+                      "id": "rescan",
+                      "title": {
+                        "key": "Rescan files"
+                      },
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/2001/rescan",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "refresh",
+                      "title": {
+                        "key": "Refresh metadata"
+                      },
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/2001/refresh",
+                        "method": "POST"
+                      }
+                    },
+                    {
+                      "id": "delete",
+                      "title": {
+                        "key": "Delete"
+                      },
+                      "isDestructive": true,
+                      "action": {
+                        "kind": "request",
+                        "target": "/tv/2001",
+                        "method": "DELETE",
+                        "confirm": {
+                          "key": "Delete this title?"
+                        }
+                      }
+                    },
+                    {
+                      "id": "edit",
+                      "title": {
+                        "key": "Edit on TMDB"
+                      },
+                      "action": {
+                        "kind": "navigate",
+                        "target": "https://www.themoviedb.org/tv/2001/edit"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Seasons"
+      ],
+      "link": "/pages/tv/2001/Seasons",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Cast"
+      ],
+      "link": "/pages/tv/2001/Cast",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Crew"
+      ],
+      "link": "/pages/tv/2001/Crew",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Posters"
+      ],
+      "link": "/pages/tv/2001/Posters",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Backdrops"
+      ],
+      "link": "/pages/tv/2001/Backdrops",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMCarousel",
+          "props": {
+            "title": {
+              "key": "Backdrops"
+            },
+            "items": [
+              {
+                "component": "NMImage",
+                "props": {
+                  "src": "/b-2001.jpg",
+                  "aspectRatio": "16/9",
+                  "id": "/pages/tv/2001/Backdrops#NMCarousel/NMImage"
+                }
+              }
+            ],
+            "id": "/pages/tv/2001/Backdrops#NMCarousel"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Recommendations"
+      ],
+      "link": "/pages/tv/2001/Recommendations",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "tv",
+        "2001",
+        "Similar"
+      ],
+      "link": "/pages/tv/2001/Similar",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "storage"
+  ],
+  "title": {
+    "key": "Storage"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "Drivers"
+      ],
+      "link": "/pages/dashboard/storage/Drivers",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Driver"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name",
+                "kind": "text"
+              },
+              {
+                "key": "type",
+                "label": "Type",
+                "kind": "text"
+              },
+              {
+                "key": "config",
+                "label": "Settings",
+                "kind": "text"
+              },
+              {
+                "key": "credentials",
+                "label": "Credentials set",
+                "kind": "state"
+              },
+              {
+                "key": "system",
+                "label": "Built in",
+                "kind": "state"
+              },
+              {
+                "key": "folders",
+                "label": "Folders",
+                "kind": "number"
+              },
+              {
+                "key": "created_at",
+                "label": "Added",
+                "kind": "time"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "delete",
+                "label": "Delete driver"
+              }
+            ],
+            "sortBy": "name",
+            "sortDescending": false,
+            "id": "/pages/dashboard/storage/Drivers#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/storage/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "storage",
+        "Editor"
+      ],
+      "link": "/pages/dashboard/storage/Editor",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Driver"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Add or edit a driver"
+            },
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "id",
+                  "label": {
+                    "key": "Driver",
+                    "values": {}
+                  },
+                  "options": [
+                    {
+                      "value": "",
+                      "label": "New driver"
+                    }
+                  ],
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMChoiceField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "name",
+                  "label": {
+                    "key": "Name",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "type",
+                  "label": {
+                    "key": "Type",
+                    "values": {}
+                  },
+                  "options": [],
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMChoiceField~2"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "config",
+                  "label": {
+                    "key": "Settings (JSON)",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMTextField~2"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "access_key",
+                  "label": {
+                    "key": "Access key",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMTextField~3"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "secret_key",
+                  "label": {
+                    "key": "Secret key",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMTextField~4"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Add or edit a driver"
+                  },
+                  "id": "/pages/dashboard/storage/Editor#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/storage/save",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/storage/Editor#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/storage/save",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

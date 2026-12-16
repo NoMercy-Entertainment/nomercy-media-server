@@ -1,0 +1,55 @@
+{
+  "key": [
+    "pages",
+    "recommendations",
+    "anime"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "recommendations",
+        "anime",
+        "Grid"
+      ],
+      "link": "/pages/recommendations/anime/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    },
+    {
+      "key": [
+        "pages",
+        "recommendations",
+        "anime",
+        "NothingToShow"
+      ],
+      "link": "/pages/recommendations/anime/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMEmptyState",
+          "props": {
+            "title": {
+              "key": "Nothing here yet"
+            },
+            "message": {
+              "key": "Items will appear here when they are added."
+            },
+            "icon": "library",
+            "id": "/pages/recommendations/anime/NothingToShow#NMEmptyState"
+          }
+        }
+      ]
+    }
+  ]
+}

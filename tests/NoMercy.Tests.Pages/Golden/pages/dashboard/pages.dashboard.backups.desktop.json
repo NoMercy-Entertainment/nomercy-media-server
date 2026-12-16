@@ -1,0 +1,70 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "backups"
+  ],
+  "title": {
+    "key": "Backups"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "backups",
+        "Backups"
+      ],
+      "link": "/pages/dashboard/backups/Backups",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "created_at",
+                "label": "Made",
+                "kind": "time"
+              },
+              {
+                "key": "reason",
+                "label": "Reason",
+                "kind": "text"
+              },
+              {
+                "key": "server_version",
+                "label": "Version",
+                "kind": "text"
+              },
+              {
+                "key": "size",
+                "label": "Size",
+                "kind": "size"
+              },
+              {
+                "key": "databases",
+                "label": "Databases",
+                "kind": "number"
+              },
+              {
+                "key": "config_files",
+                "label": "Settings files",
+                "kind": "number"
+              }
+            ],
+            "rows": [],
+            "summary": [],
+            "sortBy": "created_at",
+            "sortDescending": true,
+            "id": "/pages/dashboard/backups/Backups#NMDataTable"
+          }
+        }
+      ]
+    }
+  ]
+}

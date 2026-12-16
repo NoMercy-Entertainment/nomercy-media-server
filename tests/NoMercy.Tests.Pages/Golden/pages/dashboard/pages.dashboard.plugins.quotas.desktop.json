@@ -1,0 +1,128 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "quotas"
+  ],
+  "title": {
+    "key": "Plugin limits"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "quotas",
+        "Quota"
+      ],
+      "link": "/pages/dashboard/plugins/quotas/Quota",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "label": {
+                    "key": "Plugin",
+                    "values": {}
+                  },
+                  "options": [],
+                  "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer/NMChoiceField",
+                  "field": {
+                    "name": "pluginId",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Processor limit (percent)",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer/NMTextField",
+                  "field": {
+                    "name": "cpuPercent",
+                    "value": "",
+                    "type": "number",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Memory limit (bytes)",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer/NMTextField~2",
+                  "field": {
+                    "name": "memoryBytes",
+                    "value": "",
+                    "type": "number",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Disk limit (bytes)",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer/NMTextField~3",
+                  "field": {
+                    "name": "diskBytes",
+                    "value": "",
+                    "type": "number",
+                    "required": true
+                  }
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "label": {
+                    "key": "Upload limit (bytes per second)",
+                    "values": {}
+                  },
+                  "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer/NMTextField~4",
+                  "field": {
+                    "name": "uploadBytesPerSecond",
+                    "value": "",
+                    "type": "number",
+                    "required": true
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/quotas/Quota#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/quotas/set",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

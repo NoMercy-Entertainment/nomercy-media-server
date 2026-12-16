@@ -1,0 +1,73 @@
+{
+  "key": [
+    "pages",
+    "music",
+    "albums",
+    "letter",
+    "S"
+  ],
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "letter",
+        "S",
+        "Grid"
+      ],
+      "link": "/pages/music/albums/letter/S/Grid",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMGrid",
+          "props": {
+            "title": "S",
+            "items": [
+              {
+                "component": "NMMusicCard",
+                "props": {
+                  "cover": "/images/music/cover.jpg",
+                  "kind": "album",
+                  "link": "/music/albums/<Sunrise>",
+                  "subtitle": {
+                    "key": "Album • {count} tracks",
+                    "values": {
+                      "count": 3
+                    }
+                  },
+                  "title": "Sunrise",
+                  "id": "/pages/music/albums/letter/S/Grid#albums/NMMusicCard"
+                }
+              }
+            ],
+            "id": "/pages/music/albums/letter/S/Grid#albums"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "music",
+        "albums",
+        "letter",
+        "S",
+        "NothingToShow"
+      ],
+      "link": "/pages/music/albums/letter/S/NothingToShow",
+      "update": [
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": []
+    }
+  ]
+}
