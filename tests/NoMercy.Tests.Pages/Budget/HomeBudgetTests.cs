@@ -32,7 +32,7 @@ public sealed class HomeBudgetTests : IDisposable
         new(
             new LibraryQueries(_database),
             new GenreQueries(_database),
-            new ContinueQueries(_database),
+            new ContinueQueries(_database.Viewing()),
             new TitleQueries(_database.Viewing())
         )
         {

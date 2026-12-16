@@ -34,7 +34,7 @@ public sealed class BudgetDatabase
     public static readonly Guid Caller = Guid.Parse("00000000-0000-4000-8000-000000000001");
     public static readonly Ulid FilmsId = Ulid.Parse("01JZ0000000000000000000001");
     public static readonly Ulid SongsId = Ulid.Parse("01JZ0000000000000000000002");
-    private static readonly Ulid DecoyId = Ulid.Parse("01JZ0000000000000000000009");
+    public static readonly Ulid DecoyId = Ulid.Parse("01JZ0000000000000000000009");
 
     private readonly SqliteConnection _keepAlive;
     private readonly DbContextOptions<MediaContext> _options;

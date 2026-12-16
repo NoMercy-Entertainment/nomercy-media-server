@@ -16,6 +16,7 @@ using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Continue;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
@@ -32,6 +33,7 @@ public sealed class ViewerAccessTests : IDisposable
 {
     private const int FilmId = 7001;
     private const int OtherFilmId = 7002;
+    private const int HiddenFilmId = 7003;
     private const int ShowId = 2001;
     private const int PersonId = 7101;
 
@@ -74,6 +76,9 @@ public sealed class ViewerAccessTests : IDisposable
             new WatchListItem { UserId = BudgetDatabase.Caller, MovieId = FilmId }
         );
         context.MovieUser.Add(new(FilmId, BudgetDatabase.Caller));
+        BudgetDatabase.AddMovie(context, HiddenFilmId, "Hidden Film", BudgetDatabase.DecoyId);
+        AddPlay(context, FilmId);
+        AddPlay(context, HiddenFilmId);
         context.Seasons.Add(
             new Season
             {
@@ -84,6 +89,19 @@ public sealed class ViewerAccessTests : IDisposable
             }
         );
     }
+
+    private static void AddPlay(MediaContext context, int movieId) =>
+        context.UserData.Add(
+            new()
+            {
+                MovieId = movieId,
+                VideoFileId = context.VideoFiles.Local.First(row => row.MovieId == movieId).Id,
+                UserId = BudgetDatabase.Caller,
+                Time = 60,
+                LastPlayedDate = "2026-12-01T10:00:00Z",
+                Type = MediaTypes.MovieMediaType,
+            }
+        );
 
     private InfoPageProvider Provider(Guid user) =>
         new(
@@ -196,6 +214,40 @@ public sealed class ViewerAccessTests : IDisposable
     [Fact]
     public async Task Episodes_ViewerWithTheLibrary_ReturnsTheEpisodes() =>
         (await Member.Episodes(ShowId, default)).Should().HaveCount(2);
+
+    [Fact]
+    public async Task Hero_ViewerWithoutTheLibrary_ReturnsNull() =>
+        (
+            await new TitleInfoQueries(_database.Viewing(Stranger)).Hero(
+                MediaTypes.MovieMediaType,
+                FilmId,
+                default
+            )
+        )
+            .Should()
+            .BeNull();
+
+    [Fact]
+    public async Task Hero_ViewerWithTheLibrary_ReturnsTheTitleAndItsLikeAndWatchList()
+    {
+        InfoHeroRow? hero = await new TitleInfoQueries(_database.Viewing()).Hero(
+            MediaTypes.MovieMediaType,
+            FilmId,
+            default
+        );
+
+        hero!.Title.Id.Should().Be(FilmId);
+        hero.OnWatchList.Should().BeTrue();
+        hero.Facts.Favorite.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Continue_PlayInALibraryTheViewerLacks_IsLeftOut()
+    {
+        List<ContinueRow> rows = await new ContinueQueries(_database.Viewing()).ForViewer(default);
+
+        rows.Select(row => row.TitleId).Should().Equal(FilmId);
+    }
 
     [Fact]
     public async Task Title_NobodySignedIn_ReturnsNull() =>

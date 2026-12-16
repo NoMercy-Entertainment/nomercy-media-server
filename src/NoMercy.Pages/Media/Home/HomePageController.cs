@@ -206,7 +206,7 @@ public class HomePageController(
 
         List<PageCard> continueWatching =
         [
-            .. (await continues.ForUser(userId, Aborted)).Select(PageCard.From),
+            .. (await continues.ForViewer(Aborted)).Select(PageCard.From),
         ];
         List<HomeRow> genreRows = await GenreRows(userId, language);
 

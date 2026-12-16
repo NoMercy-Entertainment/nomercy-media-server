@@ -18,6 +18,7 @@ using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.Database.Viewers;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Database.Queries.Continue;
@@ -45,11 +46,13 @@ public sealed record ContinueRow : CardFace
 }
 
 /// <summary>What who asks was watching, newest first, one row per title, only titles that can still play.</summary>
-public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFactory)
+public sealed class ContinueQueries(ViewerContexts contexts)
 {
-    public async Task<List<ContinueRow>> ForUser(Guid userId, CancellationToken ct)
+    /// <summary>The titles of the viewer to continue; a title in a library the viewer cannot reach never shows.</summary>
+    public async Task<List<ContinueRow>> ForViewer(CancellationToken ct)
     {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+        Guid userId = contexts.Viewer.UserId;
+        await using MediaContext context = await contexts.Open(ct);
 
         IQueryable<UserData> mine = context.UserData.Where(row =>
             row.UserId == userId && !row.RemovedFromContinueWatching
@@ -96,7 +99,6 @@ public sealed class ContinueQueries(IDbContextFactory<MediaContext> contextFacto
                 .Compose(ParameterSwap.Compose(pick, source), TitleCards.PlainCard)
                 .Played()
         );
-
 
     private static readonly Expression<Func<Episode, bool>> HasPlayableFile = episode =>
         episode.SeasonNumber > 0 && episode.VideoFiles.AsQueryable().Any(EpisodeBricks.IsPlaced);

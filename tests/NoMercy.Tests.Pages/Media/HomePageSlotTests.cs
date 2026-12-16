@@ -48,7 +48,7 @@ public class HomePageSlotTests
         return new(
             new LibraryQueries(database),
             new GenreQueries(database),
-            new ContinueQueries(database),
+            new ContinueQueries(database.Viewing(user, language)),
             new TitleQueries(database.Viewing(user, language))
         )
         {

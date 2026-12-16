@@ -140,10 +140,7 @@ public sealed class CardBrickKindsTests : IDisposable
 
     private async Task<ContinueRow> ContinueRowOf(string kind)
     {
-        List<ContinueRow> rows = await new ContinueQueries(_database).ForUser(
-            BudgetDatabase.Caller,
-            default
-        );
+        List<ContinueRow> rows = await new ContinueQueries(_database.Viewing()).ForViewer(default);
         return rows.Single(row => row.Kind == kind);
     }
 

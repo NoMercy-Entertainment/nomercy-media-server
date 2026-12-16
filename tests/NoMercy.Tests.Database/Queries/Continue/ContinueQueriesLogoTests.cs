@@ -64,10 +64,7 @@ public sealed class ContinueQueriesLogoTests : IDisposable
     [Fact]
     public async Task A_continue_movie_card_takes_the_best_voted_English_logo()
     {
-        List<ContinueRow> rows = await new ContinueQueries(_database).ForUser(
-            BudgetDatabase.Caller,
-            default
-        );
+        List<ContinueRow> rows = await new ContinueQueries(_database.Viewing()).ForViewer(default);
 
         rows.Should().ContainSingle().Which.Logo.Should().Be("/logo-english-high.png");
     }
