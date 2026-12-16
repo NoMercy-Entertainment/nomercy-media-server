@@ -1,0 +1,236 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "libraries",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Library folders"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "libraries",
+        "<id-1>",
+        "Folders"
+      ],
+      "link": "/pages/dashboard/libraries/<id-1>/Folders",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "path",
+                "label": "Path",
+                "kind": "text"
+              },
+              {
+                "key": "driver",
+                "label": "Driver",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "remove-folder",
+                "label": "Remove folder"
+              }
+            ],
+            "sortBy": "path",
+            "sortDescending": false,
+            "id": "/pages/dashboard/libraries/<id-1>/Folders#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/libraries/<id-1>/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "libraries",
+        "<id-1>",
+        "AddContent"
+      ],
+      "link": "/pages/dashboard/libraries/<id-1>/AddContent",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Add a folder"
+            },
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "folder_path",
+                  "label": {
+                    "key": "Folder path",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/libraries/<id-1>/AddContent#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "folder_driver_id",
+                  "label": {
+                    "key": "Folder driver",
+                    "values": {}
+                  },
+                  "options": [],
+                  "value": "",
+                  "id": "/pages/dashboard/libraries/<id-1>/AddContent#NMContainer/NMChoiceField"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Add a folder"
+                  },
+                  "id": "/pages/dashboard/libraries/<id-1>/AddContent#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/<id-1>/folders",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/libraries/<id-1>/AddContent#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/libraries/<id-1>/folders",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "libraries",
+        "<id-1>",
+        "AddFiles"
+      ],
+      "link": "/pages/dashboard/libraries/<id-1>/AddFiles",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "Library"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": {
+              "key": "Add content"
+            },
+            "items": [
+              {
+                "component": "NMChoiceField",
+                "props": {
+                  "action": "content_folder_id",
+                  "label": {
+                    "key": "Folder",
+                    "values": {}
+                  },
+                  "options": [],
+                  "value": "",
+                  "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer/NMChoiceField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "content_path",
+                  "label": {
+                    "key": "File or album path",
+                    "values": {}
+                  },
+                  "value": "",
+                  "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMNumberField",
+                "props": {
+                  "action": "content_match",
+                  "label": {
+                    "key": "TMDB id (0 matches by file name)",
+                    "values": {}
+                  },
+                  "value": 0,
+                  "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer/NMNumberField"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": {
+                    "key": "Add content"
+                  },
+                  "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/libraries/<id-1>/content",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/libraries/<id-1>/AddFiles#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/libraries/<id-1>/content",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

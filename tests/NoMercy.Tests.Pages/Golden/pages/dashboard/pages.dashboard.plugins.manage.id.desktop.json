@@ -1,0 +1,659 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "plugins",
+    "manage",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Plugin"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "manage",
+        "<id-1>",
+        "Details"
+      ],
+      "link": "/pages/dashboard/plugins/manage/<id-1>/Details",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Setting",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              }
+            ],
+            "rows": [
+              {
+                "id": "fact_author",
+                "cells": [
+                  "Author",
+                  "Example Author"
+                ]
+              },
+              {
+                "id": "fact_description",
+                "cells": [
+                  "Description",
+                  "Finds subtitles"
+                ]
+              },
+              {
+                "id": "fact_license",
+                "cells": [
+                  "License",
+                  "MIT"
+                ]
+              },
+              {
+                "id": "fact_malfunction",
+                "cells": [
+                  "Malfunction",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_name",
+                "cells": [
+                  "Name",
+                  "Subtitle Fetcher"
+                ]
+              },
+              {
+                "id": "fact_project_url",
+                "cells": [
+                  "Project",
+                  ""
+                ]
+              },
+              {
+                "id": "fact_status",
+                "cells": [
+                  "Status",
+                  "Active"
+                ]
+              },
+              {
+                "id": "fact_trusted",
+                "cells": [
+                  "Trusted",
+                  "true"
+                ]
+              },
+              {
+                "id": "fact_verified",
+                "cells": [
+                  "Verified",
+                  "false"
+                ]
+              },
+              {
+                "id": "fact_version",
+                "cells": [
+                  "Version",
+                  "1.2.0"
+                ]
+              },
+              {
+                "id": "fact_approval",
+                "cells": [
+                  "Waiting for approval",
+                  ""
+                ]
+              }
+            ],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/manage/<id-1>/Details#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "manage",
+        "<id-1>",
+        "Updates"
+      ],
+      "link": "/pages/dashboard/plugins/manage/<id-1>/Updates",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        },
+        {
+          "when": "changed",
+          "data": "PluginRepositoryInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "version",
+                "label": "Version",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "sortBy": "version",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/manage/<id-1>/Updates#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "manage",
+        "<id-1>",
+        "Grants"
+      ],
+      "link": "/pages/dashboard/plugins/manage/<id-1>/Grants",
+      "update": [
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        },
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "kind",
+                "label": "Kind",
+                "kind": "text"
+              },
+              {
+                "key": "value",
+                "label": "Value",
+                "kind": "text"
+              },
+              {
+                "key": "reason",
+                "label": "Reason",
+                "kind": "text"
+              },
+              {
+                "key": "state",
+                "label": "State",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "rowActions": [
+              {
+                "key": "revoke",
+                "label": "Revoke"
+              },
+              {
+                "key": "allow",
+                "label": "Grant"
+              },
+              {
+                "key": "deny",
+                "label": "Deny"
+              }
+            ],
+            "sortBy": "kind",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/manage/<id-1>/Grants#NMDataTable",
+            "on": {
+              "action": {
+                "kind": "request",
+                "target": "/pages/dashboard/plugins/manage/<id-1>/actions",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "manage",
+        "<id-1>",
+        "Mounts"
+      ],
+      "link": "/pages/dashboard/plugins/manage/<id-1>/Mounts",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "PluginInfo"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMDataTable",
+          "props": {
+            "columns": [
+              {
+                "key": "label",
+                "label": "Screen",
+                "kind": "text"
+              },
+              {
+                "key": "section",
+                "label": "Section",
+                "kind": "text"
+              },
+              {
+                "key": "link",
+                "label": "Link",
+                "kind": "text"
+              }
+            ],
+            "rows": [],
+            "sortBy": "label",
+            "sortDescending": false,
+            "id": "/pages/dashboard/plugins/manage/<id-1>/Mounts#NMDataTable"
+          }
+        }
+      ]
+    },
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "plugins",
+        "manage",
+        "<id-1>",
+        "Controls"
+      ],
+      "link": "/pages/dashboard/plugins/manage/<id-1>/Controls",
+      "update": [
+        {
+          "when": "pageLoad"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "items": [
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Enable"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Enable"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/enable",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/enable",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Disable"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~2/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Disable"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~2/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/disable",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~2",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/disable",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Restart"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~3/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Restart"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~3/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/restart",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~3",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/restart",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Approve"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~4/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Approve"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~4/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/approve",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~4",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/approve",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Consent to what it asks"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~5/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Consent to what it asks"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~5/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/consent",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~5",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/consent",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Withdraw consent"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~6/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Withdraw consent"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~6/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/withdraw-consent",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~6",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/withdraw-consent",
+                      "method": "POST"
+                    }
+                  }
+                }
+              },
+              {
+                "component": "NMContainer",
+                "props": {
+                  "title": {
+                    "key": "Update"
+                  },
+                  "items": [
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "id",
+                        "label": {
+                          "key": "Plugin id",
+                          "values": {}
+                        },
+                        "value": "<id-1>",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~7/NMTextField"
+                      }
+                    },
+                    {
+                      "component": "NMTextField",
+                      "props": {
+                        "action": "version",
+                        "label": {
+                          "key": "Version, empty for the newest",
+                          "values": {}
+                        },
+                        "value": "",
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~7/NMTextField~2"
+                      }
+                    },
+                    {
+                      "component": "NMButton",
+                      "props": {
+                        "default": {
+                          "key": "Update"
+                        },
+                        "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~7/NMButton",
+                        "on": {
+                          "press": {
+                            "kind": "request",
+                            "target": "/pages/dashboard/plugins/manage/<id-1>/update",
+                            "method": "POST"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer/NMContainer~7",
+                  "on": {
+                    "submit": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/plugins/manage/<id-1>/update",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/plugins/manage/<id-1>/Controls#NMContainer"
+          }
+        }
+      ]
+    }
+  ]
+}

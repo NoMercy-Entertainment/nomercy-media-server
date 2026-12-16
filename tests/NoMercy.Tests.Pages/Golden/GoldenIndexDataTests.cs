@@ -44,6 +44,7 @@ public sealed class GoldenIndexDataTests
     private static GoldenCase[] PageCases =>
         [
             .. DashboardDataTests.Cases,
+            .. AdminDetailDataTests.Cases,
             .. MediaDataTests.Cases,
             .. InfoDataTests.Cases,
             .. MusicDataTests.Cases,
@@ -125,24 +126,12 @@ public sealed class GoldenIndexDataTests
         missing.Should().BeEmpty();
     }
 
-    // libraries/{libraryId}: rendering whole throws in ApiLink.Fill (IndexOutOfRange), the add-folder action passes no id.
-    // plugins/manage/{id} needs an installed plugin in the mocked IPluginManager; encoderprofiles/{id} needs a seeded profile and form sections.
-    private static readonly string[] RoutesThatCannotRenderYet =
-    [
-        "pages/dashboard/libraries/{libraryId}",
-        "pages/dashboard/plugins/manage/{id}",
-        "pages/dashboard/encoderprofiles/{id}",
-    ];
-
     [Fact]
     public void EveryPageRoute_HasAGolden()
     {
         HashSet<string> covered = [.. Entries().Select(entry => entry.Route)];
 
-        PageRoutes()
-            .Where(route => !covered.Contains(route))
-            .Should()
-            .BeEquivalentTo(RoutesThatCannotRenderYet);
+        PageRoutes().Where(route => !covered.Contains(route)).Should().BeEmpty();
     }
 
     [Fact]

@@ -1,225 +1,223 @@
 {
-  "Sections": [
+  "sections": [
     {
-      "Id": "main",
-      "Title": null,
-      "Entries": [
+      "id": "main",
+      "entries": [
         {
-          "Id": "home",
-          "Title": {
+          "id": "home",
+          "title": {
             "key": "nav.home"
           },
-          "Icon": "home1",
-          "Route": "/home"
+          "icon": "home1",
+          "route": "/home"
         },
         {
-          "Id": "search",
-          "Title": {
+          "id": "search",
+          "title": {
             "key": "nav.search"
           },
-          "Icon": "searchMagnifyingGlass",
-          "Route": "/search"
+          "icon": "searchMagnifyingGlass",
+          "route": "/search"
         },
         {
-          "Id": "libraries",
-          "Title": {
+          "id": "libraries",
+          "title": {
             "key": "nav.libraries"
           },
-          "Icon": "folder",
-          "Route": "/libraries"
+          "icon": "folder",
+          "route": "/libraries"
         },
         {
-          "Id": "music",
-          "Title": {
+          "id": "music",
+          "title": {
             "key": "nav.music"
           },
-          "Icon": "noteDouble",
-          "Route": "/music/start"
+          "icon": "noteDouble",
+          "route": "/music/start"
         },
         {
-          "Id": "physical-media",
-          "Title": {
+          "id": "physical-media",
+          "title": {
             "key": "nav.physical_media"
           },
-          "Icon": "disk",
-          "Route": "/physical-media"
+          "icon": "disk",
+          "route": "/physical-media"
         }
       ]
     },
     {
-      "Id": "library",
-      "Title": {
+      "id": "library",
+      "title": {
         "key": "nav.libraries"
       },
-      "Entries": [
+      "entries": [
         {
-          "Id": "01JZ0000000000000000000001",
-          "Title": "Films",
-          "Icon": "movieClap",
-          "Route": "/libraries/01JZ0000000000000000000001"
+          "id": "01JZ0000000000000000000001",
+          "title": "Films",
+          "icon": "movieClap",
+          "route": "/libraries/01JZ0000000000000000000001"
         },
         {
-          "Id": "collections",
-          "Title": {
+          "id": "collections",
+          "title": {
             "key": "library.base.collections"
           },
-          "Icon": "collection1",
-          "Route": "/collection"
+          "icon": "collection1",
+          "route": "/collection"
         },
         {
-          "Id": "specials",
-          "Title": {
+          "id": "specials",
+          "title": {
             "key": "library.base.specials"
           },
-          "Icon": "sparkles",
-          "Route": "/specials"
+          "icon": "sparkles",
+          "route": "/specials"
         },
         {
-          "Id": "genres",
-          "Title": {
+          "id": "genres",
+          "title": {
             "key": "library.base.genres"
           },
-          "Icon": "witchHat",
-          "Route": "/genres"
+          "icon": "witchHat",
+          "route": "/genres"
         },
         {
-          "Id": "favorites",
-          "Title": {
+          "id": "favorites",
+          "title": {
             "key": "library.base.favorites"
           },
-          "Icon": "heart",
-          "Route": "/favorites"
+          "icon": "heart",
+          "route": "/favorites"
         },
         {
-          "Id": "lists",
-          "Title": {
+          "id": "lists",
+          "title": {
             "key": "library.base.my_lists"
           },
-          "Icon": "bulletList",
-          "Route": "/lists"
+          "icon": "bulletList",
+          "route": "/lists"
         }
       ]
     },
     {
-      "Id": "music",
-      "Title": {
+      "id": "music",
+      "title": {
         "key": "nav.music"
       },
-      "Entries": [
+      "entries": [
         {
-          "Id": "music-start",
-          "Title": {
+          "id": "music-start",
+          "title": {
             "key": "nav.start"
           },
-          "Icon": "folder",
-          "Route": "/music/start"
+          "icon": "folder",
+          "route": "/music/start"
         },
         {
-          "Id": "music-artists",
-          "Title": {
+          "id": "music-artists",
+          "title": {
             "key": "nav.artists"
           },
-          "Icon": "speaker",
-          "Route": "/music/artists"
+          "icon": "speaker",
+          "route": "/music/artists"
         },
         {
-          "Id": "music-albums",
-          "Title": {
+          "id": "music-albums",
+          "title": {
             "key": "nav.albums"
           },
-          "Icon": "disk",
-          "Route": "/music/albums"
+          "icon": "disk",
+          "route": "/music/albums"
         },
         {
-          "Id": "music-genres",
-          "Title": {
+          "id": "music-genres",
+          "title": {
             "key": "library.base.genres"
           },
-          "Icon": "noteClefTreble",
-          "Route": "/music/genres"
+          "icon": "noteClefTreble",
+          "route": "/music/genres"
         },
         {
-          "Id": "music-tracks",
-          "Title": {
+          "id": "music-tracks",
+          "title": {
             "key": "nav.songs_you_like"
           },
-          "Icon": "heart",
-          "Route": "/music/tracks"
+          "icon": "heart",
+          "route": "/music/tracks"
         }
       ]
     },
     {
-      "Id": "preferences",
-      "Title": {
+      "id": "preferences",
+      "title": {
         "key": "nav.preferences"
       },
-      "Entries": [
+      "entries": [
         {
-          "Id": "preferences-display",
-          "Title": {
+          "id": "preferences-display",
+          "title": {
             "key": "nav.display"
           },
-          "Icon": "tv",
-          "Route": "/preferences/display"
+          "icon": "tv",
+          "route": "/preferences/display"
         },
         {
-          "Id": "preferences-playback",
-          "Title": {
+          "id": "preferences-playback",
+          "title": {
             "key": "preferences.display.section_playback"
           },
-          "Icon": "playCircle",
-          "Route": "/preferences/playback"
+          "icon": "playCircle",
+          "route": "/preferences/playback"
         },
         {
-          "Id": "preferences-devices",
-          "Title": {
+          "id": "preferences-devices",
+          "title": {
             "key": "nav.devices"
           },
-          "Icon": "devices",
-          "Route": "/preferences/devices"
+          "icon": "devices",
+          "route": "/preferences/devices"
         },
         {
-          "Id": "preferences-notifications",
-          "Title": {
+          "id": "preferences-notifications",
+          "title": {
             "key": "nav.notification_preferences"
           },
-          "Icon": "bellNotification",
-          "Route": "/preferences/notifications"
+          "icon": "bellNotification",
+          "route": "/preferences/notifications"
         }
       ]
     },
     {
-      "Id": "profile",
-      "Title": null,
-      "Entries": [
+      "id": "profile",
+      "entries": [
         {
-          "Id": "switch-server",
-          "Title": {
+          "id": "switch-server",
+          "title": {
             "key": "nav.switch_server"
           },
-          "Icon": "serverSwitch",
-          "Route": "/setup/select-servers"
+          "icon": "serverSwitch",
+          "route": "/setup/select-servers"
         },
         {
-          "Id": "profile-preferences",
-          "Title": {
+          "id": "profile-preferences",
+          "title": {
             "key": "nav.preferences"
           },
-          "Icon": "paintSwatches",
-          "Route": "/preferences/display"
+          "icon": "paintSwatches",
+          "route": "/preferences/display"
         },
         {
-          "Id": "profile-activity",
-          "Title": {
+          "id": "profile-activity",
+          "title": {
             "key": "nav.activity"
           },
-          "Icon": "tag",
-          "Route": "/activity"
+          "icon": "tag",
+          "route": "/activity"
         }
       ]
     }
   ],
-  "Routes": [
+  "routes": [
     "/activity",
     "/anime/demographics",
     "/anime/demographics/{id}",
@@ -306,14 +304,14 @@
     "/tv/{id}",
     "/{type}/{id}/watch"
   ],
-  "Components": [
+  "components": [
     "NMNavbar",
     "NMSidebar"
   ],
-  "UpdateOn": [
+  "updateOn": [
     "Library",
     "Plugin",
     "OpticalDrive"
   ],
-  "Version": "c87ffafcc614378b"
+  "version": "c87ffafcc614378b"
 }

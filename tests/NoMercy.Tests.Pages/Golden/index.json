@@ -105,6 +105,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/dashboard/encoderprofiles/{id}",
+    "file": "pages/dashboard/pages.dashboard.encoderprofiles.id.desktop.json",
+    "screen": "Desktop"
+  },
+  {
     "route": "pages/dashboard/encoding",
     "file": "pages/dashboard/pages.dashboard.encoding.desktop.json",
     "screen": "Desktop"
@@ -145,6 +150,11 @@
     "screen": "Desktop"
   },
   {
+    "route": "pages/dashboard/libraries/{libraryId}",
+    "file": "pages/dashboard/pages.dashboard.libraries.libraryId.desktop.json",
+    "screen": "Desktop"
+  },
+  {
     "route": "pages/dashboard/live-sessions",
     "file": "pages/dashboard/pages.dashboard.live-sessions.desktop.json",
     "screen": "Desktop"
@@ -177,6 +187,11 @@
   {
     "route": "pages/dashboard/plugins/lan-devices",
     "file": "pages/dashboard/pages.dashboard.plugins.lan-devices.desktop.json",
+    "screen": "Desktop"
+  },
+  {
+    "route": "pages/dashboard/plugins/manage/{id}",
+    "file": "pages/dashboard/pages.dashboard.plugins.manage.id.desktop.json",
     "screen": "Desktop"
   },
   {
