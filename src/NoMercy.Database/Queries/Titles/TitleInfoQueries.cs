@@ -54,31 +54,41 @@ public sealed class TitleInfoQueries(ViewerContexts contexts)
     public async Task<InfoHeroRow?> Hero(string kind, int id, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
-        TitleCardRow? title = (await CardsOf(context, kind, [id], Language, ct)).FirstOrDefault();
-        TitleHeadFacts? facts = title switch
+        HeroCore? core = await HeroCoreRead.Read(context, contexts.Viewer, kind, id, ct);
+
+        return core switch
         {
             null => null,
-            _ => await TitleHeadQueries.FactsOn(context, contexts.Viewer, kind, id, ct),
+            _ => await HeroOf(context, core, kind, id, ct),
         };
+    }
 
-        return (title, facts) switch
-        {
-            ({ } card, { } own) => new InfoHeroRow(
-                card,
-                OfCountry(own, contexts.Viewer.Country),
-                await OnWatchListOf(context, UserId, kind, id, ct),
-                await CanPlay(context, kind, id, ct),
-                await ListsOf(context, UserId, ct),
-                await NextUpOf(context, kind, id, ct),
-                await TitleHeadLists.UntaggedBackdrop(
-                    context,
-                    kind == MediaTypes.TvMediaType,
-                    id,
-                    ct
-                )
-            ),
-            _ => null,
-        };
+    private async Task<InfoHeroRow> HeroOf(
+        MediaContext context,
+        HeroCore core,
+        string kind,
+        int id,
+        CancellationToken ct
+    )
+    {
+        bool isShow = kind == MediaTypes.TvMediaType;
+        TitleHeadFacts facts = await TitleHeadQueries.WithLists(
+            context,
+            core.Facts,
+            isShow,
+            id,
+            ct
+        );
+
+        return new InfoHeroRow(
+            core.Title,
+            OfCountry(facts, contexts.Viewer.Country),
+            core.OnWatchList,
+            await CanPlay(context, kind, id, ct),
+            await ListsOf(context, UserId, ct),
+            await NextUpOf(context, kind, id, ct),
+            await TitleHeadLists.UntaggedBackdrop(context, isShow, id, ct)
+        );
     }
 
     // The same continue-watching rule as the info response: what the main button plays for the viewer.

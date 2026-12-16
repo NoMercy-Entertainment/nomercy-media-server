@@ -36,32 +36,30 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
     )
     {
         bool isShow = kind == MediaTypes.TvMediaType;
-        Guid userId = viewer.UserId;
 
         TitleHeadFacts? own = isShow switch
         {
-            true => await ShowScalars(context, userId, id, ct),
-            false => await MovieScalars(context, userId, id, ct),
+            true => await ShowScalars(context, viewer, id, ct),
+            false => await MovieScalars(context, viewer, id, ct),
         };
 
         return own switch
         {
             null => null,
-            _ => await WithLists(context, own, isShow, id, viewer.Country, ct),
+            _ => await WithLists(context, own, isShow, id, ct),
         };
     }
 
-    private static async Task<TitleHeadFacts> WithLists(
+    /// <summary>The facts with their lists filled in. The scalars, with the rating, come from the caller.</summary>
+    internal static async Task<TitleHeadFacts> WithLists(
         MediaContext context,
         TitleHeadFacts own,
         bool isShow,
         int id,
-        string country,
         CancellationToken ct
     ) =>
         own with
         {
-            Certification = await TitleHeadLists.Certification(context, isShow, id, country, ct),
             Genres = await TitleHeadLists.Listed(TitleHeadLists.Genres(context, isShow, id), ct),
             Keywords = await TitleHeadLists.Listed(
                 TitleHeadLists.Keywords(context, isShow, id),
@@ -90,25 +88,13 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
 
     private static async Task<TitleHeadFacts?> MovieScalars(
         MediaContext context,
-        Guid userId,
+        Viewer viewer,
         int id,
         CancellationToken ct
     )
     {
-        MovieScalar? movie = await context
-            .Movies.Where(row => row.Id == id)
-            .Select(row => new MovieScalar
-            {
-                Date = row.ReleaseDate,
-                Stored = row.Duration,
-                Vote = row.VoteAverage,
-                Imdb = row.ImdbId,
-                Files = row.VideoFiles.Select(file => file.Duration).ToList(),
-                Watched = row.VideoFiles.Any(file =>
-                    file.UserData.Any(data => data.UserId == userId && data.Time > 0)
-                ),
-                Favorite = row.MovieUser.Any(user => user.UserId == userId),
-            })
+        MovieScalar? movie = await HeroShapes
+            .MovieScalars(context, viewer.UserId, id, viewer.Country)
             .AsNoTracking()
             .FirstOrDefaultAsync(ct);
 
@@ -117,77 +103,16 @@ public sealed class TitleHeadQueries(ViewerContexts contexts)
 
     private static async Task<TitleHeadFacts?> ShowScalars(
         MediaContext context,
-        Guid userId,
+        Viewer viewer,
         int id,
         CancellationToken ct
     )
     {
-        ShowScalar? show = await context
-            .Tvs.Where(row => row.Id == id)
-            .Select(row => new ShowScalar
-            {
-                Date = row.FirstAirDate,
-                Vote = row.VoteAverage,
-                Imdb = row.ImdbId,
-                Tvdb = row.TvdbId,
-                Episodes = row.NumberOfEpisodes,
-                Files = row
-                    .Episodes.Where(episode => episode.EpisodeNumber > 0)
-                    .SelectMany(episode => episode.VideoFiles.Select(file => file.Duration))
-                    .ToList(),
-                Watched = row.Episodes.Any(episode =>
-                    episode.VideoFiles.Any(file =>
-                        file.UserData.Any(data => data.UserId == userId && data.Time > 0)
-                    )
-                ),
-                Favorite = row.TvUser.Any(user => user.UserId == userId),
-            })
+        ShowScalar? show = await HeroShapes
+            .ShowScalars(context, viewer.UserId, id, viewer.Country)
             .AsNoTracking()
             .FirstOrDefaultAsync(ct);
 
         return show?.ToFacts();
-    }
-
-    private class MovieScalar
-    {
-        public DateTime? Date { get; init; }
-        public int? Stored { get; init; }
-        public double? Vote { get; init; }
-        public string? Imdb { get; init; }
-        public List<string?> Files { get; init; } = [];
-        public bool Watched { get; init; }
-        public bool Favorite { get; init; }
-
-        // One file averages its length; with none the stored length stands.
-        public TitleHeadFacts ToFacts() =>
-            new()
-            {
-                Year = Date.ParseYear(),
-                DurationSeconds = Files.Count switch
-                {
-                    0 => Stored ?? 0,
-                    _ => (int)Files.Average(duration => duration.ToSeconds()),
-                },
-                VoteAverage = Vote ?? 0,
-                ImdbId = Imdb,
-                Watched = Watched,
-                Favorite = Favorite,
-            };
-    }
-
-    private sealed class ShowScalar : MovieScalar
-    {
-        public int? Tvdb { get; init; }
-        public int Episodes { get; init; }
-
-        // A show is as long as all its episode files together.
-        public new TitleHeadFacts ToFacts() =>
-            base.ToFacts() with
-            {
-                Year = Date.ParseYear(),
-                DurationSeconds = Files.Sum(duration => duration.ToSeconds()),
-                TvdbId = Tvdb?.ToString(),
-                EpisodeCount = Episodes,
-            };
     }
 }

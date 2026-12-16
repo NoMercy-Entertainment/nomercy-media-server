@@ -93,33 +93,6 @@ internal static class TitleHeadLists
         return [.. rows.OrderBy(tag => tag.Id)];
     }
 
-    /// <summary>The first rating of the country, by the order of the stored ratings.</summary>
-    public static Task<string?> Certification(
-        MediaContext context,
-        bool isShow,
-        int id,
-        string country,
-        CancellationToken ct
-    )
-    {
-        IQueryable<Models.Common.Certification> ratings = isShow switch
-        {
-            true => context
-                .CertificationTv.Where(link => link.TvId == id)
-                .Select(link => link.Certification),
-            false => context
-                .CertificationMovie.Where(link => link.MovieId == id)
-                .Select(link => link.Certification),
-        };
-
-        return ratings
-            .Where(rating => rating.Iso31661 == country || rating.Iso31661 == "US")
-            .OrderBy(rating => rating.Iso31661 == country ? 0 : 1)
-            .ThenBy(rating => rating.Order)
-            .Select(rating => rating.Rating)
-            .FirstOrDefaultAsync(ct);
-    }
-
     public static Task<List<HeadVideo>> Videos(
         MediaContext context,
         bool isShow,
