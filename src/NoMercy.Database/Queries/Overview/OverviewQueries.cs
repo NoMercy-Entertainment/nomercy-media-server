@@ -86,13 +86,7 @@ public sealed class OverviewQueries(ViewerContexts contexts)
                 ),
             ct
         );
-        List<OverviewCardRow> specials = await Read(
-            context
-                .Specials.Where(special => special.SpecialUser.Any(like => like.UserId == userId))
-                .Playable()
-                .AsCards(OverviewBricks.HasAnyFile),
-            ct
-        );
+        List<OverviewCardRow> specials = await LikedSpecials(context, userId, ct);
 
         return
         [
@@ -100,6 +94,19 @@ public sealed class OverviewQueries(ViewerContexts contexts)
             .. specials,
         ];
     }
+
+    private static Task<List<OverviewCardRow>> LikedSpecials(
+        MediaContext context,
+        Guid userId,
+        CancellationToken ct
+    ) =>
+        Read(
+            context
+                .Specials.Where(special => special.SpecialUser.Any(like => like.UserId == userId))
+                .Playable()
+                .AsCards(OverviewBricks.HasAnyFile),
+            ct
+        );
 
     /// <summary>The lists of <paramref name="userId"/>, each with its item count.</summary>
     public async Task<List<OverviewCardRow>> Playlists(Guid userId, CancellationToken ct)

@@ -100,13 +100,7 @@ public class RipperPageController(IDriveMonitor drives, IRipperWrites writes, IR
         new("drive", "Drive", ColumnKind.Text, row => row.DrivePath),
         new("title", "Match", ColumnKind.Text, row => row.Title),
         new("type", "Type", ColumnKind.Text, row => row.MediaType),
-        new("year", "Year", ColumnKind.Number, row =>
-            row.Year switch
-            {
-                { } year => Raw.Number(year),
-                _ => null,
-            }
-        ),
+        new("year", "Year", ColumnKind.Number, row => Raw.Number(row.Year)),
         new("confidence", "Confidence", ColumnKind.Number, row => Raw.Number(row.Confidence)),
     ];
 

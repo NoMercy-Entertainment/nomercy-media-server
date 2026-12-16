@@ -92,13 +92,7 @@ public class SpecialEditPageController(
             new("media_type", "Type", ColumnKind.Text, row => row.MediaType),
             new("title", "Title", ColumnKind.Text, row => row.Title),
             new("show_title", "Show", ColumnKind.Text, row => row.ShowTitle),
-            new("year", "Year", ColumnKind.Number, row =>
-                row.Year switch
-                {
-                    { } year => Raw.Number(year),
-                    _ => null,
-                }
-            ),
+            new("year", "Year", ColumnKind.Number, row => Raw.Number(row.Year)),
             new("available", "Available", ColumnKind.State, row => Raw.Flag(row.Available)),
         ],
         row => $"{row.MediaType}_{row.MediaId}",

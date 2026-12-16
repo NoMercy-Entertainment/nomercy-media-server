@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-
 using System.Globalization;
 
 namespace NoMercy.Pages.Dashboard.Tables;
@@ -20,6 +19,14 @@ public static class Raw
     public static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+    /// <summary>An unknown number stays an empty cell.</summary>
+    public static string? Number(long? value) =>
+        value switch
+        {
+            { } number => Number(number),
+            null => null,
+        };
 
     public static string Time(DateTime value) =>
         DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);

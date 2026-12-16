@@ -297,20 +297,13 @@ public class LibrariesPageController(
     [UpdateOn(When.PageLoad)]
     public async Task<NMContainer?> Forms()
     {
-        (string, string)[] libraries =
-        [
-            .. (await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Select(library =>
-                (library.Id.ToString(), library.Title)
-            ),
-        ];
-        (string, string)[] drivers =
-        [
-            .. ManageForms.DriverOptions(await driverWrites.List(Aborted)),
-        ];
-        (string, string)[] folders =
-        [
-            .. ManageForms.FolderOptions(await details.AllFolders(Aborted)),
-        ];
+        (string, string)[] libraries = await LibraryOptions();
+        (string, string)[] drivers = ManageForms
+            .DriverOptions(await driverWrites.List(Aborted))
+            .ToArray();
+        (string, string)[] folders = ManageForms
+            .FolderOptions(await details.AllFolders(Aborted))
+            .ToArray();
 
         return new NMContainer().WithItems([
             ManageForms.NewLibrary(
@@ -334,6 +327,13 @@ public class LibrariesPageController(
             ),
         ]);
     }
+
+    private async Task<(string, string)[]> LibraryOptions() =>
+        [
+            .. (await queries.Libraries(ClientInfo.Account.UserId(), Aborted)).Select(library =>
+                (library.Id.ToString(), library.Title)
+            ),
+        ];
 
     [HttpPost("create")]
     public async Task<WriteAnswer> Create([FromBody] LibraryForm form)
