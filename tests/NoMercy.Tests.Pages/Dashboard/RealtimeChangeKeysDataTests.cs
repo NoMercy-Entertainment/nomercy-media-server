@@ -57,10 +57,11 @@ public sealed class RealtimeChangeKeysDataTests
     {
         OneTrayDrive tray = new();
         RecordingPublisher publisher = new();
+        IChangePublisher changes = publisher;
         RipperPageController page = new(tray, tray, Mock.Of<IRipperDiscs>())
         {
             ControllerContext = DashboardPages.As(
-                publisher,
+                changes,
                 MediaPermissionKeys.OpticalUse,
                 MediaPermissionKeys.OpticalManage
             ),
@@ -77,8 +78,9 @@ public sealed class RealtimeChangeKeysDataTests
     public async Task Constructor_AnEncodeReportsProgress_TheProgressChangeGoesOutOnce()
     {
         RecordingPublisher publisher = new();
+        IChangePublisher sender = publisher;
         InMemoryEventBus bus = new();
-        using DashboardChanges changes = new(bus, publisher);
+        using DashboardChanges changes = new(bus, sender);
 
         await bus.PublishAsync(new EncodingProgressUpdatedEvent { JobId = 7, Percentage = 41.5 });
 
