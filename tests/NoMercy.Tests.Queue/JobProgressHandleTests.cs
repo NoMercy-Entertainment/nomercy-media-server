@@ -83,4 +83,36 @@ public sealed class JobProgressHandleTests
 
         target.Reports.Should().Equal((100, null));
     }
+
+    private sealed class RecordingPublisher : IJobProgressPublisher
+    {
+        public List<JobProgress> Published { get; } = [];
+
+        public void Publish(JobProgress progress) => Published.Add(progress);
+    }
+
+    [Fact]
+    public void ReportStep_ThroughTheReporter_PublishesDoneOfTotalBesideThePercent()
+    {
+        RecordingPublisher publisher = new();
+        JobProgressHandle handle = new();
+        handle.Use(new JobProgressReporter(publisher, 7, "disc-rip"));
+
+        handle.ReportStep(2, 4, "title");
+
+        publisher
+            .Published.Should()
+            .Equal(
+                new JobProgress(7, "disc-rip", JobState.Running, 50, "title", new JobStep(2, 4))
+            );
+    }
+
+    [Fact]
+    public void Report_ThroughTheReporter_PublishesNoStep()
+    {
+        RecordingPublisher publisher = new();
+        new JobProgressReporter(publisher, 7, "library-scan").Report(40);
+
+        publisher.Published.Single().Step.Should().BeNull();
+    }
 }

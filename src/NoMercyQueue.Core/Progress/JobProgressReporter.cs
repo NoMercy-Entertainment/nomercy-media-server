@@ -16,4 +16,12 @@ public sealed class JobProgressReporter(IJobProgressPublisher publisher, int job
 {
     public void Report(double percent, string? message = null) =>
         publisher.Publish(new(jobId, kind, JobState.Running, Math.Clamp(percent, 0, 100), message));
+
+    /// <summary>Publishes the raw done of total beside the percent, so a client can show "title 2 of 4".</summary>
+    public void ReportStep(int done, int total, string? message = null)
+    {
+        JobStep step = new(done, total);
+        if (step.Percent() is { } percent)
+            publisher.Publish(new(jobId, kind, JobState.Running, percent, message, step));
+    }
 }

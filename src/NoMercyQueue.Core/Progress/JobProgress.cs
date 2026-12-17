@@ -11,11 +11,12 @@
 
 namespace NoMercyQueue.Core.Progress;
 
-/// <summary>The one shape every job reports in. Percent is 0 to 100, raw; a client formats it.</summary>
+/// <summary>The one shape every job reports in. Percent is 0 to 100 and Step is done of total, both raw.</summary>
 public sealed record JobProgress(
     int JobId,
     string Kind,
     JobState State,
     double? Percent,
-    string? Message
+    string? Message,
+    JobStep? Step = null
 );

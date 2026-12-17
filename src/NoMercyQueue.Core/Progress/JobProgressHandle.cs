@@ -17,21 +17,13 @@ namespace NoMercyQueue.Core.Progress;
 /// </summary>
 public sealed class JobProgressHandle : IJobProgress
 {
-    private const double FullPercent = 100;
-
     private IJobProgress? _target;
 
     public void Use(IJobProgress progress) => _target = progress;
 
-    public void Report(double percent, string? message = null) =>
-        _target?.Report(percent, message);
+    public void Report(double percent, string? message = null) => _target?.Report(percent, message);
 
     /// <summary>Reports <paramref name="done"/> of <paramref name="total"/> items as a percent. An empty total reports nothing.</summary>
-    public void ReportStep(int done, int total, string? message = null)
-    {
-        if (total <= 0)
-            return;
-
-        Report(Math.Clamp((double)done / total * FullPercent, 0, FullPercent), message);
-    }
+    public void ReportStep(int done, int total, string? message = null) =>
+        _target?.ReportStep(done, total, message);
 }

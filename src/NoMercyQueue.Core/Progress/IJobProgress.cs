@@ -15,4 +15,11 @@ namespace NoMercyQueue.Core.Progress;
 public interface IJobProgress
 {
     void Report(double percent, string? message = null);
+
+    /// <summary>Reports <paramref name="done"/> of <paramref name="total"/> items. An empty total reports nothing.</summary>
+    void ReportStep(int done, int total, string? message = null)
+    {
+        if (new JobStep(done, total).Percent() is { } percent)
+            Report(percent, message);
+    }
 }

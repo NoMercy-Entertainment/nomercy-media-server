@@ -50,6 +50,29 @@ public sealed class JobProgressRealtimeTests
             );
     }
 
+    [Fact]
+    public async Task A_step_report_also_carries_done_of_total_as_raw_numbers()
+    {
+        RecordingPublisher publisher = new();
+        JobProgressPump pump = new(
+            new JobProgressChannel(new()),
+            publisher,
+            new VersionStore(new()),
+            NullLogger<JobProgressPump>.Instance,
+            []
+        );
+
+        await pump.SendAsync(new(7, "disc-rip", JobState.Running, 50, null, new JobStep(2, 4)));
+
+        publisher
+            .Messages.Single()
+            .Payload!.ToString(Newtonsoft.Json.Formatting.None)
+            .Should()
+            .Be(
+                "{\"jobId\":7,\"kind\":\"disc-rip\",\"state\":\"running\",\"percent\":50.0,\"step\":{\"done\":2,\"total\":4}}"
+            );
+    }
+
     [Theory]
     [InlineData(JobState.Completed)]
     [InlineData(JobState.Failed)]

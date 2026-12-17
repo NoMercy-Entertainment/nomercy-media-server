@@ -342,13 +342,16 @@ public static partial class ServiceConfiguration
         );
     }
 
-    // The old dashboard hub's messages also go to /realtime; its two streams run while either side reads them.
+    // The old dashboard and drive hubs' messages also go to /realtime; the dashboard streams run while either side reads them.
     private static void ConfigureDashboard(IServiceCollection services)
     {
         services.Replace(
             ServiceDescriptor.Singleton<IClientMessenger>(provider => new SessionMirror(
                 new DashboardMirror(
-                    ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+                    new DriveMirror(
+                        ActivatorUtilities.CreateInstance<ClientMessenger>(provider),
+                        provider.GetRequiredService<IRealtimePublisher>()
+                    ),
                     provider.GetRequiredService<IRealtimePublisher>()
                 ),
                 provider.GetRequiredService<IRealtimePublisher>(),
