@@ -133,7 +133,12 @@ public class MusicTrackRepairJob : AbstractMusicFolderJob
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = AudioImportJob.ResolveFilesForTracks(
             allTracks,
             audioFiles,
-            AudioImportJob.DiscsByTrackId(release)
+            AudioImportJob.DiscsByTrackId(release),
+            RecordingManager.AtPicardTarget(
+                release,
+                StorageFactory.For(folderLibrary.Id, folderLibrary.DriverId, string.Empty),
+                folderLibrary.Path
+            )
         );
 
         RecordingRepository recordingRepository = new(mediaContext);

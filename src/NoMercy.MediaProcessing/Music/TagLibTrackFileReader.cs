@@ -32,7 +32,8 @@ public sealed class TagLibTrackFileReader : ITrackFileReader
 
             return new(
                 (int)(tagFile.Tag?.Track ?? 0),
-                tagFile.Properties?.Duration ?? TimeSpan.Zero
+                tagFile.Properties?.Duration ?? TimeSpan.Zero,
+                tagFile.Tag?.Title
             );
         }
         catch (Exception)

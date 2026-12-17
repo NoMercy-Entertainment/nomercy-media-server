@@ -45,6 +45,9 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
     private static readonly string[] TitleVideoExtensions = [".mp4", ".avi", ".mkv", ".m3u8"];
     private static readonly string[] TitleAudioExtensions = [".mp3", ".flac", ".wav", ".m4a"];
 
+    public static bool IsTitleAudioExtension(string extension) =>
+        TitleAudioExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+
     private string[] _extensionFilter = [];
     private string[] _videoExtensions = TitleVideoExtensions;
     private string[] _audioExtensions = TitleAudioExtensions;
@@ -383,7 +386,8 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         FfProbeData? known = _probeMemory.Recall(file, size, modifiedUtc);
         if (known is not null)
         {
-            TagFile? tags = isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
+            TagFile? tags =
+                isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
             return (known, tags);
         }
 

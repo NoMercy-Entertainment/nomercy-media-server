@@ -774,13 +774,10 @@ public class PluginLoaderFailureFixtureTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadPluginAssemblyAsync_NonExistentAssemblyPath_PublishesLoadContextErrorEvent()
+    public async Task LoadPluginAssemblyAsync_NonExistentAssemblyPath_PublishesFileCheckRefusalEvent()
     {
-        // AssemblyDependencyResolver's constructor throws InvalidOperationException
-        // for a path with nothing on disk — this exercises the loader's OWN
-        // load-context-construction catch block (distinct from the later
-        // "assembly failed to load" catches, which all require the load context
-        // to have been constructed successfully first).
+        // A missing file has no manifest, so the file check refuses it inside
+        // the load-context catch block, before any load context is built.
         string missingPath = Path.Combine(_tempPluginsDir, "totally-missing-plugin.dll");
         List<PluginErrorOccurredEvent> errors = [];
         _eventBus.Subscribe<PluginErrorOccurredEvent>(
@@ -796,7 +793,8 @@ public class PluginLoaderFailureFixtureTests : IDisposable
         await act.Should().NotThrowAsync();
         errors.Should().ContainSingle();
         errors[0].PluginName.Should().Be("totally-missing-plugin");
-        errors[0].ErrorMessage.Should().Contain("load context");
+        errors[0].ExceptionType.Should().Be("PluginVerificationException");
+        errors[0].ErrorMessage.Should().Contain("PLUGIN_FILES_CHANGED");
     }
 
     private sealed class MinimalServiceProvider : IServiceProvider

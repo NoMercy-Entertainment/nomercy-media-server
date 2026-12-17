@@ -307,6 +307,54 @@ public class LibraryManager(
     internal static string ResolveScanRoot(IStorage storage, string folderPath) =>
         storage.ResolveBackendPath(folderPath);
 
+    // A music folder is new when it is not an imported album and holds an album folder the
+    // library lacks. Paths are compared by their last segments, so the root does not matter.
+    // An unknown folder with no audio is a leftover (Album.Folder follows a relocated album).
+    internal static bool HoldsNewAlbum(
+        MediaFolderExtend folder,
+        int depth,
+        HashSet<string> existingAlbumPaths,
+        Func<MediaFolderExtend, bool> holdsAudio
+    )
+    {
+        if (existingAlbumPaths.Contains(TailKey(folder.Path, depth)))
+            return false;
+
+        List<MediaFolderExtend> children = [.. folder.SubFolders ?? []];
+        return children.Count == 0
+            ? holdsAudio(folder)
+            : children.Any(child =>
+                !existingAlbumPaths.Contains(TailKey(child.Path, depth + 1)) && holdsAudio(child)
+            );
+    }
+
+    private bool HoldsAudio(IStorageDriver driver, MediaFolderExtend folder)
+    {
+        try
+        {
+            return driver
+                .EnumerateFileSystemEntries(folder.Path, "*", SearchOption.AllDirectories)
+                .Any(entry => MediaScan.IsTitleAudioExtension(Path.GetExtension(entry)));
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(
+                "Could not read {Path}, counting it as new: {Message}",
+                folder.Path,
+                e.Message
+            );
+            return true;
+        }
+    }
+
+    private static string TailKey(string path, int segments) =>
+        LibraryRepository.NormalizeAlbumPath(
+            string.Join(
+                '/',
+                path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).TakeLast(segments)
+            )
+        );
+
     private async Task<int> ScanNewVideoFolder(
         Folder folder,
         int depth,
@@ -383,7 +431,9 @@ public class LibraryManager(
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
         List<MediaFolderExtend> rootFolders =
         [
-            .. (await mediaScan.DisableRegexFilter().Process(scanRoot, depth)).SelectMany(r =>
+            // One level deeper than the folders that get dispatched: their children are
+            // the album folders the library is checked against.
+            .. (await mediaScan.DisableRegexFilter().Process(scanRoot, depth + 1)).SelectMany(r =>
                 r.SubFolders ?? []
             ),
         ];
@@ -393,7 +443,9 @@ public class LibraryManager(
 
         List<MediaFolderExtend> newFolders =
         [
-            .. rootFolders.Where(f => !existingFolders.Contains(f.Name.NormalizeForComparison())),
+            .. rootFolders.Where(f =>
+                HoldsNewAlbum(f, depth, existingFolders, d => HoldsAudio(folderStorage.Driver, d))
+            ),
         ];
 
         IEventBus? bus =

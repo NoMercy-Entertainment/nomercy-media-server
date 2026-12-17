@@ -252,4 +252,46 @@ public sealed class AudioImportTrackFileMatchingTests
 
         resolved[track.Id].Should().BeSameAs(disc2.Item1);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResolveFilesForTracks_TwoCopiesOfOneTrack_TheSameCopyWinsInBothListOrders(
+        bool reverse
+    )
+    {
+        (MediaFile, AudioTagModel) first = TitledFile("/Lib/A/01 Intro.mp3", "Intro", 1, 1, 60);
+        (MediaFile, AudioTagModel) second = TitledFile("/Lib/B/01 Intro.mp3", "Intro", 1, 1, 60);
+        MusicBrainzTrack track = Track("Intro", position: 1, durationSeconds: 60);
+        List<(MediaFile, AudioTagModel)> files = reverse ? [second, first] : [first, second];
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks([track], files);
+
+        resolved[track.Id].Path.Should().Be("/Lib/A/01 Intro.mp3");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResolveFilesForTracks_RepairDisplacedCopyAndNormalCopy_TheNormalCopyWins(
+        bool reverse
+    )
+    {
+        (MediaFile, AudioTagModel) displaced = TitledFile(
+            "/Lib/A/.repair-displaced-0123456789abcdef.mp3",
+            "Intro",
+            1,
+            1,
+            60
+        );
+        (MediaFile, AudioTagModel) normal = TitledFile("/Lib/A/01 Intro.mp3", "Intro", 1, 1, 60);
+        MusicBrainzTrack track = Track("Intro", position: 1, durationSeconds: 60);
+        List<(MediaFile, AudioTagModel)> files = reverse
+            ? [normal, displaced]
+            : [displaced, normal];
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks([track], files);
+
+        resolved[track.Id].Path.Should().Be("/Lib/A/01 Intro.mp3");
+    }
 }
