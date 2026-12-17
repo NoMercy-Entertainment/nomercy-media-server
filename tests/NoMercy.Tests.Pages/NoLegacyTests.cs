@@ -22,7 +22,7 @@ public sealed class NoLegacyTests
     [
         "NoMercy.Pages",
         "NoMercy.Realtime",
-        "NoMercy.Queries",
+        "NoMercy.Database",
         "NoMercy.Problems",
     ];
     private static readonly string[] Legacy = ["NoMercy.Api", "NoMercy.Data"];
@@ -78,6 +78,15 @@ public sealed class NoLegacyTests
         )
             data.Add(project);
         return data;
+    }
+
+    [Fact]
+    public void Every_guarded_project_exists_so_none_is_skipped()
+    {
+        NewProjects
+            .Where(name => !File.Exists(Path.Combine(Source(), name, $"{name}.csproj")))
+            .Should()
+            .BeEmpty("a guarded name that is not a project silently guards nothing");
     }
 
     [Theory]
