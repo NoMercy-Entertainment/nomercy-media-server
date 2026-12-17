@@ -30,13 +30,9 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
     [HttpGet]
     public async Task<FrameAnswer> Get(CancellationToken ct)
     {
-        FrameFacts read = await facts.ReadAsync(
-            User.UserId(),
-            LanguageOf(Request.Headers.AcceptLanguage),
-            ct
-        );
-        Screen screen = HttpContext.RequestServices.GetRequiredService<ClientInfo>().Device.Screen;
-        return AppFrame.Build(read, PageRoutes(), screen);
+        ClientInfo client = HttpContext.RequestServices.GetRequiredService<ClientInfo>();
+        FrameFacts read = await facts.ReadAsync(User.UserId(), client.Language, ct);
+        return AppFrame.Build(read, PageRoutes(), client.Device.Screen);
     }
 
     private List<string> PageRoutes() =>
@@ -47,17 +43,4 @@ public sealed class FrameController(IFrameFacts facts, IActionDescriptorCollecti
                 .OfType<PageAttribute>()
                 .SelectMany(page => AppFrame.AppRoutesOf(page.Route)),
         ];
-
-    // "nl-NL,nl;q=0.9" -> "nl", the form a plugin names its word files.
-    private static string LanguageOf(string? header)
-    {
-        string tag = (header ?? string.Empty)
-            .Split(['-', '_', ',', ';'])[0]
-            .Trim()
-            .ToLowerInvariant();
-        if (tag.Length == 0)
-            return "en";
-
-        return tag;
-    }
 }
