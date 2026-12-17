@@ -56,13 +56,15 @@ public sealed class ServerFrameFacts(
         ];
 
         bool hasAnime = await animeQueries.AnyThemedTitles(ct);
+        IReadOnlyList<DiscDrive> discDrives = drives.GetDrives();
 
         return new(
             viewer,
             user?.OpticalAccess == true,
             libraries,
             hasAnime,
-            drives.GetDrives().Any(drive => drive.HasDisc),
+            discDrives.Any(drive => drive.HasDisc),
+            discDrives.Count > 0,
             encoder.IsDistributedEncodingEnabled,
             await PluginEntriesAsync(viewer, language, ct)
         );

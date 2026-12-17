@@ -108,6 +108,7 @@ public class LibrariesPageSlotTests
                     ],
                     HasAnime: false,
                     HasPlayableDisc: false,
+                    HasDiscDrive: false,
                     DistributedEncoding: false,
                     []
                 )

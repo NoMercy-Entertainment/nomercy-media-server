@@ -78,6 +78,7 @@ public sealed class AppFrameTests
             ],
             HasAnime: true,
             HasPlayableDisc: true,
+            HasDiscDrive: true,
             DistributedEncoding: true,
             [new("radio", "music", "Radio", "radio", "/plugins/01RADIO/stations")]
         );
@@ -168,6 +169,24 @@ public sealed class AppFrameTests
             .Build(withoutDisc, [], Screen.Desktop)
             .Version.Should()
             .NotBe(AppFrame.Build(withDisc, [], Screen.Desktop).Version);
+    }
+
+    [Fact]
+    public void Ripper_entry_shows_only_when_the_server_reaches_a_disc_drive()
+    {
+        FrameFacts withDrive = Facts(FrameViewer.Owner) with { HasPlayableDisc = false };
+        FrameFacts withoutDrive = withDrive with { HasDiscDrive = false };
+
+        RoutesOf(AppFrame.Build(withDrive, [], Screen.Desktop))
+            .Should()
+            .Contain("/dashboard/ripper");
+        RoutesOf(AppFrame.Build(withoutDrive, [], Screen.Desktop))
+            .Should()
+            .NotContain("/dashboard/ripper");
+        AppFrame
+            .Build(withoutDrive, [], Screen.Desktop)
+            .Version.Should()
+            .NotBe(AppFrame.Build(withDrive, [], Screen.Desktop).Version);
     }
 
     // The icon each menu shows today: the desktop navbar the double note, every other menu the note pair.

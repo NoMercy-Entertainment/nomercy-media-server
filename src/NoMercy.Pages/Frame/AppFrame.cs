@@ -38,11 +38,7 @@ public static partial class AppFrame
         Screen screen
     )
     {
-        List<FrameSection> sections =
-        [
-            Main(facts, screen),
-            Library(facts),
-        ];
+        List<FrameSection> sections = [Main(facts, screen), Library(facts)];
 
         if (HasMusic(facts))
             sections.Add(Music(facts));
@@ -236,7 +232,7 @@ public static partial class AppFrame
     private static FrameSection[] Dashboard(FrameFacts facts) =>
         [
             DashboardSystem(),
-            DashboardContent(),
+            DashboardContent(facts),
             DashboardMonitoring(),
             DashboardAdvanced(facts),
         ];
@@ -255,7 +251,7 @@ public static partial class AppFrame
             ]
         );
 
-    private static FrameSection DashboardContent() =>
+    private static FrameSection DashboardContent(FrameFacts facts) =>
         new(
             "dashboard-content",
             "nav.content",
@@ -272,7 +268,7 @@ public static partial class AppFrame
                     "ticket",
                     "/dashboard/recommendations/movies"
                 ),
-                Entry("ripper", "nav.ripper", "disk", "/dashboard/ripper"),
+                .. Ripper(facts),
                 Entry(
                     "incomplete-encodes",
                     "nav.incomplete_encodes",
@@ -338,6 +334,13 @@ public static partial class AppFrame
                 "/dashboard/content-analysis"
             ),
         ];
+
+    private static FrameEntry[] Ripper(FrameFacts facts) =>
+        facts.HasDiscDrive switch
+        {
+            true => [Entry("ripper", "nav.ripper", "disk", "/dashboard/ripper")],
+            false => [],
+        };
 
     private static FrameEntry[] Distribution(FrameFacts facts) =>
         facts.DistributedEncoding switch

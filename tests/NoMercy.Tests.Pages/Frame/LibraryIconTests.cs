@@ -34,6 +34,7 @@ public sealed class LibraryIconTests
             [new("01LIBRARY", "A library", type, 1)],
             HasAnime: false,
             HasPlayableDisc: false,
+            HasDiscDrive: false,
             DistributedEncoding: false,
             []
         );

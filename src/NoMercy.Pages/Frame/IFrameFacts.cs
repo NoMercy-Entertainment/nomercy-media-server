@@ -29,6 +29,7 @@ public sealed record FrameFacts(
     IReadOnlyList<FrameLibrary> Libraries,
     bool HasAnime,
     bool HasPlayableDisc,
+    bool HasDiscDrive,
     bool DistributedEncoding,
     IReadOnlyList<FramePluginEntry> PluginEntries
 );

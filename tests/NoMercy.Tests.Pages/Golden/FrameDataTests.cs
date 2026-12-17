@@ -41,6 +41,7 @@ public sealed class FrameDataTests
             ],
             HasAnime: false,
             HasPlayableDisc: playableDisc,
+            HasDiscDrive: playableDisc,
             DistributedEncoding: false,
             []
         );
