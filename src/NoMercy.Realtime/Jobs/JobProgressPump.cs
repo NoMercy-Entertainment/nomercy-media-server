@@ -69,7 +69,7 @@ public sealed class JobProgressPump(
     }
 
     // The boundary of the pump: one failed send must not stop the reports after it.
-    private async Task SendOneAsync(JobProgress progress)
+    internal async Task SendOneAsync(JobProgress progress)
     {
         try
         {
@@ -78,6 +78,8 @@ public sealed class JobProgressPump(
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Progress of job {JobId} was not sent", progress.JobId);
+            // A lost report leaves a gap, so a returning client loads the job again.
+            versions.Forget(RoomNames.Job(progress.JobId));
         }
     }
 

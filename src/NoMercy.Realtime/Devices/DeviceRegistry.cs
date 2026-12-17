@@ -274,10 +274,12 @@ public sealed class DeviceRegistry(
         {
             await write();
         }
+#pragma warning disable NMS106 // By design: For() still lists the live device from memory.
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Could not store device {DeviceId}", deviceId);
         }
+#pragma warning restore NMS106
     }
 
     /// <summary>Keeps the hello, writes the device row and tells the owner the device is online.</summary>

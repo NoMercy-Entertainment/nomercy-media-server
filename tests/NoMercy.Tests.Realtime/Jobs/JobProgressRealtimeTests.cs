@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using NoMercy.Realtime;
 using NoMercy.Realtime.Callers;
 using NoMercy.Realtime.Jobs;
@@ -89,6 +90,30 @@ public sealed class JobProgressRealtimeTests
         versions.Stamp(new() { Topic = RoomNames.Job(7), Event = JobProgressPump.Event });
 
         await pump.SendAsync(new(7, "video-encode", end, 100, null));
+
+        versions.Since(RoomNames.Job(7), 1).Reload.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_report_that_could_not_be_sent_makes_a_returning_client_load_the_job_again()
+    {
+        VersionStore versions = new(new());
+        Mock<IRealtimePublisher> publisher = new();
+        publisher
+            .Setup(sender =>
+                sender.ToRoom(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object?>())
+            )
+            .ThrowsAsync(new InvalidOperationException("connection lost"));
+        JobProgressPump pump = new(
+            new JobProgressChannel(new()),
+            publisher.Object,
+            versions,
+            NullLogger<JobProgressPump>.Instance,
+            []
+        );
+        versions.Stamp(new() { Topic = RoomNames.Job(7), Event = JobProgressPump.Event });
+
+        await pump.SendOneAsync(new(7, "video-encode", JobState.Running, 40, null));
 
         versions.Since(RoomNames.Job(7), 1).Reload.Should().BeTrue();
     }

@@ -246,10 +246,10 @@ public class LibrariesPageController(
         await Task.WhenAll(favoritesLoad, listsLoad, collectionsLoad, specialsLoad);
 
         return new(
-            SortedFavorites(favoritesLoad.Result),
-            [.. listsLoad.Result.Select(PageCard.From)],
-            [.. collectionsLoad.Result.Select(PageCard.From)],
-            [.. specialsLoad.Result.Select(PageCard.From)]
+            SortedFavorites(await favoritesLoad),
+            [.. (await listsLoad).Select(PageCard.From)],
+            [.. (await collectionsLoad).Select(PageCard.From)],
+            [.. (await specialsLoad).Select(PageCard.From)]
         );
     }
 
