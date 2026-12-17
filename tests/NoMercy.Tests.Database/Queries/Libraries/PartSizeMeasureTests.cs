@@ -60,11 +60,5 @@ public sealed class PartSizeMeasureTests(ITestOutputHelper output)
     }
 
     private static Task<List<TitleCardRow>> Part(LibraryQueries queries, int partSize) =>
-        queries.Titles(
-            BudgetDatabase.Caller,
-            BudgetDatabase.FilmsId,
-            partSize,
-            TitleCursor.Start,
-            CancellationToken.None
-        );
+        queries.Titles(BudgetDatabase.FilmsId, partSize, TitleCursor.Start, CancellationToken.None);
 }

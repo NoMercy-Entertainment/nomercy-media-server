@@ -73,10 +73,7 @@ public sealed class PersonCardTests : IDisposable
     [Fact]
     public async Task Listed_CreditedPerson_ReturnsOnlyTheirCard()
     {
-        List<PersonRow> people = await new PeopleQueries(_database.Viewing()).Listed(
-            BudgetDatabase.Caller,
-            default
-        );
+        List<PersonRow> people = await new PeopleQueries(_database.Viewing()).Listed(default);
 
         people.Should().Equal(Actor);
     }

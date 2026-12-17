@@ -31,7 +31,7 @@ public class GenrePageController(TitleListQueries lists) : SubjectGridPage
     protected override string GridId => "genre-items";
 
     protected override Task<List<TitleCardRow>> All(string id) =>
-        lists.OfGenre(ClientInfo.Account.UserId(), NumberOf(id), ClientInfo.Language, Aborted);
+        lists.OfGenre(NumberOf(id), ClientInfo.Language, Aborted);
 }
 
 /// <summary>The titles of one anime group: the kind and the grid id are all that differ.</summary>
@@ -40,13 +40,7 @@ public abstract class AnimeGroupTitlesPage(TitleListQueries lists) : SubjectGrid
     protected abstract AnimeGroupKind Kind { get; }
 
     protected override Task<List<TitleCardRow>> All(string id) =>
-        lists.OfAnimeGroup(
-            ClientInfo.Account.UserId(),
-            Kind,
-            NumberOf(id),
-            ClientInfo.Language,
-            Aborted
-        );
+        lists.OfAnimeGroup(Kind, NumberOf(id), ClientInfo.Language, Aborted);
 }
 
 /// <summary>One anime theme as a Rune page, beside today's GET /anime/themes/{id}.</summary>
@@ -87,7 +81,7 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
     private Guid UserId => ClientInfo.Account.UserId();
 
     protected override Task<List<TitleCardRow>> All(string id) =>
-        lists.OfCollection(UserId, NumberOf(id), ClientInfo.Language, Aborted);
+        lists.OfCollection(NumberOf(id), ClientInfo.Language, Aborted);
 
     [Slot]
     [NotFoundWhenEmpty]
@@ -100,7 +94,7 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
 
     private async Task<NMHomeCard?> HeadOf(int collection)
     {
-        OverviewCardRow? row = await info.Card(UserId, collection, ClientInfo.Language, Aborted);
+        OverviewCardRow? row = await info.Card(collection, ClientInfo.Language, Aborted);
         if (row is null)
             return null;
 
@@ -112,12 +106,12 @@ public class CollectionPageController(TitleListQueries lists, CollectionInfoQuer
     [Slot]
     [UpdateOn(When.PageLoad)]
     public async Task<NMCarousel?> Cast(string id) =>
-        TitleHead.Cast(await info.Cast(UserId, NumberOf(id), Aborted));
+        TitleHead.Cast(await info.Cast(NumberOf(id), Aborted));
 
     [Slot]
     [UpdateOn(When.PageLoad)]
     public async Task<NMCarousel?> Crew(string id) =>
-        TitleHead.Crew(await info.Crew(UserId, NumberOf(id), Aborted));
+        TitleHead.Crew(await info.Crew(NumberOf(id), Aborted));
 }
 
 /// <summary>The titles of one special as a Rune page, beside today's GET /specials/{id}.</summary>

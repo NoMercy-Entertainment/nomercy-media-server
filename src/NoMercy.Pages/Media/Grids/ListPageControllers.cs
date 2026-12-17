@@ -30,7 +30,7 @@ public class GenresPageController(GenreQueries genres) : ListGridPage<GenreListR
     protected override string GridId => "genres";
 
     protected override Task<List<GenreListRow>> All() =>
-        genres.Listed(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted);
+        genres.Listed(ClientInfo.Language, Aborted);
 
     protected override IComponent? Card(GenreListRow row) =>
         new NMGenreCard()
@@ -49,8 +49,7 @@ public class PeoplePageController(PeopleQueries people) : ListGridPage<PersonRow
 {
     protected override string GridId => "people";
 
-    protected override Task<List<PersonRow>> All() =>
-        people.Listed(ClientInfo.Account.UserId(), Aborted);
+    protected override Task<List<PersonRow>> All() => people.Listed(Aborted);
 
     protected override IComponent? Card(PersonRow row) => KitCards.Card(PageCard.From(row));
 }
@@ -61,7 +60,7 @@ public abstract class AnimeGroupsPage(AnimeGroupQueries groups) : ListGridPage<A
     protected abstract AnimeGroupKind Kind { get; }
 
     protected override Task<List<AnimeGroupRow>> All() =>
-        groups.Listed(ClientInfo.Account.UserId(), Kind, ClientInfo.Language, Aborted);
+        groups.Listed(Kind, ClientInfo.Language, Aborted);
 
     protected override IComponent? Card(AnimeGroupRow row) =>
         KitCards.GroupCard(PageGroup.From(row));

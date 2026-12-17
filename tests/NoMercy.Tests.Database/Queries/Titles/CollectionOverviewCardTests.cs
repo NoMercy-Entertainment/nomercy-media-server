@@ -124,7 +124,6 @@ public sealed class CollectionOverviewCardTests : IDisposable
     private async Task<OverviewCardRow> Listed(int id, string? language)
     {
         List<OverviewCardRow> cards = await new OverviewQueries(_database.Viewing()).Collections(
-            BudgetDatabase.Caller,
             language,
             RowSize,
             default
@@ -176,7 +175,6 @@ public sealed class CollectionOverviewCardTests : IDisposable
     public async Task Card_OneCollection_IsTheCardOfTheCollectionsRow()
     {
         OverviewCardRow? card = await new CollectionInfoQueries(_database.Viewing()).Card(
-            BudgetDatabase.Caller,
             SagaId,
             "nl",
             default

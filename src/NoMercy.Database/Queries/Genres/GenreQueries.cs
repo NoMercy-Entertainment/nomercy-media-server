@@ -26,9 +26,9 @@ public sealed class GenreQueries(ViewerContexts contexts)
 {
     /// <summary>
     /// Which playable title is in which genre, for every title the viewer may see.
-    /// The viewer context filters by library seat; <paramref name="userId"/> does not gate the read.
+    /// The viewer context filters by library seat.
     /// </summary>
-    public async Task<List<GenreTitle>> Titles(Guid userId, CancellationToken ct)
+    public async Task<List<GenreTitle>> Titles(CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -37,11 +37,7 @@ public sealed class GenreQueries(ViewerContexts contexts)
     }
 
     /// <summary>The genres with a playable title, by name, each with its title counts.</summary>
-    public async Task<List<GenreListRow>> Listed(
-        Guid userId,
-        string? language,
-        CancellationToken ct
-    )
+    public async Task<List<GenreListRow>> Listed(string? language, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
         List<GenreTitle> all = await TitlesOf(context, playableOnly: false).ToListAsync(ct);

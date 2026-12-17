@@ -17,12 +17,7 @@ namespace NoMercy.Database.Queries.Titles;
 public sealed class TitleSearchQueries(ViewerContexts contexts)
 {
     /// <summary>The titles whose name holds the query, in title order. An empty query finds nothing.</summary>
-    public Task<List<TitleCardRow>> Titles(
-        Guid userId,
-        string query,
-        string? language,
-        CancellationToken ct
-    ) =>
+    public Task<List<TitleCardRow>> Titles(string query, string? language, CancellationToken ct) =>
         SearchRun.Of(
             contexts,
             query,

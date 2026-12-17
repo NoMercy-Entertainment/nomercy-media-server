@@ -69,11 +69,7 @@ public class LibraryPageController(
     [UpdateOn<Library>]
     public async Task<NMLetterIndex> Index(Ulid libraryId)
     {
-        List<string> held = await libraries.Letters(
-            ClientInfo.Account.UserId(),
-            libraryId,
-            Aborted
-        );
+        List<string> held = await libraries.Letters(libraryId, Aborted);
 
         return new NMLetterIndex().WithLetters(
             AlphaBucket
@@ -99,7 +95,7 @@ public class LibraryPageController(
     private int PartSize => NMGrid.PartSize(ClientInfo.Device.Screen);
 
     private Task<List<TitleCardRow>> Part(Ulid libraryId, TitleCursor cursor) =>
-        libraries.Titles(ClientInfo.Account.UserId(), libraryId, PartSize, cursor, Aborted);
+        libraries.Titles(libraryId, PartSize, cursor, Aborted);
 
     // Every slot of one request reads the same load: the first part of the titles.
     private Task<List<TitleCardRow>> Titles(Ulid libraryId) =>

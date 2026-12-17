@@ -158,12 +158,10 @@ public class HomePageController(
     [Words("Latest in {library}")]
     public async Task<IEnumerable<NMCarousel>> LatestInLibraries()
     {
-        Guid userId = ClientInfo.Account.UserId();
-        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
+        List<LibraryRow> libraries = await queries.Libraries(Aborted);
         Dictionary<Ulid, List<TitleCardRow>> cards = [];
         foreach (LibraryRow library in libraries)
             cards[library.Id] = await queries.NewestInLibrary(
-                userId,
                 library.Id,
                 ClientInfo.Language,
                 NMCarousel.MostItems(ClientInfo.Device.Screen),
@@ -197,9 +195,8 @@ public class HomePageController(
 
     private async Task<HomeLoad> LoadAsync()
     {
-        Guid userId = ClientInfo.Account.UserId();
         string language = ClientInfo.Language;
-        List<LibraryRow> libraries = await queries.Libraries(userId, Aborted);
+        List<LibraryRow> libraries = await queries.Libraries(Aborted);
 
         if (libraries.Sum(library => library.Titles) == 0)
             return HomeLoad.Empty(ContentOf(libraries));
@@ -208,7 +205,7 @@ public class HomePageController(
         [
             .. (await continues.ForViewer(Aborted)).Select(PageCard.From),
         ];
-        List<HomeRow> genreRows = await GenreRows(userId, language);
+        List<HomeRow> genreRows = await GenreRows(language);
 
         PageCard? first = genreRows
             .SelectMany(row => row.Items)
@@ -242,9 +239,9 @@ public class HomePageController(
     }
 
     // One row per genre with a playable title, by name; each row a random pick of its titles.
-    private async Task<List<HomeRow>> GenreRows(Guid userId, string language)
+    private async Task<List<HomeRow>> GenreRows(string language)
     {
-        Dictionary<int, List<GenreTitle>> picks = Picks(await genres.Titles(userId, Aborted));
+        Dictionary<int, List<GenreTitle>> picks = Picks(await genres.Titles(Aborted));
         List<GenreRow> named = await genres.Named(picks.Keys, language, Aborted);
         Dictionary<(string, int), PageCard> cards = await CardsOf(
             [.. picks.Values.SelectMany(titles => titles)],

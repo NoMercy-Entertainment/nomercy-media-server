@@ -56,9 +56,7 @@ public class LibrariesPageController(
     [UpdateOn(When.PageLoad), UpdateOn<Library>]
     public async Task<NMHomeCard?> HomeCard()
     {
-        TitleCardRow? pick = (
-            await overview.RandomTitles(ClientInfo.Account.UserId(), ClientInfo.Language, Aborted)
-        )
+        TitleCardRow? pick = (await overview.RandomTitles(ClientInfo.Language, Aborted))
             .Where(row => !string.IsNullOrWhiteSpace(row.Title))
             .Randomize()
             .FirstOrDefault();
@@ -205,20 +203,18 @@ public class LibrariesPageController(
     // A TV has the music libraries too.
     private async Task<List<LibraryCards>> LoadLibrariesAsync()
     {
-        Guid userId = ClientInfo.Account.UserId();
-        IEnumerable<LibraryRow> shown = (await queries.Libraries(userId, Aborted)).Where(library =>
+        IEnumerable<LibraryRow> shown = (await queries.Libraries(Aborted)).Where(library =>
             OnATv || library.Type != MediaTypes.MusicMediaType
         );
 
         // Each library row opens its own context, so the rows load at once, in library order.
-        return [.. await Task.WhenAll(shown.Select(library => LibraryCardsOf(userId, library)))];
+        return [.. await Task.WhenAll(shown.Select(LibraryCardsOf))];
     }
 
-    private async Task<LibraryCards> LibraryCardsOf(Guid userId, LibraryRow library) =>
+    private async Task<LibraryCards> LibraryCardsOf(LibraryRow library) =>
         new(
             library,
             await queries.NewestInLibrary(
-                userId,
                 library.Id,
                 ClientInfo.Language,
                 NMCarousel.MostItems(ClientInfo.Device.Screen),
@@ -236,12 +232,7 @@ public class LibrariesPageController(
         // Each section query opens its own context, so the four load at once.
         Task<List<OverviewCardRow>> favoritesLoad = overview.Favorites(userId, language, Aborted);
         Task<List<OverviewCardRow>> listsLoad = overview.Playlists(userId, Aborted);
-        Task<List<OverviewCardRow>> collectionsLoad = overview.Collections(
-            userId,
-            language,
-            take,
-            Aborted
-        );
+        Task<List<OverviewCardRow>> collectionsLoad = overview.Collections(language, take, Aborted);
         Task<List<OverviewCardRow>> specialsLoad = overview.Specials(take, Aborted);
         await Task.WhenAll(favoritesLoad, listsLoad, collectionsLoad, specialsLoad);
 

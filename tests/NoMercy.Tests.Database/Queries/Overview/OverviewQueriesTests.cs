@@ -195,11 +195,7 @@ public sealed class OverviewQueriesTests : IDisposable
     [Fact]
     public async Task RandomTitles_ForTheCaller_IsOneVisibleMovieAndOneVisibleShowInOneQuery()
     {
-        List<TitleCardRow> rows = await _queries.RandomTitles(
-            BudgetDatabase.Caller,
-            "en",
-            CancellationToken.None
-        );
+        List<TitleCardRow> rows = await _queries.RandomTitles("en", CancellationToken.None);
 
         rows.Select(row => row.Kind)
             .Should()
@@ -231,11 +227,7 @@ public sealed class OverviewQueriesTests : IDisposable
     }
 
     private async Task<List<int>> RandomTitleIds() =>
-        [
-            .. (
-                await _queries.RandomTitles(BudgetDatabase.Caller, "en", CancellationToken.None)
-            ).Select(row => row.Id),
-        ];
+        [.. (await _queries.RandomTitles("en", CancellationToken.None)).Select(row => row.Id)];
 
     [Fact]
     public async Task RandomTitles_ForAUserWithNoLibrary_IsEmpty()
@@ -244,7 +236,7 @@ public sealed class OverviewQueriesTests : IDisposable
 
         List<TitleCardRow> rows = await new OverviewQueries(
             _database.Viewing(outsider)
-        ).RandomTitles(outsider, "en", CancellationToken.None);
+        ).RandomTitles("en", CancellationToken.None);
 
         rows.Should().BeEmpty();
     }
@@ -307,12 +299,7 @@ public sealed class OverviewQueriesTests : IDisposable
     [Fact]
     public async Task Collections_AreTheVisibleCollectionsWithAPlayableMovieInOneQuery()
     {
-        List<OverviewCardRow> rows = await _queries.Collections(
-            BudgetDatabase.Caller,
-            "en",
-            10,
-            CancellationToken.None
-        );
+        List<OverviewCardRow> rows = await _queries.Collections("en", 10, CancellationToken.None);
 
         rows.Select(row => row.Id).Should().Equal("1");
         _database.Budget.AssertWithin(CardColumns, 1);
@@ -321,12 +308,7 @@ public sealed class OverviewQueriesTests : IDisposable
     [Fact]
     public async Task Collections_TakeNoMoreThanAsked()
     {
-        List<OverviewCardRow> rows = await _queries.Collections(
-            BudgetDatabase.Caller,
-            "en",
-            0,
-            CancellationToken.None
-        );
+        List<OverviewCardRow> rows = await _queries.Collections("en", 0, CancellationToken.None);
 
         rows.Should().BeEmpty();
     }

@@ -45,7 +45,6 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task Titles_FirstPart_IsOneQueryWithinBudget()
     {
         List<TitleCardRow> part = await _queries.Titles(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             10,
             TitleCursor.Start,
@@ -62,7 +61,6 @@ public sealed class LibraryQueriesTests : IDisposable
         Guid outsider = Guid.NewGuid();
 
         List<TitleCardRow> part = await new LibraryQueries(_database.Viewing(outsider)).Titles(
-            outsider,
             BudgetDatabase.FilmsId,
             10,
             TitleCursor.Start,
@@ -76,14 +74,12 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task Titles_AfterTheCursorOfAFullPart_ReturnsTheRest()
     {
         List<TitleCardRow> first = await _queries.Titles(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             2,
             TitleCursor.Start,
             CancellationToken.None
         );
         List<TitleCardRow> second = await _queries.Titles(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             10,
             TitleCursor.FromMark(TitleCursor.MarkAfter(first, 2)),
@@ -98,7 +94,6 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task LetterTitles_ForOneLetter_ReturnsOnlyTitlesStartingWithIt()
     {
         List<TitleCardRow> part = await _queries.LetterTitles(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             "F",
             null,
@@ -115,7 +110,6 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task Letters_OfALibrary_AreTheIndexLettersThatHoldATitle_InOneQuery()
     {
         List<string> letters = await _queries.Letters(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             CancellationToken.None
         );
@@ -130,7 +124,6 @@ public sealed class LibraryQueriesTests : IDisposable
         Guid outsider = Guid.NewGuid();
 
         List<string> letters = await new LibraryQueries(_database.Viewing(outsider)).Letters(
-            outsider,
             BudgetDatabase.FilmsId,
             CancellationToken.None
         );
@@ -141,10 +134,7 @@ public sealed class LibraryQueriesTests : IDisposable
     [Fact]
     public async Task Libraries_ForTheCaller_ListsOnlyVisibleLibrariesInOwnerOrder()
     {
-        List<LibraryRow> libraries = await _queries.Libraries(
-            BudgetDatabase.Caller,
-            CancellationToken.None
-        );
+        List<LibraryRow> libraries = await _queries.Libraries(CancellationToken.None);
 
         libraries
             .Select(library => library.Id)
@@ -156,7 +146,6 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task NewestInLibrary_WithACountOfOne_ReturnsOneTitleOfEachKindOfTheLibrary()
     {
         List<TitleCardRow> rows = await _queries.NewestInLibrary(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             null,
             1,
@@ -172,7 +161,6 @@ public sealed class LibraryQueriesTests : IDisposable
     public async Task NewestInLibrary_IsOneCompiledQueryPerKind_WithinBudget()
     {
         List<TitleCardRow> rows = await _queries.NewestInLibrary(
-            BudgetDatabase.Caller,
             BudgetDatabase.FilmsId,
             "nl",
             10,
@@ -190,7 +178,7 @@ public sealed class LibraryQueriesTests : IDisposable
 
         List<TitleCardRow> rows = await new LibraryQueries(
             _database.Viewing(outsider)
-        ).NewestInLibrary(outsider, BudgetDatabase.FilmsId, null, 10, CancellationToken.None);
+        ).NewestInLibrary(BudgetDatabase.FilmsId, null, 10, CancellationToken.None);
 
         rows.Should().BeEmpty();
     }

@@ -34,7 +34,7 @@ public class SearchPageController(TitleSearchQueries search, MusicSearchQueries 
     protected override string GridId => "search-titles";
 
     protected override Task<List<TitleCardRow>> All(string id) =>
-        search.Titles(ClientInfo.Account.UserId(), id, ClientInfo.Language, Aborted);
+        search.Titles(id, ClientInfo.Language, Aborted);
 
     [Slot]
     [UpdateOn<Library>]

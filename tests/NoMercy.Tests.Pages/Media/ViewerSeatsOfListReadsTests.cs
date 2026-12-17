@@ -90,11 +90,11 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
 
     [Fact]
     public async Task People_ViewerWithoutTheLibrary_ListsNobody() =>
-        (await new PeopleQueries(Outsider).Listed(Caller, default)).Should().BeEmpty();
+        (await new PeopleQueries(Outsider).Listed(default)).Should().BeEmpty();
 
     [Fact]
     public async Task People_ViewerWithTheLibrary_ListsThePerson() =>
-        (await new PeopleQueries(Member).Listed(Caller, default))
+        (await new PeopleQueries(Member).Listed(default))
             .Select(person => person.Id)
             .Should()
             .Equal(PersonId);
@@ -115,8 +115,8 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         PersonDetailQueries queries = new(Outsider);
 
-        (await queries.Acting(Caller, PersonId, "en", default)).Should().BeEmpty();
-        (await queries.Making(Caller, PersonId, "en", default)).Should().BeEmpty();
+        (await queries.Acting(PersonId, "en", default)).Should().BeEmpty();
+        (await queries.Making(PersonId, "en", default)).Should().BeEmpty();
     }
 
     [Fact]
@@ -124,11 +124,11 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         PersonDetailQueries queries = new(Member);
 
-        (await queries.Acting(Caller, PersonId, "en", default))
+        (await queries.Acting(PersonId, "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
-        (await queries.Making(Caller, PersonId, "en", default))
+        (await queries.Making(PersonId, "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
@@ -136,39 +136,35 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
 
     [Fact]
     public async Task Genre_ViewerWithoutTheLibrary_ListsNothing() =>
-        (await new TitleListQueries(Outsider).OfGenre(Caller, GenreId, "en", default))
-            .Should()
-            .BeEmpty();
+        (await new TitleListQueries(Outsider).OfGenre(GenreId, "en", default)).Should().BeEmpty();
 
     [Fact]
     public async Task Genre_ViewerWithTheLibrary_ListsTheTitle() =>
-        (await new TitleListQueries(Member).OfGenre(Caller, GenreId, "en", default))
+        (await new TitleListQueries(Member).OfGenre(GenreId, "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
 
     [Fact]
     public async Task CollectionTitles_ViewerWithoutTheLibrary_ListsNothing() =>
-        (await new TitleListQueries(Outsider).OfCollection(Caller, CollectionId, "en", default))
+        (await new TitleListQueries(Outsider).OfCollection(CollectionId, "en", default))
             .Should()
             .BeEmpty();
 
     [Fact]
     public async Task CollectionTitles_ViewerWithTheLibrary_ListsTheMovie() =>
-        (await new TitleListQueries(Member).OfCollection(Caller, CollectionId, "en", default))
+        (await new TitleListQueries(Member).OfCollection(CollectionId, "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
 
     [Fact]
     public async Task Search_ViewerWithoutTheLibrary_FindsNothing() =>
-        (await new TitleSearchQueries(Outsider).Titles(Caller, "seat", "en", default))
-            .Should()
-            .BeEmpty();
+        (await new TitleSearchQueries(Outsider).Titles("seat", "en", default)).Should().BeEmpty();
 
     [Fact]
     public async Task Search_ViewerWithTheLibrary_FindsTheTitle() =>
-        (await new TitleSearchQueries(Member).Titles(Caller, "seat", "en", default))
+        (await new TitleSearchQueries(Member).Titles("seat", "en", default))
             .Select(card => card.Id)
             .Should()
             .Equal(FilmId);
@@ -178,9 +174,9 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         CollectionInfoQueries queries = new(Outsider);
 
-        (await queries.Card(Caller, CollectionId, "en", default)).Should().BeNull();
-        (await queries.Cast(Caller, CollectionId, default)).Should().BeEmpty();
-        (await queries.Crew(Caller, CollectionId, default)).Should().BeEmpty();
+        (await queries.Card(CollectionId, "en", default)).Should().BeNull();
+        (await queries.Cast(CollectionId, default)).Should().BeEmpty();
+        (await queries.Crew(CollectionId, default)).Should().BeEmpty();
     }
 
     [Fact]
@@ -188,10 +184,8 @@ public sealed class ViewerSeatsOfListReadsTests : IDisposable
     {
         CollectionInfoQueries queries = new(Member);
 
-        (await queries.Card(Caller, CollectionId, "en", default))!
-            .Id.Should()
-            .Be(CollectionId.ToString());
-        (await queries.Cast(Caller, CollectionId, default))
+        (await queries.Card(CollectionId, "en", default))!.Id.Should().Be(CollectionId.ToString());
+        (await queries.Cast(CollectionId, default))
             .Select(person => person.Id)
             .Should()
             .Equal(PersonId);

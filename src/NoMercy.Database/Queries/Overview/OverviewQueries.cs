@@ -37,12 +37,8 @@ public sealed record OverviewCardRow : CardFace
 /// <summary>The library overview reads beside the library rows, each one composed query of scalar rows.</summary>
 public sealed class OverviewQueries(ViewerContexts contexts)
 {
-    /// <summary>One random playable movie and one random playable show the viewer may see (the viewer context filters; <paramref name="userId"/> does not gate the read).</summary>
-    public async Task<List<TitleCardRow>> RandomTitles(
-        Guid userId,
-        string? language,
-        CancellationToken ct
-    )
+    /// <summary>One random playable movie and one random playable show the viewer may see (the viewer context filters).</summary>
+    public async Task<List<TitleCardRow>> RandomTitles(string? language, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -88,11 +84,7 @@ public sealed class OverviewQueries(ViewerContexts contexts)
         );
         List<OverviewCardRow> specials = await LikedSpecials(context, userId, ct);
 
-        return
-        [
-            .. titles,
-            .. specials,
-        ];
+        return [.. titles, .. specials];
     }
 
     private static Task<List<OverviewCardRow>> LikedSpecials(
@@ -133,15 +125,13 @@ public sealed class OverviewQueries(ViewerContexts contexts)
 
     /// <summary>The first <paramref name="count"/> collections with a playable movie, by title.</summary>
     public Task<List<OverviewCardRow>> Collections(
-        Guid userId,
         string? language,
         int count,
         CancellationToken ct
-    ) => Collections(userId, language, 0, count, ct);
+    ) => Collections(language, 0, count, ct);
 
     /// <summary>The collections of the part that starts after <paramref name="skip"/> of them.</summary>
     public async Task<List<OverviewCardRow>> Collections(
-        Guid userId,
         string? language,
         int skip,
         int count,

@@ -30,26 +30,24 @@ public sealed class LibraryQueries(ViewerContexts contexts)
 {
     /// <summary>The movies and shows of a library in title order, the part after <paramref name="cursor"/>.</summary>
     public Task<List<TitleCardRow>> Titles(
-        Guid userId,
         Ulid libraryId,
         int partSize,
         TitleCursor cursor,
         CancellationToken ct
-    ) => LoadAsync(userId, libraryId, null, null, partSize, cursor, ct);
+    ) => LoadAsync(libraryId, null, null, partSize, cursor, ct);
 
     /// <summary>The titles of a library under one letter, in <paramref name="language"/>, the part after <paramref name="cursor"/>.</summary>
     public Task<List<TitleCardRow>> LetterTitles(
-        Guid userId,
         Ulid libraryId,
         string letter,
         string? language,
         int partSize,
         TitleCursor cursor,
         CancellationToken ct
-    ) => LoadAsync(userId, libraryId, letter, language, partSize, cursor, ct);
+    ) => LoadAsync(libraryId, letter, language, partSize, cursor, ct);
 
     /// <summary>The letters of the index ("#", "A" to "Z") that hold a title of this library, in index order.</summary>
-    public async Task<List<string>> Letters(Guid userId, Ulid libraryId, CancellationToken ct)
+    public async Task<List<string>> Letters(Ulid libraryId, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -71,8 +69,8 @@ public sealed class LibraryQueries(ViewerContexts contexts)
         return [.. AlphaBucket.Buckets.Where(held.Contains)];
     }
 
-    /// <summary>The asker's media libraries in the owner's order, each with its title count.</summary>
-    public async Task<List<LibraryRow>> Libraries(Guid userId, CancellationToken ct)
+    /// <summary>The viewer's media libraries in the owner's order, each with its title count.</summary>
+    public async Task<List<LibraryRow>> Libraries(CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -85,8 +83,8 @@ public sealed class LibraryQueries(ViewerContexts contexts)
             .ToListAsync(ct);
     }
 
-    /// <summary>The asker's media libraries for the app menu, in the order the database holds them.</summary>
-    public async Task<List<LibraryMenuRow>> Menu(Guid userId, CancellationToken ct)
+    /// <summary>The viewer's media libraries for the app menu, in the order the database holds them.</summary>
+    public async Task<List<LibraryMenuRow>> Menu(CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -136,7 +134,6 @@ public sealed class LibraryQueries(ViewerContexts contexts)
 
     /// <summary>The <paramref name="count"/> newest movies and shows of one library; movies first, newest first.</summary>
     public async Task<List<TitleCardRow>> NewestInLibrary(
-        Guid userId,
         Ulid libraryId,
         string? language,
         int count,
@@ -153,7 +150,6 @@ public sealed class LibraryQueries(ViewerContexts contexts)
     }
 
     private async Task<List<TitleCardRow>> LoadAsync(
-        Guid userId,
         Ulid libraryId,
         string? letter,
         string? language,

@@ -33,8 +33,6 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     public const string ActingTitle = "Acting";
     public const string MakingTitle = "Crew";
 
-    private Guid UserId => ClientInfo.Account.UserId();
-
     [Slot]
     [NotFoundWhenEmpty]
     [UpdateOn(When.PageLoad)]
@@ -55,7 +53,7 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     public async Task<NMCarousel?> Acting(string id) =>
         CardRows.From(
             ActingTitle,
-            (await people.Acting(UserId, RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
+            (await people.Acting(RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
                 PageCard.From
             )
         );
@@ -66,7 +64,7 @@ public class PersonPageController(PersonDetailQueries people) : MediaPage
     public async Task<NMCarousel?> Making(string id) =>
         CardRows.From(
             MakingTitle,
-            (await people.Making(UserId, RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
+            (await people.Making(RouteId.Number(id), ClientInfo.Language, Aborted)).Select(
                 PageCard.From
             )
         );

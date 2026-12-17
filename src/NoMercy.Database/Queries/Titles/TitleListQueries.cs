@@ -23,7 +23,6 @@ public sealed class TitleListQueries(ViewerContexts contexts)
 {
     /// <summary>The playable titles of a genre, in title order.</summary>
     public async Task<List<TitleCardRow>> OfGenre(
-        Guid userId,
         int genreId,
         string? language,
         CancellationToken ct
@@ -49,7 +48,6 @@ public sealed class TitleListQueries(ViewerContexts contexts)
 
     /// <summary>The playable titles of an anime theme, demographic or season, in title order.</summary>
     public async Task<List<TitleCardRow>> OfAnimeGroup(
-        Guid userId,
         AnimeGroupKind kind,
         int groupId,
         string? language,
@@ -71,7 +69,6 @@ public sealed class TitleListQueries(ViewerContexts contexts)
 
     /// <summary>The movies of a collection by release date, whether or not they can play.</summary>
     public async Task<List<TitleCardRow>> OfCollection(
-        Guid userId,
         int collectionId,
         string? language,
         CancellationToken ct

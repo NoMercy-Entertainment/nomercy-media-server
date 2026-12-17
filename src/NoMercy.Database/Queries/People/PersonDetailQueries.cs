@@ -66,23 +66,14 @@ public sealed class PersonDetailQueries(ViewerContexts contexts)
     }
 
     /// <summary>The titles the person acts in, in title order.</summary>
-    public Task<List<TitleCardRow>> Acting(
-        Guid userId,
-        int id,
-        string? language,
-        CancellationToken ct
-    ) => Credits(userId, id, language, credit => credit.Casts, ct);
+    public Task<List<TitleCardRow>> Acting(int id, string? language, CancellationToken ct) =>
+        Credits(id, language, credit => credit.Casts, ct);
 
     /// <summary>The titles the person helped make, in title order.</summary>
-    public Task<List<TitleCardRow>> Making(
-        Guid userId,
-        int id,
-        string? language,
-        CancellationToken ct
-    ) => Credits(userId, id, language, credit => credit.Crews, ct);
+    public Task<List<TitleCardRow>> Making(int id, string? language, CancellationToken ct) =>
+        Credits(id, language, credit => credit.Crews, ct);
 
     private async Task<List<TitleCardRow>> Credits(
-        Guid userId,
         int id,
         string? language,
         Func<PersonCredits, IQueryable<TitleLink>> pick,

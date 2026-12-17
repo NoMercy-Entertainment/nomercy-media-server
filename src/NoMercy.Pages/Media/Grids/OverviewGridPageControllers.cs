@@ -50,7 +50,7 @@ public class CollectionsPageController(OverviewQueries overview) : OverviewGridP
     protected override string GridId => "collections";
 
     protected override Task<List<OverviewCardRow>> Part(int skip, int take) =>
-        Overview.Collections(ClientInfo.Account.UserId(), ClientInfo.Language, skip, take, Aborted);
+        Overview.Collections(ClientInfo.Language, skip, take, Aborted);
 }
 
 /// <summary>The specials as a Rune page, beside today's GET /specials.</summary>

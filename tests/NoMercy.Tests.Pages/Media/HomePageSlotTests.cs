@@ -236,16 +236,12 @@ public class HomePageSlotTests
             HomeMovieCardDto? film = await today.GetRandomMovieCardAsync(Me, "en", "US");
 
             List<TitleCardRow> picks = await new OverviewQueries(database.Viewing()).RandomTitles(
-                Me,
                 "en",
                 CancellationToken.None
             );
 
             Assert.Equal(
-                [
-                    (MediaTypes.TvMediaType, show!.Id),
-                    (MediaTypes.MovieMediaType, film!.Id),
-                ],
+                [(MediaTypes.TvMediaType, show!.Id), (MediaTypes.MovieMediaType, film!.Id)],
                 picks.Select(pick => (pick.Kind, pick.Id))
             );
         }

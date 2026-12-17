@@ -83,7 +83,6 @@ public sealed class AnimeGroupQueries(ViewerContexts contexts)
 
     /// <summary>Every group of <paramref name="kind"/> with a playable title: by name, seasons newest first.</summary>
     public async Task<List<AnimeGroupRow>> Listed(
-        Guid userId,
         AnimeGroupKind kind,
         string language,
         CancellationToken ct

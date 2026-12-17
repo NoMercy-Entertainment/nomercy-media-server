@@ -24,12 +24,7 @@ namespace NoMercy.Database.Queries.Titles;
 public sealed class CollectionInfoQueries(ViewerContexts contexts)
 {
     /// <summary>The card of the collection itself, or null when the user cannot see it.</summary>
-    public async Task<OverviewCardRow?> Card(
-        Guid userId,
-        int id,
-        string? language,
-        CancellationToken ct
-    )
+    public async Task<OverviewCardRow?> Card(int id, string? language, CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 
@@ -60,9 +55,8 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
     }
 
     /// <summary>The people who act in the movies of the collection, by role order, each once.</summary>
-    public Task<List<PersonRow>> Cast(Guid userId, int id, CancellationToken ct) =>
+    public Task<List<PersonRow>> Cast(int id, CancellationToken ct) =>
         Seen(
-            userId,
             id,
             (context, movies) =>
                 TitleInfoQueries.PeopleOf(
@@ -77,9 +71,8 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
         );
 
     /// <summary>The people who made the movies of the collection, by job order, each once.</summary>
-    public Task<List<PersonRow>> Crew(Guid userId, int id, CancellationToken ct) =>
+    public Task<List<PersonRow>> Crew(int id, CancellationToken ct) =>
         Seen(
-            userId,
             id,
             (context, movies) =>
                 TitleInfoQueries.PeopleOf(
@@ -94,7 +87,6 @@ public sealed class CollectionInfoQueries(ViewerContexts contexts)
         );
 
     private async Task<List<PersonRow>> Seen(
-        Guid userId,
         int id,
         Func<MediaContext, List<int?>, Task<List<PersonRow>>> read,
         CancellationToken ct

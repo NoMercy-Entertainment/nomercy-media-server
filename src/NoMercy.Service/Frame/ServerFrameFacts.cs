@@ -47,7 +47,7 @@ public sealed class ServerFrameFacts(
 
         List<FrameLibrary> libraries =
         [
-            .. (await libraryQueries.Menu(userId, ct)).Select(library => new FrameLibrary(
+            .. (await libraryQueries.Menu(ct)).Select(library => new FrameLibrary(
                 library.Id.ToString(),
                 library.Title,
                 library.Type,

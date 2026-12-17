@@ -21,7 +21,7 @@ public sealed record PersonRow(int Id, string Name, string? Profile, string? Col
 public sealed class PeopleQueries(ViewerContexts contexts)
 {
     /// <summary>The people by popularity, most popular first.</summary>
-    public async Task<List<PersonRow>> Listed(Guid userId, CancellationToken ct)
+    public async Task<List<PersonRow>> Listed(CancellationToken ct)
     {
         await using MediaContext context = await contexts.Open(ct);
 

@@ -98,7 +98,7 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
 
     [Fact]
     public async Task AnimeRows_ViewerWithoutTheLibrary_ListsNoTheme() =>
-        (await new AnimeGroupQueries(Outsider).Listed(Caller, AnimeGroupKind.Theme, "en", default))
+        (await new AnimeGroupQueries(Outsider).Listed(AnimeGroupKind.Theme, "en", default))
             .Should()
             .BeEmpty();
 
@@ -121,11 +121,11 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
 
     [Fact]
     public async Task Genres_ViewerWithoutTheLibrary_ListsNoGenre() =>
-        (await new GenreQueries(Outsider).Listed(Caller, "en", default)).Should().BeEmpty();
+        (await new GenreQueries(Outsider).Listed("en", default)).Should().BeEmpty();
 
     [Fact]
     public async Task Genres_ViewerWithTheLibrary_ListsTheGenre() =>
-        (await new GenreQueries(Member).Listed(Caller, "en", default))
+        (await new GenreQueries(Member).Listed("en", default))
             .Select(row => row.Id)
             .Should()
             .Equal(GenreId);
@@ -134,7 +134,6 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     public async Task LibraryTitles_ViewerWithoutTheLibrary_ListsNothing() =>
         (
             await new LibraryQueries(Outsider).Titles(
-                Caller,
                 BudgetDatabase.FilmsId,
                 50,
                 TitleCursor.Start,
@@ -148,7 +147,6 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     public async Task LibraryNewest_ViewerWithoutTheLibrary_ListsNothing() =>
         (
             await new LibraryQueries(Outsider).NewestInLibrary(
-                Caller,
                 BudgetDatabase.FilmsId,
                 "en",
                 10,
@@ -162,7 +160,6 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     public async Task LibraryTitles_ViewerWithTheLibrary_ListsTheFilm() =>
         (
             await new LibraryQueries(Member).Titles(
-                Caller,
                 BudgetDatabase.FilmsId,
                 50,
                 TitleCursor.Start,
@@ -174,16 +171,16 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
             .Equal(FilmId);
 
     [Fact]
-    public async Task Libraries_ViewerWithoutTheSeat_ListsNoLibraryEvenForAMemberId() =>
-        (await new LibraryQueries(Outsider).Libraries(Caller, default)).Should().BeEmpty();
+    public async Task Libraries_ViewerWithoutTheSeat_ListsNoLibrary() =>
+        (await new LibraryQueries(Outsider).Libraries(default)).Should().BeEmpty();
 
     [Fact]
-    public async Task LibraryMenu_ViewerWithoutTheSeat_ListsNoLibraryEvenForAMemberId() =>
-        (await new LibraryQueries(Outsider).Menu(Caller, default)).Should().BeEmpty();
+    public async Task LibraryMenu_ViewerWithoutTheSeat_ListsNoLibrary() =>
+        (await new LibraryQueries(Outsider).Menu(default)).Should().BeEmpty();
 
     [Fact]
     public async Task Libraries_ViewerWithTheSeat_ListsTheLibrary() =>
-        (await new LibraryQueries(Member).Libraries(Caller, default))
+        (await new LibraryQueries(Member).Libraries(default))
             .Select(library => library.Id)
             .Should()
             .Contain(BudgetDatabase.FilmsId);
@@ -201,8 +198,8 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     {
         OverviewQueries queries = new(Outsider);
 
-        (await queries.RandomTitles(Caller, "en", default)).Should().BeEmpty();
-        (await queries.Collections(Caller, "en", 10, default)).Should().BeEmpty();
+        (await queries.RandomTitles("en", default)).Should().BeEmpty();
+        (await queries.Collections("en", 10, default)).Should().BeEmpty();
         (await queries.Favorites(Caller, "en", default)).Should().BeEmpty();
     }
 
@@ -211,11 +208,8 @@ public sealed class ViewerSeatsOfCatalogReadsTests : IDisposable
     {
         OverviewQueries queries = new(Member);
 
-        (await queries.RandomTitles(Caller, "en", default))
-            .Select(card => card.Id)
-            .Should()
-            .Equal(FilmId);
-        (await queries.Collections(Caller, "en", 10, default))
+        (await queries.RandomTitles("en", default)).Select(card => card.Id).Should().Equal(FilmId);
+        (await queries.Collections("en", 10, default))
             .Select(card => card.Id)
             .Should()
             .Equal(CollectionId.ToString());
