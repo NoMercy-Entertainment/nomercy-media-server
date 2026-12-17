@@ -20,14 +20,19 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using QueueJobDispatcher = NoMercyQueue.JobDispatcher;
 
 namespace NoMercy.MediaProcessing.Jobs.PaletteJobs;
 
 [Serializable]
-public class PaletteBackfillJob : IShouldQueue
+public class PaletteBackfillJob : IShouldQueue, IReportsProgress
 {
     public string QueueName => "palette";
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     // Lowest priority so live imports and on-demand requests always drain first.
     public int Priority => PalettePriority.BackfillCoordinator;
@@ -82,12 +87,15 @@ public class PaletteBackfillJob : IShouldQueue
             return;
 
         bool anyDispatched = false;
+        int done = 0;
+        int total = IntTypes.Length + GuidTypes.Length;
 
         foreach (string entityType in IntTypes)
         {
             bool dispatched = await ProcessIntTypeAsync(appDb, db, entityType);
             if (dispatched)
                 anyDispatched = true;
+            _progress.ReportStep(++done, total);
         }
 
         foreach (string entityType in GuidTypes)
@@ -95,6 +103,7 @@ public class PaletteBackfillJob : IShouldQueue
             bool dispatched = await ProcessGuidTypeAsync(db, entityType);
             if (dispatched)
                 anyDispatched = true;
+            _progress.ReportStep(++done, total);
         }
 
         if (!anyDispatched)

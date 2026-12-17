@@ -15,6 +15,7 @@ using NoMercy.Database;
 using NoMercy.MediaProcessing.Images;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
@@ -26,8 +27,12 @@ namespace NoMercy.Data.Jobs;
 /// puts a real file behind the name.
 /// </summary>
 [Serializable]
-public class MusicCoverRepairJob : IShouldQueue
+public class MusicCoverRepairJob : IShouldQueue, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     public string QueueName => "image";
     public int Priority => 3;
 
@@ -39,8 +44,12 @@ public class MusicCoverRepairJob : IShouldQueue
         await using MediaContext mediaContext = new();
         List<IShouldQueue> jobs = await FindRepairJobsAsync(mediaContext);
 
+        int done = 0;
         foreach (IShouldQueue job in jobs)
+        {
             QueueRunner.Current!.Dispatcher.Dispatch(job);
+            _progress.ReportStep(++done, jobs.Count);
+        }
     }
 
     public async Task<List<IShouldQueue>> FindRepairJobsAsync(MediaContext mediaContext)

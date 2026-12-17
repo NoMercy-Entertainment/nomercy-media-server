@@ -21,12 +21,22 @@ using NoMercy.Providers.AcoustId;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
 [Serializable]
-public class MusicJob : IShouldQueue, IJobStorageInjector, IDisposable, IAsyncDisposable
+public class MusicJob
+    : IShouldQueue,
+        IJobStorageInjector,
+        IReportsProgress,
+        IDisposable,
+        IAsyncDisposable
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     [JsonIgnore]
     public ILoggerFactory LoggerFactory { get; set; } = null!;
 
@@ -105,11 +115,12 @@ public class MusicJob : IShouldQueue, IJobStorageInjector, IDisposable, IAsyncDi
             return;
 
         await using MediaScan mediaScan = new(storageDriver);
-        IEnumerable<MediaFolderExtend> mediaFolder = await mediaScan
-            .EnableFileListing()
-            .DisableRegexFilter()
-            .Process(Folder, 20);
+        List<MediaFolderExtend> mediaFolder =
+        [
+            .. await mediaScan.EnableFileListing().DisableRegexFilter().Process(Folder, 20),
+        ];
 
+        int done = 0;
         foreach (MediaFolderExtend list in mediaFolder)
         {
             Log.LogInformation("Music {Path}: Processing", list.Path);
@@ -123,6 +134,7 @@ public class MusicJob : IShouldQueue, IJobStorageInjector, IDisposable, IAsyncDi
                 AudioFingerprinter
             );
             await music.Process();
+            _progress.ReportStep(++done, mediaFolder.Count);
         }
     }
 

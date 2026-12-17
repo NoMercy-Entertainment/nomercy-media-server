@@ -16,6 +16,7 @@ using NoMercy.MediaProcessing.Files.Fonts;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
 
@@ -26,10 +27,14 @@ namespace NoMercy.MediaProcessing.Jobs;
 /// only when every folder was reachable, so an offline folder is retried on the next boot.
 /// </summary>
 [Serializable]
-public class FontManifestRepairJob : IShouldQueue, IJobStorageInjector
+public class FontManifestRepairJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
     public string QueueName => "file";
     public int Priority => 0;
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     private FontManifestRepair? _repair;
 

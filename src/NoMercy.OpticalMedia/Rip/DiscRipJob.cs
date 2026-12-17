@@ -30,6 +30,7 @@ using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.OpticalMedia.Rip;
 
@@ -44,8 +45,12 @@ namespace NoMercy.OpticalMedia.Rip;
 /// and completion are broadcast on the ripper hub via the event bus.
 /// </summary>
 [Serializable]
-public class DiscRipJob : IShouldQueue, IJobStorageInjector
+public class DiscRipJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     [JsonIgnore]
     public ILoggerFactory LoggerFactory { get; set; } = null!;
 
@@ -232,6 +237,7 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
         HashSet<string> notifiedFolders = new(StringComparer.OrdinalIgnoreCase);
         HashSet<int> dispatchedTitleIndexes = [];
         int batchIndex = 0;
+        int titlesDone = 0;
 
         foreach (DiscRipResult res in successes)
         {
@@ -285,6 +291,7 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
                         "pending",
                         $"Title {res.TitleIndex} needs manual identification — saved to {pendingPath}"
                     );
+                    _progress.ReportStep(++titlesDone, successes.Length);
                     continue;
                 }
             }
@@ -409,6 +416,7 @@ public class DiscRipJob : IShouldQueue, IJobStorageInjector
                 res.TitleIndex,
                 folderRelative
             );
+            _progress.ReportStep(++titlesDone, successes.Length);
         }
 
         int failCount = results.Count(r => !r.Success);

@@ -44,6 +44,7 @@
     <ProjectReference Include="..\..\src\NoMercy.Encoder\NoMercy.Encoder.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.Events\NoMercy.Events.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.MediaProcessing\NoMercy.MediaProcessing.csproj" />
+    <ProjectReference Include="..\..\src\NoMercy.OpticalMedia\NoMercy.OpticalMedia.csproj" />
     <ProjectReference Include="..\NoMercy.Tests.Common\NoMercy.Tests.Common.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.Storage\NoMercy.Storage.csproj" />
   </ItemGroup>

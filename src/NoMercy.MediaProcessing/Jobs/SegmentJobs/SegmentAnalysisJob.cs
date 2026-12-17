@@ -16,6 +16,7 @@ using Newtonsoft.Json;
 using NoMercy.MediaProcessing.Segments;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.SegmentJobs;
 
@@ -37,10 +38,14 @@ namespace NoMercy.MediaProcessing.Jobs.SegmentJobs;
 /// </para>
 /// </summary>
 [Serializable]
-public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector
+public class SegmentAnalysisJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
     public string QueueName => "encoder";
     public int Priority => 1;
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     public int? SeasonId { get; set; }
     public int? MovieId { get; set; }

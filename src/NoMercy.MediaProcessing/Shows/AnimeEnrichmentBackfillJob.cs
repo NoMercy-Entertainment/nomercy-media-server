@@ -16,6 +16,7 @@ using NoMercy.MediaProcessing.Common;
 using NoMercy.NmSystem.Extensions;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Shows;
 
@@ -44,9 +45,13 @@ namespace NoMercy.MediaProcessing.Shows;
 /// redundant dispatch is a no-op.
 /// </summary>
 [Serializable]
-public class AnimeEnrichmentBackfillJob : IShouldQueue, IJobStorageInjector
+public class AnimeEnrichmentBackfillJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
     public string QueueName => "extras";
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     // Same tier as ShowExtrasJob/MovieExtrasJob (priority 1), not the queue's
     // absolute floor (0): a floor priority means every self-redispatch below

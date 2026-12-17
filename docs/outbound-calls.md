@@ -59,3 +59,6 @@ These appear in source as a link, a namespace or a sample, never as a request:
 `json-schema.org`, `www.apple.com`, `learn.microsoft.com`,
 `developer.microsoft.com`, `hlsjs.video-dev.org`, `shaka-project.github.io`,
 `abc123.nomercy.app`, `media.example.com`, `nextcloud.example.com`.
+
+The info page links each title to `themoviedb.org`, `imdb.com` and
+`thetvdb.com`. The client opens them; the server never requests them.

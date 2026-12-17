@@ -14,6 +14,7 @@ using NoMercy.Database;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
@@ -23,8 +24,12 @@ namespace NoMercy.Data.Jobs;
 /// folders that hold such a track, so a library is not walked folder by folder for it.
 /// </summary>
 [Serializable]
-public class MusicTrackArtistRepairJob : IShouldQueue
+public class MusicTrackArtistRepairJob : IShouldQueue, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     public string QueueName => "import";
     public int Priority => 6;
 
@@ -35,13 +40,19 @@ public class MusicTrackArtistRepairJob : IShouldQueue
         await using MediaContext mediaContext = new();
         JobDispatcher jobDispatcher = new();
 
-        foreach (RepairFolder folder in await FindFoldersAsync(mediaContext))
+        List<RepairFolder> folders = await FindFoldersAsync(mediaContext);
+
+        int done = 0;
+        foreach (RepairFolder folder in folders)
+        {
             jobDispatcher.DispatchJob<MusicTrackRepairJob>(
                 folder.LibraryId,
                 folder.FolderId,
                 folder.AlbumId,
                 folder.HostFolder
             );
+            _progress.ReportStep(++done, folders.Count);
+        }
     }
 
     public static async Task<List<RepairFolder>> FindFoldersAsync(MediaContext mediaContext)

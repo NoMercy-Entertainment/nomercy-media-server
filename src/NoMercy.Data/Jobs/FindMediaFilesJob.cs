@@ -27,12 +27,17 @@ using NoMercy.Storage.Drivers.Local;
 using NoMercy.Storage.Factory;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
 [Serializable]
-public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
+public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     [JsonIgnore]
     public ILoggerFactory LoggerFactory { get; set; } = null!;
 
@@ -96,6 +101,8 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
         if (library == null)
             return;
 
+        _progress.Report(20);
+
         IStorageDriver storageDriver = new LocalStorageDriver();
         InlineDriverConfigResolver driverConfigResolver = new(context);
         IStorageFactory storageFactory = new StorageFactory(
@@ -111,6 +118,7 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
             LoggerFactory.CreateLogger<FileLogic>()
         );
         await file.Process();
+        _progress.Report(60);
 
         if (file.Files.Count > 0)
         {
@@ -140,6 +148,8 @@ public class FindMediaFilesJob : IShouldQueue, IJobStorageInjector
                 await context.SaveChangesAsync();
             }
         }
+
+        _progress.Report(90);
 
         if (EventBusProvider.IsConfigured)
         {

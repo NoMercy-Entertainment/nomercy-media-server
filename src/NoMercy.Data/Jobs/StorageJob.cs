@@ -18,12 +18,17 @@ using NoMercy.Monitoring;
 using NoMercy.NmSystem;
 using NoMercy.NmSystem.Domain;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.Data.Jobs;
 
 [Serializable]
-public class StorageJob : IShouldQueue
+public class StorageJob : IShouldQueue, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     public string QueueName => "extras";
     public int Priority => 1000;
 
@@ -59,6 +64,8 @@ public class StorageJob : IShouldQueue
                 .ThenInclude(folder => folder.Album)
                     .ThenInclude(file => file.Metadata)
             .ToListAsync();
+
+        _progress.Report(40);
 
         // Deltas are summed into a thread-safe map first (plain long addition —
         // commutative regardless of Parallel.ForEachAsync's scheduling order),
@@ -111,6 +118,8 @@ public class StorageJob : IShouldQueue
 
             return default;
         });
+
+        _progress.Report(80);
 
         foreach ((string path, StorageUsageDelta delta) in deltas)
         {

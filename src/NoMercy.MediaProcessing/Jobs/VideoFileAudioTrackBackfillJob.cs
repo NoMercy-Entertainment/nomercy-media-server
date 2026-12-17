@@ -17,6 +17,7 @@ using NoMercy.MediaProcessing.Files.AudioTracks;
 using NoMercy.Storage;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using Serilog.Events;
 using Logger = NoMercy.NmSystem.SystemCalls.Logger;
 
@@ -27,10 +28,14 @@ namespace NoMercy.MediaProcessing.Jobs;
 /// it after storing files; it is idempotent, so queuing it again is harmless.
 /// </summary>
 [Serializable]
-public class VideoFileAudioTrackBackfillJob : IShouldQueue, IJobStorageInjector
+public class VideoFileAudioTrackBackfillJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
     public string QueueName => "file";
     public int Priority => 1;
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     private VideoFileAudioTrackBackfill? _backfill;
 

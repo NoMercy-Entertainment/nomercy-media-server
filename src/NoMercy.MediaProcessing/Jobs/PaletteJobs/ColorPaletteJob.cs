@@ -12,14 +12,19 @@
 using NoMercy.Database;
 using NoMercy.MediaProcessing.Images.Palettes;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 
 namespace NoMercy.MediaProcessing.Jobs.PaletteJobs;
 
 [Serializable]
-public class ColorPaletteJob : IShouldQueue
+public class ColorPaletteJob : IShouldQueue, IReportsProgress
 {
     public string QueueName => "palette";
     public int Priority => PalettePriority.ForImport(EntityType);
+
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
 
     public string EntityType { get; set; } = string.Empty;
     public string EntityId { get; set; } = string.Empty;

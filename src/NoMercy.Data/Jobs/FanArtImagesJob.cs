@@ -22,13 +22,18 @@ using NoMercy.Providers.FanArt.Models;
 using NoMercy.Providers.MusicBrainz.Models;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
+using NoMercyQueue.Core.Progress;
 using Image = NoMercy.Database.Models.Media.Image;
 
 namespace NoMercy.Data.Jobs;
 
 [Serializable]
-public class FanArtImagesJob : IShouldQueue, IJobStorageInjector
+public class FanArtImagesJob : IShouldQueue, IJobStorageInjector, IReportsProgress
 {
+    private readonly JobProgressHandle _progress = new();
+
+    public void UseProgress(IJobProgress progress) => _progress.Use(progress);
+
     [JsonIgnore]
     public ILoggerFactory LoggerFactory { get; set; } = null!;
 
@@ -106,7 +111,10 @@ public class FanArtImagesJob : IShouldQueue, IJobStorageInjector
             ReleaseGroupId = MusicBrainzRelease.MusicBrainzReleaseGroup.Id;
 
         if (ArtistId != Guid.Empty)
+        {
             await StoreArtist(ArtistId);
+            _progress.Report(50);
+        }
 
         if (ReleaseGroupId != Guid.Empty)
             await StoreRelease(ReleaseGroupId);
