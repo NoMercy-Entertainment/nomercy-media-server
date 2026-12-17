@@ -43,7 +43,10 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
     // A title library lists fewer formats than the watcher accepts; an inbox scan
     // swaps in the shared lists so it lists what the watcher and classifier take.
     private static readonly string[] TitleVideoExtensions = [".mp4", ".avi", ".mkv", ".m3u8"];
-    public static readonly string[] TitleAudioExtensions = [".mp3", ".flac", ".wav", ".m4a"];
+    private static readonly string[] TitleAudioExtensions = [".mp3", ".flac", ".wav", ".m4a"];
+
+    public static bool IsTitleAudioExtension(string extension) =>
+        TitleAudioExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
 
     private string[] _extensionFilter = [];
     private string[] _videoExtensions = TitleVideoExtensions;

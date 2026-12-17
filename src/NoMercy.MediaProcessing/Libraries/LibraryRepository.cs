@@ -104,7 +104,21 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
             .Select(al => al.Album.Folder)
             .ToListAsync();
 
-        return [.. albumFolders.OfType<string>().Select(NormalizeAlbumPath)];
+        // Albums imported without a folder still have tracks on disk under their folders.
+        List<string?> trackFolders = await context
+            .LibraryTrack.Where(lt => lt.LibraryId == libraryId)
+            .Select(lt => lt.Track.Folder)
+            .Distinct()
+            .ToListAsync();
+
+        return
+        [
+            .. albumFolders
+                .Concat(trackFolders)
+                .OfType<string>()
+                .Where(folder => folder.Length > 0)
+                .Select(NormalizeAlbumPath),
+        ];
     }
 
     // Separators and case do not matter; every segment is normalized like a folder name.

@@ -197,4 +197,37 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
 
         DispatchedRelativeFolders().Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_AlbumRowWithEmptyFolderButImportedTrack_DispatchesNothing()
+    {
+        AddAlbum("A", "Artist", "[2001] Album", imported: false);
+        Album row = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Album",
+            Folder = "",
+            HostFolder = "",
+            LibraryId = _library.Id,
+            Library = _library,
+            FolderId = _folder.Id,
+            LibraryFolder = _folder,
+        };
+        Track track = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Track",
+            Folder = "/A/Artist/[2001] Album",
+            FolderId = _folder.Id,
+        };
+        _context.Albums.Add(row);
+        _context.AlbumLibrary.Add(new(row.Id, _library.Id));
+        _context.Tracks.Add(track);
+        _context.LibraryTrack.Add(new(_library.Id, track.Id));
+        _context.SaveChanges();
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id);
+
+        DispatchedRelativeFolders().Should().BeEmpty();
+    }
 }

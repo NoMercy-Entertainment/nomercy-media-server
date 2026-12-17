@@ -328,20 +328,21 @@ public class LibraryManager(
             );
     }
 
-    private static bool HoldsAudio(IStorageDriver driver, MediaFolderExtend folder)
+    private bool HoldsAudio(IStorageDriver driver, MediaFolderExtend folder)
     {
         try
         {
             return driver
                 .EnumerateFileSystemEntries(folder.Path, "*", SearchOption.AllDirectories)
-                .Any(entry =>
-                    MediaScan.TitleAudioExtensions.Contains(
-                        Path.GetExtension(entry).ToLowerInvariant()
-                    )
-                );
+                .Any(entry => MediaScan.IsTitleAudioExtension(Path.GetExtension(entry)));
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            logger.LogWarning(
+                "Could not read {Path}, counting it as new: {Message}",
+                folder.Path,
+                e.Message
+            );
             return true;
         }
     }
