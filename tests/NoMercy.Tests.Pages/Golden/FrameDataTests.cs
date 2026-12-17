@@ -14,6 +14,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoMercy.Pages.Frame;
 using NoMercy.Rune;
+using NoMercy.Rune.Engine;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Golden;
@@ -61,7 +62,7 @@ public sealed class FrameDataTests
     {
         FrameGolden golden = Cases.Single(candidate => candidate.File == file);
         FrameAnswer frame = AppFrame.Build(golden.Facts, PageRoutes(), Screen.Desktop);
-        string rendered = JObject.FromObject(frame).ToString(Formatting.Indented);
+        string rendered = JObject.Parse(RuneJson.Write(frame)).ToString(Formatting.Indented);
         string path = GoldenPages.GoldenPath($"pages/frame/{file}");
 
         if (GoldenPages.Updating)

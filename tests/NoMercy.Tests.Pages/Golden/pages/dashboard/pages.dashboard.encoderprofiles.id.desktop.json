@@ -1,0 +1,196 @@
+{
+  "key": [
+    "pages",
+    "dashboard",
+    "encoderprofiles",
+    "<id-1>"
+  ],
+  "title": {
+    "key": "Edit encoder profile"
+  },
+  "slots": [
+    {
+      "key": [
+        "pages",
+        "dashboard",
+        "encoderprofiles",
+        "<id-1>",
+        "Form"
+      ],
+      "link": "/pages/dashboard/encoderprofiles/<id-1>/Form",
+      "update": [
+        {
+          "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "EncodingPreset"
+        }
+      ],
+      "components": [
+        {
+          "component": "NMContainer",
+          "props": {
+            "title": "Archive 1080p",
+            "items": [
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "id",
+                  "label": {
+                    "key": "Id",
+                    "values": {}
+                  },
+                  "value": "<id-1>",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "name",
+                  "label": {
+                    "key": "Name",
+                    "values": {}
+                  },
+                  "value": "Archive 1080p",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~2"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "description",
+                  "label": {
+                    "key": "Description",
+                    "values": {}
+                  },
+                  "value": "Keeps the source quality",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~3"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "author",
+                  "label": {
+                    "key": "Author",
+                    "values": {}
+                  },
+                  "value": "NoMercy",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~4"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "tags",
+                  "label": {
+                    "key": "Tags",
+                    "values": {}
+                  },
+                  "value": "archive,1080p",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~5"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "video",
+                  "label": {
+                    "key": "Video",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"Video\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~6"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "audio",
+                  "label": {
+                    "key": "Audio",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"Audio\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~7"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "subtitles",
+                  "label": {
+                    "key": "Subtitles",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"Subtitles\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~8"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "ladder",
+                  "label": {
+                    "key": "Ladder",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"Ladder\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~9"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "hls_derivatives",
+                  "label": {
+                    "key": "HlsDerivatives",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"HlsDerivatives\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~10"
+                }
+              },
+              {
+                "component": "NMTextField",
+                "props": {
+                  "action": "subtitle_acquisition",
+                  "label": {
+                    "key": "SubtitleAcquisition",
+                    "values": {}
+                  },
+                  "value": "{\"section\":\"SubtitleAcquisition\"}",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMTextField~11"
+                }
+              },
+              {
+                "component": "NMButton",
+                "props": {
+                  "default": "Archive 1080p",
+                  "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer/NMButton",
+                  "on": {
+                    "press": {
+                      "kind": "request",
+                      "target": "/pages/dashboard/encoderprofiles/<id-1>/save",
+                      "method": "POST"
+                    }
+                  }
+                }
+              }
+            ],
+            "id": "/pages/dashboard/encoderprofiles/<id-1>/Form#NMContainer",
+            "on": {
+              "submit": {
+                "kind": "request",
+                "target": "/pages/dashboard/encoderprofiles/<id-1>/save",
+                "method": "POST"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

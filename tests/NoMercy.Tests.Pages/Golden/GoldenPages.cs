@@ -75,6 +75,7 @@ internal static class GoldenPages
         string? variant = null,
         Guid? user = null,
         Type[]? seedTypes = null,
+        IReadOnlyDictionary<Type, object>? services = null,
         params (string Name, object? Value)[] arguments
     )
         where TPage : PageController
@@ -86,7 +87,7 @@ internal static class GoldenPages
             route,
             NameOf(route, screen, variant),
             screen,
-            () => Build<TPage>(database, screen, user ?? BudgetDatabase.Caller),
+            () => Build<TPage>(database, screen, user ?? BudgetDatabase.Caller, services),
             arguments.ToDictionary(argument => argument.Name, argument => argument.Value),
             seedTypes ?? []
         );
@@ -99,10 +100,11 @@ internal static class GoldenPages
         (string Name, object? Value) arguments,
         Screen screen = Screen.Desktop,
         string? variant = null,
-        Type[]? seedTypes = null
+        Type[]? seedTypes = null,
+        IReadOnlyDictionary<Type, object>? services = null
     )
         where TPage : PageController =>
-        Of<TPage>(area, database, screen, variant, null, seedTypes, [arguments]);
+        Of<TPage>(area, database, screen, variant, null, seedTypes, services, [arguments]);
 
     private static string NameOf(string route, Screen screen, string? variant)
     {
@@ -118,10 +120,15 @@ internal static class GoldenPages
         };
     }
 
-    private static TPage Build<TPage>(BudgetDatabase database, Screen screen, Guid user)
+    private static TPage Build<TPage>(
+        BudgetDatabase database,
+        Screen screen,
+        Guid user,
+        IReadOnlyDictionary<Type, object>? services
+    )
         where TPage : PageController
     {
-        TPage page = (TPage)Make(typeof(TPage), database, user);
+        TPage page = (TPage)Make(typeof(TPage), database, user, services);
         page.ControllerContext = PageDatabases.ContextFor(
             screen,
             "en",
@@ -134,8 +141,15 @@ internal static class GoldenPages
     }
 
     // A real class is built from its constructor; what the page only reads through an interface is a mock that answers nothing.
-    private static object Make(Type type, BudgetDatabase database, Guid user)
+    private static object Make(
+        Type type,
+        BudgetDatabase database,
+        Guid user,
+        IReadOnlyDictionary<Type, object>? services
+    )
     {
+        if (services?.TryGetValue(type, out object? supplied) == true)
+            return supplied;
         if (type == typeof(ViewerContexts))
             return database.Viewing(user, "en");
         if (type.IsInstanceOfType(database))
@@ -160,7 +174,7 @@ internal static class GoldenPages
                     parameter.HasDefaultValue switch
                     {
                         true => parameter.DefaultValue,
-                        false => Make(parameter.ParameterType, database, user),
+                        false => Make(parameter.ParameterType, database, user, services),
                     }
                 ),
         ]);
