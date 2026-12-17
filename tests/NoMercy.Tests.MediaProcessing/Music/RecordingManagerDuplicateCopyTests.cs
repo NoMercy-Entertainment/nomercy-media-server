@@ -90,13 +90,26 @@ public sealed class RecordingManagerDuplicateCopyTests : IDisposable
             Mock.Of<IArtistRepository>(),
             driver,
             factory.Object,
-            NullLogger<RecordingManager>.Instance
-        )
-        {
-            ReadOccupantFacts = (_, _) =>
-                Task.FromResult<(string? Title, TimeSpan Duration)?>((_track.Title, TimeSpan.Zero)),
-        };
+            NullLogger<RecordingManager>.Instance,
+            _reader
+        );
     }
+
+    private sealed class FakeReader : ITrackFileReader
+    {
+        public TrackFileFacts? Facts { get; set; }
+
+        public Task<TrackFileFacts?> ReadAsync(
+            IStorageDriver driver,
+            string path,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(Facts);
+    }
+
+    private readonly FakeReader _reader = new()
+    {
+        Facts = new(1, TimeSpan.FromSeconds(180), "Synthetic Track"),
+    };
 
     public void Dispose()
     {
@@ -111,6 +124,14 @@ public sealed class RecordingManagerDuplicateCopyTests : IDisposable
             $"{PicardNaming.BuildDirectory(context)}/{PicardNaming.BuildFileName(context)}.mp3"
         );
         return $"{_libraryRoot}/{relative}";
+    }
+
+    // A copy in a folder beside the target's album folder whose path sorts before the target.
+    private string SiblingFolderCopy()
+    {
+        string albumFolder = Path.GetDirectoryName(TargetPath())!.Replace('\\', '/');
+        string artistFolder = Path.GetDirectoryName(albumFolder)!.Replace('\\', '/');
+        return $"{artistFolder}/!Copy/01 Song.mp3";
     }
 
     private static string WriteFile(string absolutePath, string contents)
@@ -147,11 +168,16 @@ public sealed class RecordingManagerDuplicateCopyTests : IDisposable
         return files.Select(f => (Scanned(f), new AudioTagModel { Duration = 180 })).ToList();
     }
 
+    private Func<MusicBrainzTrack, MediaFile, bool> AtTarget =>
+        RecordingManager.AtPicardTarget(_release, _storage, "Music");
+
     private async Task<string> OnePass(bool reverse)
     {
         Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
             [_track],
-            ScanPass(reverse)
+            ScanPass(reverse),
+            null,
+            AtTarget
         );
         MediaFile winner = resolved[_track.Id];
         await _manager.RelocateToPicardLayout(
@@ -201,5 +227,101 @@ public sealed class RecordingManagerDuplicateCopyTests : IDisposable
         secondWinner.Should().Be(firstWinner);
         afterFirst.Should().NotContain(file => file.Contains(DisplacedMarker));
         afterFirst.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResolveFilesForTracks_CopyOutsideTheTargetSortsFirst_TheFileAtTheTargetWins(
+        bool reverse
+    )
+    {
+        string target = WriteFile(TargetPath().Replace(_libraryRoot, LibraryFile()), "at-target");
+        WriteFile(SiblingFolderCopy(), "outside");
+
+        Dictionary<Guid, MediaFile> resolved = AudioImportJob.ResolveFilesForTracks(
+            [_track],
+            ScanPass(reverse),
+            null,
+            AtTarget
+        );
+
+        resolved[_track.Id].Path.Should().Be(target);
+    }
+
+    [Fact]
+    public void OrderCopies_DisplacedCopyInAnEarlierFolder_NormalCopyInALaterFolderComesFirst()
+    {
+        MediaFile displaced = Scanned(LibraryFile("A Folder", $"{DisplacedMarker}1.mp3"));
+        MediaFile normal = Scanned(LibraryFile("Z Folder", "01 Song.mp3"));
+
+        List<MediaFile> ordered = RecordingManager.OrderCopies(
+            [displaced, normal],
+            _track,
+            AtTarget
+        );
+
+        ordered.Should().Equal(normal, displaced);
+    }
+
+    [Fact]
+    public void OrderCopies_CopyAtTheTargetAndAnEarlierSortingCopy_TheFileAtTheTargetComesFirst()
+    {
+        MediaFile outside = Scanned(SiblingFolderCopy());
+        MediaFile atTarget = Scanned(TargetPath());
+
+        List<MediaFile> ordered = RecordingManager.OrderCopies(
+            [outside, atTarget],
+            _track,
+            AtTarget
+        );
+
+        ordered.Should().Equal(atTarget, outside);
+    }
+
+    [Fact]
+    public async Task RelocateToPicardLayout_OccupantCannotBeRead_MovesNothing()
+    {
+        _reader.Facts = null;
+        string target = WriteFile(TargetPath().Replace(_libraryRoot, LibraryFile()), "occupant");
+        string incoming = WriteFile(LibraryFile("Incoming", "copy.mp3"), "incoming");
+        MediaFile mediaFile = Scanned(incoming);
+
+        await _manager.RelocateToPicardLayout(
+            _release,
+            _track,
+            mediaFile,
+            _libraryFolder,
+            _libraryRoot
+        );
+
+        File.ReadAllText(target).Should().Be("occupant");
+        File.ReadAllText(incoming).Should().Be("incoming");
+        FilesOnDisk().Should().HaveCount(2).And.NotContain(file => file.Contains(DisplacedMarker));
+        mediaFile.Path.Should().Be(incoming);
+    }
+
+    [Fact]
+    public async Task RelocateToPicardLayout_OccupantHasTheTitleButAnotherLength_IsMovedAside()
+    {
+        _reader.Facts = new(1, TimeSpan.FromSeconds(600), "Synthetic Track");
+        string target = WriteFile(TargetPath().Replace(_libraryRoot, LibraryFile()), "occupant");
+        string incoming = WriteFile(LibraryFile("Incoming", "copy.mp3"), "incoming");
+        MediaFile mediaFile = Scanned(incoming);
+
+        await _manager.RelocateToPicardLayout(
+            _release,
+            _track,
+            mediaFile,
+            _libraryFolder,
+            _libraryRoot
+        );
+
+        File.ReadAllText(target).Should().Be("incoming");
+        FilesOnDisk()
+            .Where(file => file.Contains(DisplacedMarker))
+            .Select(File.ReadAllText)
+            .Should()
+            .Equal("occupant");
     }
 }

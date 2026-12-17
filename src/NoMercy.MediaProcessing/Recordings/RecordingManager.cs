@@ -38,35 +38,94 @@ public partial class RecordingManager(
     IArtistRepository artistRepository,
     IStorageDriver storageDriver,
     IStorageFactory storageFactory,
-    ILogger<RecordingManager> logger
+    ILogger<RecordingManager> logger,
+    ITrackFileReader? fileReader = null
 ) : BaseManager, IRecordingManager
 {
-    // Title and length the file at a path carries; null when unreadable. A seam for tests.
-    internal Func<
-        IStorage,
-        string,
-        Task<(string? Title, TimeSpan Duration)?>
-    > ReadOccupantFacts { get; set; } = ReadOccupantFactsFromTags;
+    private readonly ITrackFileReader _fileReader = fileReader ?? new TagLibTrackFileReader();
 
-    private static async Task<(string? Title, TimeSpan Duration)?> ReadOccupantFactsFromTags(
-        IStorage storage,
-        string path
+    /// <summary>Name prefix of a displaced occupant; such a copy never wins a match.</summary>
+    internal const string RepairDisplacedPrefix = ".repair-displaced-";
+
+    internal static bool IsRepairDisplaced(string pathOrName) =>
+        Path.GetFileName(pathOrName.Replace('\\', '/'))
+            .StartsWith(RepairDisplacedPrefix, StringComparison.Ordinal);
+
+    /// <summary>The library-relative path the Picard layout gives a track, for a file extension.</summary>
+    internal static string PicardTargetRelativePath(
+        MusicBrainzReleaseAppends releaseAppends,
+        MusicBrainzTrack trackAppends,
+        string extension
     )
     {
-        try
-        {
-            await using LocalPathLease lease = await storage.Driver.AcquireLocalPathAsync(
-                storage.ResolveBackendPath(path),
-                CancellationToken.None
-            );
-            TagFile tagFile = TagFile.Create(lease.Path);
-            return (tagFile.Tag?.Title, tagFile.Properties?.Duration ?? TimeSpan.Zero);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
+        MusicNamingContext namingContext = MusicEncodeDispatcher.NamingContextFor(
+            releaseAppends,
+            trackAppends
+        );
+        return PicardNaming.Sanitize(
+            $"{PicardNaming.BuildDirectory(namingContext)}/{PicardNaming.BuildFileName(namingContext)}{extension}"
+        );
     }
+
+    /// <summary>Whether a file already sits at the Picard target path of its track.</summary>
+    internal static bool IsAtPicardTarget(
+        string filePath,
+        string libraryRoot,
+        string targetRelativePath,
+        StringComparison comparison
+    )
+    {
+        if (
+            !StoragePathHelpers.TryGetLibraryRelativeParts(
+                filePath,
+                libraryRoot,
+                out string folder,
+                out string filename
+            )
+        )
+            return false;
+
+        string relative = $"{folder.Trim('/')}/{filename.TrimStart('/')}".Trim('/');
+        return string.Equals(relative, targetRelativePath.Trim('/'), comparison);
+    }
+
+    /// <summary>Whether a file of the release already sits at the Picard target of a track.</summary>
+    internal static Func<MusicBrainzTrack, MediaFile, bool> AtPicardTarget(
+        MusicBrainzReleaseAppends releaseAppends,
+        IStorage storage,
+        string libraryFolderPath
+    )
+    {
+        string libraryRoot = FolderRootPath(storage, libraryFolderPath);
+        StringComparison comparison = PathComparison(storage);
+        return (track, file) =>
+            IsAtPicardTarget(
+                file.Path,
+                libraryRoot,
+                PicardTargetRelativePath(releaseAppends, track, Path.GetExtension(file.Path)),
+                comparison
+            );
+    }
+
+    // Scan order is random: the file at the track's Picard target wins, a displaced copy
+    // never does, and the path breaks ties, so copies of one track pick alike every pass.
+    internal static List<MediaFile> OrderCopies(
+        IEnumerable<MediaFile> files,
+        MusicBrainzTrack track,
+        Func<MusicBrainzTrack, MediaFile, bool> atTarget
+    ) =>
+        [
+            .. files
+                .OrderBy(file => IsRepairDisplaced(file.Name))
+                .ThenBy(file => !atTarget(track, file))
+                .ThenBy(file => file.Path, StringComparer.Ordinal),
+        ];
+
+    // Local Windows paths ignore case; every other storage keeps it.
+    internal static StringComparison PathComparison(IStorage storage) =>
+        storage is LocalStorage && OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
 
     public async Task<bool> Store(
         MusicBrainzReleaseAppends releaseAppends,
@@ -93,151 +152,149 @@ public partial class RecordingManager(
             .FilterByMediaType("music")
             .Process(mediaFolder.Path, 1);
 
-        // Scan order is random; copies of one track must pick the same file every pass.
-        foreach (MediaFolderExtend folder in folders.OrderBy(f => f.Path, StringComparer.Ordinal))
+        string scanLibraryRoot = ResolveLibraryRoot(libraryFolder);
+        Func<MusicBrainzTrack, MediaFile, bool> atTarget = AtPicardTarget(
+            releaseAppends,
+            storageFactory.For(libraryFolder.Id, libraryFolder.DriverId, string.Empty),
+            libraryFolder.Path
+        );
+
+        List<MediaFile> candidates = OrderCopies(
+            folders.SelectMany(folder => folder.Files ?? []),
+            musicBrainzTrack,
+            atTarget
+        );
+
+        foreach (MediaFile file in candidates)
         {
-            if (folder.Files is null || folder.Files.IsEmpty)
+            MediaFile? mediaFile = FileMatch(
+                file,
+                releaseAppends,
+                musicBrainzMedia,
+                musicBrainzTrack.Position
+            );
+            if (mediaFile is null)
                 continue;
-            foreach (
-                MediaFile file in folder
-                    .Files.OrderBy(f =>
-                        f.Name.StartsWith(".repair-displaced-", StringComparison.Ordinal)
-                    )
-                    .ThenBy(f => f.Path, StringComparer.Ordinal)
+
+            TagFile? tagFile = file.TagFile;
+            if (tagFile == null || mediaFile.FFprobe == null)
+            {
+                logger.LogError("File not found: {Name}", file.Name);
+                continue;
+            }
+
+            logger.LogTrace("Recording {Title} found", musicBrainzTrack.Title);
+
+            await RelocateToPicardLayout(
+                releaseAppends,
+                musicBrainzTrack,
+                mediaFile,
+                libraryFolder,
+                scanLibraryRoot
+            );
+
+            if (
+                !StoragePathHelpers.TryGetLibraryRelativeParts(
+                    mediaFile.Path,
+                    scanLibraryRoot,
+                    out string relativeFolder,
+                    out string filename
+                )
             )
             {
-                MediaFile? mediaFile = FileMatch(
-                    file,
-                    releaseAppends,
-                    musicBrainzMedia,
-                    musicBrainzTrack.Position
+                logger.LogWarning(
+                    "Skipping recording {Title}: '{Path}' does not resolve under library folder '{Root}'",
+                    [musicBrainzTrack.Title, mediaFile.Path, libraryFolder.Path]
                 );
-                if (mediaFile is null)
-                    continue;
-
-                TagFile? tagFile = file.TagFile;
-                if (tagFile == null || mediaFile.FFprobe == null)
-                {
-                    logger.LogError("File not found: {Name}", file.Name);
-                    continue;
-                }
-
-                logger.LogTrace("Recording {Title} found", musicBrainzTrack.Title);
-
-                string scanLibraryRoot = ResolveLibraryRoot(libraryFolder);
-                await RelocateToPicardLayout(
-                    releaseAppends,
-                    musicBrainzTrack,
-                    mediaFile,
-                    libraryFolder,
-                    scanLibraryRoot
-                );
-
-                if (
-                    !StoragePathHelpers.TryGetLibraryRelativeParts(
-                        mediaFile.Path,
-                        scanLibraryRoot,
-                        out string relativeFolder,
-                        out string filename
-                    )
-                )
-                {
-                    logger.LogWarning(
-                        "Skipping recording {Title}: '{Path}' does not resolve under library folder '{Root}'",
-                        [musicBrainzTrack.Title, mediaFile.Path, libraryFolder.Path]
-                    );
-                    continue;
-                }
-
-                string path =
-                    StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
-
-                string trackHostFolder = path.PathName();
-
-                // Two rooted paths in one host folder is the shape an older
-                // import wrote — the album folder twice, once per separator
-                // style. Combined with Filename it addresses nothing, so the
-                // row fails loudly rather than being guessed at.
-                if (
-                    HostFolderPath.TrySplitAtSecondRoot(
-                        trackHostFolder,
-                        out string head,
-                        out string tail
-                    )
-                )
-                {
-                    logger.LogError(
-                        "Skipping recording {Title}: its host folder holds two rooted paths, '{First}' followed by '{Second}'",
-                        [musicBrainzTrack.Title, head, tail]
-                    );
-                    continue;
-                }
-
-                Track insert = new()
-                {
-                    Id = musicBrainzTrack.Id,
-                    Name = musicBrainzTrack.Title,
-                    Date =
-                        releaseAppends.DateTime
-                        ?? releaseAppends.ReleaseEvents?.FirstOrDefault()?.DateTime
-                        ?? releaseAppends.MusicBrainzReleaseGroup?.FirstReleaseDate,
-                    DiscNumber = musicBrainzMedia.Position,
-                    TrackNumber = musicBrainzTrack.Position,
-
-                    Filename = filename,
-                    Quality = (int)
-                        Math.Floor(
-                            (
-                                (double?)mediaFile.FFprobe?.Format.BitRate
-                                ?? (double?)(tagFile!.Properties?.AudioBitrate * 1000)
-                                ?? 0.0
-                            ) / 1000.0
-                        ),
-                    Duration = HmsRegex()
-                        .Replace(
-                            (
-                                mediaFile.FFprobe?.Duration
-                                ?? tagFile!.Properties?.Duration
-                                ?? TimeSpan.Zero
-                            ).ToString(@"hh\:mm\:ss"),
-                            ""
-                        ),
-
-                    FolderId = libraryFolder.Id,
-                    Folder = relativeFolder,
-                    HostFolder = trackHostFolder,
-
-                    Cover = releaseCoverPalette?.Url is not null
-                        ? $"/{releaseCoverPalette.Url.FileName()}"
-                        : null,
-                };
-
-                await recordingRepository.Store(insert);
-
-                await LinkToRelease(musicBrainzTrack, releaseAppends);
-                await LinkToLibrary(
-                    musicBrainzTrack,
-                    libraryFolder.FolderLibraries.FirstOrDefault()!.Library
-                );
-
-                List<MusicGenreTrack> genres =
-                    musicBrainzTrack
-                        .Genres?.Select(genre => new MusicGenreTrack
-                        {
-                            TrackId = musicBrainzTrack.Id,
-                            GenreId = genre.Id,
-                        })
-                        .ToList()
-                    ?? [];
-
-                await musicGenreRepository.LinkToRecording(genres);
-
-                new JobDispatcher().DispatchColorPaletteJob("track", insert.Id.ToString());
-
-                logger.LogTrace("Recording {Title} stored", musicBrainzTrack.Title);
-
-                return true;
+                continue;
             }
+
+            string path =
+                StoragePathHelpers.GetParent(mediaFile.Path.Replace('\\', '/')) ?? string.Empty;
+
+            string trackHostFolder = path.PathName();
+
+            // Two rooted paths in one host folder: the shape an older import wrote.
+            // With Filename it addresses nothing, so the row fails loudly.
+            if (
+                HostFolderPath.TrySplitAtSecondRoot(
+                    trackHostFolder,
+                    out string head,
+                    out string tail
+                )
+            )
+            {
+                logger.LogError(
+                    "Skipping recording {Title}: its host folder holds two rooted paths, '{First}' followed by '{Second}'",
+                    [musicBrainzTrack.Title, head, tail]
+                );
+                continue;
+            }
+
+            Track insert = new()
+            {
+                Id = musicBrainzTrack.Id,
+                Name = musicBrainzTrack.Title,
+                Date =
+                    releaseAppends.DateTime
+                    ?? releaseAppends.ReleaseEvents?.FirstOrDefault()?.DateTime
+                    ?? releaseAppends.MusicBrainzReleaseGroup?.FirstReleaseDate,
+                DiscNumber = musicBrainzMedia.Position,
+                TrackNumber = musicBrainzTrack.Position,
+
+                Filename = filename,
+                Quality = (int)
+                    Math.Floor(
+                        (
+                            (double?)mediaFile.FFprobe?.Format.BitRate
+                            ?? (double?)(tagFile!.Properties?.AudioBitrate * 1000)
+                            ?? 0.0
+                        ) / 1000.0
+                    ),
+                Duration = HmsRegex()
+                    .Replace(
+                        (
+                            mediaFile.FFprobe?.Duration
+                            ?? tagFile!.Properties?.Duration
+                            ?? TimeSpan.Zero
+                        ).ToString(@"hh\:mm\:ss"),
+                        ""
+                    ),
+
+                FolderId = libraryFolder.Id,
+                Folder = relativeFolder,
+                HostFolder = trackHostFolder,
+
+                Cover = releaseCoverPalette?.Url is not null
+                    ? $"/{releaseCoverPalette.Url.FileName()}"
+                    : null,
+            };
+
+            await recordingRepository.Store(insert);
+
+            await LinkToRelease(musicBrainzTrack, releaseAppends);
+            await LinkToLibrary(
+                musicBrainzTrack,
+                libraryFolder.FolderLibraries.FirstOrDefault()!.Library
+            );
+
+            List<MusicGenreTrack> genres =
+                musicBrainzTrack
+                    .Genres?.Select(genre => new MusicGenreTrack
+                    {
+                        TrackId = musicBrainzTrack.Id,
+                        GenreId = genre.Id,
+                    })
+                    .ToList()
+                ?? [];
+
+            await musicGenreRepository.LinkToRecording(genres);
+
+            new JobDispatcher().DispatchColorPaletteJob("track", insert.Id.ToString());
+
+            logger.LogTrace("Recording {Title} stored", musicBrainzTrack.Title);
+
+            return true;
         }
 
         return false;
@@ -463,6 +520,15 @@ public partial class RecordingManager(
             && Math.Abs(fileDuration.TotalSeconds - trackSeconds) <= LengthToleranceSeconds;
     }
 
+    // Title alone is not enough for an occupant: tracks like "Interlude" repeat on one album.
+    private static bool OccupantHoldsTrack(TrackFileFacts occupant, MusicBrainzTrack track) =>
+        ContentConfirmsTrack(occupant.Title, occupant.Duration, track.Title, track.Duration)
+        && (
+            occupant.Duration <= TimeSpan.Zero
+            || track.Duration <= 0
+            || Math.Abs(occupant.Duration.TotalSeconds - track.Duration) <= LengthToleranceSeconds
+        );
+
     [GeneratedRegex("[^a-z0-9]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NotLetterOrDigit();
 
@@ -525,18 +591,13 @@ public partial class RecordingManager(
         string currentRelativePath =
             $"{currentRelativeFolder.Trim('/')}/{currentFilename.TrimStart('/')}".Trim('/');
 
-        MusicNamingContext namingContext = MusicEncodeDispatcher.NamingContextFor(
+        string targetRelativePath = PicardTargetRelativePath(
             releaseAppends,
-            trackAppends
-        );
-        string targetRelativePath = PicardNaming.Sanitize(
-            $"{PicardNaming.BuildDirectory(namingContext)}/{PicardNaming.BuildFileName(namingContext)}{Path.GetExtension(mediaFile.Path)}"
+            trackAppends,
+            Path.GetExtension(mediaFile.Path)
         );
 
-        StringComparison comparison =
-            localSource && OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
+        StringComparison comparison = PathComparison(libraryStorage);
         string currentPlacement = localSource
             ? mediaFile.Path.Replace('\\', '/')
             : currentRelativePath;
@@ -631,19 +692,22 @@ public partial class RecordingManager(
         {
             // A second copy of the same track: the occupant keeps the slot and the track
             // row. Moving it aside only makes the next pass swap the copies back.
-            (string? Title, TimeSpan Duration)? occupant = await ReadOccupantFacts(
-                libraryStorage,
-                scopedTo
+            TrackFileFacts? occupant = await _fileReader.ReadAsync(
+                libraryStorage.Driver,
+                libraryStorage.ResolveBackendPath(scopedTo),
+                CancellationToken.None
             );
-            if (
-                occupant is not null
-                && ContentConfirmsTrack(
-                    occupant.Value.Title,
-                    occupant.Value.Duration,
-                    trackAppends.Title,
-                    trackAppends.Duration
-                )
-            )
+            if (occupant is null)
+            {
+                logger.LogWarning(
+                    "Leaving '{Path}' in place: the file at '{Occupant}' cannot be read, so it is not moved aside",
+                    currentRelativePath,
+                    targetRelativePath
+                );
+                return;
+            }
+
+            if (OccupantHoldsTrack(occupant, trackAppends))
             {
                 logger.LogInformation(
                     "Leaving '{Path}' in place: '{Occupant}' already holds {Track}",
@@ -651,12 +715,17 @@ public partial class RecordingManager(
                     targetRelativePath,
                     trackAppends.Title
                 );
-                mediaFile.Path = placedPath;
+                mediaFile.Path = await ResolveStoredPath(
+                    libraryStorage,
+                    scopedTo,
+                    placedPath,
+                    comparison
+                );
                 return;
             }
 
             string displacedName =
-                $".repair-displaced-{Guid.NewGuid():N}{Path.GetExtension(scopedTo)}";
+                $"{RepairDisplacedPrefix}{Guid.NewGuid():N}{Path.GetExtension(scopedTo)}";
             string displaced = $"{StoragePathHelpers.GetParent(scopedTo)}/{displacedName}";
             try
             {

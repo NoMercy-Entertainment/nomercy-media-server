@@ -309,10 +309,12 @@ public class LibraryManager(
 
     // A music folder is new when it is not an imported album and holds an album folder the
     // library lacks. Paths are compared by their last segments, so the root does not matter.
+    // An unknown folder with no audio is a leftover (Album.Folder follows a relocated album).
     internal static bool HoldsNewAlbum(
         MediaFolderExtend folder,
         int depth,
-        HashSet<string> existingAlbumPaths
+        HashSet<string> existingAlbumPaths,
+        Func<MediaFolderExtend, bool> holdsAudio
     )
     {
         if (existingAlbumPaths.Contains(TailKey(folder.Path, depth)))
@@ -320,7 +322,28 @@ public class LibraryManager(
 
         List<MediaFolderExtend> children = [.. folder.SubFolders ?? []];
         return children.Count == 0
-            || children.Any(child => !existingAlbumPaths.Contains(TailKey(child.Path, depth + 1)));
+            ? holdsAudio(folder)
+            : children.Any(child =>
+                !existingAlbumPaths.Contains(TailKey(child.Path, depth + 1)) && holdsAudio(child)
+            );
+    }
+
+    private static bool HoldsAudio(IStorageDriver driver, MediaFolderExtend folder)
+    {
+        try
+        {
+            return driver
+                .EnumerateFileSystemEntries(folder.Path, "*", SearchOption.AllDirectories)
+                .Any(entry =>
+                    MediaScan.TitleAudioExtensions.Contains(
+                        Path.GetExtension(entry).ToLowerInvariant()
+                    )
+                );
+        }
+        catch (Exception)
+        {
+            return true;
+        }
     }
 
     private static string TailKey(string path, int segments) =>
@@ -419,7 +442,9 @@ public class LibraryManager(
 
         List<MediaFolderExtend> newFolders =
         [
-            .. rootFolders.Where(f => HoldsNewAlbum(f, depth, existingFolders)),
+            .. rootFolders.Where(f =>
+                HoldsNewAlbum(f, depth, existingFolders, d => HoldsAudio(folderStorage.Driver, d))
+            ),
         ];
 
         IEventBus? bus =

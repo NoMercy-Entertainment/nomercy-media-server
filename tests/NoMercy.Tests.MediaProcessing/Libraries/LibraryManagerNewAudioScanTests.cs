@@ -95,9 +95,18 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
 
     // Lays out <root>/<Letter>/<Artist>/<[Year] Album> on disk and, when imported, the
     // Album row ReleaseManager would have stored for it ("/Letter/Artist/[Year] Album").
-    private void AddAlbum(string letter, string artist, string album, bool imported)
+    private void AddAlbum(
+        string letter,
+        string artist,
+        string album,
+        bool imported,
+        bool withAudio = true
+    )
     {
-        Directory.CreateDirectory(Path.Combine(_musicRoot, letter, artist, album));
+        string albumFolder = Path.Combine(_musicRoot, letter, artist, album);
+        Directory.CreateDirectory(albumFolder);
+        if (withAudio)
+            File.WriteAllText(Path.Combine(albumFolder, "01 Track.mp3"), "audio");
         if (!imported)
             return;
 
@@ -176,5 +185,16 @@ public sealed class LibraryManagerNewAudioScanTests : IDisposable
         await BuildManager().ProcessNewLibraryItems(_library.Id);
 
         DispatchedRelativeFolders().Should().Equal("A/Artist One");
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_EmptyLegacyFolderLeftByARelocatedAlbum_DispatchesNothing()
+    {
+        AddAlbum("A", "Artist One", "[2001] First Album", imported: true);
+        AddAlbum("A", "Artist One", "First Album (2001)", imported: false, withAudio: false);
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id);
+
+        DispatchedRelativeFolders().Should().BeEmpty();
     }
 }

@@ -14,7 +14,7 @@ using NoMercy.Storage;
 namespace NoMercy.MediaProcessing.Music;
 
 /// <summary>What an audio file's own tags say about it.</summary>
-public sealed record TrackFileFacts(int TrackNumber, TimeSpan Duration);
+public sealed record TrackFileFacts(int TrackNumber, TimeSpan Duration, string? Title = null);
 
 /// <summary>Reads the track number and length of an audio file; null when it cannot be read.</summary>
 public interface ITrackFileReader

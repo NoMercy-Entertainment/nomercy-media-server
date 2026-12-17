@@ -43,7 +43,7 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
     // A title library lists fewer formats than the watcher accepts; an inbox scan
     // swaps in the shared lists so it lists what the watcher and classifier take.
     private static readonly string[] TitleVideoExtensions = [".mp4", ".avi", ".mkv", ".m3u8"];
-    private static readonly string[] TitleAudioExtensions = [".mp3", ".flac", ".wav", ".m4a"];
+    public static readonly string[] TitleAudioExtensions = [".mp3", ".flac", ".wav", ".m4a"];
 
     private string[] _extensionFilter = [];
     private string[] _videoExtensions = TitleVideoExtensions;
@@ -383,7 +383,8 @@ public partial class MediaScan : IDisposable, IAsyncDisposable
         FfProbeData? known = _probeMemory.Recall(file, size, modifiedUtc);
         if (known is not null)
         {
-            TagFile? tags = isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
+            TagFile? tags =
+                isAudioFile && _driver is LocalStorageDriver ? TagFile.Create(file) : null;
             return (known, tags);
         }
 

@@ -556,7 +556,12 @@ public class AudioImportJob : AbstractMusicFolderJob
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = ResolveFilesForTracks(
             allTracks,
             audioFiles,
-            DiscsByTrackId(release)
+            DiscsByTrackId(release),
+            RecordingManager.AtPicardTarget(
+                release,
+                StorageFactory.For(folderLibrary.Id, folderLibrary.DriverId, string.Empty),
+                folderLibrary.Path
+            )
         );
 
         foreach (MusicBrainzTrack musicBrainzTrack in allTracks)
@@ -669,7 +674,8 @@ public class AudioImportJob : AbstractMusicFolderJob
     internal static Dictionary<Guid, MediaFile> ResolveFilesForTracks(
         List<MusicBrainzTrack> allTracks,
         List<(MediaFile MediaFile, AudioTagModel AudioTag)> audioFiles,
-        IReadOnlyDictionary<Guid, int>? discByTrackId = null
+        IReadOnlyDictionary<Guid, int>? discByTrackId = null,
+        Func<MusicBrainzTrack, MediaFile, bool>? isAtTarget = null
     )
     {
         // Copies of one track tie; a stable order (normal files first, then by path) gives
@@ -677,16 +683,21 @@ public class AudioImportJob : AbstractMusicFolderJob
         audioFiles =
         [
             .. audioFiles
-                .OrderBy(file => IsRepairDisplaced(file.MediaFile.Path))
+                .OrderBy(file => RecordingManager.IsRepairDisplaced(file.MediaFile.Path))
                 .ThenBy(file => file.MediaFile.Path, StringComparer.Ordinal),
         ];
+        isAtTarget ??= (_, _) => false;
 
         HashSet<MediaFile> claimedFiles = [];
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = new();
 
         foreach (MusicBrainzTrack musicBrainzTrack in allTracks)
         {
-            foreach ((MediaFile file, AudioTagModel tag) in audioFiles)
+            foreach (
+                (MediaFile file, AudioTagModel tag) in audioFiles.OrderBy(candidate =>
+                    !isAtTarget(musicBrainzTrack, candidate.MediaFile)
+                )
+            )
             {
                 if (claimedFiles.Contains(file))
                     continue;
@@ -723,7 +734,13 @@ public class AudioImportJob : AbstractMusicFolderJob
                     continue;
 
                 int score = FuzzyScore(musicBrainzTrack, trackDisc, file, tag);
-                if (score <= bestScore)
+                bool tiesAndIsAtTarget =
+                    score == bestScore
+                    && score >= 0
+                    && best is not null
+                    && !isAtTarget(musicBrainzTrack, best)
+                    && isAtTarget(musicBrainzTrack, file);
+                if (score <= bestScore && !tiesAndIsAtTarget)
                     continue;
 
                 best = file;
@@ -739,11 +756,6 @@ public class AudioImportJob : AbstractMusicFolderJob
 
         return resolvedFileByTrackId;
     }
-
-    private static bool IsRepairDisplaced(string path) =>
-        System
-            .IO.Path.GetFileName(path.Replace('\\', '/'))
-            .StartsWith(".repair-displaced-", StringComparison.Ordinal);
 
     internal static Dictionary<Guid, int> DiscsByTrackId(MusicBrainzReleaseAppends release) =>
         release
