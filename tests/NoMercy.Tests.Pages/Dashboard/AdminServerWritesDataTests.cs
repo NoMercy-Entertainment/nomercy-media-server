@@ -21,7 +21,7 @@ using Xunit;
 namespace NoMercy.Tests.Pages.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class ServerWritesDataTests
+public sealed class AdminServerWritesDataTests
 {
     private static readonly CancellationToken Any = It.IsAny<CancellationToken>();
 

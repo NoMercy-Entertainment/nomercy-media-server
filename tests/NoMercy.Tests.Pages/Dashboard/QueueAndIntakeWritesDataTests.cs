@@ -12,6 +12,8 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Authorization;
+using NoMercy.Database;
+using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Queue;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Kit.Own;
@@ -21,6 +23,7 @@ using NoMercy.Pages.Dashboard.Admin;
 using NoMercy.Pages.Dashboard.Forms;
 using NoMercy.Problems;
 using NoMercy.Rune;
+using NoMercy.Tests.Database.Queries.Budget;
 using Xunit;
 
 namespace NoMercy.Tests.Pages.Dashboard;
@@ -126,17 +129,24 @@ public sealed class QueueAndIntakeWritesDataTests
     [Fact]
     public async Task Crop_OfAVideoFile_RunsThatFileAndTellsEveryoneTheVideoFileRowsChanged()
     {
-        Ulid file = Ulid.NewUlid();
+        BudgetDatabase database = new(movies: 1, shows: 0);
+        using MediaContext context = database.CreateDbContext();
+        VideoFile stored = context.VideoFiles.OrderBy(file => file.Filename).First();
+        string[] names =
+        [
+            .. context.VideoFiles.Select(file => file.Filename).OrderBy(name => name),
+        ];
         Mock<IContentAnalysisRuns> runs = new();
-        runs.Setup(value => value.Crop(file, Any))
+        runs.Setup(value => value.Crop(stored.Id, Any))
             .ReturnsAsync(WriteResult<string>.Done("crop 1920:800", "Crop found"));
         RecordingPublisher publisher = new();
-        ContentAnalysisPageController page = AnalysisPage(runs.Object, publisher);
+        ContentAnalysisPageController page = AnalysisPage(runs.Object, publisher, database);
 
-        WriteAnswer answer = await page.Crop(new() { VideoFileId = file.ToString() });
+        WriteAnswer answer = await page.Crop(new() { VideoFileId = stored.Id.ToString() });
 
-        runs.Verify(value => value.Crop(file, Any), Times.Once);
-        answer.Message.Should().NotBeNull();
+        runs.Verify(value => value.Crop(stored.Id, Any), Times.Once);
+        answer.Message!.Key.Should().Be("Crop found");
+        DashboardPages.Column(await page.Files(null), "filename").Should().Equal(names);
         publisher.Sent<VideoFileRow>().Should().BeTrue();
     }
 
@@ -146,20 +156,29 @@ public sealed class QueueAndIntakeWritesDataTests
         Mock<IContentAnalysisRuns> runs = new();
         runs.Setup(value => value.QueueIntro(4321, Any))
             .ReturnsAsync(WriteResult<string>.Done("queued", "Queued"));
+        BudgetDatabase database = new(movies: 1, shows: 0);
+        using MediaContext context = database.CreateDbContext();
+        string[] names =
+        [
+            .. context.VideoFiles.Select(file => file.Filename).OrderBy(name => name),
+        ];
         RecordingPublisher publisher = new();
-        ContentAnalysisPageController page = AnalysisPage(runs.Object, publisher);
+        ContentAnalysisPageController page = AnalysisPage(runs.Object, publisher, database);
 
-        await page.QueueIntro(new() { SeasonId = 4321 });
+        WriteAnswer answer = await page.QueueIntro(new() { SeasonId = 4321 });
 
         runs.Verify(value => value.QueueIntro(4321, Any), Times.Once);
+        answer.Message!.Key.Should().Be("Queued");
+        DashboardPages.Column(await page.Files(null), "filename").Should().Equal(names);
         publisher.Sent<VideoFileRow>().Should().BeTrue();
     }
 
     private static ContentAnalysisPageController AnalysisPage(
         IContentAnalysisRuns runs,
-        RecordingPublisher publisher
+        RecordingPublisher publisher,
+        BudgetDatabase database
     ) =>
-        new(null!, runs, DashboardPages.Settings())
+        new(new(database), runs, DashboardPages.Settings())
         {
             ControllerContext = DashboardPages.As(publisher, MediaPermissionKeys.AnalysisRun),
         };
