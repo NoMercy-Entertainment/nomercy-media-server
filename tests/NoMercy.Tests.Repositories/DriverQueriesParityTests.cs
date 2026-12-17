@@ -13,9 +13,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using Newtonsoft.Json;
 using NoMercy.Api.DashboardWrites;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
@@ -26,7 +24,7 @@ using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
-// Pins the storage page driver list the legacy GetAllDriversAsync gave before it moved onto DriverQueries.
+// Pins the storage page driver list and lookup that DriverQueries gives.
 public sealed class DriverQueriesParityTests : IDisposable
 {
     private static readonly Ulid ArchiveId = Ulid.NewUlid();
@@ -44,22 +42,26 @@ public sealed class DriverQueriesParityTests : IDisposable
             DriverNamed(ArchiveId, "Archive", """{"rootPath":"/archive"}"""),
             DriverNamed(ZetaId, "Zeta", null)
         );
-        context.Folders.AddRange(FolderOn(ArchiveId, "/archive/films"), FolderOn(ArchiveId, "/archive/shows"));
+        context.Folders.AddRange(
+            FolderOn(ArchiveId, "/archive/films"),
+            FolderOn(ArchiveId, "/archive/shows")
+        );
         context.SaveChanges();
 
-        _writes = new(Mock.Of<IDriverRepository>(), new DriverQueries(_factory), Mock.Of<IStorageFactory>());
+        _writes = new(
+            new DriverEdits(_factory),
+            new DriverQueries(_factory),
+            Mock.Of<IStorageFactory>()
+        );
     }
 
     [Fact]
-    public async Task List_AgainstTheLegacyRead_GivesTheSameWireOutput()
+    public async Task List_OrdersTheDriversByName()
     {
-        await using MediaContext legacyContext = _factory.CreateDbContext();
-        List<Driver> legacy = await new DriverRepository(legacyContext).GetAllDriversAsync();
-        string expected = JsonConvert.SerializeObject(legacy.Select(DriverWrites.View).ToList());
-
         IReadOnlyList<DriverView> drivers = await _writes.List(CancellationToken.None);
 
-        JsonConvert.SerializeObject(drivers).Should().Be(expected);
+        drivers.Select(driver => driver.Name).Should().BeInAscendingOrder();
+        drivers.Select(driver => driver.Id).Should().Contain([ArchiveId, ZetaId]);
     }
 
     [Fact]
@@ -72,17 +74,14 @@ public sealed class DriverQueriesParityTests : IDisposable
     }
 
     [Fact]
-    public async Task Find_AgainstTheLegacyRead_GivesTheSameWireOutput()
+    public async Task Find_KnownDriver_GivesItsNameTypeAndFolderCount()
     {
-        await using MediaContext legacyContext = _factory.CreateDbContext();
-        Driver legacy =
-            await new DriverRepository(legacyContext).GetDriverByIdAsync(ArchiveId)
-            ?? throw new InvalidOperationException("The seeded driver is missing.");
-        string expected = JsonConvert.SerializeObject(DriverWrites.View(legacy));
-
         DriverView? found = await _writes.Find(ArchiveId, CancellationToken.None);
 
-        JsonConvert.SerializeObject(found).Should().Be(expected);
+        found.Should().NotBeNull();
+        found!.Name.Should().Be("Archive");
+        found.Type.Should().Be("local");
+        found.FolderCount.Should().Be(2);
     }
 
     [Fact]

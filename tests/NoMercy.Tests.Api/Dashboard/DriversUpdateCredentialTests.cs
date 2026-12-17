@@ -23,14 +23,15 @@ using NoMercy.Database.Queries.Storage;
 using NoMercy.NmSystem.Auth;
 using NoMercy.NmSystem.Information;
 using NoMercy.Storage;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
 
 public class DriversUpdateCredentialTests
 {
-    // The writes under test never read the driver list.
-    private static readonly DriverQueries UnusedQueries = new(Mock.Of<IDbContextFactory<MediaContext>>());
+    private static DriverWrites WritesOver(InMemoryMedia media) =>
+        new(new DriverEdits(media), new DriverQueries(media), Mock.Of<IStorageFactory>());
 
     [Fact]
     public async Task Update_InvalidConfig_Returns400WithoutReplacingCredentials()
@@ -58,13 +59,13 @@ public class DriversUpdateCredentialTests
                 Type = "s3",
                 Config = "{\"bucket\":\"old-bucket\",\"region\":\"old-region\"}",
             };
-            Mock<IDriverRepository> repository = new();
-            repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
-            DriversController controller = new(
-                new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
-            )
+            using InMemoryMedia media = new(driver);
+            DriversController controller = new(WritesOver(media))
             {
-                ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() },
+                ControllerContext = new()
+                {
+                    HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+                },
             };
 
             IActionResult result = await controller.Update(
@@ -85,7 +86,11 @@ public class DriversUpdateCredentialTests
             stored.Should().NotBeNull();
             stored!.Username.Should().Be("old-access");
             stored.Password.Should().Be("old-secret");
-            repository.Verify(r => r.UpdateDriverAsync(It.IsAny<Driver>()), Times.Never);
+            using MediaContext check = media.CreateDbContext();
+            check
+                .Drivers.Single(d => d.Id == id)
+                .Config.Should()
+                .Be("{\"bucket\":\"old-bucket\",\"region\":\"old-region\"}");
         }
         finally
         {
@@ -115,13 +120,13 @@ public class DriversUpdateCredentialTests
                 Type = "local",
                 Config = null,
             };
-            Mock<IDriverRepository> repository = new();
-            repository.Setup(r => r.GetDriverByIdAsync(id)).ReturnsAsync(driver);
-            DriversController controller = new(
-                new DriverWrites(repository.Object, UnusedQueries, Mock.Of<IStorageFactory>())
-            )
+            using InMemoryMedia media = new(driver);
+            DriversController controller = new(WritesOver(media))
             {
-                ControllerContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() },
+                ControllerContext = new()
+                {
+                    HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+                },
             };
 
             IActionResult result = await controller.UpdateCredentials(
@@ -132,7 +137,8 @@ public class DriversUpdateCredentialTests
             result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(409);
             driver.Config.Should().BeNull("the built-in system local driver is immutable");
             CredentialManager.Credential(credentialRef).Should().BeNull();
-            repository.Verify(r => r.UpdateDriverAsync(It.IsAny<Driver>()), Times.Never);
+            using MediaContext check = media.CreateDbContext();
+            check.Drivers.Single(d => d.Id == id).Config.Should().BeNull();
         }
         finally
         {

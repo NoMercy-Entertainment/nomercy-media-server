@@ -30,6 +30,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Languages;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Files;
@@ -56,7 +57,7 @@ public class LibrariesController(
     IEncodingPresetRepository encodingPresetRepository,
     IFolderRepository folderRepository,
     IJobDispatcher jobDispatcher,
-    ILanguageRepository languageRepository,
+    LanguageQueries languageQueries,
     IDbContextFactory<MediaContext> mediaContextFactory,
     IActivityLogger activityLogger,
     IDefaultEncodingPresetLinker defaultEncodingPresetLinker,
@@ -233,7 +234,7 @@ public class LibrariesController(
         if (request.Subtitles is null)
             return;
 
-        List<Language> languages = await languageRepository.GetLanguagesAsync();
+        List<Language> languages = await languageQueries.GetLanguagesAsync();
         List<int> languageIds = request
             .Subtitles.Select(subtitle => languages.FirstOrDefault(l => l.Iso6391 == subtitle))
             .OfType<Language>()

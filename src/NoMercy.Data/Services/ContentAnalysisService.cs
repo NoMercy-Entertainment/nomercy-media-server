@@ -11,6 +11,7 @@
 
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
 using NoMercy.Encoder.Progress;
@@ -40,7 +41,7 @@ public class ContentAnalysisService(
     ISubtitleOcrEngine? ocrEngine,
     IWhisperTranscriber? whisperTranscriber,
     IVideoFileRepository videoFileRepository,
-    IContentSegmentRepository contentSegmentRepository,
+    SegmentQueries segmentQueries,
     IStorageDriver storageDriver
 )
 {
@@ -129,9 +130,7 @@ public class ContentAnalysisService(
         {
             if (intro is not null && outro is not null)
                 break;
-            List<ContentSegment> segments = await contentSegmentRepository.GetForEpisodeAsync(
-                episode.Id
-            );
+            List<ContentSegment> segments = await segmentQueries.ForEpisode(episode.Id, ct);
             intro ??= segments.FirstOrDefault(s => s.SegmentType == ContentSegmentType.Intro);
             outro ??= segments
                 .Where(s =>

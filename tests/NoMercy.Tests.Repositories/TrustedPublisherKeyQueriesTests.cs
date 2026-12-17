@@ -11,31 +11,28 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 [Trait("Category", "Unit")]
-public sealed class TrustedPublisherKeyRepositoryTests : IDisposable
+public sealed class TrustedPublisherKeyQueriesTests : IDisposable
 {
     private readonly SqliteConnection _connection;
-    private readonly MediaContext _context;
-    private readonly TrustedPublisherKeyRepository _repository;
+    private readonly TrustedPublisherKeyQueries _repository;
 
-    public TrustedPublisherKeyRepositoryTests()
+    public TrustedPublisherKeyQueriesTests()
     {
         (IDbContextFactory<MediaContext> factory, _connection) =
             TestMediaContextFactory.CreateSeededFactory();
-        _context = factory.CreateDbContext();
-        _repository = new(_context);
+        _repository = new(factory);
     }
 
     public void Dispose()
     {
-        _context.Dispose();
         _connection.Dispose();
     }
 

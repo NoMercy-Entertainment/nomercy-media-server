@@ -12,26 +12,27 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Languages;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 [Trait("Category", "Characterization")]
-public class LanguageRepositoryTests : IDisposable
+public class LanguageQueriesTests : IDisposable
 {
     private readonly MediaContext _context;
     private readonly SqliteConnection _connection;
-    private readonly LanguageRepository _repository;
+    private readonly LanguageQueries _repository;
 
-    public LanguageRepositoryTests()
+    public LanguageQueriesTests()
     {
-        _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
-        _connection = new("Data Source=:memory:");
+        (IDbContextFactory<MediaContext> factory, _connection) =
+            TestMediaContextFactory.CreateSeededFactory();
+        _context = factory.CreateDbContext();
+        _repository = new(factory);
     }
 
     [Fact]

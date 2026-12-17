@@ -16,9 +16,9 @@ using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Languages;
 using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
@@ -28,10 +28,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ApiVersion(1.0)]
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/configuration", Order = 10)]
-public class ConfigurationController(
-    IConfigurationWrites writes,
-    ILanguageRepository languageRepository
-) : BaseController
+public class ConfigurationController(IConfigurationWrites writes, LanguageQueries languageQueries)
+    : BaseController
 {
     [HttpGet]
     [Authorize(Policy = MediaPermissionKeys.ServerConfigure)]
@@ -117,7 +115,7 @@ public class ConfigurationController(
     [Authorize(Policy = MediaPermissionKeys.ReferenceRead)]
     public async Task<IActionResult> Languages()
     {
-        List<Language> languages = await languageRepository.GetLanguagesAsync();
+        List<Language> languages = await languageQueries.GetLanguagesAsync();
 
         return Ok(
             languages
@@ -138,7 +136,7 @@ public class ConfigurationController(
     [Authorize(Policy = MediaPermissionKeys.ReferenceRead)]
     public async Task<IActionResult> Countries()
     {
-        List<Country> countries = await languageRepository.GetCountriesAsync();
+        List<Country> countries = await languageQueries.GetCountriesAsync();
 
         return Ok(
             countries

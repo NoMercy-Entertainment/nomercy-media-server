@@ -11,12 +11,13 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.SegmentAnalysis;
+using NoMercy.Database;
 using NoMercy.Database.Models.Media;
-using NoMercy.Database.Segments;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.MediaProcessing.Jobs.SegmentJobs;
 using NoMercy.MediaProcessing.Segments;
+using NoMercy.Tests.Database.Queries;
 
 namespace NoMercy.Tests.MediaProcessing.Segments;
 
@@ -64,10 +65,18 @@ public class SegmentAnalysisOverlapTests
     [Fact]
     public async Task OverlappingWrites_LeaveOneAnalysisRowPerKind()
     {
-        InMemorySegments repository = new();
+        using InMemoryMedia media = new() { OpenDelay = TimeSpan.FromMilliseconds(100) };
         SegmentAnalysisLocks locks = new();
-        ContentSegmentAnalysisWriter first = new(repository, locks);
-        ContentSegmentAnalysisWriter second = new(repository, locks);
+        ContentSegmentAnalysisWriter first = new(
+            new SegmentQueries(media),
+            new SegmentEdits(media),
+            locks
+        );
+        ContentSegmentAnalysisWriter second = new(
+            new SegmentQueries(media),
+            new SegmentEdits(media),
+            locks
+        );
         AnalysedItem item = new(1, null, SegmentAnswers.Episode("1"));
 
         await Task.WhenAll(
@@ -78,9 +87,11 @@ public class SegmentAnalysisOverlapTests
             )
         );
 
-        repository.Rows.Where(r => r.Source == "analysis").Should().HaveCount(2);
-        repository.Rows.Count(r => r.SegmentType == ContentSegmentType.Intro).Should().Be(1);
-        repository.Rows.Count(r => r.SegmentType == ContentSegmentType.Credits).Should().Be(1);
+        using MediaContext check = media.CreateDbContext();
+        List<ContentSegment> rows = [.. check.ContentSegments];
+        rows.Where(r => r.Source == "analysis").Should().HaveCount(2);
+        rows.Count(r => r.SegmentType == ContentSegmentType.Intro).Should().Be(1);
+        rows.Count(r => r.SegmentType == ContentSegmentType.Credits).Should().Be(1);
     }
 
     private static SegmentAnalysisJob Job(IServiceProvider services, int seasonId, string title)
@@ -99,62 +110,5 @@ public class SegmentAnalysisOverlapTests
             if (value <= seen)
                 return;
         } while (Interlocked.CompareExchange(ref target, value, seen) != seen);
-    }
-
-    /// <summary>A segment table that is slow to read, so unguarded writers would both plan from an empty table.</summary>
-    private sealed class InMemorySegments : IContentSegmentRepository
-    {
-        private readonly Lock _sync = new();
-
-        public List<ContentSegment> Rows { get; } = [];
-
-        public async Task<List<ContentSegment>> GetForEpisodesAsync(IReadOnlyList<int> episodeIds)
-        {
-            List<ContentSegment> snapshot;
-            lock (_sync)
-                snapshot = [.. Rows.Where(r => r.EpisodeId is { } id && episodeIds.Contains(id))];
-            await Task.Delay(100);
-            return snapshot;
-        }
-
-        public Task ApplyAsync(IReadOnlyList<ContentSegmentWritePlan> plans)
-        {
-            lock (_sync)
-            {
-                foreach (ContentSegmentWritePlan plan in plans)
-                {
-                    foreach (ContentSegment stale in plan.Remove)
-                        Rows.RemoveAll(r => r.Id == stale.Id);
-                    Rows.AddRange(plan.Add);
-                }
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task<List<ContentSegment>> GetForEpisodeAsync(int episodeId) =>
-            throw new NotSupportedException();
-
-        public Task<List<ContentSegment>> ListAsync(
-            int pageSize,
-            int pageIndex,
-            ContentSegmentType? filterType = null
-        ) => throw new NotSupportedException();
-
-        public Task<int> GetTotalCountAsync(ContentSegmentType? filterType = null) =>
-            throw new NotSupportedException();
-
-        public Task<List<ContentSegment>> GetForMovieAsync(int movieId) =>
-            Task.FromResult(new List<ContentSegment>());
-
-        public Task<ContentSegment?> GetByIdAsync(Ulid id) => throw new NotSupportedException();
-
-        public Task<ContentSegment> CreateAsync(ContentSegment segment) =>
-            throw new NotSupportedException();
-
-        public Task<ContentSegment?> UpdateAsync(Ulid id, Action<ContentSegment> apply) =>
-            throw new NotSupportedException();
-
-        public Task<bool> DeleteAsync(Ulid id) => throw new NotSupportedException();
     }
 }

@@ -12,41 +12,42 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 [Trait("Category", "Characterization")]
-public class DriverRepositoryTests : IDisposable
+public class DriverEditsTests : IDisposable
 {
     private readonly MediaContext _context;
     private readonly SqliteConnection _connection;
-    private readonly DriverRepository _repository;
+    private readonly DriverQueries _queries;
+    private readonly DriverEdits _edits;
 
-    public DriverRepositoryTests()
+    public DriverEditsTests()
     {
-        (_context, _connection) = (
-            TestMediaContextFactory.CreateSeededContext(),
-            new("Data Source=:memory:")
-        );
-        _repository = new(_context);
+        (IDbContextFactory<MediaContext> factory, _connection) =
+            TestMediaContextFactory.CreateSeededFactory();
+        _context = factory.CreateDbContext();
+        _queries = new(factory);
+        _edits = new(factory);
     }
 
     [Fact]
-    public async Task GetAllDriversAsync_ReturnsAllDriversWithFolders()
+    public async Task AllWithFolders_ReturnsAllDriversWithFolders()
     {
-        List<Driver> drivers = await _repository.GetAllDriversAsync();
+        List<Driver> drivers = await _queries.AllWithFolders();
 
         drivers.Should().NotBeEmpty();
         drivers.Should().Contain(d => d.Name == "Local Filesystem");
     }
 
     [Fact]
-    public async Task GetAllDriversAsync_IncludesFolders()
+    public async Task AllWithFolders_IncludesFolders()
     {
         await using MediaContext context = _context;
         Ulid newDriverId = Ulid.NewUlid();
@@ -70,7 +71,7 @@ public class DriverRepositoryTests : IDisposable
         context.Folders.Add(folder);
         await context.SaveChangesAsync();
 
-        List<Driver> drivers = await _repository.GetAllDriversAsync();
+        List<Driver> drivers = await _queries.AllWithFolders();
 
         Driver? addedDriver = drivers.FirstOrDefault(d => d.Id == newDriverId);
         addedDriver.Should().NotBeNull();
@@ -79,7 +80,7 @@ public class DriverRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAllDriversAsync_OrdersByName()
+    public async Task AllWithFolders_OrdersByName()
     {
         await using MediaContext context = _context;
         context.Drivers.Add(
@@ -106,23 +107,23 @@ public class DriverRepositoryTests : IDisposable
         );
         await context.SaveChangesAsync();
 
-        List<Driver> drivers = await _repository.GetAllDriversAsync();
+        List<Driver> drivers = await _queries.AllWithFolders();
 
         List<string> names = drivers.Select(d => d.Name).ToList();
         names.Should().BeInAscendingOrder();
     }
 
     [Fact]
-    public async Task GetDriverByIdAsync_ReturnsDriver_WhenIdExists()
+    public async Task ByIdWithFolders_ReturnsDriver_WhenIdExists()
     {
-        Driver? result = await _repository.GetDriverByIdAsync(Driver.SystemLocalDriverId);
+        Driver? result = await _queries.ByIdWithFolders(Driver.SystemLocalDriverId);
 
         result.Should().NotBeNull();
         result!.Name.Should().Be("Local Filesystem");
     }
 
     [Fact]
-    public async Task GetDriverByIdAsync_IncludesFolders()
+    public async Task ByIdWithFolders_IncludesFolders()
     {
         await using MediaContext context = _context;
         Ulid driverId = Ulid.NewUlid();
@@ -154,56 +155,56 @@ public class DriverRepositoryTests : IDisposable
         );
         await context.SaveChangesAsync();
 
-        Driver? result = await _repository.GetDriverByIdAsync(driverId);
+        Driver? result = await _queries.ByIdWithFolders(driverId);
 
         result.Should().NotBeNull();
         result!.Folders.Should().HaveCount(2);
     }
 
     [Fact]
-    public async Task GetDriverByIdAsync_ReturnsNull_WhenIdDoesNotExist()
+    public async Task ByIdWithFolders_ReturnsNull_WhenIdDoesNotExist()
     {
         Ulid nonExistentId = Ulid.NewUlid();
 
-        Driver? result = await _repository.GetDriverByIdAsync(nonExistentId);
+        Driver? result = await _queries.ByIdWithFolders(nonExistentId);
 
         result.Should().BeNull();
     }
 
     [Fact]
-    public async Task DriverExistsAsync_ReturnsTrue_WhenDriverExists()
+    public async Task Exists_ReturnsTrue_WhenDriverExists()
     {
-        bool result = await _repository.DriverExistsAsync(Driver.SystemLocalDriverId);
+        bool result = await _queries.Exists(Driver.SystemLocalDriverId);
 
         result.Should().BeTrue();
     }
 
     [Fact]
-    public async Task DriverExistsAsync_ReturnsFalse_WhenDriverDoesNotExist()
+    public async Task Exists_ReturnsFalse_WhenDriverDoesNotExist()
     {
-        bool result = await _repository.DriverExistsAsync(Ulid.NewUlid());
+        bool result = await _queries.Exists(Ulid.NewUlid());
 
         result.Should().BeFalse();
     }
 
     [Fact]
-    public async Task NameExistsAsync_ReturnsTrue_WhenNameExists()
+    public async Task NameExists_ReturnsTrue_WhenNameExists()
     {
-        bool result = await _repository.NameExistsAsync("Local Filesystem");
+        bool result = await _queries.NameExists("Local Filesystem");
 
         result.Should().BeTrue();
     }
 
     [Fact]
-    public async Task NameExistsAsync_ReturnsFalse_WhenNameDoesNotExist()
+    public async Task NameExists_ReturnsFalse_WhenNameDoesNotExist()
     {
-        bool result = await _repository.NameExistsAsync("NonExistent Driver Name");
+        bool result = await _queries.NameExists("NonExistent Driver Name");
 
         result.Should().BeFalse();
     }
 
     [Fact]
-    public async Task NameExistsAsync_ExcludesSpecifiedId()
+    public async Task NameExists_ExcludesSpecifiedId()
     {
         await using MediaContext context = _context;
         Ulid driverId = Ulid.NewUlid();
@@ -219,13 +220,13 @@ public class DriverRepositoryTests : IDisposable
         context.Drivers.Add(driver);
         await context.SaveChangesAsync();
 
-        bool result = await _repository.NameExistsAsync("Unique Name", driverId);
+        bool result = await _queries.NameExists("Unique Name", driverId);
 
         result.Should().BeFalse();
     }
 
     [Fact]
-    public async Task NameExistsAsync_FindsOtherDriversWithSameName()
+    public async Task NameExists_FindsOtherDriversWithSameName()
     {
         await using MediaContext context = _context;
         Ulid driverId1 = Ulid.NewUlid();
@@ -255,13 +256,13 @@ public class DriverRepositoryTests : IDisposable
         );
         await context.SaveChangesAsync();
 
-        bool result = await _repository.NameExistsAsync(sharedName, driverId2);
+        bool result = await _queries.NameExists(sharedName, driverId2);
 
         result.Should().BeTrue();
     }
 
     [Fact]
-    public async Task CreateDriverAsync_PersistsDriver()
+    public async Task CreateAsync_PersistsDriver()
     {
         Driver newDriver = new()
         {
@@ -273,7 +274,7 @@ public class DriverRepositoryTests : IDisposable
             UpdatedAt = DateTimeOffset.UtcNow,
         };
 
-        Driver result = await _repository.CreateDriverAsync(newDriver);
+        Driver result = await _edits.CreateAsync(newDriver);
 
         result.Id.Should().Be(newDriver.Id);
         result.Name.Should().Be("New Driver");
@@ -284,7 +285,7 @@ public class DriverRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateDriverAsync_PersistsChanges()
+    public async Task UpdateAsync_PersistsChanges()
     {
         await using MediaContext context = _context;
         Ulid driverId = Ulid.NewUlid();
@@ -301,7 +302,7 @@ public class DriverRepositoryTests : IDisposable
         await context.SaveChangesAsync();
 
         driver.Name = "Updated Name";
-        await _repository.UpdateDriverAsync(driver);
+        await _edits.UpdateAsync(driver);
 
         await using MediaContext verify = _context;
         Driver? updated = await verify.Drivers.FirstOrDefaultAsync(d => d.Id == driverId);
@@ -309,7 +310,7 @@ public class DriverRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteDriverAsync_RemovesDriver()
+    public async Task DeleteAsync_RemovesDriver()
     {
         await using MediaContext context = _context;
         Ulid driverId = Ulid.NewUlid();
@@ -325,7 +326,7 @@ public class DriverRepositoryTests : IDisposable
         context.Drivers.Add(driver);
         await context.SaveChangesAsync();
 
-        await _repository.DeleteDriverAsync(driver);
+        await _edits.DeleteAsync(driver);
 
         await using MediaContext verify = _context;
         Driver? deleted = await verify.Drivers.FirstOrDefaultAsync(d => d.Id == driverId);
@@ -333,7 +334,7 @@ public class DriverRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task LibraryFolderCountAsync_IgnoresFoldersNotAttachedToALibrary()
+    public async Task LibraryFolderCount_IgnoresFoldersNotAttachedToALibrary()
     {
         Ulid driverId = Ulid.NewUlid();
         _context.Drivers.Add(
@@ -357,21 +358,21 @@ public class DriverRepositoryTests : IDisposable
         );
         await _context.SaveChangesAsync();
 
-        int count = await _repository.LibraryFolderCountAsync(driverId);
+        int count = await _queries.LibraryFolderCount(driverId);
 
         count.Should().Be(0);
     }
 
     [Fact]
-    public async Task LibraryFolderCountAsync_CountsFoldersInUseByALibrary()
+    public async Task LibraryFolderCount_CountsFoldersInUseByALibrary()
     {
-        int count = await _repository.LibraryFolderCountAsync(Driver.SystemLocalDriverId);
+        int count = await _queries.LibraryFolderCount(Driver.SystemLocalDriverId);
 
         count.Should().Be(1);
     }
 
     [Fact]
-    public async Task DeleteDriverAsync_CascadesFoldersThatNoLibraryUses()
+    public async Task DeleteAsync_CascadesFoldersThatNoLibraryUses()
     {
         Ulid driverId = Ulid.NewUlid();
         Ulid folderId = Ulid.NewUlid();
@@ -396,10 +397,10 @@ public class DriverRepositoryTests : IDisposable
         );
         await _context.SaveChangesAsync();
 
-        Driver? driver = await _repository.GetDriverByIdAsync(driverId);
+        Driver? driver = await _queries.ByIdWithFolders(driverId);
         Assert.NotNull(driver);
 
-        await _repository.DeleteDriverAsync(driver);
+        await _edits.DeleteAsync(driver);
 
         _context.ChangeTracker.Clear();
 
@@ -408,12 +409,12 @@ public class DriverRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteDriverAsync_LeavesFoldersAlone_WhenALibraryStillUsesThem()
+    public async Task DeleteAsync_LeavesFoldersAlone_WhenALibraryStillUsesThem()
     {
-        Driver? driver = await _repository.GetDriverByIdAsync(Driver.SystemLocalDriverId);
+        Driver? driver = await _queries.ByIdWithFolders(Driver.SystemLocalDriverId);
         Assert.NotNull(driver);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => _repository.DeleteDriverAsync(driver));
+        await Assert.ThrowsAnyAsync<Exception>(() => _edits.DeleteAsync(driver));
 
         _context.ChangeTracker.Clear();
 

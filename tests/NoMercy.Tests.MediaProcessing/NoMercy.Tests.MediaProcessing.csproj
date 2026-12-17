@@ -48,4 +48,8 @@
     <ProjectReference Include="..\NoMercy.Tests.Common\NoMercy.Tests.Common.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.Storage\NoMercy.Storage.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\NoMercy.Tests.Database\Queries\InMemoryMedia.cs" Link="InMemoryMedia.cs" />
+  </ItemGroup>
 </Project>

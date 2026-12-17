@@ -19,6 +19,7 @@ using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage;
 using NoMercy.Storage.Drivers.Nfs;
 
@@ -31,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [Route("api/v{version:apiVersion}/dashboard/storage", Order = 10)]
 public class StorageBrowserController(
     ILogger<StorageBrowserController> logger,
-    IDriverRepository driverRepository,
+    DriverQueries driverQueries,
     IStorageFactory storageFactory
 ) : BaseController
 {
@@ -170,7 +171,7 @@ public class StorageBrowserController(
         if (!Ulid.TryParse(request.DriverId, out Ulid driverId))
             return BadRequestResponse("driver_id is not a valid ULID.");
 
-        Driver? driver = await driverRepository.GetDriverByIdAsync(driverId);
+        Driver? driver = await driverQueries.ByIdWithFolders(driverId);
         if (driver is null)
             return NotFoundResponse($"Driver '{request.DriverId}' not found.");
 
@@ -260,7 +261,7 @@ public class StorageBrowserController(
         if (string.IsNullOrWhiteSpace(request.Path))
             return BadRequestResponse("path is required.");
 
-        Driver? driver = await driverRepository.GetDriverByIdAsync(driverId);
+        Driver? driver = await driverQueries.ByIdWithFolders(driverId);
         if (driver is null)
             return NotFoundResponse($"Driver '{request.DriverId}' not found.");
 

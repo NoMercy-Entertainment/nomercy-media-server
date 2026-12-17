@@ -10,17 +10,21 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
+using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
 using NoMercy.Encoder.Progress;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.MediaProcessing.Segments;
 using NoMercy.Storage;
+using NoMercy.Tests.Database.Queries;
 using NoMercyQueue.Core.Interfaces;
 
 namespace NoMercy.Tests.Repositories.Services;
@@ -61,41 +65,38 @@ public class ContentAnalysisServiceTests
                 new() { Id = 2, EpisodeNumber = 2 },
                 new() { Id = 1, EpisodeNumber = 1 },
             ]);
-        Mock<IContentSegmentRepository> segments = new();
-        segments
-            .Setup(r => r.GetForEpisodeAsync(1))
-            .ReturnsAsync([
-                new ContentSegment
-                {
-                    EpisodeId = 1,
-                    SegmentType = ContentSegmentType.Intro,
-                    StartSeconds = 5.56,
-                    EndSeconds = 82.72,
-                    Source = "analysis",
-                    Confidence = 0.9,
-                },
-            ]);
-        segments
-            .Setup(r => r.GetForEpisodeAsync(2))
-            .ReturnsAsync([
-                new ContentSegment
-                {
-                    EpisodeId = 2,
-                    SegmentType = ContentSegmentType.Outro,
-                    StartSeconds = -240,
-                    EndSeconds = -150,
-                    Source = "detector",
-                },
-                new ContentSegment
-                {
-                    EpisodeId = 2,
-                    SegmentType = ContentSegmentType.Credits,
-                    StartSeconds = 1281.64,
-                    EndSeconds = 1361.08,
-                    Source = "analysis",
-                    Confidence = 0.9,
-                },
-            ]);
+        using InMemoryMedia media = new(
+            new ContentSegment
+            {
+                Id = Ulid.NewUlid(),
+                EpisodeId = 1,
+                SegmentType = ContentSegmentType.Intro,
+                StartSeconds = 5.56,
+                EndSeconds = 82.72,
+                Source = "analysis",
+                Confidence = 0.9,
+            },
+            new ContentSegment
+            {
+                Id = Ulid.NewUlid(),
+                EpisodeId = 2,
+                SegmentType = ContentSegmentType.Outro,
+                StartSeconds = -240,
+                EndSeconds = -150,
+                Source = "detector",
+            },
+            new ContentSegment
+            {
+                Id = Ulid.NewUlid(),
+                EpisodeId = 2,
+                SegmentType = ContentSegmentType.Credits,
+                StartSeconds = 1281.64,
+                EndSeconds = 1361.08,
+                Source = "analysis",
+                Confidence = 0.9,
+            }
+        );
+        SegmentQueries segments = new(media);
         Mock<IJobDispatcher> dispatcher = new();
         Mock<ISegmentAnalysisState> state = new();
 
@@ -147,7 +148,7 @@ public class ContentAnalysisServiceTests
 
         ContentAnalysisService.SeasonAnalysisRequest request = await Service(
                 videoFiles,
-                new(),
+                new(Mock.Of<IDbContextFactory<MediaContext>>()),
                 dispatcher,
                 new()
             )
@@ -162,7 +163,7 @@ public class ContentAnalysisServiceTests
 
     private static ContentAnalysisService Service(
         Mock<IVideoFileRepository> videoFiles,
-        Mock<IContentSegmentRepository> segments,
+        SegmentQueries segments,
         Mock<IJobDispatcher> dispatcher,
         Mock<ISegmentAnalysisState> state
     ) =>
@@ -173,7 +174,7 @@ public class ContentAnalysisServiceTests
             ocrEngine: null,
             whisperTranscriber: null,
             videoFiles.Object,
-            segments.Object,
+            segments,
             Mock.Of<IStorageDriver>()
         );
 
@@ -228,7 +229,7 @@ public class ContentAnalysisServiceTests
             ocrEngine: null,
             transcriber.Object,
             videoFiles.Object,
-            Mock.Of<IContentSegmentRepository>(),
+            new SegmentQueries(Mock.Of<IDbContextFactory<MediaContext>>()),
             storageDriver.Object
         );
 

@@ -10,14 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Activity;
 
-public class ActivityRepository(MediaContext context) : IActivityRepository
+/// <summary>The activity log rows the server activity API pages through and clears.</summary>
+public sealed class ActivityLogQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<ActivityLog>> GetPagedAsync(
+    public async Task<List<ActivityLog>> GetPagedAsync(
         ActivityCategory? category,
         Guid? userId,
         Ulid? deviceId,
@@ -30,6 +30,8 @@ public class ActivityRepository(MediaContext context) : IActivityRepository
         CancellationToken ct = default
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
         IQueryable<ActivityLog> query = context
             .ActivityLogs.AsNoTracking()
             .Include(activityLog => activityLog.Device)
@@ -50,7 +52,7 @@ public class ActivityRepository(MediaContext context) : IActivityRepository
         if (success is { } s)
             query = query.Where(activityLog => activityLog.Success == s);
 
-        return query
+        return await query
             .OrderByDescending(activityLog => activityLog.CreatedAt)
             .ThenByDescending(activityLog => activityLog.Id)
             .Skip(skip)
@@ -58,12 +60,14 @@ public class ActivityRepository(MediaContext context) : IActivityRepository
             .ToListAsync(ct);
     }
 
-    public Task<int> DeleteAsync(
+    public async Task<int> DeleteAsync(
         ActivityCategory? category,
         DateTime? before,
         CancellationToken ct = default
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
         IQueryable<ActivityLog> query = context.ActivityLogs;
 
         if (category is { } cat)
@@ -71,6 +75,6 @@ public class ActivityRepository(MediaContext context) : IActivityRepository
         if (before is { } cutoff)
             query = query.Where(activityLog => activityLog.CreatedAt < cutoff);
 
-        return query.ExecuteDeleteAsync(ct);
+        return await query.ExecuteDeleteAsync(ct);
     }
 }

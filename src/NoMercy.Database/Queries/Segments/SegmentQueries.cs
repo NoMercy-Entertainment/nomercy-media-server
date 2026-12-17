@@ -64,7 +64,9 @@ public sealed class SegmentQueries(IDbContextFactory<MediaContext> contextFactor
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await Ordered(context.ContentSegments.Where(segment => segment.EpisodeId == episodeId))
+        return await Ordered(
+                context.ContentSegments.Where(segment => segment.EpisodeId == episodeId)
+            )
             .ToListAsync(ct);
     }
 
@@ -76,7 +78,35 @@ public sealed class SegmentQueries(IDbContextFactory<MediaContext> contextFactor
             .ToListAsync(ct);
     }
 
-    private static IQueryable<ContentSegment> OfType(MediaContext context, ContentSegmentType? type) =>
+    public async Task<ContentSegment?> ById(Ulid id, CancellationToken ct)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .ContentSegments.AsNoTracking()
+            .FirstOrDefaultAsync(segment => segment.Id == id, ct);
+    }
+
+    /// <summary>Every row, of any source, of the given episodes in one query.</summary>
+    public async Task<List<ContentSegment>> ForEpisodes(
+        IReadOnlyList<int> episodeIds,
+        CancellationToken ct
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .ContentSegments.AsNoTracking()
+            .Where(segment =>
+                segment.EpisodeId != null && episodeIds.Contains(segment.EpisodeId.Value)
+            )
+            .ToListAsync(ct);
+    }
+
+    private static IQueryable<ContentSegment> OfType(
+        MediaContext context,
+        ContentSegmentType? type
+    ) =>
         context
             .ContentSegments.AsNoTracking()
             .Where(segment => type == null || segment.SegmentType == type);

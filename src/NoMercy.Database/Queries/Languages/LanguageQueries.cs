@@ -10,27 +10,33 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.Libraries;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Languages;
 
-public class LanguageRepository(MediaContext context) : ILanguageRepository
+/// <summary>The languages and countries the server knows, and the libraries' language rows.</summary>
+public sealed class LanguageQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<List<Language>> GetLanguagesAsync()
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         return await context.Languages.AsNoTracking().ToListAsync();
     }
 
-    public Task<List<Country>> GetCountriesAsync(CancellationToken ct = default)
+    public async Task<List<Country>> GetCountriesAsync(CancellationToken ct = default)
     {
-        return context.Countries.AsNoTracking().ToListAsync(ct);
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context.Countries.AsNoTracking().ToListAsync(ct);
     }
 
-    public Task<List<LanguageLibrary>> GetLanguagesAsync(string[] list)
+    public async Task<List<LanguageLibrary>> GetLanguagesAsync(string[] list)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .LanguageLibrary.Where(language => list.Contains(language.Language.Iso6391))
             .ToListAsync();
     }

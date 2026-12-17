@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Segments;
 using NoMercy.MediaProcessing.Segments;
 
@@ -19,14 +19,15 @@ namespace NoMercy.Data.Services.SegmentAnalysis;
 /// <summary>
 /// Stores analysis answers under the one precedence order of #503: per item,
 /// <see cref="ContentSegmentPrecedence.Plan"/> decides what the analysis may
-/// write, and the shared apply step (<see cref="IContentSegmentRepository.ApplyAsync"/>)
+/// write, and the shared apply step (<see cref="SegmentEdits.ApplyAsync"/>)
 /// stores it, re-checking manual rows inside its transaction. Analysis
 /// outranks chapters chosen by length, ties with the older detector (the
 /// newest automatic result wins), and loses to manual rows, chapter titles
 /// and imports.
 /// </summary>
 public sealed class ContentSegmentAnalysisWriter(
-    IContentSegmentRepository repository,
+    SegmentQueries queries,
+    SegmentEdits edits,
     ISegmentAnalysisLocks locks
 ) : ISegmentAnalysisWriter
 {
@@ -43,7 +44,7 @@ public sealed class ContentSegmentAnalysisWriter(
         ];
         List<ContentSegment> existing = (episodeIds.Count > 0) switch
         {
-            true => await repository.GetForEpisodesAsync(episodeIds),
+            true => await queries.ForEpisodes(episodeIds, ct),
             false => [],
         };
         foreach (
@@ -51,7 +52,7 @@ public sealed class ContentSegmentAnalysisWriter(
         )
         {
             ct.ThrowIfCancellationRequested();
-            existing.AddRange(await repository.GetForMovieAsync(movieId));
+            existing.AddRange(await queries.ForMovie(movieId, ct));
         }
 
         List<ContentSegmentWritePlan> plans = [];
@@ -71,6 +72,6 @@ public sealed class ContentSegmentAnalysisWriter(
                 plans.Add(plan);
         }
 
-        await repository.ApplyAsync(plans);
+        await edits.ApplyAsync(plans);
     }
 }

@@ -498,7 +498,6 @@ public static partial class ServiceConfiguration
         // Add Repositories
         services.AddScoped<HomeRepository>();
         services.AddScoped<EncodingHistoryRepository>();
-        services.AddScoped<ContentSegmentRepository>();
         services.AddScoped<LibraryRepository>();
         services.AddScoped<MediaProcessingLibraryRepository>();
         services.AddScoped<
@@ -507,7 +506,6 @@ public static partial class ServiceConfiguration
         >();
         services.AddScoped<DeviceRepository>();
         services.AddScoped<FolderRepository>();
-        services.AddScoped<DriverRepository>();
         services.AddScoped<MediaProcessingFileRepository>();
         services.AddScoped<IFileRepository, MediaProcessingFileRepository>();
         services.AddScoped<IFileManager, FileManager>();
@@ -573,7 +571,6 @@ public static partial class ServiceConfiguration
             MediaProcessing.Intake.IntakeSettings
         >();
         services.AddScoped<FilesystemRepository>();
-        services.AddScoped<LanguageRepository>();
         services.AddScoped<CollectionRepository>();
         services.AddScoped<MediaProcessingCollectionRepository>();
         services.AddScoped<
@@ -602,9 +599,7 @@ public static partial class ServiceConfiguration
 
         // Read-side interface registrations (Data.Repositories)
         services.AddScoped<Data.Repositories.ICollectionRepository, CollectionRepository>();
-        services.AddScoped<IContentSegmentRepository, ContentSegmentRepository>();
         services.AddScoped<IDeviceRepository, DeviceRepository>();
-        services.AddScoped<IDriverRepository, DriverRepository>();
         services.AddScoped<ILibraryFolderGuard, LibraryFolderGuard>();
         services.AddScoped<IEncodingHistoryRepository, EncodingHistoryRepository>();
         services.AddScoped<IEncodingPresetRepository, EncodingPresetRepository>();
@@ -618,7 +613,6 @@ public static partial class ServiceConfiguration
         services.AddScoped<IAnimeSeasonRepository, AnimeSeasonRepository>();
         services.AddScoped<IGenreRepository, GenreRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
-        services.AddScoped<ILanguageRepository, LanguageRepository>();
         services.AddScoped<Data.Repositories.ILibraryRepository, LibraryRepository>();
         services.AddScoped<Data.Repositories.IMovieRepository, MovieRepository>();
         services.AddScoped<IMusicRepository, MusicRepository>();
@@ -629,14 +623,12 @@ public static partial class ServiceConfiguration
         services.AddScoped<IUserDataRepository, UserDataRepository>();
         services.AddScoped<IWatchHistoryRepository, WatchHistoryRepository>();
         services.AddScoped<IServerConfigurationRepository, ServerConfigurationRepository>();
-        services.AddScoped<ITrustedPublisherKeyRepository, TrustedPublisherKeyRepository>();
         services.AddScoped<IUserPlaylistRepository, UserPlaylistRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IImageRepository, ImageRepository>();
         services.AddScoped<IVideoFileRepository, VideoFileRepository>();
         services.AddScoped<InboxRepository>();
         services.AddScoped<IInboxRepository, InboxRepository>();
-        services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IIncompleteEncodeRepository, IncompleteEncodeRepository>();
         services.AddScoped<IQueueCardMediaRepository, QueueCardMediaRepository>();
         services.AddScoped<IQueueTaskRepository, QueueTaskRepository>();
@@ -694,7 +686,12 @@ public static partial class ServiceConfiguration
         services.AddScoped<NoMercy.Database.Queries.Anime.AnimeCarouselSettings>();
         services.AddScoped<NoMercy.Database.Queries.Dashboard.ServerNameSetting>();
         services.AddScoped<NoMercy.Database.Queries.Storage.DriverQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Storage.DriverEdits>();
         services.AddScoped<NoMercy.Database.Queries.Segments.SegmentQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Segments.SegmentEdits>();
+        services.AddScoped<NoMercy.Database.Queries.Languages.LanguageQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Encoder.TrustedPublisherKeyQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Activity.ActivityLogQueries>();
         services.AddScoped<NoMercy.Database.Queries.Progress.ProgressQueries>();
         services.AddScoped<NoMercy.Database.Queries.Activity.ActivityQueries>();
         services.AddScoped<NoMercy.Database.Queries.Jobs.JobQueries>();

@@ -12,13 +12,13 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Activity;
 
 namespace NoMercy.Tests.Repositories;
 
-// ActivityRepository queries Include() the ActivityLog.Device and .User navigations,
+// ActivityLogQueries queries Include() the ActivityLog.Device and .User navigations,
 // both of which are modeled as required references. On a required relationship EF
 // Core's single-query Include compiles to an INNER JOIN, so any ActivityLog row whose
 // DeviceId/UserId does not resolve to a seeded Device/User silently vanishes from the
@@ -32,12 +32,12 @@ namespace NoMercy.Tests.Repositories;
 // requirement pin CreatedAt directly with a raw UPDATE after insert -- otherwise the
 // assertion is decoupled from what the repository actually queries and passes or fails by
 // coincidence of wall-clock timing.
-public class ActivityRepositoryTests : IDisposable
+public class ActivityLogQueriesUncoveredTests : IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<MediaContext> _options;
 
-    public ActivityRepositoryTests()
+    public ActivityLogQueriesUncoveredTests()
     {
         _connection = new("Data Source=:memory:");
         _connection.Open();
@@ -57,6 +57,12 @@ public class ActivityRepositoryTests : IDisposable
     public void Dispose()
     {
         _connection.Dispose();
+    }
+
+    private sealed class OptionsFactory(DbContextOptions<MediaContext> options)
+        : IDbContextFactory<MediaContext>
+    {
+        public MediaContext CreateDbContext() => new(options);
     }
 
     private static async Task SetupUsersAndDevicesAsync(
@@ -112,7 +118,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid deviceId = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, deviceId);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         ActivityLog authLog = new()
         {
@@ -160,7 +166,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupUsersAndDevicesAsync(context, [user1, user2], [device]);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         ActivityLog user1Log = new()
         {
@@ -208,7 +214,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device2 = Ulid.NewUlid();
         await SetupUsersAndDevicesAsync(context, [userId], [device1, device2]);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         ActivityLog device1Log = new()
         {
@@ -255,7 +261,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         Ulid media1 = Ulid.NewUlid();
         Ulid media2 = Ulid.NewUlid();
@@ -307,7 +313,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         DateTime anchor = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         DateTime cutoffStart = anchor.AddHours(-1);
@@ -371,7 +377,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         ActivityLog successLog = new()
         {
@@ -420,7 +426,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         DateTime anchor = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
@@ -493,7 +499,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         for (int i = 0; i < 10; i++)
         {
@@ -540,49 +546,6 @@ public class ActivityRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetPagedAsync_uses_no_tracking_for_read_performance()
-    {
-        using MediaContext context = new(_options);
-        Guid userId = Guid.NewGuid();
-        Ulid device = Ulid.NewUlid();
-        await SetupDeviceAndUser(context, userId, device);
-
-        ActivityRepository repository = new(context);
-
-        ActivityLog log = new()
-        {
-            Category = ActivityCategory.Auth,
-            Type = "auth.login",
-            UserId = userId,
-            DeviceId = device,
-            Time = DateTime.UtcNow,
-        };
-
-        context.ActivityLogs.Add(log);
-        await context.SaveChangesAsync();
-
-        // SaveChangesAsync itself leaves the just-inserted entity tracked; clear that
-        // tracked entry so the assertion below can only pass if GetPagedAsync's own
-        // AsNoTracking query is what leaves the ChangeTracker empty.
-        context.ChangeTracker.Clear();
-
-        List<ActivityLog> result = await repository.GetPagedAsync(
-            category: null,
-            userId: null,
-            deviceId: null,
-            mediaId: null,
-            from: null,
-            to: null,
-            success: null,
-            skip: 0,
-            take: 10
-        );
-
-        result.Should().ContainSingle();
-        context.ChangeTracker.Entries().Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task DeleteAsync_removes_logs_matching_category()
     {
         using MediaContext context = new(_options);
@@ -590,7 +553,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         ActivityLog authLog = new()
         {
@@ -633,7 +596,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         DateTime cutoff = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
@@ -678,7 +641,7 @@ public class ActivityRepositoryTests : IDisposable
         Ulid device = Ulid.NewUlid();
         await SetupDeviceAndUser(context, userId, device);
 
-        ActivityRepository repository = new(context);
+        ActivityLogQueries repository = new(new OptionsFactory(_options));
 
         DateTime cutoff = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 

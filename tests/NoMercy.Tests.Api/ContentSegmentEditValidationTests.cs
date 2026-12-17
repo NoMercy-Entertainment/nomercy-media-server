@@ -10,11 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using NoMercy.Api.Controllers.V1.Encoder;
 using NoMercy.Api.Controllers.V1.Media;
-using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -29,13 +32,13 @@ public class ContentSegmentEditValidationTests
     [InlineData(0.0, -1.0)]
     public async Task EncoderEdit_RejectsInvalidTimesWithoutWriting(double start, double end)
     {
-        Mock<IContentSegmentRepository> repository = new();
+        Mock<IDbContextFactory<MediaContext>> factory = new();
         EncoderContentAnalysisController controller = new(
             null!,
             null,
             null,
             null!,
-            repository.Object,
+            new SegmentEdits(factory.Object),
             null!
         );
 
@@ -46,10 +49,7 @@ public class ContentSegmentEditValidationTests
 
         ObjectResult response = Assert.IsType<ObjectResult>(result);
         Assert.Equal(400, response.StatusCode);
-        repository.Verify(
-            r => r.UpdateAsync(It.IsAny<Ulid>(), It.IsAny<Action<ContentSegment>>()),
-            Times.Never
-        );
+        factory.Verify(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
@@ -62,22 +62,20 @@ public class ContentSegmentEditValidationTests
     public async Task MediaEdit_RejectsInvalidMergedTimesWithoutWriting(double? start, double? end)
     {
         Ulid id = Ulid.NewUlid();
-        Mock<IContentSegmentRepository> repository = new();
-        repository
-            .Setup(r => r.GetByIdAsync(id))
-            .ReturnsAsync(
+        using InMemoryMedia media = new();
+        media.Seed(context =>
+            context.ContentSegments.Add(
                 new ContentSegment
                 {
                     Id = id,
                     StartSeconds = 10,
                     EndSeconds = 50,
                 }
-            );
-        ContentSegmentsController controller = new(
-            repository.Object,
-            new NoMercy.Database.Queries.Segments.SegmentQueries(
-                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
             )
+        );
+        ContentSegmentsController controller = new(
+            new SegmentEdits(media),
+            new SegmentQueries(media)
         );
 
         IActionResult result = await controller.Update(
@@ -87,9 +85,9 @@ public class ContentSegmentEditValidationTests
 
         ObjectResult response = Assert.IsType<ObjectResult>(result);
         Assert.Equal(400, response.StatusCode);
-        repository.Verify(
-            r => r.UpdateAsync(It.IsAny<Ulid>(), It.IsAny<Action<ContentSegment>>()),
-            Times.Never
-        );
+        using MediaContext check = media.CreateDbContext();
+        ContentSegment stored = check.ContentSegments.Single(s => s.Id == id);
+        Assert.Equal(10, stored.StartSeconds);
+        Assert.Equal(50, stored.EndSeconds);
     }
 }

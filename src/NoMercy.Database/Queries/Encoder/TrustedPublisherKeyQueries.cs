@@ -8,34 +8,48 @@
 //
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
+
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Encoder;
 
-public class TrustedPublisherKeyRepository(MediaContext context) : ITrustedPublisherKeyRepository
+/// <summary>Ed25519 publisher keys whose signed encoder profiles the server trusts.</summary>
+public sealed class TrustedPublisherKeyQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<TrustedPublisherKey>> GetAllAsync(CancellationToken ct = default)
+    /// <summary>All trusted keys, oldest first.</summary>
+    public async Task<List<TrustedPublisherKey>> GetAllAsync(CancellationToken ct = default)
     {
-        return context.TrustedPublisherKeys.AsNoTracking().OrderBy(k => k.AddedAt).ToListAsync(ct);
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .TrustedPublisherKeys.AsNoTracking()
+            .OrderBy(k => k.AddedAt)
+            .ToListAsync(ct);
     }
 
-    public Task<bool> ExistsAsync(string fingerprint, CancellationToken ct = default)
+    public async Task<bool> ExistsAsync(string fingerprint, CancellationToken ct = default)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
             .TrustedPublisherKeys.AsNoTracking()
             .AnyAsync(k => k.Fingerprint == fingerprint, ct);
     }
 
     public async Task AddAsync(TrustedPublisherKey key, CancellationToken ct = default)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
         context.TrustedPublisherKeys.Add(key);
         await context.SaveChangesAsync(ct);
     }
 
+    /// <summary>Removes the key; false when no key has that fingerprint.</summary>
     public async Task<bool> DeleteAsync(string fingerprint, CancellationToken ct = default)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
         int deleted = await context
             .TrustedPublisherKeys.Where(k => k.Fingerprint == fingerprint)
             .ExecuteDeleteAsync(ct);

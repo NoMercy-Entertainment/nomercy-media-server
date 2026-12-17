@@ -66,7 +66,9 @@ public class LibraryMoveResponseTests
             Mock.Of<IEncodingPresetRepository>(),
             folderRepository.Object,
             Mock.Of<IJobDispatcher>(),
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<IDbContextFactory<MediaContext>>()
+            ),
             Mock.Of<IDbContextFactory<MediaContext>>(),
             Mock.Of<IActivityLogger>(),
             Mock.Of<IDefaultEncodingPresetLinker>(),
@@ -75,7 +77,11 @@ public class LibraryMoveResponseTests
             Mock.Of<ILogger<LibrariesController>>(),
             Mock.Of<IEventBus>(),
             new ServedFolderRegistry(),
-            new LibraryFolderGuard(Mock.Of<IDriverRepository>())
+            new LibraryFolderGuard(
+                new NoMercy.Database.Queries.Storage.DriverQueries(
+                    Mock.Of<IDbContextFactory<MediaContext>>()
+                )
+            )
         )
         {
             ControllerContext = new() { HttpContext = new DefaultHttpContext() },

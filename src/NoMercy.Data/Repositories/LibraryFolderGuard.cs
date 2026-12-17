@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NoMercy.Database.Models.Storage;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage.Validation;
 
 namespace NoMercy.Data.Repositories;
@@ -23,13 +24,13 @@ public interface ILibraryFolderGuard
     Task<LibraryFolderVerdict> CheckAsync(Ulid driverId, string path);
 }
 
-public sealed class LibraryFolderGuard(IDriverRepository driverRepository) : ILibraryFolderGuard
+public sealed class LibraryFolderGuard(DriverQueries driverQueries) : ILibraryFolderGuard
 {
     private const string LocalDriverType = "local";
 
     public async Task<LibraryFolderVerdict> CheckAsync(Ulid driverId, string path)
     {
-        Driver? driver = await driverRepository.GetDriverByIdAsync(driverId);
+        Driver? driver = await driverQueries.ByIdWithFolders(driverId);
         bool isLocal =
             driverId == Driver.SystemLocalDriverId
             || string.Equals(driver?.Type, LocalDriverType, StringComparison.OrdinalIgnoreCase);

@@ -18,6 +18,7 @@ using NoMercy.Api.Hubs;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
 using NoMercy.Encoder.Subtitles;
@@ -42,7 +43,7 @@ public class EncoderContentAnalysisController(
     ISubtitleOcrEngine? ocrEngine,
     IWhisperTranscriber? whisperTranscriber,
     IVideoFileRepository videoFileRepository,
-    IContentSegmentRepository contentSegmentRepository,
+    SegmentEdits segmentEdits,
     IHubContext<ContentAnalysisHub> hubContext
 ) : BaseController
 {
@@ -288,7 +289,7 @@ public class EncoderContentAnalysisController(
         if (body.EndSeconds <= body.StartSeconds)
             return BadRequestResponse("end_seconds must be greater than start_seconds");
 
-        ContentSegment? segment = await contentSegmentRepository.UpdateAsync(id, s =>
+        ContentSegment? segment = await segmentEdits.UpdateAsync(id, s =>
         {
             s.StartSeconds = body.StartSeconds;
             s.EndSeconds = body.EndSeconds;

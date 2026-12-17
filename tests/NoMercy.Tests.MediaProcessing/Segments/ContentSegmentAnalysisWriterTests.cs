@@ -9,12 +9,13 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services.SegmentAnalysis;
+using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Segments;
 using NoMercy.Database.Segments;
 using NoMercy.MediaProcessing.Segments;
+using NoMercy.Tests.Database.Queries;
 
 namespace NoMercy.Tests.MediaProcessing.Segments;
 
@@ -27,28 +28,9 @@ namespace NoMercy.Tests.MediaProcessing.Segments;
 [Trait("Category", "Unit")]
 public class ContentSegmentAnalysisWriterTests
 {
-    private readonly Mock<IContentSegmentRepository> _repository = new();
     private readonly List<ContentSegment> _existing = [];
     private List<ContentSegment> _written = [];
     private List<ContentSegment> _removed = [];
-
-    public ContentSegmentAnalysisWriterTests()
-    {
-        _repository
-            .Setup(r => r.GetForEpisodesAsync(It.IsAny<IReadOnlyList<int>>()))
-            .ReturnsAsync(() => [.. _existing.Where(s => s.EpisodeId is not null)]);
-        _repository
-            .Setup(r => r.GetForMovieAsync(It.IsAny<int>()))
-            .ReturnsAsync((int id) => [.. _existing.Where(s => s.MovieId == id)]);
-        _repository
-            .Setup(r => r.ApplyAsync(It.IsAny<IReadOnlyList<ContentSegmentWritePlan>>()))
-            .Callback<IReadOnlyList<ContentSegmentWritePlan>>(plans =>
-            {
-                _written = [.. plans.SelectMany(p => p.Add)];
-                _removed = [.. plans.SelectMany(p => p.Remove)];
-            })
-            .Returns(Task.CompletedTask);
-    }
 
     [Fact]
     public async Task AnalysisOutranksChaptersByLength()
@@ -59,7 +41,7 @@ public class ContentSegmentAnalysisWriterTests
             ContentSegmentPrecedence.ChapterLengthConfidence
         );
 
-        await Writer().WriteAsync([Item(1)], CancellationToken.None);
+        await Write([Item(1)]);
 
         _removed.Should().Contain(length);
         _written
@@ -80,7 +62,7 @@ public class ContentSegmentAnalysisWriterTests
             ContentSegmentPrecedence.ChapterTitleConfidence
         );
 
-        await Writer().WriteAsync([Item(1)], CancellationToken.None);
+        await Write([Item(1)]);
 
         _removed.Should().NotContain(title);
         _written
@@ -101,7 +83,7 @@ public class ContentSegmentAnalysisWriterTests
             1.0
         );
 
-        await Writer().WriteAsync([Item(1)], CancellationToken.None);
+        await Write([Item(1)]);
 
         _removed.Should().NotContain(import);
         _written.Should().NotContain(r => r.SegmentType == ContentSegmentType.Intro);
@@ -116,7 +98,7 @@ public class ContentSegmentAnalysisWriterTests
             1.0
         );
 
-        await Writer().WriteAsync([Item(1)], CancellationToken.None);
+        await Write([Item(1)]);
 
         _removed.Should().NotContain(manual);
         _written.Should().NotContain(r => r.SegmentType == ContentSegmentType.Intro);
@@ -132,7 +114,7 @@ public class ContentSegmentAnalysisWriterTests
             0.8
         );
 
-        await Writer().WriteAsync([Item(1)], CancellationToken.None);
+        await Write([Item(1)]);
 
         _removed.Should().Contain(detector, "the newest automatic result wins a tie");
         _written.Should().Contain(r => r.SegmentType == ContentSegmentType.Credits);
@@ -143,7 +125,7 @@ public class ContentSegmentAnalysisWriterTests
     {
         ContentSegment old = Existing(ContentSegmentSource.Analysis, ContentSegmentType.Intro, 0.9);
 
-        await Writer().WriteAsync([Item(1), Item(2)], CancellationToken.None);
+        await Write([Item(1), Item(2)]);
 
         _removed.Should().Equal(old);
         _written.Should().HaveCount(4);
@@ -156,11 +138,7 @@ public class ContentSegmentAnalysisWriterTests
     [Fact]
     public async Task Movie_IsWrittenThroughTheSameApplyStep()
     {
-        await Writer()
-            .WriteAsync(
-                [new AnalysedItem(null, 129, SegmentAnswers.Episode())],
-                CancellationToken.None
-            );
+        await Write([new AnalysedItem(null, 129, SegmentAnswers.Episode())]);
 
         _written
             .Should()
@@ -168,13 +146,30 @@ public class ContentSegmentAnalysisWriterTests
             .And.OnlyContain(r => r.MovieId == 129 && r.Source == "analysis");
     }
 
-    private ContentSegmentAnalysisWriter Writer() =>
-        new(_repository.Object, new SegmentAnalysisLocks());
+    private async Task Write(IReadOnlyList<AnalysedItem> items)
+    {
+        using InMemoryMedia media = new([.. _existing.Cast<object>()]);
+        ContentSegmentAnalysisWriter writer = new(
+            new SegmentQueries(media),
+            new SegmentEdits(media),
+            new SegmentAnalysisLocks()
+        );
+
+        await writer.WriteAsync(items, CancellationToken.None);
+
+        using MediaContext check = media.CreateDbContext();
+        List<ContentSegment> stored = [.. check.ContentSegments];
+        HashSet<Ulid> existingIds = [.. _existing.Select(s => s.Id)];
+        HashSet<Ulid> storedIds = [.. stored.Select(s => s.Id)];
+        _written = [.. stored.Where(s => !existingIds.Contains(s.Id))];
+        _removed = [.. _existing.Where(s => !storedIds.Contains(s.Id))];
+    }
 
     private ContentSegment Existing(string source, ContentSegmentType type, double confidence)
     {
         ContentSegment row = new()
         {
+            Id = Ulid.NewUlid(),
             EpisodeId = 1,
             SegmentType = type,
             Source = source,

@@ -18,6 +18,7 @@ using NoMercy.Api.Services;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Storage;
 using NoMercy.Storage;
 using NoMercy.Storage.Validation;
 
@@ -30,7 +31,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Route("api/v{version:apiVersion}/dashboard/folders", Order = 10)]
 public class FolderDriverController(
     IFolderRepository folderRepository,
-    IDriverRepository driverRepository,
+    DriverQueries driverQueries,
     IStorageFactory storageFactory,
     ILibraryFolderGuard libraryFolderGuard
 ) : BaseController
@@ -94,7 +95,7 @@ public class FolderDriverController(
         if (folder is null)
             return NotFoundResponse("Folder not found");
 
-        bool exists = await driverRepository.DriverExistsAsync(driverId);
+        bool exists = await driverQueries.Exists(driverId);
         if (!exists)
             return NotFoundResponse($"Driver '{request.DriverId}' not found.");
 

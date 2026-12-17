@@ -23,6 +23,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Activity;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Domain;
 
@@ -34,7 +35,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/activity", Order = 10)]
 public class ServerActivityController(
-    IActivityRepository activityRepository,
+    ActivityLogQueries activityLogQueries,
     IActivityLogger activityLogger,
     AdminDetailQueries deviceQueries,
     VideoPlaylistManager videoPlaylistManager,
@@ -59,7 +60,7 @@ public class ServerActivityController(
         int take = request.Take ?? 50;
         int skip = request.Skip ?? 0;
 
-        List<ActivityLog> activityLogs = await activityRepository.GetPagedAsync(
+        List<ActivityLog> activityLogs = await activityLogQueries.GetPagedAsync(
             request.Category,
             request.UserId,
             request.DeviceId,
@@ -207,7 +208,7 @@ public class ServerActivityController(
         [FromQuery] DateTime? before
     )
     {
-        int deleted = await activityRepository.DeleteAsync(category, before);
+        int deleted = await activityLogQueries.DeleteAsync(category, before);
         return Ok(new StatusResponseDto<object> { Status = "ok", Data = new { deleted } });
     }
 }

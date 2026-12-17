@@ -52,6 +52,59 @@ public sealed class DriverQueries(IDbContextFactory<MediaContext> contextFactory
             .ToListAsync(ct);
     }
 
+    public async Task<List<Driver>> AllWithFolders(CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Drivers.AsNoTracking()
+            .Include(d => d.Folders)
+            .OrderBy(d => d.Name)
+            .ThenBy(d => d.Id)
+            .ToListAsync(ct);
+    }
+
+    public async Task<Driver?> ByIdWithFolders(Ulid id, CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Drivers.AsNoTracking()
+            .Include(d => d.Folders)
+            .FirstOrDefaultAsync(d => d.Id == id, ct);
+    }
+
+    public async Task<bool> Exists(Ulid id, CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context.Drivers.AnyAsync(d => d.Id == id, ct);
+    }
+
+    public async Task<bool> NameExists(
+        string name,
+        Ulid? excludeId = null,
+        CancellationToken ct = default
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context.Drivers.AnyAsync(
+            d => d.Name == name && (excludeId == null || d.Id != excludeId.Value),
+            ct
+        );
+    }
+
+    public async Task<int> LibraryFolderCount(Ulid driverId, CancellationToken ct = default)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context.Folders.CountAsync(
+            f => f.DriverId == driverId && f.FolderLibraries.Count > 0,
+            ct
+        );
+    }
+
     public async Task<DriverRow?> Find(Ulid id, CancellationToken ct)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);

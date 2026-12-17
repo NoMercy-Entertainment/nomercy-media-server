@@ -23,7 +23,7 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The storage driver writes the dashboard runs; the old driver routes call them and keep their words.</summary>
 public sealed class DriverWrites(
-    IDriverRepository driverRepository,
+    DriverEdits driverEdits,
     DriverQueries driverQueries,
     IStorageFactory storageFactory
 ) : IDriverWrites
@@ -52,7 +52,7 @@ public sealed class DriverWrites(
         if (string.IsNullOrWhiteSpace(input.Name))
             return Refused(WriteStatus.BadRequest, "name is required.");
 
-        if (await driverRepository.NameExistsAsync(input.Name))
+        if (await driverQueries.NameExists(input.Name))
             return Refused(WriteStatus.Conflict, $"A driver named '{input.Name}' already exists.");
 
         Driver driver = await Insert(input, type);
@@ -88,13 +88,17 @@ public sealed class DriverWrites(
             UpdatedAt = DateTimeOffset.UtcNow,
         };
 
-        await driverRepository.CreateDriverAsync(driver);
+        await driverEdits.CreateAsync(driver);
         return driver;
     }
 
-    public async Task<WriteResult<DriverView>> Update(Ulid id, DriverInput input, CancellationToken ct)
+    public async Task<WriteResult<DriverView>> Update(
+        Ulid id,
+        DriverInput input,
+        CancellationToken ct
+    )
     {
-        Driver? driver = await driverRepository.GetDriverByIdAsync(id);
+        Driver? driver = await driverQueries.ByIdWithFolders(id);
         if (driver is null)
             return Refused(WriteStatus.NotFound, NotFoundText);
 
@@ -108,7 +112,7 @@ public sealed class DriverWrites(
             return invalid;
 
         driver.UpdatedAt = DateTimeOffset.UtcNow;
-        await driverRepository.UpdateDriverAsync(driver);
+        await driverEdits.UpdateAsync(driver);
         InvalidateCachedStorage(driver);
         return WriteResult<DriverView>.Done(View(driver), "Driver updated");
     }
@@ -120,7 +124,10 @@ public sealed class DriverWrites(
         if (hasSecret)
             config ??= ParseConfigJson(driver.Config);
 
-        if (config is not null && DriverTypeMetadata.ValidateConfig(driver.Type, config) is { } error)
+        if (
+            config is not null
+            && DriverTypeMetadata.ValidateConfig(driver.Type, config) is { } error
+        )
             return Refused(WriteStatus.BadRequest, error);
 
         if (hasSecret && input.Secret is { } stored)
@@ -132,9 +139,13 @@ public sealed class DriverWrites(
         return null;
     }
 
-    public async Task<WriteResult<DriverView>> UpdateCredentials(Ulid id, DriverSecret secret, CancellationToken ct)
+    public async Task<WriteResult<DriverView>> UpdateCredentials(
+        Ulid id,
+        DriverSecret secret,
+        CancellationToken ct
+    )
     {
-        Driver? driver = await driverRepository.GetDriverByIdAsync(id);
+        Driver? driver = await driverQueries.ByIdWithFolders(id);
         if (driver is null)
             return Refused(WriteStatus.NotFound, NotFoundText);
 
@@ -147,9 +158,11 @@ public sealed class DriverWrites(
         if (id == Driver.SystemLocalDriverId)
             return Refused(WriteStatus.Conflict, SystemEditText);
 
-        driver.Config = Serialized(WithCredentialsRef(ParseConfigJson(driver.Config), StoreCredentials(id, secret)));
+        driver.Config = Serialized(
+            WithCredentialsRef(ParseConfigJson(driver.Config), StoreCredentials(id, secret))
+        );
         driver.UpdatedAt = DateTimeOffset.UtcNow;
-        await driverRepository.UpdateDriverAsync(driver);
+        await driverEdits.UpdateAsync(driver);
         InvalidateCachedStorage(driver);
         return WriteResult<DriverView>.Done(View(driver), "Credentials stored");
     }
@@ -159,10 +172,10 @@ public sealed class DriverWrites(
         if (id == Driver.SystemLocalDriverId)
             return WriteResult<bool>.Refused(WriteStatus.Conflict, "Cannot delete system driver");
 
-        if (await driverRepository.GetDriverByIdAsync(id) is not { } driver)
+        if (await driverQueries.ByIdWithFolders(id) is not { } driver)
             return WriteResult<bool>.Refused(WriteStatus.NotFound, NotFoundText);
 
-        int folders = await driverRepository.LibraryFolderCountAsync(id);
+        int folders = await driverQueries.LibraryFolderCount(id);
         if (folders > 0)
             return WriteResult<bool>.Refused(
                 WriteStatus.Conflict,
@@ -170,7 +183,7 @@ public sealed class DriverWrites(
             );
 
         CredentialManager.RemoveCredentials($"driver:{id}");
-        await driverRepository.DeleteDriverAsync(driver);
+        await driverEdits.DeleteAsync(driver);
         return WriteResult<bool>.Done(true, "Driver deleted");
     }
 
@@ -182,7 +195,7 @@ public sealed class DriverWrites(
             if (string.IsNullOrEmpty(name))
                 return Refused(WriteStatus.BadRequest, "name cannot be empty.");
 
-            if (await driverRepository.NameExistsAsync(name, excludeId: driver.Id))
+            if (await driverQueries.NameExists(name, excludeId: driver.Id))
                 return Refused(WriteStatus.Conflict, $"A driver named '{name}' already exists.");
 
             driver.Name = name;
@@ -242,7 +255,8 @@ public sealed class DriverWrites(
 
     /// <summary>True when the block carries values to write; a form re-sends a blank block on every edit.</summary>
     public static bool HasMeaningfulCredentials(DriverSecret secret) =>
-        !string.IsNullOrWhiteSpace(secret.AccessKey) && !string.IsNullOrWhiteSpace(secret.SecretKey);
+        !string.IsNullOrWhiteSpace(secret.AccessKey)
+        && !string.IsNullOrWhiteSpace(secret.SecretKey);
 
     public static JObject? ParseConfigJson(string? json)
     {
@@ -282,7 +296,11 @@ public sealed class DriverWrites(
             driver.Id,
             driver.Name,
             driver.Type,
-            config switch { { HasValues: true } => config, _ => null },
+            config switch
+            {
+                { HasValues: true } => config,
+                _ => null,
+            },
             configured,
             driver.Id == Driver.SystemLocalDriverId,
             driver.FolderCount,
@@ -293,10 +311,15 @@ public sealed class DriverWrites(
 
     private static bool CredentialsStored(JObject? config)
     {
-        if (config?["credentialsRef"]?.Value<string>() is not { } credRef || string.IsNullOrWhiteSpace(credRef))
+        if (
+            config?["credentialsRef"]?.Value<string>() is not { } credRef
+            || string.IsNullOrWhiteSpace(credRef)
+        )
             return false;
 
         UserPass? stored = CredentialManager.Credential(credRef);
-        return stored is not null && !string.IsNullOrEmpty(stored.Username) && !string.IsNullOrEmpty(stored.Password);
+        return stored is not null
+            && !string.IsNullOrEmpty(stored.Username)
+            && !string.IsNullOrEmpty(stored.Password);
     }
 }

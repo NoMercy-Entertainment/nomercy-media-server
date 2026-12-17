@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Encoder.Errors;
 using NoMercy.Encoder.Profiles;
 
@@ -31,7 +31,7 @@ namespace NoMercy.Api.Controllers.V1.Encoder;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.PublishersManage)]
 [Route("api/v{version:apiVersion}/encoder/trusted-publishers")]
-public class EncoderTrustedPublishersController(ITrustedPublisherKeyRepository trustedKeys)
+public class EncoderTrustedPublishersController(TrustedPublisherKeyQueries trustedKeys)
     : BaseController
 {
     /// <summary>

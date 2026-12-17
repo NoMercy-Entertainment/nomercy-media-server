@@ -26,10 +26,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize]
 [Route("api/v{version:apiVersion}/content-segments")]
-public class ContentSegmentsController(
-    IContentSegmentRepository repository,
-    SegmentQueries queries
-) : BaseController
+public class ContentSegmentsController(SegmentEdits edits, SegmentQueries queries) : BaseController
 {
     /// <summary>
     /// Paginated overview of every content segment. Handy for the moderator
@@ -97,10 +94,7 @@ public class ContentSegmentsController(
     [Authorize(Policy = MediaPermissionKeys.MediaRead)]
     public async Task<IActionResult> GetByMovie(int movieId)
     {
-        List<ContentSegment> segments = await queries.ForMovie(
-            movieId,
-            HttpContext.RequestAborted
-        );
+        List<ContentSegment> segments = await queries.ForMovie(movieId, HttpContext.RequestAborted);
         return Ok(
             new
             {
@@ -135,7 +129,7 @@ public class ContentSegmentsController(
             Confidence = request.Confidence ?? 1.0,
         };
 
-        ContentSegment saved = await repository.CreateAsync(segment);
+        ContentSegment saved = await edits.CreateAsync(segment);
         return Ok(saved);
     }
 
@@ -149,7 +143,7 @@ public class ContentSegmentsController(
         if (!Ulid.TryParse(id, out Ulid segmentId))
             return BadRequestResponse("Invalid segment id");
 
-        ContentSegment? existing = await repository.GetByIdAsync(segmentId);
+        ContentSegment? existing = await queries.ById(segmentId, CancellationToken.None);
         if (existing is null)
             return NotFoundResponse("Content segment not found");
 
@@ -160,7 +154,7 @@ public class ContentSegmentsController(
         if (endSeconds <= startSeconds)
             return BadRequestResponse("end_seconds must be greater than start_seconds");
 
-        ContentSegment? updated = await repository.UpdateAsync(segmentId, seg =>
+        ContentSegment? updated = await edits.UpdateAsync(segmentId, seg =>
         {
             if (request.SegmentType.HasValue)
                 seg.SegmentType = request.SegmentType.Value;
@@ -188,7 +182,7 @@ public class ContentSegmentsController(
         if (!Ulid.TryParse(id, out Ulid segmentId))
             return BadRequestResponse("Invalid segment id");
 
-        bool deleted = await repository.DeleteAsync(segmentId);
+        bool deleted = await edits.DeleteAsync(segmentId);
         return deleted switch
         {
             true => NoContent(),

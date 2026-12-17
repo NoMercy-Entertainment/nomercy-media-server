@@ -33,4 +33,8 @@
     <ProjectReference Include="..\..\src\NoMercy.Database\NoMercy.Database.csproj" />
     <ProjectReference Include="..\..\src\NoMercy.NmSystem\NoMercy.NmSystem.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\NoMercy.Tests.Database\Queries\InMemoryMedia.cs" Link="InMemoryMedia.cs" />
+  </ItemGroup>
 </Project>

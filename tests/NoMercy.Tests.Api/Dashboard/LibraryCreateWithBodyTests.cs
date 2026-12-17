@@ -28,6 +28,7 @@ using NoMercy.Events;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
@@ -90,10 +91,7 @@ public class LibraryCreateWithBodyTests
             Jobs.Setup(dispatcher => dispatcher.DispatchJob<LibraryScanJob>(It.IsAny<Ulid>()))
                 .Callback<Ulid>(_ => Calls.Add("scan"));
 
-            Mock<IDriverRepository> drivers = new();
-            drivers
-                .Setup(repository => repository.GetDriverByIdAsync(Driver.SystemLocalDriverId))
-                .ReturnsAsync(new Driver { Id = Driver.SystemLocalDriverId, Type = "local" });
+            InMemoryMedia media = InMemoryMedia.WithLocalDriver();
 
             Controller = new(
                 Libraries.Object,
@@ -101,7 +99,9 @@ public class LibraryCreateWithBodyTests
                 Mock.Of<IEncodingPresetRepository>(),
                 Folders.Object,
                 Jobs.Object,
-                Mock.Of<ILanguageRepository>(),
+                new NoMercy.Database.Queries.Languages.LanguageQueries(
+                    Mock.Of<IDbContextFactory<MediaContext>>()
+                ),
                 Mock.Of<IDbContextFactory<MediaContext>>(),
                 Mock.Of<IActivityLogger>(),
                 Mock.Of<IDefaultEncodingPresetLinker>(),
@@ -110,7 +110,7 @@ public class LibraryCreateWithBodyTests
                 Mock.Of<ILogger<LibrariesController>>(),
                 Mock.Of<IEventBus>(),
                 new ServedFolderRegistry(),
-                new LibraryFolderGuard(drivers.Object)
+                new LibraryFolderGuard(new NoMercy.Database.Queries.Storage.DriverQueries(media))
             );
 
             ServiceCollection services = new();

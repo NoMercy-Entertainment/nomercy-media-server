@@ -50,7 +50,7 @@ public sealed class RecordedVideoFileLocationsByLibraryTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
-    private static Database.Models.Media.VideoFile VideoFileOf(
+    private static NoMercy.Database.Models.Media.VideoFile VideoFileOf(
         int? movieId,
         int? episodeId,
         string hostFolder

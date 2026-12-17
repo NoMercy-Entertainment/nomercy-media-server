@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Languages;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -857,12 +858,12 @@ public class QueryOutputTests : IDisposable
 
     #endregion
 
-    #region LanguageRepository
+    #region LanguageQueries
 
     [Fact]
-    public async Task LanguageRepository_GetLanguagesAsync_GeneratesExpectedSql()
+    public async Task LanguageQueries_GetLanguagesAsync_GeneratesExpectedSql()
     {
-        LanguageRepository repository = new(_context);
+        LanguageQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetLanguagesAsync();
@@ -873,9 +874,9 @@ public class QueryOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task LanguageRepository_GetLanguagesAsync_WithFilter_GeneratesExpectedSql()
+    public async Task LanguageQueries_GetLanguagesAsync_WithFilter_GeneratesExpectedSql()
     {
-        LanguageRepository repository = new(_context);
+        LanguageQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetLanguagesAsync(["en", "fr"]);

@@ -25,6 +25,7 @@ using NoMercy.Database.Models.Storage;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using IDefaultEncodingPresetLinker = NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
@@ -59,10 +60,7 @@ public class LibraryFolderGuardEndpointTests
             .Setup(repository => repository.GetFolderByIdAsync(ExistingFolder.Id))
             .ReturnsAsync(ExistingFolder);
 
-        Mock<IDriverRepository> driverRepository = new();
-        driverRepository
-            .Setup(repository => repository.GetDriverByIdAsync(Driver.SystemLocalDriverId))
-            .ReturnsAsync(new Driver { Id = Driver.SystemLocalDriverId, Type = "local" });
+        InMemoryMedia media = InMemoryMedia.WithLocalDriver();
 
         return new(
             libraryRepository.Object,
@@ -70,7 +68,9 @@ public class LibraryFolderGuardEndpointTests
             Mock.Of<IEncodingPresetRepository>(),
             folderRepository.Object,
             Mock.Of<IJobDispatcher>(),
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<IDbContextFactory<MediaContext>>()
+            ),
             Mock.Of<IDbContextFactory<MediaContext>>(),
             Mock.Of<IActivityLogger>(),
             Mock.Of<IDefaultEncodingPresetLinker>(),
@@ -79,7 +79,7 @@ public class LibraryFolderGuardEndpointTests
             Mock.Of<ILogger<LibrariesController>>(),
             Mock.Of<IEventBus>(),
             new ServedFolderRegistry(),
-            new LibraryFolderGuard(driverRepository.Object)
+            new LibraryFolderGuard(new NoMercy.Database.Queries.Storage.DriverQueries(media))
         )
         {
             ControllerContext = new() { HttpContext = new DefaultHttpContext() },

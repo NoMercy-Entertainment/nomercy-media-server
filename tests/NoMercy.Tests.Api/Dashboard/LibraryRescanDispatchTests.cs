@@ -49,7 +49,9 @@ public class LibraryRescanDispatchTests
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             jobDispatcher.Object,
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>(),
             Mock.Of<NoMercy.Data.Activity.IActivityLogger>(),
             Mock.Of<NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker>(),
@@ -58,7 +60,11 @@ public class LibraryRescanDispatchTests
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             new NoMercy.Api.Middleware.ServedFolderRegistry(),
-            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
+            new NoMercy.Data.Repositories.LibraryFolderGuard(
+                new NoMercy.Database.Queries.Storage.DriverQueries(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+                )
+            )
         );
     }
 
@@ -173,7 +179,9 @@ public class LibraryRescanDispatchTests
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             Mock.Of<IJobDispatcher>(),
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>(),
             Mock.Of<NoMercy.Data.Activity.IActivityLogger>(),
             Mock.Of<NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker>(),
@@ -182,7 +190,11 @@ public class LibraryRescanDispatchTests
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             new NoMercy.Api.Middleware.ServedFolderRegistry(),
-            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
+            new NoMercy.Data.Repositories.LibraryFolderGuard(
+                new NoMercy.Database.Queries.Storage.DriverQueries(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+                )
+            )
         );
 
         IActionResult result = await controller.RepairTrackMatches(Ulid.NewUlid());
@@ -217,7 +229,9 @@ public class LibraryRescanDispatchTests
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             Mock.Of<IJobDispatcher>(),
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>(),
             Mock.Of<NoMercy.Data.Activity.IActivityLogger>(),
             Mock.Of<NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker>(),
@@ -226,7 +240,11 @@ public class LibraryRescanDispatchTests
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             new NoMercy.Api.Middleware.ServedFolderRegistry(),
-            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
+            new NoMercy.Data.Repositories.LibraryFolderGuard(
+                new NoMercy.Database.Queries.Storage.DriverQueries(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+                )
+            )
         );
 
         IActionResult result = await controller.RepairTrackMatches(libraryId);
@@ -280,7 +298,9 @@ public class LibraryRescanDispatchTests
             Mock.Of<IEncodingPresetRepository>(),
             Mock.Of<IFolderRepository>(),
             jobDispatcher.Object,
-            Mock.Of<ILanguageRepository>(),
+            new NoMercy.Database.Queries.Languages.LanguageQueries(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+            ),
             Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>(),
             Mock.Of<NoMercy.Data.Activity.IActivityLogger>(),
             Mock.Of<NoMercy.MediaProcessing.Libraries.IDefaultEncodingPresetLinker>(),
@@ -289,7 +309,11 @@ public class LibraryRescanDispatchTests
             Mock.Of<Microsoft.Extensions.Logging.ILogger<LibrariesController>>(),
             Mock.Of<NoMercy.Events.IEventBus>(),
             new NoMercy.Api.Middleware.ServedFolderRegistry(),
-            new NoMercy.Data.Repositories.LibraryFolderGuard(Mock.Of<IDriverRepository>())
+            new NoMercy.Data.Repositories.LibraryFolderGuard(
+                new NoMercy.Database.Queries.Storage.DriverQueries(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.MediaContext>>()
+                )
+            )
         );
 
         await controller.RepairTrackMatches(library.Id);

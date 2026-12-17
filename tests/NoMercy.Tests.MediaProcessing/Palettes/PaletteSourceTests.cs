@@ -71,7 +71,7 @@ public class PaletteSourceTests : IDisposable
     [Fact]
     public async Task Tv_returns_NoImage_when_both_image_fields_are_null()
     {
-        Database.Models.TvShows.Tv tv = new()
+        NoMercy.Database.Models.TvShows.Tv tv = new()
         {
             Id = 1,
             Title = "Test",
@@ -91,7 +91,7 @@ public class PaletteSourceTests : IDisposable
     [Fact]
     public async Task Season_returns_NoImage_when_poster_is_null()
     {
-        Database.Models.TvShows.Season season = new() { Id = 1, Poster = null };
+        NoMercy.Database.Models.TvShows.Season season = new() { Id = 1, Poster = null };
         _db.Seasons.Add(season);
         await _db.SaveChangesAsync();
 
@@ -105,7 +105,7 @@ public class PaletteSourceTests : IDisposable
     [Fact]
     public async Task Image_returns_NoImage_for_non_tmdb_site()
     {
-        Database.Models.Media.Image image = new()
+        NoMercy.Database.Models.Media.Image image = new()
         {
             FilePath = "/some/file.jpg",
             Type = "poster",
@@ -129,7 +129,7 @@ public class PaletteSourceTests : IDisposable
     [Fact]
     public async Task Image_returns_NoImage_for_svg_file()
     {
-        Database.Models.Media.Image image = new()
+        NoMercy.Database.Models.Media.Image image = new()
         {
             FilePath = "/some/file.svg",
             Type = "poster",
