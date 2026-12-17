@@ -1,0 +1,180 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) 2024-present NoMercy Entertainment. All rights reserved.
+//
+//  This file is part of NoMercy MediaServer, source-available software (NOT open
+//  source). Personal use and contributions are welcome; distribution, resale,
+//  relicensing, and commercial exploitation are prohibited without explicit
+//  written consent. See LICENSE for full terms. Distributed WITHOUT ANY WARRANTY.
+//
+//  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
+// -----------------------------------------------------------------------------
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NoMercy.Database;
+using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Models.Music;
+using NoMercy.Encoder.Analysis;
+using NoMercy.MediaProcessing.Jobs;
+using NoMercy.MediaProcessing.Jobs.MediaJobs;
+using NoMercy.MediaProcessing.Libraries;
+using NoMercy.NmSystem.Domain;
+using NoMercy.Storage;
+using NoMercy.Storage.Drivers.Local;
+using NoMercy.Storage.Validation;
+using NoMercy.Tests.MediaProcessing.Files;
+using NoMercyQueue.Core.Interfaces;
+
+namespace NoMercy.Tests.MediaProcessing.Libraries;
+
+/// <summary>
+/// The nightly "new items" music scan reported every artist folder of an already imported
+/// library as new: it compared the artist folder name against the last segment of
+/// Album.Folder. A music folder is new only when it holds an album folder the library
+/// does not have, compared by its path under the library root.
+/// </summary>
+[Trait("Category", "Unit")]
+public sealed class LibraryManagerNewAudioScanTests : IDisposable
+{
+    private readonly string _driveRoot;
+    private readonly string _musicRoot;
+    private readonly SqliteConnection _connection;
+    private readonly MediaContext _context;
+    private readonly IStorage _storage;
+    private readonly Folder _folder;
+    private readonly Library _library;
+    private readonly List<string> _dispatchedInputFolders = [];
+
+    public LibraryManagerNewAudioScanTests()
+    {
+        _driveRoot = Path.Combine(Path.GetTempPath(), $"nm-new-audio-scan-{Guid.NewGuid():N}");
+        _musicRoot = Path.Combine(_driveRoot, "Music");
+        Directory.CreateDirectory(_musicRoot);
+
+        LocalStorageDriver driver = new();
+        _storage = new LocalStorage(driver, new StoragePathGuard([_driveRoot], driver));
+
+        _connection = new("Data Source=:memory:");
+        _connection.Open();
+        using (SqliteCommand fkOff = _connection.CreateCommand())
+        {
+            fkOff.CommandText = "PRAGMA foreign_keys = OFF;";
+            fkOff.ExecuteNonQuery();
+        }
+
+        _context = new(new DbContextOptionsBuilder<MediaContext>().UseSqlite(_connection).Options);
+        _context.Database.EnsureCreated();
+
+        _folder = new()
+        {
+            Id = Ulid.NewUlid(),
+            DriverId = Ulid.NewUlid(),
+            Path = "Music",
+        };
+        _library = new()
+        {
+            Id = Ulid.NewUlid(),
+            Title = "Synthetic Music",
+            Type = MediaTypes.MusicMediaType,
+        };
+        _context.Folders.Add(_folder);
+        _context.Libraries.Add(_library);
+        _context.FolderLibrary.Add(new(_folder.Id, _library.Id));
+        _context.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+        if (Directory.Exists(_driveRoot))
+            Directory.Delete(_driveRoot, recursive: true);
+    }
+
+    // Lays out <root>/<Letter>/<Artist>/<[Year] Album> on disk and, when imported, the
+    // Album row ReleaseManager would have stored for it ("/Letter/Artist/[Year] Album").
+    private void AddAlbum(string letter, string artist, string album, bool imported)
+    {
+        Directory.CreateDirectory(Path.Combine(_musicRoot, letter, artist, album));
+        if (!imported)
+            return;
+
+        string relative = $"/{letter}/{artist}/{album}";
+        Album row = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = album,
+            Folder = relative,
+            HostFolder = relative,
+            LibraryId = _library.Id,
+            Library = _library,
+            FolderId = _folder.Id,
+            LibraryFolder = _folder,
+        };
+        _context.Albums.Add(row);
+        _context.AlbumLibrary.Add(new(row.Id, _library.Id));
+        _context.SaveChanges();
+    }
+
+    private LibraryManager BuildManager()
+    {
+        Mock<IStorageFactory> factory = new();
+        factory
+            .Setup(f => f.For(It.IsAny<Ulid>(), It.IsAny<Ulid>(), It.IsAny<string>()))
+            .Returns(_storage);
+        Mock<JobDispatcher> dispatcher = new();
+        dispatcher
+            .Setup(d => d.DispatchTracked(It.IsAny<IShouldQueue>()))
+            .Callback<IShouldQueue>(job =>
+            {
+                lock (_dispatchedInputFolders)
+                    _dispatchedInputFolders.Add(((ReleaseImportJob)job).InputFolder);
+            })
+            .Returns("job");
+
+        return new(
+            new LibraryRepository(_context, new LocalStorageDriver()),
+            dispatcher.Object,
+            _context,
+            new LocalStorageDriver(),
+            factory.Object,
+            new Mock<IMediaAnalyzer>().Object,
+            TestFilenameParser.Default,
+            NullLogger<LibraryManager>.Instance
+        );
+    }
+
+    private List<string> DispatchedRelativeFolders() =>
+        _dispatchedInputFolders
+            .Select(p => Path.GetRelativePath(_musicRoot, p).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_EveryAlbumOfTheLetterArtistAlbumTreeImported_DispatchesNothing()
+    {
+        AddAlbum("A", "Artist One", "[2001] First Album", imported: true);
+        AddAlbum("A", "Artist One", "[2003] Second Album", imported: true);
+        AddAlbum("A", "Artist Two", "[1999] Only Album", imported: true);
+        AddAlbum("B", "Artist Three", "[2010] Other Album", imported: true);
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id);
+
+        DispatchedRelativeFolders().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ProcessNewLibraryItems_OneNewAlbumUnderAKnownArtist_DispatchesOnlyThatArtistFolder()
+    {
+        AddAlbum("A", "Artist One", "[2001] First Album", imported: true);
+        AddAlbum("A", "Artist One", "[2005] New Album", imported: false);
+        AddAlbum("A", "Artist Two", "[1999] Only Album", imported: true);
+        AddAlbum("B", "Artist Three", "[2010] Other Album", imported: true);
+
+        await BuildManager().ProcessNewLibraryItems(_library.Id);
+
+        DispatchedRelativeFolders().Should().Equal("A/Artist One");
+    }
+}

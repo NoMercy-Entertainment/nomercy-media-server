@@ -111,7 +111,10 @@ public class LibraryRepositoryExistingFoldersTests : IDisposable
 
         HashSet<string> existing = await repo.GetExistingFolderNamesAsync(library.Id, "music");
 
-        Assert.Contains("Test Album".NormalizeForComparison(), existing);
+        Assert.Equal(
+            ["Test Artist".NormalizeForComparison() + "/" + "Test Album".NormalizeForComparison()],
+            existing
+        );
     }
 
     [Fact]

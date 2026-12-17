@@ -68,6 +68,9 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
         string libraryType
     )
     {
+        if (libraryType == MediaTypes.MusicMediaType)
+            return await GetAlbumFolderPathsAsync(libraryId);
+
         IEnumerable<string?> folders = libraryType switch
         {
             MediaTypes.MovieMediaType => await context
@@ -75,7 +78,6 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
                 .Include(lm => lm.Movie)
                 .Select(lm => lm.Movie.Folder)
                 .ToListAsync(),
-            MediaTypes.MusicMediaType => await GetAlbumFolderLeafNamesAsync(libraryId),
             _ => await context
                 .LibraryTv.Where(lt => lt.LibraryId == libraryId)
                 .Include(lt => lt.Tv)
@@ -92,22 +94,26 @@ public class LibraryRepository(MediaContext context, IStorageDriver storageDrive
     }
 
     // Music folders live on Album rows (linked through AlbumLibrary), not LibraryTv.
-    // Album.Folder is the path under the library root (e.g. "/Artist/Album"); the scan
-    // compares the album folder's own name, so only the last segment is kept.
-    private async Task<List<string?>> GetAlbumFolderLeafNamesAsync(Ulid libraryId)
+    // Album.Folder is the path under the library root (e.g. "/A/Artist/[2001] Album").
+    // The whole path is kept: the scan compares paths, because album names repeat
+    // across artists and the scan sees artist folders above the albums.
+    private async Task<HashSet<string>> GetAlbumFolderPathsAsync(Ulid libraryId)
     {
         List<string?> albumFolders = await context
             .AlbumLibrary.Where(al => al.LibraryId == libraryId)
             .Select(al => al.Album.Folder)
             .ToListAsync();
 
-        return
-        [
-            .. albumFolders.Select(f =>
-                f?.TrimEnd('/', '\\').Split('/', '\\').LastOrDefault()
-            ),
-        ];
+        return [.. albumFolders.OfType<string>().Select(NormalizeAlbumPath)];
     }
+
+    // Separators and case do not matter; every segment is normalized like a folder name.
+    internal static string NormalizeAlbumPath(string path) =>
+        string.Join(
+            '/',
+            path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
+                .Select(segment => segment.NormalizeForComparison())
+        );
 
     public void Dispose()
     {

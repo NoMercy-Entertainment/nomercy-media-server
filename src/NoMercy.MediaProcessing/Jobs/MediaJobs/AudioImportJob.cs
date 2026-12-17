@@ -672,6 +672,15 @@ public class AudioImportJob : AbstractMusicFolderJob
         IReadOnlyDictionary<Guid, int>? discByTrackId = null
     )
     {
+        // Copies of one track tie; a stable order (normal files first, then by path) gives
+        // them the same winner on every pass, whatever order the scan listed them in.
+        audioFiles =
+        [
+            .. audioFiles
+                .OrderBy(file => IsRepairDisplaced(file.MediaFile.Path))
+                .ThenBy(file => file.MediaFile.Path, StringComparer.Ordinal),
+        ];
+
         HashSet<MediaFile> claimedFiles = [];
         Dictionary<Guid, MediaFile> resolvedFileByTrackId = new();
 
@@ -730,6 +739,11 @@ public class AudioImportJob : AbstractMusicFolderJob
 
         return resolvedFileByTrackId;
     }
+
+    private static bool IsRepairDisplaced(string path) =>
+        System
+            .IO.Path.GetFileName(path.Replace('\\', '/'))
+            .StartsWith(".repair-displaced-", StringComparison.Ordinal);
 
     internal static Dictionary<Guid, int> DiscsByTrackId(MusicBrainzReleaseAppends release) =>
         release

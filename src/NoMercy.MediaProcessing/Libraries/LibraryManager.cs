@@ -307,6 +307,30 @@ public class LibraryManager(
     internal static string ResolveScanRoot(IStorage storage, string folderPath) =>
         storage.ResolveBackendPath(folderPath);
 
+    // A music folder is new when it is not an imported album and holds an album folder the
+    // library lacks. Paths are compared by their last segments, so the root does not matter.
+    internal static bool HoldsNewAlbum(
+        MediaFolderExtend folder,
+        int depth,
+        HashSet<string> existingAlbumPaths
+    )
+    {
+        if (existingAlbumPaths.Contains(TailKey(folder.Path, depth)))
+            return false;
+
+        List<MediaFolderExtend> children = [.. folder.SubFolders ?? []];
+        return children.Count == 0
+            || children.Any(child => !existingAlbumPaths.Contains(TailKey(child.Path, depth + 1)));
+    }
+
+    private static string TailKey(string path, int segments) =>
+        LibraryRepository.NormalizeAlbumPath(
+            string.Join(
+                '/',
+                path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).TakeLast(segments)
+            )
+        );
+
     private async Task<int> ScanNewVideoFolder(
         Folder folder,
         int depth,
@@ -383,7 +407,9 @@ public class LibraryManager(
         string scanRoot = ResolveScanRoot(folderStorage, folder.Path);
         List<MediaFolderExtend> rootFolders =
         [
-            .. (await mediaScan.DisableRegexFilter().Process(scanRoot, depth)).SelectMany(r =>
+            // One level deeper than the folders that get dispatched: their children are
+            // the album folders the library is checked against.
+            .. (await mediaScan.DisableRegexFilter().Process(scanRoot, depth + 1)).SelectMany(r =>
                 r.SubFolders ?? []
             ),
         ];
@@ -393,7 +419,7 @@ public class LibraryManager(
 
         List<MediaFolderExtend> newFolders =
         [
-            .. rootFolders.Where(f => !existingFolders.Contains(f.Name.NormalizeForComparison())),
+            .. rootFolders.Where(f => HoldsNewAlbum(f, depth, existingFolders)),
         ];
 
         IEventBus? bus =

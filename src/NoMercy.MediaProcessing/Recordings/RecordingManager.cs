@@ -41,6 +41,33 @@ public partial class RecordingManager(
     ILogger<RecordingManager> logger
 ) : BaseManager, IRecordingManager
 {
+    // Title and length the file at a path carries; null when unreadable. A seam for tests.
+    internal Func<
+        IStorage,
+        string,
+        Task<(string? Title, TimeSpan Duration)?>
+    > ReadOccupantFacts { get; set; } = ReadOccupantFactsFromTags;
+
+    private static async Task<(string? Title, TimeSpan Duration)?> ReadOccupantFactsFromTags(
+        IStorage storage,
+        string path
+    )
+    {
+        try
+        {
+            await using LocalPathLease lease = await storage.Driver.AcquireLocalPathAsync(
+                storage.ResolveBackendPath(path),
+                CancellationToken.None
+            );
+            TagFile tagFile = TagFile.Create(lease.Path);
+            return (tagFile.Tag?.Title, tagFile.Properties?.Duration ?? TimeSpan.Zero);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     public async Task<bool> Store(
         MusicBrainzReleaseAppends releaseAppends,
         MusicBrainzTrack musicBrainzTrack,
@@ -66,11 +93,18 @@ public partial class RecordingManager(
             .FilterByMediaType("music")
             .Process(mediaFolder.Path, 1);
 
-        foreach (MediaFolderExtend folder in folders)
+        // Scan order is random; copies of one track must pick the same file every pass.
+        foreach (MediaFolderExtend folder in folders.OrderBy(f => f.Path, StringComparer.Ordinal))
         {
             if (folder.Files is null || folder.Files.IsEmpty)
                 continue;
-            foreach (MediaFile file in folder.Files)
+            foreach (
+                MediaFile file in folder
+                    .Files.OrderBy(f =>
+                        f.Name.StartsWith(".repair-displaced-", StringComparison.Ordinal)
+                    )
+                    .ThenBy(f => f.Path, StringComparer.Ordinal)
+            )
             {
                 MediaFile? mediaFile = FileMatch(
                     file,
@@ -595,6 +629,32 @@ public partial class RecordingManager(
 
         if (await libraryStorage.ExistsAsync(scopedTo, CancellationToken.None))
         {
+            // A second copy of the same track: the occupant keeps the slot and the track
+            // row. Moving it aside only makes the next pass swap the copies back.
+            (string? Title, TimeSpan Duration)? occupant = await ReadOccupantFacts(
+                libraryStorage,
+                scopedTo
+            );
+            if (
+                occupant is not null
+                && ContentConfirmsTrack(
+                    occupant.Value.Title,
+                    occupant.Value.Duration,
+                    trackAppends.Title,
+                    trackAppends.Duration
+                )
+            )
+            {
+                logger.LogInformation(
+                    "Leaving '{Path}' in place: '{Occupant}' already holds {Track}",
+                    currentRelativePath,
+                    targetRelativePath,
+                    trackAppends.Title
+                );
+                mediaFile.Path = placedPath;
+                return;
+            }
+
             string displacedName =
                 $".repair-displaced-{Guid.NewGuid():N}{Path.GetExtension(scopedTo)}";
             string displaced = $"{StoragePathHelpers.GetParent(scopedTo)}/{displacedName}";
