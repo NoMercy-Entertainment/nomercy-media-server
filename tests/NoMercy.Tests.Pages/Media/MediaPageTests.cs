@@ -174,8 +174,7 @@ public class MediaPageTests
     [Fact]
     public async Task Person_HoldsTheCreditsOfTodaysEndpointWithoutHiddenTitles()
     {
-        using MediaContext context = Source.CreateDbContext();
-        Person? today = await new PeopleRepository(context).GetPersonWithCreditsAsync(7101);
+        Person? today = await new PersonQueries(Source).GetPersonWithCreditsAsync(7101);
         PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
         {
             ControllerContext = Context(),

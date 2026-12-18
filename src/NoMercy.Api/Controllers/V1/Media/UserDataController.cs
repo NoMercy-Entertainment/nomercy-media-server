@@ -18,6 +18,7 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.Events.Media;
@@ -32,7 +33,8 @@ namespace NoMercy.Api.Controllers.V1.Media;
 public class UserDataController(
     IHomeRepository homeRepository,
     IUserDataRepository userDataRepository,
-    IWatchHistoryRepository watchHistoryRepository,
+    WatchHistoryQueries watchHistoryRepository,
+    WatchHistoryEdits watchHistoryEdits,
     IEventBus eventBus,
     ILogger<UserDataController> logger
 ) : BaseController
@@ -176,7 +178,7 @@ public class UserDataController(
         if (!TryParseFavoriteIds(body, out int? intId, out _) || intId is null)
             return BadRequestResponse("Invalid id for the requested type");
 
-        int? added = await watchHistoryRepository.MarkSeenAsync(userId, body.Type, intId.Value);
+        int? added = await watchHistoryEdits.MarkSeenAsync(userId, body.Type, intId.Value);
         if (added is null)
             return NotFoundResponse("Item not found");
 
@@ -200,7 +202,7 @@ public class UserDataController(
         if (!TryParseFavoriteIds(body, out int? intId, out Ulid? ulidId))
             return BadRequestResponse("Invalid id for the requested type");
 
-        await watchHistoryRepository.ClearSeenAsync(userId, body.Type, intId, ulidId);
+        await watchHistoryEdits.ClearSeenAsync(userId, body.Type, intId, ulidId);
 
         return Ok(
             new StatusResponseDto<WatchHistoryDto>

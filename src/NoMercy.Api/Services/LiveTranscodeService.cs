@@ -13,8 +13,8 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Middleware;
 using NoMercy.Authorization.LiveIngest;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Devices;
 using NoMercy.Encoder.Errors;
@@ -41,7 +41,7 @@ public class LiveTranscodeService(
     IPlaybackDecisionEngine decisionEngine,
     ISpeedIndexProvider speedIndexProvider,
     IResourceBudget budget,
-    IVideoFileRepository videoFileRepository,
+    VideoFileQueries videoFileRepository,
     LiveSessionLimits sessionLimits,
     IStorage storage,
     IDeviceCapabilityRegistry capabilityRegistry,

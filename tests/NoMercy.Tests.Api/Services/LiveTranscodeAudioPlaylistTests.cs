@@ -21,6 +21,7 @@ using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
@@ -135,12 +136,7 @@ public partial class LiveTranscodeAudioPlaylistTests
                     return child;
                 }
             );
-        Mock<IVideoFileRepository> files = new();
-        files
-            .Setup(r =>
-                r.GetForUserWithMetadataAsync(file.Id, owner, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(file);
+        VideoFileQueries files = LiveTranscodeFiles.Owned(file, owner);
         Mock<IMediaAnalyzer> analyzer = new();
         analyzer
             .Setup(a =>
@@ -172,7 +168,7 @@ public partial class LiveTranscodeAudioPlaylistTests
                 p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
             ),
             Mock.Of<IResourceBudget>(),
-            files.Object,
+            files,
             new LiveSessionLimits(),
             storage.Object,
             Mock.Of<IDeviceCapabilityRegistry>(),

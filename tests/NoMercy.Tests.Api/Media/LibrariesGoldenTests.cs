@@ -295,7 +295,9 @@ public class LibrariesGoldenTests
             Mock.Of<IAnimeThemeRepository>(),
             Mock.Of<IAnimeDemographicRepository>(),
             Mock.Of<IAnimeSeasonRepository>(),
-            Mock.Of<IServerConfigurationRepository>(),
+            new(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
+            ),
             TimeProvider.System,
             new(Mock.Of<NoMercy.Events.IEventBus>())
         )

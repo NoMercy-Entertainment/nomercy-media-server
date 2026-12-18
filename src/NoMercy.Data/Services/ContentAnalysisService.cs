@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
@@ -40,7 +40,7 @@ public class ContentAnalysisService(
     ISegmentAnalysisState segmentAnalysisState,
     ISubtitleOcrEngine? ocrEngine,
     IWhisperTranscriber? whisperTranscriber,
-    IVideoFileRepository videoFileRepository,
+    VideoFileQueries videoFileRepository,
     SegmentQueries segmentQueries,
     IStorageDriver storageDriver
 )

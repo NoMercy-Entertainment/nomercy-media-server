@@ -12,10 +12,10 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -28,7 +28,8 @@ public class UserRepositoryTests : IDisposable
     private readonly MediaContext _context;
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly UserRepository _repository;
+    private readonly UserQueries _repository;
+    private readonly UserEdits _edits;
 
     public UserRepositoryTests()
     {
@@ -50,13 +51,14 @@ public class UserRepositoryTests : IDisposable
         );
         _context.SaveChanges();
 
-        _repository = new(_context, _factory);
+        _repository = new(_factory);
+        _edits = new(_factory);
     }
 
     [Fact]
     public async Task UpdatePermissionsAsync_GrantsLibraryAccessToTargetUser_NotActingUser()
     {
-        await _repository.UpdatePermissionsAsync(
+        await _edits.UpdatePermissionsAsync(
             targetUserId: SeedConstants.UserId,
             actingUserId: ActingUserId,
             allowed: true,
@@ -79,7 +81,7 @@ public class UserRepositoryTests : IDisposable
 
     private Task SavePermissionsAsync(IEnumerable<Ulid> libraryIds, bool? allLibraries)
     {
-        return _repository.UpdatePermissionsAsync(
+        return _edits.UpdatePermissionsAsync(
             targetUserId: SeedConstants.UserId,
             actingUserId: ActingUserId,
             allowed: true,

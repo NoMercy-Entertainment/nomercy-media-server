@@ -16,13 +16,14 @@ using Moq;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Api.Services.Music;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Plugins;
 using NoMercy.Networking.Messaging;
 using NoMercy.PluginSdk.Abstractions;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Services.Music;
@@ -66,10 +67,9 @@ public sealed class PluginMusicPlayerHostTests : IDisposable
             )
             .Returns(Task.CompletedTask);
 
-        Mock<IUserRepository> users = new();
-        users.Setup(repository => repository.GetByIdAsync(_user.Id)).ReturnsAsync(_user);
+        UserQueries users = new(new InMemoryMedia(_user));
 
-        _services = new ServiceCollection().AddSingleton(users.Object).BuildServiceProvider();
+        _services = new ServiceCollection().AddSingleton(users).BuildServiceProvider();
         _announcer = new(_bus);
         _playback = new(_states, _services, messenger.Object, new(), announcer: _announcer);
         _host = new(_states, _playback, _services.GetRequiredService<IServiceScopeFactory>());

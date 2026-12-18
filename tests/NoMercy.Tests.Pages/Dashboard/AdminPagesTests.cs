@@ -18,8 +18,10 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
-using NoMercy.Events;
+using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Encoder.LiveTranscode;
+using NoMercy.Events;
 using NoMercy.Events.Inbox;
 using NoMercy.Events.Media;
 using NoMercy.Events.Playback;
@@ -167,9 +169,8 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Devices_Manager_ListsTheRowsOfTheOldEndpointWithOnlineAsAFlag()
     {
-        await using MediaContext context = Database.CreateDbContext();
-        List<NoMercy.Database.Models.Users.Device> old = await new DeviceRepository(
-            context
+        List<NoMercy.Database.Models.Users.Device> old = await new DeviceQueries(
+            Database
         ).GetListedDevices();
 
         NMDataTable? table = await Devices(MediaPermissionKeys.DevicesManage).Devices(null);
@@ -215,8 +216,7 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Users_Manager_ListsTheUsersOfTheOldEndpointWithTheirLibraryCount()
     {
-        await using MediaContext context = Database.CreateDbContext();
-        List<User> old = await new UserRepository(context, Database).GetAllWithLibrariesAsync();
+        List<User> old = await new UserQueries(Database).GetAllWithLibrariesAsync();
 
         NMDataTable? table = await Users(MediaPermissionKeys.UsersManage).Users(null);
 
@@ -515,7 +515,9 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task DashboardChanges_DeviceChanged_TellsEveryoneThatDevicesChanged()
     {
-        List<string> told = await TellsAfter(new DeviceChangedEvent { DeviceId = Ulid.NewUlid().ToString() });
+        List<string> told = await TellsAfter(
+            new DeviceChangedEvent { DeviceId = Ulid.NewUlid().ToString() }
+        );
 
         told.Should().Contain(typeof(DeviceData).Name);
     }
@@ -523,7 +525,9 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task DashboardChanges_SpecialChanged_TellsEveryoneThatSpecialsChanged()
     {
-        List<string> told = await TellsAfter(new SpecialChangedEvent { SpecialId = Ulid.NewUlid().ToString() });
+        List<string> told = await TellsAfter(
+            new SpecialChangedEvent { SpecialId = Ulid.NewUlid().ToString() }
+        );
 
         told.Should().Contain(nameof(Special));
     }
@@ -531,7 +535,9 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task DashboardChanges_LiveSessionChanged_TellsEveryoneThatSessionsChanged()
     {
-        List<string> told = await TellsAfter(new LiveSessionChangedEvent { SessionId = Guid.NewGuid().ToString() });
+        List<string> told = await TellsAfter(
+            new LiveSessionChangedEvent { SessionId = Guid.NewGuid().ToString() }
+        );
 
         told.Should().Contain(nameof(LiveSessionSnapshot));
     }

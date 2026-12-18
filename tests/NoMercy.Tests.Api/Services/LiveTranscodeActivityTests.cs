@@ -24,6 +24,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
@@ -306,17 +307,7 @@ public class LiveTranscodeActivityTests : IDisposable
                 .Setup(s => s.CombinePath(File.HostFolder, File.Filename))
                 .Returns(info.FilePath);
 
-            Mock<IVideoFileRepository> files = new();
-            files
-                .Setup(r =>
-                    r.GetForUserWithMetadataAsync(File.Id, Owner, It.IsAny<CancellationToken>())
-                )
-                .ReturnsAsync(File);
-            files
-                .Setup(r =>
-                    r.IsLibraryFolderAsync(Ulid.Parse(File.Share), It.IsAny<CancellationToken>())
-                )
-                .ReturnsAsync(true);
+            VideoFileQueries files = LiveTranscodeFiles.OwnedInLibraryFolder(File, Owner);
 
             Mock<IMediaAnalyzer> analyzer = new();
             analyzer
@@ -380,7 +371,7 @@ public class LiveTranscodeActivityTests : IDisposable
                     p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
                 ),
                 Mock.Of<IResourceBudget>(),
-                files.Object,
+                files,
                 new LiveSessionLimits(),
                 storage.Object,
                 Mock.Of<IDeviceCapabilityRegistry>(),

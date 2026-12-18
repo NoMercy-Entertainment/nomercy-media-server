@@ -197,7 +197,7 @@ public sealed class LibraryManagerFolderScopeTests : IDisposable
 
         await BuildManager().ProcessNewLibraryItems(_library.Id, progress: progress);
 
-        progress.Percents.Should().Equal(50.0, 100.0);
+        progress.Percents.Should().BeEquivalentTo([50.0, 100.0]);
     }
 
     [Theory]

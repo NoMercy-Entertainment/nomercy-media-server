@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 
 namespace NoMercy.Api.Controllers.Devices;
 
@@ -25,7 +25,8 @@ namespace NoMercy.Api.Controllers.Devices;
 [ServiceFilter(typeof(NoMercy.Api.Filters.SessionRequestHttpLogFilter))]
 [Route("api/v{version:apiVersion}/devices/{deviceId}/rename")]
 public sealed class RenameDeviceController(
-    IDeviceRepository deviceRepository,
+    DeviceQueries deviceQueries,
+    DeviceEdits deviceEdits,
     IUserCache userCache,
     DeviceBusRegistry registry
 ) : BaseController
@@ -41,7 +42,7 @@ public sealed class RenameDeviceController(
         if (user is null)
             return UnauthenticatedResponse("Authentication required.");
 
-        Device? device = await deviceRepository.GetByClientOrRowIdAsync(deviceId);
+        Device? device = await deviceQueries.GetByClientOrRowIdAsync(deviceId);
         if (device is null || !MayRename(user, device))
             return NotFoundResponse("Device not found.");
 
@@ -49,7 +50,7 @@ public sealed class RenameDeviceController(
         if (name.Length > MaxNameLength)
             return BadRequestResponse("The device name is too long.");
 
-        await deviceRepository.RenameDeviceAsync(device.Id, CustomNameOf(name));
+        await deviceEdits.RenameDeviceAsync(device.Id, CustomNameOf(name));
 
         if (device.OwnerUserId is { } ownerId)
             await registry.BroadcastChange(ownerId);

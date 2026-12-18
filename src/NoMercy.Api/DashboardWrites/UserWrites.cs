@@ -11,9 +11,9 @@
 
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Users;
 using NoMercy.Pages.Dashboard.Actions;
@@ -22,12 +22,20 @@ using NoMercy.Problems;
 namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The permission write the dashboard runs; the old permissions route calls <see cref="Update"/>.</summary>
-public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBus, IUserCache userCache)
-    : IUserWrites
+public sealed class UserWrites(
+    UserQueries userRepository,
+    UserEdits userEdits,
+    IEventBus eventBus,
+    IUserCache userCache
+) : IUserWrites
 {
     private const string LibraryPrefix = "library:";
 
-    public async Task<WriteResult<string>> Create(Guid actingUserId, NewUser user, CancellationToken ct)
+    public async Task<WriteResult<string>> Create(
+        Guid actingUserId,
+        NewUser user,
+        CancellationToken ct
+    )
     {
         User? acting = await userRepository.GetByIdAsync(actingUserId);
 
@@ -37,11 +45,14 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
         if (await userRepository.ExistsAsync(user.Id))
             return Refused(WriteStatus.Unprocessable, "User already exists");
 
-        await userRepository.AddAsync(Built(user));
+        await userEdits.AddAsync(Built(user));
         User? created = await userRepository.GetByIdWithLibrariesAfterAddAsync(user.Id);
 
         if (created is null)
-            return Refused(WriteStatus.Unprocessable, "User was created but could not be retrieved");
+            return Refused(
+                WriteStatus.Unprocessable,
+                "User was created but could not be retrieved"
+            );
 
         UserCache.Current.AddUser(created);
         return WriteResult<string>.Done(created.Name, "User {0} created successfully");
@@ -62,7 +73,14 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
             NoTranscoding = user.NoTranscoding,
             Manage = user.Manage,
             Owner = user.Owner,
-            LibraryUser = [.. user.Libraries.Select(libraryId => new LibraryUser { LibraryId = libraryId, UserId = user.Id })],
+            LibraryUser =
+            [
+                .. user.Libraries.Select(libraryId => new LibraryUser
+                {
+                    LibraryId = libraryId,
+                    UserId = user.Id,
+                }),
+            ],
         };
 
     public async Task<PermissionOutcome> SetPermission(
@@ -101,7 +119,7 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
         if (existing.Owner || (existing.Manage && !actor.MayManageModerators))
             return PermissionOutcome.NotYours;
 
-        await userRepository.UpdatePermissionsAsync(
+        await userEdits.UpdatePermissionsAsync(
             targetUserId: id,
             actingUserId: actor.UserId,
             allowed: request.Allowed,
@@ -125,10 +143,16 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
         if (updated is not null)
             userCache.UpdateUser(updated);
 
-        await eventBus.PublishAsync(new UserPermissionsChangedEvent { UserId = id, ChangedBy = changedBy });
+        await eventBus.PublishAsync(
+            new UserPermissionsChangedEvent { UserId = id, ChangedBy = changedBy }
+        );
     }
 
-    private static UserPermissionRequest Changed(UserPermissionRequest request, string permission, bool on) =>
+    private static UserPermissionRequest Changed(
+        UserPermissionRequest request,
+        string permission,
+        bool on
+    ) =>
         permission switch
         {
             "allowed" => request with { Allowed = on },
@@ -137,19 +161,29 @@ public sealed class UserWrites(IUserRepository userRepository, IEventBus eventBu
             "video_transcoding" => request with { VideoTranscoding = on },
             "no_transcoding" => request with { NoTranscoding = on },
             "manage" => request with { Manage = on },
-            _ when permission.StartsWith(LibraryPrefix, StringComparison.Ordinal) =>
-                WithLibrary(request, RowKeys.UlidOf(permission[LibraryPrefix.Length..]), on),
+            _ when permission.StartsWith(LibraryPrefix, StringComparison.Ordinal) => WithLibrary(
+                request,
+                RowKeys.UlidOf(permission[LibraryPrefix.Length..]),
+                on
+            ),
             _ => throw new ServerError(ProblemCatalogue.Request.Invalid, "Unknown permission"),
         };
 
-    private static UserPermissionRequest WithLibrary(UserPermissionRequest request, Ulid library, bool on)
+    private static UserPermissionRequest WithLibrary(
+        UserPermissionRequest request,
+        Ulid library,
+        bool on
+    )
     {
         List<Ulid> others = [.. (request.Libraries ?? []).Where(id => id != library)];
 
         if (!on)
             return request with { Libraries = [.. others], AllLibraries = false };
 
-        return request with { Libraries = [.. others, library] };
+        return request with
+        {
+            Libraries = [.. others, library],
+        };
     }
 
     private static bool? ManageOf(PermissionActor actor, UserPermissionRequest request)

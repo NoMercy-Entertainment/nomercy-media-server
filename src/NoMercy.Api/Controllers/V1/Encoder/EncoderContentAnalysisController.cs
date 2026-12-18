@@ -16,8 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using NoMercy.Api.Hubs;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
@@ -42,7 +42,7 @@ public class EncoderContentAnalysisController(
     ContentAnalysisService contentAnalysisService,
     ISubtitleOcrEngine? ocrEngine,
     IWhisperTranscriber? whisperTranscriber,
-    IVideoFileRepository videoFileRepository,
+    VideoFileQueries videoFileRepository,
     SegmentEdits segmentEdits,
     IHubContext<ContentAnalysisHub> hubContext
 ) : BaseController

@@ -20,6 +20,8 @@ using NoMercy.Api.DTOs.Management;
 using NoMercy.Api.Filters;
 using NoMercy.Api.Services;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.Monitoring;
 using NoMercy.Networking.Connectivity;
 using NoMercy.Networking.Discovery;
@@ -46,7 +48,8 @@ public class ManagementController(
     ILogger<ManagementController> logger,
     ResourceMonitor resourceMonitor,
     IHostApplicationLifetime appLifetime,
-    IServerConfigurationRepository serverConfiguration,
+    ServerNameSetting serverNameSetting,
+    ServerConfigurationEdits serverConfiguration,
     QueueRunner queueRunner,
     IPluginManager pluginManager,
     AppProcessManager appProcessManager,
@@ -88,7 +91,7 @@ public class ManagementController(
     [ProducesResponseType(typeof(ManagementStatusDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetStatus()
     {
-        string serverName = await serverConfiguration.GetServerNameAsync();
+        string serverName = await serverNameSetting.Read(CancellationToken.None);
 
         return Ok(
             new ManagementStatusDto
@@ -441,7 +444,7 @@ public class ManagementController(
     [ProducesResponseType(typeof(ManagementConfigDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetConfig()
     {
-        string serverName = await serverConfiguration.GetServerNameAsync();
+        string serverName = await serverNameSetting.Read(CancellationToken.None);
 
         return Ok(
             new ManagementConfigDto

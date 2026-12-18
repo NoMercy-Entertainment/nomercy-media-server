@@ -11,9 +11,9 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -23,7 +23,7 @@ public class VideoFileAccessTests : IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly IDbContextFactory<MediaContext> _factory;
-    private readonly VideoFileRepository _repository;
+    private readonly VideoFileQueries _repository;
 
     public VideoFileAccessTests()
     {

@@ -10,9 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.NmSystem.SystemCalls;
 using NoMercy.Pages.Dashboard.Actions;
@@ -22,7 +22,7 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The server settings writes the dashboard runs; the old configuration route calls them and keeps its words.</summary>
 public sealed class ConfigurationWrites(
-    IServerConfigurationRepository serverConfiguration,
+    ServerConfigurationEdits serverConfiguration,
     ServerNameSetting serverName,
     QueueRunner queueRunner,
     IActivityLogger activityLogger,
@@ -32,7 +32,10 @@ public sealed class ConfigurationWrites(
 {
     private const int HighestPort = 65535;
 
-    private sealed record Session(Guid UserId, List<(string Key, object? Old, object? New)> Changes);
+    private sealed record Session(
+        Guid UserId,
+        List<(string Key, object? Old, object? New)> Changes
+    );
 
     public async Task<ServerSettings> Read(CancellationToken ct) =>
         new()
@@ -54,7 +57,11 @@ public sealed class ConfigurationWrites(
             LibraryWorkers = runtimeSettings.LibraryWorkers.Value,
         };
 
-    public async Task<WriteResult<bool>> Save(Guid userId, ServerSettings settings, CancellationToken ct)
+    public async Task<WriteResult<bool>> Save(
+        Guid userId,
+        ServerSettings settings,
+        CancellationToken ct
+    )
     {
         if (Invalid(settings) is { } message)
             return WriteResult<bool>.Refused(WriteStatus.BadRequest, message);
@@ -104,13 +111,20 @@ public sealed class ConfigurationWrites(
                 "internal_port must be between 1 and 65535 (0 leaves it unchanged)",
             (_, { ExternalPort: < 0 or > HighestPort }) =>
                 "external_port must be between 1 and 65535 (0 leaves it unchanged)",
-            (_, { UpdateChannel: { } channel }) when !ReleaseChannelSelector.TryParse(channel, out _) =>
+            (_, { UpdateChannel: { } channel })
+                when !ReleaseChannelSelector.TryParse(channel, out _) =>
                 "update_channel must be stable, beta or nightly",
             _ => null,
         };
     }
 
-    private async Task Persist(string key, string stored, object? oldValue, object? newValue, Session session)
+    private async Task Persist(
+        string key,
+        string stored,
+        object? oldValue,
+        object? newValue,
+        Session session
+    )
     {
         await serverConfiguration.SetValueAsync(key, stored, session.UserId);
         session.Changes.Add((key, oldValue, newValue));
@@ -143,14 +157,46 @@ public sealed class ConfigurationWrites(
 
     private async Task UpdateWorkerCounts(ServerSettings settings, Session session)
     {
-        runtimeSettings.LibraryWorkers = await Count(runtimeSettings.LibraryWorkers, settings.LibraryWorkers, session);
-        runtimeSettings.ImportWorkers = await Count(runtimeSettings.ImportWorkers, settings.ImportWorkers, session);
-        runtimeSettings.ExtrasWorkers = await Count(runtimeSettings.ExtrasWorkers, settings.ExtrasWorkers, session);
-        runtimeSettings.EncoderWorkers = await Count(runtimeSettings.EncoderWorkers, settings.EncoderWorkers, session);
-        runtimeSettings.CronWorkers = await Count(runtimeSettings.CronWorkers, settings.CronWorkers, session);
-        runtimeSettings.ImageWorkers = await Count(runtimeSettings.ImageWorkers, settings.ImageWorkers, session);
-        runtimeSettings.FileWorkers = await Count(runtimeSettings.FileWorkers, settings.FileWorkers, session);
-        runtimeSettings.MusicWorkers = await Count(runtimeSettings.MusicWorkers, settings.MusicWorkers, session);
+        runtimeSettings.LibraryWorkers = await Count(
+            runtimeSettings.LibraryWorkers,
+            settings.LibraryWorkers,
+            session
+        );
+        runtimeSettings.ImportWorkers = await Count(
+            runtimeSettings.ImportWorkers,
+            settings.ImportWorkers,
+            session
+        );
+        runtimeSettings.ExtrasWorkers = await Count(
+            runtimeSettings.ExtrasWorkers,
+            settings.ExtrasWorkers,
+            session
+        );
+        runtimeSettings.EncoderWorkers = await Count(
+            runtimeSettings.EncoderWorkers,
+            settings.EncoderWorkers,
+            session
+        );
+        runtimeSettings.CronWorkers = await Count(
+            runtimeSettings.CronWorkers,
+            settings.CronWorkers,
+            session
+        );
+        runtimeSettings.ImageWorkers = await Count(
+            runtimeSettings.ImageWorkers,
+            settings.ImageWorkers,
+            session
+        );
+        runtimeSettings.FileWorkers = await Count(
+            runtimeSettings.FileWorkers,
+            settings.FileWorkers,
+            session
+        );
+        runtimeSettings.MusicWorkers = await Count(
+            runtimeSettings.MusicWorkers,
+            settings.MusicWorkers,
+            session
+        );
     }
 
     /// <summary>Persisted, handed to the running queue and recorded as a change; unchanged when none was asked.</summary>
@@ -165,9 +211,15 @@ public sealed class ConfigurationWrites(
 
         // The queue skips a resize to the same count, so the row is written here as well; both writes must land.
         if (!await queueRunner.SetWorkerCount(current.Key, count, session.UserId))
-            throw new InvalidOperationException($"{current.Key} worker count could not be set to {count}");
+            throw new InvalidOperationException(
+                $"{current.Key} worker count could not be set to {count}"
+            );
 
-        await serverConfiguration.SetValueAsync($"{current.Key}Runners", count.ToString(), session.UserId);
+        await serverConfiguration.SetValueAsync(
+            $"{current.Key}Runners",
+            count.ToString(),
+            session.UserId
+        );
         session.Changes.Add((current.Key, current.Value, count));
         return new(current.Key, count);
     }
@@ -197,7 +249,13 @@ public sealed class ConfigurationWrites(
         {
             bool old = runtimeSettings.ShowAdultContent;
             runtimeSettings.AllowAdultContent = adult;
-            await Persist("allowAdultContent", runtimeSettings.ShowAdultContent.ToString(), old, adult, session);
+            await Persist(
+                "allowAdultContent",
+                runtimeSettings.ShowAdultContent.ToString(),
+                old,
+                adult,
+                session
+            );
         }
 
         if (
@@ -211,7 +269,13 @@ public sealed class ConfigurationWrites(
         }
 
         if (settings.Name is { } name)
-            await Persist("serverName", name, await serverConfiguration.GetServerNameAsync(), name, session);
+            await Persist(
+                "serverName",
+                name,
+                await serverName.Read(CancellationToken.None),
+                name,
+                session
+            );
     }
 
     private async Task LogChanges(Session session)

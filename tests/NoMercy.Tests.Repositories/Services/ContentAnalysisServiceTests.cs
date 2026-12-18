@@ -12,11 +12,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Segments;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.ContentAnalysis;
@@ -58,14 +58,9 @@ public class ContentAnalysisServiceTests
     [Fact]
     public async Task SeasonAnalysis_QueuesTheNewJob_AndAnswersWithTheStoredSegments()
     {
-        Mock<IVideoFileRepository> videoFiles = new();
-        videoFiles
-            .Setup(r => r.GetEncodedEpisodesForSeasonAsync(10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([
-                new() { Id = 2, EpisodeNumber = 2 },
-                new() { Id = 1, EpisodeNumber = 1 },
-            ]);
         using InMemoryMedia media = new(
+            EncodedEpisode(2),
+            EncodedEpisode(1),
             new ContentSegment
             {
                 Id = Ulid.NewUlid(),
@@ -101,7 +96,7 @@ public class ContentAnalysisServiceTests
         Mock<ISegmentAnalysisState> state = new();
 
         ContentAnalysisService.SeasonAnalysisRequest request = await Service(
-                videoFiles,
+                new(media),
                 segments,
                 dispatcher,
                 state
@@ -140,14 +135,11 @@ public class ContentAnalysisServiceTests
     [Fact]
     public async Task SeasonAnalysis_WithoutEncodedEpisodes_QueuesNothing()
     {
-        Mock<IVideoFileRepository> videoFiles = new();
-        videoFiles
-            .Setup(r => r.GetEncodedEpisodesForSeasonAsync(10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+        using InMemoryMedia media = new();
         Mock<IJobDispatcher> dispatcher = new();
 
         ContentAnalysisService.SeasonAnalysisRequest request = await Service(
-                videoFiles,
+                new(media),
                 new(Mock.Of<IDbContextFactory<MediaContext>>()),
                 dispatcher,
                 new()
@@ -161,8 +153,25 @@ public class ContentAnalysisServiceTests
         );
     }
 
+    private static Episode EncodedEpisode(int number) =>
+        new()
+        {
+            Id = number,
+            SeasonId = 10,
+            EpisodeNumber = number,
+            VideoFiles =
+            [
+                new()
+                {
+                    EpisodeId = number,
+                    HostFolder = "/media/show",
+                    Filename = $"ep{number}.mkv",
+                },
+            ],
+        };
+
     private static ContentAnalysisService Service(
-        Mock<IVideoFileRepository> videoFiles,
+        VideoFileQueries videoFiles,
         SegmentQueries segments,
         Mock<IJobDispatcher> dispatcher,
         Mock<ISegmentAnalysisState> state
@@ -173,7 +182,7 @@ public class ContentAnalysisServiceTests
             state.Object,
             ocrEngine: null,
             whisperTranscriber: null,
-            videoFiles.Object,
+            videoFiles,
             segments,
             Mock.Of<IStorageDriver>()
         );
@@ -186,10 +195,7 @@ public class ContentAnalysisServiceTests
         // The service has no model opinion. An empty-string override used to
         // hide the configured EncoderOptions.WhisperModelPath (issue #239).
         VideoFile file = new() { HostFolder = "/media/show", Filename = "ep1.mkv" };
-        Mock<IVideoFileRepository> videoFiles = new();
-        videoFiles
-            .Setup(r => r.GetByIdAsync(file.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(file);
+        using InMemoryMedia media = new(file);
 
         Mock<IStorageDriver> storageDriver = new();
         storageDriver
@@ -228,7 +234,7 @@ public class ContentAnalysisServiceTests
             Mock.Of<ISegmentAnalysisState>(),
             ocrEngine: null,
             transcriber.Object,
-            videoFiles.Object,
+            new VideoFileQueries(media),
             new SegmentQueries(Mock.Of<IDbContextFactory<MediaContext>>()),
             storageDriver.Object
         );

@@ -15,12 +15,13 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.People;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.People;
 using NoMercy.Tests.Api.Infrastructure;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -187,13 +188,13 @@ public class PeopleControllerTests : IClassFixture<NoMercyApiFactory>
                 new()
                 {
                     MovieId = OwnedMovieId,
-                    Job = new() { Task = "Director" },
+                    Job = new() { Task = "Director", CreditId = "credit-director" },
                     Movie = ownedFilm,
                 },
                 new()
                 {
                     MovieId = OwnedMovieId,
-                    Job = new() { Task = "Sound Editor" },
+                    Job = new() { Task = "Sound Editor", CreditId = "credit-sound-editor" },
                     Movie = ownedFilm,
                 },
             ],
@@ -204,10 +205,7 @@ public class PeopleControllerTests : IClassFixture<NoMercyApiFactory>
             .Setup(p => p.GetPersonAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(appends);
 
-        Mock<IPeopleRepository> repositoryMock = new();
-        repositoryMock
-            .Setup(r => r.GetPersonWithCreditsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(person);
+        PersonQueries personQueries = new(new InMemoryMedia(person));
 
         return _factory
             .WithWebHostBuilder(builder =>
@@ -216,8 +214,8 @@ public class PeopleControllerTests : IClassFixture<NoMercyApiFactory>
                 {
                     services.RemoveAll<IPersonMetadataProvider>();
                     services.AddSingleton(providerMock.Object);
-                    services.RemoveAll<IPeopleRepository>();
-                    services.AddSingleton(repositoryMock.Object);
+                    services.RemoveAll<PersonQueries>();
+                    services.AddSingleton(personQueries);
                 });
             })
             .CreateClient()

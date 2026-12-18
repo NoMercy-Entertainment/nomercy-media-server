@@ -15,6 +15,8 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -92,7 +94,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repository = new(queryCtx);
+        DeviceQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Device> result = await repository.GetDevices();
 
@@ -116,7 +118,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         }
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repository = new(queryCtx);
+        DeviceQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Device> result = await repository.GetListedDevices();
 
@@ -129,7 +131,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         Device device = MakeDevice(suffix: "Added");
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repository = new(ctx);
+        DeviceEdits repository = new(SameDatabase.As(ctx));
 
         await repository.AddDeviceAsync(device);
 
@@ -151,7 +153,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
 
         await using MediaContext deleteCtx = OpenContext();
         Device tracked = await deleteCtx.Devices.FirstAsync(d => d.Id == toDelete.Id);
-        DeviceRepository repository = new(deleteCtx);
+        DeviceEdits repository = new(SameDatabase.As(deleteCtx));
 
         await repository.DeleteDeviceAsync(tracked);
 
@@ -164,7 +166,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
     public async Task GetByIdAsync_UnknownId_ReturnsNull()
     {
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repository = new(ctx);
+        DeviceQueries repository = new(SameDatabase.As(ctx));
 
         Device? result = await repository.GetByIdAsync(Ulid.NewUlid());
 
@@ -180,7 +182,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repository = new(queryCtx);
+        DeviceQueries repository = new(SameDatabase.As(queryCtx));
 
         Device? result = await repository.GetByIdAsync(device.Id);
 
@@ -201,7 +203,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repository = new(queryCtx);
+        DeviceQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Device> result = await repository.GetAllAsync();
 
@@ -242,7 +244,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext deleteCtx = OpenContext();
-        DeviceRepository repository = new(deleteCtx);
+        DeviceEdits repository = new(SameDatabase.As(deleteCtx));
 
         await repository.DeleteActivityLogsByOwnerAsync(targetOwner);
 
@@ -289,7 +291,7 @@ public class DeviceRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext deleteCtx = OpenContext();
-        DeviceRepository repository = new(deleteCtx);
+        DeviceEdits repository = new(SameDatabase.As(deleteCtx));
 
         await repository.DeleteAllActivityLogsAsync();
 

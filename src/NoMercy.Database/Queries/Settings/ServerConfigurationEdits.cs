@@ -9,29 +9,20 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using FlexLabs.EntityFrameworkCore.Upsert;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Information;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Settings;
 
-public class ServerConfigurationRepository(AppDbContext context) : IServerConfigurationRepository
+/// <summary>Writes server-wide settings in the Configuration table.</summary>
+public sealed class ServerConfigurationEdits(IDbContextFactory<AppDbContext> contextFactory)
 {
-    public async Task<string?> GetValueAsync(string key, CancellationToken ct = default)
-    {
-        return await context
-            .Configuration.AsNoTracking()
-            .Where(row => row.Key == key)
-            .Select(row => row.Value)
-            .FirstOrDefaultAsync(ct);
-    }
-
-    public async Task<string> GetServerNameAsync(CancellationToken ct = default)
-    {
-        return await GetValueAsync(ServerConfigurationKeys.ServerName, ct)
-            ?? Environment.MachineName;
-    }
-
+    /// <summary>
+    /// Stores <paramref name="value"/> under <paramref name="key"/>. A null
+    /// <paramref name="modifiedBy"/> keeps the user who last changed the setting.
+    /// </summary>
     public async Task SetValueAsync(
         string key,
         string value,
@@ -39,6 +30,8 @@ public class ServerConfigurationRepository(AppDbContext context) : IServerConfig
         CancellationToken ct = default
     )
     {
+        await using AppDbContext context = await contextFactory.CreateDbContextAsync(ct);
+
         await context
             .Configuration.Upsert(
                 new()
@@ -60,7 +53,7 @@ public class ServerConfigurationRepository(AppDbContext context) : IServerConfig
             .RunAsync(ct);
 
         // The heartbeat sends Info.DeviceName; a stale one overwrites a rename on nomercy-tv.
-        if (key == ServerConfigurationKeys.ServerName)
+        if (key == ServerNameSetting.Key)
             Info.DeviceName = value;
     }
 }

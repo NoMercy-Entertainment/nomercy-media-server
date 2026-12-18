@@ -22,6 +22,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Music;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.NmSystem.Information;
 using NoMercy.PluginSdk.Abstractions;
@@ -35,7 +36,7 @@ namespace NoMercy.Api.Controllers.V1;
 [Route("api/v{version:apiVersion}/setup")]
 public class SetupController(
     IAnimeThemeRepository animeThemeRepository,
-    IServerConfigurationRepository serverConfiguration,
+    ServerNameSetting serverNameSetting,
     IMusicRepository musicRepository,
     HomeService homeService,
     ILibraryRepository libraryRepository,
@@ -260,7 +261,7 @@ public class SetupController(
     public async Task<IActionResult> ServerInfo()
     {
         bool setupComplete = await libraryRepository.HasCompletedSetupAsync();
-        string serverName = await serverConfiguration.GetServerNameAsync();
+        string serverName = await serverNameSetting.Read(CancellationToken.None);
 
         return Ok(
             new StatusResponseDto<ServerInfoDto>

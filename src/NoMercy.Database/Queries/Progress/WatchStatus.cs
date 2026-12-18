@@ -9,19 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Models.People;
+namespace NoMercy.Database.Queries.Progress;
 
-namespace NoMercy.Data.Repositories;
-
-public interface IPeopleRepository
-{
-    Task<List<Person>> GetPeopleAsync(
-        Guid userId,
-        string language,
-        int take,
-        int page = 0,
-        CancellationToken ct = default
-    );
-
-    Task<Person?> GetPersonWithCreditsAsync(int id, CancellationToken ct = default);
-}
+/// <summary>
+/// The watched mark of a title. For a show, <see cref="PlayCount"/> is the number of times
+/// every episode with a file was finished; it is 0 while any such episode is unwatched.
+/// </summary>
+public sealed record WatchStatus(bool Watched, int PlayCount, DateTime? LastWatchedAt);

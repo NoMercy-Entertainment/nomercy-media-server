@@ -104,7 +104,9 @@ public class SetupNavigationPluginLabelTests
 
         SetupController controller = new(
             Mock.Of<IAnimeThemeRepository>(),
-            Mock.Of<IServerConfigurationRepository>(),
+            new(
+                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
+            ),
             Mock.Of<IMusicRepository>(),
             null!,
             libraries.Object,

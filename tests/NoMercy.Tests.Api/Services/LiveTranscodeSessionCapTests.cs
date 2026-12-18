@@ -16,6 +16,7 @@ using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
@@ -61,7 +62,7 @@ public class LiveTranscodeSessionCapTests
         Harness harness = new(maxSessionsPerUser: 2, maxConcurrentSessions: 1);
 
         Task<LiveResult> first = harness.StartAsync();
-        Task<LiveResult> second = harness.StartAsync(Guid.NewGuid());
+        Task<LiveResult> second = harness.StartAsync(harness.Other);
         harness.ReleaseEncoder();
         LiveResult[] results = await Task.WhenAll(first, second);
 
@@ -162,6 +163,8 @@ public class LiveTranscodeSessionCapTests
 
         public Guid Owner { get; } = Guid.NewGuid();
 
+        public Guid Other { get; } = Guid.NewGuid();
+
         public SessionManager Sessions { get; }
 
         public int EncoderStarts => Volatile.Read(ref _encoderStarts);
@@ -205,16 +208,7 @@ public class LiveTranscodeSessionCapTests
                 .Setup(s => s.CombinePath(_file.HostFolder, _file.Filename))
                 .Returns(info.FilePath);
 
-            Mock<IVideoFileRepository> files = new();
-            files
-                .Setup(r =>
-                    r.GetForUserWithMetadataAsync(
-                        _file.Id,
-                        It.IsAny<Guid>(),
-                        It.IsAny<CancellationToken>()
-                    )
-                )
-                .ReturnsAsync(_file);
+            VideoFileQueries files = LiveTranscodeFiles.Owned(_file, Owner, Other);
 
             Mock<IMediaAnalyzer> analyzer = new();
             analyzer
@@ -291,7 +285,7 @@ public class LiveTranscodeSessionCapTests
                     p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
                 ),
                 Mock.Of<IResourceBudget>(),
-                files.Object,
+                files,
                 limits,
                 storage.Object,
                 Mock.Of<IDeviceCapabilityRegistry>(),

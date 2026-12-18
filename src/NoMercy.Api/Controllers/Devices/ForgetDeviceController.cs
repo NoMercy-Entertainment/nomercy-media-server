@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 
 namespace NoMercy.Api.Controllers.Devices;
 
@@ -26,17 +26,20 @@ namespace NoMercy.Api.Controllers.Devices;
 [Route("api/v{version:apiVersion}/devices/{deviceId}/forget")]
 public sealed class ForgetDeviceController : BaseController
 {
-    private readonly IDeviceRepository _deviceRepository;
+    private readonly DeviceQueries _deviceQueries;
+    private readonly DeviceEdits _deviceEdits;
     private readonly IUserCache _userCache;
     private readonly DeviceBusRegistry _registry;
 
     public ForgetDeviceController(
-        IDeviceRepository deviceRepository,
+        DeviceQueries deviceQueries,
+        DeviceEdits deviceEdits,
         IUserCache userCache,
         DeviceBusRegistry registry
     )
     {
-        _deviceRepository = deviceRepository;
+        _deviceQueries = deviceQueries;
+        _deviceEdits = deviceEdits;
         _userCache = userCache;
         _registry = registry;
     }
@@ -50,14 +53,14 @@ public sealed class ForgetDeviceController : BaseController
         if (!Ulid.TryParse(deviceId, out Ulid id))
             return BadRequestResponse("Invalid device id.");
 
-        Device? device = await _deviceRepository.GetOwnerDeviceAsync(id, user.Id);
+        Device? device = await _deviceQueries.GetOwnerDeviceAsync(id, user.Id);
         if (device is null)
             return NotFoundResponse("Device not found.");
 
         Guid ownerUserId = user.Id;
 
-        await _deviceRepository.RevokeDeviceAsync(device, _registry.GetSessionId(id));
-        await _deviceRepository.DeleteDeviceAsync(device);
+        await _deviceEdits.RevokeDeviceAsync(device, _registry.GetSessionId(id));
+        await _deviceEdits.DeleteDeviceAsync(device);
 
         // Tell a live socket it was forgotten (best-effort); the row is already gone.
         await _registry.ForceCloseRevokedAsync(id);

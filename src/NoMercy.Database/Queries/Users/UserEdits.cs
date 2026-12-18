@@ -11,64 +11,18 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using NoMercy.Database;
 using NoMercy.Database.Models.Users;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Users;
 
-public class UserRepository(MediaContext context, IDbContextFactory<MediaContext> contextFactory)
-    : IUserRepository
+/// <summary>Writes to the users table: add, delete with every dependent row, and grants.</summary>
+public sealed class UserEdits(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<User>> GetAllWithLibrariesAsync()
-    {
-        return context
-            .Users.AsNoTracking()
-            .Include(user => user.LibraryUser)
-                .ThenInclude(libraryUser => libraryUser.Library)
-            .ToListAsync();
-    }
-
-    public Task<User?> GetByIdAsync(Guid userId)
-    {
-        return context.Users.AsNoTracking().FirstOrDefaultAsync(user => user.Id == userId);
-    }
-
-    public Task<User?> GetByIdWithLibrariesAsync(Guid userId)
-    {
-        return context
-            .Users.AsNoTracking()
-            .Include(user => user.LibraryUser)
-                .ThenInclude(libraryUser => libraryUser.Library)
-            .FirstOrDefaultAsync(user => user.Id == userId);
-    }
-
-    public Task<User?> GetByIdWithNotificationsAsync(Guid userId)
-    {
-        return context
-            .Users.AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Include(user => user.LibraryUser)
-            .Include(user => user.NotificationUser)
-                .ThenInclude(notificationUser => notificationUser.Notification)
-            .FirstOrDefaultAsync(user => user.Id == userId);
-    }
-
-    public Task<bool> ExistsAsync(Guid userId)
-    {
-        return context.Users.AnyAsync(user => user.Id == userId);
-    }
-
     public async Task AddAsync(User user)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
         context.Users.Add(user);
         await context.SaveChangesAsync();
-    }
-
-    public Task<User?> GetByIdWithLibrariesAfterAddAsync(Guid userId)
-    {
-        return context
-            .Users.Include(user => user.LibraryUser)
-            .FirstOrDefaultAsync(user => user.Id == userId);
     }
 
     public async Task DeleteAsync(Guid userId)
@@ -174,10 +128,5 @@ public class UserRepository(MediaContext context, IDbContextFactory<MediaContext
             user.LibraryUser.Add(new() { LibraryId = libraryId, UserId = targetUserId });
 
         await permContext.SaveChangesAsync();
-    }
-
-    public Task<int> CountAllowedAsync(CancellationToken ct = default)
-    {
-        return context.Users.AsNoTracking().CountAsync(user => user.Allowed || user.Owner, ct);
     }
 }

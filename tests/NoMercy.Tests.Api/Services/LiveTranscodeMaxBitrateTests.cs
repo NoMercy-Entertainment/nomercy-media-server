@@ -16,6 +16,7 @@ using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
@@ -160,6 +161,7 @@ public class LiveTranscodeMaxBitrateTests
             Rung("480p", 854, 480, 2000),
         ];
 
+        private readonly Guid _user = Guid.NewGuid();
         private readonly LiveTranscodeService _service;
         private readonly VideoFile _file = new()
         {
@@ -226,16 +228,7 @@ public class LiveTranscodeMaxBitrateTests
                 .Setup(s => s.ReadAllTextAsync(info.FilePath, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(master);
 
-            Mock<IVideoFileRepository> files = new();
-            files
-                .Setup(r =>
-                    r.GetForUserWithMetadataAsync(
-                        _file.Id,
-                        It.IsAny<Guid>(),
-                        It.IsAny<CancellationToken>()
-                    )
-                )
-                .ReturnsAsync(_file);
+            VideoFileQueries files = LiveTranscodeFiles.Owned(_file, _user);
 
             Mock<IMediaAnalyzer> analyzer = new();
             analyzer
@@ -331,7 +324,7 @@ public class LiveTranscodeMaxBitrateTests
                     p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
                 ),
                 Mock.Of<IResourceBudget>(),
-                files.Object,
+                files,
                 limits,
                 storage.Object,
                 Mock.Of<IDeviceCapabilityRegistry>(),
@@ -343,7 +336,7 @@ public class LiveTranscodeMaxBitrateTests
 
         public Task<LiveResult> StartAsync(double? maxBitrateKbps) =>
             _service.StartSessionAsync(
-                Guid.NewGuid(),
+                _user,
                 new StartLiveSessionRequest(
                     _file.Id.ToString(),
                     new ClientCapabilitiesDto(null, null, ["mp4"], false, 0),

@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Languages;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -774,7 +775,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task DeviceRepository_GetDevices_GeneratesExpectedSql()
     {
-        DeviceRepository repository = new(_context);
+        DeviceQueries repository = new(SameDatabase.As(_context));
         _interceptor.Clear();
 
         // Execute the query to capture all split queries

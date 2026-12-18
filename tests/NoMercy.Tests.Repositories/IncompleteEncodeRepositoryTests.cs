@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -23,12 +23,14 @@ namespace NoMercy.Tests.Repositories;
 public class IncompleteEncodeRepositoryTests : IDisposable
 {
     private readonly MediaContext _context;
-    private readonly IncompleteEncodeRepository _repository;
+    private readonly IncompleteEncodeQueries _repository;
+    private readonly IncompleteEncodeEdits _edits;
 
     public IncompleteEncodeRepositoryTests()
     {
         _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
+        _repository = new(SameDatabase.As(_context));
+        _edits = new(SameDatabase.As(_context));
     }
 
     public void Dispose() => _context.Dispose();
@@ -84,7 +86,7 @@ public class IncompleteEncodeRepositoryTests : IDisposable
     {
         IncompleteEncode row = AddRow(129);
 
-        await _repository.RemoveAsync(row);
+        await _edits.RemoveAsync(row);
 
         (await _repository.FindAsync(row.Id)).Should().BeNull();
     }
@@ -96,7 +98,7 @@ public class IncompleteEncodeRepositoryTests : IDisposable
         AddRow(2);
         AddRow(3);
 
-        int removed = await _repository.RemoveAllAsync();
+        int removed = await _edits.RemoveAllAsync();
 
         removed.Should().Be(3);
         (await _repository.GetAllAsync()).Should().BeEmpty();

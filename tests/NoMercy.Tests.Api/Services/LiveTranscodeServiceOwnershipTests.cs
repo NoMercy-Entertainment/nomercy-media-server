@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.Controllers.V1.Streaming.Dtos;
 using NoMercy.Api.Services;
 using NoMercy.Authorization.LiveIngest;
-using NoMercy.Data.Repositories;
+using NoMercy.Database;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Analysis;
 using NoMercy.Encoder.Codecs;
 using NoMercy.Encoder.Devices;
@@ -99,7 +101,7 @@ public class LiveTranscodeServiceOwnershipTests
                 p.Current == new SpeedIndex(new Dictionary<SpeedKey, SpeedMeasurement>())
             ),
             Mock.Of<IResourceBudget>(),
-            Mock.Of<IVideoFileRepository>(),
+            new VideoFileQueries(Mock.Of<IDbContextFactory<MediaContext>>()),
             new LiveSessionLimits(),
             Mock.Of<IStorage>(),
             Mock.Of<IDeviceCapabilityRegistry>(),

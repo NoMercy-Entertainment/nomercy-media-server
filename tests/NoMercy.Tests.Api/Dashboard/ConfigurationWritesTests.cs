@@ -13,10 +13,13 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NoMercy.Api.DashboardWrites;
-using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Activity;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Configuration;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Tests.Database.Queries;
 using NoMercyQueue;
 using NoMercyQueue.Core.Interfaces;
 using NoMercyQueue.Core.Models;
@@ -25,16 +28,16 @@ using Xunit;
 namespace NoMercy.Tests.Api.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class ConfigurationWritesTests
+public sealed class ConfigurationWritesTests : IDisposable
 {
-    private readonly Mock<IServerConfigurationRepository> _configuration = new();
+    private readonly InMemoryApp _app = new();
+
+    public void Dispose() => _app.Dispose();
 
     private ConfigurationWrites Writes() =>
         new(
-            _configuration.Object,
-            new NoMercy.Database.Queries.Dashboard.ServerNameSetting(
-                Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
-            ),
+            new ServerConfigurationEdits(_app),
+            new ServerNameSetting(_app),
             new(Mock.Of<IQueueContext>(), new QueueConfiguration(), NullLoggerFactory.Instance),
             Mock.Of<IActivityLogger>(),
             new(),
@@ -49,16 +52,8 @@ public sealed class ConfigurationWritesTests
 
         result.Status.Should().Be(WriteStatus.BadRequest);
         result.Message.Should().Be("Worker counts must be zero or greater");
-        _configuration.Verify(
-            value =>
-                value.SetValueAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<Guid?>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
+        using AppDbContext check = _app.CreateDbContext();
+        check.Configuration.Count().Should().Be(0);
     }
 
     [Fact]
@@ -86,15 +81,7 @@ public sealed class ConfigurationWritesTests
             .Save(Guid.NewGuid(), new() { InternalPort = 7777 }, CancellationToken.None);
 
         result.Data.Should().BeTrue();
-        _configuration.Verify(
-            value =>
-                value.SetValueAsync(
-                    "internalPort",
-                    "7777",
-                    It.IsAny<Guid?>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
+        using AppDbContext check = _app.CreateDbContext();
+        check.Configuration.Single(row => row.Key == "internalPort").Value.Should().Be("7777");
     }
 }

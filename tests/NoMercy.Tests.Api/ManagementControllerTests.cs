@@ -303,9 +303,9 @@ public class ManagementControllerTests : IClassFixture<NoMercyApiFactory>
             .Where(c => c.Key == key)
             .Select(c => c.Value)
             .FirstOrDefaultAsync();
-        IServerConfigurationRepository serverConfiguration =
-            scope.ServiceProvider.GetRequiredService<IServerConfigurationRepository>();
-        string serverNameBefore = await serverConfiguration.GetServerNameAsync();
+        NoMercy.Database.Queries.Dashboard.ServerNameSetting serverName =
+            scope.ServiceProvider.GetRequiredService<NoMercy.Database.Queries.Dashboard.ServerNameSetting>();
+        string serverNameBefore = await serverName.Read(CancellationToken.None);
 
         StringContent body = new(
             $"{{\"{field}\":-1,\"server_name\":\"InvalidName\"}}",
@@ -321,7 +321,7 @@ public class ManagementControllerTests : IClassFixture<NoMercyApiFactory>
             .Select(c => c.Value)
             .FirstOrDefaultAsync();
         Assert.Equal(before, after);
-        Assert.Equal(serverNameBefore, await serverConfiguration.GetServerNameAsync());
+        Assert.Equal(serverNameBefore, await serverName.Read(CancellationToken.None));
     }
 
     [Fact]

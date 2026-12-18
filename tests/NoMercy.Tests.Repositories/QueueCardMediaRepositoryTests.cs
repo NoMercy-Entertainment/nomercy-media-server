@@ -10,13 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Jobs;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -25,12 +25,12 @@ namespace NoMercy.Tests.Repositories;
 public class QueueCardMediaRepositoryTests : IDisposable
 {
     private readonly MediaContext _context;
-    private readonly QueueCardMediaRepository _repository;
+    private readonly QueueCardMediaQueries _repository;
 
     public QueueCardMediaRepositoryTests()
     {
         _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
+        _repository = new(SameDatabase.As(_context));
     }
 
     public void Dispose() => _context.Dispose();

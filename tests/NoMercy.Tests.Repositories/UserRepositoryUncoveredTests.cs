@@ -12,9 +12,9 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -89,7 +89,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        UserRepository repository = new(queryCtx, null!);
+        UserQueries repository = new(SameDatabase.As(queryCtx));
 
         List<User> result = await repository.GetAllWithLibrariesAsync();
 
@@ -105,7 +105,7 @@ public class UserRepositoryUncoveredTests : IDisposable
     public async Task GetByIdAsync_UnknownId_ReturnsNull()
     {
         await using MediaContext ctx = OpenContext();
-        UserRepository repository = new(ctx, null!);
+        UserQueries repository = new(SameDatabase.As(ctx));
 
         User? result = await repository.GetByIdAsync(Guid.NewGuid());
 
@@ -121,7 +121,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        UserRepository repository = new(queryCtx, null!);
+        UserQueries repository = new(SameDatabase.As(queryCtx));
 
         User? result = await repository.GetByIdAsync(userId);
 
@@ -133,7 +133,7 @@ public class UserRepositoryUncoveredTests : IDisposable
     public async Task GetByIdWithLibrariesAsync_UnknownId_ReturnsNull()
     {
         await using MediaContext ctx = OpenContext();
-        UserRepository repository = new(ctx, null!);
+        UserQueries repository = new(SameDatabase.As(ctx));
 
         User? result = await repository.GetByIdWithLibrariesAsync(Guid.NewGuid());
 
@@ -161,7 +161,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        UserRepository repository = new(queryCtx, null!);
+        UserQueries repository = new(SameDatabase.As(queryCtx));
 
         User? result = await repository.GetByIdWithLibrariesAsync(userId);
 
@@ -187,7 +187,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        UserRepository repository = new(queryCtx, null!);
+        UserQueries repository = new(SameDatabase.As(queryCtx));
 
         User? result = await repository.GetByIdWithNotificationsAsync(userId);
         User? otherResult = await repository.GetByIdWithNotificationsAsync(otherUserId);
@@ -209,7 +209,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        UserRepository repository = new(queryCtx, null!);
+        UserQueries repository = new(SameDatabase.As(queryCtx));
 
         (await repository.ExistsAsync(userId)).Should().BeTrue();
         (await repository.ExistsAsync(Guid.NewGuid())).Should().BeFalse();
@@ -220,9 +220,10 @@ public class UserRepositoryUncoveredTests : IDisposable
     {
         Guid userId = Guid.NewGuid();
         await using MediaContext ctx = OpenContext();
-        UserRepository repository = new(ctx, null!);
+        UserEdits edits = new(SameDatabase.As(ctx));
+        UserQueries repository = new(SameDatabase.As(ctx));
 
-        await repository.AddAsync(MakeUser(userId, "created@example.com"));
+        await edits.AddAsync(MakeUser(userId, "created@example.com"));
 
         User? result = await repository.GetByIdWithLibrariesAfterAddAsync(userId);
 
@@ -240,11 +241,8 @@ public class UserRepositoryUncoveredTests : IDisposable
         seedCtx.Users.Add(MakeUser(keep, "keep@example.com"));
         await seedCtx.SaveChangesAsync();
 
-        // DeleteAsync opens its own context via the injected IDbContextFactory rather
-        // than the constructor-injected one, so it needs a real factory bound to the
-        // same in-memory connection/schema as the rest of the suite.
         TestDbContextFactory factory = new(_options);
-        UserRepository repository = new(factory.CreateDbContext(), factory);
+        UserEdits repository = new(factory);
 
         Func<Task> act = () => repository.DeleteAsync(Guid.NewGuid());
         await act.Should().NotThrowAsync();
@@ -329,7 +327,7 @@ public class UserRepositoryUncoveredTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         TestDbContextFactory factory = new(_options);
-        UserRepository repository = new(factory.CreateDbContext(), factory);
+        UserEdits repository = new(factory);
 
         await repository.DeleteAsync(userId);
 

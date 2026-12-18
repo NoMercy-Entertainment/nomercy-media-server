@@ -20,8 +20,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Http;
 using NoMercy.NmSystem.Information;
@@ -46,7 +46,7 @@ namespace NoMercy.Api.Controllers.V1;
 [ServiceFilter(typeof(NoMercy.Api.Filters.SessionRequestHttpLogFilter))]
 [Route("api/v{version:apiVersion}/cast")]
 public class CastProxyController(
-    IDeviceRepository deviceRepository,
+    DeviceQueries deviceQueries,
     IHttpClientFactory httpClientFactory,
     CastControlTokenService controlTokens,
     IConfigurationStore configurationStore,
@@ -280,7 +280,7 @@ public class CastProxyController(
         if (!IsForwardablePath(path))
             return NotFoundResponse("The cast proxy only reaches the TV's v1 API");
 
-        Device? tv = await deviceRepository.GetOwnedDeviceAsync(deviceId, userId, "tv");
+        Device? tv = await deviceQueries.GetOwnedDeviceAsync(deviceId, userId, "tv");
 
         if (tv is null)
         {

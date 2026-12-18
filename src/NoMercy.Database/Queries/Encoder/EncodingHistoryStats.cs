@@ -9,25 +9,15 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Models.Media;
+using Newtonsoft.Json;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Encoder;
 
-public interface IEncodingHistoryRepository
-{
-    Task AddAsync(EncodingHistory entry);
-
-    Task<List<EncodingHistory>> GetRecentAsync(int pageSize = 50, int pageIndex = 0);
-
-    Task<int> GetTotalCountAsync();
-
-    Task<EncodingHistory?> GetByIdAsync(Ulid id);
-
-    Task<bool> DeleteAsync(Ulid id);
-
-    Task<int> DeleteOlderThanAsync(DateTime olderThan);
-
-    Task<int> DeleteAllAsync();
-
-    Task<EncodingHistoryStats> GetAggregateStatsAsync();
-}
+public record EncodingHistoryStats(
+    [property: JsonProperty("total_encodes")] int TotalEncodes,
+    [property: JsonProperty("total_input_bytes")] long TotalInputBytes,
+    [property: JsonProperty("total_output_bytes")] long TotalOutputBytes,
+    [property: JsonProperty("average_speed")] double AverageSpeed,
+    [property: JsonProperty("average_compression_ratio")] double AverageCompressionRatio,
+    [property: JsonProperty("average_fps")] double AverageFps
+);

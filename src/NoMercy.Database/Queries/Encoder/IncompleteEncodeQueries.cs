@@ -10,45 +10,51 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Encoder;
 
-/// <inheritdoc cref="IIncompleteEncodeRepository"/>
-public class IncompleteEncodeRepository(MediaContext context) : IIncompleteEncodeRepository
+/// <summary>
+/// The dashboard's quarantine list for encodes that could not finish, and the
+/// media-side lookups needed to re-dispatch one.
+/// </summary>
+public sealed class IncompleteEncodeQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<IncompleteEncode>> GetAllAsync()
+    public async Task<List<IncompleteEncode>> GetAllAsync()
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .IncompleteEncodes.AsNoTracking()
             .OrderByDescending(row => row.LastSeenAt)
             .ToListAsync();
     }
 
-    public Task<IncompleteEncode?> FindAsync(int id) =>
-        context.IncompleteEncodes.FindAsync(id).AsTask();
-
-    public async Task RemoveAsync(IncompleteEncode row)
+    public async Task<IncompleteEncode?> FindAsync(int id)
     {
-        context.IncompleteEncodes.Remove(row);
-        await context.SaveChangesAsync();
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context.IncompleteEncodes.FindAsync(id).AsTask();
     }
 
-    public Task<int> RemoveAllAsync() => context.IncompleteEncodes.ExecuteDeleteAsync();
-
-    public Task<FolderLibrary?> FindFolderLibraryAsync(Ulid folderId)
+    /// <summary>The library that owns the folder a quarantined encode lives in.</summary>
+    public async Task<FolderLibrary?> FindFolderLibraryAsync(Ulid folderId)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .FolderLibrary.AsNoTracking()
             .FirstOrDefaultAsync(folderLibrary => folderLibrary.FolderId == folderId);
     }
 
-    public Task<VideoFile?> FindVideoFileForMediaAsync(int mediaId)
+    /// <summary>The best available video file for a quarantined movie or episode.</summary>
+    public async Task<VideoFile?> FindVideoFileForMediaAsync(int mediaId)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .VideoFiles.AsNoTracking()
             .FirstOrDefaultAsync(videoFile =>
                 videoFile.MovieId == mediaId || videoFile.EpisodeId == mediaId

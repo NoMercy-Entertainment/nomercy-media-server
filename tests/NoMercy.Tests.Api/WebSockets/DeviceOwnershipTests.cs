@@ -18,6 +18,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using Xunit;
@@ -51,6 +52,20 @@ public class DeviceOwnershipTests
         MediaContext context = new(options);
         context.Database.EnsureCreated();
         return context;
+    }
+
+    private static DeviceEdits EditsOn(MediaContext ctx)
+    {
+        DbContextOptions<MediaContext> options = new DbContextOptionsBuilder<MediaContext>()
+            .UseSqlite(ctx.Database.GetDbConnection())
+            .Options;
+        return new(new SameDatabase(options));
+    }
+
+    private sealed class SameDatabase(DbContextOptions<MediaContext> options)
+        : IDbContextFactory<MediaContext>
+    {
+        public MediaContext CreateDbContext() => new(options);
     }
 
     [Fact]
@@ -87,7 +102,7 @@ public class DeviceOwnershipTests
         };
         ctx.Devices.Add(old);
         await ctx.SaveChangesAsync();
-        await new DeviceRepository(ctx).DeleteDeviceAsync(old);
+        await EditsOn(ctx).DeleteDeviceAsync(old);
 
         (Device? device, _) = await DeviceStateRepository.ResolveOwnedDeviceAsync(
             ctx,
@@ -180,7 +195,7 @@ public class DeviceOwnershipTests
         ctx.Devices.Add(device);
         await ctx.SaveChangesAsync();
 
-        DeviceRepository repository = new(ctx);
+        DeviceEdits repository = EditsOn(ctx);
         await repository.RevokeDeviceAsync(device);
         await repository.DeleteDeviceAsync(device);
 
@@ -207,7 +222,7 @@ public class DeviceOwnershipTests
             OwnerUserId = owner,
             Type = "tv",
         };
-        DeviceRepository repository = new(ctx);
+        DeviceEdits repository = EditsOn(ctx);
 
         await repository.RevokeDeviceAsync(device);
         await repository.RevokeDeviceAsync(device);

@@ -12,6 +12,7 @@
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Queries.Anime;
+using NoMercy.Database.Queries.Settings;
 
 namespace NoMercy.Api.Services;
 
@@ -26,7 +27,7 @@ public class AnimeGroupRowsService(
     IAnimeThemeRepository animeThemeRepository,
     IAnimeDemographicRepository animeDemographicRepository,
     IAnimeSeasonRepository animeSeasonRepository,
-    IServerConfigurationRepository serverConfigurationRepository,
+    ServerConfigurationQueries serverConfigurationRepository,
     TimeProvider timeProvider
 )
 {

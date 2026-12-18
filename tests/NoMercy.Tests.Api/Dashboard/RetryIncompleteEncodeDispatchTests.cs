@@ -13,12 +13,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NoMercy.Api.Controllers.V1.Dashboard.Admin;
-using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
@@ -27,21 +29,26 @@ namespace NoMercy.Tests.Api.Dashboard;
 public class RetryIncompleteEncodeDispatchTests
 {
     private static TasksController BuildController(
-        IIncompleteEncodeRepository repository,
+        InMemoryMedia media,
         IJobDispatcher dispatcher
     ) =>
         new(
             null!,
             null!,
             null!,
-            repository,
+            new IncompleteEncodeQueries(media),
+            new IncompleteEncodeEdits(media),
             null!,
             null!,
             null!,
             null!,
             null!,
             null!,
-            new NoMercy.Api.DashboardWrites.IncompleteEncodeWrites(repository, dispatcher),
+            new NoMercy.Api.DashboardWrites.IncompleteEncodeWrites(
+                new IncompleteEncodeQueries(media),
+                new IncompleteEncodeEdits(media),
+                dispatcher
+            ),
             null!,
             null!
         )
@@ -67,14 +74,16 @@ public class RetryIncompleteEncodeDispatchTests
             FirstSeenAt = DateTime.UtcNow,
             LastSeenAt = DateTime.UtcNow,
         };
-        Mock<IIncompleteEncodeRepository> repository = new();
-        repository.Setup(r => r.FindAsync(row.Id)).ReturnsAsync(row);
-        repository
-            .Setup(r => r.FindFolderLibraryAsync(folderId))
-            .ReturnsAsync(new FolderLibrary(folderId, libraryId));
-        repository
-            .Setup(r => r.FindVideoFileForMediaAsync(123))
-            .ReturnsAsync(new VideoFile { HostFolder = "/media", Filename = "movie.mkv" });
+        using InMemoryMedia media = new(
+            row,
+            new FolderLibrary(folderId, libraryId),
+            new VideoFile
+            {
+                MovieId = 123,
+                HostFolder = "/media",
+                Filename = "movie.mkv",
+            }
+        );
 
         Mock<IJobDispatcher> dispatcher = new();
         if (!queueAvailable)
@@ -90,19 +99,21 @@ public class RetryIncompleteEncodeDispatchTests
                 )
                 .Throws(new InvalidOperationException("Queue is not running"));
 
-        IActionResult result = await BuildController(repository.Object, dispatcher.Object)
+        IActionResult result = await BuildController(media, dispatcher.Object)
             .RetryIncompleteEncode(row.Id);
 
         if (queueAvailable)
         {
             result.Should().BeOfType<OkObjectResult>();
-            repository.Verify(r => r.RemoveAsync(row), Times.Once);
+            using MediaContext check = media.CreateDbContext();
+            check.IncompleteEncodes.Count().Should().Be(0);
         }
         else
         {
             ObjectResult failure = result.Should().BeOfType<ObjectResult>().Subject;
             failure.StatusCode.Should().Be(StatusCodes.Status409Conflict);
-            repository.Verify(r => r.RemoveAsync(row), Times.Never);
+            using MediaContext check = media.CreateDbContext();
+            check.IncompleteEncodes.Count().Should().Be(1);
         }
     }
 }

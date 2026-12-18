@@ -24,6 +24,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Users;
 using NoMercy.Pages.Dashboard.Actions;
@@ -38,7 +39,8 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/users", Order = 10)]
 public class UsersController(
-    IUserRepository userRepository,
+    UserQueries userRepository,
+    UserEdits userEdits,
     UserWrites userWrites,
     PluginGuestInstaller guestInstaller,
     PluginUserDataExporter pluginUserData
@@ -116,7 +118,7 @@ public class UsersController(
         // of them, and the person who left cannot check.
         pluginUserData.PurgeEverywhere(id);
 
-        await userRepository.DeleteAsync(id);
+        await userEdits.DeleteAsync(id);
 
         UserCacheService.RemoveUser(user);
 

@@ -12,6 +12,7 @@
 using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Activity;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Messaging;
 using NoMercy.Setup.Cast;
@@ -31,6 +32,6 @@ public sealed record VideoPlaybackParts(
     DeviceBusRegistry BusRegistry,
     CastPanelWakeLauncher WakeLauncher,
     IUserDataRepository UserData,
-    IVideoFileRepository VideoFiles,
+    VideoFileQueries VideoFiles,
     INetworkDiscovery? NetworkDiscovery = null
 );

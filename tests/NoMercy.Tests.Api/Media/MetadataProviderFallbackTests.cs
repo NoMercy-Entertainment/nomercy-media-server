@@ -18,12 +18,14 @@ using Moq;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.People;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.Collections;
 using NoMercy.Providers.TMDB.Models.People;
 using NoMercy.Providers.TMDB.Models.TV;
 using NoMercy.Tests.Api.Infrastructure;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 using IJobDispatcher = NoMercy.MediaProcessing.Jobs.IJobDispatcher;
 
@@ -42,25 +44,25 @@ public class MetadataProviderFallbackTests(NoMercyApiFactory factory)
             .CreateClient()
             .AsAuthenticated();
 
-    private static Mock<IPeopleRepository> PeopleRepositoryWith(Person? person)
-    {
-        Mock<IPeopleRepository> repository = new();
-        repository
-            .Setup(r => r.GetPersonWithCreditsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(person);
-        return repository;
-    }
+    private static PersonQueries PeopleRepositoryWith(Person? person) =>
+        new(
+            person switch
+            {
+                null => new InMemoryMedia(),
+                _ => new InMemoryMedia(person),
+            }
+        );
 
     private static Action<IServiceCollection> PersonServices(
         Mock<IPersonMetadataProvider> provider,
-        Mock<IPeopleRepository> repository
+        PersonQueries repository
     ) =>
         services =>
         {
             services.RemoveAll<IPersonMetadataProvider>();
             services.AddSingleton(provider.Object);
-            services.RemoveAll<IPeopleRepository>();
-            services.AddSingleton(repository.Object);
+            services.RemoveAll<PersonQueries>();
+            services.AddSingleton(repository);
         };
 
     [Fact]

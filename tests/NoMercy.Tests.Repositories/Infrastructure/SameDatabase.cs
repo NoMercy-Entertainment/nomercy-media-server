@@ -9,11 +9,17 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Database.Models.Media;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using NoMercy.Database;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Tests.Repositories.Infrastructure;
 
-public interface IImageRepository
+/// <summary>Hands a new context on the database of an existing context, as a query class expects.</summary>
+public static class SameDatabase
 {
-    Task<Image?> GetImageByFilePathAsync(string filePath, CancellationToken ct = default);
+    public static IDbContextFactory<MediaContext> As(MediaContext context) =>
+        new TestDbContextFactory(
+            (DbContextOptions<MediaContext>)context.GetService<IDbContextOptions>()
+        );
 }

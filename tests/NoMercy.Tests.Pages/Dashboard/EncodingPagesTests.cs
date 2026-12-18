@@ -17,6 +17,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Events;
 using NoMercy.Events.Encoding;
 using NoMercy.Kit.Own;
@@ -106,10 +107,7 @@ public sealed class EncodingPagesTests
     [Fact]
     public async Task History_Manager_ListsTheRowsOfTheOldEndpointInItsOrder()
     {
-        await using MediaContext context = Database.CreateDbContext();
-        List<EncodingHistory> old = await new EncodingHistoryRepository(context).GetRecentAsync(
-            500
-        );
+        List<EncodingHistory> old = await new EncodingHistoryQueries(Database).GetRecentAsync(500);
 
         NMDataTable? table = await History(MediaPermissionKeys.EncoderManage).History(null);
 
@@ -142,8 +140,7 @@ public sealed class EncodingPagesTests
     [Fact]
     public async Task Incomplete_TaskManager_ListsTheRowsOfTheOldEndpointLastSeenFirst()
     {
-        await using MediaContext context = Database.CreateDbContext();
-        List<IncompleteEncode> old = (await new IncompleteEncodeRepository(context).GetAllAsync())
+        List<IncompleteEncode> old = (await new IncompleteEncodeQueries(Database).GetAllAsync())
             .OrderByDescending(row => row.LastSeenAt)
             .ToList();
 

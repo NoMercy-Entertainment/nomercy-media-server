@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Composition;
 using NoMercy.Encoder.Distribution;
 using NoMercy.Storage;
@@ -49,7 +49,7 @@ namespace NoMercy.Api.Controllers.V1.Worker;
 [Obsolete("Use /api/v{version}/worker/source — kept for backwards compatibility")]
 [Route("api/v{version:apiVersion}/worker-source")]
 public class WorkerSourceController(
-    IVideoFileRepository videoFileRepository,
+    VideoFileQueries videoFileRepository,
     EncoderOptions encoderOptions,
     ILogger<WorkerSourceController> logger,
     IStorage storage

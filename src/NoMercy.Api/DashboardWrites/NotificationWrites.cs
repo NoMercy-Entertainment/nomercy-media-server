@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.Networking.Messaging;
@@ -19,7 +19,7 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The notification writes the dashboard runs; the old notification routes call them and keep their words.</summary>
 public sealed class NotificationWrites(
-    IUserRepository userRepository,
+    UserQueries userRepository,
     IEventBus eventBus,
     ConnectedClients connectedClients
 ) : INotificationWrites
@@ -27,7 +27,10 @@ public sealed class NotificationWrites(
     private const string DefaultType = "info";
     private const string Hub = "videoHub";
 
-    public async Task<WriteResult<NotificationSent>> Broadcast(NewNotification notification, CancellationToken ct)
+    public async Task<WriteResult<NotificationSent>> Broadcast(
+        NewNotification notification,
+        CancellationToken ct
+    )
     {
         if (Missing(notification) is { } missing)
             return missing;
@@ -38,7 +41,10 @@ public sealed class NotificationWrites(
         return Sent(notification, type, notified, null);
     }
 
-    public async Task<WriteResult<NotificationSent>> Send(NewNotification notification, CancellationToken ct)
+    public async Task<WriteResult<NotificationSent>> Send(
+        NewNotification notification,
+        CancellationToken ct
+    )
     {
         if (notification.UserId is not { } userId || userId == Guid.Empty)
             return Refused(WriteStatus.BadRequest, "user_id is required.");
@@ -85,7 +91,11 @@ public sealed class NotificationWrites(
                 Message = notification.Body!,
                 Type = type,
                 UserId = userId,
-                Route = userId switch { null => null, _ => notification.Route },
+                Route = userId switch
+                {
+                    null => null,
+                    _ => notification.Route,
+                },
             }
         );
 

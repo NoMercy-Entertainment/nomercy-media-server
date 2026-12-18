@@ -28,6 +28,8 @@ using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Jobs;
 using NoMercy.Encoder.Execution;
 using NoMercy.Encoder.Profiles;
 using NoMercy.Events;
@@ -58,8 +60,9 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 public class TasksController(
     MediaContext mediaContext,
     IQueueTaskRepository queueTaskRepository,
-    IQueueCardMediaRepository queueCardMediaRepository,
-    IIncompleteEncodeRepository incompleteEncodeRepository,
+    QueueCardMediaQueries queueCardMediaRepository,
+    IncompleteEncodeQueries incompleteEncodeQueries,
+    IncompleteEncodeEdits incompleteEncodeEdits,
     IEncoderProcessRegistry processRegistry,
     ProcessThrottle processThrottle,
     NoMercy.Database.Queries.Dashboard.EncodingQueries encodingQueries,
@@ -1055,7 +1058,11 @@ public class TasksController(
     [Route("queue/{id:int}")]
     public async Task<IActionResult> UpdateTask(int id, [FromBody] PatchQueueItemDto request)
     {
-        bool updated = await encodingQueueWrites.SetPriority(id, request.Priority, CancellationToken.None);
+        bool updated = await encodingQueueWrites.SetPriority(
+            id,
+            request.Priority,
+            CancellationToken.None
+        );
 
         if (!updated)
             return NotFoundResponse("Job not found");
@@ -1385,11 +1392,11 @@ public class TasksController(
     [Route("queue/incomplete/{id:int}")]
     public async Task<IActionResult> DeleteIncompleteEncode(int id)
     {
-        IncompleteEncode? row = await incompleteEncodeRepository.FindAsync(id);
+        IncompleteEncode? row = await incompleteEncodeQueries.FindAsync(id);
         if (row is null)
             return NotFoundResponse("Incomplete encode record not found");
 
-        await incompleteEncodeRepository.RemoveAsync(row);
+        await incompleteEncodeEdits.RemoveAsync(row);
 
         return Ok(
             new StatusResponseDto<string>
@@ -1404,7 +1411,7 @@ public class TasksController(
     [Route("queue/incomplete")]
     public async Task<IActionResult> DeleteAllIncompleteEncodes()
     {
-        int removedCount = await incompleteEncodeRepository.RemoveAllAsync();
+        int removedCount = await incompleteEncodeEdits.RemoveAllAsync();
 
         return Ok(
             new StatusResponseDto<int>

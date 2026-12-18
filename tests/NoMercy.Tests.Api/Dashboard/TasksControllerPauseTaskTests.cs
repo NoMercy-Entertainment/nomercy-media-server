@@ -45,6 +45,7 @@ public class TasksControllerPauseTaskTests
             null!,
             null!,
             null!,
+            null!,
             _registry,
             _throttle,
             null!,

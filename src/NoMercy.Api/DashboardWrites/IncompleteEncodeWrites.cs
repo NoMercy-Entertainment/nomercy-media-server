@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Pages.Dashboard.Actions;
@@ -21,7 +21,8 @@ namespace NoMercy.Api.DashboardWrites;
 
 /// <summary>The incomplete-encode writes the dashboard runs; the old queue routes call the same code.</summary>
 public sealed class IncompleteEncodeWrites(
-    IIncompleteEncodeRepository repository,
+    IncompleteEncodeQueries repository,
+    IncompleteEncodeEdits edits,
     IJobDispatcher jobDispatcher
 ) : IIncompleteEncodeWrites
 {
@@ -32,7 +33,7 @@ public sealed class IncompleteEncodeWrites(
         if (row is null)
             return false;
 
-        await repository.RemoveAsync(row);
+        await edits.RemoveAsync(row);
         return true;
     }
 
@@ -46,7 +47,7 @@ public sealed class IncompleteEncodeWrites(
         EncodeRetry outcome = await Dispatch(row);
 
         if (outcome == EncodeRetry.Queued)
-            await repository.RemoveAsync(row);
+            await edits.RemoveAsync(row);
 
         return outcome;
     }
@@ -72,7 +73,11 @@ public sealed class IncompleteEncodeWrites(
         return Queue(row, folderLibrary, videoFile);
     }
 
-    private EncodeRetry Queue(IncompleteEncode row, FolderLibrary folderLibrary, VideoFile videoFile)
+    private EncodeRetry Queue(
+        IncompleteEncode row,
+        FolderLibrary folderLibrary,
+        VideoFile videoFile
+    )
     {
         string inputFile =
             videoFile.HostFolder.TrimEnd('/') + "/" + videoFile.Filename.TrimStart('/');

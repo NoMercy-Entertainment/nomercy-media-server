@@ -29,6 +29,9 @@ using NoMercy.Database;
 using NoMercy.Database.Activity;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Dashboard;
+using NoMercy.Database.Queries.Images;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.Events;
 using NoMercy.Events.Library;
 using NoMercy.MediaProcessing.Files;
@@ -71,7 +74,8 @@ public partial class ServerController(
     IUpdateChecker updateChecker,
     IUpdateStatus updateStatus,
     IHostApplicationLifetime appLifetime,
-    IServerConfigurationRepository serverConfiguration,
+    ServerNameSetting serverNameSetting,
+    ServerConfigurationEdits serverConfiguration,
     FileRepository fileRepository,
     IFileListService fileListService,
     QueueRunner queueRunner,
@@ -83,7 +87,7 @@ public partial class ServerController(
     IStorageFactory storageFactory,
     ILibraryRepository libraryRepository,
     IFolderRepository folderRepository,
-    IImageRepository imageRepository,
+    ImageQueries imageRepository,
     IAuthTokenStore authTokenStore,
     IAudioFingerprinter audioFingerprinter,
     IServerRestarter serverRestarter,
@@ -423,7 +427,7 @@ public partial class ServerController(
                 Status = "ok",
                 Data = new()
                 {
-                    Server = await serverConfiguration.GetServerNameAsync(),
+                    Server = await serverNameSetting.Read(CancellationToken.None),
                     Cpu = Info.CpuNames,
                     Gpu = Info.GpuNames,
                     Os = $"{Info.Platform.ToTitleCase()} {Info.OsVersion}",

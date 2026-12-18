@@ -159,6 +159,8 @@ public sealed class InlineRightDeniedResponseTests
             null!,
             null!,
             null!,
+            null!,
+            null!,
             NullLogger<UserDataController>.Instance
         )
         {
@@ -172,6 +174,8 @@ public sealed class InlineRightDeniedResponseTests
     public async Task RemoveContinue_WithMediaReadButNotHistoryWrite_IsUnauthenticated()
     {
         UserDataController controller = new(
+            null!,
+            null!,
             null!,
             null!,
             null!,

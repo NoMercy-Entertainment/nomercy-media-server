@@ -36,5 +36,6 @@
 
   <ItemGroup>
     <Compile Include="..\NoMercy.Tests.Database\Queries\InMemoryMedia.cs" Link="InMemoryMedia.cs" />
+    <Compile Include="..\NoMercy.Tests.Database\Queries\InMemoryApp.cs" Link="InMemoryApp.cs" />
   </ItemGroup>
 </Project>

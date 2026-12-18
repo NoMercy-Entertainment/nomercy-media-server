@@ -30,7 +30,7 @@ namespace NoMercy.Tests.Api.Media;
 /// and seasons as carousels, so a phone or TV has a way to reach those pages.
 /// </summary>
 [Trait("Category", "Unit")]
-public class LibrariesAnimeCarouselTests
+public class LibrariesAnimeCarouselTests : IDisposable
 {
     private static readonly Ulid LibraryId = Ulid.NewUlid();
 
@@ -54,7 +54,9 @@ public class LibrariesAnimeCarouselTests
     {
         DefaultValue = DefaultValue.Empty,
     };
-    private readonly Mock<IServerConfigurationRepository> _config = new();
+    private readonly NoMercy.Tests.Database.Queries.InMemoryApp _app = new();
+
+    public void Dispose() => _app.Dispose();
 
     public LibrariesAnimeCarouselTests()
     {
@@ -258,7 +260,7 @@ public class LibrariesAnimeCarouselTests
             _themes.Object,
             _demographics.Object,
             _seasons.Object,
-            _config.Object,
+            new(_app),
             TimeProvider.System,
             new NoMercy.Events.Library.LibraryScanProgressTracker(
                 Mock.Of<NoMercy.Events.IEventBus>()
@@ -459,14 +461,17 @@ public class LibrariesAnimeCarouselTests
     [Fact]
     public async Task TheServerSetting_PicksTheOrder_AndAMissingSettingUsesTheDefault()
     {
-        _config
-            .Setup(r =>
-                r.GetValueAsync(
-                    ServerConfigurationKeys.AnimeCarouselOrderThemes,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync("most_titles");
+        using (NoMercy.Database.AppDbContext context = _app.CreateDbContext())
+        {
+            context.Configuration.Add(
+                new NoMercy.Database.Models.Common.Configuration
+                {
+                    Key = ServerConfigurationKeys.AnimeCarouselOrderThemes,
+                    Value = "most_titles",
+                }
+            );
+            context.SaveChanges();
+        }
 
         await Controller().Tv();
 

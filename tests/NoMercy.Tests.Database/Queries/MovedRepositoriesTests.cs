@@ -27,6 +27,16 @@ public class MovedRepositoriesTests
         "DriverRepository",
         "LanguageRepository",
         "TrustedPublisherKeyRepository",
+        "ImageRepository",
+        "IncompleteEncodeRepository",
+        "ServerConfigurationRepository",
+        "PeopleRepository",
+        "EncodingHistoryRepository",
+        "VideoFileRepository",
+        "QueueCardMediaRepository",
+        "DeviceRepository",
+        "WatchHistoryRepository",
+        "UserRepository",
     ];
 
     [Fact]

@@ -17,13 +17,14 @@ using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Api.Hubs;
 using NoMercy.Api.Services.Music;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Networking.Messaging;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Access;
 using NoMercy.PluginSdk.Media;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Services.Music;
@@ -68,11 +69,10 @@ public sealed class MusicTransitionTests : IDisposable
             )
             .Returns(Task.CompletedTask);
 
-        Mock<IUserRepository> users = new();
-        users.Setup(repository => repository.GetByIdAsync(_user.Id)).ReturnsAsync(_user);
+        UserQueries users = new(new InMemoryMedia(_user));
         _access.Setup(access => access.Resolve(PluginId, _user.Id)).Returns(PluginAccess.Shared);
 
-        _services = new ServiceCollection().AddSingleton(users.Object).BuildServiceProvider();
+        _services = new ServiceCollection().AddSingleton(users).BuildServiceProvider();
         _playback = new(
             _states,
             _services,

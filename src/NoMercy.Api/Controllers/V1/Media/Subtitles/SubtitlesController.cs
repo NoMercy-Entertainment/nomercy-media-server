@@ -26,6 +26,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Encoder.Subtitles;
 using NoMercy.MediaProcessing.Files;
 using NoMercy.NmSystem.Domain;
@@ -48,7 +49,7 @@ namespace NoMercy.Api.Controllers.V1.Media.Subtitles;
 [Route("api/v{version:apiVersion}/subtitles")]
 public partial class SubtitlesController(
     VideoPlaylistManager videoPlaylistManager,
-    IVideoFileRepository videoFileRepository,
+    VideoFileQueries videoFileRepository,
     IFileRepository fileRepository,
     IFolderRepository folderRepository,
     IOpenSubtitlesAdapter openSubtitlesAdapter,

@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 
@@ -24,8 +24,10 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Encoder;
 [ApiVersion(1.0)]
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard/encoding/history", Order = 10)]
-public class EncodingHistoryController(IEncodingHistoryRepository historyRepository)
-    : BaseController
+public class EncodingHistoryController(
+    EncodingHistoryQueries historyRepository,
+    EncodingHistoryEdits historyEdits
+) : BaseController
 {
     /// <summary>
     /// Paginated encoding history. Newest encodes first.
@@ -103,7 +105,7 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
         if (!Ulid.TryParse(id, out Ulid entryId))
             return BadRequestResponse("Invalid history id");
 
-        bool removed = await historyRepository.DeleteAsync(entryId);
+        bool removed = await historyEdits.DeleteAsync(entryId);
         return removed switch
         {
             true => NoContent(),
@@ -122,10 +124,10 @@ public class EncodingHistoryController(IEncodingHistoryRepository historyReposit
     {
         int removed = request.OlderThanDays.HasValue switch
         {
-            true => await historyRepository.DeleteOlderThanAsync(
+            true => await historyEdits.DeleteOlderThanAsync(
                 DateTime.UtcNow.AddDays(-Math.Max(0, request.OlderThanDays.Value))
             ),
-            false => await historyRepository.DeleteAllAsync(),
+            false => await historyEdits.DeleteAllAsync(),
         };
 
         return Ok(new { removed });

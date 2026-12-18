@@ -211,10 +211,9 @@ public class CatalogGridPageTests
     [Fact]
     public async Task People_HoldsThePeopleOfTodaysEndpoint()
     {
-        using MediaContext context = Database.CreateDbContext();
         List<string> today =
         [
-            .. (await new PeopleRepository(context).GetPeopleAsync(Caller, "en", 1000, 0)).Select(
+            .. (await new PersonQueries(Database).GetPeopleAsync(Caller, "en", 1000, 0)).Select(
                 person => person.Id.ToString()
             ),
         ];

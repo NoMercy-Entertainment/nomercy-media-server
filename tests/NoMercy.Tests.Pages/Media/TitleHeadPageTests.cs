@@ -86,12 +86,7 @@ public class TitleHeadPageTests
                 .Where(id => id is "play" or "share" or "like" or "watch-list")
         );
         Assert.Equal(
-            [
-                "NMFacts",
-                "NMOverview",
-                .. Enumerable.Repeat("NMTags", 7),
-                "NMCredit",
-            ],
+            ["NMFacts", "NMOverview", .. Enumerable.Repeat("NMTags", 7), "NMCredit"],
             hero.Info.Select(item => item.Component)
         );
     }
@@ -122,9 +117,9 @@ public class TitleHeadPageTests
     [Fact]
     public async Task PersonHead_HoldsTheFactsOfTodaysPersonEndpoint()
     {
-        Person? today = await new PeopleRepository(
-            Source.CreateDbContext()
-        ).GetPersonWithCreditsAsync(TitleHeadCatalog.PersonId);
+        Person? today = await new PersonQueries(Source).GetPersonWithCreditsAsync(
+            TitleHeadCatalog.PersonId
+        );
         PersonPageController page = new(new PersonDetailQueries(Source.Viewing()))
         {
             ControllerContext = PageDatabases.ContextFor(Screen.Desktop),

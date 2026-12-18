@@ -17,8 +17,8 @@ using Microsoft.Extensions.Logging;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.People;
 using NoMercy.NmSystem.Information;
 using NoMercy.Providers.TMDB.Client;
 using NoMercy.Providers.TMDB.Models.People;
@@ -30,7 +30,7 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [ApiVersion(1.0)]
 [Authorize(Policy = MediaPermissionKeys.MediaRead)]
 public class PeopleController(
-    IPeopleRepository peopleRepository,
+    PersonQueries peopleRepository,
     IPersonMetadataProvider personMetadataProvider,
     IServerConfiguration config,
     ILogger<PeopleController> logger

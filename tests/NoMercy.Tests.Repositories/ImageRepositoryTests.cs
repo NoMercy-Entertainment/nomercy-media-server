@@ -11,9 +11,9 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Images;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -23,12 +23,12 @@ public class ImageRepositoryTests : IDisposable
 {
     private readonly MediaContext _context;
     private readonly SqliteConnection _connection;
-    private readonly ImageRepository _repository;
+    private readonly ImageQueries _repository;
 
     public ImageRepositoryTests()
     {
         _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
+        _repository = new(SameDatabase.As(_context));
         _connection = new("Data Source=:memory:");
     }
 

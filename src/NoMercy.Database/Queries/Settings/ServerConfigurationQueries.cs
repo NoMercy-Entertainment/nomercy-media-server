@@ -10,17 +10,20 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
-using NoMercy.Database.Models.Media;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Settings;
 
-public class ImageRepository(MediaContext context) : IImageRepository
+/// <summary>Reads server-wide settings in the Configuration table.</summary>
+public sealed class ServerConfigurationQueries(IDbContextFactory<AppDbContext> contextFactory)
 {
-    public Task<Image?> GetImageByFilePathAsync(string filePath, CancellationToken ct = default)
+    public async Task<string?> GetValueAsync(string key, CancellationToken ct = default)
     {
-        return context
-            .Images.AsNoTracking()
-            .FirstOrDefaultAsync(image => image.FilePath == filePath, ct);
+        await using AppDbContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .Configuration.AsNoTracking()
+            .Where(row => row.Key == key)
+            .Select(row => row.Value)
+            .FirstOrDefaultAsync(ct);
     }
 }

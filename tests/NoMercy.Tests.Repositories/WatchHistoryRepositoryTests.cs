@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Progress;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Tests.Repositories.Infrastructure;
 
@@ -29,7 +30,8 @@ public class WatchHistoryRepositoryTests : IDisposable
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
     private readonly UserDataRepository _userData;
-    private readonly WatchHistoryRepository _history;
+    private readonly WatchHistoryQueries _history;
+    private readonly WatchHistoryEdits _edits;
 
     public WatchHistoryRepositoryTests()
     {
@@ -44,6 +46,7 @@ public class WatchHistoryRepositoryTests : IDisposable
             .ExecuteUpdate(setters => setters.SetProperty(file => file.Duration, "01:40:00"));
         _userData = new(_factory);
         _history = new(_factory);
+        _edits = new(_factory);
     }
 
     public void Dispose()
@@ -178,7 +181,7 @@ public class WatchHistoryRepositoryTests : IDisposable
     {
         await ReportMovieTimeAsync(1200);
 
-        int? added = await _history.MarkSeenAsync(
+        int? added = await _edits.MarkSeenAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             MovieId
@@ -196,9 +199,9 @@ public class WatchHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task MarkSeen_AlreadyWatchedMovie_AddsNothing()
     {
-        await _history.MarkSeenAsync(SeedConstants.UserId, MediaTypes.MovieMediaType, MovieId);
+        await _edits.MarkSeenAsync(SeedConstants.UserId, MediaTypes.MovieMediaType, MovieId);
 
-        int? added = await _history.MarkSeenAsync(
+        int? added = await _edits.MarkSeenAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             MovieId
@@ -210,7 +213,7 @@ public class WatchHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task MarkSeen_UnknownMovie_ReturnsNull()
     {
-        int? added = await _history.MarkSeenAsync(
+        int? added = await _edits.MarkSeenAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             999999
@@ -222,10 +225,10 @@ public class WatchHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task ClearSeen_RemovesTheMarkAndKeepsOtherUsersRows()
     {
-        await _history.MarkSeenAsync(SeedConstants.UserId, MediaTypes.MovieMediaType, MovieId);
+        await _edits.MarkSeenAsync(SeedConstants.UserId, MediaTypes.MovieMediaType, MovieId);
         await AddOtherUsersWatchedMovieAsync();
 
-        int removed = await _history.ClearSeenAsync(
+        int removed = await _edits.ClearSeenAsync(
             SeedConstants.UserId,
             MediaTypes.MovieMediaType,
             MovieId,
@@ -240,12 +243,10 @@ public class WatchHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task GetStatus_Show_NeedsEveryEpisodeWithAFile()
     {
-        await _history.MarkSeenAsync(SeedConstants.UserId, MediaTypes.TvMediaType, TvId);
+        await _edits.MarkSeenAsync(SeedConstants.UserId, MediaTypes.TvMediaType, TvId);
         await using (MediaContext context = await _factory.CreateDbContextAsync())
         {
-            await context
-                .WatchHistory.Where(row => row.EpisodeId == 62086)
-                .ExecuteDeleteAsync();
+            await context.WatchHistory.Where(row => row.EpisodeId == 62086).ExecuteDeleteAsync();
         }
 
         WatchStatus partial = await _history.GetStatusAsync(
@@ -254,7 +255,7 @@ public class WatchHistoryRepositoryTests : IDisposable
             TvId,
             null
         );
-        await _history.MarkSeenAsync(SeedConstants.UserId, MediaTypes.TvMediaType, TvId);
+        await _edits.MarkSeenAsync(SeedConstants.UserId, MediaTypes.TvMediaType, TvId);
         WatchStatus full = await _history.GetStatusAsync(
             SeedConstants.UserId,
             MediaTypes.TvMediaType,

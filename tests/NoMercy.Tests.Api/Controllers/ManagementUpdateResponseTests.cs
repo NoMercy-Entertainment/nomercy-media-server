@@ -69,6 +69,7 @@ public class ManagementUpdateResponseTests
             null!,
             null!,
             null!,
+            null!,
             service,
             null!,
             null!,

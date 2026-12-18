@@ -37,29 +37,22 @@ public sealed class ServerNameSettingParityTests : IDbContextFactory<AppDbContex
     public AppDbContext CreateDbContext() => new(_options);
 
     [Fact]
-    public async Task Read_WithAStoredName_MatchesTheLegacyRead()
+    public async Task Read_WithAStoredName_ReturnsTheStoredName()
     {
         string name = $"Server {Guid.NewGuid():N}";
         await Store(ServerConfigurationKeys.ServerName, name);
-        await using AppDbContext context = CreateDbContext();
-        string legacy = await new ServerConfigurationRepository(context).GetServerNameAsync();
 
         string read = await new ServerNameSetting(this).Read(CancellationToken.None);
 
         read.Should().Be(name);
-        read.Should().Be(legacy);
     }
 
     [Fact]
-    public async Task Read_WithoutAStoredName_FallsBackToTheMachineNameAsTheLegacyReadDid()
+    public async Task Read_WithoutAStoredName_FallsBackToTheMachineName()
     {
-        await using AppDbContext context = CreateDbContext();
-        string legacy = await new ServerConfigurationRepository(context).GetServerNameAsync();
-
         string read = await new ServerNameSetting(this).Read(CancellationToken.None);
 
         read.Should().Be(Environment.MachineName);
-        read.Should().Be(legacy);
     }
 
     [Fact]

@@ -10,32 +10,23 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
-using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Encoder;
 
-/// <summary>
-/// Append-only repository for encoding history entries. The encoder writes
-/// one row per successful encode; the dashboard reads it paginated.
-/// </summary>
-public class EncodingHistoryRepository(MediaContext context) : IEncodingHistoryRepository
+/// <summary>The encoding history the dashboard reads, paginated, and its summary card.</summary>
+public sealed class EncodingHistoryQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task AddAsync(EncodingHistory entry)
-    {
-        context.EncodingHistory.Add(entry);
-        return context.SaveChangesAsync();
-    }
-
-    public Task<List<EncodingHistory>> GetRecentAsync(int pageSize = 50, int pageIndex = 0)
+    public async Task<List<EncodingHistory>> GetRecentAsync(int pageSize = 50, int pageIndex = 0)
     {
         if (pageSize <= 0)
             pageSize = 50;
         if (pageIndex < 0)
             pageIndex = 0;
 
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .EncodingHistory.AsNoTracking()
             .OrderByDescending(h => h.CreatedAt)
             .ThenByDescending(h => h.Id)
@@ -44,34 +35,19 @@ public class EncodingHistoryRepository(MediaContext context) : IEncodingHistoryR
             .ToListAsync();
     }
 
-    public Task<int> GetTotalCountAsync() => context.EncodingHistory.CountAsync();
-
-    public Task<EncodingHistory?> GetByIdAsync(Ulid id) =>
-        context.EncodingHistory.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id);
-
-    public async Task<bool> DeleteAsync(Ulid id)
+    public async Task<int> GetTotalCountAsync()
     {
-        EncodingHistory? existing = await context.EncodingHistory.FirstOrDefaultAsync(h =>
-            h.Id == id
-        );
-        if (existing is null)
-            return false;
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
 
-        context.EncodingHistory.Remove(existing);
-        await context.SaveChangesAsync();
-        return true;
+        return await context.EncodingHistory.CountAsync();
     }
 
-    /// <summary>
-    /// Bulk purge every row strictly older than <paramref name="olderThan"/>.
-    /// Users clean up the dashboard view; the orchestrator keeps writing
-    /// fresh rows. Returns the removed-row count so the API response can
-    /// surface it.
-    /// </summary>
-    public Task<int> DeleteOlderThanAsync(DateTime olderThan) =>
-        context.EncodingHistory.Where(h => h.CreatedAt < olderThan).ExecuteDeleteAsync();
+    public async Task<EncodingHistory?> GetByIdAsync(Ulid id)
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
 
-    public Task<int> DeleteAllAsync() => context.EncodingHistory.ExecuteDeleteAsync();
+        return await context.EncodingHistory.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id);
+    }
 
     /// <summary>
     /// Aggregated stats for the dashboard summary card — total rows,
@@ -81,6 +57,8 @@ public class EncodingHistoryRepository(MediaContext context) : IEncodingHistoryR
     /// </summary>
     public async Task<EncodingHistoryStats> GetAggregateStatsAsync()
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         var raw = await context
             .EncodingHistory.GroupBy(_ => 1)
             .Select(g => new
@@ -108,12 +86,3 @@ public class EncodingHistoryRepository(MediaContext context) : IEncodingHistoryR
         };
     }
 }
-
-public record EncodingHistoryStats(
-    [property: JsonProperty("total_encodes")] int TotalEncodes,
-    [property: JsonProperty("total_input_bytes")] long TotalInputBytes,
-    [property: JsonProperty("total_output_bytes")] long TotalOutputBytes,
-    [property: JsonProperty("average_speed")] double AverageSpeed,
-    [property: JsonProperty("average_compression_ratio")] double AverageCompressionRatio,
-    [property: JsonProperty("average_fps")] double AverageFps
-);

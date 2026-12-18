@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.DTOs.Music;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.NmSystem.Extensions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Player;
@@ -301,8 +302,6 @@ public sealed class PluginMusicPlayerHost(
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
 
-        return await scope
-            .ServiceProvider.GetRequiredService<IUserRepository>()
-            .GetByIdAsync(userId);
+        return await scope.ServiceProvider.GetRequiredService<UserQueries>().GetByIdAsync(userId);
     }
 }

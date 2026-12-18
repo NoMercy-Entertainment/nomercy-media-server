@@ -20,7 +20,9 @@ using NoMercy.Api.WebSockets;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Discovery;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -78,11 +80,6 @@ public class DeviceRepositoryTests : IDisposable
         return new(_options);
     }
 
-    private DeviceRepository BuildRepo(MediaContext ctx)
-    {
-        return new(ctx);
-    }
-
     private static Device MakeDevice(Guid ownerUserId, string suffix = "A")
     {
         return new()
@@ -125,7 +122,7 @@ public class DeviceRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext deleteCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(deleteCtx);
+        DeviceEdits repo = new(SameDatabase.As(deleteCtx));
 
         Func<Task> act = () => repo.DeleteDeviceWithLogsAsync(device.Id);
         await act.Should().NotThrowAsync();
@@ -152,7 +149,7 @@ public class DeviceRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(queryCtx);
+        DeviceQueries repo = new(SameDatabase.As(queryCtx));
 
         Device? result = await repo.GetOwnerDeviceAsync(device.Id, OtherOwnerId);
 
@@ -169,7 +166,7 @@ public class DeviceRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(queryCtx);
+        DeviceQueries repo = new(SameDatabase.As(queryCtx));
 
         Device? result = await repo.GetOwnerDeviceAsync(device.Id, OwnerId);
 
@@ -193,7 +190,7 @@ public class DeviceRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(queryCtx);
+        DeviceQueries repo = new(SameDatabase.As(queryCtx));
 
         List<Device> result = await repo.GetOwnerDevicesAsync(OwnerId);
 
@@ -238,7 +235,7 @@ public class DeviceRepositoryTests : IDisposable
         );
 
         await using MediaContext queryCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(queryCtx);
+        DeviceQueries repo = new(SameDatabase.As(queryCtx));
         List<Device> allOwned = await repo.GetOwnerDevicesAsync(OwnerId);
 
         List<Device> toDelete = allOwned.Where(d => !registry.IsOnline(d.Id)).ToList();
@@ -278,7 +275,7 @@ public class DeviceRepositoryTests : IDisposable
         );
 
         await using MediaContext deleteCtx = OpenContext();
-        DeviceRepository repo = BuildRepo(deleteCtx);
+        DeviceEdits repo = new(SameDatabase.As(deleteCtx));
         await repo.DeleteDeviceWithLogsAsync(device.Id);
 
         await registry.BroadcastChange(OwnerId);
@@ -316,7 +313,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetOwnedDeviceAsync(tv.DeviceId, OwnerId, "tv"))!.Id.Should().Be(tv.Id);
         (await repo.GetOwnedDeviceAsync(othersTv.DeviceId, OwnerId, "tv")).Should().BeNull();
@@ -339,7 +336,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetOwnedDeviceAsync(tv.Id.ToString(), OwnerId, "tv"))!.Id.Should().Be(tv.Id);
         (await repo.GetOwnedDeviceAsync(othersTv.Id.ToString(), OwnerId, "tv")).Should().BeNull();
@@ -365,7 +362,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetByClientOrRowIdAsync(device.DeviceId))!.Id.Should().Be(device.Id);
         (await repo.GetByClientOrRowIdAsync(device.Id.ToString()))!.Id.Should().Be(device.Id);
@@ -387,7 +384,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetByClientOrRowIdAsync(rowMatch.Id.ToString()))!
             .Id.Should()
@@ -410,7 +407,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetOwnedDeviceAsync(tv.Id.ToString(), OwnerId, "tv"))!.Id.Should().Be(tv.Id);
         (await repo.GetOwnedDeviceAsync(tv.Id.ToString(), OtherOwnerId, "tv"))!
@@ -433,7 +430,7 @@ public class DeviceRepositoryTests : IDisposable
         }
 
         await using MediaContext ctx = OpenContext();
-        DeviceRepository repo = BuildRepo(ctx);
+        DeviceQueries repo = new(SameDatabase.As(ctx));
 
         (await repo.GetOwnedDeviceAsync(tv.Id.ToString(), OwnerId, "tv"))!.Id.Should().Be(tv.Id);
     }

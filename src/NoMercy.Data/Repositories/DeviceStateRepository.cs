@@ -13,6 +13,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 
 namespace NoMercy.Data.Repositories;
 
@@ -30,8 +31,7 @@ public class DeviceStateRepository(IDbContextFactory<MediaContext> contextFactor
     }
 
     /// <summary>A listed device still has its fingerprint; <see cref="Retire"/> clears it.</summary>
-    public static readonly Expression<Func<Device, bool>> IsListed = device =>
-        device.Fingerprint != null;
+    public static readonly Expression<Func<Device, bool>> IsListed = DeviceQueries.IsListed;
 
     public async Task<List<Device>> GetListedDevicesAsync(Guid ownerUserId)
     {

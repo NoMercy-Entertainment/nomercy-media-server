@@ -12,31 +12,47 @@
 using FluentAssertions;
 using Moq;
 using NoMercy.Api.DashboardWrites;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.Networking.Messaging;
 using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
 
 [Trait("Category", "Unit")]
-public sealed class NotificationWritesTests
+public sealed class NotificationWritesTests : IDisposable
 {
     private static readonly Guid Known = Guid.Parse("00000000-0000-4000-8000-0000000000a1");
 
-    private readonly Mock<IUserRepository> _users = new();
+    private readonly InMemoryMedia _media = new(
+        new User
+        {
+            Id = Known,
+            Email = "known@example.test",
+            Allowed = true,
+        },
+        new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "allowed@example.test",
+            Allowed = true,
+        },
+        new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "owner@example.test",
+            Owner = true,
+        }
+    );
     private readonly Mock<IEventBus> _bus = new();
 
-    private NotificationWrites Writes()
-    {
-        _users.Setup(value => value.CountAllowedAsync()).ReturnsAsync(3);
-        _users.Setup(value => value.GetByIdAsync(Known)).ReturnsAsync(new User { Id = Known });
+    public void Dispose() => _media.Dispose();
 
-        return new(_users.Object, _bus.Object, new());
-    }
+    private NotificationWrites Writes() => new(new UserQueries(_media), _bus.Object, new());
 
     [Fact]
     public async Task Broadcast_BlankTitle_IsRefusedWithTheOldMessageAndPublishesNothing()
@@ -62,7 +78,10 @@ public sealed class NotificationWritesTests
     public async Task Broadcast_NoType_SendsAnInfoNoticeToEveryoneAndCountsTheAllowedUsers()
     {
         WriteResult<NotificationSent> result = await Writes()
-            .Broadcast(new(null, "Update", "Restart at noon", null, "/ignored"), CancellationToken.None);
+            .Broadcast(
+                new(null, "Update", "Restart at noon", null, "/ignored"),
+                CancellationToken.None
+            );
 
         result.Data!.Type.Should().Be("info");
         result.Data.NotifiedUsers.Should().Be(3);
@@ -99,7 +118,10 @@ public sealed class NotificationWritesTests
     public async Task Send_KnownUserWithoutASocket_PublishesToThatUserWithTheRouteAndReportsNotConnected()
     {
         WriteResult<NotificationSent> result = await Writes()
-            .Send(new(Known, "Ready", "Your film is ready", "success", "/movie/1"), CancellationToken.None);
+            .Send(
+                new(Known, "Ready", "Your film is ready", "success", "/movie/1"),
+                CancellationToken.None
+            );
 
         result.Data!.Connected.Should().BeFalse();
         result.Data.Type.Should().Be("success");

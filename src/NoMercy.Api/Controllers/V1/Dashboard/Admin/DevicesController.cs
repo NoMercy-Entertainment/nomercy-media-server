@@ -17,8 +17,8 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Api.WebSockets;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercy.Pages.Dashboard.Actions;
@@ -32,7 +32,7 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Admin;
 [ServiceFilter(typeof(NoMercy.Api.Filters.SessionRequestHttpLogFilter))]
 [Route("api/v{version:apiVersion}/dashboard/devices", Order = 10)]
 public class DevicesController(
-    IDeviceRepository deviceRepository,
+    DeviceQueries deviceQueries,
     DeviceBusRegistry busRegistry,
     ConnectedClients connectedClients,
     IDeviceWrites writes
@@ -41,7 +41,7 @@ public class DevicesController(
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        List<Device> devices = await deviceRepository.GetListedDevices();
+        List<Device> devices = await deviceQueries.GetListedDevices();
 
         DevicesDto[] devicesDtos =
         [
@@ -106,7 +106,7 @@ public class DevicesController(
     {
         int removed = await writes.RemoveOffline(HttpContext.RequestAborted);
 
-        List<Device> remaining = await deviceRepository.GetAllAsync();
+        List<Device> remaining = await deviceQueries.GetAllAsync();
 
         return Ok(
             new StatusResponseDto<object>
@@ -126,7 +126,7 @@ public class DevicesController(
         if (!await writes.RemoveOne(deviceId, HttpContext.RequestAborted))
             return NotFoundResponse("Device not found");
 
-        List<Device> remaining = await deviceRepository.GetAllAsync();
+        List<Device> remaining = await deviceQueries.GetAllAsync();
 
         return Ok(new StatusResponseDto<object> { Status = "ok", Data = remaining });
     }

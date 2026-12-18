@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
-using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Progress;
 
 namespace NoMercy.Api.DTOs.Media;
 

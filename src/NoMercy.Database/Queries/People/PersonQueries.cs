@@ -10,14 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.People;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.People;
 
-public class PeopleRepository(MediaContext context) : IPeopleRepository
+/// <summary>People as entities: a page of the people a user can reach, and one person with their credits.</summary>
+public sealed class PersonQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<Person>> GetPeopleAsync(
+    public async Task<List<Person>> GetPeopleAsync(
         Guid userId,
         string language,
         int take,
@@ -25,7 +25,9 @@ public class PeopleRepository(MediaContext context) : IPeopleRepository
         CancellationToken ct = default
     )
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
             .People.AsNoTracking()
             .Where(person =>
                 person.Casts.Any(cast =>
@@ -49,9 +51,11 @@ public class PeopleRepository(MediaContext context) : IPeopleRepository
             .ToListAsync(ct);
     }
 
-    public Task<Person?> GetPersonWithCreditsAsync(int id, CancellationToken ct = default)
+    public async Task<Person?> GetPersonWithCreditsAsync(int id, CancellationToken ct = default)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
             .People.AsNoTracking()
             .Where(person => person.Id == id)
             .Include(person => person.Casts)

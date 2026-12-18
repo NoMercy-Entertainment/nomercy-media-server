@@ -10,21 +10,27 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Music;
 using NoMercy.Database.Models.TvShows;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Jobs;
 
-/// <inheritdoc cref="IQueueCardMediaRepository"/>
-public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRepository
+/// <summary>
+/// Media-side lookups behind the dashboard's encoder-queue cards — the movie,
+/// episode, track and folder details a queued job's payload only carries an
+/// id for.
+/// </summary>
+public sealed class QueueCardMediaQueries(IDbContextFactory<MediaContext> contextFactory)
 {
-    public Task<List<Folder>> GetFoldersWithPresetsAsync(List<Ulid> folderIds)
+    /// <summary>Folders with their linked encoding presets, for the "Profile" field.</summary>
+    public async Task<List<Folder>> GetFoldersWithPresetsAsync(List<Ulid> folderIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Folders.AsNoTracking()
             .Where(folder => folderIds.Contains(folder.Id))
             .Include(folder => folder.EncodingPresetFolders)
@@ -32,35 +38,46 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
             .ToListAsync();
     }
 
-    public Task<List<Movie>> GetMoviesAsync(List<int> movieIds)
+    public async Task<List<Movie>> GetMoviesAsync(List<int> movieIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Movies.AsNoTracking()
             .Where(movie => movieIds.Contains(movie.Id))
             .ToListAsync();
     }
 
-    public Task<List<Episode>> GetEpisodesWithShowAsync(List<int> episodeIds)
+    /// <summary>Episodes with their show, needed to build the episode's display title.</summary>
+    public async Task<List<Episode>> GetEpisodesWithShowAsync(List<int> episodeIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Episodes.AsNoTracking()
             .Where(episode => episodeIds.Contains(episode.Id))
             .Include(episode => episode.Tv)
             .ToListAsync();
     }
 
-    public Task<List<Season>> GetSeasonsWithShowAsync(List<int> seasonIds)
+    /// <summary>Seasons with their show, for the intro/credits analysis cards.</summary>
+    public async Task<List<Season>> GetSeasonsWithShowAsync(List<int> seasonIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Seasons.AsNoTracking()
             .Where(season => seasonIds.Contains(season.Id))
             .Include(season => season.Tv)
             .ToListAsync();
     }
 
-    public Task<List<Track>> GetTracksWithAlbumAsync(List<Guid> trackIds)
+    /// <summary>Tracks with their album link, needed to build the track's display name.</summary>
+    public async Task<List<Track>> GetTracksWithAlbumAsync(List<Guid> trackIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Tracks.AsNoTracking()
             .Playable()
             .Where(track => trackIds.Contains(track.Id))
@@ -69,9 +86,12 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
             .ToListAsync();
     }
 
-    public Task<List<VideoFile>> GetVideoFilesByHostFoldersAsync(List<string> hostFolders)
+    /// <summary>Video files for a set of host folders, with their episode/movie for maintenance cards.</summary>
+    public async Task<List<VideoFile>> GetVideoFilesByHostFoldersAsync(List<string> hostFolders)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .VideoFiles.AsNoTracking()
             .Where(file => hostFolders.Contains(file.HostFolder))
             .Include(file => file.Episode)
@@ -80,10 +100,13 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
             .ToListAsync();
     }
 
+    /// <summary>Source runtimes keyed by the full input path in queued video jobs.</summary>
     public async Task<Dictionary<string, double>> GetVideoDurationsByInputPathsAsync(
         List<string> inputPaths
     )
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         List<string> filenames =
         [
             .. inputPaths.Select(path => Path.GetFileName(path)).OfType<string>().Distinct(),
@@ -109,9 +132,17 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
         return durations;
     }
 
-    public Task<Dictionary<Guid, int>> GetEncodedTrackCountsByReleaseAsync(List<Guid> releaseIds)
+    /// <summary>
+    /// Tracks already encoded per release — the real numerator for an album
+    /// card's progress, since the metadata-declared total never moves once set.
+    /// </summary>
+    public async Task<Dictionary<Guid, int>> GetEncodedTrackCountsByReleaseAsync(
+        List<Guid> releaseIds
+    )
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .AlbumTrack.AsNoTracking()
             .Playable()
             .Where(link => releaseIds.Contains(link.AlbumId))
@@ -119,16 +150,24 @@ public class QueueCardMediaRepository(MediaContext context) : IQueueCardMediaRep
             .ToDictionaryAsync(group => group.Key, group => group.Count());
     }
 
-    public Task<Dictionary<Guid, string?>> GetAlbumCoversAsync(List<Guid> releaseIds)
+    public async Task<Dictionary<Guid, string?>> GetAlbumCoversAsync(List<Guid> releaseIds)
     {
-        return context
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
+        return await context
             .Albums.AsNoTracking()
             .Where(album => releaseIds.Contains(album.Id))
             .ToDictionaryAsync(album => album.Id, album => album.Cover);
     }
 
+    /// <summary>
+    /// The same release's cover read off its tracks, for a release whose own
+    /// row has not been filled in yet by the cover-art job.
+    /// </summary>
     public async Task<Dictionary<Guid, string?>> GetFallbackTrackCoversAsync(List<Guid> releaseIds)
     {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync();
+
         List<AlbumCoverRow> trackCovers = await context
             .AlbumTrack.AsNoTracking()
             .Playable()

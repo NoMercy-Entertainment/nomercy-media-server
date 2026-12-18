@@ -14,17 +14,21 @@ using Moq;
 using NoMercy.Api.DashboardWrites;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Encoder;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Encoder;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.Pages.Dashboard.Actions;
 using NoMercy.PluginSdk.Abstractions;
 using NoMercy.PluginSdk.Capabilities;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Dashboard;
@@ -47,20 +51,27 @@ public sealed class DashboardRowWritesTests
             LastSeenAt = DateTime.UtcNow,
         };
 
-    private static Mock<IIncompleteEncodeRepository> EncodeRepository(
-        IncompleteEncode row,
-        Ulid folder,
-        VideoFile? video
-    )
+    private static InMemoryMedia EncodeMedia(IncompleteEncode row, Ulid folder, VideoFile? video)
     {
-        Mock<IIncompleteEncodeRepository> repository = new();
-        repository.Setup(value => value.FindAsync(row.Id)).ReturnsAsync(row);
-        repository
-            .Setup(value => value.FindFolderLibraryAsync(folder))
-            .ReturnsAsync(new FolderLibrary(folder, Ulid.NewUlid()));
-        repository.Setup(value => value.FindVideoFileForMediaAsync(42)).ReturnsAsync(video);
+        InMemoryMedia media = new(row, new FolderLibrary(folder, Ulid.NewUlid()));
+        if (video is not null)
+        {
+            video.MovieId = 42;
+            media.Seed(context => context.VideoFiles.Add(video));
+        }
 
-        return repository;
+        return media;
+    }
+
+    private static IncompleteEncodeWrites EncodeWrites(
+        InMemoryMedia media,
+        IJobDispatcher dispatcher
+    ) => new(new IncompleteEncodeQueries(media), new IncompleteEncodeEdits(media), dispatcher);
+
+    private static int RowsLeft(InMemoryMedia media)
+    {
+        using MediaContext check = media.CreateDbContext();
+        return check.IncompleteEncodes.Count();
     }
 
     [Fact]
@@ -69,10 +80,10 @@ public sealed class DashboardRowWritesTests
         Ulid folder = Ulid.NewUlid();
         IncompleteEncode row = Row(folder.ToString());
         VideoFile video = new() { HostFolder = "/media/films/", Filename = "/Sample.mkv" };
-        Mock<IIncompleteEncodeRepository> repository = EncodeRepository(row, folder, video);
+        using InMemoryMedia media = EncodeMedia(row, folder, video);
         Mock<IJobDispatcher> dispatcher = new();
 
-        EncodeRetry outcome = await new IncompleteEncodeWrites(repository.Object, dispatcher.Object)
+        EncodeRetry outcome = await EncodeWrites(media, dispatcher.Object)
             .Retry(7, CancellationToken.None);
 
         outcome.Should().Be(EncodeRetry.Queued);
@@ -84,7 +95,7 @@ public sealed class DashboardRowWritesTests
                 "/media/films/Sample.mkv"
             )
         );
-        repository.Verify(value => value.RemoveAsync(row), Times.Once);
+        RowsLeft(media).Should().Be(0);
     }
 
     [Fact]
@@ -92,14 +103,14 @@ public sealed class DashboardRowWritesTests
     {
         Ulid folder = Ulid.NewUlid();
         IncompleteEncode row = Row(folder.ToString());
-        Mock<IIncompleteEncodeRepository> repository = EncodeRepository(row, folder, null);
+        using InMemoryMedia media = EncodeMedia(row, folder, null);
         Mock<IJobDispatcher> dispatcher = new();
 
-        EncodeRetry outcome = await new IncompleteEncodeWrites(repository.Object, dispatcher.Object)
+        EncodeRetry outcome = await EncodeWrites(media, dispatcher.Object)
             .Retry(7, CancellationToken.None);
 
         outcome.Should().Be(EncodeRetry.VideoFileMissing);
-        repository.Verify(value => value.RemoveAsync(It.IsAny<IncompleteEncode>()), Times.Never);
+        RowsLeft(media).Should().Be(1);
         dispatcher.VerifyNoOtherCalls();
     }
 
@@ -107,9 +118,9 @@ public sealed class DashboardRowWritesTests
     public async Task Retry_RowWithABadFolderId_AnswersFolderInvalid()
     {
         IncompleteEncode row = Row("not-a-ulid");
-        Mock<IIncompleteEncodeRepository> repository = EncodeRepository(row, Ulid.NewUlid(), null);
+        using InMemoryMedia media = EncodeMedia(row, Ulid.NewUlid(), null);
 
-        EncodeRetry outcome = await new IncompleteEncodeWrites(repository.Object, Mock.Of<IJobDispatcher>())
+        EncodeRetry outcome = await EncodeWrites(media, Mock.Of<IJobDispatcher>())
             .Retry(7, CancellationToken.None);
 
         outcome.Should().Be(EncodeRetry.FolderInvalid);
@@ -118,10 +129,9 @@ public sealed class DashboardRowWritesTests
     [Fact]
     public async Task Retry_UnknownRow_AnswersNotFound()
     {
-        EncodeRetry outcome = await new IncompleteEncodeWrites(
-                Mock.Of<IIncompleteEncodeRepository>(),
-                Mock.Of<IJobDispatcher>()
-            )
+        using InMemoryMedia media = new();
+
+        EncodeRetry outcome = await EncodeWrites(media, Mock.Of<IJobDispatcher>())
             .Retry(99, CancellationToken.None);
 
         outcome.Should().Be(EncodeRetry.NotFound);
@@ -133,7 +143,7 @@ public sealed class DashboardRowWritesTests
         Ulid folder = Ulid.NewUlid();
         IncompleteEncode row = Row(folder.ToString());
         VideoFile video = new() { HostFolder = "/media/films", Filename = "Sample.mkv" };
-        Mock<IIncompleteEncodeRepository> repository = EncodeRepository(row, folder, video);
+        using InMemoryMedia media = EncodeMedia(row, folder, video);
         Mock<IJobDispatcher> dispatcher = new();
         dispatcher
             .Setup(value =>
@@ -146,11 +156,11 @@ public sealed class DashboardRowWritesTests
             )
             .Throws<InvalidOperationException>();
 
-        EncodeRetry outcome = await new IncompleteEncodeWrites(repository.Object, dispatcher.Object)
+        EncodeRetry outcome = await EncodeWrites(media, dispatcher.Object)
             .Retry(7, CancellationToken.None);
 
         outcome.Should().Be(EncodeRetry.QueueStopped);
-        repository.Verify(value => value.RemoveAsync(It.IsAny<IncompleteEncode>()), Times.Never);
+        RowsLeft(media).Should().Be(1);
     }
 
     [Fact]
@@ -167,13 +177,19 @@ public sealed class DashboardRowWritesTests
         repository.Setup(value => value.GetLibraryByIdAsync(library.Id)).ReturnsAsync(library);
         Mock<IEventBus> bus = new();
 
-        bool found = await new LibraryWrites(repository.Object, Mock.Of<IJobDispatcher>(), bus.Object)
-            .SetOrder(library.Id, 4, CancellationToken.None);
+        bool found = await new LibraryWrites(
+            repository.Object,
+            Mock.Of<IJobDispatcher>(),
+            bus.Object
+        ).SetOrder(library.Id, 4, CancellationToken.None);
 
         found.Should().BeTrue();
         library.Order.Should().Be(4);
         repository.Verify(value => value.UpdateLibraryAsync(library), Times.Once);
-        bus.Verify(value => value.PublishAsync(It.IsAny<NoMercy.Events.Library.LibraryChangedEvent>()), Times.Once);
+        bus.Verify(
+            value => value.PublishAsync(It.IsAny<NoMercy.Events.Library.LibraryChangedEvent>()),
+            Times.Once
+        );
     }
 
     [Fact]
@@ -182,8 +198,11 @@ public sealed class DashboardRowWritesTests
         Mock<ILibraryRepository> repository = new();
         Mock<IEventBus> bus = new();
 
-        bool found = await new LibraryWrites(repository.Object, Mock.Of<IJobDispatcher>(), bus.Object)
-            .SetOrder(Ulid.NewUlid(), 4, CancellationToken.None);
+        bool found = await new LibraryWrites(
+            repository.Object,
+            Mock.Of<IJobDispatcher>(),
+            bus.Object
+        ).SetOrder(Ulid.NewUlid(), 4, CancellationToken.None);
 
         found.Should().BeFalse();
         repository.Verify(value => value.UpdateLibraryAsync(It.IsAny<Library>()), Times.Never);
@@ -195,18 +214,21 @@ public sealed class DashboardRowWritesTests
     {
         Special special = new() { Id = Ulid.NewUlid(), Title = "Extras" };
         Mock<ISpecialRepository> repository = new();
-        repository
-            .Setup(value => value.GetAllSpecialsSortableAsync(Any))
-            .ReturnsAsync([special]);
+        repository.Setup(value => value.GetAllSpecialsSortableAsync(Any)).ReturnsAsync([special]);
 
-        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>())
-            .SetOrder(special.Id, 3, CancellationToken.None);
+        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>()).SetOrder(
+            special.Id,
+            3,
+            CancellationToken.None
+        );
 
         found.Should().BeTrue();
         repository.Verify(
             value =>
                 value.ReorderSpecialsAsync(
-                    It.Is<List<SpecialOrder>>(orders => orders.SequenceEqual(new[] { new SpecialOrder(special.Id, 3) })),
+                    It.Is<List<SpecialOrder>>(orders =>
+                        orders.SequenceEqual(new[] { new SpecialOrder(special.Id, 3) })
+                    ),
                     Any
                 ),
             Times.Once
@@ -219,8 +241,11 @@ public sealed class DashboardRowWritesTests
         Mock<ISpecialRepository> repository = new();
         repository.Setup(value => value.GetAllSpecialsSortableAsync(Any)).ReturnsAsync([]);
 
-        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>())
-            .SetOrder(Ulid.NewUlid(), 3, CancellationToken.None);
+        bool found = await new SpecialWrites(repository.Object, Mock.Of<IJobDispatcher>()).SetOrder(
+            Ulid.NewUlid(),
+            3,
+            CancellationToken.None
+        );
 
         found.Should().BeFalse();
         repository.Verify(
@@ -241,61 +266,62 @@ public sealed class DashboardRowWritesTests
             VideoTranscoding = true,
         };
 
-    private static UserWrites Users(Mock<IUserRepository> repository, Mock<IEventBus>? bus = null) =>
-        new(repository.Object, (bus ?? new()).Object, Mock.Of<IUserCache>());
+    private static UserWrites Users(InMemoryMedia media, Mock<IEventBus>? bus = null) =>
+        new(
+            new UserQueries(media),
+            new UserEdits(media),
+            (bus ?? new()).Object,
+            Mock.Of<IUserCache>()
+        );
 
     [Fact]
     public async Task SetPermission_AllowedOn_ChangesOnlyThatFlag()
     {
         User target = Member();
-        Mock<IUserRepository> repository = new();
-        repository.Setup(value => value.GetByIdWithLibrariesAsync(target.Id)).ReturnsAsync(target);
+        using InMemoryMedia media = new(target);
         PermissionActor actor = new(Guid.NewGuid(), false);
 
-        PermissionOutcome outcome = await Users(repository)
+        PermissionOutcome outcome = await Users(media)
             .SetPermission(target.Id, actor, "allowed", true, CancellationToken.None);
 
         outcome.Should().Be(PermissionOutcome.Changed);
-        repository.Verify(
-            value =>
-                value.UpdatePermissionsAsync(
-                    target.Id,
-                    actor.UserId,
-                    true,
-                    false,
-                    false,
-                    true,
-                    false,
-                    null,
-                    It.IsAny<Ulid[]>(),
-                    It.IsAny<bool?>()
-                ),
-            Times.Once
-        );
+        using MediaContext check = media.CreateDbContext();
+        User stored = check.Users.Single(user => user.Id == target.Id);
+        stored.Allowed.Should().BeTrue();
+        stored.OpticalAccess.Should().BeFalse();
+        stored.AudioTranscoding.Should().BeFalse();
+        stored.VideoTranscoding.Should().BeTrue();
+        stored.NoTranscoding.Should().BeFalse();
     }
 
     [Fact]
     public async Task SetPermission_OnYourself_IsRefusedAndWritesNothing()
     {
-        Guid self = Guid.NewGuid();
-        Mock<IUserRepository> repository = new();
+        User self = Member();
+        using InMemoryMedia media = new(self);
 
-        PermissionOutcome outcome = await Users(repository)
-            .SetPermission(self, new(self, true), "allowed", true, CancellationToken.None);
+        PermissionOutcome outcome = await Users(media)
+            .SetPermission(self.Id, new(self.Id, true), "allowed", true, CancellationToken.None);
 
         outcome.Should().Be(PermissionOutcome.OwnPermissions);
-        repository.VerifyNoOtherCalls();
+        using MediaContext check = media.CreateDbContext();
+        check.Users.Single(user => user.Id == self.Id).Allowed.Should().BeFalse();
     }
 
     [Fact]
     public async Task SetPermission_OnAnOwner_IsRefused()
     {
         User owner = Member(owner: true);
-        Mock<IUserRepository> repository = new();
-        repository.Setup(value => value.GetByIdWithLibrariesAsync(owner.Id)).ReturnsAsync(owner);
+        using InMemoryMedia media = new(owner);
 
-        PermissionOutcome outcome = await Users(repository)
-            .SetPermission(owner.Id, new(Guid.NewGuid(), true), "allowed", true, CancellationToken.None);
+        PermissionOutcome outcome = await Users(media)
+            .SetPermission(
+                owner.Id,
+                new(Guid.NewGuid(), true),
+                "allowed",
+                true,
+                CancellationToken.None
+            );
 
         outcome.Should().Be(PermissionOutcome.NotYours);
     }
@@ -304,12 +330,9 @@ public sealed class DashboardRowWritesTests
     public async Task Update_OnAModeratorWithoutTheManageRight_IsRefused()
     {
         User moderator = Member(manage: true);
-        Mock<IUserRepository> repository = new();
-        repository
-            .Setup(value => value.GetByIdWithLibrariesAsync(moderator.Id))
-            .ReturnsAsync(moderator);
+        using InMemoryMedia media = new(moderator);
 
-        PermissionOutcome outcome = await Users(repository)
+        PermissionOutcome outcome = await Users(media)
             .Update(moderator.Id, new(Guid.NewGuid(), false), new(moderator));
 
         outcome.Should().Be(PermissionOutcome.NotYours);
@@ -318,7 +341,9 @@ public sealed class DashboardRowWritesTests
     [Fact]
     public async Task Update_UnknownUser_AnswersNotFound()
     {
-        PermissionOutcome outcome = await Users(new())
+        using InMemoryMedia media = new();
+
+        PermissionOutcome outcome = await Users(media)
             .Update(Guid.NewGuid(), new(Guid.NewGuid(), true), new());
 
         outcome.Should().Be(PermissionOutcome.NotFound);
@@ -328,12 +353,17 @@ public sealed class DashboardRowWritesTests
     public async Task SetPermission_UnknownName_AnswersInvalid()
     {
         User target = Member();
-        Mock<IUserRepository> repository = new();
-        repository.Setup(value => value.GetByIdWithLibrariesAsync(target.Id)).ReturnsAsync(target);
+        using InMemoryMedia media = new(target);
 
         Func<Task> act = () =>
-            Users(repository)
-                .SetPermission(target.Id, new(Guid.NewGuid(), true), "fly", true, CancellationToken.None);
+            Users(media)
+                .SetPermission(
+                    target.Id,
+                    new(Guid.NewGuid(), true),
+                    "fly",
+                    true,
+                    CancellationToken.None
+                );
 
         (await act.Should().ThrowAsync<NoMercy.Problems.ServerError>())
             .Which.Code.Should()
@@ -360,11 +390,17 @@ public sealed class DashboardRowWritesTests
         Mock<IPluginConsentService> consent = new();
         Mock<IPluginGrantStore> grants = new();
 
-        PluginConsentOutcome outcome = await new PluginWrites(manager.Object, consent.Object, grants.Object)
-            .Consent(id, [new("network", "")]);
+        PluginConsentOutcome outcome = await new PluginWrites(
+            manager.Object,
+            consent.Object,
+            grants.Object
+        ).Consent(id, [new("network", "")]);
 
         outcome.Should().Be(PluginConsentOutcome.Granted);
-        consent.Verify(value => value.GrantConsent(id, It.IsAny<PluginCapabilities?>(), It.IsAny<Version>()), Times.Once);
+        consent.Verify(
+            value => value.GrantConsent(id, It.IsAny<PluginCapabilities?>(), It.IsAny<Version>()),
+            Times.Once
+        );
         manager.Verify(value => value.EnablePluginAsync(id, Any), Times.Once);
         grants.Verify(value => value.Grant(id, "network", ""), Times.Never);
     }
@@ -377,11 +413,10 @@ public sealed class DashboardRowWritesTests
         manager.Setup(value => value.GetInstalledPlugins()).Returns([Plugin(id, "Unsigned")]);
 
         PluginConsentOutcome outcome = await new PluginWrites(
-                manager.Object,
-                Mock.Of<IPluginConsentService>(),
-                Mock.Of<IPluginGrantStore>()
-            )
-            .Consent(id, []);
+            manager.Object,
+            Mock.Of<IPluginConsentService>(),
+            Mock.Of<IPluginGrantStore>()
+        ).Consent(id, []);
 
         outcome.Should().Be(PluginConsentOutcome.AwaitingApproval);
         manager.Verify(value => value.EnablePluginAsync(It.IsAny<Ulid>(), Any), Times.Never);
@@ -394,11 +429,10 @@ public sealed class DashboardRowWritesTests
         manager.Setup(value => value.GetInstalledPlugins()).Returns([]);
 
         PluginConsentOutcome outcome = await new PluginWrites(
-                manager.Object,
-                Mock.Of<IPluginConsentService>(),
-                Mock.Of<IPluginGrantStore>()
-            )
-            .Consent(Ulid.NewUlid(), []);
+            manager.Object,
+            Mock.Of<IPluginConsentService>(),
+            Mock.Of<IPluginGrantStore>()
+        ).Consent(Ulid.NewUlid(), []);
 
         outcome.Should().Be(PluginConsentOutcome.NotFound);
     }

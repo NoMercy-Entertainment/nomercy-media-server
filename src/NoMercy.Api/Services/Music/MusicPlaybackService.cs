@@ -17,6 +17,7 @@ using NoMercy.Api.Hubs;
 using NoMercy.Api.Hubs.Shared;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Users;
 using NoMercy.Events;
 using NoMercy.Events.Music;
 using NoMercy.Events.Playback;
@@ -766,8 +767,7 @@ public class MusicPlaybackService
                 track.Favorite = liked;
 
         await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
-        IUserRepository userRepository =
-            scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        UserQueries userRepository = scope.ServiceProvider.GetRequiredService<UserQueries>();
         User? user = await userRepository.GetByIdAsync(userId);
         if (user is null)
             return;

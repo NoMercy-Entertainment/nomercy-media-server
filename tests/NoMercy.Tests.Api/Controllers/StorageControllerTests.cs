@@ -81,6 +81,7 @@ public class StorageControllerTests
             updateChecker: null!,
             updateStatus: null!,
             appLifetime: null!,
+            serverNameSetting: null!,
             serverConfiguration: null!,
             fileRepository: null!,
             fileListService: null!,

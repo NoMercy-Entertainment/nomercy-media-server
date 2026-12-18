@@ -30,6 +30,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Networking.Cast;
 using NoMercy.Networking.Discovery;
 using NoMercy.Networking.Http;
@@ -220,7 +221,7 @@ public class VideoHubPlaybackTests : IClassFixture<NoMercyApiFactory>
             busRegistry ?? _factory.Services.GetRequiredService<DeviceBusRegistry>(),
             castPanelWakeLauncher ?? _factory.Services.GetRequiredService<CastPanelWakeLauncher>(),
             userDataRepository.Object,
-            new VideoFileRepository(contextFactory)
+            new VideoFileQueries(contextFactory)
         );
         VideoHub hub = new(
             logger ?? NullLogger<VideoHub>.Instance,

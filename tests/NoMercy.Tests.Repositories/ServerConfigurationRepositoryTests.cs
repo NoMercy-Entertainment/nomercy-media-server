@@ -10,12 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Information;
+using NoMercy.Tests.Database.Queries;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -24,23 +25,22 @@ public sealed class ServerConfigurationRepositoryTests : IDisposable
 {
     private static readonly Guid Admin = Guid.NewGuid();
 
-    private readonly SqliteConnection _connection;
+    private readonly InMemoryApp _app = new();
     private readonly AppDbContext _context;
-    private readonly ServerConfigurationRepository _repository;
+    private readonly ServerConfigurationQueries _queries;
+    private readonly ServerConfigurationEdits _repository;
 
     public ServerConfigurationRepositoryTests()
     {
-        _connection = new("Data Source=:memory:");
-        _connection.Open();
-        _context = new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
-        _context.Database.EnsureCreated();
-        _repository = new(_context);
+        _context = _app.CreateDbContext();
+        _queries = new(_app);
+        _repository = new(_app);
     }
 
     public void Dispose()
     {
         _context.Dispose();
-        _connection.Dispose();
+        _app.Dispose();
     }
 
     private Configuration? Stored(string key) =>
@@ -49,7 +49,7 @@ public sealed class ServerConfigurationRepositoryTests : IDisposable
     [Fact]
     public async Task GetValueAsync_UnknownKey_ReturnsNull()
     {
-        (await _repository.GetValueAsync(ServerConfigurationKeys.ServerName)).Should().BeNull();
+        (await _queries.GetValueAsync(ServerConfigurationKeys.ServerName)).Should().BeNull();
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class ServerConfigurationRepositoryTests : IDisposable
         await _repository.SetValueAsync(ServerConfigurationKeys.ServerName, "first", Admin);
         await _repository.SetValueAsync(ServerConfigurationKeys.ServerName, "second", Admin);
 
-        (await _repository.GetValueAsync(ServerConfigurationKeys.ServerName)).Should().Be("second");
+        (await _queries.GetValueAsync(ServerConfigurationKeys.ServerName)).Should().Be("second");
         _context.Configuration.AsNoTracking().Count().Should().Be(1);
         Stored(ServerConfigurationKeys.ServerName)!.ModifiedBy.Should().Be(Admin);
     }

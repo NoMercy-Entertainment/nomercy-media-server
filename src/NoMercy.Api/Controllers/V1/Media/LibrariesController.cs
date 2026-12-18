@@ -21,6 +21,7 @@ using NoMercy.Authorization;
 using NoMercy.Data.DTOs.Specials;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Settings;
 using NoMercy.NmSystem.Extensions;
 
 namespace NoMercy.Api.Controllers.V1.Media;
@@ -36,7 +37,7 @@ public class LibrariesController(
     IAnimeThemeRepository animeThemeRepository,
     IAnimeDemographicRepository animeDemographicRepository,
     IAnimeSeasonRepository animeSeasonRepository,
-    IServerConfigurationRepository serverConfigurationRepository,
+    ServerConfigurationQueries serverConfigurationRepository,
     TimeProvider timeProvider,
     NoMercy.Events.Library.LibraryScanProgressTracker scanProgress
 ) : BaseController

@@ -9,9 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
+using NoMercy.Database.Queries.Encoder;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -20,12 +20,14 @@ namespace NoMercy.Tests.Repositories;
 public class EncodingHistoryRepositoryTests : IDisposable
 {
     private readonly MediaContext _context;
-    private readonly EncodingHistoryRepository _repository;
+    private readonly EncodingHistoryQueries _repository;
+    private readonly EncodingHistoryEdits _edits;
 
     public EncodingHistoryRepositoryTests()
     {
         _context = TestMediaContextFactory.CreateSeededContext();
-        _repository = new(_context);
+        _repository = new(SameDatabase.As(_context));
+        _edits = new(SameDatabase.As(_context));
     }
 
     [Fact]
@@ -33,7 +35,7 @@ public class EncodingHistoryRepositoryTests : IDisposable
     {
         EncodingHistory entry = Build();
 
-        await _repository.AddAsync(entry);
+        await _edits.AddAsync(entry);
 
         EncodingHistory? loaded = await _repository.GetByIdAsync(entry.Id);
         Assert.NotNull(loaded);
@@ -53,8 +55,8 @@ public class EncodingHistoryRepositoryTests : IDisposable
             createdAt: new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc)
         );
 
-        await _repository.AddAsync(older);
-        await _repository.AddAsync(newer);
+        await _edits.AddAsync(older);
+        await _edits.AddAsync(newer);
 
         List<EncodingHistory> page = await _repository.GetRecentAsync(pageSize: 10, pageIndex: 0);
 
@@ -66,7 +68,7 @@ public class EncodingHistoryRepositoryTests : IDisposable
     public async Task GetRecentAsync_PaginatesCorrectly()
     {
         for (int i = 0; i < 15; i++)
-            await _repository.AddAsync(
+            await _edits.AddAsync(
                 Build(profileName: $"profile-{i:D2}", createdAt: DateTime.UtcNow.AddMinutes(i))
             );
 
@@ -81,7 +83,7 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task GetRecentAsync_NormalizesBadArguments()
     {
-        await _repository.AddAsync(Build());
+        await _edits.AddAsync(Build());
 
         List<EncodingHistory> result = await _repository.GetRecentAsync(
             pageSize: -1,
@@ -94,9 +96,9 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task GetTotalCountAsync_ReturnsRowCount()
     {
-        await _repository.AddAsync(Build());
-        await _repository.AddAsync(Build());
-        await _repository.AddAsync(Build());
+        await _edits.AddAsync(Build());
+        await _edits.AddAsync(Build());
+        await _edits.AddAsync(Build());
 
         int count = await _repository.GetTotalCountAsync();
 
@@ -115,9 +117,9 @@ public class EncodingHistoryRepositoryTests : IDisposable
     public async Task DeleteAsync_ExistingRow_Removes()
     {
         EncodingHistory entry = Build();
-        await _repository.AddAsync(entry);
+        await _edits.AddAsync(entry);
 
-        bool removed = await _repository.DeleteAsync(entry.Id);
+        bool removed = await _edits.DeleteAsync(entry.Id);
 
         Assert.True(removed);
         Assert.Null(await _repository.GetByIdAsync(entry.Id));
@@ -126,7 +128,7 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteAsync_UnknownId_ReturnsFalse()
     {
-        bool removed = await _repository.DeleteAsync(Ulid.NewUlid());
+        bool removed = await _edits.DeleteAsync(Ulid.NewUlid());
 
         Assert.False(removed);
     }
@@ -134,11 +136,11 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteOlderThanAsync_RemovesOnlyOlderEntries()
     {
-        await _repository.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-60)));
-        await _repository.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-30)));
-        await _repository.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-5)));
+        await _edits.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-60)));
+        await _edits.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-30)));
+        await _edits.AddAsync(Build(createdAt: DateTime.UtcNow.AddDays(-5)));
 
-        int removed = await _repository.DeleteOlderThanAsync(DateTime.UtcNow.AddDays(-15));
+        int removed = await _edits.DeleteOlderThanAsync(DateTime.UtcNow.AddDays(-15));
 
         Assert.Equal(2, removed);
         Assert.Equal(1, await _repository.GetTotalCountAsync());
@@ -147,10 +149,10 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteAllAsync_RemovesEverything()
     {
-        await _repository.AddAsync(Build());
-        await _repository.AddAsync(Build());
+        await _edits.AddAsync(Build());
+        await _edits.AddAsync(Build());
 
-        int removed = await _repository.DeleteAllAsync();
+        int removed = await _edits.DeleteAllAsync();
 
         Assert.Equal(2, removed);
         Assert.Equal(0, await _repository.GetTotalCountAsync());
@@ -169,12 +171,8 @@ public class EncodingHistoryRepositoryTests : IDisposable
     [Fact]
     public async Task GetAggregateStatsAsync_AggregatesAcrossRows()
     {
-        await _repository.AddAsync(
-            Build(profileName: "a", createdAt: DateTime.UtcNow.AddHours(-1))
-        );
-        await _repository.AddAsync(
-            Build(profileName: "b", createdAt: DateTime.UtcNow.AddHours(-2))
-        );
+        await _edits.AddAsync(Build(profileName: "a", createdAt: DateTime.UtcNow.AddHours(-1)));
+        await _edits.AddAsync(Build(profileName: "b", createdAt: DateTime.UtcNow.AddHours(-2)));
 
         EncodingHistoryStats stats = await _repository.GetAggregateStatsAsync();
 

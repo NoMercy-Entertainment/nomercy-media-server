@@ -251,7 +251,7 @@ public class MusicEncodeJob : AbstractMusicEncoderJob, IJobStorageInjector
     /// <summary>
     /// Appends the dashboard-facing <see cref="EncodingHistory"/> row for this track.
     /// <see cref="EncodeTaskJob"/> carries the identical block for the video side —
-    /// AddAsync existed on <see cref="NoMercy.Data.Repositories.IEncodingHistoryRepository"/>
+    /// AddAsync existed on <c>EncodingHistoryEdits</c>
     /// since Task 8.1 but nothing ever called it, so "Encoding history" on the
     /// dashboard read zero rows regardless of how much real encoding had happened.
     /// Best-effort: a failure here must not turn a completed encode into a failed job.

@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Http;
 using NoMercy.Networking.Messaging;
 using NoMercy.Pages.Dashboard.Actions;
@@ -19,16 +19,17 @@ namespace NoMercy.Api.WebSockets;
 
 /// <summary>The device writes of the dashboard: the old devices routes and the devices page both run these.</summary>
 public sealed class DeviceWrites(
-    IDeviceRepository deviceRepository,
+    DeviceQueries deviceQueries,
+    DeviceEdits deviceEdits,
     DeviceBusRegistry busRegistry,
     ConnectedClients connectedClients
 ) : IDeviceWrites
 {
-    public Task ClearLogs(CancellationToken ct) => deviceRepository.DeleteAllActivityLogsAsync();
+    public Task ClearLogs(CancellationToken ct) => deviceEdits.DeleteAllActivityLogsAsync();
 
     public async Task<int> RemoveOffline(CancellationToken ct)
     {
-        List<Device> all = await deviceRepository.GetAllAsync();
+        List<Device> all = await deviceQueries.GetAllAsync();
 
         List<Device> offline =
         [
@@ -42,7 +43,7 @@ public sealed class DeviceWrites(
         {
             busRegistry.ForceClose(device.Id);
             RemoveConnectedClientEntries(device.Id);
-            await deviceRepository.DeleteDeviceWithLogsAsync(device.Id);
+            await deviceEdits.DeleteDeviceWithLogsAsync(device.Id);
         }
 
         foreach (
@@ -58,15 +59,15 @@ public sealed class DeviceWrites(
 
     public async Task<bool> RemoveOne(Ulid deviceId, CancellationToken ct)
     {
-        Device? device = await deviceRepository.GetByIdAsync(deviceId);
+        Device? device = await deviceQueries.GetByIdAsync(deviceId);
         if (device is null)
             return false;
 
-        await deviceRepository.RevokeDeviceAsync(device, busRegistry.GetSessionId(device.Id));
+        await deviceEdits.RevokeDeviceAsync(device, busRegistry.GetSessionId(device.Id));
         await busRegistry.ForceCloseRevokedAsync(device.Id);
         RemoveConnectedClientEntries(device.Id);
 
-        await deviceRepository.DeleteDeviceWithLogsAsync(device.Id);
+        await deviceEdits.DeleteDeviceWithLogsAsync(device.Id);
 
         if (device.OwnerUserId is not null)
             await busRegistry.BroadcastChange(device.OwnerUserId.Value);

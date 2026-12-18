@@ -12,12 +12,13 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.People;
+using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
@@ -98,7 +99,7 @@ public class PeopleRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        PeopleRepository repository = new(queryCtx);
+        PersonQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Person> memberResult = await repository.GetPeopleAsync(memberUserId, "en", 10);
         List<Person> strangerResult = await repository.GetPeopleAsync(strangerUserId, "en", 10);
@@ -162,7 +163,7 @@ public class PeopleRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        PeopleRepository repository = new(queryCtx);
+        PersonQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Person> result = await repository.GetPeopleAsync(userId, "nl", 10);
 
@@ -232,7 +233,7 @@ public class PeopleRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        PeopleRepository repository = new(queryCtx);
+        PersonQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Person> result = await repository.GetPeopleAsync(userId, "en", 10);
 
@@ -288,7 +289,7 @@ public class PeopleRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        PeopleRepository repository = new(queryCtx);
+        PersonQueries repository = new(SameDatabase.As(queryCtx));
 
         List<Person> page0 = await repository.GetPeopleAsync(userId, "en", take: 2, page: 0);
         List<Person> page1 = await repository.GetPeopleAsync(userId, "en", take: 2, page: 1);
@@ -304,7 +305,7 @@ public class PeopleRepositoryTests : IDisposable
     public async Task GetPersonWithCreditsAsync_UnknownId_ReturnsNull()
     {
         await using MediaContext ctx = OpenContext();
-        PeopleRepository repository = new(ctx);
+        PersonQueries repository = new(SameDatabase.As(ctx));
 
         Person? result = await repository.GetPersonWithCreditsAsync(999);
 
@@ -358,7 +359,7 @@ public class PeopleRepositoryTests : IDisposable
         await seedCtx.SaveChangesAsync();
 
         await using MediaContext queryCtx = OpenContext();
-        PeopleRepository repository = new(queryCtx);
+        PersonQueries repository = new(SameDatabase.As(queryCtx));
 
         Person? result = await repository.GetPersonWithCreditsAsync(person.Id);
 

@@ -12,9 +12,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.WebSockets;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.Networking.Devices;
 using NoMercy.NmSystem.Unions;
 using NoMercy.Realtime.Devices;
@@ -37,7 +37,7 @@ internal sealed class DeviceLedger(
 
         // The steps of the old forget route by row id, in its order: revoke, delete, close, tell.
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        IDeviceRepository rows = scope.ServiceProvider.GetRequiredService<IDeviceRepository>();
+        DeviceEdits rows = scope.ServiceProvider.GetRequiredService<DeviceEdits>();
         await rows.RevokeDeviceAsync(device, bus.GetSessionId(device.Id));
         await rows.DeleteDeviceAsync(device);
         await bus.ForceCloseRevokedAsync(device.Id);

@@ -108,7 +108,9 @@ public class LibraryListServerDetailsTests
         {
             "setup" => await new SetupController(
                 Mock.Of<IAnimeThemeRepository>(),
-                Mock.Of<IServerConfigurationRepository>(),
+                new(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
+                ),
                 Mock.Of<IMusicRepository>(),
                 null!,
                 libraries.Object,
@@ -131,7 +133,9 @@ public class LibraryListServerDetailsTests
                 Mock.Of<IAnimeThemeRepository>(),
                 Mock.Of<IAnimeDemographicRepository>(),
                 Mock.Of<IAnimeSeasonRepository>(),
-                Mock.Of<IServerConfigurationRepository>(),
+                new(
+                    Mock.Of<Microsoft.EntityFrameworkCore.IDbContextFactory<NoMercy.Database.AppDbContext>>()
+                ),
                 TimeProvider.System,
                 new NoMercy.Events.Library.LibraryScanProgressTracker(
                     Mock.Of<NoMercy.Events.IEventBus>()

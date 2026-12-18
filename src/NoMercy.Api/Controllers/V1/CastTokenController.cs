@@ -16,8 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using NoMercy.Api.Services.Cast;
 using NoMercy.Authorization;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Devices;
 using NoMercy.NmSystem.Information;
 using NoMercy.Setup.Cast;
 using NoMercy.Setup.Dto;
@@ -34,7 +34,7 @@ namespace NoMercy.Api.Controllers.V1;
 [ServiceFilter(typeof(NoMercy.Api.Filters.SessionRequestHttpLogFilter))]
 [Route("api/v{version:apiVersion}/cast")]
 public class CastTokenController(
-    IDeviceRepository deviceRepository,
+    DeviceQueries deviceQueries,
     IUserCache userCache,
     CastControlTokenService tokens,
     CastSessionTokenService sessionTokens
@@ -64,9 +64,7 @@ public class CastTokenController(
         return result.Outcome switch
         {
             ReceiverSessionOutcome.Minted => Ok(result.Session),
-            ReceiverSessionOutcome.RateLimited => StatusCode(
-                StatusCodes.Status429TooManyRequests
-            ),
+            ReceiverSessionOutcome.RateLimited => StatusCode(StatusCodes.Status429TooManyRequests),
             ReceiverSessionOutcome.Denied => UnauthenticatedResponse(
                 "The bearer token is not usable here"
             ),
@@ -85,9 +83,9 @@ public class CastTokenController(
         if (user is null || !(user.Allowed || user.Owner))
             return UnauthorizedResponse("This user may not use this server");
 
-        Device? tv = await deviceRepository.GetOwnedDeviceAsync(deviceId, userId, "tv");
+        Device? tv = await deviceQueries.GetOwnedDeviceAsync(deviceId, userId, "tv");
         if (tv is null)
-            return (await deviceRepository.GetByClientOrRowIdAsync(deviceId)) switch
+            return (await deviceQueries.GetByClientOrRowIdAsync(deviceId)) switch
             {
                 null => NotFoundResponse($"No device '{deviceId}' found"),
                 _ => UnauthorizedResponse("This device is not in your device list"),
