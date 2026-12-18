@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
@@ -876,5 +878,66 @@ public class VideoPlaylistResponseDtoTests
         VideoPlaylistResponseDto dto = new(episode, "tv", 1, "US");
 
         dto.Tracks.Select(t => t.Language).Should().BeInAscendingOrder();
+    }
+
+    private static ColorPalette BuildPalette(string backdropDominant) =>
+        new() { Backdrop = new() { Dominant = backdropDominant } };
+
+    [Fact]
+    public void Ctor_Episode_CarriesParentShowColorPalette()
+    {
+        Episode episode = BuildEpisodeWithVideoFile();
+        episode.Tv!.ColorPalette = BuildPalette("#8c3a2b");
+
+        VideoPlaylistResponseDto dto = new(episode, "tv", 1, "US");
+
+        dto.ColorPalette!.Backdrop!.Dominant.Should().Be("#8c3a2b");
+    }
+
+    [Fact]
+    public void Ctor_Movie_CarriesMovieColorPalette()
+    {
+        Movie movie = BuildMovieWithCertification("US");
+        movie.ColorPalette = BuildPalette("#2b3a8c");
+
+        VideoPlaylistResponseDto dto = new(movie, "movie", 1, "US");
+
+        dto.ColorPalette!.Backdrop!.Dominant.Should().Be("#2b3a8c");
+    }
+
+    [Fact]
+    public void Serialize_Movie_WritesPaletteUnderColorPaletteKey()
+    {
+        Movie movie = BuildMovieWithCertification("US");
+        movie.ColorPalette = BuildPalette("#2b3a8c");
+        VideoPlaylistResponseDto dto = new(movie, "movie", 1, "US");
+
+        JObject json = JObject.Parse(JsonConvert.SerializeObject(dto));
+
+        json["color_palette"]!["backdrop"]!["dominant"]!.Value<string>().Should().Be("#2b3a8c");
+    }
+
+    [Fact]
+    public void Serialize_Episode_WritesPaletteUnderColorPaletteKey()
+    {
+        Episode episode = BuildEpisodeWithVideoFile();
+        episode.Tv!.ColorPalette = BuildPalette("#8c3a2b");
+        VideoPlaylistResponseDto dto = new(episode, "tv", 1, "US");
+
+        JObject json = JObject.Parse(JsonConvert.SerializeObject(dto));
+
+        json["color_palette"]!["backdrop"]!["dominant"]!.Value<string>().Should().Be("#8c3a2b");
+    }
+
+    [Fact]
+    public void Serialize_TitleWithoutPalette_WritesNullColorPalette()
+    {
+        Movie movie = BuildMovieWithCertification("US");
+        VideoPlaylistResponseDto dto = new(movie, "movie", 1, "US");
+
+        JObject json = JObject.Parse(JsonConvert.SerializeObject(dto));
+
+        json.ContainsKey("color_palette").Should().BeTrue();
+        json["color_palette"]!.Type.Should().Be(JTokenType.Null);
     }
 }
