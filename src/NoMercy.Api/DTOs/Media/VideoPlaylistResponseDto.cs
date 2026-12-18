@@ -77,6 +77,9 @@ public class VideoPlaylistResponseDto
     [JsonProperty("logo")]
     public string? Logo { get; set; }
 
+    [JsonProperty("color_palette")]
+    public ColorPalette? ColorPalette { get; set; }
+
     [JsonProperty("sources")]
     public SourceDto[] Sources { get; set; } = [];
 
@@ -191,6 +194,7 @@ public class VideoPlaylistResponseDto
         Year = episode.Tv.FirstAirDate.ParseYear();
         Image = episode.Still;
         Logo = logo;
+        ColorPalette = episode.Tv.ColorPalette;
         ApplyVideoFile(videoFile, baseFolder, subs);
         Season = index is not null ? 0 : episode.SeasonNumber;
         Episode = index ?? episode.EpisodeNumber;
@@ -276,6 +280,7 @@ public class VideoPlaylistResponseDto
         Year = movie.ReleaseDate.ParseYear();
         Image = movie.Backdrop;
         Logo = logo;
+        ColorPalette = movie.ColorPalette;
         ApplyVideoFile(videoFile, baseFolder, subs);
         ContentRating = movie
             .CertificationMovies.Where(certificationMovie =>
