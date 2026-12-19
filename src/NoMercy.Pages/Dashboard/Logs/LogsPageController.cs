@@ -61,7 +61,7 @@ public class LogsPageController(ILogSource source, DashboardTableSettings settin
 
     [Slot]
     [ShowFor(Screen.Phone, Screen.Desktop, Screen.Tv)]
-    [UpdateOn(When.PageLoad)]
+    [UpdateOn(When.PageLoad), UpdateOn<LogEntry>]
     public IEnumerable<NMActivityFilter> Filters([FromBody] LogsRequest? request)
     {
         if (!ClientInfo.Account.Can(MediaPermissionKeys.LogsRead))

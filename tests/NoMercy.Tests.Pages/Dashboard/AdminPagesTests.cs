@@ -559,6 +559,16 @@ public sealed class AdminPagesTests
     }
 
     [Fact]
+    public void Filters_OfTheLogsPage_WaitOnALogEntrySoANewTypeShowsUp()
+    {
+        typeof(LogsPageController)
+            .GetMethod(nameof(LogsPageController.Filters))!
+            .GetCustomAttributes(typeof(UpdateOnAttribute<LogEntry>), false)
+            .Should()
+            .ContainSingle();
+    }
+
+    [Fact]
     public void Slots_OfLogsAndLiveSessions_WaitOnTheEntityTheirSenderChanges()
     {
         typeof(LogsPageController)

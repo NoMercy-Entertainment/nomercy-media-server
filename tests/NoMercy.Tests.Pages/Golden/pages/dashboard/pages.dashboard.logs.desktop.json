@@ -70,6 +70,10 @@
       "update": [
         {
           "when": "pageLoad"
+        },
+        {
+          "when": "changed",
+          "data": "LogEntry"
         }
       ],
       "components": [
