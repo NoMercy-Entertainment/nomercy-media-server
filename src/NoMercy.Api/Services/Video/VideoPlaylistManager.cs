@@ -13,26 +13,28 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Api.Services.Video;
 
 public class VideoPlaylistManager
 {
-    private readonly IMovieRepository _movieRepository;
-    private readonly ITvShowRepository _tvShowRepository;
+    private readonly MovieQueries _movieQueries;
+    private readonly TvShowQueries _tvShowQueries;
     private readonly ICollectionRepository _collectionRepository;
     private readonly ISpecialRepository _specialRepository;
 
     public VideoPlaylistManager(
-        IMovieRepository movieRepository,
+        MovieQueries movieQueries,
         ICollectionRepository collectionRepository,
         ISpecialRepository specialRepository,
-        ITvShowRepository tvShowRepository
+        TvShowQueries tvShowQueries
     )
     {
-        _movieRepository = movieRepository;
-        _tvShowRepository = tvShowRepository;
+        _movieQueries = movieQueries;
+        _tvShowQueries = tvShowQueries;
         _collectionRepository = collectionRepository;
         _specialRepository = specialRepository;
     }
@@ -182,7 +184,7 @@ public class VideoPlaylistManager
         List<VideoPlaylistResponseDto> playlist
     )> GetTvItems(Guid userId, dynamic listId, int? itemId, string language, string country)
     {
-        Tv? tv = await _tvShowRepository.GetPlaylistAsync(
+        Tv? tv = await _tvShowQueries.GetPlaylistAsync(
             userId,
             int.Parse(listId),
             language,
@@ -242,7 +244,7 @@ public class VideoPlaylistManager
         List<VideoPlaylistResponseDto> playlist
     )> GetMovieItems(Guid userId, dynamic listId, int? itemId, string language, string country)
     {
-        List<Movie> movies = await _movieRepository.GetMoviePlaylistAsync(
+        List<Movie> movies = await _movieQueries.GetMoviePlaylistAsync(
             userId,
             int.Parse(listId),
             language,

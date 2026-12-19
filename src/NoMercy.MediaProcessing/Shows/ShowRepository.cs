@@ -97,7 +97,7 @@ public class ShowRepository(MediaContext context) : IShowRepository
         // SQLite schema uses DeleteBehavior.Restrict globally. Disable FK
         // enforcement on this pinned connection so the show and all its
         // dependents are removed atomically, mirroring
-        // Data.Repositories.TvShowRepository.DeleteAsync.
+        // Data.Services.TitleRemoval.DeleteShowAsync.
         bool ownsConnection =
             context.Database.GetDbConnection().State != System.Data.ConnectionState.Open;
         if (ownsConnection)

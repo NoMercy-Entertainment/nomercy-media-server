@@ -20,6 +20,8 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -38,8 +40,10 @@ public class WatchListTableTests : IDisposable
 
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly MovieRepository _movies;
-    private readonly TvShowRepository _tvShows;
+    private readonly MovieQueries _movies;
+    private readonly MovieEdits _movieEdits;
+    private readonly TvShowQueries _tvShows;
+    private readonly TvShowEdits _tvEdits;
     private readonly CollectionRepository _collections;
     private readonly SpecialRepository _specials;
     private readonly MediaContext _specialContext;
@@ -47,8 +51,10 @@ public class WatchListTableTests : IDisposable
     public WatchListTableTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
-        _movies = new(_factory, NullLogger<MovieRepository>.Instance);
-        _tvShows = new(_factory, new StubMediaTypeClassifier());
+        _movies = new(_factory);
+        _movieEdits = new(_factory, NullLogger<MovieEdits>.Instance);
+        _tvShows = new(_factory);
+        _tvEdits = new(_factory);
         _collections = new(_factory);
         _specialContext = _factory.CreateDbContext();
         _specials = new(_specialContext, _factory);
@@ -268,8 +274,8 @@ public class WatchListTableTests : IDisposable
     private Task<bool> AddToWatchListAsync(string kind, bool add, Guid userId) =>
         kind switch
         {
-            "movie" => _movies.AddToWatchListAsync(MovieId, userId, add),
-            "tv" => _tvShows.AddToWatchListAsync(TvId, userId, add),
+            "movie" => _movieEdits.AddToWatchListAsync(MovieId, userId, add),
+            "tv" => _tvEdits.AddToWatchListAsync(TvId, userId, add),
             "collection" => _collections.AddToWatchListAsync(CollectionId, userId, add),
             _ => _specials.AddToWatchListAsync(SpecialId, userId, add),
         };

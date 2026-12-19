@@ -19,6 +19,8 @@ using NoMercy.Api.Controllers.V1.Media;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -31,14 +33,11 @@ public class LikeResponseFormatTests
     [InlineData(false, "unliked")]
     public async Task MovieLike_FormatsItsSingleArgument(bool value, string expected)
     {
-        Mock<IMovieRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.LikeMovieAsync(129, It.IsAny<Guid>(), value, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new();
         MoviesController controller = new(
-            repository.Object,
+            new(media),
+            new(media, Mock.Of<Microsoft.Extensions.Logging.ILogger<MovieEdits>>()),
+            new(media),
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.MediaProcessing.Jobs.IJobDispatcher>(),
             Mock.Of<NoMercy.Providers.TMDB.Client.IMovieMetadataProvider>(),
@@ -60,12 +59,11 @@ public class LikeResponseFormatTests
     [InlineData(false, "unliked")]
     public async Task TvLike_FormatsItsSingleArgument(bool value, string expected)
     {
-        Mock<ITvShowRepository> repository = new();
-        repository
-            .Setup(r => r.LikeAsync(1399, It.IsAny<Guid>(), value, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new();
         TvShowsController controller = new(
-            repository.Object,
+            new(media),
+            new(media),
+            new(media),
             Mock.Of<ILibraryRepository>(),
             Mock.Of<NoMercy.MediaProcessing.Jobs.IJobDispatcher>(),
             Mock.Of<NoMercy.Providers.TMDB.Client.ITvShowMetadataProvider>(),

@@ -11,15 +11,15 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
 
 /// <summary>
-/// POST tv/{id}/watch-list is backed by TvShowRepository.AddToWatchListAsync.
+/// POST tv/{id}/watch-list is backed by TvShowEdits.AddToWatchListAsync.
 /// The seed has one UserData row for show 1399: season 1 episode 1, Time 2400.
 /// A watch-list entry is a WatchListItems row; the resume rows are never touched.
 /// </summary>
@@ -31,12 +31,12 @@ public class TvShowRepositoryWatchListTests : IDisposable
 
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly TvShowRepository _repository;
+    private readonly TvShowEdits _repository;
 
     public TvShowRepositoryWatchListTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
-        _repository = new(_factory, new StubMediaTypeClassifier());
+        _repository = new(_factory);
     }
 
     public void Dispose()

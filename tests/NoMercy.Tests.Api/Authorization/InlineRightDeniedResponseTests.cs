@@ -105,6 +105,8 @@ public sealed class InlineRightDeniedResponseTests
             null!,
             null!,
             null!,
+            null!,
+            null!,
             NullLogger<MoviesController>.Instance
         )
         {
@@ -118,6 +120,8 @@ public sealed class InlineRightDeniedResponseTests
     public async Task Tv_WithoutMediaRead_IsForbidden()
     {
         TvShowsController controller = new(
+            null!,
+            null!,
             null!,
             null!,
             null!,

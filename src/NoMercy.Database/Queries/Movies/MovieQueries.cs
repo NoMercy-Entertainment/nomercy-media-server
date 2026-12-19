@@ -10,23 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
-using NoMercy.Database.Models.Libraries;
-using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
-using NoMercy.Database.Models.Users;
-using NoMercy.MediaProcessing.Jobs;
-using NoMercy.MediaProcessing.Jobs.MediaJobs;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.Movies;
 
-public class MovieRepository(
-    IDbContextFactory<MediaContext> contextFactory,
-    ILogger<MovieRepository> logger
-) : IMovieRepository
+/// <summary>The movie reads behind the movie routes: the head, the detail, the playlist and the rescan lookups.</summary>
+public sealed class MovieQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<Movie?> GetMovieAsync(
         Guid userId,
@@ -229,99 +220,6 @@ public class MovieRepository(
             )
                 .ThenInclude(certificationMovie => certificationMovie.Certification)
             .ToListAsync(ct);
-    }
-
-    public async Task<bool> LikeMovieAsync(
-        int id,
-        Guid userId,
-        bool like,
-        CancellationToken ct = default
-    )
-    {
-        try
-        {
-            await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-            MovieUser? movieUser = await context.MovieUser.FirstOrDefaultAsync(
-                mu => mu.MovieId == id && mu.UserId == userId,
-                ct
-            );
-
-            if (like)
-            {
-                await context
-                    .MovieUser.Upsert(new(id, userId))
-                    .On(m => new { m.MovieId, m.UserId })
-                    .WhenMatched(m => new() { MovieId = m.MovieId, UserId = m.UserId })
-                    .RunAsync();
-            }
-            else if (movieUser != null)
-            {
-                context.MovieUser.Remove(movieUser);
-                await context.SaveChangesAsync(ct);
-            }
-
-            return true;
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e.Message);
-            return false;
-        }
-    }
-
-    public async Task AddMovieAsync(int id, CancellationToken ct = default)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Library? movieLibrary = await context
-            .Libraries.Where(f => f.Type == MediaTypes.MovieMediaType)
-            .FirstOrDefaultAsync(ct);
-
-        if (movieLibrary == null)
-            return;
-
-        JobDispatcher jobDispatcher = new();
-        jobDispatcher.DispatchJob<MovieImportJob>(id, movieLibrary.Id);
-    }
-
-    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
-        RemovedTitle.DeleteAsync(contextFactory, c => c.Movies, id, MediaSubtreeDelete.MovieAsync, ct);
-
-    public async Task<bool> AddToWatchListAsync(
-        int movieId,
-        Guid userId,
-        bool add = true,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Movie? movie = await context
-            .Movies.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == movieId, ct);
-
-        if (movie is null)
-            return false;
-
-        if (add)
-        {
-            bool listed = await context.WatchListItems.AnyAsync(
-                w => w.UserId == userId && w.MovieId == movieId,
-                ct
-            );
-
-            if (!listed)
-            {
-                context.WatchListItems.Add(new() { UserId = userId, MovieId = movieId });
-                await context.SaveChangesAsync(ct);
-            }
-        }
-        else
-        {
-            await context
-                .WatchListItems.Where(w => w.UserId == userId && w.MovieId == movieId)
-                .ExecuteDeleteAsync(ct);
-        }
-
-        return true;
     }
 
     public async Task<Movie?> GetMovieForRescanAsync(int id, CancellationToken ct = default)

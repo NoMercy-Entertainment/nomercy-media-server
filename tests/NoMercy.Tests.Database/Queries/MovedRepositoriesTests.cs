@@ -46,6 +46,8 @@ public class MovedRepositoriesTests
         "AnimeDemographicRepository",
         "AnimeSeasonRepository",
         "AnimeThemeRepository",
+        "MovieRepository",
+        "TvShowRepository",
     ];
 
     [Fact]

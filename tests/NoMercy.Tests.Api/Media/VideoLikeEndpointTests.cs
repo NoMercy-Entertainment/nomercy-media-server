@@ -21,10 +21,12 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Events;
 using NoMercy.Events.Media;
 using NoMercy.MediaProcessing.Jobs;
 using NoMercy.MediaProcessing.Shows;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -86,15 +88,14 @@ public sealed class VideoLikeEndpointTests
     [Fact]
     public async Task Movie_like_publishes_the_event()
     {
-        Mock<IMovieRepository> repository = new();
-        repository
-            .Setup(value => value.LikeMovieAsync(11, Owner, true, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new(new Movie { Id = 11, Title = "Liked Movie" });
 
         VideoItemLikedEvent liked = await Published(bus =>
             Wire(
                     new MoviesController(
-                        repository.Object,
+                        new(media),
+                        new(media, NullLogger<MovieEdits>.Instance),
+                        new(media),
                         null!,
                         null!,
                         null!,
@@ -109,20 +110,24 @@ public sealed class VideoLikeEndpointTests
         (liked.UserId, liked.ItemId, liked.ItemType, liked.Liked)
             .Should()
             .Be((Owner, "11", "movie", true));
+        media
+            .CreateDbContext()
+            .MovieUser.Any(row => row.MovieId == 11 && row.UserId == Owner)
+            .Should()
+            .BeTrue();
     }
 
     [Fact]
     public async Task Tv_like_publishes_the_event()
     {
-        Mock<ITvShowRepository> repository = new();
-        repository
-            .Setup(value => value.LikeAsync(12, Owner, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        using InMemoryMedia media = new();
 
         VideoItemLikedEvent liked = await Published(bus =>
             Wire(
                     new TvShowsController(
-                        repository.Object,
+                        new(media),
+                        new(media),
+                        new(media),
                         null!,
                         null!,
                         null!,

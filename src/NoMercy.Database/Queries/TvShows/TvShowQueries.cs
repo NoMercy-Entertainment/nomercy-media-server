@@ -10,25 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Extensions;
-using NoMercy.Database;
-using NoMercy.Database.Models.Libraries;
-using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.TvShows;
-using NoMercy.Database.Models.Users;
-using NoMercy.MediaProcessing.Jobs;
-using NoMercy.MediaProcessing.Jobs.MediaJobs;
-using NoMercy.MediaProcessing.Shows;
-using NoMercy.NmSystem.Extensions;
-using NoMercy.Providers.TMDB.Client;
-using NoMercy.Providers.TMDB.Models.TV;
+using NoMercy.Database.Queries.Libraries;
 
-namespace NoMercy.Data.Repositories;
+namespace NoMercy.Database.Queries.TvShows;
 
-public class TvShowRepository(
-    IDbContextFactory<MediaContext> contextFactory,
-    IMediaTypeClassifier mediaTypeClassifier
-) : ITvShowRepository
+/// <summary>The show reads behind the tv routes: the detail, the playlist, the availability and the library lookups.</summary>
+public sealed class TvShowQueries(IDbContextFactory<MediaContext> contextFactory)
 {
     public async Task<TvDetail?> GetTvAsync(
         Guid userId,
@@ -299,81 +287,6 @@ public class TvShowRepository(
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<bool> LikeAsync(
-        int id,
-        Guid userId,
-        bool like,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        TvUser? tvUser = await context.TvUser.FirstOrDefaultAsync(
-            tu => tu.TvId == id && tu.UserId == userId,
-            ct
-        );
-
-        if (like)
-        {
-            await context
-                .TvUser.Upsert(new(id, userId))
-                .On(m => new { m.TvId, m.UserId })
-                .WhenMatched(m => new() { TvId = m.TvId, UserId = m.UserId })
-                .RunAsync();
-        }
-        else if (tvUser != null)
-        {
-            context.TvUser.Remove(tvUser);
-            await context.SaveChangesAsync(ct);
-        }
-
-        return true;
-    }
-
-    public async Task AddTvShowAsync(int id)
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync();
-        TmdbTvClient tvClient = new(id);
-        TmdbTvShowDetails? show = await tvClient.Details(true);
-        if (show == null)
-            return;
-
-        string? mediaType = await mediaTypeClassifier.ClassifyAsync(
-            show.Name,
-            show.FirstAirDate.ParseYear(),
-            show.OriginCountry
-        );
-
-        // mediaType is null when the classifier lookup was inconclusive — skip the
-        // type-specific match entirely rather than querying for a library of type
-        // null, and fall through to the same "tv" default used when no library of
-        // the classified type exists.
-        Library? tvLibrary = (
-            mediaType switch
-            {
-                not null => await context
-                    .Libraries.Where(f => f.Type == mediaType)
-                    .FirstOrDefaultAsync(),
-                _ => null,
-            }
-        ) ?? await context.Libraries.Where(f => f.Type == "tv").FirstOrDefaultAsync();
-
-        if (tvLibrary == null)
-            return;
-
-        JobDispatcher jobDispatcher = new();
-        jobDispatcher.DispatchJob(
-            new ShowImportJob
-            {
-                Id = id,
-                LibraryId = tvLibrary.Id,
-                AddedBy = LibraryLinkOrigin.Manual,
-            }
-        );
-    }
-
-    public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
-        RemovedTitle.DeleteAsync(contextFactory, c => c.Tvs, id, MediaSubtreeDelete.ShowAsync, ct);
-
     public async Task<IEnumerable<Episode>> GetMissingLibraryShows(
         Guid userId,
         int id,
@@ -391,41 +304,5 @@ public class TvShowRepository(
             .FirstOrDefaultAsync(ct);
 
         return tv?.Episodes ?? [];
-    }
-
-    public async Task<bool> AddToWatchListAsync(
-        int tvId,
-        Guid userId,
-        bool add = true,
-        CancellationToken ct = default
-    )
-    {
-        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        Tv? tv = await context.Tvs.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tvId, ct);
-
-        if (tv is null)
-            return false;
-
-        if (add)
-        {
-            bool listed = await context.WatchListItems.AnyAsync(
-                w => w.UserId == userId && w.TvId == tvId,
-                ct
-            );
-
-            if (!listed)
-            {
-                context.WatchListItems.Add(new() { UserId = userId, TvId = tvId });
-                await context.SaveChangesAsync(ct);
-            }
-        }
-        else
-        {
-            await context
-                .WatchListItems.Where(w => w.UserId == userId && w.TvId == tvId)
-                .ExecuteDeleteAsync(ct);
-        }
-
-        return true;
     }
 }

@@ -12,9 +12,10 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -25,13 +26,17 @@ public class MovieRepositoryTests : IDisposable
     private readonly MediaContext _context;
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly MovieRepository _repository;
+    private readonly MovieQueries _repository;
+    private readonly MovieEdits _edits;
+    private readonly TitleRemoval _removal;
 
     public MovieRepositoryTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
         _context = _factory.CreateDbContext();
-        _repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        _repository = new(_factory);
+        _edits = new(_factory, NullLogger<MovieEdits>.Instance);
+        _removal = new(_factory);
     }
 
     [Fact]
@@ -104,7 +109,7 @@ public class MovieRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteMovieAsync_RemovesMovie()
     {
-        await _repository.DeleteAsync(129);
+        await _removal.DeleteMovieAsync(129);
 
         Movie? movie = await _repository.GetMovieAsync(SeedConstants.UserId, 129, "en", "US");
 
@@ -114,7 +119,7 @@ public class MovieRepositoryTests : IDisposable
     [Fact]
     public async Task LikeMovieAsync_AddsMovieUser_WhenLikeIsTrue()
     {
-        bool result = await _repository.LikeMovieAsync(129, SeedConstants.UserId, true);
+        bool result = await _edits.LikeMovieAsync(129, SeedConstants.UserId, true);
 
         Assert.True(result);
 
@@ -127,8 +132,8 @@ public class MovieRepositoryTests : IDisposable
     [Fact]
     public async Task LikeMovieAsync_RemovesMovieUser_WhenLikeIsFalse()
     {
-        await _repository.LikeMovieAsync(129, SeedConstants.UserId, true);
-        bool result = await _repository.LikeMovieAsync(129, SeedConstants.UserId, false);
+        await _edits.LikeMovieAsync(129, SeedConstants.UserId, true);
+        bool result = await _edits.LikeMovieAsync(129, SeedConstants.UserId, false);
 
         Assert.True(result);
 

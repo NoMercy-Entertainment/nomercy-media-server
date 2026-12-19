@@ -15,6 +15,7 @@ using NoMercy.Database;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.NmSystem.Domain;
 
 namespace NoMercy.Data.Repositories;
@@ -644,9 +645,10 @@ public class CollectionRepository(IDbContextFactory<MediaContext> contextFactory
     public Task<IReadOnlyList<RemovedTitle>> DeleteAsync(int id, CancellationToken ct = default) =>
         RemovedTitle.DeleteAsync(
             contextFactory,
-            context => context
-                .CollectionLibrary.Where(row => row.CollectionId == id)
-                .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
+            context =>
+                context
+                    .CollectionLibrary.Where(row => row.CollectionId == id)
+                    .Select(row => new RemovedTitle(row.Collection.Title, row.LibraryId)),
             id,
             MediaSubtreeDelete.CollectionAsync,
             ct

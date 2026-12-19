@@ -13,10 +13,13 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Queries.Devices;
 using NoMercy.Database.Queries.Languages;
 using NoMercy.Database.Queries.Libraries;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -56,7 +59,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieAsync_GeneratesExpectedSql()
     {
-        MovieRepository repository = new(_homeFactory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMovieAsync(SeedConstants.UserId, 129, "en", "US");
@@ -71,7 +74,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieAvailableAsync_GeneratesExpectedSql()
     {
-        MovieRepository repository = new(_homeFactory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMovieAvailableAsync(SeedConstants.UserId, 129);
@@ -86,7 +89,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMoviePlaylistAsync_GeneratesExpectedSql()
     {
-        MovieRepository repository = new(_homeFactory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMoviePlaylistAsync(SeedConstants.UserId, 129, "en", "US");
@@ -101,10 +104,10 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task MovieRepository_DeleteMovieAsync_GeneratesDeleteSql()
     {
-        MovieRepository repository = new(_homeFactory, NullLogger<MovieRepository>.Instance);
+        TitleRemoval repository = new(_homeFactory);
         _interceptor.Clear();
 
-        await repository.DeleteAsync(999);
+        await repository.DeleteMovieAsync(999);
 
         Assert.NotEmpty(_interceptor.CapturedSql);
         string sql = string.Join(" ", _interceptor.CapturedSql);
@@ -119,7 +122,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetTvAvailableAsync_GeneratesExpectedSql()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetTvAvailableAsync(SeedConstants.UserId, 1399);
@@ -135,7 +138,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetTvPlaylistAsync_GeneratesExpectedSql()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetPlaylistAsync(SeedConstants.UserId, 1399, "en", "US");
@@ -151,10 +154,10 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_DeleteTvAsync_GeneratesDeleteSql()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TitleRemoval repository = new(_homeFactory);
         _interceptor.Clear();
 
-        await repository.DeleteAsync(999);
+        await repository.DeleteShowAsync(999);
 
         Assert.NotEmpty(_interceptor.CapturedSql);
         string sql = string.Join(" ", _interceptor.CapturedSql);
@@ -165,7 +168,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetMissingLibraryShows_GeneratesExpectedSql()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMissingLibraryShows(SeedConstants.UserId, 1399, "en");
@@ -895,7 +898,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieDetailAsync_CompiledQuery_GeneratesExpectedSql()
     {
-        MovieRepository repository = new(_homeFactory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMovieDetailAsync(SeedConstants.UserId, 129, "en", "US");
@@ -914,7 +917,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetTvAsync_SplitQuery_GeneratesExpectedSql()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetTvAsync(SeedConstants.UserId, 1399, "en", "US");
@@ -990,7 +993,7 @@ public class QueryOutputTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetMissingLibraryShows_UsesExistsForEmptyVideoFiles()
     {
-        TvShowRepository repository = new(_homeFactory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_homeFactory);
         _interceptor.Clear();
 
         await repository.GetMissingLibraryShows(SeedConstants.UserId, 1399, "en");

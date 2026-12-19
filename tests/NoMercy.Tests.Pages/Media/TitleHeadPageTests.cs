@@ -9,17 +9,14 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NoMercy.Api.DTOs.Media;
-using NoMercy.Data.Repositories;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
 using NoMercy.Kit.Own;
-using NoMercy.MediaProcessing.Shows;
 using NoMercy.NmSystem.Domain;
 using NoMercy.Pages.Media.Info;
 using NoMercy.Pages.Media.Watch;
@@ -53,20 +50,24 @@ public class TitleHeadPageTests
 
     private static async Task<InfoResponseItemDto> TodaysMovie()
     {
-        Movie? movie = await new MovieRepository(
-            Source,
-            NullLogger<MovieRepository>.Instance
-        ).GetMovieDetailAsync(BudgetDatabase.Caller, TitleHeadCatalog.FilmId, "en", "US");
+        Movie? movie = await new MovieQueries(Source).GetMovieDetailAsync(
+            BudgetDatabase.Caller,
+            TitleHeadCatalog.FilmId,
+            "en",
+            "US"
+        );
 
         return new(movie!, "US");
     }
 
     private static async Task<InfoResponseItemDto> TodaysShow()
     {
-        TvDetail? detail = await new TvShowRepository(
-            Source,
-            Mock.Of<IMediaTypeClassifier>()
-        ).GetTvAsync(BudgetDatabase.Caller, TitleHeadCatalog.ShowId, "en", "US");
+        TvDetail? detail = await new TvShowQueries(Source).GetTvAsync(
+            BudgetDatabase.Caller,
+            TitleHeadCatalog.ShowId,
+            "en",
+            "US"
+        );
 
         return new(detail!.Tv, "US", detail.Similars, detail.Recommendations);
     }
@@ -86,7 +87,12 @@ public class TitleHeadPageTests
                 .Where(id => id is "play" or "share" or "like" or "watch-list")
         );
         Assert.Equal(
-            ["NMFacts", "NMOverview", .. Enumerable.Repeat("NMTags", 7), "NMCredit"],
+            [
+                "NMFacts",
+                "NMOverview",
+                .. Enumerable.Repeat("NMTags", 7),
+                "NMCredit",
+            ],
             hero.Info.Select(item => item.Component)
         );
     }

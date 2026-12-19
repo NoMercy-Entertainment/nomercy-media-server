@@ -18,8 +18,10 @@ using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.NmSystem.Domain;
@@ -36,7 +38,9 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Authorize]
 [Route("api/v{version:apiVersion}/movie/{id:int}")] // match themoviedb.org API
 public class MoviesController(
-    IMovieRepository movieRepository,
+    MovieQueries movieQueries,
+    MovieEdits movieEdits,
+    TitleRemoval titleRemoval,
     ILibraryRepository libraryRepository,
     IJobDispatcher jobDispatcher,
     IMovieMetadataProvider movieMetadataProvider,
@@ -60,7 +64,7 @@ public class MoviesController(
         CancellationToken ct
     )
     {
-        Movie? movie = await movieRepository.GetMovieDetailAsync(
+        Movie? movie = await movieQueries.GetMovieDetailAsync(
             read.UserId,
             id,
             read.Language,
@@ -90,7 +94,7 @@ public class MoviesController(
     [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken ct = default)
     {
-        await PublishDeletedAsync(id, await movieRepository.DeleteAsync(id, ct));
+        await PublishDeletedAsync(id, await titleRemoval.DeleteMovieAsync(id, ct));
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Movie deleted" });
     }
@@ -98,7 +102,7 @@ public class MoviesController(
     [HttpGet]
     [Route("available")]
     public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
-        AvailableAsync(userId => movieRepository.GetMovieAvailableAsync(userId, id, ct));
+        AvailableAsync(userId => movieQueries.GetMovieAvailableAsync(userId, id, ct));
 
     [HttpGet]
     [Route("watch")]
@@ -112,7 +116,7 @@ public class MoviesController(
     )
     {
         IEnumerable<VideoPlaylistResponseDto> playlist = (
-            await movieRepository.GetMoviePlaylistAsync(
+            await movieQueries.GetMoviePlaylistAsync(
                 read.UserId,
                 id,
                 read.Language,
@@ -145,7 +149,7 @@ public class MoviesController(
         CancellationToken ct = default
     ) =>
         LikeAsync(
-            userId => movieRepository.LikeMovieAsync(id, userId, request.Value, ct),
+            userId => movieEdits.LikeMovieAsync(id, userId, request.Value, ct),
             id,
             request.Value,
             ct
@@ -159,7 +163,7 @@ public class MoviesController(
         CancellationToken ct = default
     ) =>
         WatchListAsync(
-            userId => movieRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            userId => movieEdits.AddToWatchListAsync(id, userId, request.Add, ct),
             request.Add
         );
 
@@ -168,7 +172,7 @@ public class MoviesController(
     [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
-        Movie? movie = await movieRepository.GetMovieForRescanAsync(id, ct);
+        Movie? movie = await movieQueries.GetMovieForRescanAsync(id, ct);
 
         if (movie is null)
             return UnprocessableEntityResponse("Movie not found");
@@ -185,7 +189,7 @@ public class MoviesController(
     [Authorize(Policy = MediaPermissionKeys.MoviesManage)]
     public async Task<IActionResult> Refresh(int id, CancellationToken ct = default)
     {
-        Movie? movie = await movieRepository.GetMovieForRefreshAsync(id, ct);
+        Movie? movie = await movieQueries.GetMovieForRefreshAsync(id, ct);
 
         if (movie is null)
             return UnprocessableEntityResponse("Movie not found");

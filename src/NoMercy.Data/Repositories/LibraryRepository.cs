@@ -21,6 +21,7 @@ using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Database.Queries.Shared;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.NmSystem.Domain;

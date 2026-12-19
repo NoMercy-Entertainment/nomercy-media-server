@@ -16,11 +16,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using NoMercy.Data.Repositories;
+using NoMercy.Database;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Api.Infrastructure;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Media;
@@ -68,7 +72,12 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
                 Name = name,
                 Profile = profile,
             },
-            Job = new() { Task = job, Order = 1 },
+            Job = new()
+            {
+                Task = job,
+                Order = 1,
+                CreditId = $"credit-{personId}",
+            },
         };
 
     private static List<Cast> CastList() =>
@@ -89,32 +98,33 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
 
     private HttpClient MovieClient()
     {
-        Movie movie = new()
-        {
-            Id = MovieId,
-            Title = "Test Film",
-            Cast = CastList(),
-            Crew = CrewList(),
-        };
+        SeedMovie();
 
-        Mock<IMovieRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetMovieDetailAsync(
-                    It.IsAny<Guid>(),
-                    MovieId,
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(movie);
+        return ClientWith(_ => { });
+    }
 
-        return ClientWith(services =>
-        {
-            services.RemoveAll<IMovieRepository>();
-            services.AddSingleton(repository.Object);
-        });
+    // The movie detail query is compiled once per process against one model, so this
+    // movie lives in the server's own test database instead of a second in-memory one.
+    private static void SeedMovie()
+    {
+        using MediaContext context = new();
+        if (context.Movies.Any(movie => movie.Id == MovieId))
+            return;
+
+        Ulid libraryId = Ulid.NewUlid();
+        context.AddRange(
+            new Library { Id = libraryId, Title = "Films" },
+            new LibraryUser(libraryId, TestAuthHandler.DefaultUserId),
+            new Movie
+            {
+                Id = MovieId,
+                Title = "Test Film",
+                LibraryId = libraryId,
+                Cast = CastList(),
+                Crew = CrewList(),
+            }
+        );
+        context.SaveChanges();
     }
 
     private static Season SeasonOf(int number, string title, params string[] episodes) =>
@@ -145,33 +155,30 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
     {
         Season one = SeasonOf(1, "Season One", "Pilot", "Second");
         Season two = SeasonOf(2, "Season Two", "Return");
-        Tv tv = new()
-        {
-            Id = TvId,
-            Title = "Test Show",
-            Seasons = [one, two],
-            Episodes = [.. one.Episodes, .. two.Episodes],
-            Cast = CastList(),
-            Crew = CrewList(),
-        };
-
-        Mock<ITvShowRepository> repository = new();
-        repository
-            .Setup(r =>
-                r.GetTvAsync(
-                    It.IsAny<Guid>(),
-                    TvId,
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new TvDetail(tv, [], []));
+        Ulid libraryId = Ulid.NewUlid();
+        InMemoryMedia media = new(
+            new Library { Id = libraryId, Title = "Shows" },
+            new LibraryUser(libraryId, TestAuthHandler.DefaultUserId),
+            new Tv
+            {
+                Id = TvId,
+                Title = "Test Show",
+                LibraryId = libraryId,
+                Seasons = [one, two],
+                Episodes =
+                [
+                    .. one.Episodes,
+                    .. two.Episodes,
+                ],
+                Cast = CastList(),
+                Crew = CrewList(),
+            }
+        );
 
         return ClientWith(services =>
         {
-            services.RemoveAll<ITvShowRepository>();
-            services.AddSingleton(repository.Object);
+            services.RemoveAll<TvShowQueries>();
+            services.AddSingleton(new TvShowQueries(media));
         });
     }
 

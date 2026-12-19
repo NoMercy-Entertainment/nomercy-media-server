@@ -13,10 +13,14 @@ using Moq;
 using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.Services.Video;
 using NoMercy.Data.Repositories;
+using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.Media;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api.Services.Video;
@@ -28,21 +32,62 @@ namespace NoMercy.Tests.Api.Services.Video;
 // place that stamps the dynamic "playlist_id" onto every DTO in the list. None
 // of that branching had a single test before this file.
 [Trait("Category", "Playlist")]
-public sealed class VideoPlaylistManagerTests
+public sealed class VideoPlaylistManagerTests : IDisposable
 {
-    private readonly Mock<IMovieRepository> _movieRepository = new();
-    private readonly Mock<ITvShowRepository> _tvShowRepository = new();
+    private readonly InMemoryMedia _media = new();
+    private readonly Guid _userId = Guid.NewGuid();
     private readonly Mock<ICollectionRepository> _collectionRepository = new();
     private readonly Mock<ISpecialRepository> _specialRepository = new();
+
+    public void Dispose() => _media.Dispose();
 
     private VideoPlaylistManager CreateManager()
     {
         return new(
-            _movieRepository.Object,
+            new MovieQueries(_media),
             _collectionRepository.Object,
             _specialRepository.Object,
-            _tvShowRepository.Object
+            new TvShowQueries(_media)
         );
+    }
+
+    private void SeedMovie(Movie movie)
+    {
+        Ulid libraryId = SeedLibrary();
+        movie.LibraryId = libraryId;
+        foreach (UserData data in movie.VideoFiles.SelectMany(file => file.UserData))
+            Own(data, "movie");
+        _media.Seed(context => context.Add(movie));
+    }
+
+    private void SeedShow(Tv tv)
+    {
+        Ulid libraryId = SeedLibrary();
+        tv.LibraryId = libraryId;
+        IEnumerable<UserData> progress = tv
+            .Seasons.SelectMany(season => season.Episodes)
+            .SelectMany(episode => episode.VideoFiles)
+            .SelectMany(file => file.UserData);
+        foreach (UserData data in progress)
+            Own(data, "tv");
+        _media.Seed(context => context.Add(tv));
+    }
+
+    private Ulid SeedLibrary()
+    {
+        Ulid libraryId = Ulid.NewUlid();
+        _media.Seed(context =>
+        {
+            context.Add(new Library { Id = libraryId, Title = "Library" });
+            context.Add(new LibraryUser(libraryId, _userId));
+        });
+        return libraryId;
+    }
+
+    private void Own(UserData data, string type)
+    {
+        data.UserId = _userId;
+        data.Type = type;
     }
 
     private static Movie BuildMovie(int id, UserData? userData = null)
@@ -127,13 +172,11 @@ public sealed class VideoPlaylistManagerTests
     public async Task GetPlaylist_MovieType_ParsesStringListId_AndStampsIntPlaylistId()
     {
         Movie movie = BuildMovie(42);
-        _movieRepository
-            .Setup(r => r.GetMoviePlaylistAsync(It.IsAny<Guid>(), 42, "en", "US", default))
-            .ReturnsAsync([movie]);
+        SeedMovie(movie);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, List<VideoPlaylistResponseDto> playlist) =
-            await manager.GetPlaylist(Guid.NewGuid(), "movie", "42", null, "en", "US");
+            await manager.GetPlaylist(_userId, "movie", "42", null, "en", "US");
 
         playlist.Should().ContainSingle();
         item.Should().NotBeNull();
@@ -155,11 +198,6 @@ public sealed class VideoPlaylistManagerTests
         // up at the call site instead of the type mismatch being caught early.
         // Locking this in so a future refactor of the parse call doesn't
         // silently start accepting ints while pretending strings still work.
-        _movieRepository
-            .Setup(r =>
-                r.GetMoviePlaylistAsync(It.IsAny<Guid>(), It.IsAny<int>(), "en", "US", default)
-            )
-            .ReturnsAsync([]);
         VideoPlaylistManager manager = CreateManager();
         dynamic nonStringListId = 42;
 
@@ -190,13 +228,11 @@ public sealed class VideoPlaylistManagerTests
         Episode episode = BuildEpisode(1, tv, season);
         season.Episodes.Add(episode);
 
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 1399, "en", "US", default))
-            .ReturnsAsync(tv);
+        SeedShow(tv);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, List<VideoPlaylistResponseDto> playlist) =
-            await manager.GetPlaylist(Guid.NewGuid(), "tv", "1399", null, "en", "US");
+            await manager.GetPlaylist(_userId, "tv", "1399", null, "en", "US");
 
         playlist.Should().ContainSingle();
         item.Should().NotBeNull();
@@ -237,13 +273,11 @@ public sealed class VideoPlaylistManagerTests
         tv.Seasons.Add(extras);
         tv.Seasons.Add(regular);
 
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 5, "en", "US", default))
-            .ReturnsAsync(tv);
+        SeedShow(tv);
         VideoPlaylistManager manager = CreateManager();
 
         (_, List<VideoPlaylistResponseDto> playlist) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "tv",
             "5",
             null,
@@ -276,13 +310,11 @@ public sealed class VideoPlaylistManagerTests
         season.Episodes.Add(second);
         tv.Seasons.Add(season);
 
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 7, "en", "US", default))
-            .ReturnsAsync(tv);
+        SeedShow(tv);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, _) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "tv",
             "7",
             21,
@@ -318,13 +350,11 @@ public sealed class VideoPlaylistManagerTests
         season.Episodes.Add(noProgress);
         tv.Seasons.Add(season);
 
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 8, "en", "US", default))
-            .ReturnsAsync(tv);
+        SeedShow(tv);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, _) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "tv",
             "8",
             itemId: 999,
@@ -358,13 +388,11 @@ public sealed class VideoPlaylistManagerTests
         season.Episodes.Add(second);
         tv.Seasons.Add(season);
 
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 9, "en", "US", default))
-            .ReturnsAsync(tv);
+        SeedShow(tv);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, _) = await manager.GetPlaylist(
-            Guid.NewGuid(),
+            _userId,
             "tv",
             "9",
             itemId: 999,
@@ -379,9 +407,6 @@ public sealed class VideoPlaylistManagerTests
     [Fact]
     public async Task GetPlaylist_TvType_RepositoryReturnsNull_YieldsEmptyPlaylistAndNullItem()
     {
-        _tvShowRepository
-            .Setup(r => r.GetPlaylistAsync(It.IsAny<Guid>(), 123, "en", "US", default))
-            .ReturnsAsync((Tv?)null);
         VideoPlaylistManager manager = CreateManager();
 
         (VideoPlaylistResponseDto? item, List<VideoPlaylistResponseDto> playlist) =

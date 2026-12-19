@@ -10,12 +10,12 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.Playlists;
+using NoMercy.Database.Queries.Movies;
 using NoMercy.Database.Queries.Music;
 using NoMercy.Database.Queries.Overview;
 using NoMercy.Database.Queries.People;
@@ -76,10 +76,12 @@ public class MediaPageTests
     [Fact]
     public async Task MovieInfo_HoldsTheCastCrewAndRelatedOfTodaysEndpoint()
     {
-        Movie? today = await new MovieRepository(
-            Source,
-            NullLogger<MovieRepository>.Instance
-        ).GetMovieDetailAsync(BudgetDatabase.Caller, 401, "en", "US");
+        Movie? today = await new MovieQueries(Source).GetMovieDetailAsync(
+            BudgetDatabase.Caller,
+            401,
+            "en",
+            "US"
+        );
         InfoPageController page = InfoPage();
 
         Assert.NotNull(today);

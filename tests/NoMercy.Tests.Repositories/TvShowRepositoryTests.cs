@@ -11,11 +11,12 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Common;
 using NoMercy.Database.Models.People;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -26,13 +27,17 @@ public class TvShowRepositoryTests : IDisposable
     private readonly MediaContext _context;
     private readonly IDbContextFactory<MediaContext> _factory;
     private readonly SqliteConnection _connection;
-    private readonly TvShowRepository _repository;
+    private readonly TvShowQueries _repository;
+    private readonly TvShowEdits _edits;
+    private readonly TitleRemoval _removal;
 
     public TvShowRepositoryTests()
     {
         (_factory, _connection) = TestMediaContextFactory.CreateSeededFactory();
         _context = _factory.CreateDbContext();
-        _repository = new(_factory, new StubMediaTypeClassifier());
+        _repository = new(_factory);
+        _edits = new(_factory);
+        _removal = new(_factory);
     }
 
     [Fact]
@@ -97,7 +102,7 @@ public class TvShowRepositoryTests : IDisposable
     [Fact]
     public async Task DeleteTvAsync_RemovesShow()
     {
-        await _repository.DeleteAsync(1399);
+        await _removal.DeleteShowAsync(1399);
 
         bool available = await _repository.GetTvAvailableAsync(SeedConstants.UserId, 1399);
         Assert.False(available);
@@ -131,7 +136,7 @@ public class TvShowRepositoryTests : IDisposable
     [Fact]
     public async Task LikeTvAsync_AddsTvUser_WhenLikeIsTrue()
     {
-        bool result = await _repository.LikeAsync(1399, SeedConstants.UserId, true);
+        bool result = await _edits.LikeAsync(1399, SeedConstants.UserId, true);
 
         Assert.True(result);
 
@@ -144,8 +149,8 @@ public class TvShowRepositoryTests : IDisposable
     [Fact]
     public async Task LikeTvAsync_RemovesTvUser_WhenLikeIsFalse()
     {
-        await _repository.LikeAsync(1399, SeedConstants.UserId, true);
-        bool result = await _repository.LikeAsync(1399, SeedConstants.UserId, false);
+        await _edits.LikeAsync(1399, SeedConstants.UserId, true);
+        bool result = await _edits.LikeAsync(1399, SeedConstants.UserId, false);
 
         Assert.True(result);
 
@@ -298,7 +303,7 @@ public class TvShowRepositoryTests : IDisposable
             SqlCaptureInterceptor interceptor,
             SqliteConnection connection
         ) = TestMediaContextFactory.CreateSeededFactoryWithInterceptor();
-        TvShowRepository repo = new(factory, new StubMediaTypeClassifier());
+        TvShowQueries repo = new(factory);
         using (MediaContext seedCtx = factory.CreateDbContext())
         {
             SeedDetailData(seedCtx);

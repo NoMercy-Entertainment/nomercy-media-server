@@ -201,7 +201,7 @@ public class TvShowsControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteTv_ReturnsOk_WhenModerator()
     {
-        // Uses a non-existent id: TvShowRepository.DeleteAsync is a no-op
+        // Uses a non-existent id: TitleRemoval.DeleteShowAsync is a no-op
         // delete-if-present, always returning 200, so this proves the
         // Moderator tier still reaches the repository without disturbing the
         // seeded show other tests in this class depend on.
@@ -213,7 +213,7 @@ public class TvShowsControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteTv_PublishesInfoPageGridHomeAndContinueWatchingInvalidation()
     {
-        // TvShowRepository.DeleteAsync is unconditional (delete-if-present), so
+        // TitleRemoval.DeleteShowAsync is unconditional (delete-if-present), so
         // the controller must publish the invalidation events regardless of
         // whether the id actually exists — matching DeleteTv_ReturnsOk_WhenModerator
         // above, this uses a non-existent id so it never disturbs the seeded
@@ -237,7 +237,14 @@ public class TvShowsControllerTests : IClassFixture<NoMercyApiFactory>
         captured
             .Should()
             .Contain(
-                evt => evt.QueryKey.SequenceEqual(new object?[] { "tv", deletedId.ToString() }),
+                evt =>
+                    evt.QueryKey.SequenceEqual(
+                        new object?[]
+                        {
+                            "tv",
+                            deletedId.ToString(),
+                        }
+                    ),
                 "the deleted show's info page must be invalidated"
             );
         captured

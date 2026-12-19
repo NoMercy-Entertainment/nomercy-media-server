@@ -174,7 +174,7 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteMovie_ReturnsOk_WhenModerator()
     {
-        // Uses a non-existent id: MovieRepository.DeleteAsync is a no-op
+        // Uses a non-existent id: TitleRemoval.DeleteMovieAsync is a no-op
         // delete-if-present, always returning 200, so this proves the
         // Moderator tier still reaches the repository without disturbing the
         // seeded movie other tests in this class depend on.
@@ -186,7 +186,7 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
     [Fact]
     public async Task DeleteMovie_PublishesInfoPageGridHomeAndContinueWatchingInvalidation()
     {
-        // MovieRepository.DeleteAsync is unconditional (delete-if-present), so
+        // TitleRemoval.DeleteMovieAsync is unconditional (delete-if-present), so
         // the controller must publish the invalidation events regardless of
         // whether the id actually exists — matching DeleteMovie_ReturnsOk_WhenModerator
         // above, this uses a non-existent id so it never disturbs the seeded
@@ -210,7 +210,14 @@ public class MoviesControllerTests : IClassFixture<NoMercyApiFactory>
         captured
             .Should()
             .Contain(
-                evt => evt.QueryKey.SequenceEqual(new object?[] { "movie", deletedId.ToString() }),
+                evt =>
+                    evt.QueryKey.SequenceEqual(
+                        new object?[]
+                        {
+                            "movie",
+                            deletedId.ToString(),
+                        }
+                    ),
                 "the deleted movie's info page must be invalidated"
             );
         captured

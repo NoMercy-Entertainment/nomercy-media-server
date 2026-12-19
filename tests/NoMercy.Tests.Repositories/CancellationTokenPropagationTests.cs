@@ -13,8 +13,11 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database;
 using NoMercy.Database.Models.Movies;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -35,7 +38,7 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieAsync_ThrowsWhenCancelled()
     {
-        MovieRepository repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
@@ -47,7 +50,7 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieAvailableAsync_ThrowsWhenCancelled()
     {
-        MovieRepository repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
@@ -59,7 +62,7 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMoviePlaylistAsync_ThrowsWhenCancelled()
     {
-        MovieRepository repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
@@ -71,19 +74,19 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task MovieRepository_DeleteMovieAsync_ThrowsWhenCancelled()
     {
-        MovieRepository repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        TitleRemoval repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            repository.DeleteAsync(999999, cts.Token)
+            repository.DeleteMovieAsync(999999, cts.Token)
         );
     }
 
     [Fact]
     public async Task TvShowRepository_GetTvAvailableAsync_ThrowsWhenCancelled()
     {
-        TvShowRepository repository = new(_factory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
@@ -95,12 +98,12 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task TvShowRepository_DeleteTvAsync_ThrowsWhenCancelled()
     {
-        TvShowRepository repository = new(_factory, new StubMediaTypeClassifier());
+        TitleRemoval repository = new(_factory);
         CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            repository.DeleteAsync(999999, cts.Token)
+            repository.DeleteShowAsync(999999, cts.Token)
         );
     }
 
@@ -193,7 +196,7 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task MovieRepository_GetMovieAsync_WorksWithDefaultToken()
     {
-        MovieRepository repository = new(_factory, NullLogger<MovieRepository>.Instance);
+        MovieQueries repository = new(_factory);
 
         Movie? movie = await repository.GetMovieAsync(SeedConstants.UserId, 129, "en", "US");
 
@@ -204,7 +207,7 @@ public class CancellationTokenPropagationTests : IDisposable
     [Fact]
     public async Task TvShowRepository_GetTvAvailableAsync_WorksWithDefaultToken()
     {
-        TvShowRepository repository = new(_factory, new StubMediaTypeClassifier());
+        TvShowQueries repository = new(_factory);
 
         bool available = await repository.GetTvAvailableAsync(SeedConstants.UserId, 1399);
 

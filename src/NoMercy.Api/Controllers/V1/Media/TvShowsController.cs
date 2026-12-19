@@ -19,8 +19,10 @@ using NoMercy.Api.DTOs.Media;
 using NoMercy.Api.DTOs.Media.Components;
 using NoMercy.Authorization;
 using NoMercy.Data.Repositories;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Libraries;
 using NoMercy.Database.Models.TvShows;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Jobs.MediaJobs;
 using NoMercy.MediaProcessing.Shows;
@@ -37,7 +39,9 @@ namespace NoMercy.Api.Controllers.V1.Media;
 [Authorize]
 [Route("api/v{version:apiVersion}/tv/{id:int}")] // match themoviedb.org API
 public class TvShowsController(
-    ITvShowRepository tvShowRepository,
+    TvShowQueries tvShowQueries,
+    TvShowEdits tvShowEdits,
+    TitleRemoval titleRemoval,
     ILibraryRepository libraryRepository,
     IJobDispatcher jobDispatcher,
     ITvShowMetadataProvider tvShowMetadataProvider,
@@ -63,7 +67,7 @@ public class TvShowsController(
         CancellationToken ct
     )
     {
-        TvDetail? tvDetail = await tvShowRepository.GetTvAsync(
+        TvDetail? tvDetail = await tvShowQueries.GetTvAsync(
             read.UserId,
             id,
             read.Language,
@@ -91,7 +95,7 @@ public class TvShowsController(
     [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> DeleteTv(int id, CancellationToken ct = default)
     {
-        await PublishDeletedAsync(id, await tvShowRepository.DeleteAsync(id, ct));
+        await PublishDeletedAsync(id, await titleRemoval.DeleteShowAsync(id, ct));
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Show deleted" });
     }
@@ -99,7 +103,7 @@ public class TvShowsController(
     [HttpGet]
     [Route("available")]
     public Task<IActionResult> Available(int id, CancellationToken ct = default) =>
-        AvailableAsync(userId => tvShowRepository.GetTvAvailableAsync(userId, id, ct));
+        AvailableAsync(userId => tvShowQueries.GetTvAvailableAsync(userId, id, ct));
 
     [HttpGet]
     [Route("watch")]
@@ -112,7 +116,7 @@ public class TvShowsController(
         CancellationToken ct
     )
     {
-        Tv? tv = await tvShowRepository.GetPlaylistAsync(
+        Tv? tv = await tvShowQueries.GetPlaylistAsync(
             read.UserId,
             id,
             read.Language,
@@ -162,7 +166,7 @@ public class TvShowsController(
         CancellationToken ct = default
     ) =>
         LikeAsync(
-            userId => tvShowRepository.LikeAsync(id, userId, request.Value, ct),
+            userId => tvShowEdits.LikeAsync(id, userId, request.Value, ct),
             id,
             request.Value,
             ct
@@ -176,7 +180,7 @@ public class TvShowsController(
         CancellationToken ct = default
     ) =>
         WatchListAsync(
-            userId => tvShowRepository.AddToWatchListAsync(id, userId, request.Add, ct),
+            userId => tvShowEdits.AddToWatchListAsync(id, userId, request.Add, ct),
             request.Add
         );
 
@@ -185,7 +189,7 @@ public class TvShowsController(
     [Authorize(Policy = MediaPermissionKeys.TvManage)]
     public async Task<IActionResult> Rescan(int id, CancellationToken ct = default)
     {
-        Tv? tv = await tvShowRepository.GetTvWithLibraryAsync(id, ct);
+        Tv? tv = await tvShowQueries.GetTvWithLibraryAsync(id, ct);
 
         if (tv is null)
             return UnprocessableEntityResponse("Tv show not found");
@@ -206,7 +210,7 @@ public class TvShowsController(
         CancellationToken ct = default
     )
     {
-        Tv? tv = await tvShowRepository.GetTvWithLibraryAsync(id, ct);
+        Tv? tv = await tvShowQueries.GetTvWithLibraryAsync(id, ct);
 
         if (tv is null)
             return UnprocessableEntityResponse("Tv show not found");
@@ -345,7 +349,7 @@ public class TvShowsController(
             return UnauthorizedResponse("You do not have permission to view library");
         string language = Language();
 
-        IEnumerable<Episode> episodes = await tvShowRepository.GetMissingLibraryShows(
+        IEnumerable<Episode> episodes = await tvShowQueries.GetMissingLibraryShows(
             userId,
             id,
             language,

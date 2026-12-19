@@ -12,8 +12,8 @@
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using NoMercy.Data.Repositories;
 using NoMercy.Database;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.Tests.Repositories.Infrastructure;
 
 namespace NoMercy.Tests.Repositories;
@@ -34,7 +34,7 @@ public sealed class ReadsDuringLongWriteTests : IDisposable
     private readonly string _databasePath;
     private readonly string _connectionString;
     private readonly IDbContextFactory<MediaContext> _factory;
-    private readonly TvShowRepository _repository;
+    private readonly TvShowQueries _repository;
 
     public ReadsDuringLongWriteTests()
     {
@@ -66,7 +66,7 @@ public sealed class ReadsDuringLongWriteTests : IDisposable
         }
 
         _factory = new TestDbContextFactory(options);
-        _repository = new(_factory, new StubMediaTypeClassifier());
+        _repository = new(_factory);
     }
 
     [Fact]

@@ -16,14 +16,12 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using NoMercy.Data.Repositories;
 using NoMercy.Database;
 using NoMercy.Database.Models.Music;
-using NoMercy.MediaProcessing.Shows;
+using NoMercy.Database.Queries.Movies;
+using NoMercy.Database.Queries.TvShows;
 using NoMercy.NmSystem.Information;
-using NoMercy.Providers.AniList;
-using NoMercy.Providers.Jikan;
 
 namespace NoMercy.Benchmarks;
 
@@ -244,19 +242,10 @@ internal static class Program
                 )
             ),
             new("video/tv      GetTvAsync", async () =>
-                await new TvShowRepository(
-                    factory,
-                    new MediaTypeClassifier(
-                        new AniListMetadataProvider(),
-                        new JikanMetadataProvider()
-                    )
-                ).GetTvAsync(userId, tvId, language, country)
+                await new TvShowQueries(factory).GetTvAsync(userId, tvId, language, country)
             ),
             new("video/movie   GetMovieAsync", async () =>
-                await new MovieRepository(
-                    factory,
-                    NullLogger<MovieRepository>.Instance
-                ).GetMovieAsync(userId, movieId, language, country)
+                await new MovieQueries(factory).GetMovieAsync(userId, movieId, language, country)
             ),
             new("music/artist  GetArtistAsync", async () =>
                 await new MusicRepository(factory).GetArtistAsync(userId, artistId)

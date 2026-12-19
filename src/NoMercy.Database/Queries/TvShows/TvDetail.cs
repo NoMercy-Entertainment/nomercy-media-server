@@ -9,19 +9,9 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
-using NoMercy.MediaProcessing.Shows;
-using NoMercy.Providers.TMDB.Models.TV;
+using NoMercy.Database.Models.TvShows;
 
-namespace NoMercy.Tests.Repositories.Infrastructure;
+namespace NoMercy.Database.Queries.TvShows;
 
-/// <summary>
-/// No-network test double for repository tests that construct a
-/// TvShowRepository but do not exercise classification behavior.
-/// </summary>
-public class StubMediaTypeClassifier : IMediaTypeClassifier
-{
-    public Task<string?> ClassifyAsync(TmdbTvShowAppends show) => Task.FromResult<string?>("tv");
-
-    public Task<string?> ClassifyAsync(string name, int? year, string[]? originCountry = null) =>
-        Task.FromResult<string?>("tv");
-}
+/// <summary>A show with the similar and recommended shows its detail page offers.</summary>
+public record TvDetail(Tv Tv, Tv[] Similars, Tv[] Recommendations);

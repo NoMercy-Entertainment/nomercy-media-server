@@ -104,7 +104,6 @@ using MediaProcessingMovieRepository = NoMercy.MediaProcessing.Movies.MovieRepos
 using MediaProcessingPersonRepository = NoMercy.MediaProcessing.People.PersonRepository;
 using MediaProcessingSeasonRepository = NoMercy.MediaProcessing.Seasons.SeasonRepository;
 using MediaProcessingShowRepository = NoMercy.MediaProcessing.Shows.ShowRepository;
-using MovieRepository = NoMercy.Data.Repositories.MovieRepository;
 
 namespace NoMercy.Service.Configuration;
 
@@ -571,13 +570,11 @@ public static partial class ServiceConfiguration
             MediaProcessingCollectionRepository
         >();
         services.AddScoped<GenreRepository>();
-        services.AddScoped<MovieRepository>();
         services.AddScoped<MediaProcessingMovieRepository>();
         services.AddScoped<
             MediaProcessing.Movies.IMovieRepository,
             MediaProcessingMovieRepository
         >();
-        services.AddScoped<TvShowRepository>();
         services.AddScoped<MediaProcessingShowRepository>();
         services.AddScoped<IShowRepository, MediaProcessingShowRepository>();
         services.AddScoped<MediaProcessingSeasonRepository>();
@@ -602,11 +599,15 @@ public static partial class ServiceConfiguration
         services.AddScoped<IGenreRepository, GenreRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
         services.AddScoped<Data.Repositories.ILibraryRepository, LibraryRepository>();
-        services.AddScoped<Data.Repositories.IMovieRepository, MovieRepository>();
         services.AddScoped<IMusicRepository, MusicRepository>();
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<ISpecialRepository, SpecialRepository>();
-        services.AddScoped<ITvShowRepository, TvShowRepository>();
+        services.AddScoped<NoMercy.Database.Queries.Movies.MovieQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Movies.MovieEdits>();
+        services.AddScoped<NoMercy.Database.Queries.TvShows.TvShowQueries>();
+        services.AddScoped<NoMercy.Database.Queries.TvShows.TvShowEdits>();
+        services.AddScoped<NoMercy.Data.Services.TitleRemoval>();
+        services.AddScoped<NoMercy.Data.Services.TitleImports>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxQueries>();
         services.AddScoped<NoMercy.Database.Queries.Inbox.InboxEdits>();
         services.AddScoped<NoMercy.Data.Services.InboxAssigner>();
