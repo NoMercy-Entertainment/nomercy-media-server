@@ -29,6 +29,21 @@ public sealed class FolderQueries(IDbContextFactory<MediaContext> contextFactory
             .FirstOrDefaultAsync();
     }
 
+    public async Task<Folder?> GetFirstFolderOfLibraryAsync(
+        Ulid libraryId,
+        CancellationToken ct = default
+    )
+    {
+        await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
+
+        return await context
+            .FolderLibrary.Where(link => link.LibraryId == libraryId)
+            .AsNoTracking()
+            .Select(link => link.Folder)
+            .OrderBy(folder => folder.Path)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<Folder?> GetFolderByPathAsync(string requestPath)
     {
         await using MediaContext context = await contextFactory.CreateDbContextAsync();

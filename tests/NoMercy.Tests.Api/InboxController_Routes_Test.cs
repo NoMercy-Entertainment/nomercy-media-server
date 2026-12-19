@@ -14,14 +14,18 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Newtonsoft.Json;
 using NoMercy.Api.Controllers.V1.Dashboard.Media;
 using NoMercy.Api.DTOs.Dashboard;
-using NoMercy.Data.Repositories;
+using NoMercy.Database;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.MediaProcessing.Inbox;
+using NoMercy.Tests.Database.Queries;
 using Xunit;
 
 namespace NoMercy.Tests.Api;
@@ -51,22 +55,20 @@ public partial class InboxController_Routes_Test
             Status = "NeedsReview",
             Candidates = [],
         };
-        Mock<IInboxRepository> repository = new();
-        repository
-            .Setup(r => r.GetTrackedByIdAsync(id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(item);
-        repository
-            .Setup(r => r.GetFolderByIdAsync(folderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-                new Folder
-                {
-                    Id = folderId,
-                    Path = "library",
-                    DriverId = Ulid.NewUlid(),
-                }
-            );
+        using InMemoryMedia media = new(
+            item,
+            new Folder
+            {
+                Id = folderId,
+                Path = "library",
+                DriverId = Ulid.NewUlid(),
+            }
+        );
         InboxController controller = new(
-            repository.Object,
+            new InboxQueries(media),
+            new InboxEdits(media),
+            new FolderQueries(media),
+            null!,
             new Mock<IInboxMetadataProbe>().Object,
             new Mock<IEventBus>().Object
         )
@@ -90,17 +92,9 @@ public partial class InboxController_Routes_Test
         IActionResult result = await controller.Assign(id, request);
 
         Assert.Equal(400, Assert.IsType<ObjectResult>(result).StatusCode);
-        Assert.Equal("unknown", item.DetectedType);
-        repository.Verify(
-            r =>
-                r.ExecuteAssignmentAsync(
-                    It.IsAny<InboxItem>(),
-                    It.IsAny<CandidateMatch>(),
-                    It.IsAny<InboxDestination>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
+        await using MediaContext fresh = media.CreateDbContext();
+        InboxItem stored = await fresh.InboxItems.AsNoTracking().SingleAsync(row => row.Id == id);
+        Assert.Equal("unknown", stored.DetectedType);
     }
 
     // -------------------------------------------------------------------------

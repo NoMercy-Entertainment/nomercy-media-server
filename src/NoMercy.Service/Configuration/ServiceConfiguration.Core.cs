@@ -607,8 +607,9 @@ public static partial class ServiceConfiguration
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<ISpecialRepository, SpecialRepository>();
         services.AddScoped<ITvShowRepository, TvShowRepository>();
-        services.AddScoped<InboxRepository>();
-        services.AddScoped<IInboxRepository, InboxRepository>();
+        services.AddScoped<NoMercy.Database.Queries.Inbox.InboxQueries>();
+        services.AddScoped<NoMercy.Database.Queries.Inbox.InboxEdits>();
+        services.AddScoped<NoMercy.Data.Services.InboxAssigner>();
         services.AddScoped<IQueueTaskRepository, QueueTaskRepository>();
 
         // Add Managers

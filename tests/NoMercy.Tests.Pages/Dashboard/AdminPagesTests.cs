@@ -19,6 +19,7 @@ using NoMercy.Database.Models.TvShows;
 using NoMercy.Database.Models.Users;
 using NoMercy.Database.Queries.Dashboard;
 using NoMercy.Database.Queries.Devices;
+using NoMercy.Database.Queries.Inbox;
 using NoMercy.Database.Queries.Users;
 using NoMercy.Encoder.LiveTranscode;
 using NoMercy.Events;
@@ -250,8 +251,7 @@ public sealed class AdminPagesTests
     [Fact]
     public async Task Inbox_Manager_ListsTheItemsOfTheOldEndpointNewestFirst()
     {
-        await using MediaContext context = Database.CreateDbContext();
-        List<InboxItem> old = await new InboxRepository(context, null!).GetAllAsync(null);
+        List<InboxItem> old = await new InboxQueries(Database).GetAllAsync(null);
 
         NMDataTable? table = await Inbox(MediaPermissionKeys.LibraryManage).Items(null);
 

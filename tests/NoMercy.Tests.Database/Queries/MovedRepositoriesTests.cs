@@ -42,6 +42,7 @@ public class MovedRepositoriesTests
         "UserPlaylistRepository",
         "EncodingPresetRepository",
         "FolderRepository",
+        "InboxRepository",
     ];
 
     [Fact]

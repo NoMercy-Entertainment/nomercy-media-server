@@ -19,16 +19,18 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NoMercy.Api.DashboardWrites;
 using NoMercy.Api.DTOs.Common;
 using NoMercy.Api.DTOs.Dashboard;
 using NoMercy.Authorization;
-using NoMercy.Api.DashboardWrites;
-using NoMercy.Data.Repositories;
-using NoMercy.Pages.Dashboard.Actions;
+using NoMercy.Data.Services;
 using NoMercy.Database.Models.Libraries;
+using NoMercy.Database.Queries.Inbox;
+using NoMercy.Database.Queries.Libraries;
 using NoMercy.Events;
 using NoMercy.Events.Inbox;
 using NoMercy.MediaProcessing.Inbox;
+using NoMercy.Pages.Dashboard.Actions;
 
 namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 
@@ -38,7 +40,10 @@ namespace NoMercy.Api.Controllers.V1.Dashboard.Media;
 [Authorize(Policy = MediaPermissionKeys.LibraryManage)]
 [Route("api/v{version:apiVersion}/dashboard/inbox", Order = 10)]
 public class InboxController(
-    IInboxRepository inboxRepository,
+    InboxQueries inboxQueries,
+    InboxEdits inboxEdits,
+    FolderQueries folderQueries,
+    InboxAssigner inboxAssigner,
     IInboxMetadataProbe metadataProbe,
     IEventBus eventBus
 ) : BaseController
@@ -46,10 +51,7 @@ public class InboxController(
     [HttpGet]
     public async Task<IActionResult> Index([FromQuery] string? status)
     {
-        List<InboxItem> items = await inboxRepository.GetAllAsync(
-            status,
-            HttpContext.RequestAborted
-        );
+        List<InboxItem> items = await inboxQueries.GetAllAsync(status, HttpContext.RequestAborted);
 
         return Ok(new { Data = items.Select(item => new InboxItemDto(item)) });
     }
@@ -57,7 +59,7 @@ public class InboxController(
     [HttpGet("{id:ulid}")]
     public async Task<IActionResult> Show(Ulid id)
     {
-        InboxItem? item = await inboxRepository.GetByIdAsync(id, HttpContext.RequestAborted);
+        InboxItem? item = await inboxQueries.GetByIdAsync(id, HttpContext.RequestAborted);
 
         if (item is null)
             return NotFoundResponse("Inbox item not found");
@@ -115,7 +117,8 @@ public class InboxController(
     [HttpPost("{id:ulid}/assign")]
     public async Task<IActionResult> Assign(Ulid id, [FromBody] InboxAssignRequest request)
     {
-        WriteResult<InboxItem> result = await new InboxWrites(inboxRepository, eventBus).Assign(
+        InboxWrites writes = new(inboxQueries, folderQueries, inboxEdits, inboxAssigner, eventBus);
+        WriteResult<InboxItem> result = await writes.Assign(
             id,
             new(
                 request.Type,
@@ -146,15 +149,11 @@ public class InboxController(
     [HttpPost("{id:ulid}/dismiss")]
     public async Task<IActionResult> Dismiss(Ulid id)
     {
-        InboxItem? item = await inboxRepository.GetTrackedByIdAsync(id, HttpContext.RequestAborted);
-
-        if (item is null)
+        if (!await inboxEdits.DismissAsync(id, HttpContext.RequestAborted))
             return NotFoundResponse("Inbox item not found");
 
-        await inboxRepository.DismissAsync(item, HttpContext.RequestAborted);
-
         await eventBus.PublishAsync(
-            new InboxItemUpdatedEvent { Id = item.Id.ToString(), Status = item.Status }
+            new InboxItemUpdatedEvent { Id = id.ToString(), Status = InboxEdits.DismissedStatus }
         );
 
         return Ok(
@@ -165,12 +164,8 @@ public class InboxController(
     [HttpDelete("{id:ulid}")]
     public async Task<IActionResult> Delete(Ulid id)
     {
-        InboxItem? item = await inboxRepository.GetTrackedByIdAsync(id, HttpContext.RequestAborted);
-
-        if (item is null)
+        if (!await inboxEdits.DeleteAsync(id, HttpContext.RequestAborted))
             return NotFoundResponse("Inbox item not found");
-
-        await inboxRepository.DeleteAsync(item, HttpContext.RequestAborted);
 
         return Ok(new StatusResponseDto<string> { Status = "ok", Message = "Inbox item removed." });
     }
