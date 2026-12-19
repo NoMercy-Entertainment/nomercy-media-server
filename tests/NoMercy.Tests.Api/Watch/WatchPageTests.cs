@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: LicenseRef-NoMercy-Proprietary
 // -----------------------------------------------------------------------------
 
+using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NoMercy.Api.Controllers.V1.Media;
@@ -217,6 +218,14 @@ public class WatchPageTests : IDisposable
     {
         Assert.Null(await Page().Player("book", "1"));
         Assert.Null(await Page().Player("movie", "abc"));
+    }
+
+    [Fact]
+    public void The_watch_route_names_the_four_title_types_and_no_other()
+    {
+        string route = typeof(WatchPageController).GetCustomAttribute<PageAttribute>()!.Route;
+
+        Assert.Equal("pages/{type:regex(^(movie|tv|collection|specials)$)}/{id}/watch", route);
     }
 
     public void Dispose()
