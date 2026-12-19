@@ -54,7 +54,12 @@ public class InfoPageController(InfoPageProvider infoPageProvider) : MediaPage
     public async Task<NMInfoHero?> InfoHero(string kind, string id)
     {
         // One query: the title, its facts, the viewer's lists and the like and watch list state.
-        InfoHeroRow? hero = await infoPageProvider.Hero(kind, RouteId.Number(id), Aborted);
+        InfoHeroRow? hero = await infoPageProvider.Hero(
+            kind,
+            RouteId.Number(id),
+            ClientInfo.Language,
+            Aborted
+        );
         string manage = kind switch
         {
             MediaTypes.TvMediaType => MediaPermissionKeys.TvManage,

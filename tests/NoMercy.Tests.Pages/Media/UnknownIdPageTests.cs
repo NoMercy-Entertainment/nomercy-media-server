@@ -152,7 +152,9 @@ public class UnknownIdPageTests
                 new TitleInfoQueries(Video.Viewing()),
                 new TitleQueries(Video.Viewing()),
                 new TitleHeadQueries(Video.Viewing()),
-                new SeasonEpisodeQueries(Video.Viewing())
+                new SeasonEpisodeQueries(Video.Viewing()),
+                NoTmdb.Movies,
+                NoTmdb.Config
             )
         );
 
@@ -161,11 +163,7 @@ public class UnknownIdPageTests
         item.Kind switch
         {
             null => [("id", id)],
-            { } kind =>
-            [
-                ("kind", kind),
-                ("id", id),
-            ],
+            { } kind => [("kind", kind), ("id", id)],
         };
 
     private static WatchPageController WatchPage() =>

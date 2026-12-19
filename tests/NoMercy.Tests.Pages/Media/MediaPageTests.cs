@@ -51,7 +51,9 @@ public class MediaPageTests
                 new TitleInfoQueries(Source.Viewing()),
                 new TitleQueries(Source.Viewing()),
                 new TitleHeadQueries(Source.Viewing()),
-                new SeasonEpisodeQueries(Source.Viewing())
+                new SeasonEpisodeQueries(Source.Viewing()),
+                NoTmdb.Movies,
+                NoTmdb.Config
             )
         )
         {

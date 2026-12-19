@@ -46,7 +46,9 @@ public class InfoHeroBaselineTests
                 new TitleInfoQueries(Source.Viewing(user)),
                 new TitleQueries(Source.Viewing(user)),
                 new TitleHeadQueries(Source.Viewing(user)),
-                new SeasonEpisodeQueries(Source.Viewing(user))
+                new SeasonEpisodeQueries(Source.Viewing(user)),
+                NoTmdb.Movies,
+                NoTmdb.Config
             )
         )
         {

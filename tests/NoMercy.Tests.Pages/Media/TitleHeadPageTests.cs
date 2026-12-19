@@ -41,7 +41,9 @@ public class TitleHeadPageTests
                 new TitleInfoQueries(Source.Viewing()),
                 new TitleQueries(Source.Viewing()),
                 new TitleHeadQueries(Source.Viewing()),
-                new SeasonEpisodeQueries(Source.Viewing())
+                new SeasonEpisodeQueries(Source.Viewing()),
+                NoTmdb.Movies,
+                NoTmdb.Config
             )
         )
         {
@@ -87,12 +89,7 @@ public class TitleHeadPageTests
                 .Where(id => id is "play" or "share" or "like" or "watch-list")
         );
         Assert.Equal(
-            [
-                "NMFacts",
-                "NMOverview",
-                .. Enumerable.Repeat("NMTags", 7),
-                "NMCredit",
-            ],
+            ["NMFacts", "NMOverview", .. Enumerable.Repeat("NMTags", 7), "NMCredit"],
             hero.Info.Select(item => item.Component)
         );
     }

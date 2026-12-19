@@ -12,6 +12,10 @@
 using NoMercy.Database.Queries.People;
 using NoMercy.Database.Queries.Titles;
 using NoMercy.Database.Queries.TvShows;
+using NoMercy.NmSystem.Domain;
+using NoMercy.NmSystem.Information;
+using NoMercy.Providers.TMDB.Client;
+using NoMercy.Providers.TMDB.Models.Movies;
 
 namespace NoMercy.Pages.Media.Info;
 
@@ -22,14 +26,84 @@ public sealed class InfoPageProvider(
     TitleInfoQueries infoQueries,
     TitleQueries titleQueries,
     TitleHeadQueries headQueries,
-    SeasonEpisodeQueries episodeQueries
+    SeasonEpisodeQueries episodeQueries,
+    IMovieMetadataProvider movieMetadata,
+    IServerConfiguration config
 )
 {
     public Task<TitleCardRow?> Title(string kind, int id, CancellationToken ct) =>
         infoQueries.Title(kind, id, ct);
 
-    public Task<InfoHeroRow?> Hero(string kind, int id, CancellationToken ct) =>
-        infoQueries.Hero(kind, id, ct);
+    /// <summary>The hero of a title; a movie not held here comes from TMDB, adult only if allowed.</summary>
+    public async Task<InfoHeroRow?> Hero(string kind, int id, string language, CancellationToken ct)
+    {
+        InfoHeroRow? held = await infoQueries.Hero(kind, id, ct);
+
+        return (held, kind) switch
+        {
+            ({ } row, _) => row,
+            (null, MediaTypes.MovieMediaType) => await RemoteMovie(id, language, ct),
+            _ => null,
+        };
+    }
+
+    private async Task<InfoHeroRow?> RemoteMovie(int id, string language, CancellationToken ct)
+    {
+        TmdbMovieAppends? movie = await TryRemote(id, language, ct);
+
+        return movie switch
+        {
+            null => null,
+            { Adult: true } when !config.ShowAdultContent => null,
+            _ => RemoteHero(movie),
+        };
+    }
+
+    // A provider that is down is the same answer as a title that is not there, as the old endpoint gives.
+    private async Task<TmdbMovieAppends?> TryRemote(int id, string language, CancellationToken ct)
+    {
+        try
+        {
+            return await movieMetadata.GetMovieAsync(id, language, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    // Nothing of the viewer's own is known for a title the server does not hold, and it cannot play.
+    private static InfoHeroRow RemoteHero(TmdbMovieAppends movie) =>
+        new(
+            new TitleCardRow
+            {
+                Kind = MediaTypes.MovieMediaType,
+                Id = movie.Id,
+                Title = movie.Title,
+                TitleSort = movie.Title.ToLowerInvariant(),
+                Overview = movie.Overview,
+                Poster = movie.PosterPath,
+                Backdrop = movie.BackdropPath,
+                HaveItems = 0,
+                NumberOfItems = 1,
+            },
+            new TitleHeadFacts
+            {
+                Year = movie.ReleaseDate?.Year ?? 0,
+                DurationSeconds = movie.Runtime * 60,
+                VoteAverage = movie.VoteAverage,
+                ImdbId = movie.ImdbId,
+                Genres = movie
+                    .Genres.Where(genre => genre.Name is not null)
+                    .Select(genre => new HeadTag(genre.Id, genre.Name!, null))
+                    .ToList(),
+            },
+            OnWatchList: false,
+            Available: false,
+            Lists: [],
+            NextUp: null,
+            Backdrop: null
+        );
 
     public Task<TitleHeadFacts?> Facts(string kind, int id, CancellationToken ct) =>
         headQueries.Facts(kind, id, ct);
