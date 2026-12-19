@@ -225,7 +225,12 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
             );
 
         InMemoryMedia media = new(
-            new Library { Id = collection.LibraryId, Title = "Films" },
+            new Library
+            {
+                Id = collection.LibraryId,
+                Title = "Films",
+                Type = "movie",
+            },
             new LibraryUser(collection.LibraryId, TestAuthHandler.DefaultUserId),
             collection
         );

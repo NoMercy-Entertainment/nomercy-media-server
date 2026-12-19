@@ -30,7 +30,12 @@ internal static class MusicGenreSeed
         Ulid library = Ulid.NewUlid();
         List<object> rows =
         [
-            new Library { Id = library, Title = "Songs" },
+            new Library
+            {
+                Id = library,
+                Title = "Songs",
+                Type = "music",
+            },
             new LibraryUser(library, userId),
         ];
         foreach (string name in names)
@@ -78,7 +83,12 @@ internal static class MusicGenreSeed
         Guid track = Guid.NewGuid();
         List<object> rows =
         [
-            new Library { Id = library, Title = "Songs" },
+            new Library
+            {
+                Id = library,
+                Title = "Songs",
+                Type = "music",
+            },
             new LibraryUser(library, userId),
             new Track
             {

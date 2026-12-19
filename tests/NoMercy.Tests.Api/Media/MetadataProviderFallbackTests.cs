@@ -159,7 +159,12 @@ public class MetadataProviderFallbackTests(NoMercyApiFactory factory)
             .ReturnsAsync((TmdbCollectionAppends?)null);
         Ulid libraryId = Ulid.NewUlid();
         InMemoryMedia media = new(
-            new Library { Id = libraryId, Title = "Films" },
+            new Library
+            {
+                Id = libraryId,
+                Title = "Films",
+                Type = "movie",
+            },
             new LibraryUser(libraryId, TestAuthHandler.DefaultUserId),
             new Collection
             {
