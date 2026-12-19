@@ -69,7 +69,10 @@ public class MusicGroupCardTests
             "/a.jpg",
             "/b.jpg"
         );
-        return new(new MusicGenreQueries(media), new MusicGenreCards(new(media), media))
+        return new(
+            new MusicGenreQueries(media),
+            new MusicGenreCards(new(media), media, _ => Task.FromResult(true))
+        )
         {
             ControllerContext = SignedIn,
         };

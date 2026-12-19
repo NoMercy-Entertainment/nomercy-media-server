@@ -19,7 +19,8 @@ namespace NoMercy.Data.Services;
 /// <summary>Music genre cards with their covers: the genre query plus the cover pick, which needs the artwork store.</summary>
 public sealed class MusicGenreCards(
     MusicGenreQueries genreQueries,
-    IDbContextFactory<MediaContext> contextFactory
+    IDbContextFactory<MediaContext> contextFactory,
+    Func<string, Task<bool>>? coverIsStored = null
 )
 {
     public async Task<List<MusicGenreCardDto>> GetMusicGenreCardsAsync(
@@ -60,7 +61,8 @@ public sealed class MusicGenreCards(
             context,
             userId,
             [genreId],
-            ct
+            ct,
+            coverIsStored
         );
         return covers.GetValueOrDefault(genreId) ?? [];
     }
@@ -81,6 +83,6 @@ public sealed class MusicGenreCards(
             }),
         ];
         await using MediaContext context = await contextFactory.CreateDbContextAsync(ct);
-        return await MusicGroupCovers.FillGenresAsync(context, userId, genres, ct);
+        return await MusicGroupCovers.FillGenresAsync(context, userId, genres, ct, coverIsStored);
     }
 }

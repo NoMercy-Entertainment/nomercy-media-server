@@ -38,14 +38,16 @@ public static class MusicGroupCovers
         MediaContext context,
         Guid userId,
         List<MusicGenreCardDto> genres,
-        CancellationToken ct
+        CancellationToken ct,
+        Func<string, Task<bool>>? isStored = null
     )
     {
         Dictionary<Guid, GroupPoster[]> covers = await ForGenresAsync(
             context,
             userId,
             [.. genres.Select(genre => genre.Id)],
-            ct
+            ct,
+            isStored
         );
         foreach (MusicGenreCardDto genre in genres)
             genre.ItemPosters = covers.GetValueOrDefault(genre.Id) ?? [];
@@ -73,7 +75,8 @@ public static class MusicGroupCovers
         MediaContext context,
         Guid userId,
         List<Guid> genreIds,
-        CancellationToken ct
+        CancellationToken ct,
+        Func<string, Task<bool>>? isStored = null
     )
     {
         if (genreIds.Count == 0)
@@ -96,7 +99,7 @@ public static class MusicGroupCovers
             ))
             .ToListAsync(ct);
 
-        return await Pick(rows);
+        return await PickAsync(rows, isStored ?? StoredOnServer);
     }
 
     public static async Task<Dictionary<Guid, GroupPoster[]>> ForPlaylistsAsync(
@@ -131,11 +134,12 @@ public static class MusicGroupCovers
             ))
             .ToListAsync(ct);
 
-        return await Pick(rows);
+        return await PickAsync(rows, StoredOnServer);
     }
 
-    private static Task<Dictionary<Guid, GroupPoster[]>> Pick(List<CoverRow> rows) =>
-        PickAsync(rows, cover => FanArtImageClient.IsStored(Path.GetFileName(cover)));
+    // The artwork store answers whether a cover file is on this server.
+    private static Task<bool> StoredOnServer(string cover) =>
+        FanArtImageClient.IsStored(Path.GetFileName(cover));
 
     // A cover counts only with its palette and its file on the server: older
     // importers wrote a cover name with a palette but never stored the file.
