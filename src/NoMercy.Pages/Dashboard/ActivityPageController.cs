@@ -71,10 +71,7 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             ),
             Filter(
                 ActivityFeedRequest.DeviceField,
-                choices.Devices.Select(device => new ActivityFilterOption(
-                    device.Id.ToString(),
-                    device.Name
-                )),
+                DeviceOptions(choices.Devices),
                 filter?.DeviceId?.ToString()
             ),
             Filter(
@@ -85,6 +82,43 @@ public class ActivityPageController(ActivityFeedReader feed, ActivityQueries que
             ),
         ];
     }
+
+    // A name two devices share gets its owner; still the same, the devices are numbered by id.
+    private static IEnumerable<ActivityFilterOption> DeviceOptions(
+        IReadOnlyList<ActivityDeviceChoice> devices
+    ) =>
+        devices
+            .GroupBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(sameName =>
+                sameName.Count() switch
+                {
+                    1 => sameName.Select(device => DeviceOption(device, device.Name)),
+                    _ => Numbered(sameName.GroupBy(OwnedName)),
+                }
+            );
+
+    private static string OwnedName(ActivityDeviceChoice device) =>
+        device.Owner switch
+        {
+            null => device.Name,
+            { } owner => $"{device.Name} · {owner}",
+        };
+
+    private static IEnumerable<ActivityFilterOption> Numbered(
+        IEnumerable<IGrouping<string, ActivityDeviceChoice>> labels
+    ) =>
+        labels.SelectMany(label =>
+            label.Count() switch
+            {
+                1 => label.Select(device => DeviceOption(device, label.Key)),
+                _ => label
+                    .OrderBy(device => device.Id)
+                    .Select((device, at) => DeviceOption(device, $"{label.Key} · {at + 1}")),
+            }
+        );
+
+    private static ActivityFilterOption DeviceOption(ActivityDeviceChoice device, string label) =>
+        new(device.Id.ToString(), label);
 
     // The kit line has no tablet case yet: a tablet keeps the app's own activity list.
     [Slot]

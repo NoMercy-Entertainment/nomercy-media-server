@@ -19,4 +19,4 @@ public sealed record ActivityFilterChoices(
 
 public sealed record ActivityUserChoice(Guid Id, string Name);
 
-public sealed record ActivityDeviceChoice(Ulid Id, string Name);
+public sealed record ActivityDeviceChoice(Ulid Id, string Name, string? Owner);

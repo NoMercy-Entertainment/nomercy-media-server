@@ -76,7 +76,11 @@ public sealed class ActivityQueries(IDbContextFactory<MediaContext> contextFacto
 
         List<ActivityDeviceChoice> devices = await context
             .Devices.AsNoTracking()
-            .Select(device => new ActivityDeviceChoice(device.Id, device.CustomName ?? device.Name))
+            .Select(device => new ActivityDeviceChoice(
+                device.Id,
+                device.CustomName ?? device.Name,
+                device.OwnerUser != null ? device.OwnerUser.Name : null
+            ))
             .ToListAsync(ct);
 
         return new(

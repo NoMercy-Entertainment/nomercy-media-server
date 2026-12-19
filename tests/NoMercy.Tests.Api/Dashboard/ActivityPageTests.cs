@@ -206,6 +206,59 @@ public class ActivityPageTests : IDisposable
     }
 
     [Fact]
+    public async Task Filters_DevicesShareAName_EachLabelSaysWhoseItIs()
+    {
+        Ulid viewerBrowser = AddDevice("Test Browser", _viewer);
+        // Two ids made in one millisecond have no set order, so the number follows the sorted ids.
+        Ulid[] others =
+        [
+            .. new[]
+            {
+                AddDevice("Test Browser", _otherUser),
+                AddDevice("Test Browser", _otherUser),
+            }.Order(),
+        ];
+        Ulid otherBrowser = others[0];
+        Ulid secondOtherBrowser = others[1];
+
+        List<NMActivityFilter> filters = [.. await Page(owner: true).Filters(null)];
+
+        Options(filters[1])
+            .Should()
+            .Contain(
+                new ActivityFilterOption(viewerBrowser.ToString(), "Test Browser · Viewer Person")
+            )
+            .And.Contain(
+                new ActivityFilterOption(otherBrowser.ToString(), "Test Browser · Other Person · 1")
+            )
+            .And.Contain(
+                new ActivityFilterOption(
+                    secondOtherBrowser.ToString(),
+                    "Test Browser · Other Person · 2"
+                )
+            )
+            .And.Contain(new ActivityFilterOption(_viewerDevice.ToString(), "Phone"));
+    }
+
+    private Ulid AddDevice(string name, Guid owner)
+    {
+        Ulid id = Ulid.NewUlid();
+        using MediaContext ctx = new(_options);
+        ctx.Devices.Add(
+            new Device
+            {
+                Id = id,
+                DeviceId = $"device-{id}",
+                Name = name,
+                Type = "web",
+                OwnerUserId = owner,
+            }
+        );
+        ctx.SaveChanges();
+        return id;
+    }
+
+    [Fact]
     public async Task Feed_Row_GoesOutAsTheKitItemWithItsTimeInUtc()
     {
         Seed(Row(_viewer, _viewerDevice, "playback.stream_started", minutesAgo: 5));

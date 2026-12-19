@@ -234,11 +234,15 @@ public class MusicStartDataTests
     {
         NMContainer? top = await PageWithTopItems(Database).TopItems();
 
-        NMMusicCard[] cards =
+        NMMusicHomeCard[] cards =
         [
-            .. top!.Items.Select(item => Assert.IsType<NMMusicCard>(item.Props)),
+            .. top!.Items.Select(item => Assert.IsType<NMMusicHomeCard>(item.Props)),
         ];
         Assert.Equal(["Aria North", "Sunrise", "Road Mix"], cards.Select(card => card.Title!.Key));
+        Assert.Equal(
+            ["Most listened artist", "Most listened album", "Most listened playlist"],
+            cards.Select(card => card.Label!.Key)
+        );
         Assert.Equal(["artist", "album", "playlist"], cards.Select(card => card.Kind));
     }
 
@@ -321,10 +325,7 @@ public class MusicStartDataTests
         NMGroupCard[] cards = [.. row.Items.Select(item => Assert.IsType<NMGroupCard>(item.Props))];
         Assert.Equal(["blues", "rock"], Sorted(cards.Select(card => card.Title!.Key)));
         Assert.Equal(
-            [
-                ("blues", 1),
-                ("rock", 2),
-            ],
+            [("blues", 1), ("rock", 2)],
             cards
                 .OrderBy(card => card.Title!.Key)
                 .Select(card => (card.Title!.Key, card.NumberOfItems))

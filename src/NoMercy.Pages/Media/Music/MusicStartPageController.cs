@@ -180,13 +180,35 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
         return row;
     }
 
-    private static NMMusicCard? Top(MusicCardRow? row, string id, Text title)
+    // A top item is the wide home card: the large line says what it is, the name sits under it.
+    private static NMMusicHomeCard? Top(MusicCardRow? row, string id, Text label)
     {
         if (row is null)
             return null;
 
-        return Card(row).WithId(id).WithSubtitle(title);
+        string? cover = Served(row.Cover);
+        string? color = ColorOf(row);
+        NMMusicHomeCard card = new NMMusicHomeCard()
+            .WithId(id)
+            .WithKind(row.Kind.ToString().ToLowerInvariant())
+            .WithTitle(NoMercy.Rune.Words.Verbatim(row.Name))
+            .WithLabel(label)
+            .WithLink(row.Link);
+        card = cover switch
+        {
+            null => card,
+            _ => card.WithCover(cover),
+        };
+
+        return color switch
+        {
+            null => card,
+            _ => card.WithColor(color),
+        };
     }
+
+    private static string? ColorOf(MusicCardRow row) =>
+        CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover);
 
     /// <summary>The second line of a music card: its kind and how many tracks it holds (kit music-card).</summary>
     public const string ArtistTracks = "Artist • {count} tracks";
@@ -215,7 +237,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
 
         if (Served(row.Cover) is { } cover)
             card = card.WithCover(cover);
-        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+        if (ColorOf(row) is { } color)
             card = card.WithColor(color);
 
         return card;
@@ -233,7 +255,7 @@ public class MusicStartPageController(MusicQueries queries) : MediaPage
             .WithHaveItems(row.TrackCount)
             .WithNumberOfItems(row.TrackCount);
 
-        if (CardColor.Pick(ColorPalette.FromJsonOrNull(row.ColorPalette)?.Cover) is { } color)
+        if (ColorOf(row) is { } color)
             card = card.WithAccentColor(color);
 
         return card;
