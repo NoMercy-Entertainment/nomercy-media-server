@@ -114,7 +114,12 @@ public class InfoPageLolomoTests : IClassFixture<NoMercyApiFactory>
 
         Ulid libraryId = Ulid.NewUlid();
         context.AddRange(
-            new Library { Id = libraryId, Title = "Films" },
+            new Library
+            {
+                Id = libraryId,
+                Title = "Films",
+                Type = "movie",
+            },
             new LibraryUser(libraryId, TestAuthHandler.DefaultUserId),
             new Movie
             {
